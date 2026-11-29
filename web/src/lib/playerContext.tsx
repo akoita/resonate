@@ -95,6 +95,7 @@ import { useToast } from "../components/ui/Toast";
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent } from "./api";
 import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent";
+import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
 import { LocalTrack, resolveTrackPlayback, getArtworkUrl, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
 import {
     buildPlaybackCompletedPayload,
@@ -1705,6 +1706,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             audioRef.current.volume = hasAudiblePlayingStem ? 0 : volume;
         }
     }, [volume]);
+
+    // Lock screen, notification, headset and media-key controls.
+    const mediaSessionHandlers = React.useMemo<MediaSessionHandlers>(() => ({
+        play: () => { if (!isPlaying) togglePlay(); },
+        pause: () => { if (isPlaying) safePause(); },
+        next: () => nextTrack(),
+        previous: () => prevTrack(),
+        seekTo: (seconds: number) => {
+            const total = audioRef.current?.duration;
+            if (total && Number.isFinite(total)) seek((seconds / total) * 100);
+        },
+        stop,
+    }), [isPlaying, togglePlay, safePause, nextTrack, prevTrack, seek, stop]);
+    useMediaSession({
+        track: currentTrack,
+        artworkUrl,
+        isPlaying,
+        audioRef,
+        handlers: mediaSessionHandlers,
+    });
 
     const stemsToRender = mixerMode && currentTrack?.id
         ? (currentTrack.stems?.filter(s => {

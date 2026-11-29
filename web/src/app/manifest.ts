@@ -5,8 +5,8 @@ import { SITE_TAGLINE } from "../lib/seo";
 /**
  * Web app manifest: name, colors and icons for "Add to Home Screen" and
  * installed-app surfaces. Icons are generated from public/brand/ by
- * `npm run brand:assets` (docs/brand/README.md). No service worker yet, so
- * this improves install metadata only; offline support is a separate task.
+ * `npm run brand:assets` (docs/brand/README.md). The service worker in
+ * public/sw.js (registered by ServiceWorkerRegistrar) adds the offline page.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

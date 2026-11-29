@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08080F">
+  <meta name="robots" content="noindex">
+  <title>You're offline · Resonate</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08080F;
+      --text: #FFFFFF;
+      --muted: rgba(255, 255, 255, 0.68);
+      --accent: #7C5CFF;
+      --accent-text: #9880FF;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 420px; text-align: center; }
+    svg { display: block; margin: 0 auto; }
+    h1 { margin: 20px 0 8px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+    p { margin: 0 0 24px; color: var(--muted); }
+    button {
+      min-height: 44px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--text);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+    .status { margin-top: 16px; min-height: 1.5em; font-size: 0.875rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 64 64" width="56" height="56" fill="none" aria-hidden="true"><path d="M17 10V54" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round"/><path d="M17 10H24A14 14 0 0 1 24 38H17" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 19A5 5 0 0 1 24 29" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="4" stroke-linecap="round"/><path d="M31 41L46 54" stroke="#FF6B4A" stroke-width="7" stroke-linecap="round"/></svg>
+    <h1>You're offline</h1>
+    <p>Resonate needs a connection to open this page. Check your Wi-Fi or mobile data. The page reloads by itself once you're back online.</p>
+    <button type="button" id="retry">Try again</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </main>
+  <script>
+    (function () {
+      var status = document.getElementById("status");
+      function retry() {
+        if (navigator.onLine === false) {
+          status.textContent = "Still offline. We'll keep trying.";
+          return;
+        }
+        status.textContent = "Reconnecting…";
+        location.reload();
+      }
+      document.getElementById("retry").addEventListener("click", retry);
+      window.addEventListener("online", retry);
+    })();
+  </script>
+</body>
+</html>
