@@ -32,6 +32,18 @@ describe("applyServiceWorker", () => {
         expect(host.register).toHaveBeenCalledWith(SERVICE_WORKER_URL, { scope: "/", updateViaCache: "none" });
     });
 
+    it("removes a worker that is still installing", async () => {
+        const unregister = vi.fn().mockResolvedValue(true);
+        const host = {
+            register: vi.fn(),
+            getRegistrations: vi.fn().mockResolvedValue([
+                { active: null, waiting: null, installing: { scriptURL: "https://app.example/sw.js" }, unregister },
+            ]),
+        };
+        await applyServiceWorker("unregister", host as unknown as ServiceWorkerContainer);
+        expect(unregister).toHaveBeenCalledOnce();
+    });
+
     it("removes only this app's worker when switched off", async () => {
         const host = container(["https://app.example/sw.js", "https://app.example/other-worker.js"]);
         await applyServiceWorker("unregister", host as unknown as ServiceWorkerContainer);

@@ -29,7 +29,11 @@ export async function applyServiceWorker(
             const registrations = await container.getRegistrations();
             await Promise.all(
                 registrations
-                    .filter((registration) => registration.active?.scriptURL.endsWith(SERVICE_WORKER_URL))
+                    .filter((registration) =>
+                        (registration.active ?? registration.waiting ?? registration.installing)?.scriptURL.endsWith(
+                            SERVICE_WORKER_URL,
+                        ),
+                    )
                     .map((registration) => registration.unregister()),
             );
             return;
