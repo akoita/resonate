@@ -128,7 +128,18 @@ const nextConfig = {
   // Browser security headers on every route; see securityHeaders.cjs for
   // what each one does and why the script policy is report-only for now.
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders(process.env) }];
+    return [
+      { source: "/:path*", headers: securityHeaders(process.env) },
+      // The browser must re-check the service worker on every visit so a new
+      // deploy's worker (and its cache rules) takes over promptly.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [

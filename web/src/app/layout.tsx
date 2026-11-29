@@ -29,6 +29,7 @@ import { ToastProvider } from "../components/ui/Toast";
 import { AppStateGuard } from "../components/system/AppStateGuard";
 import UpdateAvailablePrompt from "../components/system/UpdateAvailablePrompt";
 import { IdleAnimationGuard } from "../components/system/IdleAnimationGuard";
+import { ServiceWorkerRegistrar } from "../components/system/ServiceWorkerRegistrar";
 import {
   DEFAULT_SOCIAL_IMAGE,
   SITE_NAME,
@@ -172,6 +173,7 @@ export default function RootLayout({
           </ZeroDevProviderClient>
           <UpdateAvailablePrompt />
           <IdleAnimationGuard />
+          <ServiceWorkerRegistrar />
         </ToastProvider>
       </body>
     </html>
