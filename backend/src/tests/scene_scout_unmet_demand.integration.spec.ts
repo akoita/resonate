@@ -13,6 +13,7 @@ import { DiscoveryRankingService } from "../modules/recommendations/discovery-ra
 import { UnmetDemandService } from "../modules/scene_scout/unmet_demand.service";
 import { EventBus } from "../modules/shared/event_bus";
 import { SessionsService } from "../modules/sessions/sessions.service";
+import { withFirstBatch } from "./agent_runtime_test_double";
 
 const PREFIX = `unmet_demand_${Date.now()}_`;
 const OWNER = `${PREFIX}owner`;
@@ -277,7 +278,7 @@ describe("Scene Scout unmet demand (integration)", () => {
     ];
     const controller = new AgentConfigController(
       {} as any,
-      { run: jest.fn().mockImplementation(async () => ({ status: "approved", picks, latencyMs: 1 })) } as any,
+      withFirstBatch({ run: jest.fn().mockImplementation(async () => ({ status: "approved", picks, latencyMs: 1 })) }) as any,
       {} as any,
       learning as any,
       eventBus,

@@ -8,6 +8,7 @@ import { prisma } from "../db/prisma";
 import { AgentConfigController } from "../modules/agents/agent_config.controller";
 import { SessionsService } from "../modules/sessions/sessions.service";
 import { EventBus } from "../modules/shared/event_bus";
+import { withFirstBatch } from "./agent_runtime_test_double";
 
 const PREFIX = `sess_filters_${Date.now()}_`;
 const USER = `${PREFIX}user`;
@@ -27,7 +28,7 @@ async function waitFor(assertion: () => void, timeoutMs = 4000) {
 }
 
 describe("Session filters summary (integration)", () => {
-  const runtime = { run: jest.fn() };
+  const runtime = withFirstBatch({ run: jest.fn() });
   const learning = {
     resolveTasteProfile: jest.fn().mockResolvedValue(null),
     mergeLearnedGenres: jest.fn(),

@@ -10,6 +10,7 @@ import { AgentConfigController } from "../modules/agents/agent_config.controller
 import { AgentLearningService } from "../modules/agents/agent_learning.service";
 import { SessionsService } from "../modules/sessions/sessions.service";
 import { EventBus } from "../modules/shared/event_bus";
+import { withFirstBatch } from "./agent_runtime_test_double";
 
 const PREFIX = `pick_notes_${Date.now()}_`;
 const USER = `${PREFIX}user`;
@@ -40,7 +41,7 @@ async function waitFor<T>(read: () => Promise<T | null | undefined | false>, tim
 function controllerFor(runResult: unknown) {
   return new AgentConfigController(
     {} as any,
-    { run: jest.fn().mockResolvedValue(runResult) } as any,
+    withFirstBatch({ run: jest.fn().mockResolvedValue(runResult) }) as any,
     {} as any,
     new AgentLearningService(),
     new EventBus(),
