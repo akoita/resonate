@@ -6,7 +6,7 @@ import { DJ_SEED_HREF, queueDjSeed, type DjSeed } from "../../lib/djSeed";
 
 export const START_DJ_FROM_SEED_LABEL = "Start a DJ session from this";
 
-/** Queues `seed` for the AI DJ prompt and opens Home's `#ai-dj` section (#2244). */
+/** Queues `seed` for the AI DJ prompt and opens the AI DJ page (#2244, #2746). */
 export function useStartDjFromSeed() {
     const router = useRouter();
     return (seed: DjSeed) => {

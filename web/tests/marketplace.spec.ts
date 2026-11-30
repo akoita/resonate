@@ -127,9 +127,9 @@ test.describe("Old marketplace and AI DJ URLs redirect (#2032)", () => {
         await expect(page).toHaveURL(/\/artist\/listings\?status=expired$/);
     });
 
-    test("/agent lands on the AI DJ section of Home", async ({ page }) => {
+    test("/agent lands on the AI DJ page (#2746)", async ({ page }) => {
         await page.goto("/agent");
-        await expect(page).toHaveURL(/\/#ai-dj$/);
+        await expect(page).toHaveURL(/\/dj$/);
     });
 });
 

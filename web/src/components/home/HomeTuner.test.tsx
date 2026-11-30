@@ -28,9 +28,9 @@ function render(activeId: string, overrides: { matchCount?: number; starting?: b
 }
 
 describe("HomeTuner", () => {
-  it("shows the Go to your AI DJ link (to the Home #ai-dj section) for the all filter", () => {
+  it("shows the Go to your AI DJ link (to the AI DJ page) for the all filter", () => {
     const html = render("all");
-    expect(html).toContain('href="#ai-dj"');
+    expect(html).toContain('href="/dj"');
     expect(html).not.toContain('href="/agent"');
     expect(html).toContain("Go to your AI DJ");
     expect(html).not.toContain("session</button>");

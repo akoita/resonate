@@ -258,6 +258,32 @@ The shared normalizer removes closed tag segments, control characters, unsafe
 identifiers, URLs, and email addresses using bounded work; an over-limit field
 is omitted rather than truncated or partially interpreted.
 
+## Where the AI DJ lives (#2746)
+
+The AI DJ has its own page, `/dj`, and a sidebar entry right after Catalog
+(Catalog stays right under Home). Until #2746 it was section 10 of Home, which
+made it hard to reach and stretched the panel across the full page width.
+
+- `/agent` (server redirect) and old `/#ai-dj` links (client redirect from
+  Home) lead to `/dj`. "Start a DJ session from this" seeds, the Home tuner,
+  feed prompts, the player queue's Steer link and Sonic Radar link there too
+  (`web/src/lib/aiDjRoute.ts` holds the path).
+- Home keeps a short, server-rendered card: Open AI DJ, and the Moments
+  starters, each linking to `/dj?starter=<intent>`. The panel chooses that
+  starter once the DJ has loaded and no session is live, then drops the
+  parameter; the listener still presses Start. Home no longer mounts the
+  session panel or its requests.
+- The page width is capped (1240 px) like other app pages.
+- While the queue plays a track the live DJ picked, the player bar shows an
+  AI DJ mark next to the artist that opens the page.
+- Product analytics keep `surface: "home"` on the panel's events so sessions
+  compare with earlier weeks.
+
+The rest of the experience pass (two-column layout, fewer choices before the
+first start, a fast first track, Now & Up Next and history improvements, panel
+state and data loading, quality numbers) is tracked in Vision Sprint 62,
+#2747–#2753.
+
 ## Serving Table Contract
 
 Default table:

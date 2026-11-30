@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
 import { describeDjSetRequest } from "../../lib/agentDjRequestSummary";
 import { useDjSet, type DjSet } from "../../lib/agentDjSet";
@@ -38,10 +39,10 @@ export function PlayerDjQueueHeaderView({ set, queue }: ViewProps) {
                 <span className="queue-dj-header-summary">{describeDjSetRequest(set.preferences)}</span>
             </div>
             <Link
-                href="/#ai-dj"
+                href={AI_DJ_HREF}
                 className="queue-dj-steer"
                 aria-label="Steer the AI DJ"
-                title="Opens the Now & Up next card on Home, where you can steer the DJ"
+                title="Opens the Now & Up next card on the AI DJ page, where you can steer the DJ"
             >
                 Steer
             </Link>

@@ -12,6 +12,10 @@ import { useUIStore } from "../../lib/uiStore";
 import { MixerConsole } from "../player/MixerConsole";
 import { VolumeIcon } from "../player/VolumeIcon";
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useDjSet } from "../../lib/agentDjSet";
+import { isDjSetTrack } from "../player/PlayerDjQueueHeader";
+import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import {
   getServerConsoleLayout,
   getStoredConsoleLayout,
@@ -53,6 +57,9 @@ export default function PlayerBar() {
   const dockShowsListening = wideScreen && !consoleLayout.minimized;
   const isReleasePage = pathname?.startsWith('/release/');
   const queueMinutes = minutesLeft(queue, currentIndex);
+  // #2746: a track the live AI DJ picked carries a small mark that leads back to the AI DJ page.
+  const djSet = useDjSet();
+  const playingDjPick = Boolean(currentTrack && isDjSetTrack(djSet, currentTrack));
 
   const handleToggleRepeat = () => {
     toggleRepeatMode();
@@ -125,6 +132,17 @@ export default function PlayerBar() {
               <div className="player-artist-row">
                 {/* Listeners see that a track is AI-generated or AI-assisted on every page. */}
                 <AiDisclosureBadge disclosure={currentTrack.aiDisclosure} aiOnly compact className="player-ai-badge" />
+                {playingDjPick && (
+                  <Link
+                    href={AI_DJ_HREF}
+                    className="player-dj-mark"
+                    title="Picked by your AI DJ. Open the AI DJ to steer it."
+                    onClick={(event) => event.stopPropagation()}
+                    onDoubleClick={(event) => event.stopPropagation()}
+                  >
+                    AI DJ
+                  </Link>
+                )}
                 <MarqueeText
                   text={currentTrack.artist || "Unknown Artist"}
                   paused={!isPlaying}

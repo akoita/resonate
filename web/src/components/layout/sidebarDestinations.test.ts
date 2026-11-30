@@ -8,14 +8,20 @@ describe("sidebar destinations (#2663)", () => {
   it("offers a listener the everyday destinations, Community included while it is on", () => {
     const { primary, artist, account } = sidebarDestinations({ isArtist: false, surfaces: ALL_ON });
     const names = [...primary, ...artist, ...account].map((item) => item.name);
-    expect(names).toEqual(["Home", "Catalog", "Player", "Library", "Shows", "Drops", "Crates & Stems", "Community", "Settings", "User Guide"]);
+    expect(names).toEqual(["Home", "Catalog", "AI DJ", "Player", "Library", "Shows", "Drops", "Crates & Stems", "Community", "Settings", "User Guide"]);
     expect(names).not.toContain("Wallet");
     expect(names).not.toContain("Disputes");
   });
 
+  it("lists the AI DJ right after Catalog, which stays right under Home (#2746)", () => {
+    const { primary } = sidebarDestinations({ isArtist: false, surfaces: ALL_SURFACES_OFF });
+    expect(primary.map((item) => item.name).slice(0, 3)).toEqual(["Home", "Catalog", "AI DJ"]);
+    expect(primary.find((item) => item.name === "AI DJ")?.href).toBe("/dj");
+  });
+
   it("adds Sonic Radar after Library once it has discoveries, and only while its surface is on", () => {
     const withRadar = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, hasDiscoveries: true });
-    expect(withRadar.primary.map((item) => item.name)).toEqual(["Home", "Catalog", "Player", "Library", "Sonic Radar", "Shows", "Drops", "Crates & Stems", "Community"]);
+    expect(withRadar.primary.map((item) => item.name)).toEqual(["Home", "Catalog", "AI DJ", "Player", "Library", "Sonic Radar", "Shows", "Drops", "Crates & Stems", "Community"]);
     const switchedOff = sidebarDestinations({ isArtist: false, surfaces: { ...ALL_ON, sonicRadar: false }, hasDiscoveries: true });
     expect(switchedOff.primary.map((item) => item.name)).not.toContain("Sonic Radar");
   });

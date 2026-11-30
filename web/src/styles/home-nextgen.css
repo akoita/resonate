@@ -2046,3 +2046,82 @@
     margin-bottom: 14px;
   }
 }
+
+/* AI DJ card (#2746): Home's short entry to the AI DJ page. */
+.home-ng .ng-aidj-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgba(124, 92, 255, 0.22) 0%, transparent 60%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+}
+
+.home-ng .ng-aidj-card__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1 1 320px;
+  max-width: 56ch;
+}
+
+.home-ng .ng-aidj-card__lede {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgba(240, 234, 255, 0.82);
+}
+
+.home-ng .ng-aidj-card__starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+
+.home-ng .ng-aidj-card__starter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 8, 15, 0.55);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.home-ng .ng-aidj-card__starter:hover {
+  background: rgba(124, 92, 255, 0.18);
+  border-color: rgba(196, 181, 253, 0.45);
+}
+
+.home-ng .ng-aidj-card__starter:focus-visible,
+.home-ng .ng-aidj-card__open:focus-visible {
+  outline: 2px solid #C4B5FD;
+  outline-offset: 2px;
+}
+
+.home-ng .ng-aidj-card__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--starter-gradient);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+@media (max-width: 640px) {
+  .home-ng .ng-aidj-card { padding: 18px; }
+  .home-ng .ng-aidj-card__starters { justify-content: flex-start; }
+}

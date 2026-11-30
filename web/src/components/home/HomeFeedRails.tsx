@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import {
   type HomeFeedItem,
   type HomeFeedRail,
@@ -31,7 +32,7 @@ const RAIL_KICKERS: Record<HomeFeedRail["kind"], { label: string; tone: ShelfTon
 };
 
 const RAIL_ACTIONS: Partial<Record<HomeFeedRail["kind"], { href: string; label: string }>> = {
-  because_genre: { href: "#ai-dj", label: "Start an AI DJ session" },
+  because_genre: { href: AI_DJ_HREF, label: "Start an AI DJ session" },
   // #2100: the cold rail points at the one place a listener declares taste.
   catalog_signal: { href: "/settings?section=taste", label: "Tell us your taste" },
 };

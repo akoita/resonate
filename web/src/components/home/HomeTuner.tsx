@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
@@ -13,8 +14,8 @@ import { registerVisibleInterval } from "../../lib/visibleInterval";
  *   local time.
  * - The energy meter is decorative (aria-hidden); its readable caption states
  *   the active filter's energy.
- * - The deck action is always real: "Go to your AI DJ" jumps to the Home
- *   `#ai-dj` section for the all filter; any other filter starts a vibe session via `onStartSession`.
+ * - The deck action is always real: "Go to your AI DJ" opens the AI DJ page
+ *   (#2746) for the all filter; any other filter starts a vibe session via `onStartSession`.
  */
 
 export type TunerFilter = {
@@ -135,7 +136,7 @@ export function HomeTuner({
           <span className="ng-tuner__energy">Energy · {ENERGY_LABEL[energy]}</span>
         </div>
         {isAll ? (
-          <Link href="#ai-dj" className="ng-btn ng-btn--glass ng-tuner__action">
+          <Link href={AI_DJ_HREF} className="ng-btn ng-btn--glass ng-tuner__action">
             <span className="ms-icon" aria-hidden>auto_awesome</span>
             Go to your AI DJ
           </Link>

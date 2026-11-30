@@ -209,7 +209,7 @@ describe("SonicRadarPage (discovery journal)", () => {
         const html = renderToStaticMarkup(<SonicRadarPage />);
 
         expect(html).toContain("No resonant discoveries yet — tracks you finish and then replay or save show up here.");
-        expect(html).toMatch(/<a[^>]*href="\/#ai-dj"[^>]*>Start a session<\/a>/);
+        expect(html).toMatch(/<a[^>]*href="\/dj"[^>]*>Start a session<\/a>/);
         expect(html).not.toContain("sonic-radar-stats");
     });
 
@@ -282,7 +282,7 @@ describe("SonicRadarPage (discovery journal)", () => {
 
             expect(html).toContain("Nothing has resonated yet. Save or replay a track above and it will show up here.");
             expect(html).not.toContain("No resonant discoveries yet");
-            expect(html).toMatch(/<a[^>]*href="\/#ai-dj"[^>]*>Start a session<\/a>/);
+            expect(html).toMatch(/<a[^>]*href="\/dj"[^>]*>Start a session<\/a>/);
 
             hookState.journal = { ...journalWith(false), pending: [pendingItem("p1")] };
             const withFeed = render();

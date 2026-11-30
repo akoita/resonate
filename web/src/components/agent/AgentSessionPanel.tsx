@@ -58,6 +58,7 @@ import {
     isFirstSessionTipDismissed,
 } from "../../lib/agentFirstSessionTip";
 import { DJ_SEED_EVENT, takeDjSeed, type DjSeed } from "../../lib/djSeed";
+import { AI_DJ_STARTER_PARAM, starterIntentFrom } from "../../lib/aiDjRoute";
 import { saveTracksMetadata } from "../../lib/localLibrary";
 import { usePlayer } from "../../lib/playerContext";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
@@ -75,7 +76,10 @@ import AgentSetupWizard from "./AgentSetupWizard";
 import AgentCommandBar from "./AgentCommandBar";
 import AgentEventsDebug from "./AgentEventsDebug";
 
-/** Analytics surface for the DJ session panel (it lives in the Home `#ai-dj` section). */
+/**
+ * Analytics surface for the DJ session panel. It moved from Home to the AI DJ page (#2746); the
+ * value stays "home" so session analytics compare with earlier weeks.
+ */
 const ANALYTICS_SURFACE = "home";
 
 /** How often to refetch history while waiting for a started session's first picks. */
@@ -88,7 +92,7 @@ const PARSE_DEBOUNCE_MS = 600;
 /** Wait this long after the last chip edit before re-planning, so rapid removals re-plan once. */
 const REPLAN_DEBOUNCE_MS = 800;
 
-/** `.aid-page` was a full-page canvas; embedded in Home it must not claim a viewport. */
+/** `.aid-page` was a full-page canvas; inside the AI DJ page it must not claim a viewport. */
 const EMBEDDED_STYLE: CSSProperties = { minHeight: 0, padding: 0, background: "transparent" };
 
 type Props = {
@@ -543,7 +547,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     };
 
     // A "Start a DJ session from this" button queued a seed (#2244): take it on arrival and
-    // whenever another one is queued while Home is already open. A live set follows it too.
+    // whenever another one is queued while the AI DJ page is already open. A live set follows it too.
     useEffect(() => {
         const adopt = () => {
             const queued = takeDjSeed();
@@ -565,6 +569,25 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         window.addEventListener(DJ_SEED_EVENT, adopt);
         return () => window.removeEventListener(DJ_SEED_EVENT, adopt);
     }, [config?.id]);
+
+    // A link asked for one starter (`/dj?starter=<intent>`, from the Home card, #2746): choose it
+    // once the DJ has loaded and no session is live, then drop the parameter so a reload does not
+    // choose it again. The listener still presses Start.
+    const starterLinkHandledRef = useRef(false);
+    useEffect(() => {
+        if (starterLinkHandledRef.current || typeof window === "undefined" || !config) return;
+        starterLinkHandledRef.current = true;
+        const intent = starterIntentFrom(window.location.search);
+        if (!intent) return;
+        const url = new URL(window.location.href);
+        url.searchParams.delete(AI_DJ_STARTER_PARAM);
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+        if (config.isActive) return;
+        const preset = SESSION_PRESETS.find((candidate) => candidate.intent === intent);
+        if (preset) handleSelectPreset(preset);
+        // Runs once, when the config first arrives; handleSelectPreset reads that render's state.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [config]);
 
     // Timers fire after later renders: keep the newest closure and player reachable.
     useEffect(() => {

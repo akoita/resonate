@@ -1,0 +1,47 @@
+/* AI DJ page (#2746). The panel's own styles live in app/aid-1.css and aid-2.css. */
+
+.dj-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--r-lg) var(--r-xl) var(--r-section);
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-lg);
+  color: var(--r-on-surface);
+}
+
+.dj-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-unit);
+}
+
+.dj-page-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--r-secondary-soft);
+}
+
+.dj-page-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.dj-page-lede {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
+}
+
+@media (max-width: 640px) {
+  .dj-page {
+    padding: var(--r-md) 16px var(--r-section);
+  }
+}
