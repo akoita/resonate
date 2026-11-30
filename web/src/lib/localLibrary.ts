@@ -28,9 +28,9 @@ import {
     getTrack as getCatalogTrack,
     getReleaseArtworkUrl,
     getReleaseTrackStreamUrl,
-    type AiDisclosure,
     type Track as CatalogTrack,
 } from "./api";
+import type { LocalTrack, TrackPlayback } from "../shared/player/track";
 import { sanitizeStemUrl } from "./urlUtils";
 import { catalogTrackIdOf, isLocalFileTrack } from "./trackIdentity";
 
@@ -103,92 +103,7 @@ export interface PlayerState {
     repeatMode: "none" | "one" | "all";
 }
 
-export interface LocalTrack {
-    id: string;
-    title: string;
-    artist: string | null;
-    albumArtist: string | null;
-    album: string | null;
-    year: number | null;
-    genre: string | null;
-    duration: number | null;
-    /** Local files only: position on the album, from tags or the listener's edit. */
-    trackNumber?: number | null;
-    discNumber?: number | null;
-    /** Local files only: credits, from tags or the listener's edit. */
-    label?: string | null;
-    copyright?: string | null;
-    isrc?: string | null;
-    composer?: string | null;
-    producer?: string | null;
-    /**
-     * Device cache only, never synced: the version of tag reading this device
-     * last applied to the file, so older imports fill in new tags once.
-     */
-    tagsVersion?: number;
-    blobKey?: string; // Optional for remote tracks
-    artworkKey?: string | null;
-    createdAt: string;
-    catalogTrackId?: string | null;
-    artistId?: string | null;
-    creditedArtistId?: string | null;
-    creditedArtistName?: string | null;
-    releaseId?: string | null;
-    aiDisclosure?: AiDisclosure | null;
-    remoteUrl?: string; // For streaming catalog
-    remoteArtworkUrl?: string; // For streaming catalog
-    stems?: Array<{
-        id: string;
-        uri: string;
-        type: string;
-        durationSeconds?: number | null;
-        isEncrypted?: boolean;
-        encryptionMetadata?: string | null;
-        storageProvider?: string | null;
-    }>;
-    sourcePath?: string;
-    fileSize?: number;
-    /**
-     * Name of the library folder the file was found in, synced to the account
-     * so another device can offer to add the same folder. A name, never a path.
-     */
-    sourceFolder?: string;
-
-    // Source type: "local" (device file) or "remote" (platform-hosted)
-    source?: "local" | "remote";
-
-    // Stem ownership extensions
-    stemType?: string;
-    tokenId?: string;
-    // Source catalog track id (drives the eligibility-backed Remix CTA, #1175)
-    sourceTrackId?: string;
-    // Source catalog track title, for the multi-stem Remix action (#2042)
-    sourceTrackTitle?: string;
-    // Best license tier the holder bought; null when only listed (#2042)
-    licenseType?: "personal" | "remix" | "commercial" | null;
-    // Bought, or only listed for sale by this wallet (#2042)
-    holding?: "purchased" | "listed";
-    /** ISO date until which the download of a purchased stem is held (#1776); unset when delivered. */
-    deliveryHeldUntil?: string;
-    listingId?: string; // If listed for sale
-    purchaseDate?: string;
-    isOwned?: boolean;
-    previewUrl?: string; // For remote preview which might differ from full track
-
-    // Availability (set at runtime for local tracks on other devices)
-    available?: boolean;
-}
-
-/** Why a local track cannot play here, when it cannot. */
-export type LocalPlaybackProblem =
-    /** The file was imported on another device; nothing links it here. */
-    | "other_device"
-    /** Linked on this device, but the browser has not been allowed to read it. */
-    | "needs_permission"
-    /** Linked on this device, but the file was moved, renamed or deleted. */
-    | "missing";
-
-export type TrackPlayback = { url: string; problem: null } | { url: null; problem: LocalPlaybackProblem | "no_audio" };
+export type { LocalPlaybackProblem, LocalTrack, TrackPlayback } from "../shared/player/track";
 
 export { isLocalFileTrack };
 

@@ -22,6 +22,8 @@ the `src/lib` file passes the browser's (`billingCurrency.ts`, `crates.ts`).
 | `billingCurrency.ts` | Which currency prices are shown in, and money formatting |
 | `crates.ts` | Crate Digger types and helpers |
 | `stemSource.ts` | Stem sources and license wording |
+| `player/` | Player track shape (`track.ts`), track identity, queue logic and queue feedback wording |
+| `catalog/catalogDisplay.ts` | Catalog display helpers: artist credits, counts, ages, genres, stem grouping. Artwork URLs come from a builder the caller passes |
 | `verificationSemantics.ts` | Release verification and review states |
 | `remix/` | Remix recipe logic: structure, beat grid, cues, parts, FX, mashup, gain |
 | `accountRestriction.ts` | Wording for suspended and closed accounts |
