@@ -1,10 +1,3 @@
-import type {
-  ContentProvenanceState,
-  HumanVerificationState,
-  PlatformReviewState,
-  RightsReviewState,
-  RightsVerificationState,
-} from "./verificationSemantics";
 import {
   ApiRequestError,
   createApiRequest,
@@ -15,10 +8,7 @@ import { invalidateStoredAuthSession } from "./authSession";
 import { rememberDjAttribution } from "./discoveryAttribution";
 import { withCurrentMyMixContext } from "./agentMyMix";
 import type { BillingCurrency } from "./billingCurrency";
-import type { RemixBeatRecipe } from "./remixBeat";
-import type { RemixPartRole, RemixParts } from "./remixParts";
-import type { RemixFxRecipe } from "./remixFx";
-import type { RemixMashup } from "./remixMashup";
+import type { RemixPartRole } from "./remixParts";
 import type {
   CrateDto,
   CrateExportFormat,
@@ -34,7 +24,6 @@ import type {
   UpdateCrateBody,
   UpdateCrateWatchBody,
 } from "./crates";
-import type { RemixStructure, RemixStructureSegment } from "./remixStructure";
 
 import type {
   APIFolder,
@@ -93,7 +82,6 @@ import type {
   AuthInviteStatus,
   BillingInterval,
   BillingReconciliationReport,
-  BillingSubscriptionStatus,
   BroadcastNoticeInput,
   ClientTelemetryRefused,
   ClientTelemetryResponse,
@@ -130,7 +118,6 @@ import type {
   CreatedInvitation,
   CreatorTakedownNotice,
   CreditPackId,
-  CreditPurchase,
   CreditRequest,
   CreditRequestStatusFilter,
   CuratorProfile,
@@ -153,9 +140,7 @@ import type {
   InvitationRole,
   InvitationSummary,
   ListeningLaneContextKey,
-  ListeningMoment,
   ListeningRecent,
-  ListeningStatsTag,
   ManagementGrant,
   ManagementRecoveryDecision,
   ManagementScope,
@@ -213,26 +198,11 @@ import type {
   ReleaseRightsUpgradeRequestStatus,
   ReleaseRightsUpgradeRequestedRoute,
   ReleaseWithdrawalState,
-  RemixAiTarget,
-  RemixAiTargetKind,
   RemixApproval,
   RemixApprovalStatus,
-  RemixAutomation,
-  RemixCommerce,
-  RemixCues,
-  RemixDjExportReason,
   RemixEligibilityResponse,
-  RemixGenerationMetadata,
-  RemixGridOverride,
   RemixMashupCandidate,
-  RemixPartTakeStatus,
   RemixProjectApprovalState,
-  RemixProjectAvailableStem,
-  RemixProjectEntitlements,
-  RemixProjectSource,
-  RemixProjectStem,
-  RemixSectionGrid,
-  RemixStemsExportReason,
   RemixWatermarkDetection,
   RemixWatermarkDetectionList,
   RemixWatermarkEvidenceSubjectType,
@@ -249,7 +219,6 @@ import type {
   SongRecommendationsResponse,
   StemAnalysisResult,
   StemMintAuthorization,
-  SubscriptionConsentWording,
   SuggestedMomentRange,
   SupportRequestInput,
   SupportRequestReceipt,
@@ -272,7 +241,6 @@ import type {
   TrustedSourceType,
   UploadAllowance,
   UploadRightsRoute,
-  UsagePlan,
   UsageSummary,
   WaitlistEntry,
   WalletRecord,
@@ -280,9 +248,25 @@ import type {
   WelcomeFundsStatus,
   WithdrawableContract,
   WithdrawalState,
+  BillingReconciliationSection,
+  BillingState,
+  CreditTopUpState,
+  ListeningStats,
+  ListeningStatsArtwork,
+  ListeningStatsWindow,
+  OfficialStemType,
+  ReleaseContentProtectionData,
+  ReleaseRightsUpgradeRequestRecord,
+  RemixPartsGenerateResult,
+  RemixProject,
+  RemixProjectPatch,
+  RemixPublishResult,
+  TrustTier,
 } from "../shared/api/types";
+import { OFFICIAL_STEM_TYPES } from "../shared/api/constants";
 
 export type * from "../shared/api/types";
+export { BILLING_RECONCILIATION_SECTIONS, LISTENING_STATS_WINDOWS, OFFICIAL_STEM_TYPES } from "../shared/api/constants";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
@@ -1315,96 +1299,8 @@ export async function cancelAccountClosure(token: string) {
   await apiRequest<unknown>("/privacy/account/closure", { method: "DELETE" }, token);
 }
 
-export type TrustTier = {
-  artistId: string;
-  tier: string;
-  economicTier?: string;
-  stakeAmountWei: string;
-  stakeAmountUsd?: string;
-  tierStakeAmountWei?: string;
-  tierStakeAmountUsd?: string;
-  protocolMinimumStakeAmountWei?: string;
-  protocolMinimumStakeAmountUsd?: string;
-  policySource?: "contract" | "fallback";
-  escrowDays: number;
-  maxPriceMultiplier: number;
-  maxListingPriceWei: string | null;
-  maxListingPriceUsd?: string | null;
-  maxListingPriceUncapped: boolean;
-  /** True when publishing takes no deposit at all on this deployment (#2659). */
-  depositWaived?: boolean;
-  /** An operator lifted the upload limits for this artist (#2659). */
-  uploadLimitsLifted?: boolean;
-  totalUploads: number;
-  cleanHistory: number;
-  disputesLost: number;
-  humanVerificationStatus?: HumanVerificationState;
-  humanVerifiedAt?: string | null;
-  platformReviewStatus?: PlatformReviewState;
-};
 
-export type ReleaseContentProtectionData = {
-  tokenId?: string | null;
-  staked: boolean;
-  attested: boolean;
-  /** Base units of `stakeAssetSymbol` (e.g. 5000000 for 5 USDC, wei for ETH). */
-  stakeAmount: string;
-  /** Asset the stake was paid in; ETH/18 when no stake is recorded yet. */
-  stakeAssetSymbol?: string;
-  stakeAssetDecimals?: number;
-  stakeAssetToken?: string;
-  /** Canonical USD value of the stake (or of the policy requirement when unstaked). */
-  stakeAmountUsd?: string | null;
-  depositedAt: string;
-  active: boolean;
-  escrowDays: number;
-  /** Publishing needs no deposit right now (#2659), so "not staked" is expected. */
-  depositWaived?: boolean;
-  trustTier: string;
-  economicTrustTier?: string;
-  humanVerificationStatus?: HumanVerificationState;
-  humanVerifiedAt?: string | null;
-  platformReviewStatus?: PlatformReviewState;
-  attestedAt: string;
-  provenanceStatus?: ContentProvenanceState;
-  rightsReviewState?: RightsReviewState;
-  rightsVerificationStatus?: RightsVerificationState;
-  rightsUpgradeRequestStatus?: ReleaseRightsUpgradeRequestStatus | null;
-  rightsUpgradeRequestedRoute?: "STANDARD_ESCROW" | "TRUSTED_FAST_PATH" | null;
-  rightsUpgradeDecisionReason?: string | null;
-  rightsUpgradeReviewedAt?: string | null;
-};
 
-export type ReleaseRightsUpgradeRequestRecord = {
-  id: string;
-  releaseId: string;
-  artistId: string;
-  requestedByAddress: string;
-  status: ReleaseRightsUpgradeRequestStatus;
-  derivedRightsReviewState?: RightsReviewState | null;
-  derivedRightsVerificationStatus?: RightsVerificationState | null;
-  requestedRoute: ReleaseRightsUpgradeRequestedRoute;
-  currentRouteAtSubmission?: string | null;
-  summary?: string | null;
-  decisionReason?: string | null;
-  reviewedBy?: string | null;
-  reviewedAt?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  release?: {
-    id: string;
-    title: string;
-    rightsRoute?: string | null;
-    rightsFlags?: string[] | null;
-    rightsReason?: string | null;
-    artist?: {
-      id: string;
-      userId: string;
-      displayName: string;
-    } | null;
-  } | null;
-  evidenceBundles?: RightsEvidenceBundleRecord[];
-};
 
 export async function getMyUploadLimits(token: string) {
   return apiRequest<UploadAllowance>("/api/trust/me/upload-limits", {}, token);
@@ -2796,9 +2692,6 @@ export async function replaceTrackAudio(
   );
 }
 
-/** Stem types an official package may carry (#1976); one file field per type. */
-export const OFFICIAL_STEM_TYPES = ["vocals", "drums", "bass", "guitar", "piano", "other"] as const;
-export type OfficialStemType = (typeof OFFICIAL_STEM_TYPES)[number];
 
 /** A readable reason when `file` cannot be an official stem (WAV or FLAC only), else null. */
 export function getOfficialStemFileValidationError(file: File): string | null {
@@ -3807,169 +3700,9 @@ export async function getRemixApprovalAudioBlob(token: string, requestId: string
   return response.blob();
 }
 
-/**
- * One generated AI part take (#1901): a conformed FLAC of exactly `bars`
- * bars at the song's tempo. Audio streams through the owner-only
- * `fetchRemixPartTakeAudio`; every take is AI-generated.
- */
-export type RemixPartTake = {
-  id: string;
-  batchId: string;
-  role: RemixPartRole | string;
-  bars: number;
-  style: string | null;
-  seed: number;
-  status: RemixPartTakeStatus | string;
-  promptVersion: string;
-  provider: string | null;
-  model: string | null;
-  grounding: string;
-  aiGenerated: true;
-  costCents: number;
-  mimeType: string | null;
-  durationSec: number | null;
-  conform: Record<string, unknown> | null;
-  errorCode: string | null;
-  createdAt: string;
-  startedAt: string | null;
-  completedAt: string | null;
-};
 
-export type RemixProject = {
-  id: string;
-  creatorUserId: string;
-  sourceTrackId: string;
-  title: string;
-  status: string;
-  mode: string;
-  licenseType: string;
-  licenseId: string | null;
-  prompt: string | null;
-  generationProvider: string | null;
-  generationJobId: string | null;
-  generationMetadata: RemixGenerationMetadata | null;
-  attribution: string | null;
-  exportPolicy: unknown;
-  policyVersion: string;
-  /** Set once the draft is published as a catalog remix release (#1196). */
-  publishedReleaseId: string | null;
-  /** Sell-eligibility for the remix master stem (#1413); null/absent when unpublished. */
-  commerce?: RemixCommerce | null;
-  createdAt: string;
-  updatedAt: string;
-  source: RemixProjectSource;
-  /** Mashups (#2558, Pro): the second source track B; null = one source. */
-  secondarySource?: RemixProjectSource | null;
-  /** Mashup recipe `remix-mashup/v1` (#2558): how B is conformed to A. */
-  mashup?: RemixMashup | null;
-  stems: RemixProjectStem[];
-  /** Present on draft-project reads only (#1312). */
-  availableStems?: RemixProjectAvailableStem[];
-  /** Derived section grid (#1314); null when the source has no measured duration. */
-  sectionGrid?: RemixSectionGrid | null;
-  eligibility?: RemixEligibilityResponse;
-  /** Saved Studio AI intent (#1882); null/absent = whole track. */
-  aiTarget?: RemixAiTarget | null;
-  /**
-   * Effects recipe `remix-fx/v4` (#1897, #1898, #1903; stored v1–v3 read as
-   * v4); null/absent = untouched.
-   */
-  effects?: RemixFxRecipe | null;
-  /**
-   * Server-decided entitlements (#1903): `pro` offers the studio's Pro mode
-   * (free for everyone for now). Absent = not offered.
-   */
-  entitlements?: RemixProjectEntitlements;
-  /** Structure recipe `remix-structure/v1`, or v2 with build-ups (#1899, #1908); null/absent = original order. */
-  structure?: RemixStructure | null;
-  /**
-   * Server-derived output timeline segments (#1899): the grid's sections in
-   * order without a structure; null/absent without a section grid. See
-   * `timelineFromSegments` for duration and master fades.
-   */
-  timeline?: RemixStructureSegment[] | null;
-  /** Beat recipe `remix-beat/v1` (#1902); null/absent = no beat. */
-  beat?: RemixBeatRecipe | null;
-  /**
-   * AI part lanes `remix-parts/v1` (#1901), read tolerantly by the server
-   * (a part whose take is not a completed take of this project is dropped);
-   * null/absent = no parts.
-   */
-  parts?: RemixParts | null;
-  /** Generated AI part takes (#1901), newest first (at most 24). */
-  partTakes?: RemixPartTake[];
-  /** Cue and loop points `remix-cues/v1` (#2540, Pro); null = none. */
-  cues?: RemixCues | null;
-  /**
-   * Whether the current draft can be exported as a DJ extended version
-   * (#2540); `reason` says why not.
-   */
-  djExport?: { available: boolean; reason: RemixDjExportReason | null };
-  /** Whether the current draft has stems to export (#2550). */
-  stemsExport?: { available: boolean; reason: RemixStemsExportReason | null };
-  /** Per-stem automation lanes `remix-automation/v1` (#2541, Pro); null = none. */
-  automation?: RemixAutomation | null;
-};
 
-/** Shape returned by POST /remix/projects/:id/publish (#1196). */
-export type RemixPublishResult = RemixProject & {
-  publishedRelease: { releaseId: string; trackId: string };
-};
 
-export type RemixProjectPatch = {
-  title?: string;
-  prompt?: string | null;
-  status?: string;
-  mode?: string;
-  stems?: Array<{
-    stemId: string;
-    role?: string | null;
-    gainDb?: number | null;
-    muted?: boolean;
-    arrangement?: unknown;
-  }>;
-  /** Eligibility-checked stem additions to the session (#1312). */
-  addStemIds?: string[];
-  /** Saved Studio AI intent (#1882); null (or kind "whole") clears it. */
-  aiTarget?: { kind: RemixAiTargetKind; stemId?: string | null } | null;
-  /**
-   * Effects recipe `remix-fx/v4` (#1897, #1898, #1903; v1–v3 accepted); null
-   * clears it. Setting a Pro field (EQ, pan, punch) needs the `pro` entitlement.
-   */
-  effects?: RemixFxRecipe | null;
-  /**
-   * Structure recipe `remix-structure/v1`, or v2 with build-ups (#1899, #1908); null = original order.
-   * Send the remapped per-block stem masks in the same PATCH.
-   */
-  structure?: RemixStructure | null;
-  /**
-   * Beat recipe `remix-beat/v1` (#1902), always the whole normalized
-   * recipe; null removes the beat.
-   */
-  beat?: RemixBeatRecipe | null;
-  /**
-   * AI part lanes `remix-parts/v1` (#1901), the whole normalized recipe;
-   * every takeId must be a completed take of this project with the part's
-   * role. null (or no parts) removes every part.
-   */
-  parts?: RemixParts | null;
-  /**
-   * Grid correction `remix-grid-override/v1` (#2539, Pro): the artist's
-   * tempo and first downbeat; null returns to the measured grid.
-   */
-  gridOverride?: RemixGridOverride | null;
-  /** Cue and loop points `remix-cues/v1` (#2540, Pro); null clears them. */
-  cues?: RemixCues | null;
-  /** Automation lanes `remix-automation/v1` (#2541, Pro), the whole recipe; null clears them. */
-  automation?: RemixAutomation | null;
-  /**
-   * Mashups (#2558, Pro): the second source track; null removes it, with
-   * its stems and recipe. Must differ from the first track.
-   */
-  secondarySourceTrackId?: string | null;
-  /** Mashup recipe `remix-mashup/v1` (#2558, Pro); null clears it. */
-  mashup?: RemixMashup | null;
-};
 
 /** Tracks the owner may pair with this draft as the second source (#2560). */
 export async function listRemixMashupCandidates(
@@ -4018,14 +3751,6 @@ export async function generateRemixDraft(
   );
 }
 
-/** Shape returned by POST /remix/projects/:id/parts/generate (#1901). */
-export type RemixPartsGenerateResult = {
-  batchId: string;
-  /** takes × the canonical per-30 s generation price, in cents. */
-  quoteCents: number;
-  perTakeCents: number;
-  takes: RemixPartTake[];
-};
 
 /**
  * Starts a batch of AI part takes (#1901): one role, 4 or 8 bars, optional
@@ -4626,18 +4351,6 @@ export function attachRemixWatermarkEvidence(
 
 // ============ Billing reconciliation report (#2497) ============
 
-export const BILLING_RECONCILIATION_SECTIONS = [
-  "purchases",
-  "refunds",
-  "disputes",
-  "needs_review",
-  "held_purchases",
-  "credit_balance",
-  "allowance",
-  "subscription_invoices",
-  "control_totals",
-] as const;
-export type BillingReconciliationSection = (typeof BILLING_RECONCILIATION_SECTIONS)[number];
 
 /** Operator/admin: the whole report for one UTC month (`YYYY-MM`). Opening it is audit-logged. */
 export function getBillingReconciliation(token: string, month: string) {
@@ -4713,33 +4426,7 @@ export function revokeEntitlementGrant(token: string, grantId: string, stepUpPro
 
 // ============ Artist Pro subscription (#2407, Stripe test mode) ============
 
-export type { BillingCurrency } from "./billingCurrency";
 
-export type BillingState = {
-  /** Whether subscribing works on this server. */
-  available: boolean;
-  /** The currencies checkout offers: `["usd"]` until the server enables EUR (#2496). */
-  currencies: BillingCurrency[];
-  /** Artist Pro prices in cents, per interval and currency. Display only. */
-  prices: Record<BillingInterval, Record<BillingCurrency, number>>;
-  /** True while only Stripe test keys are accepted: no real card is charged. */
-  testMode: boolean;
-  contactEmailConfirmed: boolean;
-  /** A billing account exists, so Manage billing can open. */
-  hasBillingAccount: boolean;
-  plan: { plan: "free" | "pro"; source?: UsagePlan["source"]; validUntil?: string };
-  subscription: {
-    status: BillingSubscriptionStatus;
-    interval: BillingInterval;
-    currentPeriodEnd: string | null;
-    cancelAtPeriodEnd: boolean;
-    pastDueSince: string | null;
-    graceEndsAt: string | null;
-    /** #2596: a card dispute pauses Pro until then; null when none. */
-    disputeHoldUntil?: string | null;
-  } | null;
-  consent: SubscriptionConsentWording;
-};
 
 export function getBillingState(token: string) {
   return apiRequest<BillingState>("/billing/subscription", { cache: "no-store" }, token);
@@ -4788,31 +4475,7 @@ export function submitWithdrawal(
   );
 }
 
-export type CreditPack = {
-  id: CreditPackId;
-  /** The price in cents, per currency. EUR prices include VAT; USD prices are before tax. */
-  prices: Record<BillingCurrency, number>;
-  /** Generation credits the pack buys, in USD cents. */
-  creditsCents: number;
-  isDefault: boolean;
-};
 
-export type CreditTopUpState = {
-  /** Whether buying credits works on this server. */
-  available: boolean;
-  /** True while only Stripe test keys are accepted: no real card is charged. */
-  testMode: boolean;
-  contactEmailConfirmed: boolean;
-  /** The currencies checkout offers: `["usd"]` until the server enables EUR (#2496). */
-  currencies: BillingCurrency[];
-  packs: CreditPack[];
-  defaultPackId: CreditPackId;
-  /** Credits bought and held for the 14-day withdrawal period. */
-  heldCents: number;
-  purchases: CreditPurchase[];
-  /** The delivery wording (#1776), served by the backend. */
-  consent: PurchaseConsentWording;
-};
 
 export function getCreditTopUpState(token: string) {
   return apiRequest<CreditTopUpState>("/billing/credits", { cache: "no-store" }, token);
@@ -5051,66 +4714,10 @@ export function resolveTakedownNotice(
 // Resonate remember. Local files send no play events, so they never count.
 // ---------------------------------------------------------------------------
 
-export const LISTENING_STATS_WINDOWS = [7, 30, 90, 365] as const;
-export type ListeningStatsWindow = (typeof LISTENING_STATS_WINDOWS)[number];
 
-interface ListeningStatsArtwork {
-  releaseId: string;
-  artworkUrl: string | null;
-  hasUploadedArtwork: boolean;
-  artworkRevision: number;
-}
 
-export interface ListeningStatsArtist extends ListeningStatsArtwork {
-  artistId: string | null;
-  name: string;
-  plays: number;
-  minutes: number;
-  tracks: number;
-}
 
-export interface ListeningStatsTrack extends ListeningStatsArtwork {
-  trackId: string;
-  title: string;
-  artistId: string | null;
-  artistName: string;
-  releaseTitle: string;
-  plays: number;
-  minutes: number;
-  available: boolean;
-}
 
-export interface ListeningStats {
-  schemaVersion: "listening-stats/v1";
-  windowDays: ListeningStatsWindow;
-  from: string;
-  to: string;
-  recording: boolean;
-  truncated: boolean;
-  summary: {
-    plays: number;
-    minutes: number;
-    tracks: number;
-    artists: number;
-    newArtists: number;
-    playedThroughRate: number | null;
-    saves: number;
-    previous: { plays: number; minutes: number };
-  };
-  /**
-   * Plays in 15-minute UTC slots, oldest first: [slot since the epoch, plays,
-   * listened seconds]. The browser groups them into local days, so the server
-   * never needs the listener's time zone.
-   */
-  activity: Array<[slot: number, plays: number, seconds: number]>;
-  topArtists: ListeningStatsArtist[];
-  topTracks: ListeningStatsTrack[];
-  genres: ListeningStatsTag[];
-  moods: ListeningStatsTag[];
-  moments: Record<ListeningMoment, number>;
-  weekdayPlays: number;
-  weekendPlays: number;
-}
 
 function resolveStatsArtwork<T extends ListeningStatsArtwork>(item: T): T {
   if (!item.artworkUrl && item.hasUploadedArtwork) {
