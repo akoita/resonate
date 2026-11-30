@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { AgentSession, AgentSessionFilters } from "../../lib/api";
+import { createSessionPlaylist } from "../../lib/playlistStore";
 import { plainPresetLabel } from "./sessionPresetData";
 
 type Props = {
@@ -12,20 +14,53 @@ type Props = {
     /** Lifetime count of tracks the DJ has picked across all sessions. */
     totalTracks?: number;
     isLoading: boolean;
+    /**
+     * #2751: how to start a session again with the same filters, or null when that session
+     * cannot be replayed (seeded, My Mix, or while another session is live).
+     */
+    playAgainFor?: (session: AgentSession) => (() => void) | null;
 };
+
+/** Sessions shown before "See all" (#2751). */
+export const HISTORY_PREVIEW_COUNT = 3;
 
 function formatDate(iso: string) {
     const d = new Date(iso);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function formatDuration(startedAt: string, endedAt: string | null) {
-    if (!endedAt) return "In progress";
-    const ms = new Date(endedAt).getTime() - new Date(startedAt).getTime();
+/**
+ * #2751: listening time, not the gap to the next session's start. Null when it is unknown, so the
+ * row leaves it out instead of guessing.
+ */
+export function formatListened(ms: number | null | undefined): string | null {
+    if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0) return null;
     const mins = Math.floor(ms / 60000);
-    if (mins < 1) return "<1m";
-    if (mins < 60) return `${mins}m`;
-    return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    if (mins < 1) return "Under a minute listened";
+    if (mins < 60) return `${mins}m listened`;
+    return `${Math.floor(mins / 60)}h ${mins % 60}m listened`;
+}
+
+/** The row title: the starter's name, else the first filter, else "Saved taste". */
+export function sessionTitle(filters: AgentSession["filters"]): string {
+    if (filters?.myMix) return "My Mix";
+    const summary = describeSessionFilters(filters);
+    if (!summary) return "AI DJ session";
+    return summary.preset ?? summary.rest[0] ?? "Saved taste";
+}
+
+/** The session's picks in the order they played (My Mix keeps its ordered batch). */
+export function sessionTrackIds(session: AgentSession): string[] {
+    const ids = session.mixTrackIds?.length
+        ? session.mixTrackIds
+        : session.licenses.map((license) => license.track?.id ?? license.trackId);
+    return [...new Set(ids.filter(Boolean))];
+}
+
+/** The name a saved session playlist gets, e.g. "AI DJ: Late night (Nov 30)". */
+export function sessionPlaylistName(session: AgentSession): string {
+    const day = new Date(session.startedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return `AI DJ: ${sessionTitle(session.filters)} (${day})`;
 }
 
 function describeTempo(tempo: NonNullable<AgentSessionFilters["tempoBpm"]>) {
@@ -85,19 +120,49 @@ function SessionFiltersLine({ filters }: { filters: AgentSession["filters"] }) {
     );
 }
 
-export default function AgentHistoryCard({ sessions, totalCount, totalTracks, isLoading }: Props) {
+function CoverMosaic({ session }: { session: AgentSession }) {
+    const covers = session.licenses
+        .map((license) => license.track.release?.artworkUrl)
+        .filter((url): url is string => Boolean(url));
+    const unique = [...new Set(covers)].slice(0, 4);
+    if (unique.length === 0) {
+        return <div className="aid-history-cover aid-history-cover--empty" aria-hidden="true">{"\u266B"}</div>;
+    }
+    return (
+        <div className={`aid-history-cover aid-history-cover--${unique.length >= 4 ? 4 : 1}`} aria-hidden="true">
+            {(unique.length >= 4 ? unique : unique.slice(0, 1)).map((url) => (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img key={url} src={url} alt="" width={48} height={48} loading="lazy" />
+            ))}
+        </div>
+    );
+}
+
+type SaveState = { status: "saving" } | { status: "saved"; playlistId: string } | { status: "error"; message: string };
+
+function HistoryHeader({ totalCount }: { totalCount: number }) {
+    return (
+        <div className="aid-card-header">
+            <div className="aid-card-title-row">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+                <span className="aid-card-title">Session History</span>
+            </div>
+            {totalCount > 0 && <span className="aid-count-badge">{totalCount}</span>}
+        </div>
+    );
+}
+
+export default function AgentHistoryCard({ sessions, totalCount, totalTracks, isLoading, playAgainFor }: Props) {
+    const [showAll, setShowAll] = useState(false);
+    const [saves, setSaves] = useState<Record<string, SaveState>>({});
+
     if (isLoading) {
         return (
             <div className="aid-card aid-card--history">
-                <div className="aid-card-header">
-                    <div className="aid-card-title-row">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <circle cx="12" cy="12" r="10" />
-                            <polyline points="12 6 12 12 16 14" />
-                        </svg>
-                        <span className="aid-card-title">Session History</span>
-                    </div>
-                </div>
+                <HistoryHeader totalCount={0} />
                 <div className="aid-history-loading" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <div className="aid-skeleton" style={{ height: 56 }} />
                     <div className="aid-skeleton" style={{ height: 56 }} />
@@ -106,20 +171,23 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
         );
     }
 
+    const saveAsPlaylist = async (session: AgentSession) => {
+        if (saves[session.id]?.status === "saving") return;
+        setSaves((current) => ({ ...current, [session.id]: { status: "saving" } }));
+        try {
+            const playlist = await createSessionPlaylist(sessionPlaylistName(session), sessionTrackIds(session));
+            setSaves((current) => ({ ...current, [session.id]: { status: "saved", playlistId: playlist.id } }));
+        } catch (error) {
+            const message = error instanceof Error && error.message ? error.message : "Could not save. Please try again.";
+            setSaves((current) => ({ ...current, [session.id]: { status: "error", message } }));
+        }
+    };
+
+    const visible = showAll ? sessions : sessions.slice(0, HISTORY_PREVIEW_COUNT);
+
     return (
         <div className="aid-card aid-card--history">
-            <div className="aid-card-header">
-                <div className="aid-card-title-row">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                    </svg>
-                    <span className="aid-card-title">Session History</span>
-                </div>
-                {totalCount > 0 && (
-                    <span className="aid-count-badge">{totalCount}</span>
-                )}
-            </div>
+            <HistoryHeader totalCount={totalCount} />
 
             {totalCount > 0 && totalTracks !== undefined && (
                 <p className="aid-history-window-note" data-testid="agent-history-lifetime">
@@ -133,84 +201,132 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                     <p>No sessions yet. Start your DJ to begin!</p>
                 </div>
             ) : (
-                <div className="aid-history-list">
-                    {sessions.map((session) => (
-                        <details key={session.id} className="aid-history-item">
-                            <summary className="aid-history-summary">
-                                <div className="aid-history-indicator">
-                                    {!session.endedAt ? (
-                                        <span className="aid-pulse-dot" />
-                                    ) : (
-                                        <span className="aid-dot" />
+                <>
+                    <ul className="aid-history-list" data-testid="agent-history-list">
+                        {visible.map((session) => {
+                            const title = sessionTitle(session.filters);
+                            const trackCount = session.licenses.length;
+                            const listened = formatListened(session.listenedMs);
+                            const live = !session.endedAt;
+                            const playAgain = live ? null : playAgainFor?.(session) ?? null;
+                            const save = saves[session.id];
+                            const canSave = trackCount > 0 && save?.status !== "saved";
+                            return (
+                                <li key={session.id} className="aid-history-item" data-testid="agent-history-item">
+                                    <div className="aid-history-row">
+                                        <CoverMosaic session={session} />
+                                        <div className="aid-history-info">
+                                            <span className="aid-history-title">
+                                                {title}
+                                                {live && <span className="aid-live-badge">LIVE</span>}
+                                            </span>
+                                            <span className="aid-history-meta">
+                                                {[
+                                                    formatDate(session.startedAt),
+                                                    `${trackCount} track${trackCount !== 1 ? "s" : ""}`,
+                                                    ...(listened ? [listened] : []),
+                                                ].join(" \u00B7 ")}
+                                            </span>
+                                        </div>
+                                        {(playAgain || canSave) && (
+                                            <div className="aid-history-actions">
+                                                {playAgain && (
+                                                    <button
+                                                        type="button"
+                                                        className="aid-history-action aid-history-action--primary"
+                                                        onClick={playAgain}
+                                                        aria-label={`Play again: ${title}`}
+                                                    >
+                                                        Play again
+                                                    </button>
+                                                )}
+                                                {canSave && (
+                                                    <button
+                                                        type="button"
+                                                        className="aid-history-action"
+                                                        onClick={() => void saveAsPlaylist(session)}
+                                                        disabled={save?.status === "saving"}
+                                                        aria-label={`Save as playlist: ${title}`}
+                                                    >
+                                                        {save?.status === "saving" ? "Saving\u2026" : "Save as playlist"}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {save?.status === "saved" && (
+                                        <p className="aid-history-status" role="status">
+                                            Saved to your playlists.{" "}
+                                            <Link href={`/library?tab=playlists&playlist=${encodeURIComponent(save.playlistId)}`}>
+                                                Open playlist
+                                            </Link>
+                                        </p>
                                     )}
-                                </div>
-                                <div className="aid-history-info">
-                                    <span className="aid-history-date">{formatDate(session.startedAt)}</span>
-                                    <span className="aid-history-duration">{formatDuration(session.startedAt, session.endedAt)}</span>
-                                    <SessionFiltersLine filters={session.filters} />
-                                </div>
-                                <div className="aid-history-stats">
-                                    <span className="aid-history-tracks">
-                                        {session.licenses.length} track{session.licenses.length !== 1 ? "s" : ""}
-                                    </span>
-                                </div>
-                                {!session.endedAt && <span className="aid-live-badge">LIVE</span>}
-                                <svg className="aid-history-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <polyline points="6 9 12 15 18 9" />
-                                </svg>
-                            </summary>
-                            {session.licenses.length > 0 && (
-                                <div className="aid-history-details">
-                                    {session.licenses.map((lic) => (
-                                        <Link
-                                            key={lic.id}
-                                            href={`/release/${lic.track.releaseId}`}
-                                            className="aid-history-license"
-                                        >
-                                            <div className="aid-history-lic-art">
-                                                {lic.track.release?.artworkUrl ? (
-                                                    /* eslint-disable-next-line @next/next/no-img-element */
-                                                    <img
-                                                        src={lic.track.release.artworkUrl}
-                                                        alt=""
-                                                        width={40}
-                                                        height={40}
-                                                    />
-                                                ) : (
-                                                    <div className="aid-history-lic-art-ph">{"\u266B"}</div>
-                                                )}
-                                            </div>
-                                            <div className="aid-history-lic-info">
-                                                <span className="aid-history-lic-track">{lic.track.title}</span>
-                                                <span className="aid-history-lic-artist">
-                                                    {lic.track.artist || lic.track.release?.title || "Unknown Artist"}
-                                                </span>
-                                                <span className="aid-taste-hint">
-                                                    {recommendationText(lic.recommendation)}
-                                                </span>
-                                            </div>
-                                            <div className="aid-history-lic-meta">
-                                                {typeof lic.recommendation?.recommendation?.score === "number" && (
-                                                    <span className="aid-lic-badge">
-                                                        score {lic.recommendation.recommendation.score}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <svg className="aid-history-lic-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <polyline points="9 18 15 12 9 6" />
-                                            </svg>
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
-                        </details>
-                    ))}
+                                    {save?.status === "error" && (
+                                        <p className="aid-history-status aid-history-status--error" role="alert">
+                                            {save.message}
+                                        </p>
+                                    )}
+                                    {(trackCount > 0 || session.filters) && (
+                                        <details className="aid-history-more">
+                                            <summary>Tracks and filters</summary>
+                                            <SessionFiltersLine filters={session.filters} />
+                                            {trackCount > 0 && (
+                                                <div className="aid-history-details">
+                                                    {session.licenses.map((lic) => (
+                                                        <Link
+                                                            key={lic.id}
+                                                            href={`/release/${lic.track.releaseId}`}
+                                                            className="aid-history-license"
+                                                        >
+                                                            <div className="aid-history-lic-art">
+                                                                {lic.track.release?.artworkUrl ? (
+                                                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                                                    <img src={lic.track.release.artworkUrl} alt="" width={40} height={40} loading="lazy" />
+                                                                ) : (
+                                                                    <div className="aid-history-lic-art-ph">{"\u266B"}</div>
+                                                                )}
+                                                            </div>
+                                                            <div className="aid-history-lic-info">
+                                                                <span className="aid-history-lic-track">{lic.track.title}</span>
+                                                                <span className="aid-history-lic-artist">
+                                                                    {lic.track.artist || lic.track.release?.title || "Unknown Artist"}
+                                                                </span>
+                                                                <span className="aid-taste-hint">{recommendationText(lic.recommendation)}</span>
+                                                            </div>
+                                                            <div className="aid-history-lic-meta">
+                                                                {typeof lic.recommendation?.recommendation?.score === "number" && (
+                                                                    <span className="aid-lic-badge">
+                                                                        score {lic.recommendation.recommendation.score}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </details>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {sessions.length > HISTORY_PREVIEW_COUNT && (
+                        <button
+                            type="button"
+                            className="aid-history-see-all"
+                            aria-expanded={showAll}
+                            onClick={() => setShowAll((value) => !value)}
+                        >
+                            {showAll ? "Show fewer" : `See all ${sessions.length}`}
+                        </button>
+                    )}
                     {totalCount > sessions.length && (
                         <p className="aid-history-window-note">
-                            Showing your {sessions.length} most recent of {totalCount} sessions.
+                            Your history keeps your {sessions.length} most recent of {totalCount} sessions.
                         </p>
                     )}
-                </div>
+                </>
             )}
         </div>
     );

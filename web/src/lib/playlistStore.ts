@@ -723,3 +723,35 @@ export async function createQueuePlaylist(name: string, folderId: string | null,
     await playlistStore.setItem(playlist.id, playlist);
     return playlist; // Signed-out analytics follow the existing no-upload policy.
 }
+
+/**
+ * #2751: save an AI DJ session's picks as a new private playlist, in one server write.
+ * The DJ requires sign-in, so there is no local fallback: a failure is reported, never hidden.
+ */
+export async function createSessionPlaylist(name: string, trackIds: readonly string[]): Promise<Playlist> {
+    const ids = [...new Set(trackIds)];
+    if (!name.trim() || !ids.length) throw new Error("This session has no tracks to save.");
+    const token = getToken();
+    if (!token) throw new Error("Sign in to save playlists.");
+    let playlist: Playlist;
+    try {
+        playlist = mapApiPlaylist(await createPlaylistAPI(token, { name: name.trim(), trackIds: ids }));
+    } catch (error) {
+        // A pick removed from the catalogue since the session: save the rest, once.
+        const invalid = invalidTrackIdsOf(error);
+        const rest = ids.filter((id) => !invalid.has(id));
+        if (invalid.size === 0 || rest.length === 0 || rest.length === ids.length) throw error;
+        playlist = mapApiPlaylist(await createPlaylistAPI(token, { name: name.trim(), trackIds: rest }));
+    }
+    // The server already emitted the canonical event; a cache failure must not invite a retry.
+    await playlistStore.setItem(playlist.id, playlist).catch(() => undefined);
+    return playlist;
+}
+
+function invalidTrackIdsOf(error: unknown): Set<string> {
+    const details = error && typeof error === "object" && "details" in error ? (error as { details: unknown }).details : null;
+    const ids = details && typeof details === "object" && "invalidTrackIds" in details
+        ? (details as { invalidTrackIds: unknown }).invalidTrackIds
+        : null;
+    return new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []);
+}

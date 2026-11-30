@@ -356,75 +356,113 @@
   flex-wrap: wrap;
 }
 
-/* ── History card ───────────────────────────────────────── */
-.aid-history-list     { display: flex; flex-direction: column; gap: 8px; }
+/* ── History card (#2751) ───────────────────────────────── */
+.aid-history-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .aid-history-item {
   border-radius: 12px;
   background: rgba(255,255,255,0.025);
   border: 1px solid rgba(255,255,255,0.06);
+  padding: 12px;
   transition: background 0.15s, border-color 0.15s;
 }
-.aid-history-item:hover { background: rgba(255,255,255,0.05); border-color: rgba(139, 92, 246, 0.25); }
-.aid-history-item[open] .aid-history-chevron { transform: rotate(180deg); }
+.aid-history-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(139, 92, 246, 0.25); }
 
-.aid-history-summary {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 12px;
-  cursor: pointer;
-  list-style: none;
+.aid-history-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.aid-history-cover {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(139, 92, 246, 0.15);
+  display: grid;
 }
-.aid-history-summary::-webkit-details-marker { display: none; }
+.aid-history-cover--4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.aid-history-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.aid-history-cover--empty {
+  place-items: center;
+  color: rgba(167, 139, 250, 0.55);
+  font-size: 1.2rem;
+}
+
+.aid-history-info { flex: 1 1 160px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.aid-history-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #f0eaff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aid-history-meta { font-size: 0.8125rem; color: rgba(240,234,255,0.68); }
+
+.aid-history-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.aid-history-action {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.04);
+  color: #f0eaff;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.aid-history-action:hover:not(:disabled) { background: rgba(255,255,255,0.08); border-color: rgba(139, 92, 246, 0.45); }
+.aid-history-action:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.aid-history-action:disabled { opacity: 0.6; cursor: progress; }
+.aid-history-action--primary { background: #7C5CFF; border-color: #7C5CFF; color: #fff; }
+.aid-history-action--primary:hover:not(:disabled) { background: #6c4cf0; border-color: #6c4cf0; }
+
+.aid-history-status { margin: 8px 0 0; font-size: 0.8125rem; color: rgba(240,234,255,0.78); }
+.aid-history-status a { color: #c4b5fd; }
+.aid-history-status--error { color: #fca5a5; }
+
+.aid-history-more { margin-top: 8px; }
+.aid-history-more > summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  color: rgba(240,234,255,0.6);
+  width: fit-content;
+}
+.aid-history-more > summary:hover { color: rgba(240,234,255,0.85); }
+.aid-history-more .aid-history-filters { display: block; margin-top: 6px; white-space: normal; }
 
 .aid-history-details {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 12px 12px;
+  margin-top: 6px;
   max-height: 320px;
   overflow-y: auto;
 }
 
-.aid-history-indicator {
-  width: 3px;
+.aid-history-filters { font-size: 0.75rem; color: rgba(240,234,255,0.6); }
+.aid-history-filters-preset { font-weight: 600; color: rgba(240,234,255,0.8); }
+
+.aid-history-see-all {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 36px;
+  padding: 6px 16px;
   border-radius: 999px;
-  background: rgba(139, 92, 246, 0.4);
-  align-self: stretch;
-  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: transparent;
+  color: #c4b5fd;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
 }
-.aid-history-thumbs { display: flex; gap: -4px; flex-shrink: 0; }
-.aid-history-thumb {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  object-fit: cover;
-  border: 2px solid var(--r-canvas);
-}
-.aid-history-thumb-placeholder {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  background: rgba(139, 92, 246, 0.15);
-  border: 2px solid var(--r-canvas);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(167, 139, 250, 0.3);
-  font-size: 1rem;
-}
+.aid-history-see-all:hover { background: rgba(255,255,255,0.05); }
+.aid-history-see-all:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
 
-.aid-history-info    { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.aid-history-summary { font-size: 0.82rem; font-weight: 600; color: #f0eaff; }
-.aid-history-details { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.aid-history-date    { font-size: 0.7rem; color: rgba(240,234,255,0.4); }
-.aid-history-duration{ font-size: 0.7rem; color: rgba(240,234,255,0.4); }
-.aid-history-filters { font-size: 0.7rem; color: rgba(240,234,255,0.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aid-history-filters-preset { font-weight: 600; color: rgba(240,234,255,0.75); }
-.aid-history-stats   { display: flex; flex-wrap: wrap; gap: 6px; }
-.aid-history-chevron { flex-shrink: 0; color: rgba(240,234,255,0.25); transition: transform 0.2s ease; }
-
-.aid-history-tracks { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .aid-history-license {
   display: flex;
   align-items: center;
@@ -436,9 +474,10 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  object-fit: cover;
+  overflow: hidden;
   flex-shrink: 0;
 }
+.aid-history-lic-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .aid-history-lic-art-ph {
   width: 32px;
   height: 32px;
@@ -452,10 +491,9 @@
   font-size: 0.7rem;
 }
 .aid-history-lic-info   { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.aid-history-lic-track  { font-size: 0.75rem; font-weight: 600; color: rgba(240,234,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aid-history-lic-artist { font-size: 0.68rem; color: rgba(240,234,255,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aid-history-lic-track  { font-size: 0.8125rem; font-weight: 600; color: rgba(240,234,255,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aid-history-lic-artist { font-size: 0.75rem; color: rgba(240,234,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aid-history-lic-meta   { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.aid-history-lic-arrow  { color: rgba(240,234,255,0.2); }
 
 .aid-lic-badge {
   font-size: 0.6rem;

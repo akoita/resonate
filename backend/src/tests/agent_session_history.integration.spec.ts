@@ -68,6 +68,7 @@ describe("AI DJ session history limit", () => {
   });
 
   afterAll(async () => {
+    await prisma.agentSignal.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
     await prisma.license.deleteMany({ where: { trackId: TRACK_ID } });
     await prisma.session.deleteMany({ where: { userId: { in: [USER_ID, OTHER_USER_ID] } } });
     await prisma.track.deleteMany({ where: { id: TRACK_ID } });
@@ -90,6 +91,31 @@ describe("AI DJ session history limit", () => {
     const sessions = await makeController().getHistory(req(USER_ID));
 
     expect(sessions.map((session) => session.id)).toEqual([sessionId(11), sessionId(10), sessionId(9)]);
+  });
+
+  it("reports listening time from the session's own signals, not its end (#2751)", async () => {
+    delete process.env[ENV_KEY];
+    const newest = await prisma.session.findUniqueOrThrow({ where: { id: sessionId(11) } });
+    const second = await prisma.session.findUniqueOrThrow({ where: { id: sessionId(10) } });
+    const at = (session: { startedAt: Date }, minutes: number) =>
+      new Date(session.startedAt.getTime() + minutes * 60_000);
+    await prisma.agentSignal.createMany({
+      data: [
+        // Plays carry the DJ session in their metadata; "Not this" in its sessionId.
+        { userId: USER_ID, trackId: TRACK_ID, action: "accept", weight: 1, createdAt: at(newest, 2), metadata: { agentSessionId: newest.id } },
+        { userId: USER_ID, trackId: TRACK_ID, action: "complete", weight: 1, createdAt: at(newest, 24), metadata: { agentSessionId: newest.id } },
+        { userId: USER_ID, sessionId: second.id, trackId: TRACK_ID, action: "skip", weight: -1, createdAt: at(second, 7) },
+        // Another listener's play of the same session id never counts.
+        { userId: OTHER_USER_ID, trackId: TRACK_ID, action: "complete", weight: 1, createdAt: at(newest, 50), metadata: { agentSessionId: newest.id } },
+      ],
+    });
+
+    const sessions = await makeController().getHistory(req(USER_ID));
+    const listened = new Map(sessions.map((session) => [session.id, (session as { listenedMs?: number | null }).listenedMs]));
+
+    expect(listened.get(newest.id)).toBe(24 * 60_000);
+    expect(listened.get(second.id)).toBe(7 * 60_000);
+    expect(listened.get(sessionId(9))).toBeNull();
   });
 
   it("reports lifetime counts beyond the history window, scoped to the caller", async () => {

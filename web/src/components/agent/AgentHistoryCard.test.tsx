@@ -1,7 +1,13 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AgentHistoryCard from "./AgentHistoryCard";
+import AgentHistoryCard, {
+  formatListened,
+  HISTORY_PREVIEW_COUNT,
+  sessionPlaylistName,
+  sessionTitle,
+  sessionTrackIds,
+} from "./AgentHistoryCard";
 import type { AgentSession, AgentSessionFilters } from "../../lib/api";
 import { LEGACY_PRESET_NAMES } from "./sessionPresetData";
 
@@ -61,7 +67,7 @@ describe("AgentHistoryCard", () => {
     const html = renderToStaticMarkup(<AgentHistoryCard sessions={tenSessions} totalCount={34} isLoading={false} />);
 
     expect(html).toContain('<span class="aid-count-badge">34</span>');
-    expect(html).toContain("Showing your 10 most recent of 34 sessions.");
+    expect(html).toContain("Your history keeps your 10 most recent of 34 sessions.");
   });
 
   it("shows the lifetime session and track counts moved from the status card (#2237)", () => {
@@ -82,6 +88,95 @@ describe("AgentHistoryCard", () => {
 
     expect(html).toContain('<span class="aid-count-badge">10</span>');
     expect(html).not.toContain("most recent of");
+  });
+
+  describe("a history you can act on (#2751)", () => {
+    const withTracks = (index: number, extra: Partial<AgentSession> = {}): AgentSession => ({
+      ...session(),
+      id: `s-${index}`,
+      ...extra,
+    });
+
+    it("shows the 3 most recent sessions, with See all for the rest", () => {
+      const html = renderToStaticMarkup(<AgentHistoryCard sessions={tenSessions} totalCount={10} isLoading={false} />);
+      expect(HISTORY_PREVIEW_COUNT).toBe(3);
+      expect(html.match(/data-testid="agent-history-item"/g)).toHaveLength(3);
+      expect(html).toContain("See all 10");
+      expect(html).toContain('aria-expanded="false"');
+      const few = renderToStaticMarkup(
+        <AgentHistoryCard sessions={tenSessions.slice(0, 3)} totalCount={3} isLoading={false} />,
+      );
+      expect(few).not.toContain("See all");
+    });
+
+    it("leads each row with a cover, a readable title and the track count", () => {
+      const html = renderToStaticMarkup(
+        <AgentHistoryCard
+          sessions={[withTracks(1, { filters: { presetName: "Focus", genres: ["Lo-fi"], moods: [], explicit: false } })]}
+          totalCount={1}
+          isLoading={false}
+        />,
+      );
+      expect(html).toContain("aid-history-cover");
+      expect(html).toContain('<span class="aid-history-title">Focus</span>');
+      expect(html).toContain("1 track");
+    });
+
+    it("shows listening time, and leaves it out when unknown instead of <1m", () => {
+      const listened = renderToStaticMarkup(
+        <AgentHistoryCard sessions={[withTracks(1, { listenedMs: 24 * 60_000 })]} totalCount={1} isLoading={false} />,
+      );
+      expect(listened).toContain("24m listened");
+      const unknown = renderToStaticMarkup(
+        <AgentHistoryCard sessions={[withTracks(1, { listenedMs: null })]} totalCount={1} isLoading={false} />,
+      );
+      expect(unknown).not.toContain("listened");
+      expect(unknown).not.toContain("&lt;1m");
+    });
+
+    it("offers Play again only where the panel has a plan, never on a live session", () => {
+      const playAgainFor = () => () => undefined;
+      const html = renderToStaticMarkup(
+        <AgentHistoryCard sessions={[withTracks(1)]} totalCount={1} isLoading={false} playAgainFor={playAgainFor} />,
+      );
+      expect(html).toContain("Play again");
+      expect(html).toContain('aria-label="Play again: AI DJ session"');
+      const live = renderToStaticMarkup(
+        <AgentHistoryCard sessions={[withTracks(1, { endedAt: null })]} totalCount={1} isLoading={false} playAgainFor={playAgainFor} />,
+      );
+      expect(live).not.toContain("Play again");
+      expect(live).toContain("LIVE");
+      const none = renderToStaticMarkup(
+        <AgentHistoryCard sessions={[withTracks(1)]} totalCount={1} isLoading={false} playAgainFor={() => null} />,
+      );
+      expect(none).not.toContain("Play again");
+    });
+
+    it("offers Save as playlist only for a session with tracks", () => {
+      expect(
+        renderToStaticMarkup(<AgentHistoryCard sessions={[withTracks(1)]} totalCount={1} isLoading={false} />),
+      ).toContain("Save as playlist");
+      expect(
+        renderToStaticMarkup(<AgentHistoryCard sessions={[emptySession(1)]} totalCount={1} isLoading={false} />),
+      ).not.toContain("Save as playlist");
+    });
+
+    it("names, orders and formats what the row shows", () => {
+      expect(sessionTitle(null)).toBe("AI DJ session");
+      expect(sessionTitle({ presetName: "Zen", genres: [], moods: [], explicit: false })).toBe("Calm");
+      expect(sessionTitle({ genres: ["House"], moods: [], explicit: false })).toBe("House");
+      expect(sessionTitle({ genres: [], moods: [], explicit: false, myMix: true } as AgentSessionFilters)).toBe("My Mix");
+      expect(sessionTitle({ genres: [], moods: [], explicit: false })).toBe("Saved taste");
+      expect(sessionTrackIds(withTracks(1))).toEqual(["t-1"]);
+      expect(sessionTrackIds(withTracks(1, { mixTrackIds: ["m-2", "m-1", "m-2"] }))).toEqual(["m-2", "m-1"]);
+      expect(sessionPlaylistName(withTracks(1, { filters: { presetName: "Focus", genres: [], moods: [], explicit: false } }))).toBe(
+        "AI DJ: Focus (Oct 2)",
+      );
+      expect(formatListened(null)).toBeNull();
+      expect(formatListened(0)).toBeNull();
+      expect(formatListened(30_000)).toBe("Under a minute listened");
+      expect(formatListened(95 * 60_000)).toBe("1h 35m listened");
+    });
   });
 
   describe("session filters (#2096)", () => {
@@ -106,7 +201,7 @@ describe("AgentHistoryCard", () => {
       expect(html).toContain("Energy high");
       expect(html).toContain("90\u2013110 BPM");
       expect(html).toContain('title="Night Drive \u00B7 Trap \u00B7 Soul \u00B7 dark \u00B7 Energy high \u00B7 90\u2013110 BPM"');
-      expect(html.indexOf("aid-history-date")).toBeLessThan(html.indexOf("aid-history-filters"));
+      expect(html.indexOf("aid-history-meta")).toBeLessThan(html.indexOf("aid-history-filters"));
       expect(html).not.toContain("Explicit on");
     });
 

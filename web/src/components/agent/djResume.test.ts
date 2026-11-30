@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentSession } from "../../lib/api";
-import { resumePlanFrom } from "./djResume";
+import { replayPlanFor, resumePlanFrom } from "./djResume";
 
 const session = (id: string, filters: AgentSession["filters"], endedAt: string | null = "2026-11-30T10:00:00Z"): AgentSession => ({
   id, budgetCapUsd: 0, spentUsd: 0, startedAt: "2026-11-30T09:00:00Z", endedAt, filters, licenses: [], agentTransactions: [],
@@ -37,5 +37,21 @@ describe("Resume the last session (#2750)", () => {
     expect(resumePlanFrom([session("s1", { presetName: "Gone forever", genres: [], moods: [], explicit: false })])).toBeNull();
     expect(resumePlanFrom([session("s1", null)])).toBeNull();
     expect(resumePlanFrom([])).toBeNull();
+  });
+});
+
+describe("Play again from Session History (#2751)", () => {
+  it("plans any ended or older session with its own filters", () => {
+    const plan = replayPlanFor(session("old", { genres: ["House"], moods: ["warm"], energy: "high", explicit: false }));
+    expect(plan).toMatchObject({
+      sessionId: "old",
+      preset: null,
+      request: { genres: ["House"], moods: ["warm"], energy: "high", bpm: null },
+    });
+  });
+
+  it("offers nothing for a seeded or My Mix session", () => {
+    expect(replayPlanFor(session("seed", { genres: [], moods: [], explicit: false, seed: { kind: "track", label: "X" } } as never))).toBeNull();
+    expect(replayPlanFor(session("mix", { genres: [], moods: [], explicit: false, myMix: true } as never))).toBeNull();
   });
 });

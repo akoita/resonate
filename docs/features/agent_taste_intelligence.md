@@ -337,8 +337,27 @@ stored genres, moods, energy and tempo, started in one tap (`resumePlanFrom`). A
 seeded or My Mix session, or one whose starter no longer exists, is not offered.
 Nothing new is stored.
 
-The rest of the experience pass (history improvements, panel state and data
-loading, quality numbers) is tracked in Vision Sprint 62, #2751–#2753.
+Session History you can act on (#2751): the card shows the 3 most recent
+sessions with **See all** for the rest of the history window. Each row leads with
+a cover (one release cover, or a 2×2 mosaic of the first four distinct covers), a
+title (the starter's name, else the first filter, else "Saved taste"; "My Mix"
+for My Mix), the date and track count, and the listening time. Listening time is
+`listenedMs` on `GET /agents/config/history`: from the session's start to its
+last AgentSignal, matched by `sessionId` ("Not this") or by
+`metadata.agentSessionId` (consented playback mirrors), read with one grouped
+query bounded by the oldest start in the window (`agent_session_listening.ts`).
+It is null, and left out, when no signal was recorded, so a session that ended
+because the next one started no longer reads "<1m". **Play again** starts a
+session with the same starter or stored filters (`replayPlanFor`, the same plan as
+Resume; not for seeded or My Mix sessions, nor while a session is live) and
+scrolls back to the top. **Save as playlist** creates one private playlist,
+"AI DJ: <title> (<date>)", with the session's tracks in order (My Mix keeps its
+ordered batch) in one server write (`createSessionPlaylist`, no local fallback),
+then links to it. The tracks, their reasons and the full filter line sit under a
+closed "Tracks and filters". Nothing new is stored.
+
+The rest of the experience pass (panel state and data loading, quality numbers)
+is tracked in Vision Sprint 62, #2752–#2753.
 
 ## Serving Table Contract
 

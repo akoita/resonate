@@ -3211,6 +3211,11 @@ export interface AgentSession {
   /** Latest owner-only ordered My Mix batch; absent after ephemeral cache loss. */
   mixTrackIds?: string[];
   agentTransactions: AgentTransaction[];
+  /**
+   * #2751: listening time, from the session's start to its last playback or feedback signal.
+   * Null when no signal was recorded (no playback consent, or nothing played).
+   */
+  listenedMs?: number | null;
 }
 
 /** #2037: the listening filters parsed from a listener's own words. Free text never appears here. */

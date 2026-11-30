@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "../auth/AuthProvider";
 import { useAgentConfig } from "../../hooks/useAgentConfig";
 import { useAgentEvents } from "../../hooks/useAgentEvents";
-import { resumePlanFrom, type ResumePlan } from "./djResume";
+import { replayPlanFor, resumePlanFrom, type ResumePlan } from "./djResume";
 import {
     FIRST_PICKS_CATCH_UP_MS,
     REFINEMENT_CATCH_UP_MS,
@@ -924,6 +924,13 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         setStarterAutoStart(true);
     };
     const resumePlan = config?.isActive ? null : resumePlanFrom(sessions);
+    /** Play again (#2751): the same start as Resume, then back to the top where it plays. */
+    const handlePlayAgain = (plan: ResumePlan) => {
+        handleResume(plan);
+        if (typeof window === "undefined" || typeof window.scrollTo !== "function") return;
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    };
 
     const handleSelectRightNow = () => {
         setNewArtistsOnly(false);
@@ -1651,6 +1658,11 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                         totalCount={lifetime.sessionCount}
                         totalTracks={lifetime.trackCount}
                         isLoading={showHistoryLoader}
+                        playAgainFor={(session) => {
+                            if (config?.isActive || isStarting) return null;
+                            const plan = replayPlanFor(session);
+                            return plan ? () => handlePlayAgain(plan) : null;
+                        }}
                     />
 
                     <p className="aid-taste-hint">

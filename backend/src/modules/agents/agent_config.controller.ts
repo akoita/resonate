@@ -55,6 +55,7 @@ import { resolveMyMixPlan } from "./agent_my_mix";
 import type { MyMixPreferences } from "./agent_my_mix";
 import { isRightNowContext, resolveRightNow, type RightNowSummary } from "./agent_right_now";
 import { resolveListeningLanes } from "./listening_lanes.service";
+import { lastSessionActivity, listenedMs } from "./agent_session_listening";
 import { historyRecommendation, pickNoteColumns, pickNoteFromRow, pickNotesFromRunResult } from "./agent_pick_notes";
 import type { PickNote } from "./agent_pick_notes";
 import {
@@ -953,7 +954,10 @@ export class AgentConfigController {
             },
         });
 
+        // #2751: listening time comes from the session's playback signals, not its end.
+        const lastActivity = await lastSessionActivity(req.user.userId, sessions);
         for (const session of sessions) {
+            Object.assign(session, { listenedMs: listenedMs(session.startedAt, lastActivity.get(session.id)) });
             // Initial playback must use the ordered batch, not unordered pick-log rows.
             const mixTrackIds = this.runtimeService.getMyMixTrackOrder?.(req.user.userId, session.id);
             if (mixTrackIds) Object.assign(session, { mixTrackIds });
