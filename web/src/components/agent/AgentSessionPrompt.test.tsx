@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { AgentMixVocabulary, AgentRightNow, AgentSessionRequest, ListeningLane } from "../../lib/api";
-import AgentSessionPrompt, { isSubmitKey } from "./AgentSessionPrompt";
+import AgentSessionPrompt, { fineTuneSummaryOf, isSubmitKey } from "./AgentSessionPrompt";
 import { SESSION_PRESETS, SESSION_PROMPT_EXAMPLES, soundPresetsForFamilies } from "./sessionPresetData";
 
 const request: AgentSessionRequest = {
@@ -46,7 +46,7 @@ describe("AgentSessionPrompt", () => {
     expect(html).toContain('maxLength="500"');
     // The placeholder is a real example the parser fully reads.
     expect(html).toContain(`placeholder="${SESSION_PROMPT_EXAMPLES[0]}"`);
-    expect(html).toContain("not saved");
+    expect(html).toContain("Not saved.");
     expect(html).toContain("Start session");
     // No saved vibes are known yet, so no starting-taste line.
     expect(html).not.toContain("your DJ starts from");
@@ -125,8 +125,10 @@ describe("AgentSessionPrompt", () => {
     const html = render({ activePresetIntent: "Hype" });
     const escape = (value: string) => value.replace(/&/g, "&amp;");
     for (const preset of SESSION_PRESETS) expect(html).toContain(escape(preset.name));
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(html.match(/aria-pressed="false"/g)).toHaveLength(SESSION_PRESETS.length - 1);
+    const starters = html.slice(html.indexOf('aria-labelledby'));
+    const starterButtons = [...starters.matchAll(/<button[^>]*aria-describedby[^>]*>/g)].map((m) => m[0]);
+    expect(starterButtons.filter((b) => b.includes('aria-pressed="true"'))).toHaveLength(1);
+    expect(starterButtons.filter((b) => b.includes('aria-pressed="false"'))).toHaveLength(SESSION_PRESETS.length - 1);
     expect(html).toMatch(/aria-pressed="true"[^>]*>High energy</);
     // No brand names are left in the UI.
     for (const brand of ["Neural Flow", "Pulse Raid", "Liquid Sky", "Abyss Shift", "Static Calm"]) {
@@ -141,8 +143,7 @@ describe("AgentSessionPrompt", () => {
     expect(html).not.toContain(">Genres<");
     expect(html).not.toContain(">Moods<");
     expect(html.indexOf(">Moments<")).toBeLessThan(html.indexOf(">Sounds<"));
-    expect(html.indexOf(">Late night<")).toBeLessThan(html.indexOf(">Sounds<"));
-    expect(html.indexOf(">Sounds<")).toBeLessThan(html.indexOf("Hip-Hop &amp; Rap"));
+    expect(html.indexOf(">Late night<")).toBeLessThan(html.indexOf("Hip-Hop &amp; Rap"));
     // Each row is a group named by its visible label.
     for (const label of ["Moments", "Sounds"]) {
       const labelId = html.match(new RegExp(`<span id="([^"]+)"[^>]*>${label}</span>`))?.[1];
@@ -341,8 +342,9 @@ describe("AgentSessionPrompt", () => {
 
     it("marks the chosen starters", () => {
       const html = render({ moreLike: moreLike(true), newArtists: newArtists(true) });
-      expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
-      expect(render({ moreLike: moreLike(), newArtists: newArtists() })).not.toContain('aria-pressed="true"');
+      const pressedStarters = (h: string) => [...h.matchAll(/<button[^>]*aria-pressed="true"[^>]*>/g)].filter((m) => !m[0].includes("aid-prompt-row-tab"));
+      expect(pressedStarters(html)).toHaveLength(2);
+      expect(pressedStarters(render({ moreLike: moreLike(), newArtists: newArtists() }))).toHaveLength(0);
     });
 
     it("shows a removable chip while the session is limited to new artists", () => {
@@ -361,10 +363,10 @@ describe("AgentSessionPrompt", () => {
     expect(about).toContain("You&#x27;ll hear: Silky singing over warm, laid-back grooves.");
   });
 
-  it("invites a choice when no preset is selected", () => {
+  it("adds no extra hint when no preset is selected (#2748)", () => {
     const html = render();
     expect(html).not.toContain('data-testid="agent-session-preset-about"');
-    expect(html).toContain("Pick a starter to see what it sounds like");
+    expect(html).not.toContain("Pick a starter to see what it sounds like");
   });
 
   it("gives every chip a screen-reader description outside its accessible name", () => {
@@ -394,7 +396,7 @@ describe("AgentSessionPrompt", () => {
     it("is a labelled group with Energy and the explicit choice together", () => {
       const html = render({ request, explicit: { enabled: false, onChange: vi.fn() } });
       const adjust = html.slice(html.indexOf('data-testid="agent-session-adjust"'));
-      expect(adjust).toContain(">Adjust<");
+      expect(adjust).toContain(">Fine-tune<");
       expect(adjust).toMatch(/role="group" aria-labelledby="[^"]*-adjust"/);
       expect(adjust).toMatch(/<label[^>]*for="[^"]*-energy"[^>]*>Energy<\/label>/);
       expect(adjust).toContain("Include explicit tracks");
@@ -426,7 +428,7 @@ describe("AgentSessionPrompt", () => {
           onSave: vi.fn(),
         },
       });
-      expect(html).toContain(">Adjust<");
+      expect(html).toContain(">Fine-tune<");
       expect(html).not.toMatch(/<label[^>]*for="[^"]*-energy"/);
     });
   });
@@ -636,4 +638,18 @@ describe("isSubmitKey (#2747)", () => {
         expect(isSubmitKey({ key: "Enter", shiftKey: false, nativeEvent: { isComposing: true } })).toBe(false);
         expect(isSubmitKey({ key: "Enter", shiftKey: false, keyCode: 229 })).toBe(false);
     });
+});
+
+describe("fineTuneSummaryOf (#2748)", () => {
+  const none = { energy: null, bpm: null, discovery: null, explicit: false, fillSimilar: false };
+  it("is empty when nothing was changed", () => {
+    expect(fineTuneSummaryOf(none)).toEqual([]);
+    expect(fineTuneSummaryOf({ ...none, discovery: "mixed", bpm: { min: null, max: null } })).toEqual([]);
+  });
+  it("lists each changed filter in plain words", () => {
+    expect(fineTuneSummaryOf({ energy: "high", bpm: { min: 120, max: 128 }, discovery: "new", explicit: true, fillSimilar: true }))
+      .toEqual(["High energy", "120–128 BPM", "New artists", "Explicit on", "Fill with similar"]);
+    expect(fineTuneSummaryOf({ ...none, bpm: { min: 120, max: null } })).toEqual(["120+ BPM"]);
+    expect(fineTuneSummaryOf({ ...none, bpm: { min: null, max: 128 }, discovery: "familiar" })).toEqual(["Up to 128 BPM", "Familiar"]);
+  });
 });
