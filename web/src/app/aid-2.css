@@ -1075,3 +1075,33 @@
 .aid-finetune-set { color: rgba(240,234,255,0.72); font-size: 0.8125rem; }
 .aid-finetune[open] > .aid-finetune-summary { margin-bottom: 12px; }
 .aid-finetune > .aid-prompt-discovery { margin-top: 12px; }
+
+/* A run that failed (#2749): a calm notice with a retry, above Now & Up next. */
+.aid-run-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(240, 234, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(124, 92, 255, 0.08);
+  color: rgba(240, 234, 255, 0.86);
+  font-size: 0.875rem;
+}
+.aid-run-notice-retry {
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid rgba(240, 234, 255, 0.28);
+  border-radius: 999px;
+  background: transparent;
+  color: #f0eaff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.aid-run-notice-retry:hover:not(:disabled) { background: rgba(240, 234, 255, 0.08); }
+.aid-run-notice-retry:focus-visible { outline: 2px solid var(--r-agent, #8b5cf6); outline-offset: 2px; }
+.aid-run-notice-retry:disabled { opacity: 0.6; cursor: default; }

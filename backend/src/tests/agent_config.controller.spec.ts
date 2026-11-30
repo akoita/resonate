@@ -5,6 +5,7 @@ const updateSession = jest.fn();
 const findFirstWallet = jest.fn();
 const updateWallet = jest.fn();
 const createLicense = jest.fn();
+const findUniqueSession = jest.fn();
 
 jest.mock("../db/prisma", () => ({
   prisma: {
@@ -15,6 +16,7 @@ jest.mock("../db/prisma", () => ({
     session: {
       create: (...args: unknown[]) => createSession(...args),
       update: (...args: unknown[]) => updateSession(...args),
+      findUnique: (...args: unknown[]) => findUniqueSession(...args),
       // One open session per listener (endOpenSessions): none open here.
       findMany: async () => [],
       updateMany: async () => ({ count: 0 }),
@@ -25,6 +27,8 @@ jest.mock("../db/prisma", () => ({
     },
     license: {
       create: (...args: unknown[]) => createLicense(...args),
+      // What the session holds: the picks recorded so far (#2749).
+      findMany: async () => createLicense.mock.calls.map(([args]) => ({ trackId: args.data.trackId })),
     },
   },
 }));
@@ -46,17 +50,20 @@ function makeController(
     eventBus?: unknown;
   } = {},
 ) {
+  const run = jest.fn().mockResolvedValue(
+    overrides.runResult ?? {
+      status: "no_pick",
+      reason: "empty_catalog",
+      latencyMs: 12,
+      picks: [],
+    },
+  );
   return new AgentConfigController(
     {} as any,
     {
-      run: jest.fn().mockResolvedValue(
-        overrides.runResult ?? {
-          status: "no_pick",
-          reason: "empty_catalog",
-          latencyMs: 12,
-          picks: [],
-        },
-      ),
+      run,
+      // The first batch (#2749) is the whole batch when no model refines it.
+      runFirstBatch: jest.fn(async (input: unknown) => ({ result: await run(input), refines: false })),
     } as any,
     (overrides.identity ?? {}) as any,
     (overrides.learningService ?? {
@@ -200,10 +207,221 @@ describe("AgentConfigController", () => {
     findFirstWallet.mockResolvedValue(null);
     updateWallet.mockResolvedValue({});
     createLicense.mockResolvedValue({});
+    findUniqueSession.mockResolvedValue({ endedAt: null });
   });
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  describe("a fast first track (#2749)", () => {
+    const req = { user: { userId: "user_1" } };
+    const tracks = (...ids: string[]) => ids.map((trackId) => ({ trackId, pick: { licenseType: "personal" } }));
+    const licensedIds = () => createLicense.mock.calls.map(([args]) => args.data.trackId);
+
+    function controllerWith(
+      runtime: { runFirstBatch: jest.Mock; run: jest.Mock },
+      eventBus = { publish: jest.fn() },
+      unmetDemand?: { recordSessionShortfall: jest.Mock },
+    ) {
+      return new AgentConfigController(
+        {} as any,
+        runtime as any,
+        {} as any,
+        { resolveTasteProfile: jest.fn().mockResolvedValue(null), mergeLearnedGenres: jest.fn(), recordSignal: jest.fn() } as any,
+        eventBus as any,
+        undefined as any,
+        unmetDemand as any,
+      );
+    }
+
+    it("observes unmet demand once, after the refinement, counting the first picks too", async () => {
+      const unmetDemand = { recordSessionShortfall: jest.fn().mockResolvedValue(undefined) };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockResolvedValue({
+          status: "approved",
+          picks: ["x"].map((trackId) => ({ trackId, licenseType: "personal", priceUsd: 0 })),
+        }),
+      };
+      await controllerWith(runtime, { publish: jest.fn() }, unmetDemand).startSession(req, {
+        preferences: { request: { genres: ["Jazz"], moods: [], energy: null, bpm: null } } as any,
+      });
+      await jest.advanceTimersByTimeAsync(0);
+
+      expect(unmetDemand.recordSessionShortfall).toHaveBeenCalledTimes(1);
+      expect(unmetDemand.recordSessionShortfall.mock.calls[0][0].foundTrackIds).toEqual(["a", "b", "c", "x"]);
+    });
+
+    it("waits for a slow taste profile before the model chooses the rest", async () => {
+      let resolveProfile!: (value: unknown) => void;
+      const learning = {
+        resolveTasteProfile: jest.fn(() => new Promise((resolve) => { resolveProfile = resolve; })),
+        mergeLearnedGenres: jest.fn(() => ["Learned", "Jazz"]),
+        recordSignal: jest.fn(),
+      };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockResolvedValue({ status: "approved", picks: [] }),
+      };
+      const ctrl = new AgentConfigController({} as any, runtime as any, {} as any, learning as any, { publish: jest.fn() } as any);
+      const pending = ctrl.startSession(req, { preferences: { genres: ["Jazz"] } });
+      await jest.advanceTimersByTimeAsync(1_500);
+      await pending;
+      expect(runtime.runFirstBatch.mock.calls[0][0].preferences.learnedGenreWeights).toEqual({});
+      expect(runtime.run).not.toHaveBeenCalled();
+
+      resolveProfile({ favoredGenres: ["Learned"], genreWeights: { Learned: 1 } });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(runtime.run).toHaveBeenCalledWith(
+        expect.objectContaining({ preferences: expect.objectContaining({ genres: ["Learned", "Jazz"], learnedGenreWeights: { Learned: 1 } }) }),
+      );
+    });
+
+    it("records the selector's batch before replying when no model refines it", async () => {
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: false }),
+        run: jest.fn(),
+      };
+      const result = await controllerWith(runtime).startSession(req, { preferences: { genres: ["Jazz"] } });
+
+      expect(result).toEqual({ status: "started", sessionId: "session_1", firstTrackIds: ["a", "b", "c", "d"], refining: false });
+      expect(licensedIds()).toEqual(["a", "b", "c", "d"]);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(runtime.run).not.toHaveBeenCalled();
+    });
+
+    it("plays three selector picks at once and lets the model choose the rest in the background", async () => {
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d", "e") }, refines: true }),
+        run: jest.fn().mockResolvedValue({
+          status: "approved",
+          picks: [
+            { trackId: "b", licenseType: "personal", priceUsd: 0 },
+            { trackId: "x", licenseType: "personal", priceUsd: 0 },
+            { trackId: "y", licenseType: "personal", priceUsd: 0 },
+          ],
+        }),
+      };
+      const result = await controllerWith(runtime).startSession(req, { preferences: { genres: ["Jazz"] } });
+
+      expect(result).toMatchObject({ firstTrackIds: ["a", "b", "c"], refining: true });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(runtime.run).toHaveBeenCalledWith(expect.objectContaining({ recentTrackIds: ["a", "b", "c"] }));
+      // A pick the first batch already holds is not recorded twice.
+      expect(licensedIds()).toEqual(["a", "b", "c", "x", "y"]);
+    });
+
+    it("does not repeat a pick the session gained while the model ran, and announces recorded picks", async () => {
+      const eventBus = { publish: jest.fn() };
+      let finishModel!: (value: unknown) => void;
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn(() => new Promise((resolve) => { finishModel = resolve; })),
+      };
+      await controllerWith(runtime, eventBus).startSession(req, { preferences: { genres: ["Jazz"] } });
+      await jest.advanceTimersByTimeAsync(0);
+      // A refill recorded "x" while the model was still choosing.
+      createLicense({ data: { trackId: "x" } });
+      finishModel({
+        status: "approved",
+        picks: ["x", "y"].map((trackId) => ({ trackId, licenseType: "personal", priceUsd: 0 })),
+      });
+      await jest.advanceTimersByTimeAsync(0);
+
+      expect(licensedIds()).toEqual(["a", "b", "c", "x", "y"]);
+      const recorded = eventBus.publish.mock.calls
+        .map(([event]) => event)
+        .filter((event) => event.eventName === "agent.picks_recorded");
+      expect(recorded).toEqual([
+        expect.objectContaining({ sessionId: "session_1", trackCount: 3 }),
+        expect.objectContaining({ sessionId: "session_1", trackCount: 1 }),
+      ]);
+    });
+
+    it("tells a run that found nothing from a failure, and announces no empty batch", async () => {
+      const eventBus = { publish: jest.fn() };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "no_tracks", tracks: [] }, refines: false }),
+        run: jest.fn(),
+      };
+      const result = await controllerWith(runtime, eventBus).startSession(req, { preferences: { genres: ["Jazz"] } });
+      expect(result).toEqual({ status: "started", sessionId: "session_1", firstTrackIds: [], refining: false });
+      expect(eventBus.publish.mock.calls.map(([event]) => event.eventName)).not.toContain("agent.picks_recorded");
+    });
+
+    it("records nothing more on a session stopped while the model ran", async () => {
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockResolvedValue({
+          status: "approved",
+          picks: [{ trackId: "x", licenseType: "personal", priceUsd: 0 }],
+        }),
+      };
+      findUniqueSession.mockResolvedValue({ endedAt: new Date() });
+      await controllerWith(runtime).startSession(req, { preferences: { genres: ["Jazz"] } });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(licensedIds()).toEqual(["a", "b", "c"]);
+    });
+
+    it("observes the first picks' demand when the refinement fails", async () => {
+      const unmetDemand = { recordSessionShortfall: jest.fn().mockResolvedValue(undefined) };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockRejectedValue(new Error("model down")),
+      };
+      jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      await controllerWith(runtime, { publish: jest.fn() }, unmetDemand).startSession(req, {
+        preferences: { request: { genres: ["Jazz"], moods: [], energy: null, bpm: null } } as any,
+      });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(unmetDemand.recordSessionShortfall).toHaveBeenCalledTimes(1);
+      expect(unmetDemand.recordSessionShortfall.mock.calls[0][0].foundTrackIds).toEqual(["a", "b", "c"]);
+    });
+
+    it("keeps the first batch and announces an error when the refinement fails", async () => {
+      const eventBus = { publish: jest.fn() };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockRejectedValue(new Error("model down")),
+      };
+      jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      const result = await controllerWith(runtime, eventBus).startSession(req, { preferences: { genres: ["Jazz"] } });
+      await jest.advanceTimersByTimeAsync(0);
+
+      expect(result).toMatchObject({ firstTrackIds: ["a", "b", "c"], refining: true });
+      expect(licensedIds()).toEqual(["a", "b", "c"]);
+      expect(eventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({ eventName: "agent.decision_made", sessionId: "session_1", reason: "error", trackId: "" }),
+      );
+    });
+
+    it("replies without picks when the first batch is slow, then records it when it arrives", async () => {
+      let resolveFirst!: (value: unknown) => void;
+      const runtime = {
+        runFirstBatch: jest.fn(() => new Promise((resolve) => { resolveFirst = resolve; })),
+        run: jest.fn(),
+      };
+      const pending = controllerWith(runtime).startSession(req, { preferences: { genres: ["Jazz"] } });
+      await jest.advanceTimersByTimeAsync(6_000);
+      await expect(pending).resolves.toMatchObject({ firstTrackIds: [], refining: true });
+      await expect(pending).resolves.not.toHaveProperty("failed");
+      expect(createLicense).not.toHaveBeenCalled();
+
+      resolveFirst({ result: { status: "approved", tracks: tracks("a", "b") }, refines: false });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(licensedIds()).toEqual(["a", "b"]);
+    });
+
+    it("announces an error when even the first batch fails", async () => {
+      const eventBus = { publish: jest.fn() };
+      const runtime = { runFirstBatch: jest.fn().mockRejectedValue(new Error("db down")), run: jest.fn() };
+      jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      const result = await controllerWith(runtime, eventBus).startSession(req, { preferences: { genres: ["Jazz"] } });
+
+      expect(result).toMatchObject({ status: "started", firstTrackIds: [], refining: false, failed: true });
+      expect(eventBus.publish).toHaveBeenCalledWith(expect.objectContaining({ eventName: "agent.decision_made", reason: "error" }));
+    });
   });
 
   it("starts a session with intent preferences and forwards them to events and runtime", async () => {
@@ -223,7 +441,7 @@ describe("AgentConfigController", () => {
       },
     });
 
-    expect(result).toEqual({ status: "started", sessionId: "session_1" });
+    expect(result).toEqual({ status: "started", sessionId: "session_1", firstTrackIds: [], refining: false });
     expect(createSession).toHaveBeenCalledWith({
       data: {
         userId: "user_1",

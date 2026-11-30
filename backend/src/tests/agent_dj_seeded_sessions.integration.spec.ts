@@ -341,7 +341,11 @@ describe("seeded AI DJ sessions (integration)", () => {
   });
 
   describe("sessions", () => {
-    const runtime = { run: jest.fn() };
+    const runtime = {
+      run: jest.fn(),
+      // The first batch (#2749) is the whole batch when no model refines it.
+      runFirstBatch: jest.fn(async (input: unknown): Promise<{ result: unknown; refines: boolean }> => ({ result: await runtime.run(input), refines: false })),
+    };
     const runCommerce = jest.fn();
     const published: Array<Record<string, any>> = [];
     const eventBus = new EventBus();

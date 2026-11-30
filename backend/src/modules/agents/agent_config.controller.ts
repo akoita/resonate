@@ -8,6 +8,18 @@ import { endOpenSessions } from "../sessions/open_sessions";
 import { normalizeUserId } from "../identity/user_id";
 import { AgentOrchestratorService } from "./agent_orchestrator.service";
 import { AgentRuntimeService } from "./agent_runtime.service";
+import type { AgentRuntimeOrchestratorResult, AgentRuntimeRunResult } from "./agent_runtime.types";
+import type { AgentRuntimeInput } from "./runtime/agent_runtime.adapter";
+import {
+    FIRST_BATCH_BUDGET_MS,
+    FIRST_BATCH_SIZE,
+    TASTE_PROFILE_BUDGET_MS,
+    firstBatchOf,
+    runResultTrackIds,
+    settleWithin,
+    withoutRunTracks,
+    type SessionRunContext,
+} from "./agent_session_first_batch";
 import { AgentIdentityService } from "./agent_identity.service";
 import {
     AgentLearningService,
@@ -443,244 +455,360 @@ export class AgentConfigController {
             });
         }
 
-        // Delay orchestration slightly to let the WebSocket client connect
-        // after receiving the HTTP response. This fixes the event race condition.
-        setTimeout(() => {
-            // Publish session.started so the gateway can broadcast to the frontend
-            this.eventBus.publish({
-                eventName: "session.started",
+        this.eventBus.publish({
+            eventName: "session.started",
+            eventVersion: 1,
+            occurredAt: new Date().toISOString(),
+            sessionId: session.id,
+            userId: req.user.userId,
+            budgetCapUsd: config.monthlyCapUsd,
+            preferences: publicSessionPreferences(sessionPreferences),
+        });
+
+        // Kick off orchestration. One taste profile for every discovery surface (#1456): the same
+        // persisted profile Home and the DJ selector resolve.
+        const runtimeInput = {
+            sessionId: session.id,
+            userId: req.user.userId,
+            recentTrackIds: [] as string[],
+            // Wire-contract field only: listening sessions are not
+            // budget-limited (ADR-TE-1), so this never reduces the picks.
+            budgetRemainingUsd: config.monthlyCapUsd,
+            preferences: {
+                // Saved vibes plus this session's genres; learned favorites
+                // are merged in below once the taste profile resolves.
+                genres: mergeSessionGenres({
+                    vibes: config.vibes,
+                    sessionGenres,
+                }),
+                stemTypes: config.stemTypes,
+                learnedGenreWeights: {} as Record<string, number>,
+                // What this session asked for itself, so it outranks learned taste (#2059).
+                ...(sessionGenres?.length ? { sessionGenres } : {}),
+                mood: sessionPreferences.mood,
+                energy: sessionPreferences.energy,
+                allowExplicit: sessionPreferences.allowExplicit,
+                licenseType: sessionPreferences.licenseType,
+                sessionIntent: sessionPreferences.sessionIntent,
+                sessionIntentName: sessionPreferences.sessionIntentName,
+                queueStyle: sessionPreferences.queueStyle,
+                source: sessionPreferences.source,
+                myMix: sessionPreferences.myMix,
+                // "Right now" (#2245): read by the runtime for a session with no filters.
+                ...(isRightNowContext(listeningContext) ? { listeningContext } : {}),
+                // The sentence and the artists it named (#2241): in memory for this
+                // run only, read by the semantic query and the artist seeds.
+                ...(requested.requestText ? { requestText: requested.requestText } : {}),
+                ...(requested.artists.length > 0 ? { artists: requested.artists } : {}),
+                // What the session started from (#2244), resolved above; in memory for this run only.
+                ...(seed ? { seed } : {}),
+                // "Fill with similar sounds" (#2316): off unless the listener turned it on.
+                ...(body?.preferences?.fillSimilar === true ? { fillSimilar: true } : {}),
+                // "New artists" (#2249): off unless the listener started a New artists session.
+                ...(body?.preferences?.newArtists === true ? { newArtists: true } : {}),
+                // The Discovery control (#2327): absent means Mixed, today's share.
+                ...(isDiscoveryLevel(discovery) ? { discovery } : {}),
+                // The described session (#2037); absent without a request.
+                ...(requested.request
+                    ? {
+                        moods: requested.moods,
+                        ...(requested.tempoBpm ? { tempoBpm: requested.tempoBpm } : {}),
+                        request: requested.request,
+                    }
+                    : {}),
+            },
+        };
+
+        // The first batch waits for the profile up to TASTE_PROFILE_BUDGET_MS; a later batch of the
+        // same start (the model's refinement) always waits for it (#2749).
+        const profilePromise = Promise.resolve(
+            this.learningService.resolveTasteProfile(req.user.userId, config.vibes),
+        ).catch((error) => {
+            this.logger.warn(`Failed to compute learned taste profile: ${error}`);
+            return null;
+        });
+        const withProfile = (
+            input: typeof runtimeInput,
+            profile: Awaited<typeof profilePromise>,
+        ): typeof runtimeInput => profile
+            ? {
+                ...input,
+                preferences: {
+                    ...input.preferences,
+                    genres: this.learningService.mergeLearnedGenres(config.vibes, profile, sessionGenres ?? []),
+                    learnedGenreWeights: profile.genreWeights,
+                },
+            }
+            : input;
+        const profile = await settleWithin(profilePromise, TASTE_PROFILE_BUDGET_MS);
+        const firstInput = withProfile(runtimeInput, profile.kind === "done" ? profile.value : null);
+        const refineInput = profile.kind === "pending"
+            ? profilePromise.then((late) => withProfile(runtimeInput, late))
+            : Promise.resolve(firstInput);
+
+        const first = await this.startFirstBatch({
+            userId: req.user.userId,
+            sessionId: session.id,
+            myMix: sessionPreferences.myMix,
+            request: requested.request,
+        }, firstInput, refineInput);
+
+        // `refining`: more picks follow as live events, after the first ones; `failed`: the run
+        // failed, unlike a run that found nothing (#2749).
+        return {
+            status: "started",
+            sessionId: session.id,
+            firstTrackIds: first.trackIds,
+            refining: first.refining,
+            ...(first.failed ? { failed: true } : {}),
+        };
+    }
+
+    /**
+     * The first picks of a new session (#2749). The deterministic selector chooses them before the
+     * start replies (within FIRST_BATCH_BUDGET_MS), so playback begins at once. When a model would
+     * choose the batch, only the first FIRST_BATCH_SIZE picks are kept and the model chooses the rest
+     * in the background, delivered over the session's live events. A run that fails publishes an
+     * `error` decision, which the panel shows with a retry. Returns the track ids recorded before
+     * the reply (empty when the first batch is still running or failed), and whether more follow.
+     */
+    private async startFirstBatch(
+        run: SessionRunContext,
+        runtimeInput: AgentRuntimeInput,
+        refineInput: Promise<AgentRuntimeInput>,
+    ): Promise<{ trackIds: string[]; refining: boolean; failed?: true }> {
+        const first = this.runtimeService.runFirstBatch(runtimeInput);
+        const recordFirst = async (outcome: { result: AgentRuntimeRunResult; refines: boolean }) => {
+            const result = outcome.refines ? firstBatchOf(outcome.result, FIRST_BATCH_SIZE) : outcome.result;
+            // A cut first batch is not a shortfall: demand is observed once, after the refinement.
+            await this.recordRunResult(run, result, { observeDemand: !outcome.refines });
+            return { trackIds: runResultTrackIds(result), refines: outcome.refines };
+        };
+        const refineAfter = (recorded: { trackIds: string[]; refines: boolean }) => {
+            if (!recorded.refines) return;
+            void refineInput
+                .then((input) => this.runtimeService.run({ ...input, recentTrackIds: recorded.trackIds }))
+                .then(async (result) => {
+                    // A session stopped or replaced while the model ran takes no more picks.
+                    const current = await prisma.session.findUnique({
+                        where: { id: run.sessionId },
+                        select: { endedAt: true },
+                    });
+                    if (!current || current.endedAt) return;
+                    // Picks the session gained while the model ran (a refill, More like this) are not repeated.
+                    const held = await prisma.license.findMany({
+                        where: { sessionId: run.sessionId },
+                        select: { trackId: true },
+                    });
+                    const holds = [...recorded.trackIds, ...held.map((license) => license.trackId)];
+                    await this.recordRunResult(run, withoutRunTracks(result, holds), {
+                        priorTrackIds: recorded.trackIds,
+                    });
+                })
+                .catch(async (error) => {
+                    this.publishRunFailure(run.sessionId, error);
+                    // The first batch still played: observe its demand, which the cut batch skipped.
+                    await this.observeUnmetDemand(run, "approved", recorded.trackIds);
+                });
+        };
+        const settled = await settleWithin(first, FIRST_BATCH_BUDGET_MS);
+        if (settled.kind === "done") {
+            try {
+                const recorded = await recordFirst(settled.value);
+                refineAfter(recorded);
+                return { trackIds: recorded.trackIds, refining: recorded.refines };
+            } catch (error) {
+                this.publishRunFailure(run.sessionId, error);
+                return { trackIds: [], refining: false, failed: true };
+            }
+        }
+        if (settled.kind === "pending") {
+            // Slower than the budget: the reply goes now, and the picks follow as live events.
+            void first
+                .then(recordFirst)
+                .then(refineAfter)
+                .catch((error) => this.publishRunFailure(run.sessionId, error));
+            // Every pick follows as a live event, so the client waits for them.
+            return { trackIds: [], refining: true };
+        }
+        this.publishRunFailure(run.sessionId, settled.error);
+        return { trackIds: [], refining: false, failed: true };
+    }
+
+    private publishRunFailure(sessionId: string, error: unknown) {
+        this.logger.error(`Orchestration failed for session ${sessionId}:`, error);
+        this.eventBus.publish({
+            eventName: "agent.decision_made",
+            eventVersion: 1,
+            occurredAt: new Date().toISOString(),
+            sessionId,
+            trackId: "",
+            reason: "error",
+        });
+    }
+
+    /** Records a run's picks for the session (the DJ pick log) and announces the decision. */
+    private async recordRunResult(
+        run: SessionRunContext,
+        result: AgentRuntimeRunResult,
+        options: { observeDemand?: boolean; priorTrackIds?: string[] } = {},
+    ) {
+        // Each pick's explanation is stored with its License (#2299), so
+        // Session History shows it from any instance, and before play.
+        let pickNotes = new Map<string, PickNote>();
+        try {
+            pickNotes = pickNotesFromRunResult(result);
+        } catch {
+            this.logger.warn("Pick explanations were skipped after an agent session result.");
+        }
+        const pickNoteFor = (trackId: string) => {
+            const note = pickNotes.get(trackId);
+            return note
+                ? { pickNote: { create: { userId: run.userId, ...pickNoteColumns(note) } } }
+                : {};
+        };
+        const resultStatus = typeof result.status === "string" ? result.status : "";
+        // A refinement's demand counts the first batch's picks too (#2749).
+        const foundTrackIds = [...(options.priorTrackIds ?? []), ...runResultTrackIds(result)];
+        if (run.myMix != null) {
+            await this.recordMyMixDemand(run.userId, run.sessionId);
+        }
+        if (options.observeDemand !== false) {
+            await this.observeUnmetDemand(run, resultStatus, foundTrackIds, result.requestCoverage);
+        }
+        if ("tracks" in result) {
+            // Orchestrator pipeline result (local mode)
+            for (const track of result.tracks) {
+                try {
+                    // The DJ pick log, not a purchase: a License row
+                    // records "this session holds this track" for
+                    // history, dedupe, and next-pick exclusion. It
+                    // never carries a price, and the DJ records no
+                    // taste signal for a pick; only the listener's
+                    // own play, skip, and save actions do.
+                    await prisma.license.create({
+                        data: {
+                            sessionId: run.sessionId,
+                            trackId: track.trackId,
+                            type: track.pick?.licenseType ?? "personal",
+                            priceUsd: 0,
+                            durationSeconds: 0,
+                            ...pickNoteFor(track.trackId),
+                        },
+                    });
+                    this.logger.log(`[Agent] Recorded pick ${track.trackId} (curate session; no purchase)`);
+                } catch (err) {
+                    this.logger.error(`Failed to persist pick for ${track.trackId}:`, err);
+                }
+            }
+        } else {
+            // LLM adapter result (vertex/langgraph mode)
+            const picks = result.picks ?? (result.trackId ? [{
+              trackId: result.trackId,
+              licenseType: result.licenseType ?? "personal",
+              priceUsd: result.priceUsd ?? 0,
+            }] : []);
+            this.logger.log(
+                `LLM decision: ${result.status} ${picks.length} track(s) reason=${result.reason} (${result.latencyMs}ms)`
+            );
+            for (const pick of picks) {
+                try {
+                    // DJ pick log, not a purchase (see above): never
+                    // priced, and no taste signal until the listener acts.
+                    await prisma.license.create({
+                        data: {
+                            sessionId: run.sessionId,
+                            trackId: pick.trackId,
+                            type: pick.licenseType,
+                            priceUsd: 0,
+                            durationSeconds: 0,
+                            ...pickNoteFor(pick.trackId),
+                        },
+                    });
+                } catch (err) {
+                    this.logger.error(`Failed to persist pick for ${pick.trackId}:`, err);
+                }
+            }
+            const coverageSummary = run.request && result.requestCoverage
+                ? describeCoverageGaps(run.request, result.requestCoverage)
+                : "";
+            // Publish the decision with the LLM reasoning: one event per
+            // pick, as analytics expects (#2317). The envelope subject is
+            // one track (200 characters at most), so a comma-joined list
+            // of a 12-track batch was rejected and the decision was lost.
+            // The batch-level fields (reasoning, latency, coverage) ride
+            // on the first event only; the live feed shows one line per
+            // batch (pickIndex > 0 is skipped there).
+            const batchFields = {
+                reasoning: result.reasoning,
+                latencyMs: result.latencyMs,
+                ...(result.requestCoverage
+                    ? {
+                        coverage: result.requestCoverage,
+                        ...(coverageSummary ? { coverageSummary } : {}),
+                    }
+                    : {}),
+            };
+            const decisionBase = () => ({
+                eventName: "agent.decision_made" as const,
                 eventVersion: 1,
                 occurredAt: new Date().toISOString(),
-                sessionId: session.id,
-                userId: req.user.userId,
-                budgetCapUsd: config.monthlyCapUsd,
-                preferences: publicSessionPreferences(sessionPreferences),
+                sessionId: run.sessionId,
+                reason: result.reason ?? "llm",
+                curatedBy: "llm" as const,
             });
-
-            // Kick off orchestration — route through LLM when AGENT_RUNTIME is set
-            // One taste profile for every discovery surface (#1456): the same
-            // persisted profile Home and the DJ selector resolve.
-            const tasteProfilePromise = this.learningService.resolveTasteProfile(req.user.userId, config.vibes).catch((error) => {
-                this.logger.warn(`Failed to compute learned taste profile: ${error}`);
-                return null;
-            });
-            const runtimeInput = {
-                sessionId: session.id,
-                userId: req.user.userId,
-                recentTrackIds: [] as string[],
-                // Wire-contract field only: listening sessions are not
-                // budget-limited (ADR-TE-1), so this never reduces the picks.
-                budgetRemainingUsd: config.monthlyCapUsd,
-                preferences: {
-                    // Saved vibes plus this session's genres; learned favorites
-                    // are merged in below once the taste profile resolves.
-                    genres: mergeSessionGenres({
-                        vibes: config.vibes,
-                        sessionGenres,
-                    }),
-                    stemTypes: config.stemTypes,
-                    learnedGenreWeights: {} as Record<string, number>,
-                    // What this session asked for itself, so it outranks learned taste (#2059).
-                    ...(sessionGenres?.length ? { sessionGenres } : {}),
-                    mood: sessionPreferences.mood,
-                    energy: sessionPreferences.energy,
-                    allowExplicit: sessionPreferences.allowExplicit,
-                    licenseType: sessionPreferences.licenseType,
-                    sessionIntent: sessionPreferences.sessionIntent,
-                    sessionIntentName: sessionPreferences.sessionIntentName,
-                    queueStyle: sessionPreferences.queueStyle,
-                    source: sessionPreferences.source,
-                    myMix: sessionPreferences.myMix,
-                    // "Right now" (#2245): read by the runtime for a session with no filters.
-                    ...(isRightNowContext(listeningContext) ? { listeningContext } : {}),
-                    // The sentence and the artists it named (#2241): in memory for this
-                    // run only, read by the semantic query and the artist seeds.
-                    ...(requested.requestText ? { requestText: requested.requestText } : {}),
-                    ...(requested.artists.length > 0 ? { artists: requested.artists } : {}),
-                    // What the session started from (#2244), resolved above; in memory for this run only.
-                    ...(seed ? { seed } : {}),
-                    // "Fill with similar sounds" (#2316): off unless the listener turned it on.
-                    ...(body?.preferences?.fillSimilar === true ? { fillSimilar: true } : {}),
-                    // "New artists" (#2249): off unless the listener started a New artists session.
-                    ...(body?.preferences?.newArtists === true ? { newArtists: true } : {}),
-                    // The Discovery control (#2327): absent means Mixed, today's share.
-                    ...(isDiscoveryLevel(discovery) ? { discovery } : {}),
-                    // The described session (#2037); absent without a request.
-                    ...(requested.request
-                        ? {
-                            moods: requested.moods,
-                            ...(requested.tempoBpm ? { tempoBpm: requested.tempoBpm } : {}),
-                            request: requested.request,
-                        }
-                        : {}),
-                },
-            };
-
-            tasteProfilePromise
-                .then((profile) => {
-                    if (profile) {
-                        runtimeInput.preferences.genres = this.learningService.mergeLearnedGenres(
-                            config.vibes,
-                            profile,
-                            sessionGenres ?? [],
-                        );
-                        runtimeInput.preferences.learnedGenreWeights = profile.genreWeights;
-                    }
-                    return this.runtimeService.run(runtimeInput);
-                })
-                .then(async (result) => {
-                    // Each pick's explanation is stored with its License (#2299), so
-                    // Session History shows it from any instance, and before play.
-                    let pickNotes = new Map<string, PickNote>();
-                    try {
-                        pickNotes = pickNotesFromRunResult(result);
-                    } catch {
-                        this.logger.warn("Pick explanations were skipped after an agent session result.");
-                    }
-                    const pickNoteFor = (trackId: string) => {
-                        const note = pickNotes.get(trackId);
-                        return note
-                            ? { pickNote: { create: { userId: req.user.userId, ...pickNoteColumns(note) } } }
-                            : {};
-                    };
-                    const resultStatus = typeof result.status === "string" ? result.status : "";
-                    const foundTrackIds = "tracks" in result
-                        ? result.tracks.map((track) => track.trackId)
-                        : (result.picks ?? (result.trackId ? [{ trackId: result.trackId }] : []))
-                            .map((pick) => pick.trackId);
-                    if (sessionPreferences.myMix != null) {
-                        await this.recordMyMixDemand(req.user.userId, session.id);
-                    }
-                    if (
-                        this.unmetDemand && requested.request &&
-                        (resultStatus === "approved" || resultStatus === "no_tracks")
-                    ) {
-                        try {
-                            await this.unmetDemand.recordSessionShortfall({
-                                userId: req.user.userId,
-                                sessionId: session.id,
-                                resultStatus,
-                                observedAt: new Date(),
-                                request: requested.request,
-                                requestedCount: getAgentTrackLimit(),
-                                foundTrackIds,
-                                requestCoverage: result.requestCoverage,
-                            });
-                        } catch {
-                            this.logger.warn("Unmet-demand observation was skipped after an agent session result.");
-                        }
-                    }
-                    if ("tracks" in result) {
-                        // Orchestrator pipeline result (local mode)
-                        for (const track of result.tracks) {
-                            try {
-                                // The DJ pick log, not a purchase: a License row
-                                // records "this session holds this track" for
-                                // history, dedupe, and next-pick exclusion. It
-                                // never carries a price, and the DJ records no
-                                // taste signal for a pick; only the listener's
-                                // own play, skip, and save actions do.
-                                await prisma.license.create({
-                                    data: {
-                                        sessionId: session.id,
-                                        trackId: track.trackId,
-                                        type: track.pick?.licenseType ?? "personal",
-                                        priceUsd: 0,
-                                        durationSeconds: 0,
-                                        ...pickNoteFor(track.trackId),
-                                    },
-                                });
-                                this.logger.log(`[Agent] Recorded pick ${track.trackId} (curate session; no purchase)`);
-                            } catch (err) {
-                                this.logger.error(`Failed to persist pick for ${track.trackId}:`, err);
-                            }
-                        }
-                    } else {
-                        // LLM adapter result (vertex/langgraph mode)
-                        const picks = result.picks ?? (result.trackId ? [{
-                          trackId: result.trackId,
-                          licenseType: result.licenseType ?? "personal",
-                          priceUsd: result.priceUsd ?? 0,
-                        }] : []);
-                        this.logger.log(
-                            `LLM decision: ${result.status} ${picks.length} track(s) reason=${result.reason} (${result.latencyMs}ms)`
-                        );
-                        for (const pick of picks) {
-                            try {
-                                // DJ pick log, not a purchase (see above): never
-                                // priced, and no taste signal until the listener acts.
-                                await prisma.license.create({
-                                    data: {
-                                        sessionId: session.id,
-                                        trackId: pick.trackId,
-                                        type: pick.licenseType,
-                                        priceUsd: 0,
-                                        durationSeconds: 0,
-                                        ...pickNoteFor(pick.trackId),
-                                    },
-                                });
-                            } catch (err) {
-                                this.logger.error(`Failed to persist pick for ${pick.trackId}:`, err);
-                            }
-                        }
-                        const coverageSummary = requested.request && result.requestCoverage
-                            ? describeCoverageGaps(requested.request, result.requestCoverage)
-                            : "";
-                        // Publish the decision with the LLM reasoning: one event per
-                        // pick, as analytics expects (#2317). The envelope subject is
-                        // one track (200 characters at most), so a comma-joined list
-                        // of a 12-track batch was rejected and the decision was lost.
-                        // The batch-level fields (reasoning, latency, coverage) ride
-                        // on the first event only; the live feed shows one line per
-                        // batch (pickIndex > 0 is skipped there).
-                        const batchFields = {
-                            reasoning: result.reasoning,
-                            latencyMs: result.latencyMs,
-                            ...(result.requestCoverage
-                                ? {
-                                    coverage: result.requestCoverage,
-                                    ...(coverageSummary ? { coverageSummary } : {}),
-                                }
-                                : {}),
-                        };
-                        const decisionBase = () => ({
-                            eventName: "agent.decision_made" as const,
-                            eventVersion: 1,
-                            occurredAt: new Date().toISOString(),
-                            sessionId: session.id,
-                            reason: result.reason ?? "llm",
-                            curatedBy: "llm" as const,
-                        });
-                        if (picks.length === 0) {
-                            this.eventBus.publish({ ...decisionBase(), trackId: "", ...batchFields });
-                        }
-                        picks.forEach((pick, pickIndex) => {
-                            this.eventBus.publish({
-                                ...decisionBase(),
-                                trackId: pick.trackId,
-                                licenseType: pick.licenseType,
-                                pickIndex,
-                                pickCount: picks.length,
-                                ...(pickIndex === 0 ? batchFields : {}),
-                            });
-                        });
-                    }
-                })
-                .catch((err) => {
-                    this.logger.error(`Orchestration failed for session ${session.id}:`, err);
-                    this.eventBus.publish({
-                        eventName: "agent.decision_made",
-                        eventVersion: 1,
-                        occurredAt: new Date().toISOString(),
-                        sessionId: session.id,
-                        trackId: "",
-                        reason: "error",
-                    });
+            if (picks.length === 0) {
+                this.eventBus.publish({ ...decisionBase(), trackId: "", ...batchFields });
+            }
+            picks.forEach((pick, pickIndex) => {
+                this.eventBus.publish({
+                    ...decisionBase(),
+                    trackId: pick.trackId,
+                    licenseType: pick.licenseType,
+                    pickIndex,
+                    pickCount: picks.length,
+                    ...(pickIndex === 0 ? batchFields : {}),
                 });
-        }, 500); // 500ms delay for WebSocket race fix
-
-        return { status: "started", sessionId: session.id };
+            });
+        }
+        // The picks are in Session History now: the panel fetches them on this (#2749).
+        const trackCount = runResultTrackIds(result).length;
+        if (trackCount > 0) {
+            this.eventBus.publish({
+                eventName: "agent.picks_recorded",
+                eventVersion: 1,
+                occurredAt: new Date().toISOString(),
+                sessionId: run.sessionId,
+                trackCount,
+            });
+        }
     }
+
+    /** How far a described session's picks fell short of the request, for Scene Scout. */
+    private async observeUnmetDemand(
+        run: SessionRunContext,
+        resultStatus: string,
+        foundTrackIds: string[],
+        requestCoverage?: AgentRuntimeOrchestratorResult["requestCoverage"],
+    ) {
+        if (!this.unmetDemand || !run.request) return;
+        if (resultStatus !== "approved" && resultStatus !== "no_tracks") return;
+        try {
+            await this.unmetDemand.recordSessionShortfall({
+                userId: run.userId,
+                sessionId: run.sessionId,
+                resultStatus,
+                observedAt: new Date(),
+                request: run.request,
+                requestedCount: getAgentTrackLimit(),
+                foundTrackIds,
+                requestCoverage,
+            });
+        } catch {
+            this.logger.warn("Unmet-demand observation was skipped after an agent session result.");
+        }
+    }
+
 
     @AllowWhileSuspended()
     @Post("session/stop")

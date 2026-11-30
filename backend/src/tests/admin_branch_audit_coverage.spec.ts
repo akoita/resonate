@@ -183,7 +183,10 @@ describe("admin branches inside user-facing routes are audited (#2380)", () => {
 
   it("every audit action has a label on the admin audit page", () => {
     const labels = readFileSync(join(WEB_LIB, "adminAudit.ts"), "utf8");
-    const types = readFileSync(join(WEB_LIB, "api.ts"), "utf8");
+    // The action union moved to the shared API types (#2744); api.ts re-exports them.
+    const types = [join(WEB_LIB, "api.ts"), join(WEB_LIB, "..", "shared", "api", "types.ts")]
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
     const missing = ADMIN_AUDIT_ACTIONS.filter(
       (action) => !labels.includes(`value: "${action}"`) || !types.includes(`| "${action}"`),
     );

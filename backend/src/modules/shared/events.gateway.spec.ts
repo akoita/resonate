@@ -464,6 +464,47 @@ describe("EventsGateway", () => {
       gateway.onModuleDestroy();
     });
 
+    it("marks a failed run and announces recorded picks to the owner (#2749)", () => {
+      const { gateway, eventBus, roomEmit } = createGateway();
+      startSession(eventBus);
+
+      eventBus.publish({
+        eventName: "agent.decision_made",
+        eventVersion: 1,
+        occurredAt: "2026-10-02T12:00:00.000Z",
+        sessionId: "session-1",
+        trackId: "",
+        reason: "error",
+      });
+      eventBus.publish({
+        eventName: "agent.decision_made",
+        eventVersion: 1,
+        occurredAt: "2026-10-02T12:00:00.000Z",
+        sessionId: "session-1",
+        trackCount: 3,
+        reason: "approved",
+      });
+      eventBus.publish({
+        eventName: "agent.picks_recorded",
+        eventVersion: 1,
+        occurredAt: "2026-10-02T12:00:01.000Z",
+        sessionId: "session-1",
+        trackCount: 3,
+      });
+
+      const payloads = roomEmit.mock.calls.filter(([name]) => name === "agent.event").map(([, payload]) => payload);
+      const decisions = payloads.filter((payload) => payload.type === "agent.decision_made");
+      expect(decisions[0]).toMatchObject({ failed: true });
+      expect(decisions[1]).not.toHaveProperty("failed");
+      // Two decisions in the same millisecond keep distinct ids.
+      expect(decisions[0].id).not.toBe(decisions[1].id);
+      expect(payloads.find((payload) => payload.type === "agent.picks_recorded")).toMatchObject({
+        sessionId: "session-1",
+        message: "3 tracks added to the session",
+      });
+      gateway.onModuleDestroy();
+    });
+
     it("shows no price on an LLM decision message", () => {
       const { gateway, eventBus, roomEmit } = createGateway();
       startSession(eventBus);

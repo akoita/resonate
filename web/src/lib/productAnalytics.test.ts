@@ -152,6 +152,7 @@ describe("product analytics helpers", () => {
         "agent.session_stopped",
         "agent.next_pick_requested",
         "agent.up_next_action",
+        "agent.first_track_played",
         "player.action_impression",
         "player.action_selected",
         "community.artist_tab_viewed",

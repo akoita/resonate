@@ -299,9 +299,37 @@ disclosure (`<details>`) whose title line lists what was changed (for example
 "High energy · 120–128 BPM", whether Fine-tune, a starter or the sentence set it; `fineTuneSummaryOf`). A `?starter=` link starts the session only when followed inside the app (`navigator.userActivation.hasBeenActive`); opened fresh it only chooses the starter. The default "Pick a starter"
 hint is gone, and the prompt's muted text was raised to WCAG AA contrast.
 
-The rest of the experience pass (a fast first track, Now & Up Next and history
-improvements, panel state and data loading, quality numbers) is tracked in
-Vision Sprint 62, #2749–#2753.
+A fast first track (#2749): the session start no longer waits 500 ms and then
+runs the DJ in the background while the browser polls Session History. The start
+resolves the taste profile (1.5 s budget), then runs the session's first batch
+before replying (6 s budget, `FIRST_BATCH_BUDGET_MS`). When a model would choose
+the batch (`AGENT_RUNTIME` `adk`, `vertex` or `langgraph`, or the remote worker),
+`AgentRuntimeService.runFirstBatch` serves it from the deterministic selector, the
+first 3 picks are recorded and returned as `firstTrackIds` with `refining: true`,
+and the model chooses the rest in the background with those 3 (and any pick the
+session gained meanwhile) excluded, using the taste profile even when it came late;
+the panel adds them to the playing set. Every recorded batch publishes
+`agent.picks_recorded` (session id and count) after its License rows are written,
+and the socket forwards it to the owner. A cut first batch records no unmet-demand
+shortfall or ranker-variant telemetry; the refinement records both, counting the
+first picks. Otherwise the whole batch comes with the reply. A first batch slower
+than the budget follows as events. A run that fails publishes an `error` decision
+(the socket payload carries `failed: true`; a failed start reply says `failed: true`)
+and the panel shows a calm notice with Try again (a re-plan), keeping what already
+plays; a run that simply found nothing keeps the "found nothing to play yet"
+guidance. A refinement that ends after the session was stopped or replaced records
+nothing, and one that fails still observes the first picks' unmet demand. The
+panel fetches history once when the reply carries picks, again on each decision or
+recorded batch for the session it waits on, and as backed-off catch-ups (10, 20 and
+35 s for the first picks; 30, 60 and 100 s for the refinement); it never polls. The
+tracks that play first are never added again by the refinement, even after Not
+this removes them. `agent.first_track_played`
+records the time from Start to the first DJ track queued (`msToFirstTrack`,
+`fromStartReply`).
+
+The rest of the experience pass (Now & Up Next and history improvements, panel
+state and data loading, quality numbers) is tracked in Vision Sprint 62,
+#2750–#2753.
 
 ## Serving Table Contract
 

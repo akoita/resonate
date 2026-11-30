@@ -2893,11 +2893,24 @@ export async function recordAgentSignal(
   );
 }
 
+/**
+ * A session start (#2749). `firstTrackIds` are picks already recorded for the session, so playback
+ * can begin at once; `refining` says more picks follow as live session events.
+ */
+export interface AgentSessionStartResult {
+  status: string;
+  sessionId?: string;
+  firstTrackIds?: string[];
+  refining?: boolean;
+  /** The run failed (unlike a run that found nothing to play). */
+  failed?: boolean;
+}
+
 export async function startAgentSession(
   token: string,
   input?: { preferences?: AgentNextPreferences },
-): Promise<{ status: string; sessionId?: string }> {
-  return apiRequest<{ status: string; sessionId?: string }>(
+): Promise<AgentSessionStartResult> {
+  return apiRequest<AgentSessionStartResult>(
     "/agents/config/session",
     { method: "POST", body: JSON.stringify(input ?? {}) },
     token

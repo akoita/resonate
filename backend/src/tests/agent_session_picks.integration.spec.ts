@@ -14,6 +14,7 @@ import { AgentConfigController } from "../modules/agents/agent_config.controller
 import { AgentLearningService } from "../modules/agents/agent_learning.service";
 import { defaultCrateFilters } from "../modules/crates/crate_filters";
 import { EventBus } from "../modules/shared/event_bus";
+import { withFirstBatch } from "./agent_runtime_test_double";
 
 const TEST_PREFIX = `agpick_${Date.now()}_`;
 const USER_ID = `${TEST_PREFIX}user`;
@@ -69,7 +70,7 @@ describe("AI DJ session picks (integration)", () => {
   });
 
   function makeController(runResult: unknown, parser?: { parse: jest.Mock }) {
-    const runtimeService = { run: jest.fn().mockResolvedValue(runResult) };
+    const runtimeService = withFirstBatch({ run: jest.fn().mockResolvedValue(runResult) });
     const learningService = new AgentLearningService();
     const recordSignal = jest.spyOn(learningService, "recordSignal");
     const controller = new AgentConfigController(

@@ -15,6 +15,8 @@ export interface AgentEvent {
     detail?: string;
     /** #2037: how well a decision's picks matched the session request (agent.decision_made). */
     coverage?: AgentRequestCoverage;
+    /** #2749: the DJ's run for this session failed (agent.decision_made). */
+    failed?: boolean;
 }
 
 const EVENT_ICONS: Record<string, string> = {
@@ -23,6 +25,7 @@ const EVENT_ICONS: Record<string, string> = {
     "agent.selection": "🔍",
     "agent.mix_planned": "🎧",
     "agent.decision_made": "✅",
+    "agent.picks_recorded": "🎶",
 };
 
 const MAX_EVENTS = 50;

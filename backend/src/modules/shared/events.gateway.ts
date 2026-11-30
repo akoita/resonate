@@ -16,7 +16,7 @@ import {
     StemsFailedEvent, GenerationStartedEvent, GenerationProgressEvent, GenerationCompletedEvent,
     GenerationFailedEvent, RealtimeAudioEvent, RealtimeDisconnectedEvent, MarketplaceListingNotifyEvent,
     SessionStartedEvent, SessionEndedEvent, AgentSelectionEvent, AgentMixPlannedEvent,
-    AgentDecisionMadeEvent, ContractStemListedEvent, ContractStemSoldEvent,
+    AgentDecisionMadeEvent, AgentPicksRecordedEvent, ContractStemListedEvent, ContractStemSoldEvent,
     ContractListingCancelledEvent, NotificationCreatedEvent, ReleaseRightsRequestUpdatedEvent,
     ContractDisputeFiledEvent, ContractDisputeResolvedEvent, ContractDisputeAppealedEvent,
 } from '../../events/event_types';
@@ -230,7 +230,7 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
                 msg += ` · ${event.coverageSummary}`;
             }
             this.emitAgentEvent(event, {
-                id: `${event.sessionId}-dec-${Date.now()}`,
+                id: `${event.sessionId}-dec-${Date.now()}-${this.nextAgentEventSeq()}`,
                 type: 'agent.decision_made',
                 sessionId: event.sessionId,
                 message: msg,
@@ -238,6 +238,19 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
                 ...(event.coverage ? { coverage: event.coverage } : {}),
                 ...(event.curatedBy ? { curatedBy: event.curatedBy } : {}),
                 ...(event.runtimeFallback ? { runtimeFallback: event.runtimeFallback } : {}),
+                // #2749: the panel shows a calm notice with a retry for a failed run.
+                ...(event.reason === 'error' ? { failed: true } : {}),
+            });
+        }));
+
+        // #2749: the picks a decision chose are now in Session History; the panel fetches them.
+        this.subscriptions.push(this.eventBus.subscribe('agent.picks_recorded', (event: AgentPicksRecordedEvent) => {
+            this.emitAgentEvent(event, {
+                id: `${event.sessionId}-rec-${this.nextAgentEventSeq()}`,
+                type: 'agent.picks_recorded',
+                sessionId: event.sessionId,
+                message: `${event.trackCount} track${event.trackCount === 1 ? '' : 's'} added to the session`,
+                timestamp: event.occurredAt,
             });
         }));
 
@@ -448,6 +461,14 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
             this.agentSessionOwners.delete(oldest.value);
         }
         this.agentSessionOwners.set(sessionId, userId);
+    }
+
+    private agentEventSeq = 0;
+
+    /** Keeps agent event ids distinct when two arrive in the same millisecond (#2749). */
+    private nextAgentEventSeq(): number {
+        this.agentEventSeq = (this.agentEventSeq + 1) % Number.MAX_SAFE_INTEGER;
+        return this.agentEventSeq;
     }
 
     /**
