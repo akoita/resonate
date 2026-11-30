@@ -13,4 +13,5 @@ re-export from here so existing imports keep working.
 | Module | What it holds |
 | --- | --- |
 | `api/request.ts` | API request core, `ApiRequestError`, error wording |
+| `api/types.ts` | API request and response types (re-exported by `src/lib/api.ts`) |
 | `accountRestriction.ts` | Wording for suspended and closed accounts |

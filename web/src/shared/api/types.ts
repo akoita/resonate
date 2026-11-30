@@ -1,0 +1,5330 @@
+/**
+ * Resonate API request and response types, shared by every client. Types only:
+ * no runtime code, no browser or framework imports. `web/src/lib/api.ts`
+ * re-exports them, so existing `from "@/lib/api"` imports keep working.
+ */
+
+export type ReleaseArtworkUrlOptions = {
+  ownerScoped?: boolean;
+  artworkRevision?: number | null;
+};
+
+export type WalletRecord = {
+  id: string;
+  userId: string;
+  address: string;
+  chainId: number;
+  balanceUsd: number;
+  monthlyCapUsd: number;
+  spentUsd: number;
+  accountType?: string | null;
+  provider?: string | null;
+  ownerAddress?: string | null;
+  entryPoint?: string | null;
+  factory?: string | null;
+  paymaster?: string | null;
+  bundler?: string | null;
+  salt?: string | null;
+  deploymentTxHash?: string | null;
+};
+
+/** #2662: why sign-up needs, or refused, an invitation code. */
+export type AuthInviteStatus =
+  | "invite_required"
+  | "invite_invalid"
+  | "invite_expired"
+  | "invite_used"
+  | "invite_artist_cap_reached";
+
+/** Welcome test money for newcomers on test networks (staging only). */
+export type WelcomeFundsStatus = {
+  available: boolean;
+  chainId: number;
+  amountEth: string | null;
+  amountUsdc: string | null;
+  eth: "pending" | "sent" | "failed" | null;
+  usdc: "pending" | "sent" | "failed" | null;
+  canClaim: boolean;
+};
+
+export type WelcomeFundsClaim = {
+  result:
+    | { status: "sent"; amountEth: string | null; amountUsdc: string | null }
+    | { status: "skipped" | "failed"; reason: string };
+  welcome: WelcomeFundsStatus;
+};
+
+// ========== Catalog API ==========
+
+export type AiDisclosureLevel = "undeclared" | "none" | "partly" | "all";
+
+export type AiDisclosureFacet =
+  | "vocals"
+  | "instruments"
+  | "composition_lyrics"
+  | "production"
+  | "post_production";
+
+export type AiDisclosureSource =
+  | "artist"
+  | "resonate_native"
+  | "remix_derived"
+  | "catalog_attestation"
+  | "migration";
+
+/**
+ * Listener-safe, DDEX-aligned description of AI involvement in a track.
+ * `undeclared` represents missing legacy provenance and must not be interpreted
+ * as a verified human-made declaration.
+ */
+export type AiDisclosure = {
+  level: AiDisclosureLevel;
+  containsAI?: "None" | "Partly" | "All" | null;
+  facets: AiDisclosureFacet[];
+  source?: AiDisclosureSource | null;
+  schemaVersion?: string | null;
+  declaredAt?: string | null;
+  label?: string;
+};
+
+export type AiDisclosureValidationIssue =
+  | "declaration_required"
+  | "facets_required"
+  | "facets_not_allowed";
+
+/**
+ * Why a track entry can or cannot be streamed right now (#1793).
+ *
+ * `withdrawn` is the artist's own decision to stop new streams; it never
+ * reaches something a listener already bought. `unavailable` covers everything
+ * else (a device-only file, a track that left the catalog).
+ */
+export type TrackUnavailableReason =
+  /** The catalog track (or its release) no longer exists. */
+  | "removed"
+  /** Taken down after a rights complaint. */
+  | "rights_removed"
+  /** Held pending review. */
+  | "under_review"
+  /** The release's rights route does not permit public streaming. */
+  | "restricted"
+  /** Not in a publishable state (still processing, failed…). */
+  | "not_published"
+  /** A device-local entry: nothing in the catalog backs it. */
+  | "local_file";
+
+export type TrackAvailability =
+  | { state: "available" }
+  | { state: "withdrawn"; reason: string | null; withdrawnAt: string | null }
+  /** `reason` is a machine code — never show it to a person unmapped. */
+  | { state: "unavailable"; reason: TrackUnavailableReason | (string & {}) };
+
+export type Release = {
+  id: string;
+  artistId: string;
+  title: string;
+  /** Processing/publication state. `withdrawn` is the artist's own pause (#1793). */
+  status: string;
+  /** When the artist withdrew the release from streaming (#1793). */
+  withdrawnAt?: string | null;
+  /** Optional note the artist gave when withdrawing (#1793). */
+  withdrawalReason?: string | null;
+  /**
+   * Set when the platform holds a published remix because its original stopped
+   * being remixable (#2601): source_consent_revoked, source_withdrawn,
+   * source_under_review or source_removed. The owner can't restore it.
+   */
+  sourceHoldReason?: string | null;
+  processingError?: string | null;
+  type: string; // SINGLE, EP, ALBUM
+  primaryArtist?: string | null;
+  featuredArtists?: string | null;
+  genre?: string | null;
+  moods?: string[];
+  label?: string | null;
+  releaseDate?: string | null;
+  explicit: boolean;
+  createdAt: string;
+  artworkUrl?: string | null;
+  artworkMimeType?: string | null;
+  artworkRevision?: number | null;
+  rightsRoute?: string | null;
+  rightsFlags?: string[] | null;
+  rightsReason?: string | null;
+  rightsPolicyVersion?: string | null;
+  rightsSourceType?: string | null;
+  rightsEvaluatedAt?: string | null;
+  /** Derived summary across the release's tracks. */
+  aiDisclosure?: AiDisclosure | null;
+  tracks?: Track[];
+  artist?: {
+    id: string;
+    displayName: string;
+    userId?: string | null;
+    payoutAddress?: string | null;
+    /** #2666: "disabled" when the artist chose not to offer stems as collectibles. */
+    stemListing?: "allowed" | "disabled";
+  };
+  artistCredits?: ReleaseArtistCredit[];
+  /** Present for `type === "remix"` releases published from the studio (#1196). */
+  remix?: RemixReleaseProvenance | null;
+};
+
+export type AudioReplacementStatus =
+  | "processing"
+  | "separating"
+  | "encrypting"
+  | "storing"
+  | "complete"
+  | "failed";
+
+/** Source attribution + AI provenance for a published remix release (#1196). */
+export type RemixReleaseProvenance = {
+  attribution: string;
+  sourceTrackId: string | null;
+  sourceReleaseId: string | null;
+  sourceTrackTitle: string | null;
+  sourceArtistName: string | null;
+  grounding:
+    | "stem_audio"
+    | "stem_plus_ai"
+    | "audio_conditioned"
+    | "feature_conditioned"
+    | "prompt_only"
+    | string
+    | null;
+  aiGenerated: boolean;
+  remixProjectId: string | null;
+  /**
+   * Mashups (#2560): both sources, the leading track first, so the release
+   * page credits and links both artists. Absent for a single-source remix.
+   */
+  sources?: RemixReleaseSource[];
+};
+
+/** One source of a published mashup (#2560). */
+export type RemixReleaseSource = {
+  role: "lead" | "secondary";
+  trackId: string;
+  releaseId: string | null;
+  trackTitle: string | null;
+  artistName: string | null;
+};
+
+export type ReleaseArtistCredit = {
+  id: string;
+  releaseId: string;
+  artistId: string;
+  role: string;
+  displayName: string;
+  identityStatus?: "selected" | "created" | "inferred" | "ambiguous" | "reviewed";
+  sortOrder: number;
+  artist?: {
+    id: string;
+    displayName: string;
+    profileType?: string | null;
+    claimStatus?: string | null;
+    imageUrl?: string | null;
+    summary?: string | null;
+  };
+};
+
+/**
+ * Tags Resonate generated for a track (#2240), from its details and its measured
+ * sound. Only the owner-scoped release route returns them. `source: "artist"`
+ * marks tags the release team corrected (#2292); the bands stay measured.
+ */
+export type TrackDescriptor = {
+  families: string[];
+  familyLabels: string[];
+  subGenres: string[];
+  tempoBand: "slow" | "mid" | "fast" | null;
+  energyBand: "low" | "medium" | "high" | null;
+  vocal: "vocal" | "instrumental" | null;
+  source: "deterministic" | "model" | "artist";
+};
+
+export type Track = {
+  id: string;
+  releaseId: string;
+  title: string;
+  position: number;
+  explicit: boolean;
+  artist?: string | null;
+  createdAt: string;
+  artworkMimeType?: string | null;
+  processingStatus?: "pending" | "separating" | "encrypting" | "storing" | "complete" | "failed";
+  processingError?: string | null;
+  activeAudioRevision?: string | null;
+  pendingAudioRevision?: string | null;
+  audioReplacementStatus?: AudioReplacementStatus | null;
+  audioReplacementError?: string | null;
+  contentStatus?: string | null;
+  rightsRoute?: string | null;
+  rightsFlags?: string[] | null;
+  rightsReason?: string | null;
+  rightsPolicyVersion?: string | null;
+  rightsEvaluatedAt?: string | null;
+  aiDisclosure?: AiDisclosure | null;
+  /** Owner-scoped release route only (#2240). */
+  descriptor?: TrackDescriptor | null;
+  stems?: Array<{
+    id: string;
+    trackId: string;
+    type: string;
+    uri: string;
+    ipnftId?: string | null;
+    title?: string | null;
+    artist?: string | null;
+    artworkUrl?: string | null;
+    durationSeconds?: number | null;
+    isEncrypted?: boolean;
+    encryptionMetadata?: string | null;
+    /** `official` (lossless, from the artist) or `separated` (AI); null on full-mix rows (#1976). */
+    source?: "official" | "separated" | null;
+    separationModel?: string | null;
+    mimeType?: string | null;
+  }>;
+  release?: Release;
+};
+
+export type APIPlaylist = {
+  id: string;
+  userId: string;
+  name: string;
+  trackIds: string[];
+  folderId?: string | null;
+  visibility?: PlaylistVisibility;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PlaylistVisibility = "private" | "public";
+
+export type PublicPlaylistTrack = {
+  id: string;
+  title: string;
+  artist: string | null;
+  album: string | null;
+  duration: number | null;
+  /** Public catalog stream path (prepend API_BASE), or null for owner-device-only tracks. */
+  streamPath: string | null;
+  artworkPath: string | null;
+  catalogTrackId: string | null;
+  releaseId: string | null;
+  playable: boolean;
+  /**
+   * Why the entry is (not) playable (#1793). Absent on older responses, in
+   * which case `playable` alone decides.
+   */
+  availability?: TrackAvailability;
+};
+
+export type PublicPlaylistView = {
+  id: string;
+  name: string;
+  visibility: PlaylistVisibility;
+  ownerUserId: string;
+  ownerDisplayName: string | null;
+  isOwner: boolean;
+  isSaved: boolean;
+  trackCount: number;
+  playableTrackCount: number;
+  /**
+   * The owner's device files left out for this viewer (#2506): their details
+   * stay private, only the count is shared. 0 for the owner. Optional for
+   * older responses.
+   */
+  privateTrackCount?: number;
+  tracks: PublicPlaylistTrack[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SavedPlaylistView = PublicPlaylistView & {
+  savedPlaylistId: string;
+  savedAt: string;
+  available: boolean;
+};
+
+/** A public playlist as it appears in catalog/discovery surfaces (cover mosaic + counts). */
+export type PublicPlaylistSummary = {
+  id: string;
+  name: string;
+  ownerUserId: string;
+  ownerDisplayName: string | null;
+  trackCount: number;
+  playableTrackCount: number;
+  /** Absolute artwork URLs (already prefixed with API_BASE), up to 4, for a cover mosaic. */
+  coverArtworkUrls: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type APIFolder = {
+  id: string;
+  userId: string;
+  name: string;
+  createdAt: string;
+  playlists?: APIPlaylist[];
+};
+
+/** Artist social links (#1419) — each a full https-normalized URL; absent/empty keys are omitted. */
+export type ArtistSocialLinks = {
+  x?: string;
+  instagram?: string;
+  tiktok?: string;
+  youtube?: string;
+  soundcloud?: string;
+};
+
+export type ArtistProfile = {
+  id: string;
+  userId?: string | null;
+  displayName: string;
+  payoutAddress?: string | null;
+  profileType?: string | null;
+  claimStatus?: string | null;
+  imageUrl?: string | null;
+  summary?: string | null;
+  website?: string | null;
+  socialLinks?: ArtistSocialLinks | null;
+  remixConsent?: ArtistRemixConsent | null;
+};
+
+export type ArtistRemixConsent = "allowed" | "disabled";
+
+export type ArtistSettingsResponse = {
+  schemaVersion: "artist-settings/v1";
+  artistId: string;
+  remixConsent: ArtistRemixConsent;
+  updatedAt: string;
+};
+
+export type ArtistAnalyticsPayout = {
+  paymentToken: string;
+  assetId: string | null;
+  symbol: string;
+  decimals: number;
+  settlementAmount: string;
+  settlementAmountUnits: string;
+  canonicalAmountUsd: number;
+  count: number;
+};
+
+export type ArtistAnalyticsTrack = {
+  trackId: string;
+  title: string;
+  plays: number;
+  payoutUsd: number;
+  payoutsByAsset: ArtistAnalyticsPayout[];
+};
+
+export type ArtistAnalyticsTimePoint = {
+  date: string;
+  plays: number;
+  payoutUsd: number;
+};
+
+export type ArtistAnalyticsProtectionRoute = {
+  route: string;
+  decisions: number;
+  releases: number;
+  latestDecisionAt: string | null;
+};
+
+export type ArtistAnalyticsProtection = {
+  totalDecisions: number;
+  releasesWithDecisions: number;
+  marketplaceReadyReleases: number;
+  restrictedReleases: number;
+  blockedReleases: number;
+  routes: ArtistAnalyticsProtectionRoute[];
+};
+
+export type ArtistActionCard = {
+  id: string;
+  type:
+    | "promote_top_track"
+    | "review_marketplace_readiness"
+    | "start_listener_community"
+    | "prepare_marketplace_catalog"
+    | "review_show_city_demand"
+    | "propose_show_city"
+    | "review_unmet_demand"
+    | "review_first_listener_reception"
+    | "post_campaign_update"
+    | "create_holder_benefit"
+    | "invite_holder_collectors"
+    | "reward_early_supporters"
+    | "prepare_remix_challenge"
+    | "review_remix_supply_pricing"
+    | "triage_fan_questions"
+    | "review_remix_approvals"
+    | "relist_expired_inventory"
+    | "improve_marketplace_conversion"
+    | "review_marketplace_pricing";
+  title: string;
+  description: string;
+  reason: string;
+  priority: "high" | "medium" | "low";
+  confidence: number;
+  sourceSignal: {
+    category: "playback" | "marketplace" | "community" | "catalog" | "shows" | "remix";
+    summary: string;
+    count?: number;
+  };
+  cta: {
+    label: string;
+    href?: string;
+    disabled?: boolean;
+    disabledReason?: string;
+  };
+  privacy: {
+    aggregateOnly: true;
+    thresholdApplied: boolean;
+    minimumThreshold?: number;
+  };
+};
+
+export type ArtistAnalyticsMeta = {
+  source: "warehouse_export" | "bigquery";
+  generatedAt: string;
+  timeWindow: {
+    from: string;
+    to: string;
+    days: number;
+  };
+  freshness: {
+    asOf: string | null;
+    lagSeconds: number | null;
+  };
+  isEmpty: boolean;
+  cache: {
+    hit: boolean;
+    ttlSeconds: number;
+  };
+  query?: {
+    projectId: string;
+    datasetId: string;
+    factsTable: string;
+    viewsTable: string;
+    maximumBytesBilled: string;
+    totalBytesProcessed?: string;
+    cacheHit?: boolean;
+  };
+};
+
+/** What the analytics "payout" amounts measure: gross settled sales before the platform fee and splits. */
+export type ArtistAnalyticsPayoutBasis = "gross_settled";
+
+/**
+ * #2172: one marketplace sale, gross beside what the artist received. A sale whose
+ * split is not final yet is `pending` and carries no net: it is never zero or the gross.
+ */
+export type ArtistNetReceivedSale = {
+  settlementKey: string;
+  occurredAt: string;
+  trackId: string | null;
+  trackTitle: string | null;
+  symbol: string;
+  decimals: number;
+  grossAmountUnits: string;
+  grossAmount: string;
+  grossUsd: number | null;
+  status: "final" | "pending";
+  platformFeeUnits?: string;
+  otherPartiesUnits?: string;
+  netAmountUnits?: string;
+  netAmount?: string;
+  netUsd?: number | null;
+};
+
+export type ArtistNetReceivedAsset = {
+  paymentToken: string;
+  assetId: string | null;
+  symbol: string;
+  decimals: number;
+  sales: number;
+  finalizedSales: number;
+  pendingSales: number;
+  grossFinalizedUnits: string;
+  grossFinalizedAmount: string;
+  platformFeeUnits: string;
+  otherPartiesUnits: string;
+  netAmountUnits: string;
+  netAmount: string;
+  grossFinalizedUsd: number | null;
+  netUsd: number | null;
+  pendingGrossUnits: string;
+  pendingGrossAmount: string;
+};
+
+/**
+ * #2344: one x402 sale (facilitator route, agent router, MCP, Punchline moment),
+ * gross beside the ENTITLED net: the price minus the platform fee quoted at the
+ * time of sale. It is what the artist is owed, not a payout fact. A sale with no
+ * recorded quote is `unquoted` and carries no net.
+ */
+export type ArtistEntitledNetSale = {
+  settlementKey: string;
+  occurredAt: string;
+  paymentRail: string;
+  resourceKind: "stem" | "punchline_moment";
+  trackId: string | null;
+  trackTitle: string | null;
+  symbol: string;
+  decimals: number;
+  grossAmountUnits: string;
+  grossAmount: string;
+  grossUsd: number | null;
+  status: "quoted" | "unquoted";
+  feeBps?: number;
+  platformFeeUnits?: string;
+  entitledNetUnits?: string;
+  entitledNetAmount?: string;
+  entitledNetUsd?: number | null;
+};
+
+export type ArtistEntitledNetAsset = {
+  paymentToken: string;
+  assetId: string | null;
+  symbol: string;
+  decimals: number;
+  sales: number;
+  quotedSales: number;
+  unquotedSales: number;
+  grossQuotedUnits: string;
+  grossQuotedAmount: string;
+  platformFeeUnits: string;
+  entitledNetUnits: string;
+  entitledNetAmount: string;
+  grossQuotedUsd: number | null;
+  entitledNetUsd: number | null;
+  unquotedGrossUnits: string;
+  unquotedGrossAmount: string;
+};
+
+export type ArtistEntitledNet = {
+  basis: "quoted_net_to_seller";
+  note: string;
+  saleCount: number;
+  quotedSales: number;
+  unquotedSales: number;
+  totals: { grossQuotedUsd: number; entitledNetUsd: number };
+  byAsset: ArtistEntitledNetAsset[];
+  recentSales: ArtistEntitledNetSale[];
+  truncated: boolean;
+};
+
+export type ArtistNetReceivedReport =
+  | {
+      status: "ready";
+      basis: "net_after_fee_and_split";
+      coverage: { marketplace: true; x402: "entitled_only"; x402Note: string };
+      saleCount: number;
+      finalizedSales: number;
+      pendingSales: number;
+      totals: { grossFinalizedUsd: number; netUsd: number; pendingGrossUsd: number };
+      byAsset: ArtistNetReceivedAsset[];
+      recentSales: ArtistNetReceivedSale[];
+      truncated: boolean;
+      /** x402 sales: the entitled net, kept apart from the on-chain figures above (#2344). */
+      entitled?: ArtistEntitledNet;
+    }
+  | { status: "unavailable"; reason: string };
+
+/** #2686: one interest-mode campaign's counts, under the minimum-group rule. */
+export type ArtistShowInterestCampaign = {
+  campaignId: string;
+  slug: string;
+  title: string;
+  city: string;
+  status: string;
+  deadline: string;
+  interest: {
+    mode: "pledge" | "interest";
+    total: number;
+    cities: Array<{ city: string; count: number }>;
+    otherCount: number;
+    notifyCount: number;
+    minimumGroup: number;
+  };
+};
+
+export type ArtistShowInterest = {
+  status: "ready" | "none" | "unavailable";
+  reason?: string;
+  minimumGroup: number;
+  campaigns: ArtistShowInterestCampaign[];
+};
+
+export type ArtistAnalyticsDashboard = {
+  summary: {
+    artistId: string;
+    days: number;
+    totalPlays: number;
+    totalPayoutUsd: number;
+    /** `totalPayoutUsd` and every `payoutUsd` are gross settled sales, not the artist's net share (#2144). */
+    payoutBasis?: ArtistAnalyticsPayoutBasis;
+    payoutsByAsset: ArtistAnalyticsPayout[];
+  };
+  /** Net received beside the gross figure (#2172); absent on a backend that does not report it. */
+  netReceived?: ArtistNetReceivedReport;
+  tracks: ArtistAnalyticsTrack[];
+  topTracks: ArtistAnalyticsTrack[];
+  sessions: Array<{
+    sessionId: string;
+    plays: number;
+    payoutUsd: number;
+    payoutsByAsset: ArtistAnalyticsPayout[];
+  }>;
+  sources: Array<{
+    source: string;
+    plays: number;
+  }>;
+  protection: ArtistAnalyticsProtection;
+  actions?: ArtistActionCard[];
+  sceneScout?: {
+    status: "ready" | "thin_data" | "unavailable";
+    reason?: string;
+  };
+  unmetDemand?: {
+    status: "ready" | "thin_data" | "unavailable";
+    reason?: string;
+  };
+  firstListenerReception?: {
+    status: "ready" | "thin_data" | "unavailable";
+    reason?: string;
+  };
+  /** #2686: Shows "I would come" counts per interest-mode campaign. */
+  showInterest?: ArtistShowInterest;
+  playsOverTime: ArtistAnalyticsTimePoint[];
+  trackPerformance: ArtistAnalyticsTrack[];
+  listenerGrowth?: {
+    status: "unavailable";
+    reason: string;
+  };
+  export: {
+    artistId: string;
+    days: number;
+    totalPlays: number;
+    totalPayoutUsd: number;
+    payoutBasis?: ArtistAnalyticsPayoutBasis;
+    payoutsByAsset: ArtistAnalyticsPayout[];
+    generatedAt: string;
+    source: "warehouse_export" | "bigquery";
+    freshness: ArtistAnalyticsMeta["freshness"];
+  };
+  meta: ArtistAnalyticsMeta;
+};
+
+export type AgentQualityBreakdown = {
+  key: string;
+  label: string;
+  sessionsStarted: number;
+  nextPickRequests: number;
+  acceptedPicks: number;
+  acceptanceRate: number;
+  completionRate: number;
+  saveRate: number;
+  purchaseRate: number;
+  averageSessionDurationMs: number | null;
+};
+
+export type AgentQualityTimePoint = {
+  date: string;
+  sessionsStarted: number;
+  nextPickRequests: number;
+  acceptedPicks: number;
+  completions: number;
+  saves: number;
+  purchases: number;
+};
+
+/** #1455 / #2005: discovery quality sections. Aggregate, pseudonymous, labels only. */
+export type DiscoveryRates = {
+  clickThroughRate: number;
+  skipRate: number;
+  completionRate: number;
+  saveRate: number;
+};
+
+export type DiscoveryCounts = {
+  impressions: number;
+  clicks: number;
+  plays: number;
+  completions: number;
+  skips: number;
+  saves: number;
+};
+
+/** `home:<railId>` for Home rails, `dj` for AI DJ sessions. */
+export type DiscoverySurfaceRow = { surface: string } & DiscoveryCounts & DiscoveryRates;
+
+export type DiscoveryVariantRow = {
+  experimentKey: string | null;
+  surface: string;
+  variant: string;
+} & DiscoveryCounts &
+  DiscoveryRates;
+
+export type DiscoveryVariantExposure = {
+  experimentKey: string | null;
+  surface: string;
+  variant: string;
+  generations: number;
+};
+
+export type DiscoveryVariantComparison = {
+  experimentKey: string | null;
+  surface: string;
+  variant: string;
+  baselineVariant: string;
+  sampleSize: {
+    baselineImpressions: number;
+    variantImpressions: number;
+    baselinePlays: number;
+    variantPlays: number;
+  };
+  /** variant minus baseline, in rate points (0.01 = one percentage point). */
+  deltas: DiscoveryRates;
+};
+
+export type ResonantDiscoveriesSummary = {
+  total: number;
+  distinctNewArtists: number;
+  perActiveListener: number;
+  activeListeners: number;
+  status: "ok" | "no_data" | "truncated" | "unavailable";
+};
+
+export type AgentQualityDashboard = {
+  summary: {
+    days: number;
+    sessionsStarted: number;
+    sessionsStopped: number;
+    intentSelections: number;
+    nextPickRequests: number;
+    acceptedPicks: number;
+    playbackCompletions: number;
+    firstPickSkips: number;
+    firstPickOutcomes: number;
+    saves: number;
+    playlistAdds: number;
+    purchases: number;
+    purchaseUsd: number;
+    averageSessionDurationMs: number | null;
+    acceptanceRate: number;
+    firstPickSkipRate: number;
+    completionRate: number;
+    saveRate: number;
+    playlistAddRate: number;
+    purchaseRate: number;
+  };
+  intentBreakdown: AgentQualityBreakdown[];
+  strategyBreakdown: AgentQualityBreakdown[];
+  tasteSourceBreakdown: AgentQualityBreakdown[];
+  versionBreakdown: AgentQualityBreakdown[];
+  qualityOverTime: AgentQualityTimePoint[];
+  /** Optional: absent when the backend predates #1455. */
+  surfaceBreakdown?: DiscoverySurfaceRow[];
+  variantBreakdown?: DiscoveryVariantRow[];
+  variantExposure?: DiscoveryVariantExposure[];
+  comparison?: {
+    baselineVariant: string;
+    note: string;
+    rows: DiscoveryVariantComparison[];
+  };
+  resonantDiscoveries?: ResonantDiscoveriesSummary;
+  privacy: {
+    aggregation: string;
+    excludes: string[];
+  };
+  meta: ArtistAnalyticsMeta;
+};
+
+export type ArtistSearchResult = {
+  id: string;
+  displayName: string;
+  imageUrl?: string | null;
+  profileType?: string | null;
+  claimStatus?: string | null;
+  canRequestClaim?: boolean;
+};
+
+/** Artist participation agreement and consent choices (#2666). */
+export type ParticipationConsentChoices = {
+  remixConsent: "allowed" | "disabled";
+  aiRemixApproval: "required" | "not_required";
+  aiSourceUse: "allowed" | "disabled";
+  stemListing: "allowed" | "disabled";
+};
+
+export type ParticipationAgreementText = {
+  version: string;
+  text: string;
+  textHash: string;
+  placeholder: boolean;
+  available: boolean;
+};
+
+export type ParticipationConsentChange = {
+  setting: keyof ParticipationConsentChoices;
+  previousValue: string | null;
+  value: string;
+  source: "onboarding" | "settings";
+  changedAt: string;
+};
+
+export type ArtistParticipationStatus = {
+  artistId: string;
+  agreement: Omit<ParticipationAgreementText, "text">;
+  required: boolean;
+  accepted: { version: string; textHash: string; acceptedAt: string } | null;
+  needsAcceptance: boolean;
+  acceptances: Array<{ version: string; textHash: string; acceptedAt: string }>;
+  choices: ParticipationConsentChoices;
+  defaultChoices: ParticipationConsentChoices;
+  history: ParticipationConsentChange[];
+};
+
+/**
+ * #1772: every browser telemetry route can answer either way.
+ *
+ * A 202 with `recorded: false` is not an error and not a retry signal: the
+ * server is saying this person has not consented, so the client must stop
+ * emitting rather than try again.
+ */
+export type ClientTelemetryRecorded = {
+  status: string;
+  eventId: string;
+  ingested: number;
+};
+
+export type ClientTelemetryRefused = {
+  recorded: false;
+  reason: "consent_not_granted";
+};
+
+export type ClientTelemetryResponse = ClientTelemetryRecorded | ClientTelemetryRefused;
+
+export type PlaybackLocalHourBucket = "night" | "morning" | "afternoon" | "evening";
+
+export type PlaybackWeekdayKind = "weekday" | "weekend";
+
+export type PlaybackCompletedAnalyticsInput = {
+  trackId: string;
+  artistId?: string;
+  releaseId?: string;
+  sessionId?: string;
+  playbackInstanceId?: string;
+  source?: string;
+  initiator?: "listener" | "external_agent" | "ai_dj";
+  agentOriginated?: boolean;
+  agentSessionId?: string;
+  playbackCommandId?: string;
+  /** #1455: Home rail the play came from (label only). */
+  railId?: string;
+  /** #1455: ranker variant of the listener who was served the rail. */
+  rankerVariant?: string;
+  playlistId?: string;
+  repeatMode?: "none" | "one" | "all";
+  localHourBucket?: PlaybackLocalHourBucket;
+  weekdayKind?: PlaybackWeekdayKind;
+  completionRatio: number;
+  durationMs?: number;
+};
+
+export type PlaybackLifecycleAnalyticsInput = {
+  reason?: string;
+  action: "started" | "heartbeat" | "skipped" | "played_through";
+  trackId: string;
+  artistId?: string;
+  releaseId?: string;
+  sessionId?: string;
+  playbackInstanceId?: string;
+  source?: string;
+  initiator?: "listener" | "external_agent" | "ai_dj";
+  agentOriginated?: boolean;
+  agentSessionId?: string;
+  playbackCommandId?: string;
+  positionMs?: number;
+  durationMs?: number;
+  heartbeatIntervalMs?: number;
+  queueIndex?: number;
+  queueLength?: number;
+  repeatMode?: "none" | "one" | "all";
+  shuffle?: boolean;
+  playlistId?: string;
+  localHourBucket?: PlaybackLocalHourBucket;
+  weekdayKind?: PlaybackWeekdayKind;
+  /** #1455: Home rail the play came from (label only). */
+  railId?: string;
+  /** #1455: ranker variant of the listener who was served the rail. */
+  rankerVariant?: string;
+};
+
+export type PlaybackCapabilityScope =
+  | "playback.intent"
+  | "playback.resolve"
+  | "playback.queue"
+  | "playback.play"
+  | "playback.control"
+  | "playback.status";
+
+export type PlaybackIntentOutcome =
+  | "queued"
+  | "playing"
+  | "confirmation_required"
+  | "no_active_device"
+  | "blocked_by_policy"
+  | "unavailable";
+
+export type PlaybackConfirmationMode =
+  | "propose_only"
+  | "queue_with_confirmation"
+  | "remote_control_when_active";
+
+export type PlaybackCapability = {
+  id: string;
+  ownerUserId: string;
+  scopes: PlaybackCapabilityScope[];
+  allowedSources: string[];
+  confirmationMode: PlaybackConfirmationMode;
+  expiresAt?: string;
+  revokedAt?: string;
+  rateLimitPerMinute: number;
+  createdAt: string;
+};
+
+export type PlaybackDevice = {
+  deviceId: string;
+  ownerUserId: string;
+  label: string;
+  active: boolean;
+  supports: PlaybackCapabilityScope[];
+  currentTrackId?: string;
+  state: "idle" | "playing" | "paused";
+  lastSeenAt: string;
+};
+
+export type PlaybackIntentCandidate = {
+  trackId: string;
+  title: string;
+  artistId?: string;
+  artistName?: string | null;
+  releaseId?: string;
+  releaseTitle?: string | null;
+  explicit: boolean;
+  source: "catalog";
+  playable: true;
+  reasons: string[];
+};
+
+export type PlaybackIntentResolveResponse = {
+  ownerUserId: string;
+  capabilityId: string;
+  outcome: PlaybackIntentOutcome;
+  policy: {
+    capabilityId: string;
+    scopes: PlaybackCapabilityScope[];
+    allowedSources: string[];
+    confirmationMode: PlaybackConfirmationMode;
+    paymentOrLicensingAllowed: false;
+    requiresActiveDevice: true;
+    reason?: string;
+  };
+  candidates: PlaybackIntentCandidate[];
+  nextAllowedCommands: string[];
+  redaction: {
+    privateLibrary: "redacted";
+    privateTaste: "redacted";
+    wallet: "redacted";
+    ownership: "redacted";
+  };
+};
+
+export type PlaybackIntentCommand = {
+  commandId: string;
+  ownerUserId: string;
+  action: "queue" | "play" | "pause" | "resume" | "skip" | "seek" | "stop";
+  status: "pending" | "pending_confirmation" | "queued" | "playing" | "blocked" | "unavailable";
+  outcome: PlaybackIntentOutcome;
+  trackIds: string[];
+  deviceId?: string;
+  sessionId?: string;
+  capabilityId: string;
+  requiresConfirmation: boolean;
+  initiator: "listener" | "external_agent" | "ai_dj";
+  agentOriginated: boolean;
+  createdAt: string;
+  updatedAt: string;
+  confirmedAt?: string;
+  reason?: string;
+};
+
+export type ProductAnalyticsInput = {
+  eventName: string;
+  sessionId?: string;
+  traceId?: string;
+  subjectType?: string;
+  subjectId?: string;
+  source?: string;
+  clientEventId?: string;
+  payload?: Record<string, unknown>;
+};
+
+/**
+ * #1772: the analytics consent decision as the server reports it.
+ *
+ * `needsDecision` is computed by the server across three states (never
+ * recorded / recorded against superseded text / recorded against current
+ * text). Clients must use it as given rather than comparing version strings
+ * themselves, or the surfaces drift apart.
+ */
+export type AnalyticsConsentResponse = {
+  productAnalytics: boolean;
+  decided: boolean;
+  needsDecision: boolean;
+  /** Version the stored decision was given against, absent when undecided. */
+  policyVersion?: string;
+  decidedAt?: string;
+  /** Version of the consent text the server is serving right now. */
+  currentPolicyVersion: string;
+};
+
+/**
+ * A stale `policyVersion` is a distinct outcome, not a generic failure: the
+ * consent text the browser displayed is no longer the text being served, so
+ * the caller has to reload it and ask the person again. Retrying with the
+ * server's version would record agreement to wording nobody read.
+ */
+export type AnalyticsConsentUpdateResult =
+  | { status: "recorded"; decision: AnalyticsConsentResponse }
+  | { status: "policy_version_stale"; currentVersion?: string };
+
+/**
+ * #1771: the copy of their own data a signed-in person can take away with them.
+ *
+ * Deliberately not routed through `apiRequest`: the response is a streamed
+ * file rather than a JSON payload we want to buffer through `text()` and
+ * parse, and it is downloaded rather than read. It also cannot be a plain
+ * `<a href>`, because an anchor cannot carry the bearer token the endpoint
+ * requires — hence fetch here and an object URL at the call site.
+ */
+export type PersonalDataExportResult =
+  | { status: "ready"; blob: Blob; filename: string }
+  /**
+   * Distinct from a failure: the export worked, recently enough that the
+   * server is asking this person to wait. Callers must say that rather than
+   * "something went wrong", which would read as data loss.
+   */
+  | { status: "rate_limited" };
+
+/**
+ * #1771: the request to delete an account and the person behind it.
+ *
+ * The four calls are deliberately asymmetric. Scheduling a deletion costs a
+ * fresh passkey signature over a message only the server writes; cancelling
+ * one costs nothing beyond being signed in. Putting friction in front of the
+ * stop button would be a trap rather than a safeguard — the person using it
+ * is either undoing their own mistake or undoing someone else's.
+ */
+export type AccountClosureRequest = {
+  id: string;
+  requestedAt: string;
+  /** When the deletion actually runs if nobody stops it. */
+  dueAt: string;
+  status: string;
+};
+
+/**
+ * The step-up challenge.
+ *
+ * `message` is composed by the server and must reach the signer verbatim. The
+ * server verifies the signature against its own reconstruction of the text, so
+ * a client that writes, trims, or decorates the message can only produce a
+ * signature the server will reject — and a client that writes its own message
+ * could also ask someone to sign words other than the ones being enforced.
+ */
+export type AccountClosureChallenge = {
+  address: string;
+  message: string;
+  nonce: string;
+};
+
+/**
+ * A refused signature and a wrong account are two different things to say to a
+ * person, so — as with a stale analytics policy version — they are outcomes
+ * rather than one generic thrown error. "That signature did not check out, try
+ * again" invites a retry that can work; "that is not this account's address"
+ * does not, and saying the first when we mean the second sends someone round a
+ * loop that cannot end.
+ */
+export type AccountClosureRequestResult =
+  | { status: "scheduled"; request: AccountClosureRequest }
+  /** The signature did not verify, or its challenge was already spent. */
+  | { status: "signature_rejected" }
+  /** The address signed for is not one this session's account owns. */
+  | { status: "wrong_account" };
+
+export type HumanVerificationStatus = {
+  verified: boolean;
+  provider: string | null;
+  status: string;
+  score: number | null;
+  threshold: number | null;
+  verifiedAt: string | null;
+  expiresAt: string | null;
+  requiredAfterReports: number;
+  availableProviders?: Array<"mock" | "passport" | "worldcoin">;
+  defaultProvider?: "mock" | "passport" | "worldcoin";
+};
+
+export type CuratorStakeTier = {
+  key: string;
+  label: string;
+  description: string;
+  multiplierBps: number;
+};
+
+export type CuratorBadge = {
+  key: string;
+  label: string;
+  tone: "neutral" | "success" | "warning";
+  description: string;
+};
+
+export type CuratorProfile = {
+  walletAddress: string;
+  score: number;
+  effectiveScore: number;
+  decayPenalty: number;
+  successfulFlags: number;
+  rejectedFlags: number;
+  totalBounties: number;
+  reportsFiled: number;
+  activeReports: number;
+  resolutionRate: number | null;
+  lastActiveAt: string | null;
+  stakeTier: CuratorStakeTier;
+  humanVerification: HumanVerificationStatus;
+  requiresHumanVerification: boolean;
+  badges: CuratorBadge[];
+};
+
+export type CuratorReportingPolicy = {
+  walletAddress: string;
+  reportsFiled: number;
+  requiresHumanVerification: boolean;
+  message: string;
+  stakeTier: CuratorStakeTier;
+  humanVerification: HumanVerificationStatus;
+};
+
+export type RightsEvidenceSubjectType =
+  | "upload"
+  | "release"
+  | "track"
+  | "dispute"
+  | "trusted_source_link_request";
+
+export type RightsEvidenceRole = "reporter" | "creator" | "ops" | "trusted_source" | "system";
+
+export type RightsEvidenceKind =
+  | "trusted_catalog_reference"
+  | "fingerprint_match"
+  | "prior_publication"
+  | "rights_metadata"
+  | "proof_of_control"
+  | "legal_notice"
+  | "narrative_statement"
+  | "internal_review_note"
+  | "remix_watermark_match";
+
+export type RightsEvidenceStrength = "low" | "medium" | "high" | "very_high";
+
+export type RightsEvidenceVerificationStatus =
+  | "unverified"
+  | "verified"
+  | "rejected"
+  | "system_generated";
+
+export type RightsEvidenceBundlePurpose =
+  | "upload_review"
+  | "dispute_report"
+  | "creator_response"
+  | "ops_review"
+  | "jury_packet"
+  | "rights_upgrade_request"
+  | "trusted_source_link_request";
+
+export type TrustedSourceType =
+  | "distributor"
+  | "label"
+  | "official_artist_team"
+  | "catalog_operator";
+
+export type TrustedSourceTrustLevel = "standard" | "high" | "very_high";
+
+export type TrustedSourceReviewState =
+  | "pending_review"
+  | "active"
+  | "suspended"
+  | "revoked"
+  | "denied";
+
+export type TrustedSourceLinkStatus = "active" | "suspended" | "revoked";
+
+export type TrustedSourceLinkRequestStatus =
+  | "submitted"
+  | "under_review"
+  | "approved"
+  | "denied";
+
+export type ReleaseRightsUpgradeRequestStatus =
+  | "submitted"
+  | "under_review"
+  | "more_evidence_requested"
+  | "approved_standard_escrow"
+  | "approved_trusted_fast_path"
+  | "denied";
+
+export type ReleaseRightsUpgradeRequestedRoute =
+  | "STANDARD_ESCROW"
+  | "TRUSTED_FAST_PATH";
+
+export type UploadRightsRoute =
+  | "BLOCKED"
+  | "QUARANTINED_REVIEW"
+  | "LIMITED_MONITORING"
+  | "STANDARD_ESCROW"
+  | "TRUSTED_FAST_PATH";
+
+export type RightsRouteReassessmentTrigger =
+  | "evidence_submitted"
+  | "trusted_source_linked"
+  | "trusted_source_revoked"
+  | "dispute_opened"
+  | "appeal_opened"
+  | "dmca_takedown"
+  | "fingerprint_conflict"
+  | "audit_sample"
+  | "manual_review";
+
+export type RightsRouteReassessmentStatus =
+  | "pending_review"
+  | "applied"
+  | "confirmed_current"
+  | "dismissed";
+
+export type RightsEvidenceInput = {
+  kind: RightsEvidenceKind;
+  title: string;
+  description?: string | null;
+  sourceUrl?: string | null;
+  sourceLabel?: string | null;
+  claimedRightsholder?: string | null;
+  artistName?: string | null;
+  releaseTitle?: string | null;
+  publicationDate?: string | null;
+  isrc?: string | null;
+  upc?: string | null;
+  fingerprintConfidence?: number | null;
+  strength?: RightsEvidenceStrength;
+  verificationStatus?: RightsEvidenceVerificationStatus;
+  attachments?: string[] | null;
+  metadata?: Record<string, unknown> | null;
+};
+
+export type RightsEvidenceBundleInput = {
+  subjectType: RightsEvidenceSubjectType;
+  subjectId: string;
+  submittedByRole: RightsEvidenceRole;
+  submittedByAddress?: string | null;
+  purpose: RightsEvidenceBundlePurpose;
+  summary?: string | null;
+  evidences: RightsEvidenceInput[];
+};
+
+export type RightsEvidenceRecord = RightsEvidenceInput & {
+  id: string;
+  subjectType: RightsEvidenceSubjectType;
+  subjectId: string;
+  submittedByRole: RightsEvidenceRole;
+  submittedByAddress?: string | null;
+  createdAt: string;
+};
+
+export type RightsEvidenceBundleRecord = {
+  id: string;
+  rightsUpgradeRequestId?: string | null;
+  subjectType: RightsEvidenceSubjectType;
+  subjectId: string;
+  submittedByRole: RightsEvidenceRole;
+  submittedByAddress?: string | null;
+  purpose: RightsEvidenceBundlePurpose;
+  summary?: string | null;
+  createdAt: string;
+  evidences: RightsEvidenceRecord[];
+};
+
+export type TrustedSourceRecord = {
+  id: string;
+  type: TrustedSourceType;
+  name: string;
+  sourceKey: string;
+  trustLevel: TrustedSourceTrustLevel;
+  reviewState: TrustedSourceReviewState;
+  domain?: string | null;
+  feedUrl?: string | null;
+  traceability?: Record<string, unknown> | null;
+  createdByAddress?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  revokedAt?: string | null;
+  downgradedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TrustedSourceArtistLinkRecord = {
+  id: string;
+  artistId: string;
+  trustedSourceId: string;
+  status: TrustedSourceLinkStatus;
+  trustLevel: TrustedSourceTrustLevel;
+  sourceType: TrustedSourceType;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  revokedBy?: string | null;
+  revokedAt?: string | null;
+  revokeReason?: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+  trustedSource?: TrustedSourceRecord;
+};
+
+export type TrustedSourceLinkRequestRecord = {
+  id: string;
+  artistId: string;
+  trustedSourceId?: string | null;
+  requesterAddress: string;
+  requestedSourceType: TrustedSourceType;
+  sourceName: string;
+  sourceKey: string;
+  requestedTrustLevel: TrustedSourceTrustLevel;
+  proofSummary: string;
+  status: TrustedSourceLinkRequestStatus;
+  decisionReason?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  artist?: {
+    id: string;
+    userId: string;
+    displayName: string;
+  };
+  trustedSource?: TrustedSourceRecord | null;
+  evidenceBundles?: RightsEvidenceBundleRecord[];
+};
+
+export type RightsRouteReassessmentRecord = {
+  id: string;
+  releaseId: string;
+  trigger: RightsRouteReassessmentTrigger;
+  status: RightsRouteReassessmentStatus;
+  previousRoute?: UploadRightsRoute | string | null;
+  recommendedRoute?: UploadRightsRoute | string | null;
+  nextRoute?: UploadRightsRoute | string | null;
+  reason: string;
+  actorAddress?: string | null;
+  evidenceSubjectType?: string | null;
+  evidenceSubjectId?: string | null;
+  trustedSourceLinkId?: string | null;
+  rightsUpgradeRequestId?: string | null;
+  policyVersion?: string | null;
+  flags?: string[] | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  release?: {
+    id: string;
+    title: string;
+    artistId: string;
+    rightsRoute?: string | null;
+    rightsFlags?: string[] | null;
+    rightsReason?: string | null;
+    rightsSourceType?: string | null;
+    artist?: {
+      id: string;
+      userId: string;
+      displayName: string;
+    } | null;
+  } | null;
+};
+
+export type UploadLimitKey = "releasesPerDay" | "tracksPerDay" | "releasesTotal" | "tracksTotal";
+
+/** Upload limits for accounts that are not yet verified (#2659). */
+export type UploadAllowance = {
+  artistId: string | null;
+  /** False for verified artists and accounts whose limits were lifted. */
+  limited: boolean;
+  liftedAt?: string | null;
+  /** Null where a limit is turned off. */
+  limits: Record<UploadLimitKey, number | null>;
+  used?: Record<UploadLimitKey, number>;
+  remaining?: Record<UploadLimitKey, number | null>;
+};
+
+/** #1968: private follow state of the signed-in listener; there is no public follower count. */
+export type ArtistFollowStatus = { following: boolean };
+
+/** Where the listener was when they followed; only used if it belongs to the artist. */
+export type ArtistFollowContext = {
+  releaseId?: string;
+  trackId?: string;
+  /** Identifier-shaped surface label, e.g. `release_page` or `artist_page`. */
+  source?: string;
+};
+
+export type ArtistEnrichmentField =
+  | "imageUrl" | "summary" | "website" | "x" | "instagram"
+  | "tiktok" | "youtube" | "soundcloud";
+
+export type ArtistEnrichmentCandidate = {
+  id: string;
+  name: string;
+  disambiguation?: string | null;
+  area?: string | null;
+  type?: string | null;
+  score?: number | null;
+  sourceUrl: string;
+};
+
+export type ArtistEnrichmentSuggestion = {
+  field: ArtistEnrichmentField;
+  value: string;
+  sourceUrl: string;
+  sourceLabel: string;
+  confidence: "high" | "medium" | "low";
+  rights?: { license: string; attribution?: string; descriptionUrl: string };
+};
+
+export type ArtistEnrichmentSuggestions = {
+  candidate: ArtistEnrichmentCandidate;
+  suggestions: ArtistEnrichmentSuggestion[];
+  warnings: string[];
+};
+
+export type ArtistClaimStatus = "pending" | "approved" | "rejected" | "revoked";
+
+export type ArtistClaim = {
+  id: string;
+  artistId: string;
+  status: ArtistClaimStatus;
+  createdAt: string;
+  reviewedAt?: string | null;
+};
+
+export type PendingArtistClaim = ArtistClaim & {
+  claimantUserId: string;
+  evidence: string;
+  artist: { id: string; displayName: string };
+};
+
+export type ArtistClaimDecision = "approve" | "reject";
+
+export type MyArtistClaim = Pick<ArtistClaim, "status" | "createdAt" | "reviewedAt"> & {
+  updatedAt: string;
+  artist: { id: string; displayName: string; imageUrl?: string | null; canRequestClaim: boolean };
+};
+
+// ---------------------------------------------------------------------------
+// Punchline Drops (#483) — vocal-stem clip eligibility + selection
+// ---------------------------------------------------------------------------
+
+/** One explainable eligibility failure reason (mirrors the backend gate). */
+export type PunchlineEligibilityReason = {
+  /**
+   * Stable machine code, safe for UI/analytics branching. A missing source is
+   * `no_source_stem` since #1476; older responses may still say
+   * `no_vocals_stem`.
+   */
+  code: string;
+  /** Human-readable, UI-renderable message. */
+  message: string;
+};
+
+/** Server-resolved clip length bounds (ms). */
+export type PunchlineClipBoundsMs = {
+  minMs: number;
+  maxMs: number;
+};
+
+/**
+ * Result of `GET /punchline/eligibility?trackId=` — whether a track may become
+ * a Punchline Drop, the rights posture, and the server's clip-length bounds so
+ * the selection UI never hardcodes them.
+ */
+export type PunchlineEligibility = {
+  eligible: boolean;
+  reasons: PunchlineEligibilityReason[];
+  rightsLabel: string;
+  rightsSummary: string;
+  clipBoundsMs: PunchlineClipBoundsMs;
+  /** Bounds per allowed source layer (#1476); the full mix has a tighter max. */
+  clipBoundsMsByLayer?: Record<string, PunchlineClipBoundsMs>;
+  /** Source layers the server allowlist accepts (#1476). */
+  allowedSourceLayers?: string[];
+  /** Allowed layers this track has processed audio for (#1476). */
+  availableSourceLayers?: string[];
+  /** Kind a new moment defaults to, from the release genre (#1476). */
+  defaultMomentKind?: string;
+  track?: {
+    id: string;
+    releaseId: string;
+    releaseStatus: string;
+    contentStatus: string;
+    rightsRoute: string | null;
+    releaseRightsRoute: string | null;
+    hasVocalsStem: boolean;
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Punchline Drops (#484) — artist drop builder (draft + publish)
+// ---------------------------------------------------------------------------
+
+export type PunchlineDropStatus = "draft" | "published" | "archived";
+
+/** A collectible moment on a drop (mirrors the backend `serializeMoment`). */
+export type PunchlineMoment = {
+  id: string;
+  title: string;
+  lyricText: string;
+  artworkUrl: string | null;
+  sourceStemType: string;
+  /**
+   * Presentation kind (#1476): punchline, crescendo, hook or solo. Absent on
+   * payloads from an older server, which means punchline.
+   */
+  momentKind?: string;
+  startMs: number;
+  endMs: number;
+  /** Populated once the drop is published (the extracted MP3 clip). */
+  clipAssetUri: string | null;
+  editionSize: number;
+  priceCents: number;
+  rightsLabel: string;
+  collectedCount: number;
+};
+
+/** A drop with its moments (mirrors the backend `serializeDrop`). */
+export type PunchlineDrop = {
+  id: string;
+  trackId: string;
+  artistId: string;
+  status: PunchlineDropStatus;
+  title: string | null;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  rightsLabel: string;
+  rightsSummary: string;
+  moments: PunchlineMoment[];
+  /**
+   * Set-bonus summary (#488). Public payloads carry existence only; owner
+   * surfaces also include the reward config.
+   */
+  unlock?: {
+    unlockType: string;
+    reward?: PunchlineUnlockReward | null;
+  } | null;
+};
+
+/** A featured drop for the Home shelf (#1479): public drop + display context. */
+export type FeaturedDrop = PunchlineDrop & {
+  context: {
+    trackTitle: string;
+    releaseId: string;
+    releaseTitle: string;
+    releaseHasArtwork: boolean;
+    artistName: string | null;
+  };
+};
+
+export type DropsBrowseKind = "all" | "punchline";
+
+export type DropsBrowsePrice = "all" | "free" | "paid";
+
+export type DropsBrowseAvailability = "available" | "sold_out" | "all";
+
+/** One momentum-ranked item in the public Drops collection gallery (#1510). */
+export type BrowseDrop = PunchlineDrop & {
+  kind: "punchline";
+  availability: {
+    soldOut: boolean;
+    totalEditions: number;
+    collectedCount: number;
+    remainingEditions: number;
+  };
+  context: FeaturedDrop["context"] & {
+    genre: string | null;
+  };
+};
+
+export type DropsBrowseOptions = {
+  page?: number;
+  limit?: number;
+  kind?: DropsBrowseKind;
+  genre?: string;
+  price?: DropsBrowsePrice;
+  availability?: DropsBrowseAvailability;
+};
+
+export type DropsBrowseResponse = {
+  items: BrowseDrop[];
+  meta: {
+    count: number;
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  };
+  facets: { genres: string[] };
+};
+
+/** The complete-set bonus reward (#488): a bonus vocal clip + optional note. */
+export type PunchlineUnlockReward = {
+  kind: "bonus_clip";
+  startMs: number;
+  endMs: number;
+  message: string | null;
+  clipAssetUri: string | null;
+};
+
+/** One granted set reward with drop/track context. */
+export type PunchlineUnlockGrantItem = {
+  id: string;
+  grantedAt: string;
+  unlockId: string;
+  unlockType: string;
+  reward: PunchlineUnlockReward | null;
+  drop: {
+    id: string;
+    title: string | null;
+    trackId: string;
+    trackTitle: string | null;
+    releaseId: string | null;
+    artistId: string;
+    artistName: string | null;
+  };
+};
+
+/** Add/edit payload for a moment. On add all fields are required. */
+export type PunchlineMomentInput = {
+  title: string;
+  lyricText: string;
+  artworkUrl?: string | null;
+  startMs: number;
+  endMs: number;
+  editionSize: number;
+  priceCents: number;
+  /** Source layer (#1476): `vocals` (default), another stem, or `full`. */
+  sourceStemType?: string;
+  /** Presentation kind (#1476): punchline, crescendo, hook or solo. */
+  momentKind?: string;
+};
+
+export type PunchlineDropListResult = {
+  items: PunchlineDrop[];
+  meta: { count: number; limit?: number };
+};
+
+/** Result of collecting one edition of a published moment (#485). */
+export type PunchlineCollectResult = {
+  collectible: {
+    id: string;
+    momentId: string;
+    dropId: string;
+    editionNumber: number;
+    editionSize: number;
+    status: string;
+    paymentRail: string;
+    pricePaidCents: number;
+    acquiredAt: string | null;
+  };
+  /** Released, or held until the withdrawal period ends (#1776). Absent on older responses. */
+  delivery?: DeliveryState;
+  /** True when this collect completed the drop's full set (#488 hook). */
+  setCompleted: boolean;
+  /** The granted set reward when this collect completed the set (#488). */
+  unlock: {
+    unlockId: string;
+    unlockType: string;
+    newlyGranted: boolean;
+    reward: PunchlineUnlockReward | null;
+  } | null;
+  rightsSummary: string;
+};
+
+/** One owned collectible with its moment/drop/track context (#485/#487). */
+export type PunchlineCollectibleItem = {
+  id: string;
+  /** `pending` while the delivery is held (#1776). */
+  status?: string;
+  delivery?: DeliveryState;
+  editionNumber: number;
+  editionSize: number;
+  acquiredAt: string | null;
+  paymentRail: string;
+  pricePaidCents: number;
+  moment: {
+    id: string;
+    title: string;
+    lyricText: string;
+    artworkUrl: string | null;
+    startMs: number;
+    endMs: number;
+    clipAssetUri: string | null;
+    rightsLabel: string;
+    /** Punchline, Crescendo, Hook or Solo (#2522); older servers omit it. */
+    momentKind?: string;
+    sourceStemType?: string;
+  };
+  drop: {
+    id: string;
+    title: string | null;
+    trackId: string;
+    trackTitle: string | null;
+    releaseId: string | null;
+    artistId: string;
+    artistName: string | null;
+    /** Total moments in the drop — drives "you own N of M" set progress. */
+    momentCount: number;
+  };
+};
+
+/** x402 quote for a priced moment (#1462): amount, take breakdown, USDC asset. */
+export type PunchlineMomentQuote = {
+  momentId: string;
+  resourceKind: "punchline_moment";
+  priceCents: number;
+  amountUsd: number;
+  currency: string;
+  displayPrice: string;
+  breakdown: {
+    feeBps: number;
+    platformFee: { currency: string; amount: string; usd: number };
+    netToSeller: { currency: string; amount: string; usd: number };
+  };
+  network: string;
+  chainId: number;
+  payTo: string;
+  asset: {
+    assetId: string;
+    address: string;
+    symbol: string;
+    name: string;
+    version: string;
+    decimals: number;
+  };
+  amountUnits: string;
+  editionSize: number;
+  collected: number;
+  editionsRemaining: number;
+  collectEndpoint: string;
+};
+
+/** A suggested moment range (#1476 slice 3): a loud stretch or a lift. */
+export type SuggestedMomentRange = {
+  startMs: number;
+  endMs: number;
+  loudnessDb: number;
+  liftDb: number;
+  reason: "peak" | "lift";
+};
+
+/** Per-moment funnel metrics for one drop (#489). */
+export type PunchlineDropMetrics = {
+  dropId: string;
+  views: number;
+  previews: number;
+  collectStarts: number;
+  collected: number;
+  totalEditions: number;
+  /** collected / views, 0..1; null when there are no views yet. */
+  conversion: number | null;
+  setCompletions: number;
+  moments: Array<{
+    momentId: string;
+    title: string;
+    previews: number;
+    collectStarts: number;
+    collected: number;
+    editionSize: number;
+    soldOut: boolean;
+  }>;
+};
+
+export type PlayerTrackActionKey =
+  | "save"
+  | "add_to_playlist"
+  | "inspect_stems"
+  | "buy_license"
+  | "remix"
+  | "artist_room"
+  | "shows_campaign"
+  | "collect_drop";
+
+export type PlayerTrackActionStatus = "available" | "disabled" | "planned";
+
+export type PlayerTrackAction = {
+  key: PlayerTrackActionKey;
+  label: string;
+  status: PlayerTrackActionStatus;
+  href?: string;
+  reason?: string;
+  metadata?: Record<string, string | number | boolean | string[] | null>;
+};
+
+export type PlayerTrackActionsResponse = {
+  track: {
+    id: string;
+    title: string;
+    releaseId: string;
+    releaseTitle: string;
+    artistId: string;
+    artistName: string | null;
+    genre: string | null;
+    moods: string[];
+  };
+  recommendation?: {
+    summary: string;
+    reasons: string[];
+  };
+  library: {
+    saved: boolean;
+    libraryTrackId: string | null;
+  } | null;
+  actions: PlayerTrackAction[];
+};
+
+export type PopularityWindow = "24h" | "7d" | "30d";
+
+export interface TrendingTrackItem {
+  rank: number;
+  trackId: string;
+  title: string;
+  artist: string | null;
+  artistId: string;
+  releaseId: string;
+  releaseTitle: string;
+  genre: string | null;
+  artworkUrl: string | null;
+  artworkMimeType: string | null;
+  artworkRevision?: number | null;
+  aiDisclosure?: AiDisclosure | null;
+  score: number;
+  plays: number;
+  uniqueListeners: number;
+  saves: number;
+}
+
+export interface TopArtistItem {
+  rank: number;
+  /**
+   * Stable credited profile ID from the artist-engagement serving row.
+   * Null remains accepted for older cached responses.
+   */
+  artistId: string | null;
+  name: string;
+  imageUrl: string | null;
+  score: number;
+  plays: number;
+  uniqueListeners: number;
+  saves: number;
+}
+
+export interface PopularityResponse<T> {
+  window: PopularityWindow;
+  genre: string | null;
+  minimumAudience: number;
+  /** When the served snapshot was computed (ISO); null when there are no rows. */
+  computedAt?: string | null;
+  items: T[];
+}
+
+export type SongRecommendationItem = {
+  id: string;
+  title: string;
+  artistId: string;
+  artist?: string | null;
+  releaseId?: string;
+  releaseTitle?: string;
+  genre?: string | null;
+  moods?: string[];
+  artworkMimeType?: string | null;
+  artworkRevision?: number | null;
+  aiDisclosure?: AiDisclosure | null;
+  score?: number;
+  reasons?: string[];
+};
+
+export type SongRecommendationsResponse = {
+  userId: string;
+  /** #1449: correlates recommendation.served / .clicked impressions. */
+  requestId?: string;
+  preferences: {
+    mood?: string;
+    energy?: "low" | "medium" | "high";
+    genres?: string[];
+    allowExplicit?: boolean;
+  };
+  cohortContext?: {
+    applied: boolean;
+    count: number;
+    cohorts: Array<{
+      cohortId: string;
+      cohortType: string;
+      reasonCode: string;
+      title: string;
+    }>;
+  };
+  items: SongRecommendationItem[];
+};
+
+export type HomeFeedRailKind =
+  | "because_genre"
+  | "listening_genre"
+  | "new_from_artists"
+  | "trending_genre"
+  | "exploration"
+  | "catalog_signal";
+
+export interface HomeFeedItem {
+  id: string;
+  title: string;
+  artist: string | null;
+  artistId: string;
+  releaseId: string;
+  releaseTitle: string;
+  genre: string | null;
+  moods: string[];
+  artworkMimeType: string | null;
+  artworkRevision?: number | null;
+  aiDisclosure?: AiDisclosure | null;
+  reasons: string[];
+}
+
+export interface HomeFeedRail {
+  id: string;
+  kind: HomeFeedRailKind;
+  title: string;
+  /** Categorical, human-readable — never itemized listener history. */
+  explanation: string;
+  items: HomeFeedItem[];
+}
+
+export interface HomeFeedResponse {
+  userId: string;
+  requestId: string;
+  /** #1455: ranker variant label, forwarded on served/clicked events. */
+  rankerVariant?: string;
+  /** #1455: experiment key; null when no experiment is configured. */
+  experimentKey?: string | null;
+  cold: boolean;
+  rails: HomeFeedRail[];
+}
+
+export type TasteMemorySettings = {
+  socialMatchingEnabled: boolean;
+  citySceneDiscoveryEnabled: boolean;
+  agentPlaybackTrainingEnabled: boolean;
+  recommendationExplanationPreference: "compact" | "balanced" | "detailed";
+  resetAt: string | null;
+};
+
+export type TasteSignalControl = {
+  id: string;
+  signalType:
+    | "genre"
+    | "mood"
+    | "artist"
+    | "scene"
+    | "intent"
+    | "novelty"
+    | "replay"
+    | "commerce"
+    | "energy"
+    | "note"
+    | "lane";
+  value: string;
+  /** `boosted` and `declared` only come from confirmed taste edits (#1961). */
+  action: "hidden" | "downranked" | "boosted" | "declared";
+  source: string | null;
+  createdAt: string;
+};
+
+/** What the manual "add a signal" form may write; the rest come from taste edits. */
+export type ManualTasteSignalAction = "hidden" | "downranked";
+
+export type ProposedTasteEditKind =
+  | "downrank_genre"
+  | "boost_genre"
+  | "hide_artist"
+  | "downrank_mood"
+  | "boost_mood"
+  | "energy_preference"
+  | "written_preference"
+  | "unmapped";
+
+/** One proposed change from a preview. Nothing is stored until it is applied. */
+export type ProposedTasteEdit = {
+  id: string;
+  kind: ProposedTasteEditKind;
+  /** `null` for `unmapped` rows, which can never be applied. */
+  signalType: TasteSignalControl["signalType"] | null;
+  value: string;
+  action: TasteSignalControl["action"] | null;
+  phrase: string;
+  statement: string;
+};
+
+export type TasteEditPreviewResponse = { items: ProposedTasteEdit[] };
+
+/** The part of a proposed edit the apply call needs. */
+export type ConfirmedTasteEdit = {
+  signalType: TasteSignalControl["signalType"];
+  value: string;
+  action: TasteSignalControl["action"];
+};
+
+export type TasteMemoryContextSummary = {
+  localHourBucket: "night" | "morning" | "afternoon" | "evening";
+  weekdayKind: "weekday" | "weekend";
+  favoredGenres: string[];
+  favoredMoods: string[];
+};
+
+export type ListeningLaneContextKey =
+  | "night:weekday"
+  | "night:weekend"
+  | "morning:weekday"
+  | "morning:weekend"
+  | "afternoon:weekday"
+  | "afternoon:weekend"
+  | "evening:weekday"
+  | "evening:weekend";
+
+export type ListeningLane = {
+  id: string;
+  label: string;
+  genreWeights: Record<string, number>;
+  moodWeights: Record<string, number>;
+  strength: number;
+  contexts: Partial<Record<ListeningLaneContextKey, number>>;
+  energyBand: "low" | "medium" | "high" | null;
+  hidden: boolean;
+};
+
+/**
+ * Why a listener has no listening lanes (#2270). Absent on older servers and
+ * whenever there is at least one lane.
+ */
+export type ListeningLanesEmptyReason =
+  | "no_signals"
+  | "unknown_genres"
+  | "too_few_sessions"
+  | "evidence_decayed";
+
+/**
+ * Declared boosts that no longer match what the listener plays (#2101). Absent
+ * on older servers; treat `undefined` as `null`.
+ */
+export type TasteDrift = {
+  staleBoosts: Array<{
+    controlId: string;
+    signalType: "genre" | "mood";
+    value: string;
+    boostedAt: string;
+  }>;
+  listeningGenres: string[];
+  listeningMoods: string[];
+};
+
+export type TasteMemoryResponse = {
+  schemaVersion: "listener-taste-memory/v1";
+  settings: TasteMemorySettings;
+  summary: {
+    favoredGenres: string[];
+    favoredMoods: string[];
+    favoredArtists: string[];
+    favoredEnergyBands?: string[];
+    favoredTempoBands?: string[];
+    contexts?: TasteMemoryContextSummary[];
+    listeningLanes?: ListeningLane[];
+    /** Why `listeningLanes` is empty; null when it is not (#2270). */
+    listeningLanesEmptyReason?: ListeningLanesEmptyReason | null;
+    tasteDrift?: TasteDrift | null;
+    recentIntents: string[];
+    noveltyPattern: string;
+    commercePreference: string;
+    explanationPreference: string;
+  };
+  controls: TasteSignalControl[];
+  privacy: {
+    socialMatching: "enabled" | "disabled";
+    citySceneDiscovery: "enabled" | "disabled";
+    agentPlaybackTraining: "enabled" | "disabled";
+    notes: string[];
+  };
+};
+
+export type CommunityProfileVisibility = "private" | "community" | "followers" | "public";
+
+export type CommunityVisibilitySettings = {
+  showTasteBadges: boolean;
+  showOwnedItems: boolean;
+  showCampaignSupport: boolean;
+  showShowAttendance: boolean;
+  showPlaylists: boolean;
+  showWalletAddress: boolean;
+  showSupporterBadges: boolean;
+  showCollectorBadges: boolean;
+  allowTasteMatching: boolean;
+  allowCityScenes: boolean;
+};
+
+/**
+ * Opt-in public supporter/collector badge (#1106). One per artist; carries no
+ * wallet, spend, pledge, refund, holdings, or room membership by design.
+ */
+export type PublicCommunityBadge = {
+  schemaVersion: "public-community-credential/v1";
+  credentialId: string;
+  credentialType: "artist_supporter" | "artist_collector";
+  displayLabel: string;
+  artistId: string | null;
+  artistDisplayName: string;
+  tier: "supporter" | "collector";
+  status: "active";
+  visibility: "public_profile";
+  issuedAt: string | null;
+  expiresAt: string | null;
+  proofMethod: "campaign_support" | "manual_grant" | "indexed_ownership";
+};
+
+export type CommunityProfile = {
+  id: string;
+  userId: string;
+  displayName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  profileVisibility: CommunityProfileVisibility;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityProfileResponse = {
+  schemaVersion: "community-profile/v1";
+  profile: CommunityProfile;
+  visibility: CommunityVisibilitySettings;
+  privacy?: {
+    notes: string[];
+  };
+};
+
+export type PublicCommunityProfileResponse = {
+  schemaVersion: "community-public-profile/v1";
+  profile: Pick<CommunityProfile, "userId" | "displayName" | "bio" | "avatarUrl" | "profileVisibility">;
+  showcase: {
+    tasteBadgesVisible: boolean;
+    ownedItemsVisible: boolean;
+    // Present only when the collector opted in (showOwnedItems). Absent — not
+    // `[]` — when hidden; the `owned_items_hidden` redaction is the signal.
+    // Never carries payment provenance or a wallet (#1477 slice 1).
+    ownedMoments?: Array<{
+      collectibleId: string;
+      editionNumber: number;
+      editionSize: number;
+      acquiredAt: string | null;
+      moment: {
+        id: string;
+        title: string;
+        lyricText: string;
+        artworkUrl: string | null;
+        startMs: number;
+        endMs: number;
+        clipAssetUri: string | null;
+        rightsLabel: string;
+        priceCents: number;
+        collectedCount: number;
+        /** Punchline, Crescendo, Hook or Solo (#2522); older servers omit it. */
+        momentKind?: string;
+        sourceStemType?: string;
+      };
+      drop: {
+        id: string;
+        title: string | null;
+        trackId: string;
+        trackTitle: string | null;
+        releaseId: string | null;
+        artistName: string | null;
+      };
+    }>;
+    supporterBadgesVisible?: boolean;
+    // Present only under the matching opt-in; absent when hidden.
+    supporterBadges?: PublicCommunityBadge[];
+    collectorBadgesVisible?: boolean;
+    collectorBadges?: PublicCommunityBadge[];
+    campaignSupportVisible: boolean;
+    campaignSupport: Array<{
+      campaignId: string;
+      campaignSlug: string;
+      campaignTitle: string;
+      artistDisplayName: string;
+      city: string;
+      country: string;
+      grantedAt: string;
+    }>;
+    showAttendanceVisible: boolean;
+    playlistsVisible: boolean;
+    walletAddress: string | null;
+  };
+  redactions: string[];
+};
+
+export type CommunityCohortType = "taste" | "artist_affinity" | "city_scene" | "collector" | "campaign";
+
+export type CommunityCohortMembershipStatus = "suggested" | "joined" | "left" | "hidden";
+
+export type CommunityCohortMembership = {
+  status: CommunityCohortMembershipStatus | string;
+  suggestedAt: string;
+  joinedAt: string | null;
+  leftAt: string | null;
+  hiddenAt: string | null;
+};
+
+export type CommunityCohort = {
+  id: string;
+  cohortType: CommunityCohortType | string;
+  reasonCode: string;
+  title: string;
+  safeExplanation: string;
+  minimumSize: number;
+  visibleMemberCount: number;
+  memberCountLabel: string;
+  status: string;
+  membership: CommunityCohortMembership;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityCohortDetailSummary = Omit<CommunityCohort, "minimumSize" | "visibleMemberCount">;
+
+export type CommunityCohortDetailAction = {
+  id: string;
+  label: string;
+  description: string;
+  href: string;
+  status: "available" | "coming_soon" | string;
+};
+
+export type CommunityCohortVisibleMember = {
+  memberKey: string;
+  userId: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  profileVisibility: CommunityProfileVisibility | string;
+  cohortMembershipStatus: CommunityCohortMembershipStatus | string;
+  profileHref: string | null;
+};
+
+export type CommunityCohortMemberVisibility = {
+  visibilityScope: string;
+  memberListLabel: string;
+  anonymousMemberLabel: string;
+  visibleMemberLimit: number;
+  visibleMembers: CommunityCohortVisibleMember[];
+  currentViewer: {
+    canAppear: boolean;
+    profileVisibility: CommunityProfileVisibility | string;
+    cohortMembershipStatus: CommunityCohortMembershipStatus | string;
+    matchingConsentEnabled: boolean;
+    reason: string;
+  };
+};
+
+export type CommunityCohortSuggestionsResponse = {
+  schemaVersion: "community-cohort-suggestions/v1";
+  cohorts: CommunityCohort[];
+  privacy: {
+    minimumSizeEnforced: boolean;
+    explanationScope: string;
+    otherListenerIdentities: string;
+  };
+};
+
+export type CommunityCohortDetailResponse = {
+  schemaVersion: "community-cohort-detail/v1";
+  cohort: CommunityCohortDetailSummary;
+  context: {
+    signalLabel: string;
+    reasonCode: string;
+    memberCountLabel: string;
+    visibility: string;
+    status: string;
+  };
+  actions: CommunityCohortDetailAction[];
+  redactions: string[];
+  memberVisibility?: CommunityCohortMemberVisibility;
+  privacy: {
+    minimumSizeEnforced: boolean;
+    memberCountsAreBucketed: boolean;
+    otherListenerIdentities: string;
+    walletAddresses: string;
+    rawListeningHistory: string;
+    visibilityScope: string;
+  };
+};
+
+export type CommunityCohortMembershipResponse = {
+  schemaVersion: "community-cohort-membership/v1";
+  cohort: CommunityCohort;
+  membership: CommunityCohortMembership;
+  privacy: {
+    onChain: boolean;
+    deletable: boolean;
+    otherListenerIdentities: string;
+  };
+};
+
+export type CommunityRoomMembership = {
+  role: string;
+  status: string;
+  joinedAt: string;
+  endedAt: string | null;
+};
+
+export type CommunityCohortRoomAccess = {
+  joinable: boolean;
+  reason: string;
+  reasons?: string[];
+};
+
+export type CommunityRoomSummary = {
+  id: string;
+  roomType: string;
+  ownerType: string;
+  ownerId: string;
+  artistId: string | null;
+  title: string;
+  description: string | null;
+  status: string;
+  membership: CommunityRoomMembership | null;
+  access: CommunityCohortRoomAccess;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityCohortRoomResponse = {
+  schemaVersion: "community-cohort-room/v1";
+  cohort: CommunityCohortDetailSummary;
+  room: CommunityRoomSummary;
+  emptyState: {
+    title: string;
+    description: string;
+  };
+  privacy: {
+    onChain: boolean;
+    otherListenerIdentities: string;
+    memberList: string;
+    walletAddresses: string;
+    rawListeningHistory: string;
+    accessDerivedServerSide: boolean;
+    moderation: string;
+  };
+};
+
+export type CommunityCohortRoomMembershipResponse = {
+  schemaVersion: "community-cohort-room-membership/v1";
+  cohort: CommunityCohortDetailSummary;
+  room: CommunityRoomSummary;
+  membership: CommunityRoomMembership;
+  privacy: CommunityCohortRoomResponse["privacy"];
+};
+
+export type CommunityCohortQualityReasonSummary = {
+  cohortType: string;
+  reasonCode: string;
+  cohortCount: number;
+  activeCount: number;
+  archivedCount: number;
+  expiredCount: number;
+  belowThresholdCount: number;
+  visibleMemberBucket: string;
+};
+
+export type CommunityCohortQualityResponse = {
+  schemaVersion: "community-cohort-quality/v1";
+  generatedAt: string;
+  cohorts: {
+    total: number;
+    visibleNow: number;
+    belowThreshold: number;
+    byStatus: Record<string, number>;
+    byType: Record<string, number>;
+    generated: {
+      total: number;
+      visibleNow: number;
+      belowThreshold: number;
+      byStatus: Record<string, number>;
+      byType: Record<string, number>;
+    };
+  };
+  memberships: {
+    total: number;
+    stale: number;
+    byStatus: Record<string, number>;
+    disabledConsent: {
+      total: number;
+      byType: Record<string, number>;
+    };
+  };
+  actions: {
+    total: number;
+    byEvent: Array<{ key: string; count: number }>;
+    source: string;
+  };
+  reasonCodes: {
+    limit: number;
+    total: number;
+    summaries: CommunityCohortQualityReasonSummary[];
+  };
+  privacy: {
+    aggregateOnly: boolean;
+    noListenerIdentifiers: boolean;
+    noWalletAddresses: boolean;
+    noRawListeningHistory: boolean;
+    noFineLocation: boolean;
+    reasonCodesAreBounded: boolean;
+    memberCountsAreBucketed: boolean;
+  };
+};
+
+export type CommunityCohortGenerationResponse = {
+  schemaVersion: "community-cohort-generation/v1";
+  generatedAt: string;
+  summary: {
+    candidateCohorts: number;
+    cohortsMaterialized: number;
+    cohortsReconciled: number;
+    visibleCohorts: number;
+    cohortsActivated: number;
+    cohortsArchived: number;
+    cohortsExpired: number;
+    membershipsCreated: number;
+    membershipsPreserved: number;
+    hiddenMembershipsPreserved: number;
+    staleMembershipsMarked: number;
+    staleMembershipsRestored: number;
+  };
+  cohorts: Array<{
+    cohortId: string;
+    cohortType: string;
+    reasonCode: string;
+    status: string;
+    lifecycleAction: "activated" | "archived" | "expired" | "unchanged" | string;
+    visibleMemberCount: number;
+    minimumSize: number;
+    membershipsCreated: number;
+    membershipsPreserved: number;
+    hiddenMembershipsPreserved: number;
+    staleMembershipsMarked: number;
+    staleMembershipsRestored: number;
+  }>;
+  privacy: {
+    minimumSizeEnforced: boolean;
+    consentGated: boolean;
+    aggregateCountsOnly: boolean;
+    otherListenerIdentities: string;
+  };
+};
+
+export type CommunityModerationAction =
+  | "no_action"
+  | "delete_message"
+  | "remove_member"
+  | "ban_member"
+  | "pause_room"
+  | "archive_room";
+
+export type CommunityModerationReport = {
+  id: string;
+  status: "open" | "resolved" | "dismissed" | string;
+  reason: string;
+  reporterUserId: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  room: {
+    id: string;
+    roomType: string;
+    ownerType: string;
+    ownerId: string;
+    artistId: string | null;
+    title: string;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  message: {
+    id: string;
+    roomId: string;
+    authorUserId: string;
+    bodyPreview: string | null;
+    messageType: string;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt: string | null;
+  } | null;
+  context: {
+    roomOpenReports: number;
+    messageReportCount: number;
+    roomMembershipsByStatus: Record<string, number>;
+  };
+  assist?: {
+    summary: string;
+    severity: "low" | "medium" | "high" | string;
+    likelihood: "low" | "medium" | "high" | string;
+    reasonCodes: string[];
+    reviewFocus: string[];
+    source: "bounded_moderation_context" | string;
+    strategy?: "deterministic" | "model-assisted" | "decision" | string;
+    model?: string;
+    fallbackReason?: string;
+    /** Decision triage only (#2584): `false` hints the report looks unfounded. Advisory. */
+    needsReview?: boolean;
+    advisory: {
+      noAutoEnforcement: boolean;
+      copy: string;
+    };
+  };
+};
+
+export type CommunityModerationQueueResponse = {
+  schemaVersion: "community-moderation-queue/v1";
+  generatedAt: string;
+  filters: { status: string; limit: number };
+  summary: {
+    returnedReports: number;
+    openReports: number;
+    pausedRooms: number;
+    archivedRooms: number;
+  };
+  reports: CommunityModerationReport[];
+  actions: CommunityModerationAction[];
+  privacy: {
+    operatorOnly: boolean;
+    noWalletAddresses: boolean;
+    noUserEmails: boolean;
+    noAccessPolicyPayloads: boolean;
+    messageBodiesArePreviewed: boolean;
+    actionNotesStored: boolean;
+  };
+};
+
+export type CommunityModerationResolutionResponse = {
+  schemaVersion: "community-moderation-resolution/v1";
+  report: CommunityModerationReport;
+  action: {
+    type: CommunityModerationAction;
+    status: string;
+    noteStored: boolean;
+  };
+  privacy: CommunityModerationQueueResponse["privacy"];
+};
+
+export type CommunityRoomType = "artist_public" | "artist_holder" | "show_campaign_supporter" | "show_city_demand";
+
+export type CommunityRoomStatus = "active" | "paused" | "archived";
+
+export type CommunityMembershipStatus = "active" | "left" | "removed" | "banned";
+
+export type CommunityMessageType = "message" | "announcement" | "campaign_update";
+
+export type CommunityRoomAccess = {
+  joinable: boolean;
+  reason: "open" | "eligible" | "holder_required" | string;
+  reasons?: string[];
+};
+
+export type CommunityMembership = {
+  role: string;
+  status: CommunityMembershipStatus | string;
+  joinedAt: string;
+  endedAt: string | null;
+};
+
+export type CommunityArtistRoom = {
+  id: string;
+  roomType: CommunityRoomType | string;
+  ownerType: string;
+  ownerId: string;
+  artistId: string | null;
+  title: string;
+  description: string | null;
+  status: CommunityRoomStatus | string;
+  membership: CommunityMembership | null;
+  access: CommunityRoomAccess;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityArtistRoomsResponse = {
+  schemaVersion: "community-artist-rooms/v1";
+  artist: {
+    id: string;
+    displayName: string;
+    imageUrl: string | null;
+  };
+  discord?: CommunityDiscordPublicLink | null;
+  rooms: CommunityArtistRoom[];
+};
+
+export type CommunityDiscordPublicLink = {
+  serverName: string | null;
+  inviteUrl: string | null;
+};
+
+export type CommunityDiscordRoleMapping = {
+  id: string;
+  resonateRole: string;
+  scopeType: string;
+  scopeId: string;
+  discordRoleId: string;
+  label: string | null;
+  enabled: boolean;
+  lastSyncedAt: string | null;
+  lastStatus: string;
+  lastReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityDiscordAttempt = {
+  id: string;
+  action: string;
+  status: string;
+  messageId: string | null;
+  roleMappingId: string | null;
+  retryOfId: string | null;
+  attemptCount: number;
+  requestSummary: unknown;
+  responseStatus: number | null;
+  errorReason: string | null;
+  createdAt: string;
+  completedAt: string | null;
+};
+
+export type CommunityDiscordBridge = {
+  id: string;
+  artistId: string;
+  provider: "discord" | string;
+  serverId?: string | null;
+  serverName: string | null;
+  channelId?: string | null;
+  channelName: string | null;
+  webhookUrlMasked?: string;
+  inviteUrl: string | null;
+  publicLinkEnabled: boolean;
+  announcementMirrorEnabled?: boolean;
+  roleSyncEnabled?: boolean;
+  status: string;
+  lastTestedAt: string | null;
+  lastMirroredAt: string | null;
+  lastRoleSyncAt: string | null;
+  lastFailureAt: string | null;
+  lastFailureReason: string | null;
+  roleMappings: CommunityDiscordRoleMapping[];
+  recentAttempts: CommunityDiscordAttempt[];
+  createdAt: string;
+  updatedAt: string;
+  privacy: {
+    webhookUrlReturned: false;
+    memberDetailsReturned: false;
+  };
+};
+
+export type CommunityDiscordBridgeResponse = {
+  schemaVersion: "community-discord-bridge/v1";
+  artistId: string;
+  bridge: CommunityDiscordBridge | null;
+};
+
+export type CommunityBenefitRuleStatus = "draft" | "active" | "paused" | "expired";
+
+export type CommunityBenefitType =
+  | "room_access"
+  | "discount"
+  | "early_access"
+  | "fee_discount"
+  | "drop_priority"
+  | "ticket_priority"
+  | "remix_eligibility";
+
+export type CommunityBenefitRule = {
+  id: string;
+  artistId: string | null;
+  title: string;
+  description: string | null;
+  benefitType: CommunityBenefitType | string;
+  status: CommunityBenefitRuleStatus | string;
+  eligibility: {
+    type: string;
+    label: string;
+    scope?: string;
+    campaignId?: string | null;
+    minStatus?: string;
+    sourceType?: string | null;
+    scopeType?: string | null;
+    policyCount?: number;
+  };
+  redemption: {
+    singleUse: boolean;
+    settlementType: string;
+  };
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityBenefit = {
+  id: string;
+  title: string;
+  description: string | null;
+  benefitType: CommunityBenefitType | string;
+  artistId: string | null;
+  eligible: boolean;
+  redeemable: boolean;
+  redeemed: boolean;
+  redemptionStatus: string | null;
+  redeemedAt: string | null;
+  reasons: string[];
+  privacy: {
+    proofDetails: "private" | string;
+  };
+};
+
+export type CommunityBenefitsResponse = {
+  schemaVersion: "community-benefits/v1";
+  benefits: CommunityBenefit[];
+  privacy: {
+    proofDetails: "private" | string;
+    walletAddressVisible: boolean;
+    ownershipDisplayVisible: boolean;
+  };
+};
+
+export type CommunityBenefitRedemptionResponse = {
+  schemaVersion: "community-benefit-redemption/v1";
+  idempotent: boolean;
+  benefit: CommunityBenefit;
+  redemption: {
+    id: string;
+    status: string;
+    settlementType: string;
+    settlementReference: string | null;
+    redeemedAt: string | null;
+  };
+};
+
+export type CommunityBenefitRuleInput = {
+  title: string;
+  description?: string;
+  benefitType: CommunityBenefitType;
+  status?: "draft" | "active";
+  eligibilityPolicy: Record<string, unknown>;
+  redemptionPolicy?: Record<string, unknown>;
+  startsAt?: string | null;
+  endsAt?: string | null;
+};
+
+export type CommunityBenefitRulesResponse = {
+  schemaVersion: "community-benefit-rules/v1";
+  artistId: string;
+  rules: CommunityBenefitRule[];
+};
+
+export type CommunityBenefitRuleResponse = {
+  schemaVersion: "community-benefit-rule/v1";
+  artistId: string;
+  rule: CommunityBenefitRule;
+};
+
+export type CommunityMessage = {
+  id: string;
+  roomId: string;
+  // `authorId` is redacted to `null` for other listeners in privacy-scoped rooms
+  // (e.g. cohort rooms); it is only present for the viewer's own messages there.
+  authorId: string | null;
+  // Server-provided display label for privacy-scoped rooms: "You" for the
+  // viewer's own messages, "Cohort member" for redacted peers, otherwise null.
+  // Optional so parallel message shapes (e.g. campaign rooms) stay assignable.
+  authorLabel?: string | null;
+  body: string | null;
+  messageType: CommunityMessageType | string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type CommunityMessagesResponse = {
+  schemaVersion: "community-messages/v1";
+  room: CommunityArtistRoom;
+  messages: CommunityMessage[];
+};
+
+export type OfficialStemUploadResponse = {
+  releaseId: string;
+  trackId: string;
+  stems: Array<{ id: string; type: string; source: "official"; mimeType: string; durationSeconds: number }>;
+  /** Earlier official stems of the supplied types that this package replaced. */
+  replaced: number;
+  /** True when the package supplies every part the track is sold with (#2379); then its sum was checked too. */
+  complete?: boolean;
+  /** Stem types of the earlier official package that this one left on sale. */
+  kept?: string[];
+};
+
+export type OfficialStemWithdrawResponse = {
+  releaseId: string;
+  trackId: string;
+  stemType: string;
+  /** The stem rows taken off sale; they stay as history. */
+  withdrawnStemIds: string[];
+  /** Official stem types of the track still on sale. */
+  remaining: string[];
+};
+
+/** The tags an artist can correct a track's genre tags from (#2292). */
+export type TrackDescriptorVocabulary = {
+  families: Array<{ id: string; label: string }>;
+  subGenres: string[];
+};
+
+/** What the withdraw/restore routes answer with (#1793). */
+export type ReleaseWithdrawalState = {
+  releaseId: string;
+  title: string;
+  status: string;
+  /** Where restore will put it back; null once restored. */
+  statusBeforeWithdrawal: string | null;
+  withdrawnAt: string | null;
+  withdrawalReason: string | null;
+  /** Set while the platform holds a published remix because of its original (#2601). */
+  sourceHoldReason?: string | null;
+  /** True when the release was already in the requested state (no-op call). */
+  alreadyInState: boolean;
+};
+
+// ========== Marketplace API ==========
+
+export type APIListing = {
+  listingId: string;
+  tokenId: string;
+  chainId: number;
+  seller: string;
+  price: string;
+  amount: string;
+  paymentToken: string;
+  licenseType?: "personal" | "remix" | "commercial";
+  royaltyBps?: number | null;
+  tierListings?: Partial<Record<"personal" | "remix" | "commercial", string>> | null;
+  status: string;
+  expiresAt: string;
+  listedAt: string;
+  soldAt?: string;
+  stem?: {
+    id: string;
+    title: string;
+    type: string;
+    track?: string;
+  };
+};
+
+export type StemMintAuthorization = {
+  stemId: string;
+  chainId: number;
+  contractAddress: `0x${string}`;
+  tokenURI: string;
+  authorization: {
+    minter: `0x${string}`;
+    to: `0x${string}`;
+    amount: string;
+    protectionId: string;
+    royaltyReceiver: `0x${string}`;
+    royaltyBps: number;
+    remixable: boolean;
+    parentIds: string[];
+    deadline: string;
+    nonce: `0x${string}`;
+  };
+  signature: `0x${string}`;
+};
+
+/**
+ * EIP-712 voucher authorizing a ContentProtection `attestRelease`/`attest`
+ * call. The backend (which holds the attestation-signer key) verifies the
+ * caller's right to attest the release and returns a signed `(deadline,
+ * signature)` pair the on-chain contract checks against `msg.sender`.
+ */
+export type AttestationVoucher = {
+  attester: `0x${string}`;
+  tokenId: string;
+  deadline: number;
+  signature: `0x${string}`;
+};
+
+// ========== Payout Eligibility API (#1498, ADR-BM-5) ==========
+
+/** Stable machine codes for why an artist can/can't receive payouts. */
+export type PayoutEligibilityReasonCode =
+  | "human_verification_required"
+  | "rights_review_required"
+  | "payout_release_blocked"
+  | "payouts_restricted"
+  | "artist_profile_required";
+
+export type PayoutEligibilityReason = {
+  code: PayoutEligibilityReasonCode;
+  /** Plain-language explanation. */
+  message: string;
+  /** The exact next step that unblocks this reason. */
+  resolution: string;
+};
+
+/** The input states the gate evaluated, surfaced for honest display. */
+export type PayoutEligibilityInputs = {
+  humanVerificationState: "unverified" | "human_verified";
+  rightsReviewState: string;
+  payoutRelease: "none" | "held" | "standard" | "trusted";
+  rightsFlags: string[];
+  rightsRoute: string | null;
+  hasReleases: boolean;
+};
+
+export type PayoutEligibility = {
+  artistId: string | null;
+  eligible: boolean;
+  reasons: PayoutEligibilityReason[];
+  inputs: PayoutEligibilityInputs | null;
+};
+
+// ========== Agent Config API ==========
+
+export type AgentIdentityStatus = "local" | "pending" | "minted" | "attested";
+
+export type AgentConfig = {
+  id: string;
+  userId: string;
+  name: string;
+  vibes: string[];
+  stemTypes: string[];
+  /** Always runs as curate; a stored legacy "buy" is read as curate (ADR-TE-1.4). */
+  sessionMode: "curate" | "buy";
+  /** Operator flag: ERC-8004 identity and reputation publishing (frozen, ADR-TE-6). */
+  erc8004Enabled?: boolean;
+  monthlyCapUsd: number;
+  isActive: boolean;
+  /** Include tracks flagged explicit in the DJ's picks. Off unless the listener turns it on (#2088). */
+  allowExplicit?: boolean;
+  identityStatus: AgentIdentityStatus;
+  identityChainId: number | null;
+  identityRegistry: string | null;
+  identityTokenId: string | null;
+  identityTxHash: string | null;
+  identityCredential: Record<string, unknown> | null;
+  learnedTasteProfile: {
+    schemaVersion: "agent-taste-profile/v1" | "agent-taste-profile/v2";
+    score: number;
+    tier: "New" | "Emerging" | "Focused" | "Deep";
+    signals: number;
+    positiveSignals: number;
+    negativeSignals: number;
+    acceptanceRate: number;
+    genresExplored: string[];
+    favoredGenres: string[];
+    genreWeights: Record<string, number>;
+    moodWeights?: Record<string, number>;
+    artistWeights?: Record<string, number>;
+    energyBandWeights?: Record<string, number>;
+    tempoBandWeights?: Record<string, number>;
+    contextWeights?: Record<string, {
+      genreWeights: Record<string, number>;
+      moodWeights: Record<string, number>;
+    }>;
+    diversity: number;
+    depth: number;
+    consistency: number;
+    updatedAt: string;
+  } | null;
+  tasteScore: number;
+  tasteUpdatedAt: string | null;
+  reputationScore: number;
+  reputationSnapshot: {
+    score: number;
+    tier: "New" | "Emerging" | "Trusted" | "Proven";
+    sessions: number;
+    tracksCurated: number;
+    totalSpendUsd: number;
+    monthlyCapUsd: number;
+    genresExplored: string[];
+    acceptanceRate: number;
+    budgetUtilization: number;
+    tasteDepth: number;
+    updatedAt: string;
+  } | null;
+  reputationAttestedAt: string | null;
+  reputationTxHash: string | null;
+  createdAt: string;
+  updatedAt: string;
+  onchain?: {
+    status: AgentIdentityStatus;
+    chainId: number | null;
+    registry: string | null;
+    txHash: string | null;
+    tokenId: string | null;
+    reason?: "erc8004_disabled" | "missing_session_key" | "already_minted" | "missing_token_id";
+  };
+};
+
+export interface AgentSessionLicense {
+  id: string;
+  trackId: string;
+  type: string;
+  priceUsd: number;
+  recommendation?: AgentRecommendationSummary | null;
+  track: {
+    id: string;
+    title: string;
+    artist: string | null;
+    releaseId: string;
+    release: {
+      id: string;
+      artworkMimeType: string | null;
+      artworkRevision?: number | null;
+      artworkUrl?: string | null;
+      title: string;
+    };
+  };
+}
+
+export type AgentRecommendationSignal = {
+  label: string;
+  weight: number;
+  reason: string;
+};
+
+export type AgentAudioFeatureSummary = {
+  source?: string;
+  confidence?: number;
+  tempoBpm?: number;
+  energyBand?: "low" | "medium" | "high";
+  /** Per-field provenance (#1960); only a measured tempo is a real BPM. */
+  featureSources?: { tempo?: "measured" | "inferred" };
+  camelot?: string | null;
+  warnings?: string[];
+};
+
+export type AgentRecommendationSummary = {
+  recommendation?: {
+    score?: number;
+    explanation?: string[];
+    reasonCode?: string;
+    signals?: AgentRecommendationSignal[];
+    audioFeatures?: AgentAudioFeatureSummary;
+  } | null;
+  /** #2243: who chose the pick; "llm" only when the AI curator did and did not fall back. */
+  curatedBy?: "llm" | "rules";
+  /** #2312: whether the pick satisfied every filter of the session; absent without filters or on older rows. */
+  requestMatch?: boolean;
+  reason?: string;
+  reasoning?: string;
+  source?: string;
+  runtime?: string;
+};
+
+/**
+ * #2096: the session's OWN filters, summarised for Session History. Bounded and
+ * structured; never the typed sentence, saved vibes, or My Mix lane details.
+ */
+export interface AgentSessionFilters {
+  presetName?: string;
+  genres: string[];
+  moods: string[];
+  energy?: "low" | "medium" | "high";
+  tempoBpm?: { min: number | null; max: number | null };
+  myMix?: true;
+  /** #2244: what the session was seeded from; its kind and catalog label, never an id. */
+  seed?: { kind: "track" | "artist" | "playlist"; label: string };
+  explicit: boolean;
+}
+
+export interface AgentSession {
+  id: string;
+  budgetCapUsd: number;
+  spentUsd: number;
+  startedAt: string;
+  endedAt: string | null;
+  /** Absent or null for sessions started before filters were recorded. */
+  filters?: AgentSessionFilters | null;
+  licenses: AgentSessionLicense[];
+  /** Latest owner-only ordered My Mix batch; absent after ephemeral cache loss. */
+  mixTrackIds?: string[];
+  agentTransactions: AgentTransaction[];
+}
+
+/** #2037: the listening filters parsed from a listener's own words. Free text never appears here. */
+export type AgentSessionEnergy = "low" | "medium" | "high";
+
+export type AgentSessionRequest = {
+  genres: string[];
+  moods: string[];
+  energy: AgentSessionEnergy | null;
+  bpm: { min: number | null; max: number | null } | null;
+};
+
+/** Filters the sentence set that a listening session cannot use. */
+export type AgentSessionRequestIgnoredKey =
+  | "keys"
+  | "requiredStems"
+  | "licenseType"
+  | "maxTotalUsd"
+  | "maxPerItemUsd"
+  | "verifiedHumanOnly";
+
+export type AgentRequestCoverageFilter = "genres" | "moods" | "energy" | "bpm";
+
+/** How well the DJ's latest picks matched the request; only filters with matched < picks are listed. */
+export type AgentRequestCoverage = {
+  picks: number;
+  gaps: Array<{ filter: AgentRequestCoverageFilter; matched: number }>;
+  /** Strong matches left out of these picks: `variety` = the per-artist cap, `explicit` = the explicit preference. */
+  heldBack?: { variety: number; explicit: number };
+  /**
+   * #2316: the catalog had no other matching tracks left, so the per-artist cap was
+   * relaxed. `top` names the credited artist with the most tracks in these picks.
+   */
+  capRelaxed?: { artists: number; top?: { artist: string; tracks: number } };
+  /**
+   * #2316: these picks are fewer than the set needs because the catalog has no more
+   * tracks that match the request (and similar sounds were not allowed).
+   */
+  shortfallReason?: "catalog_short";
+};
+
+export type AgentMixCoverageLane = {
+  id: string;
+  label: string;
+  requested: number;
+  matched: number;
+};
+
+export type AgentMixCoverage = {
+  lanes: AgentMixCoverageLane[];
+};
+
+/** One genre family the catalog can fill for this listener (#2249). */
+export type AgentSoundFamily = { id: string; label: string; count: number };
+
+export type AgentSounds = {
+  families: AgentSoundFamily[];
+  /**
+   * #2249: the offered family the listener's learned taste favours most. Absent
+   * with no taste for any offered family (and on an older server), which hides
+   * the "New artists in <family>" starter.
+   */
+  topFamilyId?: string;
+  /** The fewest playable tracks a family needs to be offered. */
+  minTracks: number;
+};
+
+export type AgentMixVocabulary = {
+  genres: string[];
+  moods: string[];
+};
+
+/**
+ * "Right now" (#2245). `ready`: the genres the listener usually plays in this
+ * bucket, strongest first. `cold_start`: too little history, so the session
+ * starts from the saved vibes (`no_context_history`: there is history, but none
+ * at this time of day).
+ */
+export type AgentRightNow =
+  | { status: "ready"; context: ListeningLaneContextKey; highlights: string[] }
+  | {
+      status: "cold_start";
+      context: ListeningLaneContextKey;
+      reason: "no_history" | "no_context_history";
+    };
+
+export type AgentMyMixAddition = { genre?: string; mood?: string };
+
+export type AgentMyMixPreferences = {
+  /** One of the eight local coarse time/day buckets; never a timestamp or timezone. */
+  context?: ListeningLaneContextKey;
+  /** Omitted means all visible lanes; an explicit empty array removes them all. */
+  lanes?: Array<{ id: string; boost?: boolean }>;
+  additions?: AgentMyMixAddition[];
+};
+
+export type AgentSessionRequestParse = {
+  request: AgentSessionRequest;
+  /** #2241: catalog artists the sentence named, as the catalog spells them. */
+  artists?: string[];
+  unparsed: string[];
+  ignored: AgentSessionRequestIgnoredKey[];
+  strategy: "deterministic" | "model-assisted";
+};
+
+export type AgentNextPreferences = {
+  /** #2037: the editable filters behind this session. */
+  request?: AgentSessionRequest;
+  /**
+   * #2241: the typed sentence, only for a typed (not starter) session. It joins
+   * the DJ's search for this session; the server never stores or logs it.
+   */
+  requestText?: string;
+  /** #2241: catalog artists the sentence named; the "Like: <Artist>" chips still on. */
+  artists?: string[];
+  mood?: string;
+  energy?: "low" | "medium" | "high";
+  genres?: string[];
+  allowExplicit?: boolean;
+  licenseType?: "personal" | "remix" | "commercial";
+  sessionIntent?: string;
+  sessionIntentName?: string;
+  queueStyle?: string;
+  source?: string;
+  /** #2065: session-only taste lanes and catalog additions. */
+  /** `null` explicitly clears a previously selected session mix. */
+  myMix?: AgentMyMixPreferences | null;
+  /**
+   * #2245 "Right now": the current coarse time/day bucket, sent only by a session
+   * with no filters (the server weights the listener's habit lanes by it and
+   * ignores it as soon as the session has any filter). Never a timezone, a
+   * timestamp or a place; re-bucketed on every pick request.
+   */
+  listeningContext?: ListeningLaneContextKey;
+  /**
+   * #2249 "New artists": play only artists the listener has never played. The
+   * server keeps the last value for the live session, so a pick states it
+   * either way when the caller knows it; `false` turns it back off.
+   */
+  newArtists?: boolean;
+  /**
+   * #2243 "More like this": a track the DJ already picked in this session. The
+   * server adds its stored-embedding neighbours to this one request only; it
+   * is never part of the remembered set preferences.
+   */
+  seedTrackId?: string;
+  /**
+   * #2244: what the session started from (a track, an artist or one of the
+   * listener's own or a public playlist). Unlike `seedTrackId` it stays in
+   * force for the whole live session; `null` removes it. The server checks it
+   * and uses the catalog's own label.
+   */
+  seed?: { kind: "track" | "artist" | "playlist"; id: string; label: string } | null;
+  /**
+   * #2316 "Fill with similar sounds": when the catalog has fewer tracks matching the
+   * request than the set needs, the DJ may add similar tracks, each marked as outside
+   * the request. Off (absent or false) by default: the DJ returns a shorter set and says so.
+   */
+  fillSimilar?: boolean;
+  /**
+   * #2327 Discovery: how much of the session is kept for verified artists the listener has not
+   * played. "familiar" keeps none, "mixed" is the default share, "new" a larger one (always
+   * within the request). The server keeps the last value for the live session, so a pick states
+   * it either way when the caller knows it.
+   */
+  discovery?: AgentDiscoveryLevel;
+};
+
+/** #2327: the Discovery control's three steps. */
+export type AgentDiscoveryLevel = "familiar" | "mixed" | "new";
+
+/** #2075: why the AI curator could not pick; categorical, never an error message. */
+export type AgentRuntimeFallback = {
+  from: "adk" | "vertex" | "langgraph";
+  reason: "not_configured" | "timeout" | "error";
+};
+
+export type AgentNextPickResponse = {
+  status: "ok" | "session_inactive" | "no_tracks" | "all_rejected" | "rejected" | string;
+  track?: {
+    id: string;
+    title: string;
+    artistId: string;
+  };
+  licenseType?: "personal" | "remix" | "commercial";
+  priceUsd?: number;
+  score?: number;
+  explanation?: string[];
+  /** Primary reason from the shared discovery vocabulary (server-authored). */
+  reasonCode?: string;
+  signals?: AgentRecommendationSignal[];
+  audioFeatures?: AgentAudioFeatureSummary;
+  runtimeStatus?: string;
+  /** #2075: who chose these picks — the LLM curator or the rule-based taste engine. */
+  curatedBy?: "llm" | "rules";
+  /** #2075: set when the configured AI curator failed and rule-based picks were served instead. */
+  runtimeFallback?: AgentRuntimeFallback;
+  reason?: string;
+  /** #2005: the listener's ranker variant (label only); additive. */
+  rankerVariant?: string;
+  /** #2005: set only when a ranker experiment is configured. */
+  experimentKey?: string;
+  tracks?: Array<{
+    trackId: string;
+    licenseType: "personal" | "remix" | "commercial";
+    priceUsd: number;
+    reason?: string;
+    score?: number;
+    explanation?: string[];
+    reasonCode?: string;
+    signals?: AgentRecommendationSignal[];
+    /**
+     * #2312, #2316: true when the pick belongs to the request, false when the DJ
+     * added it to fill the set because "Fill with similar sounds" is on. Absent
+     * when the session has no request.
+     */
+    requestMatch?: boolean;
+  }>;
+  /** Tracks requested minus tracks returned; agents never generate fills (ADR-TE-4). */
+  shortfall?: number;
+  /** #2037: how well these picks matched the session request; present when the request had a filter. */
+  requestCoverage?: AgentRequestCoverage;
+  /** #2065: actual lane assignment counts, with catalog labels and opaque IDs. */
+  mixCoverage?: AgentMixCoverage;
+};
+
+/** Lifetime AI DJ counts; `getAgentHistory` returns only the latest `historyLimit` sessions. */
+export interface AgentHistorySummary {
+  sessionCount: number;
+  sessionsWithTracks: number;
+  trackCount: number;
+  historyLimit: number;
+}
+
+// ========== Discovery Journal (Sonic Radar, ADR-TE-5) ==========
+
+export type DiscoveryJournalNextAction = {
+  kind: "show_campaign" | "artist_page";
+  label: string;
+  href: string;
+};
+
+export type DiscoveryJournalItem = {
+  trackId: string;
+  title: string;
+  artistId: string;
+  artistName: string;
+  releaseId: string;
+  releaseTitle: string;
+  artworkUrl: string | null;
+  hasUploadedArtwork: boolean;
+  artworkRevision: number;
+  resonatedAt: string;
+  followUp: "replayed" | "saved";
+  discovery: boolean;
+  reason: { code: string; text: string };
+  /** One per artist: set on the artist's first item, null on the rest. */
+  nextAction: DiscoveryJournalNextAction | null;
+};
+
+export type DiscoveryJournalGroup = {
+  key: string;
+  sessionId: string | null;
+  /** UTC calendar day (YYYY-MM-DD). */
+  date: string;
+  items: DiscoveryJournalItem[];
+};
+
+/** Played through (90%+) but not yet replayed or saved: one save from resonating. */
+export type DiscoveryJournalPendingItem = {
+  trackId: string;
+  title: string;
+  artistId: string;
+  artistName: string;
+  releaseId: string;
+  releaseTitle: string;
+  artworkUrl: string | null;
+  hasUploadedArtwork: boolean;
+  artworkRevision: number;
+  /** ISO time of the 90%+ completion. */
+  completedAt: string;
+  /** ISO time (completedAt + 7 days): the last moment a save or replay still counts. */
+  followUpBy: string;
+  discovery: boolean;
+};
+
+/** A recent track by an artist whose music already resonated with the listener. */
+export type DiscoveryJournalNewReleaseItem = {
+  trackId: string;
+  title: string;
+  artistId: string;
+  artistName: string;
+  releaseId: string;
+  releaseTitle: string;
+  artworkUrl: string | null;
+  hasUploadedArtwork: boolean;
+  artworkRevision: number;
+  /** ISO time the release arrived on Resonate. */
+  addedAt: string;
+  reason: { code: string; text: string };
+};
+
+export type DiscoveryJournal = {
+  schemaVersion: "discovery-journal/v1";
+  window: { days: number; from: string; to: string };
+  headline: { resonantDiscoveriesThisWeek: number; newArtistsThisWeek: number };
+  groups: DiscoveryJournalGroup[];
+  /** Newest first, at most 12. Optional so an older backend still parses. */
+  pending?: DiscoveryJournalPendingItem[];
+  /**
+   * Newest release first, at most 12 and two per artist; excludes tracks already
+   * played or saved. Optional so an older backend still parses.
+   */
+  newFromDiscovered?: DiscoveryJournalNewReleaseItem[];
+};
+
+// ========== Agent Wallet API ==========
+
+export type SessionKeyPermissions = {
+  target: string;
+  function: string;
+  totalCapWei: string;
+  perTxCapWei: string;
+  rateLimit: number;
+};
+
+export type AgentWalletStatus = {
+  enabled: boolean;
+  walletAddress: string | null;
+  accountType: string;
+  sessionKeyValid: boolean;
+  sessionKeyExpiresAt: number | null;
+  budgetCapUsd: number;
+  spentUsd: number;
+  remainingUsd: number;
+  alertLevel: "none" | "warning" | "critical" | "exhausted";
+  // On-chain session key fields (self-custodial)
+  sessionKeyTxHash: string | null;
+  sessionKeyExplorerUrl: string | null;
+  sessionKeyPermissions: SessionKeyPermissions | null;
+};
+
+export type AgentTransaction = {
+  id: string;
+  sessionId: string;
+  listingId: string;
+  tokenId: string;
+  amount: string;
+  priceUsd: number;
+  status: "pending" | "confirmed" | "failed" | "curated";
+  txHash: string | null;
+  userOpHash: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+  stemName: string | null;
+  trackId: string | null;
+  trackTitle: string | null;
+  trackArtist: string | null;
+};
+
+export type EnableAgentWalletResponse = {
+  agentAddress: string;
+  status: AgentWalletStatus;
+};
+
+// ========== Library API ==========
+
+export type APILibraryTrack = {
+  id: string;
+  userId: string;
+  source: "local" | "remote";
+  title: string;
+  artist?: string | null;
+  albumArtist?: string | null;
+  album?: string | null;
+  year?: number | null;
+  genre?: string | null;
+  duration?: number | null;
+  /** Local files only: position on the album and credits, from tags or the listener's edit. */
+  trackNumber?: number | null;
+  discNumber?: number | null;
+  label?: string | null;
+  copyright?: string | null;
+  isrc?: string | null;
+  composer?: string | null;
+  producer?: string | null;
+  sourcePath?: string | null;
+  fileSize?: number | null;
+  /** Name of the library folder the file was found in (never a full path). */
+  sourceFolder?: string | null;
+  catalogTrackId?: string | null;
+  /** Authoritative catalog identity, enriched when listing saved catalog tracks. */
+  releaseId?: string | null;
+  creditedArtistId?: string | null;
+  creditedArtistName?: string | null;
+  remoteUrl?: string | null;
+  remoteArtworkUrl?: string | null;
+  stemType?: string | null;
+  tokenId?: string | null;
+  listingId?: string | null;
+  purchaseDate?: string | null;
+  isOwned?: boolean;
+  previewUrl?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** A MusicBrainz release offered by "Look up details" in Edit album (#2538). */
+export type AlbumLookupMatch = {
+  id: string;
+  title: string;
+  artist: string;
+  year: number | null;
+  country: string | null;
+  label: string | null;
+  trackCount: number | null;
+  trackCountMatches: boolean;
+  sourceUrl: string;
+};
+
+export type AlbumLookupDetails = {
+  id: string;
+  year: number | null;
+  genre: string | null;
+  label: string | null;
+  sourceUrl: string;
+};
+
+// ========== Generation API ==========
+
+export type GenerationStatusResponse = {
+  jobId: string;
+  status: "queued" | "generating" | "storing" | "finalizing" | "complete" | "completed" | "failed";
+  trackId?: string;
+  releaseId?: string;
+  error?: string;
+};
+
+export type GenerationCreditTransaction = {
+  id: string;
+  type: string;
+  amountCents: number;
+  /** Part of `amountCents` that moved through the Artist Pro allowance (#2408). */
+  allowanceCents?: number;
+  reason: string;
+  jobId: string | null;
+  balanceAfterCents: number;
+  createdAt: string;
+};
+
+/**
+ * The Artist Pro monthly generation allowance (#2408): credited on each paid
+ * invoice, spent before bought credits, expiring at the end of the month.
+ */
+export type GenerationAllowance = {
+  remainingCents: number;
+  grantedCents: number;
+  spentCents: number;
+  periodStart: string | null;
+  /** When the live allowance ends (it resets with the next paid month); null when none is live. */
+  expiresAt: string | null;
+  /** Unused allowance that lapsed when the previous month ended. */
+  previousExpiredCents: number;
+  previousEndedAt: string | null;
+};
+
+export type GenerationCreditBalance = {
+  /** Bought and promo credits. The Artist Pro allowance is reported apart. */
+  balanceCents: number;
+  /** What a generation can spend now: the live allowance plus the balance (#2408). */
+  spendableCents?: number;
+  allowance?: GenerationAllowance | null;
+  priceCentsPer30s: number;
+  recentTransactions: GenerationCreditTransaction[];
+};
+
+/**
+ * A user's request for more generation credits, as seen by the operator
+ * review queue (#1885). `balanceCents` is the requester's current balance.
+ */
+export type CreditRequest = {
+  id: string;
+  userId: string;
+  note: string | null;
+  status: "pending" | "granted" | "dismissed";
+  requestedAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  grantedCents: number | null;
+  resolutionNote: string | null;
+  balanceCents: number;
+};
+
+export type CreditRequestStatusFilter = "pending" | "resolved" | "all";
+
+/**
+ * A single metered-action rate quota, sourced from the backend metered-action
+ * registry (#1422). Independent of the monetary credit balance — hitting a
+ * limit means "wait for reset", not "top up".
+ */
+export type UsageLimit = {
+  kind: "lyria" | "remix_draft";
+  label: string;
+  remaining: number;
+  limit: number;
+  /** 0-100: how much of the window's quota is still available. */
+  percentLeft: number;
+  windowSeconds: number;
+  /** ISO timestamp of when the window resets, or null when idle (no requests). */
+  resetsAt: string | null;
+};
+
+/**
+ * Credit spend attributed to one metered action kind over the breakdown
+ * period (#1422). `unitCostCents` is the registry unit size at the live price.
+ */
+export type UsageBreakdownItem = {
+  kind: "lyria" | "remix_draft";
+  /** Sub-line within the kind (#1933), e.g. "part_take"; equals `kind` if unsplit. */
+  lineId: string;
+  label: string;
+  unitSeconds: number;
+  unitCostCents: number;
+  charges: number;
+  spentCents: number;
+  refundedCents: number;
+  netCents: number;
+};
+
+export type UsageBreakdown = {
+  periodDays: number;
+  /** ISO timestamp the period starts at. */
+  since: string;
+  items: UsageBreakdownItem[];
+};
+
+/**
+ * Unified Usage & Billing snapshot for the current user (#1422): the monetary
+ * credit balance + ledger, per-kind usage limits (% left, reset time), the
+ * per-kind spend breakdown, and the current plan tier. Read from
+ * `GET /usage/summary`. Credits, limits and breakdown are separate concepts.
+ */
+export type UsageSummary = {
+  credits: GenerationCreditBalance;
+  limits: UsageLimit[];
+  breakdown: UsageBreakdown;
+  plan: UsagePlan;
+};
+
+/**
+ * The person's plan (#2406), from the one entitlement service: `pro` from an
+ * Artist Pro subscription (#2407) or an operator or promo grant. Pro tools are
+ * still free for everyone. `monthlyAllowanceCents` is the generation allowance
+ * a paid subscription credits each month (#2408), null otherwise.
+ */
+export type UsagePlan = {
+  tier: "free" | "pro";
+  monthlyAllowanceCents: number | null;
+  source?: "stripe_subscription" | "operator_grant" | "promo";
+  validUntil?: string;
+};
+
+export type GenerationListItem = {
+  releaseId: string;
+  trackId: string;
+  artistId: string;
+  title: string;
+  prompt: string;
+  negativePrompt: string | null;
+  seed: number | null;
+  provider: string;
+  generatedAt: string;
+  durationSeconds: number;
+  cost: number;
+  audioUri: string | null;
+};
+
+export type GenerationAnalytics = {
+  totalGenerations: number;
+  totalCost: number;
+  rateLimit: {
+    remaining: number;
+    limit: number;
+    resetsAt: string | null;
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Stem-Aware Generation — #336 subset
+// ---------------------------------------------------------------------------
+
+export type StemAnalysisResult = {
+  trackId: string;
+  trackTitle: string;
+  releaseGenre?: string;
+  presentTypes: string[];
+  missingTypes: string[];
+  suggestedPrompt: string;
+  negativePrompt: string;
+};
+
+// ---------------------------------------------------------------------------
+// Remix Studio (#891): eligibility + remix projects
+// ---------------------------------------------------------------------------
+
+export type RemixDenialReason = {
+  code: string;
+  message: string;
+  /** Mashups (#2558): the source whose rights block, on a two-source project. */
+  sourceTrackId?: string;
+  sourceRole?: "lead" | "secondary";
+};
+
+/**
+ * Attribution the studio must display for the active generation provider
+ * (#1342). Non-null only while the self-hosted Stable Audio 3 (audio-conditioned)
+ * provider is active — the Stability AI Community License §IV(a) "Powered by
+ * Stability AI" obligation. The server is the single source of truth, so the
+ * client shows the badge iff this field is present.
+ */
+export type RemixGenerationAttribution = {
+  poweredBy: string;
+  model: string;
+  licenseName: string;
+  licenseUrl: string;
+};
+
+export type RemixEligibilityResponse = {
+  allowed: boolean;
+  requiredLicense: "remix" | null;
+  allowedActions: Array<"private_draft" | "publish_resonate" | "export">;
+  reasons: RemixDenialReason[];
+  /** Caller owns the source artist profile — license satisfied by ownership (#1174). */
+  creatorOwner?: boolean;
+  policyVersion: string;
+  source: {
+    trackId: string;
+    rightsRoute: string | null;
+    contentStatus: string;
+  };
+  stems: Array<{
+    stemId: string;
+    remixable: boolean | null;
+    licensed: boolean;
+  }>;
+  /** Provider attribution to display in the studio, or null/absent when none. */
+  generationAttribution?: RemixGenerationAttribution | null;
+  /** Mashups (#2558): each source's own decision, the leading track first. */
+  sources?: Array<{
+    trackId: string;
+    role: "lead" | "secondary";
+    allowed: boolean;
+    allowedActions: Array<"private_draft" | "publish_resonate" | "export">;
+  }>;
+  /**
+   * #2666/#2682: narrowing of an allowed remix. `artist_approval_required`
+   * means the source artist approves each version before it is shared.
+   */
+  limits?: Array<{ code: "artist_approval_required"; message: string }>;
+};
+
+export type RemixApprovalStatus = "pending" | "approved" | "declined";
+
+/** One source artist's answer on one remix version (#2682). */
+export type RemixApproval = {
+  id: string;
+  remixProjectId: string;
+  versionKey: string;
+  status: RemixApprovalStatus;
+  message: string | null;
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  sourceArtist: { id: string; displayName: string };
+};
+
+/** The creator's view of a remix's approval (#2682). */
+export type RemixProjectApprovalState = {
+  requiredArtists: Array<{ id: string; displayName: string }>;
+  currentVersionKey: string | null;
+  current: RemixApproval[];
+  approved: boolean;
+};
+
+/** A request on the artist's approvals page (#2682). */
+export type IncomingRemixApproval = RemixApproval & {
+  remixTitle: string;
+  sourceTrack: { id: string; title: string };
+  creatorName: string;
+  versionAvailable: boolean;
+};
+
+export type RemixProjectStem = {
+  stemId: string;
+  type: string;
+  title: string | null;
+  /** Worker-measured musical features (#1184): tempo, key, beats, energy. */
+  audioFeatures?: {
+    schemaVersion?: string;
+    tempoBpm?: number | null;
+    tempoConfidence?: number | null;
+    beatCount?: number | null;
+    firstBeatSec?: number | null;
+    key?: { tonic: string; mode: "major" | "minor"; confidence: number | null } | null;
+    energyRms?: number | null;
+    onsetDensity?: number | null;
+    durationSeconds?: number | null;
+    sampleRate?: number | null;
+  } | null;
+  role: string | null;
+  gainDb: number | null;
+  muted: boolean;
+  arrangement: unknown;
+  /** Mashups (#2558): the track this stem comes from (A or B). */
+  sourceTrackId?: string;
+};
+
+export type RemixProjectSource = {
+  trackId: string;
+  trackTitle: string;
+  releaseId: string;
+  releaseTitle: string;
+  artistName: string | null;
+  rightsRoute: string | null;
+  contentStatus: string;
+};
+
+export type RemixSectionInterval = { startSec: number; endSec: number };
+
+/**
+ * The project's section grid (#1314), derived server-side from measured stem
+ * features so the studio, PATCH validation, and the render worker share one
+ * derivation. Null when nothing is measured or the track is too short.
+ */
+export type RemixSectionGrid = {
+  kind: "bars" | "time";
+  sections: RemixSectionInterval[];
+  sectionSeconds: number;
+  durationSeconds: number;
+  /** The artist's corrected tempo when set (#2539), else the measured one. */
+  bpm: number | null;
+  /** First downbeat the bars anchor to (corrected or measured). */
+  firstBeatSec?: number | null;
+  /** True when the artist's grid correction drives this grid (#2539). */
+  overridden?: boolean;
+  /** What analysis measured, for display and reset. */
+  measured?: { bpm: number | null; firstBeatSec: number | null };
+};
+
+/** Grid correction (#2539): the artist's tempo and first downbeat. */
+export type RemixGridOverride = {
+  schemaVersion: "remix-grid-override/v1";
+  tempoBpm: number;
+  firstBeatSec: number;
+};
+
+export type RemixProjectMode = "stem_mix" | "variation" | "extension";
+
+export type RemixGenerationStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed";
+
+export type RemixGenerationGrounding =
+  | "stem_audio"
+  | "stem_plus_ai"
+  | "audio_conditioned"
+  | "feature_conditioned"
+  | "prompt_only";
+
+export type RemixGeneratedLayerMetadata = {
+  kind?: "generated_layer" | string;
+  provider?: string;
+  jobId?: string;
+  prompt?: string | null;
+  constraints?: Record<string, unknown>;
+  output?: {
+    outputUri?: string | null;
+    mimeType?: string | null;
+    synthIdPresent?: boolean | null;
+    seed?: number | null;
+    sampleRate?: number | null;
+  } | null;
+};
+
+export type RemixRenderMetadata = {
+  schemaVersion: string;
+  targetLufs: number;
+  loudnessRangeLufs: number;
+  truePeakDbtp: number;
+  outputCodec: "mp3" | string;
+  outputMimeType: "audio/mpeg" | string;
+  outputBitrateKbps: number;
+  outputSampleRateHz: number;
+  outputChannels: number;
+  inputCount: number;
+  activeStemCount: number;
+  /**
+   * Parts the studio added on top of the stems: "beat" (#1902, synthesized,
+   * neither AI nor source audio) and "ai_part" (#1901, generated audio).
+   */
+  addedParts?: string[];
+  /** AI parts mixed into the render (#1901): the take lineage. */
+  parts?: RemixRenderedPart[];
+  /** Saved parts left out of the render, with a reason (#1901). */
+  partsSkipped?: Array<{
+    partId: string;
+    takeId: string;
+    reason: "take_missing" | "take_not_ready" | string;
+  }>;
+  partsDspVersion?: string;
+  /**
+   * Whether the render carries the inaudible Resonate mark (#2573). The
+   * token itself is never sent to the browser.
+   */
+  watermark?:
+    | { status: "embedded"; stemsEmbedded?: number; stemsFailed?: number }
+    | { status: "none"; reason?: string };
+};
+
+/** One AI part mixed into a render (#1901). */
+export type RemixRenderedPart = {
+  partId: string;
+  role: string;
+  takeId: string;
+  provider: string | null;
+  model: string | null;
+  promptVersion: string;
+  conformVersion: string | null;
+  bars: number;
+  gainDb: number;
+};
+
+export type RemixPartTakeStatus = "pending" | "processing" | "completed" | "failed";
+
+/** Targeted per-stem AI operation (#1316); variation mode only. */
+export type RemixStemTransform = {
+  kind: "replace_stem" | "add_layer";
+  /** Required for replace_stem: the project stem being replaced. */
+  stemId?: string;
+  /** Catalog label ("drums") recorded by the backend for honest display. */
+  stemLabel?: string;
+};
+
+/** An archived draft version kept when a project regenerates (#1320). */
+export type RemixPreviousDraft = {
+  /** The archived generation's job id — the draft-audio version key. */
+  jobId: string;
+  provider: string | null;
+  mode: string | null;
+  grounding: string | null;
+  stemTransform: RemixStemTransform | null;
+  estimatedCostUsd: number | null;
+  completedAt: string | null;
+  output: { outputUri: string; mimeType: string | null };
+};
+
+/** Why a draft has no stems to export (#2550). */
+export type RemixStemsExportReason = "no_draft" | "no_stems";
+
+export type RemixGenerationMetadata = {
+  status?: RemixGenerationStatus;
+  mode?: RemixProjectMode | string;
+  /** Honest provenance (#1181): what of the source audio shaped this draft. */
+  grounding?: RemixGenerationGrounding | string;
+  /** #1209: generated additive layers mixed over the source stem backbone. */
+  generatedLayers?: RemixGeneratedLayerMetadata[];
+  /** #1209: saved stem arrangement used as the final source-audio backbone. */
+  sourceArrangement?: Array<{ stemId: string; gainDb?: number | null; muted?: boolean }>;
+  /** #1210: versioned final-render settings for reproducibility/audit. */
+  renderMetadata?: RemixRenderMetadata;
+  /** Measured tempo/key hints applied to the prompt (#1182 slice 3). */
+  sourceFeatureHints?: { bpm?: number; key?: string };
+  /** Targeted per-stem operation this draft was generated with (#1316). */
+  stemTransform?: RemixStemTransform;
+  /** #2550: this render was asked to also render stems. */
+  renderStems?: boolean;
+  /** #2550: the stems stored with the draft (`resonate-stems/v1`). */
+  stems?: {
+    schemaVersion: string;
+    files: Array<{ name: string; kind: string; label: string; bytes: number }>;
+  };
+  /** #2550: why the stems asked for were not rendered. */
+  stemsSkipped?: "pro_required" | "export_not_allowed";
+  /** Archived versions from earlier generations, newest first (#1320). */
+  previousDrafts?: RemixPreviousDraft[];
+  stemIds?: string[];
+  constraints?: Record<string, unknown>;
+  estimatedCostUsd?: number | null;
+  policyVersion?: string;
+  voiceLikenessAllowed?: false;
+  output?: {
+    outputUri: string | null;
+    mimeType?: string | null;
+    synthIdPresent?: boolean | null;
+    seed?: number | null;
+    sampleRate?: number | null;
+    /** The mark on a draft a model returned whole (#2602). Never the token. */
+    watermark?: RemixRenderMetadata["watermark"];
+  } | null;
+  requestedAt?: string;
+  processingStartedAt?: string;
+  completedAt?: string | null;
+  failedAt?: string | null;
+  retryOfJobId?: string | null;
+  providerJobId?: string | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  retryable?: boolean | null;
+};
+
+/**
+ * A source-track stem NOT yet in the remix session (#1312), with the state the
+ * studio needs to render the "Also on this track" panel: addable, license
+ * required (routes to /stem/[tokenId]), or honestly blocked.
+ */
+export type RemixProjectAvailableStem = {
+  stemId: string;
+  type: string;
+  title: string | null;
+  /** Minted token id (stringified BigInt) for the /stem/[tokenId] license page; null when unminted. */
+  tokenId: string | null;
+  remixable: boolean | null;
+  licensed: boolean;
+  addable: boolean;
+  /** Mashups (#2558): the track this stem comes from (A or B). */
+  sourceTrackId?: string;
+};
+
+/** One entitlement decision (#1903), e.g. Remix Studio Pro mode. */
+export type RemixEntitlementDecision = {
+  allowed: boolean;
+  reason: string;
+  policyVersion: string;
+};
+
+export type RemixProjectEntitlements = {
+  pro?: RemixEntitlementDecision;
+};
+
+/** Studio AI target (#1882): whole track, a new layer, or a stem replacement. */
+export type RemixAiTargetKind = "whole" | "add_layer" | "replace_stem";
+
+export type RemixAiTarget = {
+  kind: RemixAiTargetKind;
+  stemId: string | null;
+};
+
+/**
+ * Sell-eligibility for the remix master stem (#1413). Server-computed: mirrors
+ * the `export` action gate (all source stems commercial-licensed, or
+ * creator-owner). `reason`/`reasonCode` are only meaningful when !sellable.
+ * Absent/null for unpublished projects.
+ */
+export type RemixCommerce = {
+  sellable: boolean;
+  reasonCode: string | null;
+  reason: string | null;
+  publishedReleaseId: string | null;
+  masterStemId: string | null;
+};
+
+/** One automation point (#2541): a whole bar of the timeline and its value (dB, or the filter knob −1..1). */
+export type RemixAutomationPoint = { bar: number; value: number };
+
+/** One stem's lanes (#2541); an absent lane leaves the stem as it is. */
+export type RemixStemAutomation = {
+  level?: RemixAutomationPoint[];
+  filter?: RemixAutomationPoint[];
+};
+
+/** Automation lanes `remix-automation/v1` (#2541), by source stem id. */
+export type RemixAutomation = {
+  schemaVersion: "remix-automation/v1";
+  stems: Record<string, RemixStemAutomation>;
+};
+
+/** One cue loop (#2540): whole bars of the timeline, played `repeats` more times in the DJ version. */
+export type RemixCueLoop = { startBar: number; bars: number; repeats: number };
+
+/** Cue and loop points `remix-cues/v1` (#2540). */
+export type RemixCues = {
+  schemaVersion: "remix-cues/v1";
+  intro: RemixCueLoop | null;
+  outro: RemixCueLoop | null;
+};
+
+export type RemixDjExportReason =
+  | "no_draft"
+  | "no_cues"
+  | "no_draft_grid"
+  | "cues_outside_draft";
+
+/** A track the owner can pair with a draft as the second source (#2560). */
+export type RemixMashupCandidate = {
+  trackId: string;
+  trackTitle: string;
+  artistName: string | null;
+  releaseId: string;
+  releaseTitle: string;
+  tempoBpm: number | null;
+  key: { tonic: string; mode: "major" | "minor" } | null;
+  allowedActions: Array<"private_draft" | "publish_resonate" | "export">;
+  current: boolean;
+};
+
+export type RemixGenerationError = {
+  code:
+    | "provider_disabled"
+    | "invalid_input"
+    | "provider_rejected"
+    | "provider_unavailable";
+  message: string;
+  retryable: boolean;
+};
+
+export type ManagementScope =
+  | "PROFILE_EDIT"
+  | "CATALOG_READ"
+  | "CATALOG_METADATA"
+  | "CATALOG_MEDIA"
+  | "TRACK_METADATA"
+  | "TRACK_AUDIO";
+
+export type ManagementGrant = {
+  id: string;
+  artistId: string | null;
+  releaseId: string | null;
+  scopes: ManagementScope[];
+  status: "pending" | "active" | "declined" | "revoked";
+  expiresAt: string | null;
+  acceptedAt?: string | null;
+  revokedAt?: string | null;
+  granteeUserId?: string;
+  granteeEmail?: string;
+  resourceName?: string;
+};
+
+export type ManagementTransfer = {
+  id: string;
+  resourceType: "artist_profile" | "release";
+  resourceIds: string[];
+  resources?: { id: string; name: string }[];
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  expiresAt: string | null;
+};
+
+export type PendingManagementGrantInvitation = {
+  id: string;
+  artistId: string | null;
+  releaseId: string | null;
+  resourceName: string;
+  scopes: ManagementScope[];
+  expiresAt: string | null;
+};
+
+export type PendingManagementTransferInvitation = {
+  id: string;
+  resourceType: "artist_profile" | "release";
+  resources: { id: string; name: string }[];
+  expiresAt: string | null;
+};
+
+export type PendingManagementInvitations = {
+  grants: PendingManagementGrantInvitation[];
+  transfers: PendingManagementTransferInvitation[];
+};
+
+export type ManagementRecoveryStatus = "pending" | "approved" | "rejected";
+
+export type ManagementTransferRecovery = {
+  id: string;
+  resourceType: "artist_profile" | "release";
+  resourceIds: string[];
+  resources: { id: string; name: string }[];
+  acceptedAt: string | null;
+  eligible: boolean;
+  recovery: {
+    id: string;
+    status: ManagementRecoveryStatus;
+    reviewedAt: string | null;
+  } | null;
+};
+
+export type ManagementRecoveryRequest = {
+  id: string;
+  transferId: string;
+  resourceType: "artist_profile" | "release";
+  resources: { id: string; name: string }[];
+  requesterEmail: string | null;
+  recipientEmail: string | null;
+  evidence: string;
+  createdAt: string;
+};
+
+export type MyManagementRecoveriesResponse = {
+  transfers: ManagementTransferRecovery[];
+};
+
+export type PendingManagementRecoveriesResponse = {
+  requests: ManagementRecoveryRequest[];
+};
+
+export type ManagementRecoveryDecision = "approve" | "reject";
+
+export type ManagedArtistSummary = {
+  id: string;
+  name: string;
+  grantId?: string | null;
+  scopes?: ManagementScope[];
+  source?: "grant" | "approved_claim";
+};
+
+export type ManagedReleaseSummary = {
+  id: string;
+  title: string;
+  artistId: string;
+  grantId?: string;
+  scopes?: ManagementScope[];
+};
+
+export type MyManagement = {
+  ownedArtists: ManagedArtistSummary[];
+  managedArtists: ManagedArtistSummary[];
+  ownedReleases: ManagedReleaseSummary[];
+  managedReleases: ManagedReleaseSummary[];
+  pendingGrants: ManagementGrant[];
+  pendingTransfers: ManagementTransfer[];
+  outgoingTransfers: (ManagementTransfer & { recipientEmail?: string })[];
+};
+
+export type ResourceManagementAccess = {
+  resourceType: "artist_profile" | "release";
+  resourceId: string;
+  currentUserAccess: { isOwner: boolean; scopes: ManagementScope[] };
+  grants: ManagementGrant[];
+};
+
+// ============ Platform notices (#2146) ============
+
+export type PlatformNoticeCategory = "policy" | "terms" | "incident" | "moderation" | "account" | "refund" | "purchase" | "service";
+
+export type PlatformNoticeAudienceRole = "listener" | "artist" | "operator" | "admin";
+
+export type PlatformNoticeAudience = "all" | `role:${PlatformNoticeAudienceRole}`;
+
+export type PlatformNotice = {
+  id: string;
+  kind: "broadcast" | "targeted";
+  category: PlatformNoticeCategory;
+  title: string;
+  body: string;
+  link: string | null;
+  effectiveAt: string | null;
+  createdAt: string;
+  readAt: string | null;
+};
+
+export type PlatformNoticeList = { notices: PlatformNotice[]; unreadCount: number };
+
+export type SentBroadcastNotice = {
+  id: string;
+  category: PlatformNoticeCategory;
+  title: string;
+  body: string;
+  link: string | null;
+  audience: PlatformNoticeAudience;
+  effectiveAt: string | null;
+  expiresAt: string | null;
+  active: boolean;
+  createdBy: string;
+  createdAt: string;
+  readCount: number;
+};
+
+export type BroadcastNoticeInput = {
+  audience: PlatformNoticeAudience;
+  category: PlatformNoticeCategory;
+  title: string;
+  body: string;
+  effectiveAt?: string;
+  expiresAt?: string;
+};
+
+/** The active service status (#2667), public: shown on the sign-in screen. */
+export interface ServiceStatus {
+  id: string;
+  title: string;
+  body: string;
+  link: string | null;
+  createdAt: string;
+}
+
+// ============ Support requests (#2667) ============
+
+export type SupportTopic = "account" | "uploads" | "payments" | "listening" | "rights" | "other";
+
+export type SupportRequestStatus = "new" | "answered" | "closed";
+
+export interface SupportRequestInput {
+  topic: SupportTopic;
+  message: string;
+  email?: string;
+  /** Honeypot: always empty from the real form. */
+  website?: string;
+}
+
+export interface SupportRequestReceipt {
+  id: string;
+  status: SupportRequestStatus;
+  createdAt: string;
+  receiptSent: boolean;
+}
+
+export interface AdminSupportRequest {
+  id: string;
+  topic: SupportTopic;
+  message: string;
+  status: SupportRequestStatus;
+  signedIn: boolean;
+  userId: string | null;
+  replyTo: string | null;
+  createdAt: string;
+  statusChangedAt: string | null;
+}
+
+// ============ Email notices (#2169) ============
+
+export type ContactEmailStatus = "none" | "pending" | "confirmed" | "disabled";
+
+export type ContactEmailDisabledReason = "hard_bounce" | "complaint";
+
+export type ContactEmailCategory = {
+  category: PlatformNoticeCategory;
+  /** Always emailed to a confirmed address; cannot be turned off. */
+  required: boolean;
+  /** `required` or not opted out. */
+  enabled: boolean;
+};
+
+/** The signed-in person's optional notice address (`/me/contact-email`). */
+export type ContactEmailState = {
+  /** Email is configured on this deployment. */
+  available: boolean;
+  address: string | null;
+  status: ContactEmailStatus;
+  disabledReason: ContactEmailDisabledReason | null;
+  confirmationSentAt: string | null;
+  categories: ContactEmailCategory[];
+};
+
+// ============ Account suspension and closure (#2147) ============
+
+export type AccountStatusValue = "active" | "suspended" | "closed";
+
+export type AccountStatusReason = "terms_violation" | "fraud" | "abuse" | "rights_infringement" | "other";
+
+/** The signed-in person's own account state (`GET /account/status`). */
+export type OwnAccountStatus = {
+  status: AccountStatusValue;
+  reason: AccountStatusReason | null;
+  until: string | null;
+  changedAt: string | null;
+  erasureScheduledFor?: string | null;
+};
+
+/** An operator's view of one account (`/admin/accounts/:userId/*`). */
+export type AdminAccountStatus = {
+  userId: string;
+  walletAddress: string | null;
+  status: AccountStatusValue;
+  effectiveStatus: AccountStatusValue;
+  reason: AccountStatusReason | null;
+  until: string | null;
+  changedAt: string | null;
+  changedBy: string | null;
+  erasureScheduledFor: string | null;
+};
+
+/** The server's words to sign, and the opaque token that goes back with the signature. */
+export type AdminStepUpChallenge = {
+  address: string;
+  message: string;
+  challengeToken: string;
+  expiresAt: string;
+};
+
+export type AdminStepUpProof = {
+  proof: string;
+  expiresAt: string;
+  ttlSeconds: number;
+};
+
+export type AdminAuditAction =
+  | "user.detail_viewed"
+  | "account.suspended"
+  | "account.unsuspended"
+  | "account.closed"
+  | "agent_session.events_viewed"
+  | "notice.broadcast_sent"
+  | "notice.targeted_sent"
+  | "notice.broadcast_ended"
+  | "admin.step_up_verified"
+  | "admin.step_up_refused"
+  | "credits.granted"
+  | "credit_requests.viewed"
+  | "credit_request.granted"
+  | "credit_request.dismissed"
+  | "entitlement_grant.created"
+  | "entitlement_grant.revoked"
+  | "dmca.reports_viewed"
+  | "dmca.report_resolved"
+  | "trust.artist_verified"
+  | "trust.upload_limits_changed"
+  | "invitations.viewed"
+  | "artist_participation.viewed"
+  | "invitation.created"
+  | "invitation.revoked"
+  | "waitlist.viewed"
+  | "waitlist.entry_invited"
+  | "waitlist.entry_deleted"
+  | "curation.reports_viewed"
+  | "catalog_credit.identity_reviewed"
+  | "artist_claims.viewed"
+  | "artist_claim.reviewed"
+  | "management_recovery.queue_viewed"
+  | "management_recovery.reviewed"
+  | "show_authority.approved"
+  | "show_authority.rejected"
+  | "show_authority.revoked"
+  | "show_authority.expired"
+  | "show_campaign.chain_resynced"
+  | "show_campaign.onchain_discovered"
+  | "show_campaign.booking_confirmed"
+  | "show_campaign.fulfillment_confirmed"
+  | "show_reconciliation.acknowledged"
+  | "show_reconciliation.acknowledgement_removed"
+  | "show_dispute.opened"
+  | "show_dispute.resolved"
+  | "x402_refunds.viewed"
+  | "x402_refund.marked_refunded"
+  | "rights_reassessments.viewed"
+  | "rights_reassessment.created"
+  | "rights_reassessment.audit_sampled"
+  | "rights_reassessment.reviewed"
+  | "trusted_source_link_requests.viewed"
+  | "trusted_source_link.reviewed"
+  | "trusted_source_link.revoked"
+  | "release_rights_requests.viewed"
+  | "release_rights_request.viewed"
+  | "release_rights_request.reviewed"
+  | "indexer.reset"
+  | "indexer.tx_reindexed"
+  | "maintenance.stem_features_backfill_run"
+  | "maintenance.stream_renditions_backfill_run"
+  | "maintenance.track_embeddings_backfill_run"
+  | "maintenance.retention_cleanup_run"
+  | "maintenance.erasures_run"
+  | "maintenance.analytics_warehouse_loaded"
+  | "maintenance.analytics_warehouse_backfilled"
+  | "maintenance.community_cohorts_generated"
+  | "maintenance.releases_wiped"
+  | "community_moderation.queue_viewed"
+  | "community_moderation.report_resolved"
+  | "wallet.provider_set"
+  | "wallet.refreshed"
+  | "wallet.paymaster_configured"
+  | "wallet.paymaster_reset"
+  | "wallet.session_key_issued"
+  | "wallet.guardians_set"
+  | "wallet.recovery_requested"
+  | "wallet.recovery_approved"
+  | "agents.run_invoked"
+  | "agents.orchestrated"
+  | "agents.evaluated"
+  | "agents.golden_eval_run"
+  | "agents.runtime_run"
+  | "wallet.support_viewed"
+  | "wallet.support_changed"
+  | "collection.support_viewed"
+  | "notifications.support_viewed"
+  | "seller_listings.support_viewed"
+  | "listing_intent.support_recorded"
+  | "rights_evidence.privileged_submitted"
+  | "release_rights_request.support_viewed"
+  | "rights_reassessment_history.support_viewed"
+  | "artist_analytics.support_viewed"
+  | "show_campaign.operator_accessed"
+  | "show_pledge.operator_acted"
+  | "community_campaign_update.operator_posted"
+  | "community_benefit_rule.operator_managed"
+  | "billing.reconciliation_viewed"
+  | "remix_watermark.detect_started"
+  | "remix_watermark.detect_viewed"
+  | "remix_watermark.evidence_attached"
+  | "support.requests_viewed"
+  | "support.request_status_changed"
+  | "preview_measures.viewed"
+  | "composition.usage_exported"
+  | "composition.support_viewed";
+
+export type AdminAuditOutcome = "success" | "denied";
+
+export type AdminAuditEvent = {
+  id: string;
+  createdAt: string;
+  actorUserId: string;
+  action: string;
+  targetUserId: string | null;
+  outcome: string;
+  detail: unknown;
+};
+
+export type AdminAuditEventsPage = {
+  items: AdminAuditEvent[];
+  page: number;
+  pageSize: number;
+  total: number;
+};
+
+export type AdminAuditEventsQuery = {
+  action?: AdminAuditAction;
+  outcome?: AdminAuditOutcome;
+  actor?: string;
+  target?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+// ============ Remix mark check (#2575) ============
+
+export type RemixWatermarkDetectionStatus = "pending" | "processing" | "matched" | "no_match" | "failed";
+
+export type RemixWatermarkStemLicense = {
+  stemId: string;
+  basis: "owner" | "commercial" | "remix" | "none";
+  stemPurchaseIds: string[];
+  x402SettlementIds: string[];
+};
+
+export type RemixWatermarkDetection = {
+  id: string;
+  status: RemixWatermarkDetectionStatus;
+  clipSha256: string;
+  clipBytes: number;
+  candidatesDecoded: number;
+  failureCode: "decode_failed" | "detector_failed" | "search_timeout" | "interrupted" | null;
+  createdAt: string;
+  completedAt: string | null;
+  evidenceId: string | null;
+  caveat: string;
+  match: {
+    keyId: string | null;
+    keySlot: "active" | "retired" | null;
+    stage: "plain" | "speed" | "inverse" | null;
+    /** #2614: the change undone before the decode that matched (inverse stage). Semitones or percent. */
+    shift?: { kind: "pitch" | "tempo"; amount: number } | null;
+    decodeError: number | null;
+    syncQuality: number | null;
+    occurrences: number | null;
+    render: {
+      id: string;
+      remixProjectId: string;
+      generationJobId: string;
+      renderJobId: string;
+      ownerUserId: string;
+      sourceTrackId: string;
+      secondarySourceTrackId: string | null;
+      stemIds: string[];
+      stemLicenses: RemixWatermarkStemLicense[];
+      renderedStemIndexes: number[];
+      policyVersion: string;
+      scheme: string;
+      schemeVersion: string;
+      renderedAt: string;
+    };
+  } | null;
+};
+
+export type RemixWatermarkDetectionList = {
+  configured: boolean;
+  keyIds: string[];
+  maxClipBytes: number;
+  detections: RemixWatermarkDetection[];
+};
+
+export type RemixWatermarkEvidenceSubjectType = "dispute" | "release" | "track";
+
+export type BillingPurchaseRow = {
+  creditTopUpId: string;
+  accountId: string;
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId: string | null;
+  packId: string;
+  currency: string;
+  priceCents: number;
+  amountTotalCents: number | null;
+  creditsCents: number;
+  delivery: string;
+  paidAt: string;
+  creditedAt: string | null;
+  creditedInMonthCents: number;
+  currentStatus: string;
+};
+
+export type BillingRefundRow = {
+  refundId: string;
+  creditTopUpId: string;
+  accountId: string;
+  stripePaymentIntentId: string | null;
+  currency: string;
+  amountCents: number;
+  withdrawnCreditsCents: number;
+  reversedCents: number;
+  spentNotReversedCents: number;
+  heldReductionCents: number;
+  statusBefore: string;
+  refundedAt: string;
+  backfilled: boolean;
+};
+
+/** One card dispute (chargeback) reported by Stripe (#2596). */
+export type BillingDisputeRow = {
+  disputeId: string;
+  stripeDisputeId: string;
+  stripePaymentIntentId: string | null;
+  /** "credit_topup", "subscription_invoice" (Artist Pro), or "other" for any other payment. */
+  kind: string;
+  creditTopUpId: string | null;
+  /** The Artist Pro invoice the disputed payment paid (#2596). */
+  stripeInvoiceId?: string | null;
+  accountId: string | null;
+  currency: string;
+  amountCents: number;
+  reason: string | null;
+  withdrawnCents: number;
+  feeCents: number;
+  reinstatedCents: number;
+  disputedCreditsCents: number;
+  heldCreditsCents: number;
+  releasedCreditsCents: number;
+  statusBefore: string | null;
+  openedAt: string;
+  closedAt: string | null;
+  fundsReinstatedAt: string | null;
+  /** "inquiry", "open", "won" or "lost"; can still change after the month. */
+  currentStatus: string;
+};
+
+export type BillingInvoiceRow = {
+  stripeInvoiceId: string;
+  subscriptionId: string;
+  accountId: string;
+  stripeSubscriptionId: string;
+  currency: string;
+  amountPaidCents: number;
+  amountExcludingTaxCents: number | null;
+  billingReason: string | null;
+  interval: string;
+  periodStart: string;
+  periodEnd: string;
+  paidAt: string;
+};
+
+export type BillingLabelledTotal = { label: string; count: number; cents: number };
+
+export type BillingCountCents = { count: number; cents: number };
+
+export type BillingChargedTotals = {
+  count: number;
+  priceCents: number;
+  chargedCents: number;
+  chargedUnknownCount: number;
+};
+
+export type BillingCurrencyControlTotals = {
+  currency: string;
+  creditPackPurchases: BillingChargedTotals;
+  creditPackRefunds: { count: number; amountCents: number };
+  needsReview: BillingChargedTotals;
+  subscriptionInvoices: { count: number; amountPaidCents: number };
+  /** Disputes opened in the month: money taken back by Stripe and its dispute fees (#2596). */
+  disputesOpened: { count: number; withdrawnCents: number; feeCents: number };
+  /** Disputes whose funds came back in the month. */
+  disputesReinstated: { count: number; amountCents: number };
+  netCollectedCents: number;
+};
+
+/** The monthly billing reconciliation report (`GET /admin/billing/reconciliation/:month`). */
+export type BillingReconciliationReport = {
+  reportVersion: string;
+  month: string;
+  periodStart: string;
+  periodEnd: string;
+  /** False while the month is still running: totals can still change. */
+  complete: boolean;
+  generatedAt: string;
+  creditPacks: {
+    purchases: BillingPurchaseRow[];
+    refunds: BillingRefundRow[];
+    needsReview: BillingPurchaseRow[];
+  };
+  disputes: BillingDisputeRow[];
+  heldPurchases: {
+    unit: "credit_cents";
+    openingCents: number;
+    purchasedCents: number;
+    creditedCents: number;
+    refundWithdrawnCents: number;
+    disputeWithdrawnCents: number;
+    closingCents: number;
+    computedClosingCents: number;
+    balanced: boolean;
+  };
+  creditBalance: {
+    unit: "credit_cents";
+    openingCents: number;
+    grants: BillingLabelledTotal[];
+    topUpGrantsCents: number;
+    freeGrantsCents: number;
+    spends: BillingCountCents;
+    spendsByReason: BillingLabelledTotal[];
+    jobRefunds: BillingCountCents;
+    jobRefundsByReason: BillingLabelledTotal[];
+    topUpRefundReversals: BillingCountCents;
+    /** Credits paused for open card disputes, and paused credits given back (#2596). */
+    disputeHolds: BillingCountCents;
+    disputeReleases: BillingCountCents;
+    unclassified: { count: number };
+    closingCents: number;
+    computedClosingCents: number;
+    balanced: boolean;
+  };
+  allowance: {
+    unit: "credit_cents";
+    note: string;
+    grantedCount: number;
+    grantedCents: number;
+    usedCents: number;
+    returnedCents: number;
+    lapsedCents: number;
+  };
+  subscriptionInvoices: BillingInvoiceRow[];
+  controlTotals: BillingCurrencyControlTotals[];
+  integrity: {
+    ledgerBalanceNowCents: number;
+    accountsBalanceNowCents: number;
+    matches: boolean;
+  };
+};
+
+// ============ Admin Pro grants (#2406) ============
+
+export type EntitlementGrantSource = "operator_grant" | "promo";
+
+export type EntitlementGrantStatus = "active" | "scheduled" | "expired" | "revoked";
+
+/** One grant of the Pro plan, as an admin sees it (`/admin/entitlements/grants`). */
+export type EntitlementGrant = {
+  id: string;
+  userId: string;
+  plan: "pro";
+  source: EntitlementGrantSource;
+  validFrom: string;
+  validUntil: string | null;
+  /** The admin's internal note; never shown to the person or written into the audit log. */
+  reason: string | null;
+  createdByUserId: string;
+  createdAt: string;
+  revokedAt: string | null;
+  revokedByUserId: string | null;
+  status: EntitlementGrantStatus;
+};
+
+export type BillingInterval = "month" | "year";
+
+export type BillingSubscriptionStatus =
+  | "trialing"
+  | "active"
+  | "past_due"
+  | "canceled"
+  | "incomplete"
+  | "incomplete_expired"
+  | "unpaid"
+  | "paused";
+
+/** The subscription start wording, served by the backend (versioned, for legal review). */
+export type SubscriptionConsentWording = {
+  version: string;
+  reviewStatus: string;
+  heading: string;
+  intro: string;
+  /** Automatic-renewal terms with `{price}` and `{interval}` to fill (#2597). Absent from older servers. */
+  renewal?: string;
+  acknowledgement: string;
+  cancellation: string;
+  confirmation: string;
+};
+
+// ============ Withdrawal from contract (#2594) ============
+
+/** Every label of the withdrawal function, served by the server so an operator can localise them. */
+export type WithdrawalLabels = {
+  version: string;
+  entryButton: string;
+  sectionTitle: string;
+  sectionIntro: string;
+  formTitle: string;
+  nameLabel: string;
+  contractLabel: string;
+  confirmationLabel: string;
+  confirmationToEmail: string;
+  confirmationToNotices: string;
+  continueButton: string;
+  cancelButton: string;
+  confirmButton: string;
+  doneTitle: string;
+  doneBody: string;
+  refundArtistPro: string;
+  refundCreditPack: string;
+  fallback: string;
+};
+
+export type WithdrawableContract = {
+  contract: "artist_pro" | "credit_topup";
+  subjectId: string;
+  label: string;
+  boughtAt: string;
+  rightEndsAt: string;
+  currency: string;
+  paidCents: number;
+  refundCents: number;
+};
+
+export type ContractWithdrawalView = {
+  id: string;
+  contract: string;
+  label: string;
+  withdrawnAt: string;
+  currency: string;
+  refundCents: number;
+  refundStatus: "pending" | "refunded" | "failed" | "not_needed" | string;
+};
+
+export type WithdrawalState = {
+  labels: WithdrawalLabels;
+  confirmationEmail: string | null;
+  contracts: WithdrawableContract[];
+  withdrawals: ContractWithdrawalView[];
+};
+
+// ============ Credit packs (#1422, Stripe test mode) ============
+
+export type CreditPackId = "credits_5" | "credits_10" | "credits_25";
+
+export type CreditPurchaseStatus = "held" | "credited" | "refunded" | "needs_review";
+
+export type CreditPurchase = {
+  id: string;
+  packId: string;
+  /** Already in the purchase's currency, for example "€10 credit pack". */
+  label: string;
+  /** The amount paid, in cents of `currency`. */
+  priceCents: number;
+  /** "usd" or "eur". */
+  currency: string;
+  creditsCents: number;
+  delivery: "deliver_now" | "wait" | string;
+  status: CreditPurchaseStatus | string;
+  heldUntil: string | null;
+  creditedAt: string | null;
+  creditedCents: number;
+  refundedCreditsCents: number;
+  reversedCents: number;
+  /** The payment reference, also on the Stripe receipt. */
+  receiptRef: string | null;
+  checkoutSessionId: string;
+  paidAt: string;
+  /** A card dispute on this payment (#2596): open while the bank decides, lost when it refunded the buyer. */
+  dispute?: { status: "open" | "lost"; pausedCents: number } | null;
+};
+
+// ============ Admin users directory (#2166) ============
+
+export type AdminUserRole = "admin" | "operator" | "agent" | "artist";
+
+/** A role filter also accepts "listener": none of the roles above. */
+export type AdminUserRoleFilter = AdminUserRole | "listener";
+
+export type AdminUserSort = "createdAt" | "lastActiveAt" | "lastSignInAt";
+
+export type AdminUserOrder = "asc" | "desc";
+
+export type AdminUsersOverview = {
+  totalUsers: number;
+  newUsers: { d7: number; d30: number };
+  activeUsers: { d1: number; d7: number; d30: number };
+  suspended: number;
+  closed: number;
+  generatedAt: string;
+};
+
+export type AdminUserRow = {
+  id: string;
+  walletAddress: string | null;
+  createdAt: string;
+  lastSignInAt: string | null;
+  /** "YYYY-MM-DD" (UTC): activity is shown to the day only. */
+  lastActiveDay: string | null;
+  roles: AdminUserRole[];
+  artistName: string | null;
+  /** The artist profile id when the person has one (#2659). */
+  artistId?: string | null;
+  accountStatus: AccountStatusValue;
+  counts: { purchases: number; pledges: number; releases: number };
+  /** Another account's id equals this one apart from letter case (a likely duplicate). */
+  possibleDuplicate: boolean;
+};
+
+export type AdminUsersPage = {
+  items: AdminUserRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+};
+
+export type AdminUsersQuery = {
+  q?: string;
+  status?: AccountStatusValue;
+  role?: AdminUserRoleFilter;
+  activeWithinDays?: number;
+  inactiveForDays?: number;
+  sort?: AdminUserSort;
+  order?: AdminUserOrder;
+  page?: number;
+  pageSize?: number;
+};
+
+export type AdminUserDetail = AdminUserRow & {
+  wallet: { address: string; ownerAddress: string | null; accountType: string; chainId: number } | null;
+  passkeyCount: number;
+  /** `accountStatus` is the effective status: an expired suspension reads as "active". */
+  status: {
+    accountStatus: AccountStatusValue;
+    reason: string | null;
+    until: string | null;
+    changedAt: string | null;
+    /** When a scheduled erasure is due (a pending account closure), if any. */
+    scheduledErasureAt: string | null;
+  };
+  activity: {
+    /** `totalPaid` and `amountUnits` are base-unit strings; format with the asset's decimals. */
+    recentPurchases: Array<{
+      id: string;
+      purchasedAt: string;
+      totalPaid: string;
+      assetSymbol: string;
+      assetDecimals: number;
+    }>;
+    recentPledges: Array<{
+      id: string;
+      campaignId: string;
+      createdAt: string;
+      status: string;
+      amountUnits: string;
+      assetSymbol: string;
+      assetDecimals: number;
+    }>;
+    recentReleases: Array<{ id: string; title: string; createdAt: string; status: string }>;
+    noticesReceived: number;
+  };
+  adminActions: Array<{ action: string; actorUserId: string; createdAt: string; detail: unknown }>;
+};
+
+/** #2259: one agent event of a session, as an operator sees it. Codes, identifiers and counts only. */
+export type AdminAgentCoverage = {
+  picks: number;
+  gaps: Array<{ filter: "genres" | "moods" | "energy" | "bpm"; matched: number }>;
+  heldBack?: { variety: number; explicit: number };
+  capRelaxed?: { artists: number };
+  shortfallReason?: "catalog_short";
+};
+
+export type AdminAgentSessionEvent = {
+  id: string;
+  eventName: string;
+  occurredAt: string;
+  producer: string;
+  trackId?: string;
+  artistId?: string;
+  releaseId?: string;
+  listingId?: string;
+  tokenId?: string;
+  reason?: string;
+  strategy?: string;
+  source?: string;
+  transition?: string;
+  licenseType?: string;
+  curatedBy?: string;
+  status?: string;
+  runtimeStatus?: string;
+  action?: string;
+  seedKind?: string;
+  mode?: string;
+  pickIndex?: number;
+  pickCount?: number;
+  trackCount?: number;
+  shortfall?: number;
+  count?: number;
+  candidateCount?: number;
+  latencyMs?: number;
+  amount?: number;
+  priceUsd?: number;
+  runtimeFallback?: { from: string; reason: string };
+  unmetIntent?: string[];
+  coverage?: AdminAgentCoverage;
+  redactedFields?: string[];
+};
+
+export type AdminAgentSessionEvents = {
+  sessionId: string;
+  userId: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  events: AdminAgentSessionEvent[];
+  eventCount: number;
+  truncated: boolean;
+  retentionDays: number;
+};
+
+// ============ Immediate-delivery consent (#1776) ============
+
+/** Whether a purchase has been delivered, or is held until the withdrawal period ends. */
+export type DeliveryState = { state: "released" } | { state: "held"; availableAt: string };
+
+export type PurchaseConsentSurface =
+  | "stem_purchase"
+  | "punchline_collect"
+  | "credit_topup"
+  | "collectible_mint"
+  /** An Artist Pro subscription start (#2407); recorded by the subscription checkout only. */
+  | "subscription";
+
+/** The checkout wording, served by the backend so the app never carries its own copy. */
+export type PurchaseConsentWording = {
+  version: string;
+  reviewStatus: string;
+  heading: string;
+  intro: string;
+  deliverNow: { label: string; description: string; acknowledgement: string };
+  wait: { label: string; description: string };
+  mint: { explanation: string };
+  confirmation: string;
+};
+
+export type PurchaseConsentRecord = {
+  id: string;
+  surface: PurchaseConsentSurface;
+  subjectId: string;
+  subjectLabel: string;
+  licenseType: string | null;
+  consented: boolean;
+  acknowledgedWaiver: boolean;
+  textVersion: string;
+  transactionHash: string | null;
+  purchaseRef: string | null;
+  deliveryAvailableAt: string | null;
+  createdAt: string;
+};
+
+// ---------------------------------------------------------------------------
+// Invitation-only registration and the waiting list (#2662)
+// ---------------------------------------------------------------------------
+
+export type RegistrationStatus = {
+  mode: "open" | "invite";
+  artistCapReached: boolean;
+  waitlist: boolean;
+};
+
+export type InvitationRole = "listener" | "artist";
+
+export type InvitationCheck =
+  | { status: "valid"; role: InvitationRole }
+  | { status: "invalid" | "expired" | "used" | "artist_cap_reached" };
+
+export type InvitationSummary = {
+  id: string;
+  codeHint: string;
+  role: InvitationRole;
+  maxUses: number;
+  useCount: number;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdByUserId: string;
+  issuedBy: "operator" | "artist";
+  waitlistEntryId: string | null;
+  createdAt: string;
+  state: "active" | "used" | "expired" | "revoked";
+};
+
+/** A new invitation: the only time the code itself is returned. */
+export type CreatedInvitation = InvitationSummary & { code: string };
+
+export type WaitlistEntry = {
+  id: string;
+  email: string;
+  kind: InvitationRole;
+  consentVersion: string;
+  consentedAt: string;
+  createdAt: string;
+  invitedAt: string | null;
+  invitationId: string | null;
+  joined: boolean;
+};
+
+// ============ Takedown notices (#2664) ============
+
+export type TakedownCategory = "copyright" | "impersonation" | "illegal_content" | "other";
+
+export type TakedownCapacity = "rights_holder" | "authorized_agent" | "artist_themselves" | "someone_else";
+
+export type TakedownStatus = "pending" | "upheld" | "rejected" | "countered";
+
+export interface TakedownNoticeInput {
+  trackId: string;
+  claimantName: string;
+  claimantCapacity: TakedownCapacity;
+  claimantEmail: string;
+  originalWorkUrl: string;
+  contentLocation?: string;
+  category: TakedownCategory;
+  reason: string;
+  goodFaith: boolean;
+  /** Honeypot: always empty from a person. */
+  website?: string;
+}
+
+export interface TakedownNoticeReceipt {
+  id: string;
+  trackId: string;
+  status: TakedownStatus;
+  createdAt: string;
+  receiptSent?: boolean;
+}
+
+/** A notice about one of the signed-in creator's tracks: never the reporter's identity. */
+export interface CreatorTakedownNotice {
+  id: string;
+  trackId: string;
+  trackTitle: string;
+  releaseId: string;
+  releaseTitle: string;
+  category: TakedownCategory;
+  status: TakedownStatus;
+  statementOfReasons: string | null;
+  counterNotice: string | null;
+  canCounter: boolean;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+/** The operator's view: every field of the notice. */
+export interface AdminTakedownNotice {
+  id: string;
+  trackId: string;
+  claimantName: string;
+  claimantCapacity: TakedownCapacity | null;
+  claimantEmail: string;
+  originalWorkUrl: string;
+  contentLocation: string | null;
+  category: TakedownCategory;
+  reason: string;
+  goodFaithAt: string | null;
+  status: TakedownStatus;
+  counterNotice: string | null;
+  statementOfReasons: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  track: { id: string; title: string; releaseId: string } | null;
+}
+
+export type ListeningMoment = "morning" | "afternoon" | "evening" | "night";
+
+export interface ListeningStatsTag {
+  name: string;
+  plays: number;
+  share: number;
+}
+
+// ========== Jump back in (Home: recently played) ==========
+
+export type RecentArtwork = {
+  releaseId: string;
+  artworkUrl: string | null;
+  hasUploadedArtwork: boolean;
+  artworkRevision: number;
+};
+
+export type RecentPlayItem =
+  | (RecentArtwork & {
+      kind: "release";
+      title: string;
+      releaseType: string;
+      isRemix: boolean;
+      artistId: string | null;
+      artistName: string;
+      aiDisclosure: AiDisclosure | null;
+      lastTrackId: string;
+      lastTrackTitle: string;
+      lastPlayedAt: string;
+    })
+  | {
+      kind: "playlist";
+      playlistId: string;
+      name: string;
+      isOwner: boolean;
+      visibility: string;
+      trackCount: number;
+      covers: RecentArtwork[];
+      lastTrackId: string;
+      lastTrackTitle: string;
+      lastPlayedAt: string;
+    };
+
+export type ListeningRecent = {
+  schemaVersion: string;
+  recording: boolean;
+  items: RecentPlayItem[];
+};
