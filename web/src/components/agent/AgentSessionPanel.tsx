@@ -1267,120 +1267,130 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 </div>
             ) : (
                 <>
-                    {/* Command bar */}
-                    <AgentCommandBar name={config.name} isLive={config.isActive} onStop={() => handleToggle()} />
+                    {/* #2747: on a wide page the session setup is the left column and the DJ's status
+                        with Now & Up next the right one, kept in view while the setup scrolls. On a
+                        narrow page they stack: status, setup, then Now & Up next. */}
+                    <div className="aid-layout" data-testid="agent-session-layout">
+                        <div className="aid-layout-status">
+                            <AgentCommandBar name={config.name} isLive={config.isActive} onStop={() => handleToggle()} />
+                        </div>
 
-                    {/* What's this session for? */}
-                    <AgentSessionPrompt
-                        text={text}
-                        onTextChange={handleTextChange}
-                        presets={starterPresets}
-                        soundCounts={soundCounts}
-                        activePresetIntent={activePreset?.intent ?? null}
-                        onSelectPreset={handleSelectPreset}
-                        request={request}
-                        artists={artists}
-                        seed={seed}
-                        onRemoveChip={handleRemoveChip}
-                        onEnergyChange={handleEnergyChange}
-                        onTempoChange={handleTempoChange}
-                        discovery={{ value: discovery, onChange: handleDiscoveryChange }}
-                        tip={
-                            !tipDismissed && !config.isActive && sessions.some((session) => session.endedAt)
-                                ? { example: FIRST_SESSION_TIP_EXAMPLE, onTry: handleTryTip, onDismiss: handleDismissTip }
-                                : undefined
-                        }
-                        unparsed={unparsed}
-                        ignored={ignored}
-                        coverage={config.isActive ? coverage : null}
-                        isParsing={isParsing}
-                        parseError={parseError}
-                        savedVibes={config.vibes}
-                        isLive={config.isActive}
-                        isBusy={isStarting || isReplanning}
-                        fillSimilar={
-                            offersFillSimilar ? { enabled: fillSimilar, onChange: handleFillSimilarChange } : undefined
-                        }
-                        explicit={{
-                            enabled: explicitPending ?? config.allowExplicit ?? false,
-                            isSaving: explicitPending !== null,
-                            error: explicitError,
-                            onChange: handleExplicitChange,
-                        }}
-                        moreLike={
-                            latestResonant
-                                ? {
-                                    title: latestResonant.title,
-                                    selected: seed?.kind === "track" && seed.id === latestResonant.trackId,
-                                    onSelect: handleSelectMoreLike,
+                        {/* What's this session for? */}
+                        <div className="aid-layout-main">
+                            <AgentSessionPrompt
+                                text={text}
+                                onTextChange={handleTextChange}
+                                presets={starterPresets}
+                                soundCounts={soundCounts}
+                                activePresetIntent={activePreset?.intent ?? null}
+                                onSelectPreset={handleSelectPreset}
+                                request={request}
+                                artists={artists}
+                                seed={seed}
+                                onRemoveChip={handleRemoveChip}
+                                onEnergyChange={handleEnergyChange}
+                                onTempoChange={handleTempoChange}
+                                discovery={{ value: discovery, onChange: handleDiscoveryChange }}
+                                tip={
+                                    !tipDismissed && !config.isActive && sessions.some((session) => session.endedAt)
+                                        ? { example: FIRST_SESSION_TIP_EXAMPLE, onTry: handleTryTip, onDismiss: handleDismissTip }
+                                        : undefined
                                 }
-                                : undefined
-                        }
-                        newArtists={
-                            newArtistsPreset
-                                ? {
-                                    familyName: newArtistsPreset.name,
-                                    selected: newArtistsOnly && activePreset?.intent === newArtistsPreset.intent,
-                                    onSelect: handleSelectNewArtists,
+                                unparsed={unparsed}
+                                ignored={ignored}
+                                coverage={config.isActive ? coverage : null}
+                                isParsing={isParsing}
+                                parseError={parseError}
+                                savedVibes={config.vibes}
+                                isLive={config.isActive}
+                                isBusy={isStarting || isReplanning}
+                                fillSimilar={
+                                    offersFillSimilar ? { enabled: fillSimilar, onChange: handleFillSimilarChange } : undefined
                                 }
-                                : undefined
-                        }
-                        newArtistsOnly={newArtistsOnly}
-                        rightNow={rightNow ? { summary: rightNow, selected: rightNowActive, onSelect: handleSelectRightNow } : undefined}
-                        myMix={{
-                            lanes: myMixLanes,
-                            lanesStatus: myMixLanesStatus,
-                            vocabulary: myMixVocabulary,
-                            preferences: myMixPreferences,
-                            coverage: myMixCoverage,
-                            isSaving: isSavingMyMix,
-                            saveMessage: myMixSaveMessage,
-                            canSave: myMixTasteEdits.length > 0,
-                            onSelect: handleSelectMyMix,
-                            onChange: handleMyMixChange,
-                            onSave: handleSaveMyMix,
-                        }}
-                        onSubmit={handleSubmit}
-                    />
+                                explicit={{
+                                    enabled: explicitPending ?? config.allowExplicit ?? false,
+                                    isSaving: explicitPending !== null,
+                                    error: explicitError,
+                                    onChange: handleExplicitChange,
+                                }}
+                                moreLike={
+                                    latestResonant
+                                        ? {
+                                            title: latestResonant.title,
+                                            selected: seed?.kind === "track" && seed.id === latestResonant.trackId,
+                                            onSelect: handleSelectMoreLike,
+                                        }
+                                        : undefined
+                                }
+                                newArtists={
+                                    newArtistsPreset
+                                        ? {
+                                            familyName: newArtistsPreset.name,
+                                            selected: newArtistsOnly && activePreset?.intent === newArtistsPreset.intent,
+                                            onSelect: handleSelectNewArtists,
+                                        }
+                                        : undefined
+                                }
+                                newArtistsOnly={newArtistsOnly}
+                                rightNow={rightNow ? { summary: rightNow, selected: rightNowActive, onSelect: handleSelectRightNow } : undefined}
+                                myMix={{
+                                    lanes: myMixLanes,
+                                    lanesStatus: myMixLanesStatus,
+                                    vocabulary: myMixVocabulary,
+                                    preferences: myMixPreferences,
+                                    coverage: myMixCoverage,
+                                    isSaving: isSavingMyMix,
+                                    saveMessage: myMixSaveMessage,
+                                    canSave: myMixTasteEdits.length > 0,
+                                    onSelect: handleSelectMyMix,
+                                    onChange: handleMyMixChange,
+                                    onSave: handleSaveMyMix,
+                                }}
+                                onSubmit={handleSubmit}
+                            />
+                        </div>
 
-                    {/* Now & Up next: what plays, what is queued, and how to steer it (#2243) */}
-                    <AgentUpNextCard
-                        sessionLive={Boolean(config.isActive && openSessionId)}
-                        now={upNext.view.now}
-                        upNext={upNext.view.upNext}
-                        busy={upNext.busy}
-                        notice={upNext.notice}
-                        mixCoverage={myMixPreferences ? myMixCoverage : null}
-                        onSkip={() => void upNext.skip()}
-                        onNotThis={(item) => void upNext.notThis(item)}
-                        onMoreLikeThis={(item) => void upNext.moreLikeThis(item)}
-                    />
+                        <div className="aid-layout-side">
+                            {/* Now & Up next: what plays, what is queued, and how to steer it (#2243) */}
+                            <AgentUpNextCard
+                                sessionLive={Boolean(config.isActive && openSessionId)}
+                                now={upNext.view.now}
+                                upNext={upNext.view.upNext}
+                                busy={upNext.busy}
+                                notice={upNext.notice}
+                                mixCoverage={myMixPreferences ? myMixCoverage : null}
+                                onSkip={() => void upNext.skip()}
+                                onNotThis={(item) => void upNext.notThis(item)}
+                                onMoreLikeThis={(item) => void upNext.moreLikeThis(item)}
+                            />
 
-                    <AgentEventsDebug events={events} />
+                            <AgentEventsDebug events={events} />
 
-                    {/* Session Sonic Radar line (#2313): only this session's tracks; nothing when empty. */}
-                    {!journalLoading && radarLine.kind !== "none" && (
-                        <div className="aid-discovery-banner">
-                            {radarLine.kind === "session" ? (
-                                <>
-                                    <span>
-                                        From this session:{" "}
-                                        {radarLine.saved > 0 && <><strong>{radarLine.saved}</strong> saved</>}
-                                        {radarLine.saved > 0 && radarLine.replayed > 0 && ", "}
-                                        {radarLine.replayed > 0 && <><strong>{radarLine.replayed}</strong> replayed</>}
-                                    </span>
-                                    <Link href="/sonic-radar" className="aid-ghost-btn">Sonic Radar →</Link>
-                                </>
-                            ) : (
-                                <>
-                                    <span>
-                                        <strong>{radarLine.count}</strong> {radarLine.count === 1 ? "track" : "tracks"} you played through this week {radarLine.count === 1 ? "is" : "are"} one save away from your Sonic Radar
-                                    </span>
-                                    <Link href="/sonic-radar" className="aid-ghost-btn">Review them →</Link>
-                                </>
+                            {/* Session Sonic Radar line (#2313): only this session's tracks; nothing when empty. */}
+                            {!journalLoading && radarLine.kind !== "none" && (
+                                <div className="aid-discovery-banner">
+                                    {radarLine.kind === "session" ? (
+                                        <>
+                                            <span>
+                                                From this session:{" "}
+                                                {radarLine.saved > 0 && <><strong>{radarLine.saved}</strong> saved</>}
+                                                {radarLine.saved > 0 && radarLine.replayed > 0 && ", "}
+                                                {radarLine.replayed > 0 && <><strong>{radarLine.replayed}</strong> replayed</>}
+                                            </span>
+                                            <Link href="/sonic-radar" className="aid-ghost-btn">Sonic Radar →</Link>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span>
+                                                <strong>{radarLine.count}</strong> {radarLine.count === 1 ? "track" : "tracks"} you played through this week {radarLine.count === 1 ? "is" : "are"} one save away from your Sonic Radar
+                                            </span>
+                                            <Link href="/sonic-radar" className="aid-ghost-btn">Review them →</Link>
+                                        </>
+                                    )}
+                                </div>
                             )}
                         </div>
-                    )}
+                    </div>
 
                     {/* History */}
                     <AgentHistoryCard

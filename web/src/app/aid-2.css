@@ -875,7 +875,15 @@
 }
 .aid-prompt-explicit-label input { accent-color: var(--r-agent, #8b5cf6); }
 
-.aid-prompt-actions { display: flex; justify-content: flex-end; }
+/* #2747: Start sits next to the sentence box. */
+.aid-prompt-entry {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+.aid-prompt-entry .aid-prompt-input { flex: 1 1 auto; min-width: 0; }
+.aid-prompt-entry .aid-prompt-submit { flex: 0 0 auto; min-height: 44px; }
 .aid-prompt-submit {
   min-height: 38px;
   padding: 0 22px;
@@ -894,7 +902,6 @@
 
 @media (max-width: 767px) {
   .aid-prompt { padding: 16px; border-radius: 16px; }
-  .aid-prompt-actions .aid-prompt-submit { width: 100%; }
   .aid-my-mix { padding: 12px; }
   .aid-my-mix-add-row { flex-direction: column; }
   .aid-my-mix-add-button { align-self: flex-start; }
@@ -965,4 +972,45 @@
   text-decoration: underline;
   cursor: pointer;
   padding: 0;
+}
+
+/* ── Two-column AI DJ page (#2747) ──────────────────────── */
+/* The panel measures its own width (the sidebar can be wide, folded or hidden), so the columns
+   follow the space the page really has, not the window. */
+.aid-page { container-type: inline-size; container-name: aid-page; }
+
+.aid-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "status"
+    "main"
+    "side";
+  gap: 20px;
+  min-width: 0;
+}
+.aid-layout-status { grid-area: status; min-width: 0; }
+.aid-layout-main   { grid-area: main; min-width: 0; }
+.aid-layout-side   { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+
+@container aid-page (min-width: 900px) {
+  .aid-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "main status"
+      "main side";
+    align-items: start;
+  }
+  /* Now & Up next stays in view while the setup on the left scrolls. */
+  .aid-layout-side {
+    position: sticky;
+    top: 96px;
+  }
+  .aid-layout-status .aid-command { padding: 14px 18px; border-radius: 16px; }
+}
+
+@container aid-page (max-width: 519px) {
+  .aid-prompt-entry { flex-direction: column; align-items: stretch; }
+  .aid-prompt-entry .aid-prompt-submit { width: 100%; }
 }

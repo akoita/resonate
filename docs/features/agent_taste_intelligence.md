@@ -279,10 +279,17 @@ made it hard to reach and stretched the panel across the full page width.
 - Product analytics keep `surface: "home"` on the panel's events so sessions
   compare with earlier weeks.
 
-The rest of the experience pass (two-column layout, fewer choices before the
+Two columns (#2747): when the panel is at least 900 px wide (a container
+query on `.aid-page`, so the sidebar's width counts), the setup is the left
+column and the DJ status plus Now & Up next the right one, sticky below the top
+bar; narrower, they stack as status, setup, Now & Up next. Start sits next to
+the sentence box; Enter starts or updates the session, Shift+Enter (or Alt+Enter)
+adds a line, and Enter never submits while an input method is composing.
+
+The rest of the experience pass (fewer choices before the
 first start, a fast first track, Now & Up Next and history improvements, panel
 state and data loading, quality numbers) is tracked in Vision Sprint 62,
-#2747–#2753.
+#2748–#2753.
 
 ## Serving Table Contract
 
