@@ -1,0 +1,23 @@
+import { createAuthApi } from "./auth";
+import { createCatalogApi } from "./catalog";
+import type { ApiContext } from "./context";
+import { createLibraryApi } from "./library";
+import { createPlaybackApi } from "./playback";
+import { createPlaylistsApi } from "./playlists";
+
+/**
+ * Every shared endpoint group bound to one API origin and request function.
+ * A client builds it once: `createResonateApi({ baseUrl, request: createApiRequest({ baseUrl, onUnauthorized }) })`.
+ * Tokens are passed per call, so sign-in state stays with the caller.
+ */
+export function createResonateApi(context: ApiContext) {
+  return {
+    auth: createAuthApi(context),
+    catalog: createCatalogApi(context),
+    library: createLibraryApi(context),
+    playback: createPlaybackApi(context),
+    playlists: createPlaylistsApi(context),
+  };
+}
+
+export type ResonateApi = ReturnType<typeof createResonateApi>;

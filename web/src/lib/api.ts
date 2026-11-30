@@ -4,6 +4,8 @@ import {
   formatApiErrorMessage,
   isApiStatusError,
 } from "../shared/api/request";
+import { createResonateApi } from "../shared/api/client";
+import { isClientTelemetryRefused } from "../shared/api/playback";
 import { invalidateStoredAuthSession } from "./authSession";
 import { rememberDjAttribution } from "./discoveryAttribution";
 import { withCurrentMyMixContext } from "./agentMyMix";
@@ -27,9 +29,7 @@ import type {
 
 import type {
   APIFolder,
-  APILibraryTrack,
   APIListing,
-  APIPlaylist,
   AccountClosureChallenge,
   AccountClosureRequest,
   AccountClosureRequestResult,
@@ -61,8 +61,6 @@ import type {
   AgentWalletStatus,
   AiDisclosure,
   AiDisclosureValidationIssue,
-  AlbumLookupDetails,
-  AlbumLookupMatch,
   AnalyticsConsentResponse,
   AnalyticsConsentUpdateResult,
   ArtistAnalyticsDashboard,
@@ -79,11 +77,9 @@ import type {
   ArtistSettingsResponse,
   ArtistSocialLinks,
   AttestationVoucher,
-  AuthInviteStatus,
   BillingInterval,
   BillingReconciliationReport,
   BroadcastNoticeInput,
-  ClientTelemetryRefused,
   ClientTelemetryResponse,
   CommunityArtistRoom,
   CommunityArtistRoomsResponse,
@@ -163,21 +159,13 @@ import type {
   PlatformNoticeCategory,
   PlatformNoticeList,
   PlaybackCapability,
-  PlaybackCompletedAnalyticsInput,
   PlaybackConfirmationMode,
   PlaybackDevice,
   PlaybackIntentCommand,
   PlaybackIntentOutcome,
   PlaybackIntentResolveResponse,
-  PlaybackLifecycleAnalyticsInput,
-  PlayerTrackActionsResponse,
-  PlaylistVisibility,
-  PopularityResponse,
-  PopularityWindow,
   ProductAnalyticsInput,
   PublicCommunityProfileResponse,
-  PublicPlaylistSummary,
-  PublicPlaylistView,
   PunchlineCollectResult,
   PunchlineCollectibleItem,
   PunchlineDrop,
@@ -194,7 +182,6 @@ import type {
   RecentArtwork,
   RegistrationStatus,
   Release,
-  ReleaseArtworkUrlOptions,
   ReleaseRightsUpgradeRequestStatus,
   ReleaseRightsUpgradeRequestedRoute,
   ReleaseWithdrawalState,
@@ -212,7 +199,6 @@ import type {
   RightsEvidenceInput,
   RightsRouteReassessmentRecord,
   RightsRouteReassessmentTrigger,
-  SavedPlaylistView,
   SentBroadcastNotice,
   ServiceStatus,
   SessionKeyPermissions,
@@ -230,11 +216,9 @@ import type {
   TasteMemoryResponse,
   TasteMemorySettings,
   TasteSignalControl,
-  TopArtistItem,
   Track,
   TrackDescriptor,
   TrackDescriptorVocabulary,
-  TrendingTrackItem,
   TrustedSourceArtistLinkRecord,
   TrustedSourceLinkRequestRecord,
   TrustedSourceTrustLevel,
@@ -266,6 +250,9 @@ import type {
 import { OFFICIAL_STEM_TYPES } from "../shared/api/constants";
 
 export type * from "../shared/api/types";
+export type { AuthVerifyInput, AuthVerifyResponse } from "../shared/api/auth";
+export type { CreatePlaylistInput, UpdatePlaylistInput } from "../shared/api/playlists";
+export type { LibraryTrackInput } from "../shared/api/library";
 export { BILLING_RECONCILIATION_SECTIONS, LISTENING_STATS_WINDOWS, OFFICIAL_STEM_TYPES } from "../shared/api/constants";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
@@ -278,50 +265,9 @@ const PUBLIC_RELEASE_ROUTES = new Set([
   "TRUSTED_FAST_PATH",
 ]);
 
-export function getReleaseArtworkUrl(
-  releaseId: string,
-  options?: ReleaseArtworkUrlOptions,
-) {
-  const revision = Number.isInteger(options?.artworkRevision) && (options?.artworkRevision ?? 0) > 0
-    ? `/v${options?.artworkRevision}`
-    : "";
-  if (options?.ownerScoped) {
-    return `${API_BASE}/catalog/me/releases/${releaseId}/artwork${revision}`;
-  }
-  return `${API_BASE}/catalog/releases/${releaseId}/artwork${revision}`;
-}
 
-export function getReleaseTrackStreamUrl(
-  releaseId: string,
-  trackId: string,
-  options?: { ownerScoped?: boolean },
-) {
-  if (options?.ownerScoped) {
-    return `${API_BASE}/catalog/me/releases/${releaseId}/tracks/${trackId}/stream`;
-  }
-  return `${API_BASE}/catalog/releases/${releaseId}/tracks/${trackId}/stream`;
-}
 
-export function getStemPreviewUrl(stemId: string) {
-  return `${API_BASE}/catalog/stems/${stemId}/preview`;
-}
 
-type AuthVerifyResponse =
-  | {
-      accessToken: string;
-      address?: string;
-      signupFaucet?: {
-        status: "sent";
-        chainId: number;
-        /** ETH for fees; absent when only test dollars were sent. */
-        txHash?: `0x${string}`;
-        amountEth?: string;
-        /** Welcome test dollars (test USDC). */
-        usdcTxHash?: `0x${string}`;
-        amountUsdc?: string;
-      };
-    }
-  | { status: "invalid_signature" | "invalid_nonce" | "error" | AuthInviteStatus; message?: string };
 
 function isPublicReleaseRoute(route?: string | null) {
   return !route || PUBLIC_RELEASE_ROUTES.has(route);
@@ -392,34 +338,64 @@ const apiRequest = createApiRequest({
   onUnauthorized: () => invalidateStoredAuthSession(),
 });
 
-export async function fetchNonce(address: string) {
-  return apiRequest<{ nonce: string }>(
-    "/auth/nonce",
-    { method: "POST", body: JSON.stringify({ address }) },
-  );
-}
+// Endpoints shared with other clients (src/shared/api), bound to this app's origin and session.
+const sharedApi = createResonateApi({ baseUrl: API_BASE, request: apiRequest });
 
-export async function verifySignature(input: {
-  address: string;
-  message: string;
-  signature: `0x${string}`;
-  role?: string;
-  authMode?: "login" | "register";
-  chainId?: number;
-  /** For local dev (chainId 31337): EOA that signed; backend verifies this and issues token for address */
-  signerAddress?: string;
-  /** P-256 public key X coordinate (hex) for off-chain verification */
-  pubKeyX?: string;
-  /** P-256 public key Y coordinate (hex) for off-chain verification */
-  pubKeyY?: string;
-  /** #2662: the invitation code a new account signs up with, in invitation mode. */
-  inviteCode?: string;
-}) {
-  return apiRequest<AuthVerifyResponse>(
-    "/auth/verify",
-    { method: "POST", body: JSON.stringify(input) },
-  );
-}
+export const {
+  fetchNonce,
+  verifySignature,
+} = sharedApi.auth;
+
+export const {
+  getReleaseArtworkUrl,
+  getReleaseTrackStreamUrl,
+  getStemPreviewUrl,
+  resolveApiAssetUrl,
+  mapTopArtistItem,
+  mapPublicPlaylistSummary,
+  getTrack,
+  getPlayerTrackActions,
+  listArtistReleases,
+  listMyReleases,
+  listPublishedReleases,
+  fetchTrendingTracks,
+  fetchTopArtists,
+  listPublicPlaylists,
+  getArtistPublic,
+} = sharedApi.catalog;
+
+export const {
+  recordPlaybackCompleted,
+  recordPlaybackEvent,
+} = sharedApi.playback;
+export { isClientTelemetryRefused };
+
+export const {
+  createPlaylistAPI,
+  listPlaylistsAPI,
+  getPlaylistAPI,
+  updatePlaylistAPI,
+  setPlaylistVisibilityAPI,
+  deletePlaylistAPI,
+  getPublicPlaylistAPI,
+  savePlaylistAPI,
+  listSavedPlaylistsAPI,
+  removeSavedPlaylistAPI,
+} = sharedApi.playlists;
+
+export const {
+  saveLibraryTrackAPI,
+  saveLibraryTracksAPI,
+  listLibraryTracksAPI,
+  getLibraryTrackAPI,
+  deleteLibraryTrackAPI,
+  deleteLibraryTracksAPI,
+  clearLocalLibraryAPI,
+  lookupAlbumReleasesAPI,
+  lookupAlbumReleaseDetailsAPI,
+} = sharedApi.library;
+
+
 
 export async function fetchWallet(userId: string, token: string) {
   return apiRequest<WalletRecord>(`/wallet/${userId}`, {}, token);
@@ -888,39 +864,8 @@ export async function getAgentQualityDashboard(
   );
 }
 
-export function isClientTelemetryRefused(
-  response: ClientTelemetryResponse | null | undefined,
-): response is ClientTelemetryRefused {
-  return Boolean(response && (response as ClientTelemetryRefused).recorded === false);
-}
 
-export async function recordPlaybackCompleted(
-  token: string,
-  input: PlaybackCompletedAnalyticsInput,
-) {
-  return apiRequest<ClientTelemetryResponse>(
-    "/analytics/playback/completed",
-    {
-      method: "POST",
-      body: JSON.stringify(input),
-    },
-    token,
-  );
-}
 
-export async function recordPlaybackEvent(
-  token: string,
-  input: PlaybackLifecycleAnalyticsInput,
-) {
-  return apiRequest<ClientTelemetryResponse>(
-    "/analytics/playback/event",
-    {
-      method: "POST",
-      body: JSON.stringify(input),
-    },
-    token,
-  );
-}
 
 export async function getPlaybackCapabilities(token: string) {
   return apiRequest<{
@@ -1319,12 +1264,6 @@ export async function getTrustTier(artistId: string, token: string) {
   return apiRequest<TrustTier>(`/api/trust/${artistId}`, { silentErrorCodes: [404] }, token);
 }
 
-export async function getArtistPublic(artistId: string) {
-  const artist = await apiRequest<ArtistProfile>(`/artists/${artistId}`, {});
-  // Profile images can be API-relative paths (e.g. a Shows visual); an
-  // unresolved path would load from the web origin and 404.
-  return artist ? { ...artist, imageUrl: resolveApiAssetUrl(artist.imageUrl ?? null) } : artist;
-}
 
 export async function getArtistFollowStatus(artistId: string, token: string) {
   return apiRequest<ArtistFollowStatus>(
@@ -2072,144 +2011,17 @@ export async function waitForReleaseAvailability(
   throw lastError ?? new Error(`Release ${releaseId} is not available yet`);
 }
 
-export async function getTrack(trackId: string, token?: string | null) {
-  const track = await apiRequest<Track>(`/catalog/tracks/${trackId}`, {}, token);
-  if (track && track.release && track.release.artworkMimeType) {
-    track.release.artworkUrl = getReleaseArtworkUrl(track.release.id, {
-      artworkRevision: track.release.artworkRevision,
-    });
-  }
-  return track;
-}
 
-export async function getPlayerTrackActions(
-  trackId: string,
-  input: { reasons?: string[] } = {},
-  token?: string | null,
-) {
-  const params = new URLSearchParams();
-  for (const reason of input.reasons ?? []) {
-    if (reason.trim()) params.append("reason", reason.trim());
-  }
-  const query = params.toString();
-  return apiRequest<PlayerTrackActionsResponse>(
-    `/catalog/tracks/${encodeURIComponent(trackId)}/actions${query ? `?${query}` : ""}`,
-    {},
-    token,
-  );
-}
 
-export async function listArtistReleases(artistId: string, token?: string | null) {
-  const releases = await apiRequest<Release[]>(`/catalog/artist/${artistId}`, {}, token);
-  return releases.map(r => ({
-    ...r,
-    artworkUrl: r.artworkMimeType
-      ? getReleaseArtworkUrl(r.id, { artworkRevision: r.artworkRevision })
-      : null
-  }));
-}
 
-export async function listMyReleases(token: string) {
-  const releases = await apiRequest<Release[]>("/catalog/me", {}, token);
-  return releases.map(r => ({
-    ...r,
-    artworkUrl: r.artworkMimeType
-      ? getReleaseArtworkUrl(r.id, { artworkRevision: r.artworkRevision })
-      : null
-  }));
-}
 
-export async function listPublishedReleases(limit = 20, primaryArtist?: string) {
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (primaryArtist) params.set('primaryArtist', primaryArtist);
-  const releases = await apiRequest<Release[]>(`/catalog/published?${params}`, {});
-  return releases.map(r => ({
-    ...r,
-    artworkUrl: r.artworkMimeType
-      ? getReleaseArtworkUrl(r.id, { artworkRevision: r.artworkRevision })
-      : null
-  }));
-}
 
-/** Engagement-ranked trending tracks (empty items = not enough listening data yet). */
-export async function fetchTrendingTracks(options?: {
-  window?: PopularityWindow;
-  genre?: string;
-  limit?: number;
-}): Promise<PopularityResponse<TrendingTrackItem>> {
-  const params = new URLSearchParams();
-  if (options?.window) params.set("window", options.window);
-  if (options?.genre) params.set("genre", options.genre);
-  if (options?.limit) params.set("limit", String(options.limit));
-  const query = params.toString();
-  return apiRequest<PopularityResponse<TrendingTrackItem>>(
-    `/catalog/trending${query ? `?${query}` : ""}`,
-    {},
-  );
-}
 
-/** Engagement-ranked top artists (empty items = not enough listening data yet). */
-export async function fetchTopArtists(options?: {
-  window?: PopularityWindow;
-  genre?: string;
-  limit?: number;
-}): Promise<PopularityResponse<TopArtistItem>> {
-  const params = new URLSearchParams();
-  if (options?.window) params.set("window", options.window);
-  if (options?.genre) params.set("genre", options.genre);
-  if (options?.limit) params.set("limit", String(options.limit));
-  const query = params.toString();
-  const response = await apiRequest<PopularityResponse<TopArtistItem>>(
-    `/catalog/top-artists${query ? `?${query}` : ""}`,
-    {},
-  );
-  return {
-    ...response,
-    items: response.items.map(mapTopArtistItem),
-  };
-}
 
-/** Resolve backend-served artist portraits without treating relative paths as frontend assets. */
-export function resolveApiAssetUrl(value: string | null): string | null {
-  const candidate = value?.trim();
-  if (!candidate) return null;
 
-  try {
-    const url = new URL(candidate, `${API_BASE.replace(/\/$/, "")}/`);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
 
-export function mapTopArtistItem(item: TopArtistItem): TopArtistItem {
-  return {
-    ...item,
-    imageUrl: resolveApiAssetUrl(item.imageUrl),
-  };
-}
 
-type PublicPlaylistSummaryResponse = Omit<PublicPlaylistSummary, "coverArtworkUrls"> & {
-  coverArtworkPaths?: string[];
-};
 
-/** Resolve the backend's relative catalog artwork paths into absolute, renderable URLs. */
-export function mapPublicPlaylistSummary(item: PublicPlaylistSummaryResponse): PublicPlaylistSummary {
-  const { coverArtworkPaths, ...rest } = item;
-  return {
-    ...rest,
-    coverArtworkUrls: (coverArtworkPaths ?? []).map((path) => `${API_BASE}${path}`),
-  };
-}
-
-/** Public playlists for the global catalog / home discovery surfaces (no auth required). */
-export async function listPublicPlaylists(limit = 50): Promise<PublicPlaylistSummary[]> {
-  const items = await apiRequest<PublicPlaylistSummaryResponse[]>(
-    `/catalog/playlists?limit=${encodeURIComponent(String(limit))}`,
-    {},
-  );
-  return items.map(mapPublicPlaylistSummary);
-}
 
 /** Multi-rail personalized Home feed (#1454 WS-7). */
 export async function fetchHomeFeed(userId: string, token: string): Promise<HomeFeedResponse> {
@@ -2882,87 +2694,17 @@ export async function deleteRelease(
 
 // ========== Playlist API ==========
 
-export async function createPlaylistAPI(
-  token: string,
-  input: { name: string; folderId?: string; trackIds?: string[]; queueContext?: { origin: "player_queue"; sourceKind: "ad_hoc" | "modified_playlist"; queueCount: number; omittedCount: number } }
-) {
-  return apiRequest<APIPlaylist>(
-    "/playlists",
-    { method: "POST", body: JSON.stringify(input) },
-    token
-  );
-}
 
-export async function listPlaylistsAPI(token: string, folderId?: string) {
-  const query = folderId ? `?folderId=${encodeURIComponent(folderId)}` : "";
-  return apiRequest<APIPlaylist[]>(`/playlists${query}`, {}, token);
-}
 
-export async function getPlaylistAPI(id: string, token: string) {
-  return apiRequest<APIPlaylist>(`/playlists/${id}`, {}, token);
-}
 
-export async function updatePlaylistAPI(
-  id: string,
-  token: string,
-  input: { name?: string; folderId?: string | null; trackIds?: string[]; visibility?: PlaylistVisibility }
-) {
-  return apiRequest<APIPlaylist>(
-    `/playlists/${id}`,
-    { method: "PUT", body: JSON.stringify(input) },
-    token
-  );
-}
 
-export async function setPlaylistVisibilityAPI(
-  id: string,
-  token: string,
-  visibility: PlaylistVisibility
-) {
-  return apiRequest<APIPlaylist>(
-    `/playlists/${id}`,
-    { method: "PUT", body: JSON.stringify({ visibility }) },
-    token
-  );
-}
 
-export async function deletePlaylistAPI(id: string, token: string) {
-  return apiRequest<void>(`/playlists/${id}`, { method: "DELETE" }, token);
-}
 
 // ========== Public & saved playlists ==========
 
-/**
- * Fetch a public playlist for viewing/playback. Works unauthenticated; passing
- * a token lets the backend report `isOwner`/`isSaved` for the current user.
- */
-export async function getPublicPlaylistAPI(id: string, token?: string) {
-  return apiRequest<PublicPlaylistView>(
-    `/playlists/public/${id}`,
-    { silentErrorCodes: [404] },
-    token
-  );
-}
 
-export async function savePlaylistAPI(token: string, sourcePlaylistId: string) {
-  return apiRequest<SavedPlaylistView>(
-    "/playlists/saved",
-    { method: "POST", body: JSON.stringify({ sourcePlaylistId }) },
-    token
-  );
-}
 
-export async function listSavedPlaylistsAPI(token: string) {
-  return apiRequest<SavedPlaylistView[]>("/playlists/saved", {}, token);
-}
 
-export async function removeSavedPlaylistAPI(savedPlaylistId: string, token: string) {
-  return apiRequest<{ removed: boolean }>(
-    `/playlists/saved/${savedPlaylistId}`,
-    { method: "DELETE" },
-    token
-  );
-}
 
 export async function createFolderAPI(token: string, name: string) {
   return apiRequest<APIFolder>(
@@ -3404,69 +3146,14 @@ export async function getAgentTransactions(token: string): Promise<AgentTransact
   );
 }
 
-export async function saveLibraryTrackAPI(
-  token: string,
-  track: Omit<APILibraryTrack, "userId" | "createdAt" | "updatedAt" | "releaseId" | "creditedArtistId" | "creditedArtistName">
-) {
-  return apiRequest<APILibraryTrack>(
-    "/library/tracks",
-    { method: "POST", body: JSON.stringify(track) },
-    token
-  );
-}
 
-export async function saveLibraryTracksAPI(
-  token: string,
-  tracks: Omit<APILibraryTrack, "userId" | "createdAt" | "updatedAt" | "releaseId" | "creditedArtistId" | "creditedArtistName">[]
-) {
-  return apiRequest<APILibraryTrack[]>(
-    "/library/tracks/batch",
-    { method: "POST", body: JSON.stringify({ tracks }) },
-    token
-  );
-}
 
-export async function listLibraryTracksAPI(token: string, source?: string) {
-  const query = source ? `?source=${encodeURIComponent(source)}` : "";
-  return apiRequest<APILibraryTrack[]>(`/library/tracks${query}`, {}, token);
-}
 
-export async function getLibraryTrackAPI(id: string, token: string) {
-  return apiRequest<APILibraryTrack>(`/library/tracks/${id}`, { silentErrorCodes: [404] }, token);
-}
 
-export async function deleteLibraryTrackAPI(id: string, token: string) {
-  return apiRequest<void>(`/library/tracks/${id}`, { method: "DELETE" }, token);
-}
 
-export async function deleteLibraryTracksAPI(ids: string[], token: string) {
-  return apiRequest<{ count: number }>(
-    "/library/tracks/batch",
-    { method: "DELETE", body: JSON.stringify({ ids }) },
-    token
-  );
-}
 
-export async function clearLocalLibraryAPI(token: string) {
-  return apiRequest<void>("/library/tracks/local", { method: "DELETE" }, token);
-}
 
-/**
- * Searches MusicBrainz, through the backend, for an album of the listener's
- * own files. Sends only the album artist, album title and track count.
- */
-export async function lookupAlbumReleasesAPI(
-  token: string,
-  query: { artist: string; album: string; trackCount: number },
-) {
-  const params = new URLSearchParams({ album: query.album, tracks: String(query.trackCount) });
-  if (query.artist) params.set("artist", query.artist);
-  return apiRequest<{ matches: AlbumLookupMatch[] }>(`/library/lookup/releases?${params}`, {}, token);
-}
 
-export async function lookupAlbumReleaseDetailsAPI(token: string, releaseId: string) {
-  return apiRequest<AlbumLookupDetails>(`/library/lookup/releases/${encodeURIComponent(releaseId)}`, {}, token);
-}
 
 export function isGenerationStatusComplete(status: GenerationStatusResponse["status"]) {
   return status === "complete" || status === "completed";
