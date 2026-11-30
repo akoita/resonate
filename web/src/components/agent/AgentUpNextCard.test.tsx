@@ -96,7 +96,7 @@ describe("AgentUpNextCard", () => {
     const html = renderToStaticMarkup(
       <AgentUpNextCard {...baseProps({ sessionLive: false, now: null, upNext: [] })} />,
     );
-    expect(html).toContain("Describe what you want to hear in the prompt above");
+    expect(html).toContain("Describe what you want to hear, then start the DJ");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("disabled");
     expect(html).not.toContain("Session Live");

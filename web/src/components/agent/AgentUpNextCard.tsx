@@ -164,7 +164,7 @@ export default function AgentUpNextCard({
                 <p className="aid-un-empty">
                     {sessionLive
                         ? "The DJ is choosing what to play. Picks appear here as soon as they are queued."
-                        : "Describe what you want to hear in the prompt above, then start the DJ. What plays next shows up here."}
+                        : "Describe what you want to hear, then start the DJ. What plays next shows up here."}
                 </p>
             )}
 

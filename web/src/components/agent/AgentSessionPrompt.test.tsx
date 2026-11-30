@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { AgentMixVocabulary, AgentRightNow, AgentSessionRequest, ListeningLane } from "../../lib/api";
-import AgentSessionPrompt from "./AgentSessionPrompt";
+import AgentSessionPrompt, { isSubmitKey } from "./AgentSessionPrompt";
 import { SESSION_PRESETS, SESSION_PROMPT_EXAMPLES, soundPresetsForFamilies } from "./sessionPresetData";
 
 const request: AgentSessionRequest = {
@@ -369,7 +369,8 @@ describe("AgentSessionPrompt", () => {
 
   it("gives every chip a screen-reader description outside its accessible name", () => {
     const html = render();
-    const describedBy = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map((match) => match[1]);
+    // Starter chips only: the sentence box is described by its own hint (#2747).
+    const describedBy = [...html.matchAll(/<button[^>]*aria-describedby="([^"]+)"/g)].map((match) => match[1]);
     expect(describedBy).toHaveLength(SESSION_PRESETS.length);
     expect(new Set(describedBy).size).toBe(SESSION_PRESETS.length);
     for (const id of describedBy) expect(html).toContain(`id="${id}"`);
@@ -617,4 +618,22 @@ describe("AgentSessionPrompt Discovery, Tempo and the tip (#2327)", () => {
     expect(html).toMatch(/<button[^>]*>Afrobeats, chill<\/button>/);
     expect(html).toContain('aria-label="Dismiss this tip"');
   });
+});
+
+describe("isSubmitKey (#2747)", () => {
+    it("starts on a plain Enter", () => {
+        expect(isSubmitKey({ key: "Enter", shiftKey: false })).toBe(true);
+        expect(isSubmitKey({ key: "Enter", shiftKey: false, ctrlKey: true })).toBe(true);
+    });
+
+    it("keeps Shift+Enter and Alt+Enter for a new line, and ignores other keys", () => {
+        expect(isSubmitKey({ key: "Enter", shiftKey: true })).toBe(false);
+        expect(isSubmitKey({ key: "Enter", shiftKey: false, altKey: true })).toBe(false);
+        expect(isSubmitKey({ key: "a", shiftKey: false })).toBe(false);
+    });
+
+    it("never submits while an input method is composing", () => {
+        expect(isSubmitKey({ key: "Enter", shiftKey: false, nativeEvent: { isComposing: true } })).toBe(false);
+        expect(isSubmitKey({ key: "Enter", shiftKey: false, keyCode: 229 })).toBe(false);
+    });
 });

@@ -310,17 +310,30 @@ export default function AgentSessionPrompt({
             <label id={`${id}-label`} htmlFor={textId} className="aid-prompt-label">
                 What&apos;s this session for?
             </label>
-            <textarea
-                id={textId}
-                className="aid-prompt-input"
-                value={text}
-                rows={2}
-                maxLength={SESSION_REQUEST_MAX_TEXT_LENGTH}
-                placeholder={SESSION_PROMPT_EXAMPLES[exampleIndex]}
-                onChange={(event) => onTextChange(event.target.value)}
-            />
-            <p className="aid-prompt-hint">
+            {/* #2747: Start sits next to the sentence; Enter starts, Shift+Enter adds a line. */}
+            <div className="aid-prompt-entry">
+                <textarea
+                    id={textId}
+                    className="aid-prompt-input"
+                    value={text}
+                    rows={2}
+                    maxLength={SESSION_REQUEST_MAX_TEXT_LENGTH}
+                    placeholder={SESSION_PROMPT_EXAMPLES[exampleIndex]}
+                    aria-describedby={`${id}-hint`}
+                    onChange={(event) => onTextChange(event.target.value)}
+                    onKeyDown={(event) => {
+                        if (!isSubmitKey(event)) return;
+                        event.preventDefault();
+                        if (!submitDisabled) onSubmit();
+                    }}
+                />
+                <button type="button" className="aid-prompt-submit" disabled={submitDisabled} onClick={onSubmit}>
+                    {submitLabel}
+                </button>
+            </div>
+            <p id={`${id}-hint`} className="aid-prompt-hint">
                 Your sentence sets the filters below and helps the DJ find music for this session. It is not saved.
+                Press Enter to {isLive ? "update" : "start"}, Shift+Enter for a new line.
             </p>
 
             {tip ? (
@@ -651,13 +664,26 @@ export default function AgentSessionPrompt({
                 ) : null}
             </div>
 
-            <div className="aid-prompt-actions">
-                <button type="button" className="aid-prompt-submit" disabled={submitDisabled} onClick={onSubmit}>
-                    {submitLabel}
-                </button>
-            </div>
         </section>
     );
+}
+
+/**
+ * Enter starts (or updates) the session from the sentence box; Shift+Enter adds a line. Never while
+ * an input method is composing text, where Enter confirms the composition (#2747).
+ */
+export function isSubmitKey(event: {
+    key: string;
+    shiftKey: boolean;
+    altKey?: boolean;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    keyCode?: number;
+    nativeEvent?: { isComposing?: boolean };
+}): boolean {
+    if (event.key !== "Enter" || event.shiftKey || event.altKey) return false;
+    if (event.nativeEvent?.isComposing || event.keyCode === 229) return false;
+    return true;
 }
 
 const TEMPO_MESSAGE_NOTE =
