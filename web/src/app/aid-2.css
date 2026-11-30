@@ -1105,3 +1105,28 @@
 .aid-run-notice-retry:hover:not(:disabled) { background: rgba(240, 234, 255, 0.08); }
 .aid-run-notice-retry:focus-visible { outline: 2px solid var(--r-agent, #8b5cf6); outline-offset: 2px; }
 .aid-run-notice-retry:disabled { opacity: 0.6; cursor: default; }
+
+/* Now & Up next (#2750): starting state and Resume. */
+.aid-un-starting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: rgba(240, 234, 255, 0.86);
+}
+.aid-un-starting-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--r-secondary-soft, #a78bfa);
+  animation: aid-un-loading-pulse 1.2s ease-in-out infinite;
+}
+@keyframes aid-un-loading-pulse {
+  0%, 100% { transform: scale(0.7); opacity: 0.5; }
+  50% { transform: scale(1); opacity: 1; }
+}
+.aid-un-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.aid-un-resume .aid-un-empty { flex: 1 1 200px; color: rgba(240, 234, 255, 0.78); }
+.aid-un-resume .aid-un-empty strong { color: #f0eaff; font-weight: 600; }
+.aid-un-resume-btn { min-height: 36px; padding: 6px 16px; font-family: inherit; font-weight: 600; }

@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import type { AgentSession } from "../../lib/api";
+import { resumePlanFrom } from "./djResume";
+
+const session = (id: string, filters: AgentSession["filters"], endedAt: string | null = "2026-11-30T10:00:00Z"): AgentSession => ({
+  id, budgetCapUsd: 0, spentUsd: 0, startedAt: "2026-11-30T09:00:00Z", endedAt, filters, licenses: [], agentTransactions: [],
+} as unknown as AgentSession);
+
+describe("Resume the last session (#2750)", () => {
+  it("restarts a starter by its name", () => {
+    const plan = resumePlanFrom([session("s1", { presetName: "Late night", genres: [], moods: [], explicit: false })]);
+    expect(plan?.preset?.name).toBe("Late night");
+    expect(plan?.request).toEqual({ genres: [], moods: [], energy: null, bpm: null });
+    expect(plan?.label).toContain("Late night");
+  });
+
+  it("restarts the stored filters when no starter was used", () => {
+    const plan = resumePlanFrom([
+      session("s1", { genres: ["Jazz"], moods: ["Warm"], energy: "low", tempoBpm: { min: 90, max: null }, explicit: false }),
+    ]);
+    expect(plan?.preset).toBeNull();
+    expect(plan?.request).toEqual({ genres: ["Jazz"], moods: ["Warm"], energy: "low", bpm: { min: 90, max: null } });
+  });
+
+  it("skips the open session and uses the newest ended one", () => {
+    const plan = resumePlanFrom([
+      session("open", { genres: ["Rock"], moods: [], explicit: false }, null),
+      session("s1", { genres: [], moods: [], explicit: false }),
+    ]);
+    expect(plan?.sessionId).toBe("s1");
+    expect(plan?.label).toBe("Saved taste");
+  });
+
+  it("offers nothing for a seeded or My Mix session, an unknown starter, or no history", () => {
+    expect(resumePlanFrom([session("s1", { genres: [], moods: [], explicit: false, seed: { kind: "track", label: "X" } })])).toBeNull();
+    expect(resumePlanFrom([session("s1", { genres: [], moods: [], explicit: false, myMix: true })])).toBeNull();
+    expect(resumePlanFrom([session("s1", { presetName: "Gone forever", genres: [], moods: [], explicit: false })])).toBeNull();
+    expect(resumePlanFrom([session("s1", null)])).toBeNull();
+    expect(resumePlanFrom([])).toBeNull();
+  });
+});

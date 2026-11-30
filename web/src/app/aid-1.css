@@ -428,9 +428,16 @@
 .aid-un-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .aid-un-info p { margin: 0; }
 .aid-un-kicker { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--r-secondary-soft); }
-.aid-un-title { font-size: 0.92rem; font-weight: 700; color: #f0eaff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aid-un-artist { font-size: 0.78rem; color: rgba(240,234,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aid-un-reason { font-size: 0.72rem; color: rgba(240,234,255,0.5); overflow-wrap: anywhere; }
+.aid-un-title { font-size: 0.85rem; font-weight: 500; color: rgba(240,234,255,0.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The artist leads each row (#2750): a link to their page and Follow. */
+.aid-un-artist-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.aid-un-artist { font-size: 0.875rem; font-weight: 700; color: #f0eaff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; min-width: 0; }
+a.aid-un-artist:hover { text-decoration: underline; }
+a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outline-offset: 2px; border-radius: 4px; }
+.aid-un-follow { flex: none; }
+.aid-un-follow .follow-artist__button { min-height: 28px; padding: 2px 12px; font-size: 0.75rem; }
+.aid-un-follow .follow-artist__error { display: block; font-size: 0.72rem; }
+.aid-un-reason { font-size: 0.8125rem; line-height: 1.4; color: rgba(240,234,255,0.78); overflow-wrap: anywhere; margin-top: 2px; }
 .aid-un-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .aid-un-btn {
   min-height: 36px;
@@ -448,7 +455,7 @@
 .aid-un-btn--more { border-color: rgba(139, 92, 246, 0.4); color: var(--r-secondary-soft); }
 .aid-un-btn:focus-visible { outline: 2px solid var(--r-secondary-soft); outline-offset: 2px; }
 .aid-un-btn:disabled { cursor: progress; opacity: 0.55; }
-.aid-un-empty, .aid-un-notice { margin: 0; font-size: 0.8rem; color: rgba(240,234,255,0.55); }
+.aid-un-empty, .aid-un-notice { margin: 0; font-size: 0.8rem; color: rgba(240,234,255,0.72); }
 .aid-un-notice { color: rgba(240,234,255,0.75); }
 .aid-un-mix { display: flex; flex-wrap: wrap; gap: 5px; }
 .aid-un-pill {

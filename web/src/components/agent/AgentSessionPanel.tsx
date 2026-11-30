@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "../auth/AuthProvider";
 import { useAgentConfig } from "../../hooks/useAgentConfig";
 import { useAgentEvents } from "../../hooks/useAgentEvents";
+import { resumePlanFrom, type ResumePlan } from "./djResume";
 import {
     FIRST_PICKS_CATCH_UP_MS,
     REFINEMENT_CATCH_UP_MS,
@@ -884,6 +885,46 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
      * day. It clears every other choice, writes no sentence and creates no request: the server
      * treats the session as taste-driven and falls back to the saved vibes on a cold start.
      */
+    /** Resume (#2750): start again from the last session's filters, in one tap. */
+    const handleResume = (plan: ResumePlan) => {
+        if (config?.isActive || isStarting) return;
+        // Resume restarts what the session had, not what Fine-tune holds now.
+        energyAdjustedRef.current = false;
+        tempoAdjustedRef.current = false;
+        if (plan.preset) {
+            handleSelectPreset(plan.preset);
+            // The starter as the session ran it: its stored energy and tempo win over the defaults.
+            const starterRequest = requestFromPreset(plan.preset);
+            setRequest({
+                ...starterRequest,
+                energy: plan.request.energy ?? starterRequest.energy,
+                bpm: plan.request.bpm ?? starterRequest.bpm,
+            });
+            return;
+        }
+        setNewArtistsOnly(false);
+        cancelParse();
+        starterRef.current = null;
+        setText("");
+        setRequest(plan.request);
+        setParsedSentence(null);
+        setArtists([]);
+        setSeed(null);
+        setUnparsed([]);
+        setIgnored([]);
+        setParseError(null);
+        setActivePreset(null);
+        setRightNowSelected(false);
+        if (myMixPreferencesRef.current) {
+            setMyMixPreferences(null);
+            myMixWasSelectedRef.current = true;
+            invalidateMyMixCoverage();
+            setMyMixSaveMessage(null);
+        }
+        setStarterAutoStart(true);
+    };
+    const resumePlan = config?.isActive ? null : resumePlanFrom(sessions);
+
     const handleSelectRightNow = () => {
         setNewArtistsOnly(false);
         cancelParse();
@@ -1566,6 +1607,14 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                 onSkip={() => void upNext.skip()}
                                 onNotThis={(item) => void upNext.notThis(item)}
                                 onMoreLikeThis={(item) => void upNext.moreLikeThis(item)}
+                                starting={isStarting || awaitingAutoplayId !== null}
+                                resume={resumePlan
+                                    ? {
+                                          label: resumePlan.label,
+                                          onResume: () => handleResume(resumePlan),
+                                          disabled: isStarting || isParsing,
+                                      }
+                                    : null}
                             />
 
                             <AgentEventsDebug events={events} />
