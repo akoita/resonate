@@ -283,8 +283,9 @@ Two columns (#2747): when the panel is at least 900 px wide (a container
 query on `.aid-page`, so the sidebar's width counts), the setup is the left
 column and the DJ status plus Now & Up next the right one, sticky below the top
 bar; narrower, they stack as status, setup, Now & Up next. Start sits next to
-the sentence box; Enter starts or updates the session, Shift+Enter (or Alt+Enter)
-adds a line, and Enter never submits while an input method is composing.
+the sentence box; Enter starts or updates the session, Shift+Enter
+adds a line, and Enter never submits while an input method is composing
+(Alt+Enter is left alone).
 
 The rest of the experience pass (fewer choices before the
 first start, a fast first track, Now & Up Next and history improvements, panel
