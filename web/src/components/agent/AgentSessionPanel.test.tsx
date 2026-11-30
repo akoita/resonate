@@ -237,7 +237,7 @@ vi.mock("./AgentHistoryCard", () => ({ default: () => null }));
 vi.mock("./AgentEventsDebug", () => ({ default: () => null }));
 vi.mock("./AgentSetupWizard", () => ({ default: () => null }));
 
-import AgentSessionPanel, { toIntentPreferences } from "./AgentSessionPanel";
+import AgentSessionPanel, { starterAutoStartStep, starterLinkMayStart, toIntentPreferences } from "./AgentSessionPanel";
 import { SESSION_PRESETS } from "./sessionPresetData";
 import { requestFromPreset } from "../../lib/agentSessionRequest";
 import type AgentSessionPrompt from "./AgentSessionPrompt";
@@ -2154,5 +2154,29 @@ describe("AgentSessionPanel", () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(playQueue).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("starter auto-start (#2748)", () => {
+  const base = { requested: true, isLoading: false, hasConfig: true, isActive: false, isBusy: false };
+  it("starts once the DJ is loaded, idle and not busy", () => {
+    expect(starterAutoStartStep(base)).toBe("start");
+  });
+  it("waits while the prompt is parsing, starting or re-planning", () => {
+    expect(starterAutoStartStep({ ...base, isBusy: true })).toBe("wait");
+  });
+  it("drops the request when a session is already live or the DJ is missing", () => {
+    expect(starterAutoStartStep({ ...base, isActive: true })).toBe("drop");
+    expect(starterAutoStartStep({ ...base, hasConfig: false })).toBe("drop");
+  });
+  it("does nothing until asked or while loading", () => {
+    expect(starterAutoStartStep({ ...base, requested: false })).toBe("idle");
+    expect(starterAutoStartStep({ ...base, isLoading: true })).toBe("idle");
+  });
+  it("lets a starter link start only when followed inside the app", () => {
+    expect(starterLinkMayStart({ userActivation: { hasBeenActive: true } })).toBe(true);
+    expect(starterLinkMayStart({ userActivation: { hasBeenActive: false } })).toBe(false);
+    expect(starterLinkMayStart({})).toBe(false);
+    expect(starterLinkMayStart(undefined)).toBe(false);
   });
 });

@@ -110,6 +110,28 @@ type Props = {
  * vibes) live in Settings → AI DJ; ERC-8004 identity is frozen (ADR-TE-6)
  * and intentionally not surfaced here.
  */
+/** What the starter auto-start effect does this render (#2748). */
+export function starterAutoStartStep(input: {
+    requested: boolean;
+    isLoading: boolean;
+    hasConfig: boolean;
+    isActive: boolean;
+    isBusy: boolean;
+}): "idle" | "wait" | "drop" | "start" {
+    if (!input.requested || input.isLoading) return "idle";
+    if (!input.hasConfig || input.isActive) return "drop";
+    if (input.isBusy) return "wait";
+    return "start";
+}
+
+/**
+ * A `/dj?starter=` link starts the session only when the listener already interacted with this
+ * document, that is they followed it inside the app. Browsers without the API only choose it.
+ */
+export function starterLinkMayStart(nav: { userActivation?: { hasBeenActive?: boolean } } | undefined): boolean {
+    return nav?.userActivation?.hasBeenActive === true;
+}
+
 export default function AgentSessionPanel({ refreshKey }: Props) {
     const { token } = useAuth();
     const { config, isLoading, createConfig, updateConfig, startSession, stopSession, refetch: refetchConfig } =
@@ -145,6 +167,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     // session is live starts one as soon as the DJ is loaded. A live session follows it instead.
     // State, not a ref, so it is read in the same render as the seed it belongs to.
     const [seedAutoStart, setSeedAutoStart] = useState(false);
+    // A starter tapped while no session is live starts one (#2748): one tap from the starter to music.
+    const [starterAutoStart, setStarterAutoStart] = useState(false);
     const [request, setRequest] = useState<AgentSessionRequest | null>(null);
     // "Fill with similar sounds" (#2316): off unless the listener turns it on. It travels with
     // every start and pick (the server keeps the last value for the live session), and a live
@@ -572,7 +596,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
 
     // A link asked for one starter (`/dj?starter=<intent>`, from the Home card, #2746): choose it
     // once the DJ has loaded and no session is live, then drop the parameter so a reload does not
-    // choose it again. The listener still presses Start.
+    // choose it again. Followed from inside the app, it starts the session like a tapped starter (#2748).
     const starterLinkHandledRef = useRef(false);
     useEffect(() => {
         if (starterLinkHandledRef.current || typeof window === "undefined" || !config) return;
@@ -584,10 +608,41 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
         if (config.isActive) return;
         const preset = SESSION_PRESETS.find((candidate) => candidate.intent === intent);
-        if (preset) handleSelectPreset(preset);
+        if (!preset) return;
+        handleSelectPreset(preset);
+        // Only a link followed inside the app starts the session (the listener tapped a starter on
+        // Home). A fresh page load from an email, another site or a bookmark only chooses it.
+        if (!starterLinkMayStart(typeof navigator === "undefined" ? undefined : navigator)) setStarterAutoStart(false);
         // Runs once, when the config first arrives; handleSelectPreset reads that render's state.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [config]);
+
+    // Start the session a tapped starter asked for (#2748), once its filters are in the prompt. A
+    // debounced re-plan from the tap is dropped: the start itself carries the starter. The flag is
+    // cleared first, so it starts at most once.
+    useEffect(() => {
+        const step = starterAutoStartStep({
+            requested: starterAutoStart,
+            isLoading,
+            hasConfig: Boolean(config),
+            isActive: Boolean(config?.isActive),
+            isBusy: isParsing || isStarting || isReplanning,
+        });
+        if (step === "idle" || step === "wait") return;
+        setStarterAutoStart(false);
+        if (step === "drop") return;
+        if (replanTimerRef.current) clearTimeout(replanTimerRef.current);
+        replanTimerRef.current = null;
+        handleToggle().catch((error: unknown) => {
+            addToast({
+                type: "error",
+                title: "Couldn't start the DJ",
+                message: error instanceof Error ? error.message : "Press Start session to try again.",
+            });
+        });
+        // handleToggle is rebuilt every render and reads that render's state; these are what gate it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [starterAutoStart, isLoading, config, isParsing, isStarting, isReplanning]);
 
     // Timers fire after later renders: keep the newest closure and player reachable.
     useEffect(() => {
@@ -831,6 +886,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             setMyMixSaveMessage(null);
         }
         setRightNowSelected(true);
+        if (!config?.isActive && !isStarting) setStarterAutoStart(true);
         scheduleReplan();
     };
 
@@ -856,6 +912,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         setRightNowSelected(false);
         setNewArtistsOnly(false);
         setSeed({ kind: "track", id: latestResonant.trackId, label: latestResonant.title });
+        if (!config?.isActive && !isStarting) setStarterAutoStart(true);
         if (myMixPreferencesRef.current) {
             setMyMixPreferences(null);
             myMixWasSelectedRef.current = true;
@@ -1208,6 +1265,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         setParseError(null);
         setActivePreset(preset);
         starterRef.current = { row: starterRowOf(preset), id: preset.intent, edited: false };
+        if (!config?.isActive && !isStarting) setStarterAutoStart(true);
         if (myMixPreferences) {
             setMyMixPreferences(null);
             myMixWasSelectedRef.current = true;

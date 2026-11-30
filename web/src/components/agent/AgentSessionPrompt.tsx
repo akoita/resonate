@@ -263,6 +263,30 @@ export default function AgentSessionPrompt({
     const discoveryId = `${id}-discovery`;
     // The selected starter's description is always visible: nothing relies on hover (touch).
     const describedPreset = presets.find((preset) => preset.intent === activePresetIntent) ?? null;
+    // One starter row at a time (#2748): the listener's choice, else the row of the chosen starter,
+    // else Moments.
+    const [chosenRow, setChosenRow] = useState<SessionPreset["group"] | null>(null);
+    // A newly chosen starter (from any row, For you included) shows its own row again.
+    const [rowChosenFor, setRowChosenFor] = useState(activePresetIntent);
+    if (rowChosenFor !== activePresetIntent) {
+        setRowChosenFor(activePresetIntent);
+        setChosenRow(null);
+    }
+    const availableRows = PRESET_ROWS.filter((row) => presets.some((preset) => preset.group === row.key));
+    const activeRow = describedPreset?.group ?? null;
+    const shownRow =
+        (chosenRow && availableRows.some((row) => row.key === chosenRow) ? chosenRow : null) ??
+        (activeRow && availableRows.some((row) => row.key === activeRow) ? activeRow : null) ??
+        availableRows[0]?.key ??
+        null;
+    // What Fine-tune holds that differs from the defaults, shown on its folded summary.
+    const fineTuneSummary = fineTuneSummaryOf({
+        energy: myMix?.preferences ? null : (request?.energy ?? null),
+        bpm: myMix?.preferences ? null : (request?.bpm ?? null),
+        discovery: discovery?.value ?? null,
+        explicit: explicit?.enabled === true,
+        fillSimilar: fillSimilar?.enabled === true && !myMix?.preferences,
+    });
     // The placeholder cycles through real examples while the box is empty.
     const [exampleIndex, setExampleIndex] = useState(0);
     const boxIsEmpty = text.length === 0;
@@ -332,8 +356,7 @@ export default function AgentSessionPrompt({
                 </button>
             </div>
             <p id={`${id}-hint`} className="aid-prompt-hint">
-                Your sentence sets the filters below and helps the DJ find music for this session. It is not saved.
-                Press Enter to {isLive ? "update" : "start"}, Shift+Enter for a new line.
+                Not saved. Enter {isLive ? "updates" : "starts"} the session, Shift+Enter adds a line.
             </p>
 
             {tip ? (
@@ -442,13 +465,35 @@ export default function AgentSessionPrompt({
                     </div>
                 ) : null}
 
+                {/* #2748: one row of starters at a time; the switch picks Moments or Sounds. */}
+                {availableRows.length > 1 ? (
+                    <div className="aid-prompt-row-switch" role="group" aria-label="Starters">
+                        {availableRows.map((row) => (
+                            <button
+                                key={row.key}
+                                type="button"
+                                className={`aid-prompt-row-tab ${shownRow === row.key ? "active" : ""}`}
+                                aria-pressed={shownRow === row.key}
+                                aria-controls={`${id}-presets-${row.key}-group`}
+                                onClick={() => setChosenRow(row.key)}
+                            >
+                                {row.label}
+                            </button>
+                        ))}
+                    </div>
+                ) : null}
                 {PRESET_ROWS.map((row) => {
                     const rowPresets = presets.filter((preset) => preset.group === row.key);
                     if (rowPresets.length === 0) return null;
                     const rowLabelId = `${id}-presets-${row.key}`;
                     return (
-                        <div key={row.key} className="aid-prompt-preset-group">
-                            <span id={rowLabelId} className="aid-prompt-preset-group-label">
+                        <div
+                            key={row.key}
+                            id={`${rowLabelId}-group`}
+                            className="aid-prompt-preset-group"
+                            hidden={shownRow !== row.key}
+                        >
+                            <span id={rowLabelId} className="aid-prompt-preset-group-label visually-hidden">
                                 {row.label}
                             </span>
                             <div className="aid-prompt-presets" role="group" aria-labelledby={rowLabelId}>
@@ -499,9 +544,7 @@ export default function AgentSessionPrompt({
                         ? "My Mix will blend your selected listening lanes."
                         : "No lanes selected; the DJ will use your usual taste."}
                 </p>
-            ) : (
-                <p className="aid-prompt-hint">Pick a starter to see what it sounds like. It writes a sentence above that you can edit.</p>
-            )}
+            ) : null}
 
             <div className="aid-prompt-filters" aria-live="polite">
                 {chips.length > 0 ? (
@@ -563,11 +606,15 @@ export default function AgentSessionPrompt({
                 ) : null}
             </div>
 
-            {/* Adjust: optional filters that combine with any starter or sentence. */}
-            <div className="aid-prompt-preset-group" data-testid="agent-session-adjust">
-                <span id={`${id}-adjust`} className="aid-prompt-preset-group-label">
-                    Adjust
-                </span>
+            {/* Fine-tune (#2748, was the Adjust row): optional filters that combine with any starter or
+                sentence, folded away until wanted. The summary names what is set, so nothing set is hidden. */}
+            <details className="aid-finetune" data-testid="agent-session-adjust">
+                <summary className="aid-finetune-summary">
+                    <span id={`${id}-adjust`} className="aid-finetune-title">Fine-tune</span>
+                    <span className="aid-finetune-set" data-testid="agent-finetune-summary">
+                        {fineTuneSummary.length > 0 ? fineTuneSummary.join(" · ") : "Energy, tempo, discovery, explicit"}
+                    </span>
+                </summary>
                 <div className="aid-prompt-adjust-row" role="group" aria-labelledby={`${id}-adjust`}>
                     {myMix?.preferences ? null : (
                         <div className="aid-prompt-adjust-energy">
@@ -662,10 +709,31 @@ export default function AgentSessionPrompt({
                         </p>
                     </div>
                 ) : null}
-            </div>
+            </details>
 
         </section>
     );
+}
+
+/** The Fine-tune settings that differ from the defaults, in plain words (#2748). */
+export function fineTuneSummaryOf(input: {
+    energy: AgentSessionEnergy | null;
+    bpm: { min: number | null; max: number | null } | null;
+    discovery: AgentDiscoveryLevel | null;
+    explicit: boolean;
+    fillSimilar: boolean;
+}): string[] {
+    const items: string[] = [];
+    if (input.energy) items.push(`${input.energy[0].toUpperCase()}${input.energy.slice(1)} energy`);
+    if (input.bpm && (input.bpm.min !== null || input.bpm.max !== null)) {
+        const { min, max } = input.bpm;
+        items.push(min !== null && max !== null ? `${min}–${max} BPM` : min !== null ? `${min}+ BPM` : `Up to ${max} BPM`);
+    }
+    if (input.discovery === "familiar") items.push("Familiar");
+    if (input.discovery === "new") items.push("New artists");
+    if (input.explicit) items.push("Explicit on");
+    if (input.fillSimilar) items.push("Fill with similar");
+    return items;
 }
 
 /**

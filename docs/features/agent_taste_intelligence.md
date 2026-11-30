@@ -271,7 +271,7 @@ made it hard to reach and stretched the panel across the full page width.
 - Home keeps a short, server-rendered card: Open AI DJ, and the Moments
   starters, each linking to `/dj?starter=<intent>`. The panel chooses that
   starter once the DJ has loaded and no session is live, then drops the
-  parameter; the listener still presses Start. Home no longer mounts the
+  parameter; choosing it starts the session (#2748). Home no longer mounts the
   session panel or its requests.
 - The page width is capped (1240 px) like other app pages.
 - While the queue plays a track the live DJ picked, the player bar shows an
@@ -287,10 +287,21 @@ the sentence box; Enter starts or updates the session, Shift+Enter
 adds a line, and Enter never submits while an input method is composing
 (Alt+Enter is left alone).
 
-The rest of the experience pass (fewer choices before the
-first start, a fast first track, Now & Up Next and history improvements, panel
-state and data loading, quality numbers) is tracked in Vision Sprint 62,
-#2748–#2753.
+Fewer choices before the first start (#2748): the starters show one row at a
+time (For you stays on top when it has items; a Moments / Sounds switch picks
+the other row, and the row of the chosen starter is shown). Tapping a starter,
+More like, New artists, Right now, or arriving with `?starter=` starts the
+session as soon as the starter's filters are in the prompt, when no session is
+live; on a live session a starter only edits the request, and Update session
+applies it. My Mix and a typed sentence still use Start session. Energy, Tempo,
+Discovery, Explicit and Fill with similar sounds sit in a closed **Fine-tune**
+disclosure (`<details>`) whose title line lists what was changed (for example
+"High energy · 120–128 BPM", whether Fine-tune, a starter or the sentence set it; `fineTuneSummaryOf`). A `?starter=` link starts the session only when followed inside the app (`navigator.userActivation.hasBeenActive`); opened fresh it only chooses the starter. The default "Pick a starter"
+hint is gone, and the prompt's muted text was raised to WCAG AA contrast.
+
+The rest of the experience pass (a fast first track, Now & Up Next and history
+improvements, panel state and data loading, quality numbers) is tracked in
+Vision Sprint 62, #2749–#2753.
 
 ## Serving Table Contract
 

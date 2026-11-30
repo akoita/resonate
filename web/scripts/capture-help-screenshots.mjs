@@ -304,7 +304,7 @@ const AUTH_TARGETS = [
       await page.getByRole("heading", { name: "Tell us what you want more or less of" }).scrollIntoViewIfNeeded();
     },
   }],
-  ["/#ai-dj", "ai-dj.png", {
+  ["/dj", "ai-dj.png", {
     mockTasteMemory: true,
     mockMyMix: true,
     // #2249 slice 3: the journal's newest find feeds "More like…".
@@ -315,7 +315,7 @@ const AUTH_TARGETS = [
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
       await page.getByRole("button", { name: "My Mix", exact: true }).click();
       await page.getByText("Soul · Warm", { exact: true }).first().waitFor();
-      await page.locator("#ai-dj").scrollIntoViewIfNeeded();
+      await page.locator("main.dj-page").scrollIntoViewIfNeeded();
       await page.evaluate(() => document.activeElement?.blur());
     },
   }],
