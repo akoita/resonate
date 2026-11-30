@@ -14,4 +14,6 @@ re-export from here so existing imports keep working.
 | --- | --- |
 | `api/request.ts` | API request core, `ApiRequestError`, error wording |
 | `api/types.ts` | API request and response types (re-exported by `src/lib/api.ts`) |
+| `verificationSemantics.ts` | Release verification and review states |
+| `remix/` | Remix recipe logic: structure, beat grid, cues, parts, FX, mashup, gain |
 | `accountRestriction.ts` | Wording for suspended and closed accounts |
