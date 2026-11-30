@@ -88,8 +88,8 @@ test("My Mix starts a session, carries live edits into the DJ's next picks, show
     await route.fulfill({ json: { edits: { appliedCount: body.items.length, ignoredCount: 0 } } });
   });
 
-  await page.goto("/#ai-dj");
-  const section = page.locator("#ai-dj");
+  await page.goto("/dj");
+  const section = page.locator("main.dj-page");
   await expect(section.getByRole("heading", { name: "Your AI DJ" })).toBeVisible();
   const panel = section.getByTestId("agent-session-panel");
   await expect(panel.getByRole("button", { name: "My Mix" })).toBeVisible();
