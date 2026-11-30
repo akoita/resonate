@@ -8,7 +8,7 @@ import { endOpenSessions } from "../sessions/open_sessions";
 import { normalizeUserId } from "../identity/user_id";
 import { AgentOrchestratorService } from "./agent_orchestrator.service";
 import { AgentRuntimeService } from "./agent_runtime.service";
-import type { AgentRuntimeRunResult } from "./agent_runtime.types";
+import type { AgentRuntimeOrchestratorResult, AgentRuntimeRunResult } from "./agent_runtime.types";
 import type { AgentRuntimeInput } from "./runtime/agent_runtime.adapter";
 import {
     FIRST_BATCH_BUDGET_MS,
@@ -553,8 +553,15 @@ export class AgentConfigController {
             request: requested.request,
         }, firstInput, refineInput);
 
-        // `refining`: more picks follow as live events, after the first ones (#2749).
-        return { status: "started", sessionId: session.id, firstTrackIds: first.trackIds, refining: first.refining };
+        // `refining`: more picks follow as live events, after the first ones; `failed`: the run
+        // failed, unlike a run that found nothing (#2749).
+        return {
+            status: "started",
+            sessionId: session.id,
+            firstTrackIds: first.trackIds,
+            refining: first.refining,
+            ...(first.failed ? { failed: true } : {}),
+        };
     }
 
     /**
@@ -569,7 +576,7 @@ export class AgentConfigController {
         run: SessionRunContext,
         runtimeInput: AgentRuntimeInput,
         refineInput: Promise<AgentRuntimeInput>,
-    ): Promise<{ trackIds: string[]; refining: boolean }> {
+    ): Promise<{ trackIds: string[]; refining: boolean; failed?: true }> {
         const first = this.runtimeService.runFirstBatch(runtimeInput);
         const recordFirst = async (outcome: { result: AgentRuntimeRunResult; refines: boolean }) => {
             const result = outcome.refines ? firstBatchOf(outcome.result, FIRST_BATCH_SIZE) : outcome.result;
@@ -582,6 +589,12 @@ export class AgentConfigController {
             void refineInput
                 .then((input) => this.runtimeService.run({ ...input, recentTrackIds: recorded.trackIds }))
                 .then(async (result) => {
+                    // A session stopped or replaced while the model ran takes no more picks.
+                    const current = await prisma.session.findUnique({
+                        where: { id: run.sessionId },
+                        select: { endedAt: true },
+                    });
+                    if (!current || current.endedAt) return;
                     // Picks the session gained while the model ran (a refill, More like this) are not repeated.
                     const held = await prisma.license.findMany({
                         where: { sessionId: run.sessionId },
@@ -592,7 +605,11 @@ export class AgentConfigController {
                         priorTrackIds: recorded.trackIds,
                     });
                 })
-                .catch((error) => this.publishRunFailure(run.sessionId, error));
+                .catch(async (error) => {
+                    this.publishRunFailure(run.sessionId, error);
+                    // The first batch still played: observe its demand, which the cut batch skipped.
+                    await this.observeUnmetDemand(run, "approved", recorded.trackIds);
+                });
         };
         const settled = await settleWithin(first, FIRST_BATCH_BUDGET_MS);
         if (settled.kind === "done") {
@@ -602,7 +619,7 @@ export class AgentConfigController {
                 return { trackIds: recorded.trackIds, refining: recorded.refines };
             } catch (error) {
                 this.publishRunFailure(run.sessionId, error);
-                return { trackIds: [], refining: false };
+                return { trackIds: [], refining: false, failed: true };
             }
         }
         if (settled.kind === "pending") {
@@ -615,7 +632,7 @@ export class AgentConfigController {
             return { trackIds: [], refining: true };
         }
         this.publishRunFailure(run.sessionId, settled.error);
-        return { trackIds: [], refining: false };
+        return { trackIds: [], refining: false, failed: true };
     }
 
     private publishRunFailure(sessionId: string, error: unknown) {
@@ -656,24 +673,8 @@ export class AgentConfigController {
         if (run.myMix != null) {
             await this.recordMyMixDemand(run.userId, run.sessionId);
         }
-        if (
-            this.unmetDemand && run.request && options.observeDemand !== false &&
-            (resultStatus === "approved" || resultStatus === "no_tracks")
-        ) {
-            try {
-                await this.unmetDemand.recordSessionShortfall({
-                    userId: run.userId,
-                    sessionId: run.sessionId,
-                    resultStatus,
-                    observedAt: new Date(),
-                    request: run.request,
-                    requestedCount: getAgentTrackLimit(),
-                    foundTrackIds,
-                    requestCoverage: result.requestCoverage,
-                });
-            } catch {
-                this.logger.warn("Unmet-demand observation was skipped after an agent session result.");
-            }
+        if (options.observeDemand !== false) {
+            await this.observeUnmetDemand(run, resultStatus, foundTrackIds, result.requestCoverage);
         }
         if ("tracks" in result) {
             // Orchestrator pipeline result (local mode)
@@ -771,13 +772,41 @@ export class AgentConfigController {
             });
         }
         // The picks are in Session History now: the panel fetches them on this (#2749).
-        this.eventBus.publish({
-            eventName: "agent.picks_recorded",
-            eventVersion: 1,
-            occurredAt: new Date().toISOString(),
-            sessionId: run.sessionId,
-            trackCount: runResultTrackIds(result).length,
-        });
+        const trackCount = runResultTrackIds(result).length;
+        if (trackCount > 0) {
+            this.eventBus.publish({
+                eventName: "agent.picks_recorded",
+                eventVersion: 1,
+                occurredAt: new Date().toISOString(),
+                sessionId: run.sessionId,
+                trackCount,
+            });
+        }
+    }
+
+    /** How far a described session's picks fell short of the request, for Scene Scout. */
+    private async observeUnmetDemand(
+        run: SessionRunContext,
+        resultStatus: string,
+        foundTrackIds: string[],
+        requestCoverage?: AgentRuntimeOrchestratorResult["requestCoverage"],
+    ) {
+        if (!this.unmetDemand || !run.request) return;
+        if (resultStatus !== "approved" && resultStatus !== "no_tracks") return;
+        try {
+            await this.unmetDemand.recordSessionShortfall({
+                userId: run.userId,
+                sessionId: run.sessionId,
+                resultStatus,
+                observedAt: new Date(),
+                request: run.request,
+                requestedCount: getAgentTrackLimit(),
+                foundTrackIds,
+                requestCoverage,
+            });
+        } catch {
+            this.logger.warn("Unmet-demand observation was skipped after an agent session result.");
+        }
     }
 
 

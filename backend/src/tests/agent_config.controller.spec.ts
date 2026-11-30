@@ -5,6 +5,7 @@ const updateSession = jest.fn();
 const findFirstWallet = jest.fn();
 const updateWallet = jest.fn();
 const createLicense = jest.fn();
+const findUniqueSession = jest.fn();
 
 jest.mock("../db/prisma", () => ({
   prisma: {
@@ -15,6 +16,7 @@ jest.mock("../db/prisma", () => ({
     session: {
       create: (...args: unknown[]) => createSession(...args),
       update: (...args: unknown[]) => updateSession(...args),
+      findUnique: (...args: unknown[]) => findUniqueSession(...args),
       // One open session per listener (endOpenSessions): none open here.
       findMany: async () => [],
       updateMany: async () => ({ count: 0 }),
@@ -205,6 +207,7 @@ describe("AgentConfigController", () => {
     findFirstWallet.mockResolvedValue(null);
     updateWallet.mockResolvedValue({});
     createLicense.mockResolvedValue({});
+    findUniqueSession.mockResolvedValue({ endedAt: null });
   });
 
   afterEach(() => {
@@ -336,6 +339,46 @@ describe("AgentConfigController", () => {
       ]);
     });
 
+    it("tells a run that found nothing from a failure, and announces no empty batch", async () => {
+      const eventBus = { publish: jest.fn() };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "no_tracks", tracks: [] }, refines: false }),
+        run: jest.fn(),
+      };
+      const result = await controllerWith(runtime, eventBus).startSession(req, { preferences: { genres: ["Jazz"] } });
+      expect(result).toEqual({ status: "started", sessionId: "session_1", firstTrackIds: [], refining: false });
+      expect(eventBus.publish.mock.calls.map(([event]) => event.eventName)).not.toContain("agent.picks_recorded");
+    });
+
+    it("records nothing more on a session stopped while the model ran", async () => {
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockResolvedValue({
+          status: "approved",
+          picks: [{ trackId: "x", licenseType: "personal", priceUsd: 0 }],
+        }),
+      };
+      findUniqueSession.mockResolvedValue({ endedAt: new Date() });
+      await controllerWith(runtime).startSession(req, { preferences: { genres: ["Jazz"] } });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(licensedIds()).toEqual(["a", "b", "c"]);
+    });
+
+    it("observes the first picks' demand when the refinement fails", async () => {
+      const unmetDemand = { recordSessionShortfall: jest.fn().mockResolvedValue(undefined) };
+      const runtime = {
+        runFirstBatch: jest.fn().mockResolvedValue({ result: { status: "approved", tracks: tracks("a", "b", "c", "d") }, refines: true }),
+        run: jest.fn().mockRejectedValue(new Error("model down")),
+      };
+      jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      await controllerWith(runtime, { publish: jest.fn() }, unmetDemand).startSession(req, {
+        preferences: { request: { genres: ["Jazz"], moods: [], energy: null, bpm: null } } as any,
+      });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(unmetDemand.recordSessionShortfall).toHaveBeenCalledTimes(1);
+      expect(unmetDemand.recordSessionShortfall.mock.calls[0][0].foundTrackIds).toEqual(["a", "b", "c"]);
+    });
+
     it("keeps the first batch and announces an error when the refinement fails", async () => {
       const eventBus = { publish: jest.fn() };
       const runtime = {
@@ -362,6 +405,7 @@ describe("AgentConfigController", () => {
       const pending = controllerWith(runtime).startSession(req, { preferences: { genres: ["Jazz"] } });
       await jest.advanceTimersByTimeAsync(6_000);
       await expect(pending).resolves.toMatchObject({ firstTrackIds: [], refining: true });
+      await expect(pending).resolves.not.toHaveProperty("failed");
       expect(createLicense).not.toHaveBeenCalled();
 
       resolveFirst({ result: { status: "approved", tracks: tracks("a", "b") }, refines: false });
@@ -375,7 +419,7 @@ describe("AgentConfigController", () => {
       jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
       const result = await controllerWith(runtime, eventBus).startSession(req, { preferences: { genres: ["Jazz"] } });
 
-      expect(result).toMatchObject({ status: "started", firstTrackIds: [], refining: false });
+      expect(result).toMatchObject({ status: "started", firstTrackIds: [], refining: false, failed: true });
       expect(eventBus.publish).toHaveBeenCalledWith(expect.objectContaining({ eventName: "agent.decision_made", reason: "error" }));
     });
   });

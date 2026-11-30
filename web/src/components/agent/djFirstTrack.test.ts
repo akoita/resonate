@@ -11,7 +11,8 @@ describe("a fast first track (#2749)", () => {
     expect(startOutcome({ firstTrackIds: ["a"], refining: true })).toBe("play");
     expect(startOutcome({ firstTrackIds: ["a"], refining: false })).toBe("play");
     expect(startOutcome({ firstTrackIds: [], refining: true })).toBe("wait");
-    expect(startOutcome({ firstTrackIds: [], refining: false })).toBe("failed");
+    expect(startOutcome({ firstTrackIds: [], refining: false })).toBe("empty");
+    expect(startOutcome({ firstTrackIds: [], refining: false, failed: true })).toBe("failed");
     // An older server sends neither field: keep waiting for the picks.
     expect(startOutcome({})).toBe("wait");
   });

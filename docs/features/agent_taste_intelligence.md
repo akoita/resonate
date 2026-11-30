@@ -314,10 +314,16 @@ and the socket forwards it to the owner. A cut first batch records no unmet-dema
 shortfall or ranker-variant telemetry; the refinement records both, counting the
 first picks. Otherwise the whole batch comes with the reply. A first batch slower
 than the budget follows as events. A run that fails publishes an `error` decision
-(the socket payload carries `failed: true`) and the panel shows a calm notice with
-Try again (a re-plan), keeping what already plays. The panel fetches history once
-when the reply carries picks, again on each decision or recorded batch for the session it waits on,
-and once as a catch-up after 10 s; it never polls. `agent.first_track_played`
+(the socket payload carries `failed: true`; a failed start reply says `failed: true`)
+and the panel shows a calm notice with Try again (a re-plan), keeping what already
+plays; a run that simply found nothing keeps the "found nothing to play yet"
+guidance. A refinement that ends after the session was stopped or replaced records
+nothing, and one that fails still observes the first picks' unmet demand. The
+panel fetches history once when the reply carries picks, again on each decision or
+recorded batch for the session it waits on, and as backed-off catch-ups (10, 20 and
+35 s for the first picks; 30, 60 and 100 s for the refinement); it never polls. The
+tracks that play first are never added again by the refinement, even after Not
+this removes them. `agent.first_track_played`
 records the time from Start to the first DJ track queued (`msToFirstTrack`,
 `fromStartReply`).
 

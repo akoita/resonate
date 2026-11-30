@@ -2902,6 +2902,8 @@ export interface AgentSessionStartResult {
   sessionId?: string;
   firstTrackIds?: string[];
   refining?: boolean;
+  /** The run failed (unlike a run that found nothing to play). */
+  failed?: boolean;
 }
 
 export async function startAgentSession(

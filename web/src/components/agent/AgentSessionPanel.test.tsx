@@ -2120,7 +2120,7 @@ describe("AgentSessionPanel", () => {
       expect(playQueue).not.toHaveBeenCalled();
     });
 
-    it("never polls history while waiting: one catch-up fetch, then gives up with a toast (#2749)", async () => {
+    it("never polls history while waiting: three backed-off catch-ups, then gives up with a toast (#2749)", async () => {
       hookState.config = config({ isActive: false });
       render();
       await captured.prompt?.onSubmit();
@@ -2134,7 +2134,7 @@ describe("AgentSessionPanel", () => {
       expect(refetchHistory).toHaveBeenCalledTimes(1);
 
       await vi.advanceTimersByTimeAsync(35000);
-      expect(refetchHistory).toHaveBeenCalledTimes(1);
+      expect(refetchHistory).toHaveBeenCalledTimes(3);
       expect(addToast).toHaveBeenCalledWith(
         expect.objectContaining({ title: "The DJ found nothing to play yet" }),
       );
@@ -2200,8 +2200,18 @@ describe("AgentSessionPanel", () => {
       expect(refetchHistory).toHaveBeenCalledTimes(1);
     });
 
-    it("shows a calm notice with a retry when the start found nothing and nothing follows (#2749)", async () => {
+    it("says at once when a start found nothing to play, with no failure notice (#2749)", async () => {
       startSession.mockResolvedValueOnce({ status: "started", sessionId: "s-1", firstTrackIds: [], refining: false } as never);
+      hookState.config = config({ isActive: false });
+      render();
+      await captured.prompt?.onSubmit();
+      expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "The DJ found nothing to play yet" }));
+      hookState.config = config({ isActive: true });
+      expect(render()).not.toContain('data-testid="agent-run-failed"');
+    });
+
+    it("shows a calm notice with a retry when the start failed (#2749)", async () => {
+      startSession.mockResolvedValueOnce({ status: "started", sessionId: "s-1", firstTrackIds: [], refining: false, failed: true } as never);
       hookState.config = config({ isActive: false });
       render();
       await captured.prompt?.onSubmit();

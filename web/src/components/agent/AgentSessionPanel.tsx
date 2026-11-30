@@ -7,6 +7,7 @@ import { useAgentConfig } from "../../hooks/useAgentConfig";
 import { useAgentEvents } from "../../hooks/useAgentEvents";
 import {
     FIRST_PICKS_CATCH_UP_MS,
+    REFINEMENT_CATCH_UP_MS,
     REFINEMENT_MAX_WAIT_MS,
     latestPickUpdate,
     startOutcome,
@@ -244,6 +245,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     // Picks that follow the first ones, delivered as live events: the session, the tracks the DJ set
     // already holds, and when to stop waiting.
     const refinementRef = useRef<{ sessionId: string; seen: Set<string>; until: number } | null>(null);
+    // The same session, as state, so the catch-up fetches for the refinement can run (#2749).
+    const [refiningSessionId, setRefiningSessionId] = useState<string | null>(null);
+    const setRefinement = useCallback((next: { sessionId: string; seen: Set<string>; until: number } | null) => {
+        refinementRef.current = next;
+        setRefiningSessionId(next?.sessionId ?? null);
+    }, []);
     // A DJ run that failed for this session: a calm notice with a retry.
     const [runFailedSessionId, setRunFailedSessionId] = useState<string | null>(null);
 
@@ -1010,7 +1017,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     }, [refreshKey, refetchConfig, refetchHistory]);
 
     // While a just-started session's picks are on their way (#2749), the live events bring them
-    // (below); history is fetched once more in case an event was missed, never polled.
+    // (below); history is fetched a few times, backed off, in case an event was missed; never polled.
     useEffect(() => {
         if (!awaitingAutoplayId) return;
         const startVersion = initialMixCoverageVersionRef.current;
@@ -1024,10 +1031,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             }
         };
         refreshInitialCoverage();
-        const catchUp = setTimeout(() => {
+        const catchUps = FIRST_PICKS_CATCH_UP_MS.map((delay) => setTimeout(() => {
             void refetchHistory();
             refreshInitialCoverage();
-        }, FIRST_PICKS_CATCH_UP_MS);
+        }, delay));
         const giveUp = setTimeout(() => {
             if (awaitingAutoplayRef.current !== awaitingAutoplayId) return;
             clearAwaitingAutoplay();
@@ -1038,7 +1045,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             });
         }, AUTOPLAY_MAX_WAIT_MS);
         return () => {
-            clearTimeout(catchUp);
+            catchUps.forEach(clearTimeout);
             clearTimeout(giveUp);
         };
     }, [awaitingAutoplayId, refetchHistory, clearAwaitingAutoplay, addToast, refreshMyMixCoverage]);
@@ -1056,7 +1063,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         if (!waiting) return;
         if (newestPickUpdate.failed) {
             const firstPicksRecorded = refinement?.sessionId === sessionId && refinement.seen.size > 0;
-            if (refinement?.sessionId === sessionId) refinementRef.current = null;
+            if (refinement?.sessionId === sessionId) setRefinement(null);
             // A failed refinement leaves the recorded first picks to play.
             if (awaitingAutoplayRef.current === sessionId && !firstPicksRecorded) clearAwaitingAutoplay();
             setRunFailedSessionId(sessionId);
@@ -1067,12 +1074,20 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [newestPickUpdate?.id]);
 
+    // Picks that follow the first ones also arrive by a few backed-off fetches, in case their
+    // live event was missed (#2749).
+    useEffect(() => {
+        if (!refiningSessionId) return;
+        const timers = REFINEMENT_CATCH_UP_MS.map((delay) => setTimeout(() => void refetchHistory(), delay));
+        return () => timers.forEach(clearTimeout);
+    }, [refiningSessionId, refetchHistory]);
+
     // Picks that follow the first ones join the playing DJ set, once (#2749).
     useEffect(() => {
         const refinement = refinementRef.current;
         if (!refinement) return;
         if (Date.now() > refinement.until) {
-            refinementRef.current = null;
+            setRefinement(null);
             return;
         }
         const session = sessions.find((candidate) => candidate.id === refinement.sessionId);
@@ -1082,7 +1097,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         for (const id of set.trackIds) refinement.seen.add(id);
         const fresh = unseenTrackIds(session.licenses.map((license) => license.trackId), refinement.seen);
         if (fresh.length === 0) return;
-        refinementRef.current = null;
+        setRefinement(null);
         void (async () => {
             const resolved = await resolveDjQueue(fresh, token);
             const live = getDjSet();
@@ -1095,7 +1110,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         })().catch((error: unknown) => {
             console.warn("AI DJ could not add the refined picks", error);
         });
-    }, [sessions, token]);
+    }, [sessions, token, setRefinement]);
 
     // Play the started session's first picks, once.
     useEffect(() => {
@@ -1104,9 +1119,14 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         const session = sessions.find((candidate) => candidate.id === sessionId);
         if (!session || session.licenses.length === 0) return;
         clearAwaitingAutoplay();
+        const firstIds = session.mixTrackIds ?? session.licenses.map((license) => license.trackId);
+        // What plays first is never added again by the refinement, even once steering removes it.
+        if (refinementRef.current?.sessionId === sessionId) {
+            for (const id of firstIds) refinementRef.current.seen.add(id);
+        }
         void playDjTracks(
             sessionId,
-            session.mixTrackIds ?? session.licenses.map((license) => license.trackId),
+            firstIds,
             pickNotesFromLicenses(session.licenses),
         ).then((queued) => {
             const clock = firstTrackClockRef.current;
@@ -1171,7 +1191,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             // Stopping the session stops the DJ adding picks to the player.
             setDjSet(null);
             clearAwaitingAutoplay();
-            refinementRef.current = null;
+            setRefinement(null);
             firstTrackClockRef.current = null;
             setRunFailedSessionId(null);
             if (replanTimerRef.current) clearTimeout(replanTimerRef.current);
@@ -1248,19 +1268,27 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 if (result?.sessionId) {
                     const outcome = startOutcome(result);
                     setRunFailedSessionId(outcome === "failed" ? result.sessionId : null);
-                    firstTrackClockRef.current = outcome === "failed"
+                    firstTrackClockRef.current = outcome === "failed" || outcome === "empty"
                         ? null
                         : { sessionId: result.sessionId, startedAt, fromStartReply: outcome === "play" };
-                    refinementRef.current = result.refining
+                    setRefinement(result.refining
                         ? { sessionId: result.sessionId, seen: new Set(result.firstTrackIds ?? []), until: Date.now() + REFINEMENT_MAX_WAIT_MS }
-                        : null;
+                        : null);
                     // The listener has moved on: the first-session tip does not come back (#2327).
                     handleDismissTip();
                     setActiveSessionId(result.sessionId);
                     initialMixCoverageVersionRef.current = myMixPreferences
                         ? myMixEditVersionRef.current
                         : null;
-                    if (outcome !== "failed") beginAwaitingAutoplay(result.sessionId);
+                    if (outcome === "play" || outcome === "wait") beginAwaitingAutoplay(result.sessionId);
+                    if (outcome === "empty") {
+                        // The run worked and nothing matched: the same guidance as before, at once.
+                        addToast({
+                            type: "info",
+                            title: "The DJ found nothing to play yet",
+                            message: "Try other filters, or start a session with another quick start.",
+                        });
+                    }
                     // The first picks are already recorded: fetch them now, no polling (#2749).
                     if (outcome === "play") void refetchHistory();
                     if (!myMixPreferences) myMixWasSelectedRef.current = false;
