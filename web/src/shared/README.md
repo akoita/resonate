@@ -8,12 +8,18 @@ by the caller. `npm run lint` enforces this (`eslint.config.mjs`).
 
 The web app wires it in `src/lib` (for example `src/lib/api.ts` creates its
 request helper with `createApiRequest`). Old `src/lib` paths of moved modules
-re-export from here so existing imports keep working.
+re-export from here so existing imports keep working. Where a module keeps
+something in storage, the shared version takes the store as an argument and
+the `src/lib` file passes the browser's (`billingCurrency.ts`, `crates.ts`).
 
 | Module | What it holds |
 | --- | --- |
 | `api/request.ts` | API request core, `ApiRequestError`, error wording |
 | `api/types.ts` | API request and response types (re-exported by `src/lib/api.ts`) |
+| `api/constants.ts` | Constant lists those types are built from (stem types, stats windows) |
+| `billingCurrency.ts` | Which currency prices are shown in, and money formatting |
+| `crates.ts` | Crate Digger types and helpers |
+| `stemSource.ts` | Stem sources and license wording |
 | `verificationSemantics.ts` | Release verification and review states |
 | `remix/` | Remix recipe logic: structure, beat grid, cues, parts, FX, mashup, gain |
 | `accountRestriction.ts` | Wording for suspended and closed accounts |
