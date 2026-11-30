@@ -78,6 +78,8 @@ export type UpNextItem = {
     id: string;
     title: string;
     artist: string;
+    /** The release artist's profile, for the artist link and Follow (#2750); null when unknown. */
+    artistId: string | null;
     artworkUrl: string | null;
     reason: string | null;
     sourceLabel: string;
@@ -99,6 +101,7 @@ function toItem(track: LocalTrack, queueIndex: number, set: DjSet): UpNextItem {
         id,
         title: track.title,
         artist: track.artist?.trim() || track.creditedArtistName?.trim() || track.albumArtist?.trim() || "Unknown artist",
+        artistId: track.artistId ?? null,
         artworkUrl: track.remoteArtworkUrl || null,
         reason: note?.reason ?? null,
         sourceLabel: pickSourceLabel(note),

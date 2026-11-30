@@ -327,9 +327,18 @@ this removes them. `agent.first_track_played`
 records the time from Start to the first DJ track queued (`msToFirstTrack`,
 `fromStartReply`).
 
-The rest of the experience pass (Now & Up Next and history improvements, panel
-state and data loading, quality numbers) is tracked in Vision Sprint 62,
-#2750–#2753.
+Now & Up next (#2750): each row leads with the artist, linked to their profile
+(`artistProfileHref` from the release artist id) with a compact Follow button
+(source `ai_dj_up_next`; no Follow when the profile is unknown), then the title
+and the pick note in readable text. While a start waits for its first track the
+card shows "Picking your first tracks…". With no live session it offers
+**Resume**: the newest ended session's starter (by its stored name), or its
+stored genres, moods, energy and tempo, started in one tap (`resumePlanFrom`). A
+seeded or My Mix session, or one whose starter no longer exists, is not offered.
+Nothing new is stored.
+
+The rest of the experience pass (history improvements, panel state and data
+loading, quality numbers) is tracked in Vision Sprint 62, #2751–#2753.
 
 ## Serving Table Contract
 

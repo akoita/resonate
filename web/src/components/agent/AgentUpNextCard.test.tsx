@@ -2,12 +2,15 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import AgentUpNextCard from "./AgentUpNextCard";
+
+vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ token: null, connect: vi.fn() }) }));
 import type { UpNextItem } from "../../lib/agentUpNext";
 
 const item = (id: string, extra: Partial<UpNextItem> = {}): UpNextItem => ({
   id,
   title: `Title ${id}`,
   artist: `Artist ${id}`,
+  artistId: null,
   artworkUrl: `https://cdn.test/${id}.jpg`,
   reason: `Reason ${id}`,
   sourceLabel: "Picked by the AI curator",
@@ -167,5 +170,37 @@ describe("AgentUpNextCard", () => {
     expect(html).toContain("The DJ needs a moment. Your queue keeps playing.");
     expect(html).toContain("My Mix availability");
     expect(html).not.toContain("lane_0123456789abcdef0123456789abcdef");
+  });
+});
+
+describe("Now & Up next, artist first (#2750)", () => {
+  it("leads each row with the artist, linked to their page, with Follow", () => {
+    const html = renderToStaticMarkup(
+      <AgentUpNextCard {...baseProps({ now: item("n", { artistId: "artist-1" }), upNext: [item("u1")] })} />,
+    );
+    expect(html).toMatch(/<a class="aid-un-artist" href="\/artist\/artist-1">Artist n<\/a>/);
+    expect(html.indexOf(">Artist n<")).toBeLessThan(html.indexOf(">Title n<"));
+    expect(html).toContain(">Follow</button>");
+    // No profile known: plain text, no Follow.
+    expect(html).toContain('<span class="aid-un-artist">Artist u1</span>');
+    expect(html.match(/>Follow<\/button>/g)).toHaveLength(1);
+  });
+
+  it("shows a starting state until the first track arrives", () => {
+    const html = renderToStaticMarkup(<AgentUpNextCard {...baseProps({ now: null, upNext: [], starting: true })} />);
+    expect(html).toContain('data-testid="agent-up-next-starting"');
+    expect(html).toContain("Picking your first tracks…");
+    const playing = renderToStaticMarkup(<AgentUpNextCard {...baseProps({ now: item("n"), upNext: [], starting: true })} />);
+    expect(playing).not.toContain("Picking your first tracks");
+  });
+
+  it("offers Resume with no live session, and calls it", () => {
+    const onResume = vi.fn();
+    const props = baseProps({ sessionLive: false, now: null, upNext: [], resume: { label: "Late night · Energy low", onResume } });
+    const html = renderToStaticMarkup(<AgentUpNextCard {...props} />);
+    expect(html).toContain("Pick up where you left off: <strong>Late night · Energy low</strong>");
+    expect(html).toContain('aria-label="Resume your last session: Late night · Energy low"');
+    expect(renderToStaticMarkup(<AgentUpNextCard {...baseProps({ sessionLive: false, now: null, upNext: [] })} />))
+      .toContain("Describe what you want to hear");
   });
 });

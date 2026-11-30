@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import type { AgentMixCoverage } from "../../lib/api";
+import { artistProfileHref } from "../../lib/artistRoutes";
+import { FollowArtistButton } from "../artist/FollowArtistButton";
 import { myMixCoverageNotes } from "../../lib/agentMyMix";
 import type { UpNextItem } from "../../lib/agentUpNext";
 import type { UpNextBusy } from "./useDjUpNext";
@@ -20,6 +23,10 @@ type Props = {
     onSkip: () => void;
     onNotThis: (item: UpNextItem) => void;
     onMoreLikeThis: (item: UpNextItem) => void;
+    /** The session is starting and its first track has not arrived yet (#2750). */
+    starting?: boolean;
+    /** With no live session: start again from the last session's filters (#2750). */
+    resume?: { label: string; onResume: () => void; disabled?: boolean } | null;
 };
 
 function Artwork({ item }: { item: UpNextItem }) {
@@ -57,8 +64,22 @@ function Row({ item, kicker, isNow, busy, onSkip, onNotThis, onMoreLikeThis }: R
             <Artwork item={item} />
             <div className="aid-un-info">
                 <p className="aid-un-kicker">{kicker}</p>
+                {/* The artist leads (#2750): the DJ credits who made the track, with a way to follow them. */}
+                <div className="aid-un-artist-row">
+                    {item.artistId ? (
+                        <Link className="aid-un-artist" href={artistProfileHref(item.artistId)}>
+                            {item.artist}
+                        </Link>
+                    ) : (
+                        <span className="aid-un-artist">{item.artist}</span>
+                    )}
+                    {item.artistId ? (
+                        <span className="aid-un-follow">
+                            <FollowArtistButton artistId={item.artistId} trackId={item.id} source="ai_dj_up_next" />
+                        </span>
+                    ) : null}
+                </div>
                 <p className="aid-un-title">{item.title}</p>
-                <p className="aid-un-artist">{item.artist}</p>
                 {item.reason ? <p className="aid-un-reason">{item.reason}</p> : null}
             </div>
             <div className="aid-un-actions" role="group" aria-label={`Steer the DJ: ${name}`}>
@@ -115,6 +136,8 @@ export default function AgentUpNextCard({
     onSkip,
     onNotThis,
     onMoreLikeThis,
+    starting = false,
+    resume = null,
 }: Props) {
     const mixNotes = myMixCoverageNotes(mixCoverage);
     const hasItems = Boolean(now) || upNext.length > 0;
@@ -160,11 +183,34 @@ export default function AgentUpNextCard({
                         ))}
                     </ul>
                 </>
+            ) : starting ? (
+                // Starting (#2750): visible until the first track arrives.
+                <p className="aid-un-starting" role="status" data-testid="agent-up-next-starting">
+                    <span className="aid-un-starting-dot" aria-hidden="true" />
+                    Picking your first tracks…
+                </p>
+            ) : sessionLive ? (
+                <p className="aid-un-empty">
+                    The DJ is choosing what to play. Picks appear here as soon as they are queued.
+                </p>
+            ) : resume ? (
+                <div className="aid-un-resume" data-testid="agent-up-next-resume">
+                    <p className="aid-un-empty">
+                        Pick up where you left off: <strong>{resume.label}</strong>
+                    </p>
+                    <button
+                        type="button"
+                        className="aid-un-btn aid-un-btn--more aid-un-resume-btn"
+                        onClick={resume.onResume}
+                        disabled={resume.disabled}
+                        aria-label={`Resume your last session: ${resume.label}`}
+                    >
+                        Resume
+                    </button>
+                </div>
             ) : (
                 <p className="aid-un-empty">
-                    {sessionLive
-                        ? "The DJ is choosing what to play. Picks appear here as soon as they are queued."
-                        : "Describe what you want to hear, then start the DJ. What plays next shows up here."}
+                    Describe what you want to hear, then start the DJ. What plays next shows up here.
                 </p>
             )}
 

@@ -192,7 +192,7 @@ const captured: {
   onStop?: () => void;
   commandBar?: { name: string; isLive: boolean };
   upNext?: { buildPreferences: () => UpNextPreferences; sessionId: string | null };
-  card?: { sessionLive: boolean };
+  card?: { sessionLive: boolean; starting?: boolean; resume?: { label: string; onResume: () => void } | null };
   prompt?: PromptProps;
 } = {};
 vi.mock("./AgentCommandBar", () => ({
@@ -233,7 +233,10 @@ vi.mock("../../lib/djSeed", async (importOriginal) => {
     },
   };
 });
-vi.mock("./AgentHistoryCard", () => ({ default: () => null }));
+vi.mock("./AgentHistoryCard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./AgentHistoryCard")>()),
+  default: () => null,
+}));
 vi.mock("./AgentEventsDebug", () => ({ default: () => null }));
 vi.mock("./AgentSetupWizard", () => ({ default: () => null }));
 
@@ -2222,6 +2225,54 @@ describe("AgentSessionPanel", () => {
       expect(html).toContain('data-testid="agent-run-failed"');
       expect(html).toContain("Your DJ couldn&#x27;t choose tracks just now.");
       expect(html).toContain(">Try again</button>");
+    });
+
+    it("offers Resume for the last session and starts it in one tap (#2750)", async () => {
+      hookState.config = config({ isActive: false });
+      hookState.sessions = [
+        session("old", [], {
+          endedAt: "2026-10-02T11:00:00.000Z",
+          filters: { genres: ["Jazz"], moods: [], energy: "low", explicit: false },
+        } as Partial<AgentSession>),
+      ];
+      render();
+      expect(captured.card?.resume?.label).toBe("Jazz · Energy low");
+      expect(captured.card?.starting).toBe(false);
+
+      captured.card?.resume?.onResume();
+      render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(startSession).toHaveBeenCalledTimes(1);
+      const [input] = startSession.mock.calls[0] as unknown as [{ preferences: { request?: unknown } }];
+      expect(input.preferences.request).toMatchObject({ genres: ["Jazz"], energy: "low" });
+    });
+
+    it("resumes a starter with the energy the session had (#2750)", async () => {
+      hookState.config = config({ isActive: false });
+      hookState.sessions = [
+        session("old", [], {
+          endedAt: "2026-10-02T11:00:00.000Z",
+          filters: { presetName: "Late night", genres: [], moods: [], energy: "high", explicit: false },
+        } as Partial<AgentSession>),
+      ];
+      render();
+      captured.card?.resume?.onResume();
+      render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+      const [input] = startSession.mock.calls[0] as unknown as [{ preferences: { request?: { energy?: string } } }];
+      expect(input.preferences.request?.energy).toBe("high");
+    });
+
+    it("tells the card the session is starting until the first track plays (#2750)", async () => {
+      hookState.config = config({ isActive: false });
+      render();
+      await captured.prompt?.onSubmit();
+      hookState.config = config({ isActive: true });
+      render();
+      expect(captured.card?.starting).toBe(true);
+      expect(captured.card?.resume).toBeNull();
     });
 
     it("stopping the session cancels the pending autoplay", async () => {
