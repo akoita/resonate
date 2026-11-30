@@ -42,6 +42,20 @@ const PRIMARY_ITEMS = [
     )
   },
   {
+    // #2746: the AI DJ, the lead listening feature, gets its own page and
+    // entry, right after Catalog (which stays right under Home).
+    name: "AI DJ",
+    href: "/dj",
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 14v-2a9 9 0 0 1 18 0v2" />
+        <path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z" />
+        <path d="M3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z" />
+        <path d="M12 21v-4" /><path d="M9.5 19.5 12 17l2.5 2.5" />
+      </svg>
+    )
+  },
+  {
     name: "Player",
     href: "/player",
     icon: (
@@ -237,7 +251,7 @@ type NavItem = { name: string; href: string; surface?: ProductSurface; icon: Rea
  * The destinations the sidebar offers (#2663): the listening ones and the
  * account ones for everybody, the artist group only to accounts with an
  * artist profile, and nothing whose surface is switched off. A listener sees
- * nine with Community on, ten once Sonic Radar has discoveries. Operator links
+ * ten with Community on, eleven once Sonic Radar has discoveries. Operator links
  * are added separately.
  */
 export function sidebarDestinations(

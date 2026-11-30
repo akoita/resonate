@@ -51,6 +51,8 @@ import { usePopularityRefreshTick } from "../components/home/usePopularityRefres
 import { HomeCampaignVisual } from "../components/home/HomeCampaignVisual";
 import { HomeReleaseArtwork } from "../components/home/HomeReleaseArtwork";
 import { HomeTuner } from "../components/home/HomeTuner";
+import HomeAiDjCard from "../components/home/HomeAiDjCard";
+import { AI_DJ_HREF } from "../lib/aiDjRoute";
 import { JumpBackIn } from "../components/home/JumpBackIn";
 import { LiveEventRail } from "../components/home/LiveEventRail";
 import { StemLab, selectStemLabEntries } from "../components/home/StemLab";
@@ -94,9 +96,8 @@ import { registerVisibleInterval } from "../lib/visibleInterval";
  *   7. Upcoming Live Events — ticket-style campaign cards with funding progress
  *   8. Drops — collectible moments shelf (#1479)
  *   9. Recently Added — global catalog snapshot browser
- *  10. AI DJ (`#ai-dj`) — start/stop and follow a DJ session (signed in) or the
- *      intent presets with a sign-in prompt (signed out). The old /agent page
- *      redirects here; DJ name/vibes live in Settings → AI DJ.
+ *  10. AI DJ (`#ai-dj`) — a short card that leads to the AI DJ page (#2746),
+ *      where sessions are started and followed. `/#ai-dj` links redirect there.
  *  11. Your studio — Managed Catalog + Your Releases panels
  *
  * Icons use Material Symbols (loaded in app/layout.tsx).
@@ -156,7 +157,7 @@ const FILTERS: FilterOption[] = [
  *
  * Above the fold — the `ng-hero` block and <HomeFeedRails> — stays statically
  * imported so first paint never waits on an extra chunk. Everything below the
- * fold (Trending Now, Drops, AI DJ presets, Top Artists) loads lazily, and each
+ * fold (Trending Now, Drops, Top Artists) loads lazily, and each
  * one ships a `loading` skeleton built from the *same* layout primitives as the
  * real section so deferring the chunk does not collapse the box (no CLS).
  * ------------------------------------------------------------------------- */
@@ -295,48 +296,6 @@ function DropsShelfSkeleton() {
   );
 }
 
-/**
- * AI DJ presets placeholder: the panel chrome plus the 5-up preset grid whose
- * cards are `min-height: 214px` in the real component, so the reserved box
- * matches the desktop layout (the narrow-viewport 3-up / swipe variants are
- * approximated, since the real breakpoints live in the component's styled-jsx).
- */
-function AgentSessionPresetsSkeleton() {
-  return (
-    <div
-      aria-hidden
-      style={{
-        border: "1px solid rgba(255, 255, 255, 0.08)",
-        borderRadius: 20,
-        padding: 22,
-        background:
-          "linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018))",
-      }}
-    >
-      <div style={{ height: 130, marginBottom: 22 }} />
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-          gap: 12,
-        }}
-      >
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            style={{
-              minHeight: 214,
-              borderRadius: 16,
-              border: "1px solid rgba(255, 255, 255, 0.08)",
-              background: "rgba(8, 8, 15, 0.74)",
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // Both rails are named exports of the same module; each dynamic import selects
 // its own export. `ssr: false` costs no crawlable content: the rails render
 // `null` until the client-side /catalog/trending + /catalog/top-artists fetches
@@ -359,31 +318,8 @@ const DropsShelf = dynamic(
   { ssr: false, loading: () => <DropsShelfSkeleton /> },
 );
 
-// Kept server-rendered (default `ssr: true`): the presets are static, crawlable
-// product copy (intent, tempo, licensing posture) with no client data
-// dependency — only the chunk is deferred, not the content.
-const AgentSessionPresets = dynamic(
-  () => import("../components/agent/AgentSessionPresets"),
-  { loading: () => <AgentSessionPresetsSkeleton /> },
-);
-
-// Signed-in session panel: client-only (config, history and realtime events
-// are fetched with the viewer's token), so it never contributes server output.
-const AgentSessionPanel = dynamic(
-  () => import("../components/agent/AgentSessionPanel"),
-  { ssr: false, loading: () => <AgentSessionPresetsSkeleton /> },
-);
-
-/** Home section id for the AI DJ; also the `/agent` redirect target (`/#ai-dj`). */
+/** Home's AI DJ card; old `/#ai-dj` links are sent on to the AI DJ page (#2746). */
 const AI_DJ_SECTION_ID = "ai-dj";
-
-/** Scroll the AI DJ section into view (smooth unless the user prefers reduced motion). */
-function scrollToAiDj() {
-  const el = document.getElementById(AI_DJ_SECTION_ID);
-  if (!el) return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-}
 
 export default function Home() {
   const router = useRouter();
@@ -400,14 +336,12 @@ export default function Home() {
   const homeFeed = feedState.status === "ready" ? feedState.feed : null;
   const [startingSeed, setStartingSeed] = useState<string | null>(null);
   const [startingVibe, setStartingVibe] = useState<FilterId | null>(null);
-  // Bumped after a session starts from the tuner/feed so the AI DJ section refetches.
-  const [aiDjRefreshKey, setAiDjRefreshKey] = useState(0);
   // #1869: null = not loaded yet (hero skeleton); [] = resolved, none open
   // (honest empty hero). Never seeded with sample campaigns.
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
   const [activeHeroCampaignId, setActiveHeroCampaignId] = useState("");
   const [heroPaused, setHeroPaused] = useState(false);
-  const { status, sessionChecked, token, userId, connectPrivy } = useAuth();
+  const { status, sessionChecked, token, userId } = useAuth();
   const { addToast } = useToast();
   const { playQueue } = usePlayer();
   const { releaseActions } = useCatalogReleaseActions();
@@ -630,30 +564,10 @@ export default function Home() {
       });
     }, 9000, { runOnVisible: false });
   }, [heroCampaigns, heroPaused]);
-  // `/agent` redirects to `/#ai-dj`. The browser anchors before the lazy
-  // sections and the content above have settled, so re-anchor a few times
-  // while the page loads — unless the user has already scrolled themselves.
+  // Links from before #2746 point at Home's AI DJ section: send them to the AI DJ page.
   useEffect(() => {
-    if (window.location.hash !== `#${AI_DJ_SECTION_ID}`) return;
-    let userMoved = false;
-    const markMoved = () => {
-      userMoved = true;
-    };
-    window.addEventListener("wheel", markMoved, { passive: true });
-    window.addEventListener("touchstart", markMoved, { passive: true });
-    window.addEventListener("keydown", markMoved);
-    const timers = [0, 500, 1500].map((delay) =>
-      window.setTimeout(() => {
-        if (!userMoved) scrollToAiDj();
-      }, delay),
-    );
-    return () => {
-      timers.forEach((timer) => window.clearTimeout(timer));
-      window.removeEventListener("wheel", markMoved);
-      window.removeEventListener("touchstart", markMoved);
-      window.removeEventListener("keydown", markMoved);
-    };
-  }, []);
+    if (window.location.hash === `#${AI_DJ_SECTION_ID}`) router.replace(AI_DJ_HREF);
+  }, [router]);
   const activeHeroCampaignImage = activeHeroCampaign
     ? activeHeroCampaign.heroImage || activeHeroCampaign.cardImage || activeHeroCampaign.visuals[0]?.url
     : undefined;
@@ -789,7 +703,7 @@ export default function Home() {
         title: "Sign in to start a session",
         message: "Sign in to start a personalized AI DJ session.",
       });
-      scrollToAiDj();
+      router.push(AI_DJ_HREF);
       return;
     }
 
@@ -819,11 +733,10 @@ export default function Home() {
         addToast({
           type: "info",
           title: "AI DJ ready",
-          message: "Your AI DJ is set up. Start a session from the AI DJ section.",
+          message: "Your AI DJ is set up. Start a session from the AI DJ page.",
         });
       }
-      setAiDjRefreshKey((key) => key + 1);
-      scrollToAiDj();
+      router.push(AI_DJ_HREF);
     } catch (error) {
       addToast({
         type: "error",
@@ -844,7 +757,7 @@ export default function Home() {
         title: "Sign in to start a session",
         message: `Sign in to start a ${filter.label} vibe session.`,
       });
-      scrollToAiDj();
+      router.push(AI_DJ_HREF);
       return;
     }
 
@@ -880,8 +793,7 @@ export default function Home() {
           ? `${queue.length} matching track${queue.length > 1 ? "s" : ""} queued.`
           : "AI DJ is ready with your vibe.",
       });
-      setAiDjRefreshKey((key) => key + 1);
-      scrollToAiDj();
+      router.push(AI_DJ_HREF);
     } catch (error) {
       addToast({
         type: "error",
@@ -1213,7 +1125,7 @@ export default function Home() {
           <DropsShelf token={token} />
         </DeferredMount>
 
-        {/* 10. AI DJ — session control (signed in) / presets (signed out) ———— */}
+        {/* 10. AI DJ — a short card that leads to the AI DJ page (#2746) ———— */}
         {/* scroll-margin keeps the heading below the sticky topbar when anchored. */}
         <section
           id={AI_DJ_SECTION_ID}
@@ -1227,31 +1139,7 @@ export default function Home() {
               <h3 className="ng-section-title" id="ai-dj-title">Your AI DJ</h3>
             </div>
           </header>
-          {status === "authenticated" ? (
-            // Same deferral: the panel makes nine requests of its own, far
-            // below the first screen. `/#ai-dj` (the old /agent URL) mounts it
-            // at once.
-            <DeferredMount fallback={<AgentSessionPresetsSkeleton />}>
-              <AgentSessionPanel refreshKey={aiDjRefreshKey} />
-            </DeferredMount>
-          ) : (
-            <>
-              <AgentSessionPresets compact showOpenLink={false} />
-              <p className="ng-shelf__description" style={{ marginTop: 12 }}>
-                Sign in to start a session and let your AI DJ build the queue around the intent you pick.
-              </p>
-              {status !== "loading" ? (
-                <button
-                  type="button"
-                  className="ng-btn ng-btn--primary"
-                  style={{ marginTop: 12 }}
-                  onClick={connectPrivy}
-                >
-                  Sign in to start a session
-                </button>
-              ) : null}
-            </>
-          )}
+          <HomeAiDjCard />
         </section>
 
         {/* 11. YOUR STUDIO — upload operations ——————————————————— */}

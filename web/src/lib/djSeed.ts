@@ -1,8 +1,10 @@
+import { AI_DJ_HREF } from "./aiDjRoute";
+
 /**
  * Seeded AI DJ sessions (#2244): "Start a DJ session from this" on a track, an
  * artist or one of the listener's playlists. The entry point queues the seed in
  * this tab (sessionStorage; an id and a display label, nothing private beyond
- * what the listener already sees) and sends them to Home's `#ai-dj` section,
+ * what the listener already sees) and sends them to the AI DJ page (#2746),
  * where the prompt shows a removable "From: <label>" chip. The server checks the
  * seed again on start; a label sent here is only a display fallback.
  */
@@ -15,7 +17,7 @@ export type DjSeed = { kind: DjSeedKind; id: string; label: string };
 const STORAGE_KEY = "resonate:dj-seed";
 /** Fired on `window` when a seed is queued, for a DJ panel that is already mounted. */
 export const DJ_SEED_EVENT = "resonate:dj-seed";
-export const DJ_SEED_HREF = "/#ai-dj";
+export const DJ_SEED_HREF = AI_DJ_HREF;
 const MAX_ID = 100;
 const MAX_LABEL = 120;
 

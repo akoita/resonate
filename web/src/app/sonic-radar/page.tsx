@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -218,7 +219,7 @@ export default function SonicRadarPage() {
                                 ? "Nothing has resonated yet. Save or replay a track above and it will show up here."
                                 : "No resonant discoveries yet — tracks you finish and then replay or save show up here."}
                         </p>
-                        <Link href="/#ai-dj" className="ui-btn ui-btn-primary">
+                        <Link href={AI_DJ_HREF} className="ui-btn ui-btn-primary">
                             Start a session
                         </Link>
                     </section>

@@ -29,7 +29,7 @@ describe("PlayerDjQueueHeaderView (#2312)", () => {
         const html = renderToStaticMarkup(<PlayerDjQueueHeaderView set={SET} queue={queue} />);
         expect(html).toContain("AI DJ");
         expect(html).toContain("World music · Afrobeats");
-        expect(html).toContain('href="/#ai-dj"');
+        expect(html).toContain('href="/dj"');
         expect(html).toContain('aria-label="Steer the AI DJ"');
         expect(html).toContain("Now &amp; Up next");
     });

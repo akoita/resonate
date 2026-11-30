@@ -238,7 +238,7 @@ vi.mock("./AgentEventsDebug", () => ({ default: () => null }));
 vi.mock("./AgentSetupWizard", () => ({ default: () => null }));
 
 import AgentSessionPanel, { toIntentPreferences } from "./AgentSessionPanel";
-import { SESSION_PRESETS } from "./AgentSessionPresets";
+import { SESSION_PRESETS } from "./sessionPresetData";
 import { requestFromPreset } from "../../lib/agentSessionRequest";
 import type AgentSessionPrompt from "./AgentSessionPrompt";
 

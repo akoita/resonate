@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentSessionRequest } from "../../lib/api";
-import { SESSION_PRESETS } from "./AgentSessionPresets";
+import { SESSION_PRESETS } from "./sessionPresetData";
 import { requestFromPreset } from "../../lib/agentSessionRequest";
 import { buildPickPreferences, buildSessionPreferences, offersFillSimilarFor, toIntentPreferences } from "./sessionPreferences";
 

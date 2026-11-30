@@ -145,7 +145,7 @@ const nextConfig = {
     return [
       { source: "/marketplace", destination: "/crates?tab=stems", permanent: false },
       { source: "/marketplace/manage", destination: "/artist/listings", permanent: false },
-      { source: "/agent", destination: "/#ai-dj", permanent: false },
+      { source: "/agent", destination: "/dj", permanent: false },
       { source: "/admin/accounts", destination: "/admin/users", permanent: false },
     ];
   },

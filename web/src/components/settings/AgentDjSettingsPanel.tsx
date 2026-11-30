@@ -98,8 +98,8 @@ export async function saveDjPreferences(args: {
 
 /**
  * Settings → AI DJ: the DJ's name and the vibes its sessions start from.
- * Starting, stopping and following sessions lives in the Home `#ai-dj`
- * section; this panel only holds preferences.
+ * Starting, stopping and following sessions lives on the AI DJ page
+ * (#2746); this panel only holds preferences.
  */
 export default function AgentDjSettingsPanel() {
     const { token } = useAuth();
