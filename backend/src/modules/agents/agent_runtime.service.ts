@@ -62,6 +62,24 @@ export class AgentRuntimeService {
    * (`tracks`) already did, inside the selector.
    */
   async run(input: AgentRuntimeInput): Promise<AgentRuntimeRunResult> {
+    return (await this.runStage(input, "full")).result;
+  }
+
+  /**
+   * A session's first batch (#2749): the same route as `run`, except that a batch the model
+   * would choose is served by the deterministic selector, so it returns within moments.
+   * `refines` says the model would have chosen it: the caller plays a short first batch and
+   * lets `run` choose the rest in the background.
+   */
+  async runFirstBatch(input: AgentRuntimeInput): Promise<{ result: AgentRuntimeRunResult; refines: boolean }> {
+    const { result, modelRoute } = await this.runStage(input, "first");
+    return { result, refines: modelRoute };
+  }
+
+  private async runStage(
+    input: AgentRuntimeInput,
+    stage: "first" | "full",
+  ): Promise<{ result: AgentRuntimeRunResult; modelRoute: boolean }> {
     const assignment = habitMixAssignment(input);
     const resolvedPlan = await this.resolveMyMix(input);
     // "Right now" (#2245): only a session with no filters and no My Mix, from a client
@@ -75,22 +93,37 @@ export class AgentRuntimeService {
     // A Right now plan keeps no My Mix coverage or demand snapshot: those belong to the My Mix surface.
     if (!plan || rightNowPlan) this.clearMyMixSession(input.userId, input.sessionId);
     const safeInput = withoutMyMix(input);
+    const singleProfile = !plan && assignment.sessionSource === "my_mix" && assignment.orderingVariant === "single_profile";
+    // "New artists" (#2249) needs the selector's played-artist lookup, which a model's picks never see.
+    // A seed-only request (an artist, a seed track or playlist, nothing else; #2463) needs the
+    // selector's seed evidence, which a model's picks lack, so the guard could not verify them.
+    const deterministicOnly = !plan && !singleProfile &&
+      (input.preferences?.newArtists === true || requiresSeedEvidence(requestScopeFor(input.preferences)));
+    const adaptive = !plan && !singleProfile && !deterministicOnly;
+    const modelRoute = adaptive && this.modelEnabled();
     const result = plan
       ? await this.executor.runWithMyMix(safeInput, plan)
-      : assignment.sessionSource === "my_mix" && assignment.orderingVariant === "single_profile"
+      : singleProfile
         ? await this.executor.runWithSingleProfile(safeInput)
-        // "New artists" (#2249) needs the selector's played-artist lookup, which a model's picks never see.
-        // A seed-only request (an artist, a seed track or playlist, nothing else; #2463) needs the
-        // selector's seed evidence, which a model's picks lack, so the guard could not verify them.
-        : input.preferences?.newArtists === true || requiresSeedEvidence(requestScopeFor(input.preferences))
+        : deterministicOnly || (stage === "first" && modelRoute)
           ? await this.executor.runDeterministic(safeInput)
           : await this.execute(safeInput);
     const final = await this.applyPolicy(input, safeInput, result);
     if (plan && !rightNowPlan && "tracks" in final) {
       this.rememberMyMixSession(input.userId, input.sessionId, plan, final);
     }
-    this.recordVariant(input, final, plan?.orderingVariant ?? "single_profile", assignment);
-    return final;
+    // A first batch the model refines is cut to a few picks; the refinement records the variant (#2749).
+    if (!(stage === "first" && modelRoute)) {
+      this.recordVariant(input, final, plan?.orderingVariant ?? "single_profile", assignment);
+    }
+    return { result: final, modelRoute };
+  }
+
+  /** Whether an adaptive batch is chosen by a model (in process or on the worker), not the selector alone. */
+  private modelEnabled(): boolean {
+    if (this.remoteClient.enabled) return true;
+    const mode = process.env.AGENT_RUNTIME ?? "adk";
+    return mode === "adk" || mode === "vertex" || mode === "langgraph";
   }
 
   /**

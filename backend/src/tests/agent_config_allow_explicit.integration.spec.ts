@@ -25,6 +25,8 @@ async function waitFor(assertion: () => void, timeoutMs = 4000) {
 describe("AgentConfigController allowExplicit (integration)", () => {
   const runtime = {
     run: jest.fn(),
+    // The first batch (#2749) is the whole batch when no model refines it.
+    runFirstBatch: jest.fn(async (input: unknown): Promise<{ result: unknown; refines: boolean }> => ({ result: await runtime.run(input), refines: false })),
   };
   const learning = {
     resolveTasteProfile: jest.fn().mockResolvedValue(null),

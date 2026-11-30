@@ -2120,7 +2120,7 @@ describe("AgentSessionPanel", () => {
       expect(playQueue).not.toHaveBeenCalled();
     });
 
-    it("polls history while waiting, then gives up with a toast", async () => {
+    it("never polls history while waiting: one catch-up fetch, then gives up with a toast (#2749)", async () => {
       hookState.config = config({ isActive: false });
       render();
       await captured.prompt?.onSubmit();
@@ -2128,14 +2128,90 @@ describe("AgentSessionPanel", () => {
       render();
       effects.forEach((run) => run());
       await vi.advanceTimersByTimeAsync(3000);
+      expect(refetchHistory).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(7000);
       expect(refetchHistory).toHaveBeenCalledTimes(1);
 
-      await vi.advanceTimersByTimeAsync(42000);
-      expect(refetchHistory.mock.calls.length).toBeGreaterThanOrEqual(14);
+      await vi.advanceTimersByTimeAsync(35000);
+      expect(refetchHistory).toHaveBeenCalledTimes(1);
       expect(addToast).toHaveBeenCalledWith(
         expect.objectContaining({ title: "The DJ found nothing to play yet" }),
       );
       expect(playQueue).not.toHaveBeenCalled();
+    });
+
+    it("fetches the picks a start reply carries at once, then plays them (#2749)", async () => {
+      startSession.mockResolvedValueOnce({ status: "started", sessionId: "s-1", firstTrackIds: ["t-1"], refining: true } as never);
+      hookState.config = config({ isActive: false });
+      render();
+      await captured.prompt?.onSubmit();
+      expect(refetchHistory).toHaveBeenCalledTimes(1);
+
+      hookState.config = config({ isActive: true });
+      hookState.sessions = [session("s-1", ["t-1"])];
+      render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(playQueue).toHaveBeenCalledTimes(1);
+      // Time to first track, from Start; ids and timings only.
+      const firstTrack = recordProductAnalytics.mock.calls.find((call) => call[1] === "agent.first_track_played");
+      expect(firstTrack?.[2]).toMatchObject({
+        subjectId: "s-1",
+        payload: { fromStartReply: true, msToFirstTrack: expect.any(Number) },
+      });
+    });
+
+    it("keeps playing the first picks when the model's refinement fails, with a calm notice (#2749)", async () => {
+      startSession.mockResolvedValueOnce({ status: "started", sessionId: "s-1", firstTrackIds: ["t-1"], refining: true } as never);
+      hookState.config = config({ isActive: false });
+      render();
+      await captured.prompt?.onSubmit();
+
+      // The refinement fails before the first history fetch comes back.
+      hookState.config = config({ isActive: true });
+      hookState.events = [
+        { id: "f1", type: "agent.decision_made", sessionId: "s-1", message: "", timestamp: "", icon: "", failed: true },
+      ];
+      render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+
+      hookState.sessions = [session("s-1", ["t-1"])];
+      const html = render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(playQueue).toHaveBeenCalledTimes(1);
+      expect(html).toContain('data-testid="agent-run-failed"');
+    });
+
+    it("fetches history when the session's picks are recorded (#2749)", async () => {
+      hookState.config = config({ isActive: false });
+      render();
+      await captured.prompt?.onSubmit();
+      expect(refetchHistory).not.toHaveBeenCalled();
+
+      hookState.events = [
+        { id: "r1", type: "agent.picks_recorded", sessionId: "s-1", message: "", timestamp: "", icon: "" },
+      ];
+      render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(refetchHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a calm notice with a retry when the start found nothing and nothing follows (#2749)", async () => {
+      startSession.mockResolvedValueOnce({ status: "started", sessionId: "s-1", firstTrackIds: [], refining: false } as never);
+      hookState.config = config({ isActive: false });
+      render();
+      await captured.prompt?.onSubmit();
+
+      hookState.config = config({ isActive: true });
+      hookState.sessions = [session("s-1", [])];
+      const html = render();
+      expect(html).toContain('data-testid="agent-run-failed"');
+      expect(html).toContain("Your DJ couldn&#x27;t choose tracks just now.");
+      expect(html).toContain(">Try again</button>");
     });
 
     it("stopping the session cancels the pending autoplay", async () => {

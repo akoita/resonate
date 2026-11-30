@@ -969,6 +969,16 @@ export interface AgentDecisionMadeEvent extends BaseEvent {
 }
 
 /**
+ * A session's picks are recorded and readable in Session History (#2749). Published after the
+ * License rows are written, so a client that fetches on it finds them; counts only.
+ */
+export interface AgentPicksRecordedEvent extends BaseEvent {
+  eventName: "agent.picks_recorded";
+  sessionId: string;
+  trackCount: number;
+}
+
+/**
  * @deprecated Retired by ADR-TE-4: agents never generate audio, so nothing
  * emits this event. The type remains so historical events still parse.
  */
@@ -1734,6 +1744,7 @@ export type ResonateEvent =
   | SessionEndedEvent
   | AgentTrackSelectedEvent
   | AgentDecisionMadeEvent
+  | AgentPicksRecordedEvent
   | AgentEvaluatedEvent
   | AgentSelectionEvent
   | AgentMixPlannedEvent

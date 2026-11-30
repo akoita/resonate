@@ -28,6 +28,8 @@ describe("AgentConfigController My Mix boundaries (integration)", () => {
     getMyMixTrackOrder: jest.fn().mockReturnValue([TRACK]),
     clearMyMixSession: jest.fn(),
     run: jest.fn(),
+    // The first batch (#2749) is the whole batch when no model refines it.
+    runFirstBatch: jest.fn(async (input: unknown): Promise<{ result: unknown; refines: boolean }> => ({ result: await runtime.run(input), refines: false })),
   };
   const controller = new AgentConfigController(
     {} as any,

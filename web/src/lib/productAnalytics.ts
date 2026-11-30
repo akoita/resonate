@@ -56,6 +56,7 @@ export const PRODUCT_ANALYTICS_EVENT_NAMES = [
   "agent.session_stopped",
   "agent.next_pick_requested",
   "agent.up_next_action",
+  "agent.first_track_played",
   "settings.updated",
   "taste_memory.settings_updated",
   "taste_memory.signal_hidden",
