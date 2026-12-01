@@ -1,4 +1,4 @@
-import { getTrack } from "./api";
+import { getTrack, getTrackIntroAudioUrl } from "./api";
 import { catalogTrackToLocal, type LocalTrack } from "./localLibrary";
 
 /**
@@ -8,6 +8,9 @@ import { catalogTrackToLocal, type LocalTrack } from "./localLibrary";
  * the catalog in parallel, and mapped to remote `LocalTrack`s. A track that
  * fails to load, or that has no stream URL, is skipped so one bad pick never
  * blocks the rest of the set.
+ *
+ * A track whose artist recorded an intro (#2795) carries it as `djIntro`, so
+ * the player can play it just before the track (#2796). Only DJ queues do.
  */
 export async function resolveDjQueue(
     trackIds: string[],
@@ -18,7 +21,12 @@ export async function resolveDjQueue(
         uniqueIds.map(async (trackId) => {
             try {
                 const catalogTrack = await getTrack(trackId, token);
-                return catalogTrack ? catalogTrackToLocal(catalogTrack) : null;
+                if (!catalogTrack) return null;
+                const local = catalogTrackToLocal(catalogTrack);
+                const introMs = catalogTrack.introDurationMs;
+                return typeof introMs === "number" && introMs > 0
+                    ? { ...local, djIntro: { url: getTrackIntroAudioUrl(catalogTrack.id), durationMs: introMs } }
+                    : local;
             } catch {
                 return null;
             }

@@ -44,8 +44,10 @@ export default function PlayerBar() {
     progress, duration, queue, currentIndex, seek,
     segmentLoop, shuffle, repeatMode, toggleShuffle, toggleRepeatMode,
     volume, muted, setVolume, toggleMute,
-    mixerMode, toggleMixerMode
+    mixerMode, toggleMixerMode, djIntro, skipDjIntro
   } = usePlayer();
+  // The artist's own-voice intro, played before this track in a DJ session (#2796).
+  const introPlaying = djIntro && currentTrack && djIntro.trackId === currentTrack.id ? djIntro : null;
   const { addToast } = useToast();
   const { setTracksToAddToPlaylist } = useUIStore();
   const setSessionSheetOpen = useUIStore((state) => state.setSessionSheetOpen);
@@ -142,6 +144,19 @@ export default function PlayerBar() {
                   >
                     AI DJ
                   </Link>
+                )}
+                {introPlaying && (
+                  <>
+                    <span className="player-intro-mark">{introPlaying.label}</span>
+                    <button
+                      type="button"
+                      className="player-intro-skip"
+                      onClick={(event) => { event.stopPropagation(); skipDjIntro(); }}
+                      onDoubleClick={(event) => event.stopPropagation()}
+                    >
+                      Skip intro
+                    </button>
+                  </>
                 )}
                 <MarqueeText
                   text={currentTrack.artist || "Unknown Artist"}
@@ -330,7 +345,9 @@ export default function PlayerBar() {
 
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {currentTrack
-          ? `${isPlaying ? "Playing" : "Paused"}: ${currentTrack.title} by ${currentTrack.artist || "Unknown Artist"}`
+          ? introPlaying
+            ? `${introPlaying.label}, before ${currentTrack.title}`
+            : `${isPlaying ? "Playing" : "Paused"}: ${currentTrack.title} by ${currentTrack.artist || "Unknown Artist"}`
           : "No track selected"}
       </div>
 

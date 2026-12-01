@@ -8,6 +8,7 @@ import { useAuth } from "../auth/AuthProvider";
 import AgentSetupWizard from "../agent/AgentSetupWizard";
 import { PRESET_VIBES } from "../agent/AgentTasteCard";
 import type { AgentConfig } from "../../lib/api";
+import { readDjIntrosEnabled, writeDjIntrosEnabled } from "../../lib/djIntros";
 
 const MAX_NAME_LENGTH = 40;
 
@@ -56,6 +57,35 @@ export function DjTasteGuide() {
                 </tbody>
             </table>
         </div>
+    );
+}
+
+/**
+ * "Play artist intros" (#2796): on by default, kept on this device. Read after
+ * mount so the server render and the first client render match.
+ */
+export function DjArtistIntrosSetting() {
+    const [enabled, setEnabled] = useState(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration guard: the setting lives in browser storage
+    useEffect(() => setEnabled(readDjIntrosEnabled()), []);
+    return (
+        <label className="settings-toggle" style={{ marginTop: 16 }}>
+            <input
+                type="checkbox"
+                checked={enabled}
+                onChange={(event) => {
+                    setEnabled(event.target.checked);
+                    writeDjIntrosEnabled(event.target.checked);
+                }}
+            />
+            <span>
+                <strong>Play artist intros</strong>
+                <small>
+                    Some artists record a few words in their own voice before a track. Your DJ plays one now and then,
+                    never the same one twice in a session. Intros never count as plays.
+                </small>
+            </span>
+        </label>
     );
 }
 
@@ -184,6 +214,8 @@ export default function AgentDjSettingsPanel() {
             </div>
 
             <DjTasteGuide />
+
+            <DjArtistIntrosSetting />
 
             {isLoading && !config ? (
                 <p className="settings-copy">Loading your DJ…</p>

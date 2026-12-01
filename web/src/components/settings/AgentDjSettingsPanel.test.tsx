@@ -47,6 +47,13 @@ describe("AgentDjSettingsPanel", () => {
     expect(html).toContain("Only when you choose My Mix for a session.");
   });
 
+  it("offers the Play artist intros setting, on by default (#2796)", () => {
+    const html = renderToStaticMarkup(<AgentDjSettingsPanel />);
+    expect(html).toContain("Play artist intros");
+    expect(html).toContain("Intros never count as plays");
+    expect(html).toMatch(/<input type="checkbox" checked=""/);
+  });
+
   it("explains the DJ and offers setup when there is no config", () => {
     const html = renderToStaticMarkup(<AgentDjSettingsPanel />);
     expect(html).toContain("AI DJ");

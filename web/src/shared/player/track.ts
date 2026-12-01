@@ -38,6 +38,11 @@ export interface LocalTrack {
   releaseId?: string | null;
   aiDisclosure?: AiDisclosure | null;
   remoteUrl?: string; // For streaming catalog
+  /**
+   * AI DJ sessions only (#2796): the artist's own-voice intro for this track,
+   * played just before it. Set when the DJ queues the track, never otherwise.
+   */
+  djIntro?: { url: string; durationMs: number } | null;
   remoteArtworkUrl?: string; // For streaming catalog
   stems?: Array<{
       id: string;

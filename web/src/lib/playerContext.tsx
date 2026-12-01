@@ -124,6 +124,7 @@ import {
     type ShuffleCycleState,
 } from "./playerQueue";
 import { setPlayerVolume, togglePlayerMute } from "./playerVolume";
+import { decideDjIntro, djIntroLabel, DJ_INTRO_TIMEOUT_MS, loadDjIntroPlan, readDjIntrosEnabled, saveDjIntroPlan, type DjIntroPlan } from "./djIntros";
 
 import { queueSourceKind, validateSegment, createFiniteRepeat, consumeRepeat, scheduleTrackRepeat, scheduledRepeatFor, takeScheduledRepeat, type SegmentLoop, type FiniteRepeat, type QueueSource, type QueuePlayOptions, type ScheduledRepeats } from "./listeningSession";
 
@@ -187,6 +188,10 @@ interface PlayerContextType {
     toggleMixerMode: () => void;
     setMixerVolumes: (volumes: Record<string, number>) => void;
     mixerVolumes: Record<string, number>;
+    /** The artist intro playing before the current track in an AI DJ session (#2796), or null. */
+    djIntro: { trackId: string; label: string } | null;
+    /** End the intro now and start the track. */
+    skipDjIntro: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -533,6 +538,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const playbackHeartbeatBucketsRef = useRef<Set<number>>(new Set());
     const previousNonZeroVolumeRef = useRef(0.8);
     const playbackRequestRef = useRef(0);
+    // Artist intros in AI DJ sessions (#2796). They play on their own element,
+    // so nothing about them reaches play events, stats or payouts.
+    const introAudioRef = useRef<HTMLAudioElement | null>(null);
+    const introFinishRef = useRef<(() => void) | null>(null);
+    const introPlanRef = useRef<DjIntroPlan | null>(null);
+    const [djIntro, setDjIntro] = useState<{ trackId: string; label: string } | null>(null);
     const pendingShuffleNextRef = useRef<string[]>([]);
 
     // Stable function refs for event listeners
@@ -922,11 +933,67 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     // cascading recreation of playQueue → nextTrack → togglePlay on mixer toggle
     }, [recordPlaybackLifecycleEvent, volume, safePause, safePlay, addToast]);
 
+    /**
+     * Play a track's artist intro, resolving when it ends, is skipped, fails,
+     * or another track is asked for. The track itself has not started yet.
+     */
+    const playDjIntro = useCallback((track: LocalTrack): Promise<void> => {
+        const url = track.djIntro?.url;
+        if (!url || typeof Audio === "undefined") return Promise.resolve();
+        audioRef.current?.pause();
+        const intro = introAudioRef.current ?? new Audio();
+        introAudioRef.current = intro;
+        intro.preload = "auto";
+        intro.volume = introLevelRef.current.volume;
+        intro.muted = introLevelRef.current.muted;
+        return new Promise<void>((resolve) => {
+            let timer: ReturnType<typeof setTimeout> | null = null;
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                if (timer) clearTimeout(timer);
+                intro.removeEventListener("ended", finish);
+                intro.removeEventListener("error", finish);
+                intro.pause();
+                intro.removeAttribute("src");
+                if (introFinishRef.current === finish) introFinishRef.current = null;
+                setDjIntro(null);
+                resolve();
+            };
+            introFinishRef.current = finish;
+            intro.addEventListener("ended", finish);
+            intro.addEventListener("error", finish);
+            timer = setTimeout(finish, DJ_INTRO_TIMEOUT_MS);
+            intro.src = url;
+            setDjIntro({ trackId: track.id, label: djIntroLabel(track) });
+            // Blocked autoplay or a missing file: go straight to the track.
+            intro.play().then(() => { if (!done) setIsPlaying(true); }).catch(finish);
+        });
+    }, []);
+
+    const skipDjIntro = useCallback(() => {
+        introFinishRef.current?.();
+    }, []);
+
+    // Read through a ref so a volume change does not rebuild playQueue and everything after it.
+    const introLevelRef = useRef({ volume, muted });
+    useEffect(() => {
+        introLevelRef.current = { volume, muted };
+        const intro = introAudioRef.current;
+        if (!intro) return;
+        intro.volume = volume;
+        intro.muted = muted;
+    }, [volume, muted]);
+
+    useEffect(() => () => introFinishRef.current?.(), []);
+
     const playQueue = useCallback(async (list: LocalTrack[], startIndex: number, options?: QueuePlayOptions) => {
         const requestedTrack = list[startIndex];
         if (!requestedTrack) return;
         const requestId = playbackRequestRef.current + 1;
         playbackRequestRef.current = requestId;
+        introFinishRef.current?.();
 
         const normalizedList = appendQueueTracks([], list).queue;
         const normalizedIndex = normalizedList.findIndex((track) => track.id === requestedTrack.id);
@@ -983,11 +1050,29 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 );
         }
 
+        if (trackChanged && trackToPlay.djIntro) {
+            const decision = decideDjIntro(introPlanRef.current ?? loadDjIntroPlan(), trackToPlay, readDjIntrosEnabled());
+            introPlanRef.current = decision.plan;
+            saveDjIntroPlan(decision.plan);
+            if (decision.play) {
+                await playDjIntro(trackToPlay);
+                if (requestId !== playbackRequestRef.current) return;
+            }
+        } else if (trackChanged && introPlanRef.current) {
+            introPlanRef.current = decideDjIntro(introPlanRef.current, trackToPlay, false).plan;
+            saveDjIntroPlan(introPlanRef.current);
+        }
+
         devLog("playQueue: playing track", trackToPlay.id, "at index", normalizedIndex);
         await playTrack(trackToPlay, requestId);
-    }, [playTrack, clearFiniteRepeat, updateScheduledRepeats, updateFiniteRepeat, reportControl]);
+    }, [playTrack, playDjIntro, clearFiniteRepeat, updateScheduledRepeats, updateFiniteRepeat, reportControl]);
 
     const nextTrack = useCallback((autoAdvance = false) => {
+        // Next during an artist intro skips the intro, not the track it introduces.
+        if (!autoAdvance && introFinishRef.current) {
+            introFinishRef.current();
+            return;
+        }
         const q = queueRef.current;
         const idx = currentIndexRef.current;
         const isShuffle = shuffleRef.current;
@@ -1355,6 +1440,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     const togglePlay = useCallback(() => {
+        const intro = introAudioRef.current;
+        if (introFinishRef.current && intro) {
+            if (intro.paused) {
+                intro.play().then(() => setIsPlaying(true)).catch(() => introFinishRef.current?.());
+            } else {
+                intro.pause();
+                setIsPlaying(false);
+            }
+            return;
+        }
         if (isPlaying) {
             safePause();
         } else {
@@ -1775,6 +1870,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         toggleMixerMode,
         mixerVolumes,
         setMixerVolumes,
+        djIntro,
+        skipDjIntro,
     }), [
         segmentLoop, setSegmentLoop, clearSegmentLoop, finiteRepeat, setFiniteRepeat, clearFiniteRepeat,
         setTrackRepeats, trackRepeatsFor, scheduledRepeats,
@@ -1783,7 +1880,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
         moveInQueue, insertTracksAt, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
-        setMixerVolumes,
+        setMixerVolumes, djIntro, skipDjIntro,
     ]);
 
     return (

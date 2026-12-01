@@ -287,6 +287,8 @@ export type Track = {
   artistNote?: TrackArtistNote | null;
   /** Owner-scoped release route only (#2795): the artist's recorded intro and its status. */
   artistIntro?: TrackArtistIntro | null;
+  /** Public track route (#2796): the length of the artist's active intro, or null when there is none. */
+  introDurationMs?: number | null;
   stems?: Array<{
     id: string;
     trackId: string;
