@@ -132,6 +132,36 @@ reviews the supply, rights and terms before confirming; the suggestion never
 publishes or lists automatically. Other gaps link to the artist catalog. Small
 or unavailable samples produce an honest status rather than a sales estimate.
 
+## What listeners asked the DJ for (#2797)
+
+A platform-wide view of what listeners ask the AI DJ for during a live
+session, so artists can see demand the catalog does not meet yet.
+
+- **What is recorded.** When a steered pick request runs (a live-session steer
+  or an Ask the DJ steer, `SessionsService.agentNext` with `preferences.steer`),
+  `djRequestCombination` (`scene_scout/dj_request_demand.ts`) reduces it to
+  fixed vocabularies: genre family id, catalog mood, energy (low/medium/high),
+  tempo band (slow under 95 BPM, fast over 125, mid between) and vocals. A
+  steer that asks for vocals, which the DJ cannot tell apart yet, is recorded
+  as a vocals request that nothing fits. Every value is checked against its
+  list, so typed words, artist names and the sentence never reach storage
+  (tested). Whether the request found nothing (`no_tracks` or zero picks) is
+  kept as `nothingFits`, sticky across refills of the same steer.
+- **Who is counted.** Only listeners with current product-analytics consent
+  whose taste memory may learn from DJ sessions. One `DjRequestObservation`
+  row per session and combination (keyed by a digest, no session id), kept 28
+  days and purged on write. Reads recheck consent: a withdrawn or re-decided
+  consent drops the row from the count.
+- **What artists see.** `DjRequestDemandService.getArtistDjRequestDemand`
+  returns combinations at least `DISCOVERY_MIN_AUDIENCE` (default 3) distinct
+  listeners asked for in 28 days, with listeners, requests and how often
+  nothing fit, at most 12, nothing-fits first. It follows the Scene Scout
+  entitlement and navigation switch. The artist analytics dashboard shows it
+  as "What listeners asked the DJ for", with what is counted and an empty
+  state.
+- **Privacy.** The rows are in the personal data export and deleted on
+  account erasure (and cascade with the user).
+
 ## First listeners and reception
 
 Fresh playable releases enter Home and DJ candidates during their first seven

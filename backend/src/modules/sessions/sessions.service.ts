@@ -14,6 +14,8 @@ import { getAgentTrackLimit } from "../agents/agent_runtime.config";
 import { resolveListeningLanes } from "../agents/listening_lanes.service";
 import { resolveMyMixPlan } from "../agents/agent_my_mix";
 import { UnmetDemandService } from "../scene_scout/unmet_demand.service";
+import { DjRequestDemandService } from "../scene_scout/dj_request_demand.service";
+import { djRequestCombination } from "../scene_scout/dj_request_demand";
 import { isDiscoveryLevel, type DiscoveryLevel } from "../recommendations/discovery-policy";
 import { mergeSessionGenres } from "../agents/agent_session_genres";
 import { pickCurator, pickNoteColumns, shapePickNote } from "../agents/agent_pick_notes";
@@ -146,6 +148,7 @@ export class SessionsService {
     private readonly unmetDemand?: UnmetDemandService,
     @Optional() private readonly audioFeatures?: AgentAudioFeatureService,
     @Optional() private readonly policyContext?: DiscoveryPolicyContextService,
+    @Optional() private readonly djRequests?: DjRequestDemandService,
   ) {}
 
   async startSession(input: {
@@ -495,6 +498,21 @@ export class SessionsService {
 
     await this.recordMyMixDemand(input.sessionId, session.userId);
 
+    // #2797: a steered request, as fixed-vocabulary values only, and whether nothing fit.
+    if (this.djRequests && steer && (result.status === "approved" || result.status === "no_tracks")) {
+      const found = (result.primaryTrack ? 1 : 0) + result.tracks.length;
+      await this.djRequests.record({
+        userId: session.userId,
+        sessionId: input.sessionId,
+        combination: djRequestCombination({
+          request: steered.request ?? requested.request,
+          energy: steered.energy ?? requested.energy,
+          tempoBpm: steered.tempoBpm ?? requested.tempoBpm,
+        }),
+        nothingFits: result.status === "no_tracks" || found === 0,
+      });
+    }
+
     if (this.unmetDemand && requested.request && (result.status === "approved" || result.status === "no_tracks")) {
       try {
         await this.unmetDemand.recordSessionShortfall({
@@ -540,6 +558,15 @@ export class SessionsService {
     }
     const previous = sanitizeSessionSteer(input.steer) ?? null;
     const parse = parseSessionSteer(input.text);
+    // #2797: the DJ can't tell vocals apart yet, so asking for them is a request nothing fits.
+    if (this.djRequests && parse.unsupported.includes("vocals")) {
+      await this.djRequests.record({
+        userId: input.userId,
+        sessionId: input.sessionId,
+        combination: djRequestCombination({ vocals: true }),
+        nothingFits: true,
+      });
+    }
     if (parse.changes.length === 0) {
       const notes = parse.unsupported.includes("vocals")
         ? ["I can't tell vocals from instrumentals yet, so I left that part out."]
