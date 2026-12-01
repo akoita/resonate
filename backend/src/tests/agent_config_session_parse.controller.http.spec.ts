@@ -94,6 +94,12 @@ describe('AgentConfigController session parse (e2e)', () => {
       .expect(401);
   });
 
+  it('GET /agents/config/page requires a JWT (#2752)', async () => {
+    await request(app.getHttpServer())
+      .get('/agents/config/page')
+      .expect(401);
+  });
+
   it('GET /agents/config/session/sounds requires a JWT (#2249)', async () => {
     await request(app.getHttpServer())
       .get('/agents/config/session/sounds')

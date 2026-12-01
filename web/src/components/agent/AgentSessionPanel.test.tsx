@@ -241,6 +241,15 @@ vi.mock("./AgentHistoryCard", async (importOriginal) => ({
     return null;
   },
 }));
+// The page's one request has its own tests (#2752); here each part reads from its route.
+const pageParts = vi.hoisted(() => ({ asked: [] as string[] }));
+vi.mock("../../lib/agentPage", () => ({
+  pagePart: (_token: string, key: string, fallback: () => Promise<unknown>) => {
+    pageParts.asked.push(key);
+    return fallback();
+  },
+  pageSoundsAllowExplicit: () => null,
+}));
 vi.mock("./AgentEventsDebug", () => ({ default: () => null }));
 vi.mock("./AgentSetupWizard", () => ({ default: () => null }));
 
@@ -835,6 +844,21 @@ describe("AgentSessionPanel", () => {
       expect(captured.prompt?.soundCounts).toEqual({ World: 41, Jazz: 12, "Hip-Hop": 5 });
       // Moments are unaffected.
       expect(captured.prompt!.presets!.filter((preset) => preset.group === "mood")).toHaveLength(8);
+    });
+  });
+
+  describe("one request for the page's data (#2752)", () => {
+    it("asks the page for each panel part on the first load only", async () => {
+      pageParts.asked.length = 0;
+      hookState.config = config({ isActive: false, allowExplicit: true });
+      render();
+      effects.forEach((run) => run());
+      await Promise.resolve();
+      expect([...pageParts.asked].sort()).toEqual(["mixVocabulary", "rightNow", "sounds", "tasteMemory"]);
+      render();
+      effects.forEach((run) => run());
+      await Promise.resolve();
+      expect(pageParts.asked).toHaveLength(4);
     });
   });
 

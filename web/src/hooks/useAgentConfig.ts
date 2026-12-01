@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { pagePart } from "../lib/agentPage";
 import { useAuth } from "../components/auth/AuthProvider";
 import {
     getAgentConfig,
@@ -14,17 +15,24 @@ import {
     type AgentNextPreferences,
 } from "../lib/api";
 
-export function useAgentConfig() {
+/** `fromPage`: the first load joins the AI DJ page's one request (#2752). */
+export function useAgentConfig(options: { fromPage?: boolean } = {}) {
     const { status, token } = useAuth();
+    const firstLoadRef = useRef(true);
+    const fromPage = options.fromPage === true;
     const [config, setConfig] = useState<AgentConfig | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [showWizard, setShowWizard] = useState(false);
 
     const fetchConfig = useCallback(async () => {
         if (status !== "authenticated" || !token) return;
+        const viaPage = fromPage && firstLoadRef.current;
+        firstLoadRef.current = false;
         setIsLoading(true);
         try {
-            const result = await getAgentConfig(token);
+            const result = viaPage
+                ? await pagePart(token, "config", () => getAgentConfig(token))
+                : await getAgentConfig(token);
             setConfig(result);
             setShowWizard(!result);
         } catch {
@@ -32,7 +40,7 @@ export function useAgentConfig() {
         } finally {
             setIsLoading(false);
         }
-    }, [status, token]);
+    }, [status, token, fromPage]);
 
     useEffect(() => {
         fetchConfig();

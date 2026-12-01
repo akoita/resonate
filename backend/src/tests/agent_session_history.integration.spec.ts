@@ -118,6 +118,33 @@ describe("AI DJ session history limit", () => {
     expect(listened.get(sessionId(9))).toBeNull();
   });
 
+  it("returns the page's data in one response, naming the parts that failed (#2752)", async () => {
+    delete process.env[ENV_KEY];
+    const tasteMemory = { getTasteMemory: jest.fn().mockResolvedValue({ lanes: [] }) };
+    const journal = { getJournal: jest.fn().mockRejectedValue(new Error("journal down")) };
+    // History reads Prisma; taste memory and the journal are their own services.
+    const controller = new AgentConfigController(
+      {} as any, {} as any, {} as any, {} as any, { publish: jest.fn() } as any,
+      undefined, undefined, undefined, tasteMemory as any, journal as any,
+    );
+
+    const page = await controller.getPage(req(USER_ID), undefined);
+
+    expect(page.history?.map((session) => session.id)).toEqual(
+      (await controller.getHistory(req(USER_ID))).map((session) => session.id),
+    );
+    expect(page.historySummary).toEqual(await controller.getHistorySummary(req(USER_ID)));
+    expect(page.config).toBeNull();
+    expect(page.tasteMemory).toEqual({ lanes: [] });
+    expect(tasteMemory.getTasteMemory).toHaveBeenCalledWith(USER_ID);
+    expect(page.discoveries).toBeNull();
+    expect(page.mixVocabulary.genres.length).toBeGreaterThan(0);
+    // No time bucket was sent, so Right now is left for the page to ask on its own.
+    expect(page.rightNow).toBeNull();
+    expect(page.failed).toEqual(expect.arrayContaining(["discoveries", "rightNow"]));
+    expect(page.failed).not.toContain("history");
+  });
+
   it("reports lifetime counts beyond the history window, scoped to the caller", async () => {
     delete process.env[ENV_KEY];
     const summary = await makeController().getHistorySummary(req(USER_ID));
