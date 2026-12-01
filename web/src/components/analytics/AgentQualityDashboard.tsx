@@ -5,6 +5,7 @@ import type {
   AgentQualityBreakdown,
   AgentDjConversationQuality,
   AgentSessionQuality,
+  DescriptorCoverageReport,
 } from "../../lib/api";
 
 type DashboardState =
@@ -250,6 +251,79 @@ export function DjConversationSection({ quality }: { quality: AgentDjConversatio
           <CountTable title="Ask the DJ, by how it was routed" rows={ROUTE_OUTCOME_LABELS.map(([key, label]) => [label, askDj.byRouteOutcome[key]])} />
         </div>
       )}
+    </section>
+  );
+}
+
+const CATALOG_SOURCE_LABELS: Record<string, string> = {
+  direct_upload: "Artist uploads",
+  distributor: "Distributors",
+  label: "Labels",
+  official_artist_team: "Artist teams",
+  catalog_operator: "Catalog operators",
+  ai_generated: "AI generated",
+  ai_generation: "AI generated",
+  unknown: "No source recorded",
+};
+
+/**
+ * Catalog genre coverage (#2777): how much of the playable catalog the DJ can
+ * place in a genre family. Answers the audio-embedding spike's re-open
+ * question; admin only, counts only.
+ */
+export function CatalogGenreCoverageSection({ report }: { report: DescriptorCoverageReport }) {
+  const { total, trigger } = report;
+  const tagged = total.tracks - total.untagged;
+  return (
+    <section className="premium-table-wrapper" aria-labelledby="catalog-genre-coverage-title" data-testid="catalog-genre-coverage">
+      <div className="chart-card-header">
+        <h2 id="catalog-genre-coverage-title">Catalog genre coverage</h2>
+        <div className="chart-card-header-badge">{formatNumber(total.tracks)} playable tracks</div>
+      </div>
+      <div className="kpi-row" style={{ marginBottom: "16px" }}>
+        <Kpi
+          label="No genre family"
+          value={formatRate(total.noFamilyShare)}
+          detail={`${formatNumber(total.noFamily)} of ${formatNumber(tagged)} tagged tracks. Audio is worth another look above ${formatPercent(trigger.threshold)}.`}
+        />
+        <Kpi
+          label="Generic family only"
+          value={tagged > 0 ? formatPercent(total.genericOnly / tagged) : "\u2013"}
+          detail={`${formatNumber(total.genericOnly)} tracks are only World, African, Electronic or Latin`}
+        />
+        <Kpi
+          label="Not tagged yet"
+          value={formatNumber(total.untagged)}
+          detail="Playable tracks with no stored descriptor; not counted in the shares"
+        />
+      </div>
+      <p className="analytics-muted">
+        {tagged === 0
+          ? "No playable track has a descriptor yet."
+          : trigger.noFamilyAboveThreshold
+            ? "More tracks than the threshold have no genre family: the audio-embedding spike's first condition is met."
+            : "Tracks with no genre family stay under the threshold: the audio-embedding spike stays closed."}
+      </p>
+      {report.bySource.length > 0 ? (
+        <div className="analytics-quality-table" role="table" aria-label="Genre coverage by catalog source">
+          <div className="analytics-quality-row analytics-quality-row--head" role="row">
+            <span role="columnheader">Source</span>
+            <span role="columnheader">Tracks</span>
+            <span role="columnheader">No family</span>
+            <span role="columnheader">Generic</span>
+            <span role="columnheader">Not tagged</span>
+          </div>
+          {report.bySource.map((row) => (
+            <div key={row.source} className="analytics-quality-row" role="row">
+              <span role="cell">{CATALOG_SOURCE_LABELS[row.source] ?? row.source}</span>
+              <strong role="cell">{formatNumber(row.tracks)}</strong>
+              <strong role="cell">{formatNumber(row.noFamily)}</strong>
+              <strong role="cell">{formatNumber(row.genericOnly)}</strong>
+              <strong role="cell">{formatNumber(row.untagged)}</strong>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

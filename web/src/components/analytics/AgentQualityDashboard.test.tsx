@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AgentQualityDashboard, { DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
+import AgentQualityDashboard, { CatalogGenreCoverageSection, DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
 import type { AgentQualityDashboard as AgentQualityDashboardData } from "../../lib/api";
 
 describe("AgentQualityDashboard", () => {
@@ -280,3 +280,38 @@ const dashboard: AgentQualityDashboardData = {
     },
   },
 };
+
+describe("CatalogGenreCoverageSection (#2777)", () => {
+  const counts = { tracks: 0, untagged: 0, noFamily: 0, genericOnly: 0, knownFamily: 0, noFamilyShare: null, noOrGenericShare: null };
+  const report = {
+    schemaVersion: "descriptor-coverage/v1" as const,
+    generatedAt: "2026-12-01T12:00:00.000Z",
+    total: { tracks: 22, untagged: 2, noFamily: 2, genericOnly: 3, knownFamily: 15, noFamilyShare: 0.1, noOrGenericShare: 0.25 },
+    bySource: [
+      { ...counts, source: "direct_upload", tracks: 20, untagged: 2, noFamily: 2, genericOnly: 3, knownFamily: 13 },
+      { ...counts, source: "unknown", tracks: 2, knownFamily: 2 },
+    ],
+    trigger: { threshold: 0.05, noFamilyAboveThreshold: true, noOrGenericAboveThreshold: true },
+  };
+
+  it("shows the shares, the spike's threshold and each source in plain words", () => {
+    const html = renderToStaticMarkup(<CatalogGenreCoverageSection report={report} />);
+    expect(html).toContain("Catalog genre coverage");
+    expect(html).toContain("22 playable tracks");
+    expect(html).toContain("2 of 20 tagged tracks");
+    expect(html).toContain("first condition is met");
+    expect(html).toContain("Artist uploads");
+    expect(html).toContain("No source recorded");
+  });
+
+  it("says the spike stays closed under the threshold, and when nothing is tagged", () => {
+    const under = renderToStaticMarkup(
+      <CatalogGenreCoverageSection report={{ ...report, trigger: { ...report.trigger, noFamilyAboveThreshold: false } }} />,
+    );
+    expect(under).toContain("stays closed");
+    const none = renderToStaticMarkup(
+      <CatalogGenreCoverageSection report={{ ...report, total: { ...counts, tracks: 3, untagged: 3 }, bySource: [] }} />,
+    );
+    expect(none).toContain("No playable track has a descriptor yet");
+  });
+});

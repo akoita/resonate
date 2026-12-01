@@ -3588,6 +3588,37 @@ Playing) lets a listener say the sentence instead of typing it.
   a fake recognizer through the real page: the words filled the box, focus
   returned to it, and no request was sent.
 
+## Catalog genre coverage (#2777)
+
+Status: `partial`. The report ships; the first measurement on a real catalog is
+still to be recorded in the
+[audio-embedding spike](../research/2026-10-24-audio-embedding-spike.md#measuring-trigger-a-2777).
+
+The audio-embedding spike found that audio helps only where a track's
+descriptor has no genre family, or only a generic one, and asked for the real
+share of such tracks before re-opening. `GET /admin/descriptors/coverage`
+(admin) answers it:
+
+- Every playable track (`PLAYABLE_TRACK_WHERE`, the filter the DJ picks from)
+  falls in one bucket: `untagged` (no stored descriptor), `noFamily`,
+  `genericOnly` (only broad families: world, african, electronic, latin) or
+  `knownFamily` (at least one narrow family). Family ids outside the vocabulary
+  count as no family.
+- Counts and shares come overall and by catalog source (`Release.rightsSourceType`,
+  "unknown" when empty). Shares are out of tagged tracks, so a backfill that
+  has not run yet does not look like missing genres.
+- `trigger.noFamilyAboveThreshold` is true when more than 5% of tagged playable
+  tracks have no family, the reading of the spike's condition (a). The
+  generic-only share is reported beside it for context.
+- Counts only: no title, genre text, artist or track id leaves the report. The
+  route is read-only and listed as not audited for that reason.
+- The AI DJ quality dashboard shows it to admins as "Catalog genre coverage".
+
+Code: `backend/src/modules/descriptors/descriptor_coverage.ts` (pure),
+`descriptor_coverage.service.ts`, `MaintenanceController.getDescriptorCoverage`.
+Tests: `descriptor_coverage.spec.ts`, `descriptor_coverage.integration.spec.ts`,
+`maintenance.controller.http.spec.ts`, and the dashboard and API tests on the web.
+
 ## How your DJ picks (#2775)
 
 The rules the DJ follows are shown to listeners in plain words, from one list

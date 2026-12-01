@@ -357,6 +357,17 @@ product route keeps labels, flags and a track id on `agent.ask_dj` and drops any
 free text, so no listener sentence reaches an event
 (`analytics_dj_conversation_quality.ts`).
 
+Catalog genre coverage (#2777): for admins, the same page shows how much of the
+playable catalog the AI DJ can place in a genre family, from `GET
+/admin/descriptors/coverage` (admin JWT, read-only, counts only). Each playable
+track (the filter the DJ picks from) falls in one bucket: not tagged yet (no
+stored descriptor), no family, generic family only (World, African, Electronic
+or Latin), or a known family. Shares are out of tagged tracks, overall and by
+catalog source (the release's rights source). The section says whether tracks
+with no family pass 5%, the reading of the audio-embedding spike's "more than a
+few percent" (`descriptor_coverage.ts`). Operators without the admin role don't
+see the section.
+
 ---
 
 ## Technical Reference

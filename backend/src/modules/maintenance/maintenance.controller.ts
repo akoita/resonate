@@ -3,6 +3,7 @@ import { AuthGuard } from "@nestjs/passport";
 import { RolesGuard } from "../auth/roles.guard";
 import { Roles } from "../auth/roles.decorator";
 import { StemFeatureBackfillService } from "../ingestion/stem-feature-backfill.service";
+import { DescriptorCoverageService } from "../descriptors/descriptor_coverage.service";
 import { TrackEmbeddingService } from "../embeddings/track_embedding.service";
 import {
   AnalyticsWarehouseLoadDto,
@@ -22,6 +23,7 @@ export class MaintenanceController {
     private readonly maintenanceService: MaintenanceService,
     private readonly stemFeatureBackfillService: StemFeatureBackfillService,
     private readonly trackEmbeddingService: TrackEmbeddingService,
+    private readonly descriptorCoverageService: DescriptorCoverageService,
   ) {}
 
   /**
@@ -117,6 +119,18 @@ export class MaintenanceController {
   @AdminAudit("maintenance.analytics_warehouse_backfilled", (c) => ({ detail: { eventFamily: auditRef(auditBody(c).eventFamily), runId: auditRef(auditBody(c).runId), dryRun: auditBoolean(auditBody(c).dryRun) } }))
   async backfillAnalyticsWarehouse(@Body() body: AnalyticsWarehouseLoadDto) {
     return this.maintenanceService.backfillAnalyticsWarehouse(body ?? {});
+  }
+
+  /**
+   * Catalog genre coverage (#2777): the share of playable tracks whose stored
+   * descriptor has no genre family, only a generic one, or a known one, by
+   * catalog source. Counts only; read-only.
+   */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
+  @Get("descriptors/coverage")
+  async getDescriptorCoverage() {
+    return this.descriptorCoverageService.report();
   }
 
   @UseGuards(AuthGuard("jwt"), RolesGuard)

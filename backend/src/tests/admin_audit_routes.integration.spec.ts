@@ -14,6 +14,7 @@ import { MaintenanceController } from "../modules/maintenance/maintenance.contro
 import { MaintenanceService } from "../modules/maintenance/maintenance.service";
 import { StemFeatureBackfillService } from "../modules/ingestion/stem-feature-backfill.service";
 import { TrackEmbeddingService } from "../modules/embeddings/track_embedding.service";
+import { DescriptorCoverageService } from "../modules/descriptors/descriptor_coverage.service";
 import { authToken, confirmedBearer, createControllerTestApp } from "./e2e-helpers";
 
 const TEST_PREFIX = `admin_audit_routes_${Date.now()}_`;
@@ -41,6 +42,7 @@ describe("admin route audit rows (integration)", () => {
         { provide: MaintenanceService, useValue: maintenance },
         { provide: StemFeatureBackfillService, useValue: {} },
         { provide: TrackEmbeddingService, useValue: {} },
+        { provide: DescriptorCoverageService, useValue: {} },
       ],
     );
   });

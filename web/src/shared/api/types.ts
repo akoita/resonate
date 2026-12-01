@@ -882,6 +882,26 @@ export type AgentSessionQuality = {
 };
 
 /** #2776: steering and "Ask the DJ", counts and shares only (never listener text). */
+/** Counts of playable tracks by what their stored descriptor says (#2777). */
+export type DescriptorCoverageCounts = {
+  tracks: number;
+  untagged: number;
+  noFamily: number;
+  genericOnly: number;
+  knownFamily: number;
+  noFamilyShare: number | null;
+  noOrGenericShare: number | null;
+};
+
+/** `GET /admin/descriptors/coverage` (#2777): catalog genre coverage, admin only. */
+export type DescriptorCoverageReport = {
+  schemaVersion: "descriptor-coverage/v1";
+  generatedAt: string;
+  total: DescriptorCoverageCounts;
+  bySource: Array<{ source: string } & DescriptorCoverageCounts>;
+  trigger: { threshold: number; noFamilyAboveThreshold: boolean; noOrGenericAboveThreshold: boolean };
+};
+
 export type AgentDjConversationQuality = {
   steer: {
     applied: number;

@@ -5,6 +5,7 @@ import { MaintenanceController } from "../modules/maintenance/maintenance.contro
 import { StemFeatureBackfillService } from "../modules/ingestion/stem-feature-backfill.service";
 import { MaintenanceService } from "../modules/maintenance/maintenance.service";
 import { TrackEmbeddingService } from "../modules/embeddings/track_embedding.service";
+import { DescriptorCoverageService } from "../modules/descriptors/descriptor_coverage.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";
 import { authToken, confirmedBearer as confirmed, createControllerTestApp, expectStepUpRequired } from "./e2e-helpers";
 
@@ -46,6 +47,10 @@ const trackEmbeddingService = {
   }),
 };
 
+const descriptorCoverageService = {
+  report: jest.fn().mockResolvedValue({ schemaVersion: "descriptor-coverage/v1", total: { tracks: 2 }, bySource: [] }),
+};
+
 describe("MaintenanceController (HTTP)", () => {
   let app: INestApplication;
 
@@ -55,6 +60,7 @@ describe("MaintenanceController (HTTP)", () => {
       { provide: MaintenanceService, useValue: maintenanceService },
       { provide: StemFeatureBackfillService, useValue: stemFeatureBackfillService },
       { provide: TrackEmbeddingService, useValue: trackEmbeddingService },
+      { provide: DescriptorCoverageService, useValue: descriptorCoverageService },
     ]);
   });
 
@@ -334,6 +340,24 @@ describe("MaintenanceController (HTTP)", () => {
       });
 
     expect(maintenanceService.getCommunityCohortQuality).toHaveBeenCalledTimes(1);
+  });
+
+  it("GET /admin/descriptors/coverage requires admin role and returns the coverage counts (#2777)", async () => {
+    await request(app.getHttpServer())
+      .get("/admin/descriptors/coverage")
+      .set("Authorization", `Bearer ${authToken("listener-1", "listener")}`)
+      .expect(403);
+    expect(descriptorCoverageService.report).not.toHaveBeenCalled();
+
+    await request(app.getHttpServer())
+      .get("/admin/descriptors/coverage")
+      .set("Authorization", `Bearer ${authToken("admin-1", "admin")}`)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.schemaVersion).toBe("descriptor-coverage/v1");
+      });
+    // The route never narrows the catalog.
+    expect(descriptorCoverageService.report).toHaveBeenCalledWith();
   });
 
   it("GET /admin/community/moderation/reports requires admin role and returns the moderation queue", async () => {

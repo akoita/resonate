@@ -2026,6 +2026,20 @@ describe('API Client', () => {
       expect(opts.headers.get('Authorization')).toBe('Bearer admin-token');
     });
 
+    it('reads catalog genre coverage from the admin route (#2777)', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        text: () => Promise.resolve(JSON.stringify({ schemaVersion: 'descriptor-coverage/v1', total: { tracks: 1 }, bySource: [] })),
+      });
+
+      await api.getDescriptorCoverage('admin-token');
+
+      const [url, opts] = mockFetch.mock.calls[0];
+      expect(url).toBe('http://test-api:3000/admin/descriptors/coverage');
+      expect(opts.cache).toBe('no-store');
+      expect(opts.headers.get('Authorization')).toBe('Bearer admin-token');
+    });
+
     it('posts real cohort generation with a configurable privacy floor', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
