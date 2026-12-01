@@ -636,6 +636,32 @@ takedown queue the intro plays next to "Remove the intro only"
 hears it and can record a new one. The intro is listed in the personal data
 export; account erasure deletes the row and the stored audio.
 
+#### Intros in AI DJ sessions (#2796)
+
+The public track (`GET /catalog/tracks/:trackId`) carries `introDurationMs`:
+the length of an active intro, or `null`. Only that number is public; a
+removed intro and who recorded it stay out. When the AI DJ queues tracks
+(`resolveDjQueue`), a track with an intro gets `djIntro` (the public audio URL
+and length). No other queue sets it, so intros play only in DJ sessions.
+
+When a DJ track starts, `playQueue` asks `decideDjIntro` (`web/src/lib/djIntros.ts`):
+
+- the listener setting **Play artist intros** is on (Settings → AI DJ,
+  stored on the device, on by default);
+- at least two tracks have started since the last intro (at most one intro
+  every three tracks);
+- this track's intro has not played in this session (kept in
+  `sessionStorage`, so a reload does not replay it).
+
+If it plays, the main audio pauses and the intro plays on its own audio
+element at the player's volume. The player bar shows "Intro by <artist>" with
+**Skip intro**; Next and the Media Session next action skip the intro, not the
+track; play/pause pauses the intro. The track starts when the intro ends, is
+skipped, fails (blocked autoplay, missing file) or runs past 25 s, and any
+other track request cancels it. Because the intro never goes through the main
+element, it records no playback events, heartbeats, completions, stats or
+payouts. The player has no crossfade, so there is nothing to fade around.
+
 The site's Permissions-Policy allows the microphone for Resonate's own origin
 only (`microphone=(self)`), which recording here and Ask the DJ voice input
 need; the browser still asks the person.

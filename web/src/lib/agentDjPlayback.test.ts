@@ -51,6 +51,13 @@ describe("resolveDjQueue", () => {
     expect(queue.map((t) => t.id)).toEqual(["ok-1", "ok-2"]);
   });
 
+  it("carries the artist's intro only for tracks that have one (#2796)", async () => {
+    getTrack.mockImplementation(async (id: string) => ({ ...catalogTrack(id), introDurationMs: id === "with" ? 9000 : null }));
+    const [withIntro, without] = await resolveDjQueue(["with", "without"], null);
+    expect(withIntro.djIntro).toEqual({ url: expect.stringContaining("/catalog/tracks/with/intro/audio"), durationMs: 9000 });
+    expect(without.djIntro).toBeUndefined();
+  });
+
   it("returns an empty queue for no ids", async () => {
     expect(await resolveDjQueue([], "tok")).toEqual([]);
     expect(getTrack).not.toHaveBeenCalled();

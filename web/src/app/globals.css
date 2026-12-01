@@ -2331,6 +2331,36 @@ button.user-profile {
   outline-offset: 2px;
 }
 
+/* Artist intro before a DJ track (#2796): who is speaking, and a way past it. */
+.player-intro-mark {
+  flex: none;
+  color: #FFD2C7;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.player-intro-skip {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 107, 74, 0.5);
+  background: rgba(255, 107, 74, 0.14);
+  color: #FFE4DD;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.player-intro-skip:hover { background: rgba(255, 107, 74, 0.28); }
+
+.player-intro-skip:focus-visible {
+  outline: 2px solid #FFB4A3;
+  outline-offset: 2px;
+}
+
 .player-controls {
   display: flex;
   flex-direction: column;

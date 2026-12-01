@@ -1910,7 +1910,8 @@ export class CatalogService implements OnModuleInit {
             artworkRevision: true,
             artist: { select: { id: true, displayName: true, userId: true } }
           }
-        }
+        },
+        artistIntro: { select: { durationMs: true, status: true } },
       }
     });
 
@@ -1926,7 +1927,11 @@ export class CatalogService implements OnModuleInit {
       return null;
     }
 
-    return withNormalizedAiDisclosure(withPublicAudioFeatures(track));
+    // Only the length of an active intro is public (#2796): the AI DJ uses it
+    // to know there is one to play. Removed intros, and who recorded them, stay out.
+    const { artistIntro, ...rest } = track;
+    const introDurationMs = artistIntro?.status === "active" ? artistIntro.durationMs : null;
+    return { ...withNormalizedAiDisclosure(withPublicAudioFeatures(rest)), introDurationMs };
   }
 
   /**

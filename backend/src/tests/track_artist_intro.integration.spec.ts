@@ -62,6 +62,7 @@ function tone(seconds: number): Buffer {
 const upload = (buffer: Buffer, mimetype = "audio/ogg") => ({ buffer, mimetype, size: buffer.length });
 
 let intros: TrackArtistIntroService;
+let catalog: CatalogService;
 const storage = new LocalStorageProvider();
 
 beforeAll(async () => {
@@ -69,7 +70,7 @@ beforeAll(async () => {
     ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET || "test-encryption-secret-for-integration",
   });
   const encryption = new EncryptionService(new AesEncryptionProvider(configService) as any, configService);
-  const catalog = new CatalogService(new EventBus(), encryption as any, storage, new UploadRightsRoutingService());
+  catalog = new CatalogService(new EventBus(), encryption as any, storage, new UploadRightsRoutingService());
   intros = new TrackArtistIntroService(storage, catalog);
 
   await prisma.user.createMany({ data: [OWNER, OTHER, OPERATOR].map((id) => ({ id, email: `${id}@test.resonate` })) });
@@ -142,6 +143,8 @@ describe("checks before any audio work (#2795)", () => {
     expect(audio![0] === 0xff || audio!.subarray(0, 3).toString() === "ID3").toBe(true);
     expect(await intros.getOwnerAudio(RELEASE, TRACK, OWNER)).not.toBeNull();
     await expect(intros.getOwnerAudio(RELEASE, TRACK, OTHER)).rejects.toBeInstanceOf(ForbiddenException);
+    // The public track says how long the intro is, so the AI DJ knows to play it (#2796).
+    expect((await catalog.getTrack(TRACK))?.introDurationMs).toBe(saved.durationMs);
   });
 
   it("replacing an intro deletes the old audio", async () => {
@@ -157,6 +160,7 @@ describe("checks before any audio work (#2795)", () => {
     expect(await intros.removeByOperator(TRACK)).toEqual({ removed: false });
     expect(await intros.getPublicAudio(TRACK)).toBeNull();
     expect(await intros.getOwnerAudio(RELEASE, TRACK, OWNER)).not.toBeNull();
+    expect((await catalog.getTrack(TRACK))?.introDurationMs).toBeNull();
   });
 
   it("never serves an intro of a track that is not published", async () => {
