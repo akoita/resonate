@@ -1,5 +1,7 @@
 # Phase 4: Agentic AI + GenAI Orchestration (Research + Plan)
 
+> **Update (December 2026, #2754):** the Vertex and LangGraph adapters and the out-of-process runtime worker were retired. The AI DJ runs the ADK runtime in front of the deterministic orchestrator only. The text below is the earlier design record.
+
 ## Goals
 
 - Replace heuristic selection with agentic policy + tool orchestration.

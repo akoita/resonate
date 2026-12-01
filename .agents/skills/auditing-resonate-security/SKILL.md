@@ -50,7 +50,7 @@ codex plugin add codex-security@agent-toolkit
 | Anything under `contracts/` — Solidity, proxies/upgradeability, invariants, oracles, ERC-4337 account abstraction, signature replay | `security-smart-contracts` |
 | Design-time analysis: trust boundaries, assets, entry points, attacker capabilities, abuse paths, STRIDE/LINDDUN | `security-threat-model` |
 | CI/CD workflows, action pinning, dependency intake, lockfiles, SBOM, release signing, provenance, OpenSSF/CRA checklists | `security-supply-chain` |
-| The MCP server (`backend/src/modules/mcp/`), the AI DJ, generation, embeddings/recommendations, the agent runtime (`backend/src/modules/agents/`, `backend/src/agent-worker.ts`), or this `.agents/skills/` tree itself | `security-ai` |
+| The MCP server (`backend/src/modules/mcp/`), the AI DJ, generation, embeddings/recommendations, the agent runtime (`backend/src/modules/agents/`), or this `.agents/skills/` tree itself | `security-ai` |
 
 Multiple skills often apply — a PR touching `contracts/` and `backend/src/modules/x402/`
 needs `security-smart-contracts` **and** `security-review`. Run them in that order

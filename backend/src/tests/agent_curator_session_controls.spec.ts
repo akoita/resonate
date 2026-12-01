@@ -16,7 +16,6 @@ jest.mock("@google/adk", () => ({
 }));
 
 import { createCurationAgent, buildUserMessage } from "../modules/agents/runtime/adk_curation_agent";
-import { VertexAiAdapter } from "../modules/agents/runtime/vertex_ai_adapter";
 import { getToolDeclarations } from "../modules/agents/tools/tool_declarations";
 
 const toolByName = (agent: any, name: string) => agent.tools.find((tool: any) => tool.name === name);
@@ -68,15 +67,12 @@ describe("AI DJ curator session controls (#2088)", () => {
     expect(run).toHaveBeenCalledWith({ query: "house", allowExplicit: false });
   });
 
-  it("tells both prompts that genres are free text and to fill the selection target", () => {
+  it("tells the prompt that genres are free text and to fill the selection target", () => {
     const adkPrompt: string = (createCurationAgent(registryWith(jest.fn())) as any).instruction;
-    const vertexPrompt: string = (new VertexAiAdapter({} as any) as any).buildSystemPrompt({});
-    for (const prompt of [adkPrompt, vertexPrompt]) {
-      expect(prompt).toContain("free-text labels");
-      expect(prompt).toContain("semantic_search");
-      expect(prompt).toContain("full selection target");
-      expect(prompt).not.toContain("Recommend only the strongest matching tracks");
-    }
+    expect(adkPrompt).toContain("free-text labels");
+    expect(adkPrompt).toContain("semantic_search");
+    expect(adkPrompt).toContain("full selection target");
+    expect(adkPrompt).not.toContain("Recommend only the strongest matching tracks");
     expect(adkPrompt).toContain("Never generate audio");
   });
 

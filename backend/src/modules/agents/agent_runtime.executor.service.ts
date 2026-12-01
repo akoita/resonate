@@ -3,8 +3,6 @@ import { AgentOrchestratorService } from "./agent_orchestrator.service";
 import { AgentRuntimeRunResult } from "./agent_runtime.types";
 import { AgentRuntimeInput } from "./runtime/agent_runtime.adapter";
 import { AdkAdapter } from "./runtime/adk_adapter";
-import { LangGraphAdapter } from "./runtime/langgraph_adapter";
-import { VertexAiAdapter } from "./runtime/vertex_ai_adapter";
 import { logDegradedFallback } from "../shared/degraded_fallback";
 import { agentRuntimeFallbackReason } from "./runtime/agent_runtime.errors";
 import { getAgentTrackLimit } from "./agent_runtime.config";
@@ -17,8 +15,6 @@ export class AgentRuntimeExecutorService {
 
   constructor(
     private readonly orchestrator: AgentOrchestratorService,
-    private readonly vertexAdapter: VertexAiAdapter,
-    private readonly langGraphAdapter: LangGraphAdapter,
     private readonly adkAdapter: AdkAdapter
   ) {}
 
@@ -33,15 +29,9 @@ export class AgentRuntimeExecutorService {
     const safeInput = withoutMyMix(input);
     if (plan) return this.runWithMyMix(safeInput, plan);
 
-    const mode = process.env.AGENT_RUNTIME ?? "adk";
-    const adapter =
-      mode === "adk"
-        ? this.adkAdapter
-        : mode === "vertex"
-        ? this.vertexAdapter
-        : mode === "langgraph"
-        ? this.langGraphAdapter
-        : undefined;
+    // One model runtime (ADK) in front of the deterministic orchestrator (#2754).
+    // Any other AGENT_RUNTIME value runs the orchestrator alone.
+    const adapter = agentModelRuntimeEnabled() ? this.adkAdapter : undefined;
     if (!adapter) {
       return this.orchestrator.orchestrate(safeInput);
     }
@@ -80,6 +70,11 @@ export class AgentRuntimeExecutorService {
   runWithMyMix(input: AgentRuntimeInput, plan: ResolvedMyMixPlan): Promise<AgentRuntimeRunResult> {
     return this.orchestrator.orchestrate({ ...input, myMixPlan: plan });
   }
+}
+
+/** Whether the model runtime (ADK) chooses adaptive batches; `AGENT_RUNTIME` defaults to "adk". */
+export function agentModelRuntimeEnabled(): boolean {
+  return (process.env.AGENT_RUNTIME ?? "adk") === "adk";
 }
 
 function withoutMyMix(input: AgentRuntimeInput): AgentRuntimeInput {

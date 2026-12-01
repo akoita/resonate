@@ -51,12 +51,6 @@
             "evidence": ["docs/architecture/deployment_architecture.md:107", "backend/package.json:2"]
           },
           {
-            "name": "agent-worker",
-            "kind": "Backend-built agent worker entry point",
-            "owner": "Resonate agent-runtime maintainer",
-            "evidence": ["backend/package.json:13", "backend/src/agent-worker.ts:1"]
-          },
-          {
             "name": "demucs",
             "kind": "CPU or GPU stem-separation Cloud Run Job",
             "owner": "Resonate audio-pipeline maintainer",
@@ -290,7 +284,7 @@
           {
             "surface": "AI DJ and agent runtime",
             "inputs": "User/session context and model or deterministic adapter inputs",
-            "destinations": "ADK, Vertex AI, LangGraph or deterministic orchestrator; payment router only through policy guardrails",
+            "destinations": "ADK model runtime or deterministic orchestrator (#2754); payment router only through policy guardrails",
             "capability_boundary": "Runtime adapter allowlist with deterministic fallback; track limit defaults to five and is capped at fifty; payment policy checks rail, license and remaining budget.",
             "owner": "Resonate agent-runtime maintainer",
             "evidence": ["backend/src/modules/agents/agent_runtime.executor.service.ts:20", "backend/src/modules/agents/agent_runtime.config.ts:1", "backend/src/modules/agents/policy_guard.service.ts:23"]

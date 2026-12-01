@@ -21,8 +21,8 @@ export interface AgentEvalSession {
 }
 
 export interface EvaluateOptions {
-  /** When set, routes sessions through AgentRuntimeService (vertex/langgraph) */
-  runtime?: "vertex" | "langgraph" | "local";
+  /** "adk" routes sessions through AgentRuntimeService (the model runtime); "local" uses the orchestrator. */
+  runtime?: "adk" | "local";
 }
 
 @Injectable()
@@ -48,7 +48,7 @@ export class AgentEvaluationService {
 
     for (const session of sessions) {
       if (useRuntime) {
-        // Route through the runtime adapter (vertex / langgraph)
+        // Route through the model runtime (ADK)
         const saved = process.env.AGENT_RUNTIME;
         process.env.AGENT_RUNTIME = options!.runtime;
         try {

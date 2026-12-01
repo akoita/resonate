@@ -62,7 +62,6 @@ describe("LLM runtime picks through the policy step (integration)", () => {
   const runtime = (picks: ReturnType<typeof llmPicks>) =>
     new AgentRuntimeService(
       { run: jest.fn().mockResolvedValue(picks) } as any,
-      { enabled: false, required: false } as any,
       policy,
     );
   const input = {

@@ -769,7 +769,7 @@ export class AgentConfigController {
                 }
             }
         } else {
-            // LLM adapter result (vertex/langgraph mode)
+            // LLM adapter result (ADK model runtime)
             const picks = result.picks ?? (result.trackId ? [{
               trackId: result.trackId,
               licenseType: result.licenseType ?? "personal",

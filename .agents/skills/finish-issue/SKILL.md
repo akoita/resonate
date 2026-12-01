@@ -163,7 +163,7 @@ Resonate stack, threat surface, and house rules; the methodology lives in the sh
 - **If `backend/` or `web/` files changed:** run `security-review` on the diff
   (`origin/main...HEAD`).
 - **If the MCP server (`backend/src/modules/mcp/`), the agent runtime
-  (`backend/src/modules/agents/`, `backend/src/agent-worker.ts`), AI DJ/generation, or
+  (`backend/src/modules/agents/`), AI DJ/generation, or
   `.agents/skills/` changed:** run `security-ai`.
 - **If CI workflows, dependency manifests/lockfiles, or release plumbing changed:** run
   `security-supply-chain`.

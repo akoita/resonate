@@ -368,10 +368,7 @@ When adding a new environment variable:
 | `LANGFUSE_PUBLIC_KEY` | Backend secret | Langfuse public key for Basic Auth ingestion. Required only when tracing is enabled |
 | `LANGFUSE_SECRET_KEY` | Backend secret | Langfuse secret key for Basic Auth ingestion. Store in secret manager/GitHub environment secrets, never source |
 | `LANGFUSE_ENVIRONMENT` | Backend | Optional lowercase trace environment label; falls back to `NODE_ENV` when unset |
-| `AGENT_RUNTIME_WORKER_URL` | Backend | Optional base URL for the standalone agent runtime worker. When unset, `AgentRuntimeService` runs in-process |
-| `AGENT_RUNTIME_WORKER_TIMEOUT_MS` | Backend | Optional timeout for backend-to-worker runtime calls; defaults to `5000` |
-| `AGENT_RUNTIME_WORKER_REQUIRED` | Backend | Optional fail-closed switch. Set `true` to disable in-process fallback when the worker is configured but unavailable |
-| `AGENT_RUNTIME_WORKER_ALLOW_UNAUTHENTICATED` | Agent runtime worker | Local development only. The worker's `POST /agent-runtime/execute` refuses every request when `INTERNAL_SERVICE_KEY` is unset; set `true` to accept unkeyed calls on a local worker. Ignored when `NODE_ENV=production`. Never set it in a deployed environment |
+| `AGENT_RUNTIME` | Backend | AI DJ selection runtime. `adk` (default) lets the ADK model runtime choose adaptive batches, with the deterministic selector as fallback; any other value, such as `local`, uses the deterministic selector only. The Vertex, LangGraph and remote-worker runtimes were retired in #2754 |
 | `AGENT_SESSION_HISTORY_LIMIT` | Backend | Optional number of most recent AI DJ sessions returned by `GET /agents/config/history`. Defaults to `5`, capped at `50`; invalid or non-positive values fall back to the default. Lifetime counts come from `GET /agents/config/history/summary` and are not limited |
 | `AGENT_RECOMMENDATION_STRATEGY` | Backend | Optional AI DJ recommendation ranking strategy. Defaults to `deterministic`; set `model-assisted` to enable structured Gemini ranking when credentials are available. Unsupported values fall back to deterministic ranking |
 | `AGENT_RECOMMENDATION_MODEL` | Backend | Optional model name for `model-assisted` recommendation ranking. Falls back to `VERTEX_AI_MODEL`, then the backend default model |

@@ -160,8 +160,8 @@ index the same range. The same
 image can instead run as a request-serving `api` process with no background
 loops or as a `worker` that runs them (#1608; see
 [Backend runtime modes](../features/backend_runtime_modes.md)). The frontend's server-side calls
-reach the backend directly; the agent runtime runs in-process unless
-`AGENT_RUNTIME_WORKER_URL` points at the separate worker.
+reach the backend directly; the agent runtime runs in-process (the separate
+runtime worker was retired in #2754).
 
 ### Scheduled Jobs
 

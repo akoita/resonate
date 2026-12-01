@@ -14,7 +14,6 @@ import { RemixService } from "../modules/remix/remix.service";
 import { CurationModule } from "../modules/curation/curation.module";
 import { CurationService } from "../modules/curation/curation.service";
 import { AgentsModule } from "../modules/agents/agents.module";
-import { AgentWorkerModule } from "../modules/agents/agent_worker.module";
 import { AGENT_RUNTIME_CORE_PROVIDERS } from "../modules/agents/agent_runtime.providers";
 import { AgentPolicyService } from "../modules/agents/agent_policy.service";
 import { AgentRunnerService } from "../modules/agents/agent_runner.service";
@@ -47,7 +46,6 @@ describe("shared EventBus wiring", () => {
       RemixModule,
       CurationModule,
       AgentsModule,
-      AgentWorkerModule,
     ]) {
       const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, moduleType) ?? [];
       const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, moduleType) ?? [];

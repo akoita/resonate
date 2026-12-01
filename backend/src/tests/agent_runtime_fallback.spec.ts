@@ -30,12 +30,7 @@ describe("AgentRuntimeExecutorService fallback (#2075)", () => {
   function build(adapterRun: jest.Mock) {
     const orchestrator = { orchestrate: jest.fn().mockResolvedValue(orchestrated) };
     const adapter = (name: string) => ({ name, run: adapterRun });
-    const executor = new AgentRuntimeExecutorService(
-      orchestrator as any,
-      adapter("vertex") as any,
-      adapter("langgraph") as any,
-      adapter("adk") as any,
-    );
+    const executor = new AgentRuntimeExecutorService(orchestrator as any, adapter("adk") as any);
     return { executor, orchestrator };
   }
 
@@ -87,8 +82,8 @@ describe("AgentRuntimeExecutorService fallback (#2075)", () => {
     }
   });
 
-  it("records a timeout against the vertex runtime", async () => {
-    process.env.AGENT_RUNTIME = "vertex";
+  it("records a timeout against the model runtime", async () => {
+    process.env.AGENT_RUNTIME = "adk";
     const { executor, orchestrator } = build(
       jest.fn().mockRejectedValue(new AgentRuntimeUnavailableError("timeout", "slow")),
     );
@@ -96,7 +91,7 @@ describe("AgentRuntimeExecutorService fallback (#2075)", () => {
     await executor.run(input);
 
     expect(orchestrator.orchestrate).toHaveBeenCalledWith(expect.anything(), {
-      runtimeFallback: { from: "vertex", reason: "timeout" },
+      runtimeFallback: { from: "adk", reason: "timeout" },
     });
   });
 
@@ -123,6 +118,19 @@ describe("AgentRuntimeExecutorService fallback (#2075)", () => {
     expect(adapterRun).not.toHaveBeenCalled();
     expect(orchestrator.orchestrate).toHaveBeenCalledTimes(1);
     expect(orchestrator.orchestrate.mock.calls[0]).toHaveLength(1);
+  });
+
+  it("runs the orchestrator alone for a retired runtime name (#2754)", async () => {
+    for (const retired of ["vertex", "langgraph"]) {
+      process.env.AGENT_RUNTIME = retired;
+      const adapterRun = jest.fn();
+      const { executor, orchestrator } = build(adapterRun);
+
+      await executor.run(input);
+
+      expect(adapterRun).not.toHaveBeenCalled();
+      expect(orchestrator.orchestrate.mock.calls[0]).toHaveLength(1);
+    }
   });
 
   it("passes nothing for the single-profile control", async () => {

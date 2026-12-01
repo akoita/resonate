@@ -16,14 +16,11 @@ import { AgentRunnerService } from "./agent_runner.service";
 import { AgentRuntimePolicyService } from "./agent_runtime.policy.service";
 import { AgentRuntimeExecutorService } from "./agent_runtime.executor.service";
 import { AgentRuntimeService } from "./agent_runtime.service";
-import { AgentRuntimeRemoteClient } from "./agent_runtime_remote.client";
 import { AgentSelectorService } from "./agent_selector.service";
 import { DeterministicRecommendationAdapter } from "./deterministic_recommendation.adapter";
 import { ModelAssistedRecommendationAdapter } from "./model_assisted_recommendation.adapter";
 import { ToolRegistry } from "./tools/tool_registry";
 import { AdkAdapter } from "./runtime/adk_adapter";
-import { LangGraphAdapter } from "./runtime/langgraph_adapter";
-import { VertexAiAdapter } from "./runtime/vertex_ai_adapter";
 
 // EmbeddingService / EmbeddingStore / TrackEmbeddingService come from
 // EmbeddingsModule (#1452), which both the API and worker modules import.
@@ -38,7 +35,6 @@ export const AGENT_RUNTIME_CORE_PROVIDERS = [
   AgentRuntimeService,
   AgentRuntimePolicyService,
   AgentRuntimeExecutorService,
-  AgentRuntimeRemoteClient,
   AgentEvaluationService,
   AgentGoldenEvalService,
   AgentLearningService,
@@ -51,7 +47,5 @@ export const AGENT_RUNTIME_CORE_PROVIDERS = [
   HabitOrderingService,
   AgentMixerService,
   AgentOrchestratorService,
-  VertexAiAdapter,
   AdkAdapter,
-  LangGraphAdapter,
 ];

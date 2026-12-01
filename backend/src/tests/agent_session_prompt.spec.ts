@@ -16,7 +16,6 @@ jest.mock("@google/adk", () => ({
 }));
 
 import { buildUserMessage } from "../modules/agents/runtime/adk_curation_agent";
-import { VertexAiAdapter } from "../modules/agents/runtime/vertex_ai_adapter";
 import type { AgentRuntimeInput } from "../modules/agents/runtime/agent_runtime.adapter";
 
 function input(preferences: AgentRuntimeInput["preferences"]): AgentRuntimeInput {
@@ -29,14 +28,8 @@ function input(preferences: AgentRuntimeInput["preferences"]): AgentRuntimeInput
   };
 }
 
-function vertexMessage(value: AgentRuntimeInput) {
-  const adapter = new VertexAiAdapter({} as any);
-  return (adapter as any).buildUserMessage(value) as string;
-}
-
 describe.each([
   ["adk", (value: AgentRuntimeInput) => buildUserMessage(value)],
-  ["vertex", vertexMessage],
 ])("%s user message (#2037)", (_name, build) => {
   it("adds Moods and Tempo lines when the listener described them", () => {
     const message = build(

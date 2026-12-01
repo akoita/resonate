@@ -25,7 +25,7 @@ describe("Habit Mix measurement ledger and dashboard (integration)", () => {
       { trackId: track, mixLaneId: plan.lanes[0].id, pick: { recommendation: { reasonCode: "discovery_pick" } } },
     ] })),
   };
-  const runtime = new AgentRuntimeService(executor as any, { enabled: false } as any, undefined, bus);
+  const runtime = new AgentRuntimeService(executor as any, undefined, bus);
   const input = (sessionId: string, preferences: any) => ({ sessionId, userId: user, preferences,
     recentTrackIds: [], budgetRemainingUsd: 0 });
   beforeAll(async () => {
