@@ -12,15 +12,14 @@ describe("AgentRuntimeService.runFirstBatch (#2749)", () => {
   const orchestrated = { status: "approved", tracks: [{ trackId: "a" }, { trackId: "b" }] };
   const originalRuntime = process.env.AGENT_RUNTIME;
 
-  function service(remoteEnabled = false) {
+  function service() {
     const executor = {
       run: jest.fn().mockResolvedValue({ status: "approved", picks: [{ trackId: "m", licenseType: "personal", priceUsd: 0 }] }),
       runDeterministic: jest.fn().mockResolvedValue(orchestrated),
       runWithSingleProfile: jest.fn(),
       runWithMyMix: jest.fn(),
     };
-    const remote = { enabled: remoteEnabled, required: false, run: jest.fn().mockResolvedValue({ status: "approved", picks: [] }) };
-    return { executor, remote, runtime: new AgentRuntimeService(executor as any, remote as any) };
+    return { executor, runtime: new AgentRuntimeService(executor as any) };
   }
 
   afterEach(() => {
@@ -36,12 +35,6 @@ describe("AgentRuntimeService.runFirstBatch (#2749)", () => {
     expect(executor.run).not.toHaveBeenCalled();
   });
 
-  it("treats the remote worker as a model route", async () => {
-    process.env.AGENT_RUNTIME = "local";
-    const { remote, runtime } = service(true);
-    await expect(runtime.runFirstBatch(input)).resolves.toMatchObject({ refines: true });
-    expect(remote.run).not.toHaveBeenCalled();
-  });
 
   it("runs the normal route, with nothing to refine, when no model is configured", async () => {
     process.env.AGENT_RUNTIME = "local";

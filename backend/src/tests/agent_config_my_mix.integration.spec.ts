@@ -176,8 +176,7 @@ describe("AgentConfigController My Mix boundaries (integration)", () => {
         },
       })),
     };
-    const remote = { enabled: true, required: true, run: jest.fn() };
-    const runtimeService = new AgentRuntimeService(executor as any, remote as any);
+    const runtimeService = new AgentRuntimeService(executor as any);
     await runtimeService.run({
       sessionId: SESSION,
       userId: OWNER,
@@ -187,7 +186,6 @@ describe("AgentConfigController My Mix boundaries (integration)", () => {
       myMixPlan: { lanes: [{ id: "attacker", label: "Forged lane" }] },
     } as any);
 
-    expect(remote.run).not.toHaveBeenCalled();
     expect(executor.run).not.toHaveBeenCalled();
     expect(executor.runWithMyMix).toHaveBeenCalledWith(
       expect.objectContaining({ preferences: {} }),

@@ -126,7 +126,7 @@ describe("New artists sessions (integration)", () => {
         runDeterministic: jest.fn(async () => result),
         runWithMyMix: jest.fn(async () => result),
       };
-      const service = new AgentRuntimeService(executor as any, { enabled: false, required: false, run: jest.fn() } as any);
+      const service = new AgentRuntimeService(executor as any);
       return {
         executor,
         done: service.run({

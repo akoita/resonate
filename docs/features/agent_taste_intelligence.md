@@ -68,7 +68,7 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > live feed and as `requestCoverage` on a next-pick response, which requested filters
 > some picks did not match ("not matched: 120-125 BPM (1 of 5)"). Coverage is
 > computed on both paths (#2075): the deterministic selector computes it for its
-> picks, and for the LLM runtime (`AGENT_RUNTIME=adk|vertex`) the runtime policy
+> picks, and for the LLM runtime (`AGENT_RUNTIME=adk`) the runtime policy
 > step computes it for the final picks. The LLM prompt also names the session's
 > own genres on a separate "Requested genres" line and asks the model to rank
 > them above saved vibes and learned taste, and the policy step scores its picks
@@ -303,7 +303,7 @@ A fast first track (#2749): the session start no longer waits 500 ms and then
 runs the DJ in the background while the browser polls Session History. The start
 resolves the taste profile (1.5 s budget), then runs the session's first batch
 before replying (6 s budget, `FIRST_BATCH_BUDGET_MS`). When a model would choose
-the batch (`AGENT_RUNTIME` `adk`, `vertex` or `langgraph`, or the remote worker),
+the batch (`AGENT_RUNTIME=adk`, the default),
 `AgentRuntimeService.runFirstBatch` serves it from the deterministic selector, the
 first 3 picks are recorded and returned as `firstTrackIds` with `refining: true`,
 and the model chooses the rest in the background with those 3 (and any pick the
@@ -2262,7 +2262,7 @@ then pass the result through `applyDiscoveryPolicy` (ADR-TE-2,
   The recommendation eval still reports `listingCoverage` but neither scores nor
   gates on it. `catalog.search` now also returns `release.artistId` and
   `release.moods` so DJ candidates can be exploration picks and intent matches.
-- **LLM runtime picks.** The default runtime (`AGENT_RUNTIME=adk`, and `vertex`)
+- **LLM runtime picks.** The default runtime (`AGENT_RUNTIME=adk`)
   lets the model call `catalog_search` and pick tracks itself. Those picks now
   pass the policy step, `AgentRuntimePolicyService`, applied in
   `AgentRuntimeService.run`: the one choke point that

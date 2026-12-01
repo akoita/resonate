@@ -937,12 +937,10 @@ describe("AgentRuntimePolicyService exploration share for LLM picks (rule 3)", (
 });
 
 describe("AgentRuntimeService choke point", () => {
-  const remote = { enabled: false, required: false } as any;
-
   it("applies the policy step to LLM picks for every caller", async () => {
     const executor = { run: jest.fn().mockResolvedValue({ status: "approved", picks: [pick("a")] }) };
     const policy = { apply: jest.fn().mockResolvedValue({ status: "rejected" }) };
-    const service = new AgentRuntimeService(executor as any, remote, policy as any);
+    const service = new AgentRuntimeService(executor as any, policy as any);
     const input = baseInput();
 
     expect(await service.run(input)).toEqual({ status: "rejected" });
@@ -956,7 +954,7 @@ describe("AgentRuntimeService choke point", () => {
     const orchestrated = { status: "approved", tracks: [] };
     const executor = { run: jest.fn().mockResolvedValue(orchestrated) };
     const policy = { apply: jest.fn() };
-    const service = new AgentRuntimeService(executor as any, remote, policy as any);
+    const service = new AgentRuntimeService(executor as any, policy as any);
     expect(await service.run(baseInput())).toBe(orchestrated);
     expect(policy.apply).not.toHaveBeenCalled();
   });
@@ -976,7 +974,7 @@ describe("AgentRuntimeService choke point", () => {
     });
     let result;
     try {
-      const service = new AgentRuntimeService(executor as any, remote, policy as any);
+      const service = new AgentRuntimeService(executor as any, policy as any);
       result = await service.run(baseInput());
     } finally {
       spy.mockRestore();
@@ -1002,26 +1000,24 @@ describe("AgentRuntimeService choke point", () => {
       runDeterministic: jest.fn(),
     };
     const policy = { apply: jest.fn().mockRejectedValue(new Error("boom")) };
-    const service = new AgentRuntimeService(executor as any, remote, policy as any);
+    const service = new AgentRuntimeService(executor as any, policy as any);
     await expect(service.run(baseInput())).rejects.toThrow("boom");
     expect(executor.runDeterministic).not.toHaveBeenCalled();
   });
 
-  it("serves a seed-only session from the selector and never asks the model or the worker (#2463)", async () => {
+  it("serves a seed-only session from the selector and never asks the model (#2463)", async () => {
     const deterministic = { status: "approved", tracks: [{ trackId: "d" }] };
-    const remoteClient = { enabled: true, required: true, run: jest.fn() };
     const executor = {
       run: jest.fn(),
       runDeterministic: jest.fn().mockResolvedValue(deterministic),
     };
     const policy = { apply: jest.fn() };
-    const service = new AgentRuntimeService(executor as any, remoteClient as any, policy as any);
+    const service = new AgentRuntimeService(executor as any, policy as any);
     const seedOnly = baseInput({ preferences: { artists: ["Nadia Okoro"] } });
 
     expect(await service.run(seedOnly)).toBe(deterministic);
     expect(executor.runDeterministic).toHaveBeenCalledWith(seedOnly);
     expect(executor.run).not.toHaveBeenCalled();
-    expect(remoteClient.run).not.toHaveBeenCalled();
     expect(policy.apply).not.toHaveBeenCalled();
   });
 
@@ -1031,7 +1027,7 @@ describe("AgentRuntimeService choke point", () => {
       runDeterministic: jest.fn(),
     };
     const policy = { apply: jest.fn().mockResolvedValue({ status: "rejected" }) };
-    const service = new AgentRuntimeService(executor as any, remote, policy as any);
+    const service = new AgentRuntimeService(executor as any, policy as any);
     const input = baseInput({ preferences: { artists: ["Nadia Okoro"], sessionGenres: ["Soul"] } });
 
     expect(await service.run(input)).toEqual({ status: "rejected" });
@@ -1039,16 +1035,6 @@ describe("AgentRuntimeService choke point", () => {
     expect(executor.runDeterministic).not.toHaveBeenCalled();
   });
 
-  it("applies it to remote worker results too", async () => {
-    const remoteClient = {
-      enabled: true,
-      required: true,
-      run: jest.fn().mockResolvedValue({ status: "approved", picks: [pick("a")] }),
-    };
-    const policy = { apply: jest.fn().mockResolvedValue({ status: "rejected" }) };
-    const service = new AgentRuntimeService({} as any, remoteClient as any, policy as any);
-    expect(await service.run(baseInput())).toEqual({ status: "rejected" });
-  });
 });
 
 describe("AgentRuntimePolicyService session request (#2037, #2059)", () => {

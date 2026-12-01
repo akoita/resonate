@@ -71,6 +71,6 @@ export class EvaluateAgentDto {
   sessions!: Parameters<AgentEvaluationService["evaluate"]>[0];
 
   @IsOptional()
-  @IsIn(["vertex", "langgraph", "local"])
-  runtime?: "vertex" | "langgraph" | "local";
+  @IsIn(["adk", "local"])
+  runtime?: "adk" | "local";
 }

@@ -73,7 +73,6 @@ s.zone(1200, 140, 360, 580, "Workers & models", "Delegated compute", A["sound"])
 wk = [
     ("Demucs worker", A["sound"], ["Six-stem separation and audio", "feature analysis, CPU or GPU"], "workers/demucs · Pub/Sub job", "wave"),
     ("Stable Audio worker", A["sound"], ["Remix draft rendering on GPU,", "scale-to-zero, WAV in response"], "workers/stable-audio · HTTP", "wave"),
-    ("Agent runtime worker", A["agent"], ["Optional out-of-process executor:", "ADK, Vertex, LangGraph, fallback"], "AGENT_RUNTIME_WORKER_URL", "bot"),
     ("Analytics pipeline", A["analytics"], ["Beam/Dataflow streaming, or batch", "landing plus materialization"], "workers/analytics-dataflow", "chart"),
 ]
 for i, (t, c, ls, tag, ic) in enumerate(wk):
@@ -84,8 +83,7 @@ s.text(1380, 702, "Model weights for Stable Audio come from Hugging Face", size=
 # API col3 -> workers
 s.arrow("M1144 290 C1180 290 1184 250 1218 250", A["sound"], dashed=True)
 s.arrow("M1144 320 C1182 320 1184 356 1218 356", A["sound"])
-s.arrow("M1144 432 C1180 432 1184 462 1218 462", A["agent"], dashed=True)
-s.arrow("M1144 556 C1180 556 1184 568 1218 568", A["analytics"], dashed=True)
+s.arrow("M1144 556 C1180 556 1184 462 1218 462", A["analytics"], dashed=True)
 s.arrow("M1144 470 C1172 470 1176 656 1218 656", A["agent"])
 
 # ---------------- State ----------------

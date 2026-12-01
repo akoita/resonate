@@ -8,7 +8,7 @@ export interface AgentRuntimeInput {
   userId: string;
   recentTrackIds: string[];
   /**
-   * Wire-contract field kept for the remote runtime worker. Listening runs are
+   * Kept for the shared result shape. Listening runs are
    * not priced or budget-limited (ADR-TE-1); it must not reduce the picks.
    */
   budgetRemainingUsd: number;
@@ -130,6 +130,6 @@ export interface AgentRuntimeResult {
 }
 
 export interface AgentRuntimeAdapter {
-  name: "vertex" | "langgraph" | "adk";
+  name: "adk";
   run(input: AgentRuntimeInput): Promise<AgentRuntimeResult>;
 }

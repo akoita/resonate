@@ -14,6 +14,7 @@ export type AgentCurator = "llm" | "rules";
  * curated instead (#2075). Categorical only: never the raw error text.
  */
 export interface AgentRuntimeFallback {
+  /** "vertex" and "langgraph" appear only on decisions recorded before #2754 retired them. */
   from: "adk" | "vertex" | "langgraph";
   reason: AgentRuntimeFallbackReason;
 }

@@ -1,7 +1,6 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { AgentRuntimePolicyService } from "./agent_runtime.policy.service";
-import { AgentRuntimeExecutorService } from "./agent_runtime.executor.service";
-import { AgentRuntimeRemoteClient } from "./agent_runtime_remote.client";
+import { AgentRuntimeExecutorService, agentModelRuntimeEnabled } from "./agent_runtime.executor.service";
 import {
   AgentRuntimeCommerceResult,
   AgentRuntimeRunResult,
@@ -47,7 +46,6 @@ export class AgentRuntimeService {
 
   constructor(
     private readonly executor: AgentRuntimeExecutorService,
-    private readonly remoteClient: AgentRuntimeRemoteClient,
     // Policy step for LLM picks (#1456). Absent in lightweight unit wiring.
     @Optional() private readonly policy?: AgentRuntimePolicyService,
     // #1455 WS-8: records the ranker variant on DJ recommendations.
@@ -57,7 +55,7 @@ export class AgentRuntimeService {
   /**
    * The single choke point for runtime picks: `AgentConfigController.
    * startSession` and `SessionsService.agentNext` both reach the runtime here,
-   * whether it runs in-process or on the remote worker. LLM adapter results
+   * in process. LLM adapter results
    * (`picks`) pass through the shared policy stage; orchestrator results
    * (`tracks`) already did, inside the selector.
    */
@@ -119,11 +117,9 @@ export class AgentRuntimeService {
     return { result: final, modelRoute };
   }
 
-  /** Whether an adaptive batch is chosen by a model (in process or on the worker), not the selector alone. */
+  /** Whether an adaptive batch is chosen by the model runtime, not the selector alone. */
   private modelEnabled(): boolean {
-    if (this.remoteClient.enabled) return true;
-    const mode = process.env.AGENT_RUNTIME ?? "adk";
-    return mode === "adk" || mode === "vertex" || mode === "langgraph";
+    return agentModelRuntimeEnabled();
   }
 
   /**
@@ -211,27 +207,8 @@ export class AgentRuntimeService {
     }
   }
 
-  private async execute(input: AgentRuntimeInput): Promise<AgentRuntimeRunResult> {
-    if (!this.remoteClient.enabled) {
-      return this.executor.run(input);
-    }
-
-    try {
-      return await this.remoteClient.run(input);
-    } catch (error: any) {
-      if (this.remoteClient.required) {
-        throw error;
-      }
-      logDegradedFallback({
-        component: "agent_runtime.remote_worker",
-        reason: "error",
-        error,
-      });
-      this.logger.warn(
-        `agent runtime worker failed (${error.message}) - falling back to in-process executor`
-      );
-      return this.executor.run(input);
-    }
+  private execute(input: AgentRuntimeInput): Promise<AgentRuntimeRunResult> {
+    return this.executor.run(input);
   }
 
   private async resolveMyMix(input: AgentRuntimeInput): Promise<ResolvedMyMixPlan | undefined> {

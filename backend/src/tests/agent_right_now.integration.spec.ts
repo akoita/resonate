@@ -129,7 +129,7 @@ describe("Right now (integration)", () => {
       // A seed-only session (a named artist, a seed track) is served by the selector (#2463).
       runDeterministic: jest.fn(async () => ({ status: "no_tracks", tracks: [], shortfall: 0 })),
     };
-    const service = new AgentRuntimeService(executor as any, { enabled: false, required: false, run: jest.fn() } as any);
+    const service = new AgentRuntimeService(executor as any);
     return {
       executor,
       service,

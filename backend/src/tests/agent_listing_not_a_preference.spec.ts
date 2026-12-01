@@ -17,7 +17,6 @@ jest.mock("@google/adk", () => ({
 }));
 
 import { createCurationAgent } from "../modules/agents/runtime/adk_curation_agent";
-import { VertexAiAdapter } from "../modules/agents/runtime/vertex_ai_adapter";
 import { ModelAssistedRecommendationAdapter } from "../modules/agents/model_assisted_recommendation.adapter";
 import { getToolDeclarations } from "../modules/agents/tools/tool_declarations";
 import { AgentRecommendationEvalService } from "../modules/agents/agent_recommendation_eval.service";
@@ -44,12 +43,6 @@ describe("listing is not a preference input on listener AI paths", () => {
     }
   });
 
-  it("the Vertex adapter prompt does not ask for listed tracks", () => {
-    const prompt: string = (new VertexAiAdapter({} as any) as any).buildSystemPrompt({});
-    expect(prompt).not.toMatch(/STRONGLY PREFER/i);
-    expect(affirmative(prompt)).not.toMatch(LISTING_PREFERENCE);
-    expect(prompt).toContain("never prefer or avoid a track because of it");
-  });
 
   it("the function declarations describe hasListing as data, not a preference", () => {
     const search = getToolDeclarations().find((tool) => tool.name === "catalog_search");

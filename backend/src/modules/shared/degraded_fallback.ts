@@ -6,9 +6,6 @@ import { StructuredLogEntry, writeStructuredLog } from "./structured_logging";
  */
 export type DegradedFallbackComponent =
   | "agent_runtime.adk"
-  | "agent_runtime.vertex"
-  | "agent_runtime.langgraph"
-  | "agent_runtime.remote_worker"
   | "agent_runtime.policy"
   | "embeddings.vertex"
   | "embeddings.provider"

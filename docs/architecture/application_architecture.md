@@ -16,7 +16,7 @@ composed.
 
 Human, desktop and agent surfaces share one NestJS backend. Its bounded
 contexts (below) delegate heavy media work to the Demucs and Stable Audio
-workers, can move agent execution to the optional runtime worker, and publish
+workers, run the agent runtime in process, and publish
 analytics events to the streaming or batch pipeline. State lives in Postgres
 (with pgvector embeddings), Redis, object storage, Pub/Sub and BigQuery. Browser
 wallets sign their own ERC-4337 UserOperations; the backend reaches contracts
@@ -288,6 +288,6 @@ the 6% success-only campaign fee.
 - Event taxonomy: [event_taxonomy_domain_model.md](./event_taxonomy_domain_model.md)
 - x402 payments: [x402_payments.md](./x402_payments.md)
 - MCP server: [mcp_server.md](./mcp_server.md)
-- Agent runtime worker: [agent-runtime-worker.md](./agent-runtime-worker.md)
+- Agent runtime worker (retired): [agent-runtime-worker.md](./agent-runtime-worker.md)
 - Licensing model: [licensing_pricing_model.md](./licensing_pricing_model.md)
 - Feature catalog: [../features/README.md](../features/README.md)
