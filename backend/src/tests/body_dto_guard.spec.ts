@@ -37,8 +37,6 @@ const INLINE_AUTH: Record<string, string> = {
     "Internal worker route: the x-internal-service-key check runs in the handler before the body is read.",
   "IngestionController.handleProgress":
     "Internal worker route: the x-internal-service-key check runs first; progress and audioRevision are checked inline after it (#1890).",
-  "AgentRuntimeWorkerController.execute":
-    "Internal worker route: assertInternalRequest runs first, then normalizeAgentRuntimeExecutionRequest validates the whole body.",
 };
 for (const [key, reason] of Object.entries(INLINE_AUTH)) {
   ALLOWED[key] = { category: "inline-auth", reason };
