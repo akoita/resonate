@@ -376,10 +376,12 @@ ignored, and Stop takes over a re-plan in flight. Stop shows "Stopping…" and
 cannot be pressed twice. The setup's catalog data (My Mix lanes and vocabulary,
 Right now, Sounds) moved to `useDjPanelData`, which never shows a part read for an
 earlier sign-in; the first picks, the picks that follow them, a failed run and
-time to first track moved to `useDjFirstPicks`; and the failed-run notice and
-Sonic Radar line are their own components. Remaining in #2752: moving the
-setup's state and handlers (sentence, chips, starters, My Mix) out of the panel
-so the main component is a fraction of its size.
+time to first track moved to `useDjFirstPicks`; what a start sends, records and
+says is one tested function (`djSessionStart.ts`); the For you choices and Resume
+share one "start the setup over" step; and the failed-run notice and Sonic Radar
+line are their own components. Remaining in #2752: moving the setup's state and
+handlers (sentence, chips, starters, My Mix) into a reducer of their own so the
+main component is a fraction of its size.
 
 Session quality numbers (#2753): the AI DJ quality dashboard shows the median
 time to first track, the share of DJ tracks skipped in their first 30 seconds and
