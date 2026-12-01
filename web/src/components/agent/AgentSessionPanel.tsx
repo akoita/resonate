@@ -6,47 +6,31 @@ import { useAuth } from "../auth/AuthProvider";
 import { useAgentConfig } from "../../hooks/useAgentConfig";
 import { useAgentEvents } from "../../hooks/useAgentEvents";
 import { replayPlanFor, resumePlanFrom, type ResumePlan } from "./djResume";
-import {
-    FIRST_PICKS_CATCH_UP_MS,
-    REFINEMENT_CATCH_UP_MS,
-    REFINEMENT_MAX_WAIT_MS,
-    latestPickUpdate,
-    startOutcome,
-    unseenTrackIds,
-} from "./djFirstTrack";
+import { startOutcome } from "./djFirstTrack";
 import { useAgentHistory } from "../../hooks/useAgentHistory";
 import { useDiscoveryJournal } from "../../hooks/useDiscoveryJournal";
 import {
     applyTasteEdits,
     getAgentMixCoverage,
-    getAgentMixVocabulary,
     getAgentNextPick,
-    getAgentRightNow,
-    getAgentSounds,
-    getTasteMemory,
     parseAgentSessionRequest,
     type AgentDiscoveryLevel,
     type AgentMixCoverage,
-    type AgentMixVocabulary,
     type AgentMyMixPreferences,
     type AgentNextPreferences,
     type AgentRequestCoverage,
-    type AgentRightNow,
     type AgentSessionEnergy,
     type AgentSessionRequest,
     type AgentSessionRequestIgnoredKey,
-    type AgentSounds,
-    type ListeningLane,
 } from "../../lib/api";
 import {
     buildMyMixTasteEdits,
     createMyMixPreferences,
     getMyMixLocalContext,
-    type MyMixLanesStatus,
 } from "../../lib/agentMyMix";
 import { withRightNowContext } from "../../lib/agentRightNow";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
-import { addDjSetTracks, getDjSet, setDjSet, useDjSet, type DjPickNote } from "../../lib/agentDjSet";
+import { getDjSet, setDjSet, useDjSet, type DjPickNote } from "../../lib/agentDjSet";
 import {
     emptyRequest,
     hasFilters,
@@ -77,23 +61,18 @@ import AgentHistoryCard from "./AgentHistoryCard";
 import { humanPickReason } from "../../lib/agentPickReason";
 import AgentUpNextCard from "./AgentUpNextCard";
 import { useDjUpNext } from "./useDjUpNext";
-import { pagePart, pageSoundsAllowExplicit } from "../../lib/agentPage";
-import { pickNotesFromLicenses, pickNotesFromResponse } from "../../lib/agentUpNext";
+import { useDjPanelData } from "./useDjPanelData";
+import { reduceSessionFlow, sessionPhase, type SessionFlowEvent, type SessionOperation } from "./djSessionFlow";
+import { pickNotesFromResponse } from "../../lib/agentUpNext";
 import AgentSessionPrompt from "./AgentSessionPrompt";
-import { SESSION_PRESETS, newArtistsPresetFor, soundPresetsForFamilies, type SessionPreset } from "./sessionPresetData";
+import { SESSION_PRESETS, newArtistsPresetFor, type SessionPreset } from "./sessionPresetData";
 import { buildPickPreferences, buildSessionPreferences, offersFillSimilarFor, toIntentPreferences } from "./sessionPreferences";
 import AgentSetupWizard from "./AgentSetupWizard";
 import AgentCommandBar from "./AgentCommandBar";
 import AgentEventsDebug from "./AgentEventsDebug";
+import { ANALYTICS_SURFACE, useDjFirstPicks } from "./useDjFirstPicks";
+import { AgentRunFailedNotice, AgentSessionRadarLine } from "./AgentSessionAside";
 
-/**
- * Analytics surface for the DJ session panel. It moved from Home to the AI DJ page (#2746); the
- * value stays "home" so session analytics compare with earlier weeks.
- */
-const ANALYTICS_SURFACE = "home";
-
-/** Give up waiting for a started session's first picks after this long (LLM search can take ~30s). */
-const AUTOPLAY_MAX_WAIT_MS = 45000;
 
 /** Wait this long after the last keystroke before reading the sentence. */
 const PARSE_DEBOUNCE_MS = 600;
@@ -155,13 +134,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         trackCount: sessions.reduce((sum, s) => sum + s.licenses.length, 0),
     };
     const { journal, isLoading: journalLoading } = useDiscoveryJournal({ fromPage: true });
-    // #2752: each data effect's first load joins the page's one request; later loads use their route.
-    const pageLoadsRef = useRef(new Set<string>());
-    const firstLoad = (key: string) => {
-        if (pageLoadsRef.current.has(key)) return false;
-        pageLoadsRef.current.add(key);
-        return true;
-    };
     const liveDjSet = useDjSet();
     const radarLine = sonicRadarSessionLine(journal, liveDjSet?.trackIds);
     const { addToast } = useToast();
@@ -201,16 +173,9 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const [unparsed, setUnparsed] = useState<string[]>([]);
     const [ignored, setIgnored] = useState<AgentSessionRequestIgnoredKey[]>([]);
     const [activePreset, setActivePreset] = useState<SessionPreset | null>(null);
-    const [myMixLanes, setMyMixLanes] = useState<ListeningLane[]>([]);
-    // Why there are no lanes, or that the call failed: the two read differently (#2270).
-    const [myMixLanesStatus, setMyMixLanesStatus] = useState<MyMixLanesStatus>({ state: "ready" });
-    const [myMixVocabulary, setMyMixVocabulary] = useState<AgentMixVocabulary>({ genres: [], moods: [] });
     const [myMixPreferences, setMyMixPreferences] = useState<AgentMyMixPreferences | null>(null);
     const [myMixCoverage, setMyMixCoverage] = useState<AgentMixCoverage | null>(null);
-    // "Right now" (#2245): what a session with no filters follows at this time of day, and
-    // whether the listener picked that starter. Null until loaded, or when the request fails,
-    // which hides the starter (a starter without data is not shown).
-    const [rightNow, setRightNow] = useState<AgentRightNow | null>(null);
+    // Whether the listener picked the "Right now" starter (#2245).
     const [rightNowSelected, setRightNowSelected] = useState(false);
     // "New artists only" (#2249): the session plays artists the listener has never played.
     const [newArtistsOnly, setNewArtistsOnly] = useState(false);
@@ -218,14 +183,17 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const [myMixSaveMessage, setMyMixSaveMessage] = useState<string | null>(null);
     // Optimistic "include explicit tracks" value while the save is in flight (#2088).
     const [explicitPending, setExplicitPending] = useState<boolean | null>(null);
-    // The catalog's Sounds for this listener (#2249); null until loaded or when the request fails,
-    // which keeps the static Sounds starters.
-    const [sounds, setSounds] = useState<AgentSounds | null>(null);
     const [explicitError, setExplicitError] = useState<string | null>(null);
     const [isParsing, setIsParsing] = useState(false);
     const [parseError, setParseError] = useState<string | null>(null);
-    const [isStarting, setIsStarting] = useState(false);
-    const [isReplanning, setIsReplanning] = useState(false);
+    // One state flow for the panel (#2752): what it is doing to the session right now.
+    const [flowOperation, setFlowOperation] = useState<SessionOperation>("none");
+    const dispatchFlow = (event: SessionFlowEvent) =>
+        setFlowOperation((operation) => reduceSessionFlow(operation, event));
+    const phase = sessionPhase(flowOperation, config?.isActive);
+    const isStarting = phase === "starting";
+    const isReplanning = phase === "replanning";
+    const isStopping = phase === "stopping";
     // Coverage from the latest pick this panel requested (the live event stream may carry a newer one).
     const [pickCoverage, setPickCoverage] = useState<{ coverage: AgentRequestCoverage | null; at: number } | null>(null);
     const parseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -245,25 +213,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const tempoAdjustedRef = useRef(false);
     // The newest render's values, for timers that fire after later renders.
     const latestRef = useRef<{ replan: () => Promise<void>; player: typeof player } | null>(null);
-    // A session started from this panel whose first picks should autoplay once
-    // they appear. The ref is the synchronous source of truth so the picks play
-    // only once; the state drives the polling effect.
-    const [awaitingAutoplayId, setAwaitingAutoplayId] = useState<string | null>(null);
-    const awaitingAutoplayRef = useRef<string | null>(null);
-    // A fast first track (#2749): when the listener started the session, for time to first track,
-    // and whether the start reply already carried the picks.
-    const firstTrackClockRef = useRef<{ sessionId: string; startedAt: number; fromStartReply: boolean } | null>(null);
-    // Picks that follow the first ones, delivered as live events: the session, the tracks the DJ set
-    // already holds, and when to stop waiting.
-    const refinementRef = useRef<{ sessionId: string; seen: Set<string>; until: number } | null>(null);
-    // The same session, as state, so the catch-up fetches for the refinement can run (#2749).
-    const [refiningSessionId, setRefiningSessionId] = useState<string | null>(null);
-    const setRefinement = useCallback((next: { sessionId: string; seen: Set<string>; until: number } | null) => {
-        refinementRef.current = next;
-        setRefiningSessionId(next?.sessionId ?? null);
-    }, []);
-    // A DJ run that failed for this session: a calm notice with a retry.
-    const [runFailedSessionId, setRunFailedSessionId] = useState<string | null>(null);
+
+    // The catalog data the setup reads: My Mix lanes and vocabulary, Right now, and Sounds (#2752).
+    const { myMixLanes, myMixLanesStatus, myMixVocabulary, rightNow, sounds, starterPresets, soundCounts } =
+        useDjPanelData(token, explicitPending ?? config?.allowExplicit);
 
     myMixPreferencesRef.current = myMixPreferences;
 
@@ -295,7 +248,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const invalidateMyMixCoverage = () => {
         myMixEditVersionRef.current += 1;
         replanSeqRef.current += 1;
-        setIsReplanning(false);
+        dispatchFlow({ type: "replan_settled" });
         setMyMixCoverage(null);
     };
 
@@ -312,125 +265,15 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         }
     }, [token]);
 
-    // My Mix uses the listener's current visible lanes and backend catalog vocabulary.
-    useEffect(() => {
-        if (!token) {
-            setMyMixLanes([]);
-            setMyMixLanesStatus({ state: "ready" });
-            setMyMixVocabulary({ genres: [], moods: [] });
-            return;
-        }
-        let current = true;
-        // Independent calls: a failed vocabulary must not read as "no lanes", nor a failed
-        // taste memory as a listener who has none (#2270).
-        const viaPage = firstLoad("tasteMemory");
-        void (viaPage ? pagePart(token, "tasteMemory", () => getTasteMemory(token)) : getTasteMemory(token))
-            .then((memory) => {
-                if (!memory) throw new Error("taste memory unavailable");
-                if (!current) return;
-                const lanes = memory.summary.listeningLanes ?? [];
-                setMyMixLanes(lanes);
-                setMyMixLanesStatus(
-                    lanes.length === 0
-                        ? { state: "none", reason: memory.summary.listeningLanesEmptyReason ?? null }
-                        : { state: "ready" },
-                );
-            })
-            .catch(() => {
-                if (!current) return;
-                setMyMixLanes([]);
-                setMyMixLanesStatus({ state: "unavailable" });
-            });
-        void (firstLoad("mixVocabulary")
-            ? pagePart(token, "mixVocabulary", () => getAgentMixVocabulary(token))
-            : getAgentMixVocabulary(token))
-            .then((vocabulary) => {
-                if (current) setMyMixVocabulary(vocabulary);
-            })
-            .catch(() => {
-                if (current) setMyMixVocabulary({ genres: [], moods: [] });
-            });
-        return () => { current = false; };
-    }, [token]);
 
-    // "Right now" reads the listener's own habits for the current coarse bucket; only the bucket is sent.
-    useEffect(() => {
-        if (!token) {
-            setRightNow(null);
-            return;
-        }
-        let current = true;
-        const context = getMyMixLocalContext();
-        void (firstLoad("rightNow")
-            ? pagePart(token, "rightNow", () => getAgentRightNow(token, context))
-            : getAgentRightNow(token, context))
-            .then((next) => {
-                if (current) setRightNow(next);
-            })
-            .catch(() => {
-                if (current) setRightNow(null);
-            });
-        return () => { current = false; };
-    }, [token]);
 
     // The tip's dismissal is read from this browser after mount (server and client render the same first).
     useEffect(() => {
         setTipDismissed(isFirstSessionTipDismissed());
     }, []);
 
-    // The Sounds row follows the catalog: one cached request per explicit choice, never per render.
-    const soundsExplicit = explicitPending ?? config?.allowExplicit;
-    // The explicit choice the shown counts were read with: the saved choice arriving with the
-    // config does not ask again for the counts the page already read with it (#2752).
-    const soundsReadForRef = useRef<boolean | undefined | null>(null);
-    useEffect(() => {
-        if (!token) {
-            setSounds(null);
-            soundsReadForRef.current = null;
-            return;
-        }
-        if (soundsExplicit !== undefined && soundsReadForRef.current === soundsExplicit) return;
-        let current = true;
-        const viaPage = firstLoad("sounds");
-        const load = viaPage
-            ? pagePart(token, "sounds", () => getAgentSounds(token, soundsExplicit)).then((next) => ({
-                  next,
-                  // The page read the saved choice; a direct read used the one asked for.
-                  readWith: pageSoundsAllowExplicit(token) ?? soundsExplicit,
-              }))
-            : getAgentSounds(token, soundsExplicit).then((next) => ({ next, readWith: soundsExplicit }));
-        void load
-            .then(({ next, readWith }) => {
-                if (!current) return;
-                setSounds(next);
-                soundsReadForRef.current = readWith;
-            })
-            .catch(() => {
-                if (current) setSounds(null);
-            });
-        return () => { current = false; };
-    }, [token, soundsExplicit]);
 
-    const { starterPresets, soundCounts } = useMemo(() => {
-        if (!sounds) return { starterPresets: SESSION_PRESETS, soundCounts: undefined };
-        const available = soundPresetsForFamilies(sounds.families, sounds.minTracks);
-        return {
-            starterPresets: [
-                ...SESSION_PRESETS.filter((preset) => preset.group === "mood"),
-                ...available.presets,
-            ],
-            soundCounts: available.counts,
-        };
-    }, [sounds]);
 
-    const beginAwaitingAutoplay = useCallback((sessionId: string) => {
-        awaitingAutoplayRef.current = sessionId;
-        setAwaitingAutoplayId(sessionId);
-    }, []);
-    const clearAwaitingAutoplay = useCallback(() => {
-        awaitingAutoplayRef.current = null;
-        setAwaitingAutoplayId(null);
-    }, []);
 
     /** The preferences a next-pick request carries; also what the continuation reuses to keep the set going. */
     const buildNextPickPreferences = useCallback((): AgentNextPreferences => {
@@ -491,6 +334,26 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         [token, playQueue, addToast, buildNextPickPreferences],
     );
 
+    // A just-started session's first picks, the picks that follow them, and a failed run (#2749).
+    const firstPicks = useDjFirstPicks({
+        token,
+        sessions,
+        events,
+        refetchHistory,
+        playDjTracks,
+        currentPlayer: () => latestRef.current?.player ?? null,
+        whileWaiting: (sessionId) => {
+            // My Mix coverage for the first picks, unless the mix was edited since the start.
+            const startVersion = initialMixCoverageVersionRef.current;
+            return () => {
+                if (startVersion !== null && startVersion === myMixEditVersionRef.current && myMixPreferencesRef.current) {
+                    void refreshMyMixCoverage(sessionId);
+                }
+            };
+        },
+    });
+    const { clearAwaitingAutoplay } = firstPicks;
+
     const openSessionId = useMemo(() => {
         return activeSessionId ?? sessions.find((session) => !session.endedAt)?.id ?? null;
     }, [activeSessionId, sessions]);
@@ -541,14 +404,14 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
      * the way back when the first picks could not play.
      */
     const replanUpcoming = async ({ playIfIdle = false }: { playIfIdle?: boolean } = {}) => {
-        if (!token || !openSessionId || !config?.isActive) return;
+        if (!token || !openSessionId || !config?.isActive || isStopping) return;
         const set = getDjSet();
         const idle = !set || set.sessionId !== openSessionId;
         if (idle && !playIfIdle) return;
         const preferences = buildNextPickPreferences();
         const sequence = ++replanSeqRef.current;
         const isCurrent = () => sequence === replanSeqRef.current;
-        setIsReplanning(true);
+        dispatchFlow({ type: "replan" });
         try {
             const result = await getAgentNextPick(token, { sessionId: openSessionId, preferences });
             if (!isCurrent()) return;
@@ -619,7 +482,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 message: error instanceof Error ? error.message : "Unable to re-plan the upcoming picks.",
             });
         } finally {
-            if (isCurrent()) setIsReplanning(false);
+            if (isCurrent()) dispatchFlow({ type: "replan_settled" });
         }
     };
 
@@ -1096,135 +959,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         void refetchHistory();
     }, [refreshKey, refetchConfig, refetchHistory]);
 
-    // While a just-started session's picks are on their way (#2749), the live events bring them
-    // (below); history is fetched a few times, backed off, in case an event was missed; never polled.
-    useEffect(() => {
-        if (!awaitingAutoplayId) return;
-        const startVersion = initialMixCoverageVersionRef.current;
-        const refreshInitialCoverage = () => {
-            if (
-                startVersion !== null &&
-                startVersion === myMixEditVersionRef.current &&
-                myMixPreferencesRef.current
-            ) {
-                void refreshMyMixCoverage(awaitingAutoplayId);
-            }
-        };
-        refreshInitialCoverage();
-        const catchUps = FIRST_PICKS_CATCH_UP_MS.map((delay) => setTimeout(() => {
-            void refetchHistory();
-            refreshInitialCoverage();
-        }, delay));
-        const giveUp = setTimeout(() => {
-            if (awaitingAutoplayRef.current !== awaitingAutoplayId) return;
-            clearAwaitingAutoplay();
-            addToast({
-                type: "info",
-                title: "The DJ found nothing to play yet",
-                message: "Try other filters, or start a session with another quick start.",
-            });
-        }, AUTOPLAY_MAX_WAIT_MS);
-        return () => {
-            catchUps.forEach(clearTimeout);
-            clearTimeout(giveUp);
-        };
-    }, [awaitingAutoplayId, refetchHistory, clearAwaitingAutoplay, addToast, refreshMyMixCoverage]);
-
-    // Picks recorded, or a DJ decision, for a session the panel is waiting on: fetch the picks, or
-    // show that the run failed (#2749).
-    const newestPickUpdate = latestPickUpdate(events);
-    const handledPickUpdateRef = useRef<string | null>(null);
-    useEffect(() => {
-        if (!newestPickUpdate || handledPickUpdateRef.current === newestPickUpdate.id) return;
-        handledPickUpdateRef.current = newestPickUpdate.id;
-        const sessionId = newestPickUpdate.sessionId;
-        const refinement = refinementRef.current;
-        const waiting = sessionId === awaitingAutoplayRef.current || sessionId === refinement?.sessionId;
-        if (!waiting) return;
-        if (newestPickUpdate.failed) {
-            const firstPicksRecorded = refinement?.sessionId === sessionId && refinement.seen.size > 0;
-            if (refinement?.sessionId === sessionId) setRefinement(null);
-            // A failed refinement leaves the recorded first picks to play.
-            if (awaitingAutoplayRef.current === sessionId && !firstPicksRecorded) clearAwaitingAutoplay();
-            setRunFailedSessionId(sessionId);
-            return;
-        }
-        void refetchHistory();
-        // Runs once per event; the refs hold what it is waiting on.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [newestPickUpdate?.id]);
-
-    // Picks that follow the first ones also arrive by a few backed-off fetches, in case their
-    // live event was missed (#2749).
-    useEffect(() => {
-        if (!refiningSessionId) return;
-        const timers = REFINEMENT_CATCH_UP_MS.map((delay) => setTimeout(() => void refetchHistory(), delay));
-        return () => timers.forEach(clearTimeout);
-    }, [refiningSessionId, refetchHistory]);
-
-    // Picks that follow the first ones join the playing DJ set, once (#2749).
-    useEffect(() => {
-        const refinement = refinementRef.current;
-        if (!refinement) return;
-        if (Date.now() > refinement.until) {
-            setRefinement(null);
-            return;
-        }
-        const session = sessions.find((candidate) => candidate.id === refinement.sessionId);
-        const set = getDjSet();
-        // Not playing yet: the first play takes every recorded pick.
-        if (!session || !set || set.sessionId !== refinement.sessionId) return;
-        for (const id of set.trackIds) refinement.seen.add(id);
-        const fresh = unseenTrackIds(session.licenses.map((license) => license.trackId), refinement.seen);
-        if (fresh.length === 0) return;
-        setRefinement(null);
-        void (async () => {
-            const resolved = await resolveDjQueue(fresh, token);
-            const live = getDjSet();
-            const current = latestRef.current?.player;
-            if (resolved.length === 0 || !live || live.sessionId !== refinement.sessionId || !current) return;
-            await saveTracksMetadata(resolved, "remote");
-            const batch = current.addTracksToQueue(resolved);
-            const added = (batch?.added ?? resolved).map((track) => track.catalogTrackId || track.id);
-            addDjSetTracks(added, pickNotesFromLicenses(session.licenses));
-        })().catch((error: unknown) => {
-            console.warn("AI DJ could not add the refined picks", error);
-        });
-    }, [sessions, token, setRefinement]);
-
-    // Play the started session's first picks, once.
-    useEffect(() => {
-        const sessionId = awaitingAutoplayRef.current;
-        if (!sessionId) return;
-        const session = sessions.find((candidate) => candidate.id === sessionId);
-        if (!session || session.licenses.length === 0) return;
-        clearAwaitingAutoplay();
-        const firstIds = session.mixTrackIds ?? session.licenses.map((license) => license.trackId);
-        // What plays first is never added again by the refinement, even once steering removes it.
-        if (refinementRef.current?.sessionId === sessionId) {
-            for (const id of firstIds) refinementRef.current.seen.add(id);
-        }
-        void playDjTracks(
-            sessionId,
-            firstIds,
-            pickNotesFromLicenses(session.licenses),
-        ).then((queued) => {
-            const clock = firstTrackClockRef.current;
-            if (queued === 0 || clock?.sessionId !== sessionId) return;
-            firstTrackClockRef.current = null;
-            // Time to first track (#2749): from Start to the first DJ track queued for play.
-            void recordProductAnalytics(token, "agent.first_track_played", {
-                source: "agent_session_panel",
-                subjectType: "agent_session",
-                subjectId: sessionId,
-                payload: {
-                    surface: ANALYTICS_SURFACE,
-                    msToFirstTrack: Math.max(0, Math.round(performance.now() - clock.startedAt)),
-                    fromStartReply: clock.fromStartReply,
-                },
-            });
-        });
-    }, [sessions, playDjTracks, clearAwaitingAutoplay, token]);
 
     useEffect(() => {
         void recordProductAnalytics(token, "agent.intent_viewed", {
@@ -1265,19 +999,22 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
 
     const handleToggle = async () => {
         if (config?.isActive) {
+            // A second Stop while the first is on its way does nothing.
+            if (isStopping) return;
             const stoppedSessionId = openSessionId;
             const stoppedSession = stoppedSessionId ? sessions.find((session) => session.id === stoppedSessionId) : null;
-            await stopSession();
+            dispatchFlow({ type: "stop" });
+            try {
+                await stopSession();
+            } finally {
+                dispatchFlow({ type: "stop_settled" });
+            }
             // Stopping the session stops the DJ adding picks to the player.
             setDjSet(null);
-            clearAwaitingAutoplay();
-            setRefinement(null);
-            firstTrackClockRef.current = null;
-            setRunFailedSessionId(null);
+            firstPicks.reset();
             if (replanTimerRef.current) clearTimeout(replanTimerRef.current);
             replanTimerRef.current = null;
             replanSeqRef.current += 1;
-            setIsReplanning(false);
             setPickCoverage(null);
             invalidateMyMixCoverage();
             setActiveSessionId(null);
@@ -1302,8 +1039,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             // Refetch history to show the completed session
             setTimeout(() => refetchHistory(), 500);
         } else {
-            // The sentence is still being read: starting now would ignore it.
-            if (isParsing) return;
+            // The sentence is still being read: starting now would ignore it. One start at a time.
+            if (isParsing || isStarting) return;
             const preset = activePreset;
             const starter = myMixPreferences
                 ? { row: "for_you", id: "my_mix", edited: false }
@@ -1342,25 +1079,18 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                     discovery,
                 }));
             try {
-                setIsStarting(true);
+                dispatchFlow({ type: "start" });
                 const startedAt = performance.now();
                 const result = await startSession(preferences ? { preferences } : undefined);
                 if (result?.sessionId) {
                     const outcome = startOutcome(result);
-                    setRunFailedSessionId(outcome === "failed" ? result.sessionId : null);
-                    firstTrackClockRef.current = outcome === "failed" || outcome === "empty"
-                        ? null
-                        : { sessionId: result.sessionId, startedAt, fromStartReply: outcome === "play" };
-                    setRefinement(result.refining
-                        ? { sessionId: result.sessionId, seen: new Set(result.firstTrackIds ?? []), until: Date.now() + REFINEMENT_MAX_WAIT_MS }
-                        : null);
                     // The listener has moved on: the first-session tip does not come back (#2327).
                     handleDismissTip();
                     setActiveSessionId(result.sessionId);
                     initialMixCoverageVersionRef.current = myMixPreferences
                         ? myMixEditVersionRef.current
                         : null;
-                    if (outcome === "play" || outcome === "wait") beginAwaitingAutoplay(result.sessionId);
+                    firstPicks.begin(result.sessionId, result, outcome, startedAt);
                     if (outcome === "empty") {
                         // The run worked and nothing matched: the same guidance as before, at once.
                         addToast({
@@ -1417,7 +1147,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 });
                 // The first picks came with the reply, or follow as live events (#2749).
             } finally {
-                setIsStarting(false);
+                dispatchFlow({ type: "start_settled" });
             }
         }
     };
@@ -1535,7 +1265,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                         narrow page they stack: status, setup, then Now & Up next. */}
                     <div className="aid-layout" data-testid="agent-session-layout">
                         <div className="aid-layout-status">
-                            <AgentCommandBar name={config.name} isLive={config.isActive} onStop={() => handleToggle()} />
+                            <AgentCommandBar
+                                name={config.name}
+                                isLive={config.isActive}
+                                stopping={isStopping}
+                                onStop={() => handleToggle()}
+                            />
                         </div>
 
                         {/* What's this session for? */}
@@ -1614,26 +1349,15 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                         </div>
 
                         <div className="aid-layout-side">
-                            {runFailedSessionId && runFailedSessionId === openSessionId && config.isActive ? (
-                                // A run that failed (#2749): calm, with a retry; what already plays keeps playing.
-                                <p className="aid-run-notice" role="status" data-testid="agent-run-failed">
-                                    <span>
-                                        {liveDjSet?.sessionId === openSessionId
-                                            ? "Your DJ couldn't choose more tracks just now. What's queued keeps playing."
-                                            : "Your DJ couldn't choose tracks just now."}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        className="aid-run-notice-retry"
-                                        disabled={isReplanning}
-                                        onClick={() => {
-                                            setRunFailedSessionId(null);
-                                            void replanUpcoming({ playIfIdle: true });
-                                        }}
-                                    >
-                                        Try again
-                                    </button>
-                                </p>
+                            {firstPicks.runFailedSessionId && firstPicks.runFailedSessionId === openSessionId && config.isActive ? (
+                                <AgentRunFailedNotice
+                                    stillPlaying={liveDjSet?.sessionId === openSessionId}
+                                    retrying={isReplanning}
+                                    onRetry={() => {
+                                        firstPicks.dismissRunFailed();
+                                        void replanUpcoming({ playIfIdle: true });
+                                    }}
+                                />
                             ) : null}
                             {/* Now & Up next: what plays, what is queued, and how to steer it (#2243) */}
                             <AgentUpNextCard
@@ -1646,7 +1370,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                 onSkip={() => void upNext.skip()}
                                 onNotThis={(item) => void upNext.notThis(item)}
                                 onMoreLikeThis={(item) => void upNext.moreLikeThis(item)}
-                                starting={isStarting || awaitingAutoplayId !== null}
+                                starting={isStarting || firstPicks.awaitingAutoplayId !== null}
                                 resume={resumePlan
                                     ? {
                                           label: resumePlan.label,
@@ -1659,28 +1383,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                             <AgentEventsDebug events={events} />
 
                             {/* Session Sonic Radar line (#2313): only this session's tracks; nothing when empty. */}
-                            {!journalLoading && radarLine.kind !== "none" && (
-                                <div className="aid-discovery-banner">
-                                    {radarLine.kind === "session" ? (
-                                        <>
-                                            <span>
-                                                From this session:{" "}
-                                                {radarLine.saved > 0 && <><strong>{radarLine.saved}</strong> saved</>}
-                                                {radarLine.saved > 0 && radarLine.replayed > 0 && ", "}
-                                                {radarLine.replayed > 0 && <><strong>{radarLine.replayed}</strong> replayed</>}
-                                            </span>
-                                            <Link href="/sonic-radar" className="aid-ghost-btn">Sonic Radar →</Link>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span>
-                                                <strong>{radarLine.count}</strong> {radarLine.count === 1 ? "track" : "tracks"} you played through this week {radarLine.count === 1 ? "is" : "are"} one save away from your Sonic Radar
-                                            </span>
-                                            <Link href="/sonic-radar" className="aid-ghost-btn">Review them →</Link>
-                                        </>
-                                    )}
-                                </div>
-                            )}
+                            {!journalLoading && <AgentSessionRadarLine line={radarLine} />}
                         </div>
                     </div>
 
