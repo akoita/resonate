@@ -6,7 +6,8 @@ import { artistProfileHref } from "../../lib/artistRoutes";
 import { FollowArtistButton } from "../artist/FollowArtistButton";
 import { myMixCoverageNotes } from "../../lib/agentMyMix";
 import type { UpNextItem } from "../../lib/agentUpNext";
-import type { UpNextBusy } from "./useDjUpNext";
+import { useId, useState, type FormEvent } from "react";
+import type { DjSteerView, UpNextBusy } from "./useDjUpNext";
 
 type Props = {
     /** A DJ session is open. */
@@ -27,7 +28,103 @@ type Props = {
     starting?: boolean;
     /** With no live session: start again from the last session's filters (#2750). */
     resume?: { label: string; onResume: () => void; disabled?: boolean } | null;
+    /** #2772: steer the live session in a sentence; absent hides the steer box. */
+    steer?: SteerProps | null;
 };
+
+type SteerProps = DjSteerView & {
+    onSteer: (text: string) => void;
+    onUndo: () => void;
+    onClear: () => void;
+};
+
+/** Longest steer sentence the server reads. */
+const STEER_MAX_LENGTH = 200;
+
+/**
+ * "Steer the DJ" (#2772): one sentence adjusts Up next relative to what is
+ * playing. The steer in force shows as a removable chip, and the last steer
+ * can be undone. The sentence is cleared once sent and never kept.
+ */
+function SteerBox({ steer, busy }: { steer: SteerProps; busy: UpNextBusy }) {
+    const [text, setText] = useState("");
+    const inputId = useId();
+    const hintId = useId();
+    const steering = busy?.action === "steer";
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const sentence = text.trim();
+        if (!sentence || busy) return;
+        setText("");
+        steer.onSteer(sentence);
+    };
+    return (
+        <div className="aid-un-steer" data-testid="agent-up-next-steer">
+            <form className="aid-un-steer-form" onSubmit={submit}>
+                <label className="aid-un-steer-label" htmlFor={inputId}>
+                    Steer the DJ
+                </label>
+                <div className="aid-un-steer-row">
+                    <input
+                        id={inputId}
+                        className="aid-un-steer-input"
+                        type="text"
+                        value={text}
+                        onChange={(event) => setText(event.target.value)}
+                        maxLength={STEER_MAX_LENGTH}
+                        placeholder="a bit slower, no more drill"
+                        autoComplete="off"
+                        enterKeyHint="send"
+                        aria-describedby={hintId}
+                        disabled={steering}
+                    />
+                    <button
+                        type="submit"
+                        className="aid-un-btn aid-un-btn--more"
+                        disabled={busy !== null || text.trim().length === 0}
+                        aria-busy={steering}
+                    >
+                        {steering ? "Steering…" : "Steer"}
+                    </button>
+                </div>
+                <p id={hintId} className="aid-un-steer-hint">
+                    Slower or faster, calmer or more energy, more like this artist, or no more of a genre or artist.
+                </p>
+            </form>
+            {steer.label || steer.canUndo ? (
+                <div className="aid-un-steer-state">
+                    {steer.label ? (
+                        <span className="aid-un-pill aid-un-steer-chip">
+                            {steer.label}
+                            <button
+                                type="button"
+                                className="aid-un-steer-remove"
+                                onClick={steer.onClear}
+                                disabled={busy !== null}
+                                aria-label={`Remove steer: ${steer.label}`}
+                            >
+                                <span aria-hidden="true">×</span>
+                            </button>
+                        </span>
+                    ) : null}
+                    {steer.canUndo ? (
+                        <button
+                            type="button"
+                            className="aid-un-btn"
+                            onClick={steer.onUndo}
+                            disabled={busy !== null}
+                        >
+                            Undo
+                        </button>
+                    ) : null}
+                </div>
+            ) : null}
+            <p className="aid-un-steer-message" role="status" aria-live="polite">
+                {steer.message ?? ""}
+            </p>
+        </div>
+    );
+}
 
 function Artwork({ item }: { item: UpNextItem }) {
     if (item.artworkUrl) {
@@ -138,6 +235,7 @@ export default function AgentUpNextCard({
     onMoreLikeThis,
     starting = false,
     resume = null,
+    steer = null,
 }: Props) {
     const mixNotes = myMixCoverageNotes(mixCoverage);
     const hasItems = Boolean(now) || upNext.length > 0;
@@ -214,6 +312,7 @@ export default function AgentUpNextCard({
                 </p>
             )}
 
+            {sessionLive && steer && hasItems ? <SteerBox steer={steer} busy={busy} /> : null}
             {notice ? <p className="aid-un-notice" role="status">{notice}</p> : null}
             {mixNotes.length > 0 ? (
                 <div className="aid-un-mix" role="status" aria-label="My Mix availability">

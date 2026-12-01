@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { WalletService } from "../identity/wallet.service";
 import { prisma } from "../../db/prisma";
@@ -24,10 +24,26 @@ import { rememberedSessionSeed, type SessionSeed } from "../agents/agent_session
 import { resolveSessionSeed } from "../agents/agent_session_seed_resolver";
 import { sameSessionFilters, sessionFilterSummary } from "../agents/agent_session_filters";
 import {
+  parseSessionSteer,
+  resolveSessionSteer,
+  sanitizeSessionSteer,
+  steerExclusionsOf,
+  type SessionSteer,
+  type SessionSteerExclusions,
+  type SteerCurrentTrack,
+  type SteerSessionArtist,
+} from "../agents/agent_session_steer";
+import { AgentAudioFeatureService } from "../agents/agent_audio_feature.service";
+import { DiscoveryPolicyContextService } from "../recommendations/discovery-policy-context.service";
+import { discoveryArtistKey } from "../recommendations/discovery-policy";
+import {
   requestRankingPreferences,
   sanitizeRequestText,
   sanitizeSessionRequest,
+  effectiveEnergyBand,
+  type AgentSessionEnergy,
   type AgentSessionRequest,
+  type AgentSessionTempoRange,
 } from "../agents/agent_session_request";
 
 export interface AgentPreferences {
@@ -88,6 +104,12 @@ export interface AgentPreferences {
    * session; explicit null clears it. Its id is never published.
    */
   seed?: { kind: SessionSeed["kind"]; id: string; label?: string } | null;
+  /**
+   * A live-session steer (#2772): the values `POST /sessions/agent/steer`
+   * returned, sent back with each pick while its chip is shown. Untrusted and
+   * validated per request; never remembered, published or logged.
+   */
+  steer?: SessionSteer;
 }
 
 /** Upper bound on sessions remembered in memory per instance. */
@@ -122,6 +144,8 @@ export class SessionsService {
     private readonly agentPurchaseService: AgentPurchaseService,
     private readonly agentLearningService?: AgentLearningService,
     private readonly unmetDemand?: UnmetDemandService,
+    @Optional() private readonly audioFeatures?: AgentAudioFeatureService,
+    @Optional() private readonly policyContext?: DiscoveryPolicyContextService,
   ) {}
 
   async startSession(input: {
@@ -422,13 +446,21 @@ export class SessionsService {
       });
     }
     const recentTrackIds = await this.sessionTrackIds(input.sessionId);
+    // A live-session steer (#2772): validated again on every request.
+    const steer = sanitizeSessionSteer(input.preferences?.steer);
     // "More like this" (#2243): only a track this session already picked can be
     // a seed, and it steers this request alone (it is never merged above).
+    const askedSeedTrackId = input.preferences?.seedTrackId ?? steer?.seedTrackId;
     const seedTrackId =
-      typeof input.preferences?.seedTrackId === "string" &&
-      recentTrackIds.includes(input.preferences.seedTrackId)
-        ? input.preferences.seedTrackId
+      typeof askedSeedTrackId === "string" && recentTrackIds.includes(askedSeedTrackId)
+        ? askedSeedTrackId
         : undefined;
+    const steered = applySessionSteer(steer, {
+      energy: requested.request ? requested.energy : preferences.energy,
+      tempoBpm: requested.tempoBpm,
+      request: requested.request,
+      artists: preferences.artists,
+    });
     // Wire-contract field only: listening runs are not budget-limited
     // (ADR-TE-1), so the remaining budget never reduces the picks.
     const budgetRemainingUsd = Math.max(0, session.budgetCapUsd - session.spentUsd);
@@ -441,6 +473,9 @@ export class SessionsService {
         ...withoutSessionSeed(preferences),
         // The session's seed (#2244) stays in force for every pick of the live session.
         ...(seed ? { seed } : {}),
+        ...(steered.energy ? { energy: steered.energy } : {}),
+        ...(steered.artists?.length ? { artists: steered.artists } : {}),
+        ...(steered.exclusions ? { steerExclusions: steered.exclusions } : {}),
         allowExplicit,
         genres: await this.withLearnedGenres(session.userId, sessionGenres),
         // What this session asked for itself, so it outranks learned taste (#2059).
@@ -449,12 +484,12 @@ export class SessionsService {
         ...(requested.request
           ? {
               mood: requested.mood,
-              energy: requested.energy,
+              energy: steered.energy ?? requested.energy,
               moods: requested.moods,
-              ...(requested.tempoBpm ? { tempoBpm: requested.tempoBpm } : {}),
-              request: requested.request,
+              request: steered.request ?? requested.request,
             }
           : {}),
+        ...(steered.tempoBpm ? { tempoBpm: steered.tempoBpm } : {}),
       },
     });
 
@@ -481,6 +516,102 @@ export class SessionsService {
     }
 
     return this.toAgentNextResponse(input.sessionId, session.userId, result);
+  }
+
+  /**
+   * Steer a live session in a sentence (#2772). Reads the sentence once by rules
+   * and returns the steer's values relative to the track playing now; the
+   * client then asks for picks with them (`agentNext` with `preferences.steer`).
+   * The sentence is not stored, logged, published or sent to a model.
+   */
+  async steerSession(input: {
+    sessionId: string;
+    userId: string;
+    text: string;
+    currentTrackId?: string;
+    steer?: unknown;
+  }) {
+    const session = await prisma.session.findUnique({ where: { id: input.sessionId } });
+    if (!session || session.userId !== input.userId) {
+      throw new NotFoundException("Session not found");
+    }
+    if (session.endedAt) {
+      return { status: "session_inactive" as const };
+    }
+    const previous = sanitizeSessionSteer(input.steer) ?? null;
+    const parse = parseSessionSteer(input.text);
+    if (parse.changes.length === 0) {
+      const notes = parse.unsupported.includes("vocals")
+        ? ["I can't tell vocals from instrumentals yet, so I left that part out."]
+        : [];
+      return {
+        status: "not_understood" as const,
+        steer: previous,
+        notes,
+        unparsed: parse.unparsed,
+      };
+    }
+
+    const sessionTrackIds = await this.sessionTrackIds(input.sessionId);
+    const { current, sessionArtists } = await this.steerContext(
+      sessionTrackIds,
+      input.currentTrackId && sessionTrackIds.includes(input.currentTrackId) ? input.currentTrackId : undefined,
+    );
+    const resolution = resolveSessionSteer(parse, { current, sessionArtists, previous });
+    const changed = resolution.steer !== previous;
+    return {
+      status: changed ? ("ok" as const) : ("not_applied" as const),
+      steer: resolution.steer,
+      label: resolution.label,
+      kinds: changed ? parse.changes.map((change) => change.kind) : [],
+      notes: resolution.notes,
+      unparsed: parse.unparsed,
+    };
+  }
+
+  /** The playing track's measured features and artist, and every artist of this session's picks. */
+  private async steerContext(
+    sessionTrackIds: string[],
+    currentTrackId: string | undefined,
+  ): Promise<{ current?: SteerCurrentTrack; sessionArtists: SteerSessionArtist[] }> {
+    const context = this.policyContext ?? new DiscoveryPolicyContextService();
+    const [credited, labelled] = await Promise.all([
+      context.loadTrackCandidates(sessionTrackIds, { performerCap: true }),
+      context.loadTrackCandidates(sessionTrackIds),
+    ]);
+    const byName = new Map<string, SteerSessionArtist>();
+    const artistOf = (trackId: string): SteerSessionArtist | undefined => {
+      const candidate = credited.get(trackId);
+      if (!candidate) return undefined;
+      const name = candidate.release?.creditedArtistName ?? candidate.release?.artistDisplayName ?? candidate.artist;
+      if (!name) return undefined;
+      const keys = [discoveryArtistKey(candidate)];
+      const other = labelled.get(trackId);
+      if (other) keys.push(discoveryArtistKey(other));
+      const usable = keys.filter((key) => !key.startsWith("track:"));
+      if (usable.length === 0) return undefined;
+      const entry = byName.get(name) ?? { name, keys: [] };
+      for (const key of usable) if (!entry.keys.includes(key)) entry.keys.push(key);
+      byName.set(name, entry);
+      return entry;
+    };
+    for (const trackId of sessionTrackIds) artistOf(trackId);
+    if (!currentTrackId) return { sessionArtists: [...byName.values()] };
+
+    const artist = artistOf(currentTrackId);
+    const featureResult = await (this.audioFeatures ?? new AgentAudioFeatureService())
+      .getOrCreate(currentTrackId)
+      .catch(() => undefined);
+    const features = featureResult?.status === "ok" ? featureResult.features : undefined;
+    const descriptorEnergyBand = (credited.get(currentTrackId) as { descriptorEnergyBand?: string | null } | undefined)
+      ?.descriptorEnergyBand;
+    const current: SteerCurrentTrack = {
+      trackId: currentTrackId,
+      ...(effectiveEnergyBand(features, descriptorEnergyBand) ? { energyBand: effectiveEnergyBand(features, descriptorEnergyBand) } : {}),
+      ...(features?.featureSources?.tempo === "measured" ? { measuredTempoBpm: features.tempoBpm } : {}),
+      ...(artist ? { artistName: artist.name, artistKeys: artist.keys } : {}),
+    };
+    return { current, sessionArtists: [...byName.values()] };
   }
 
   async getPlaylist(limit = 10) {
@@ -882,8 +1013,9 @@ function publicSessionPreferences(preferences: AgentPreferences): Record<string,
 
 /** The preferences a session remembers: a seed track belongs to one request only (#2243). */
 function withoutSeed(preferences?: AgentPreferences): AgentPreferences | undefined {
-  if (!preferences || !("seedTrackId" in preferences)) return preferences;
-  const { seedTrackId: _seedTrackId, ...remembered } = preferences;
+  if (!preferences || (!("seedTrackId" in preferences) && !("steer" in preferences))) return preferences;
+  // A steer (#2772) is sent with each request while its chip is shown; it is never remembered.
+  const { seedTrackId: _seedTrackId, steer: _steer, ...remembered } = preferences;
   return remembered;
 }
 
@@ -891,4 +1023,42 @@ function withoutSeed(preferences?: AgentPreferences): AgentPreferences | undefin
 function withoutSessionSeed(preferences: AgentPreferences): Omit<AgentPreferences, "seed"> {
   const { seed: _seed, ...rest } = preferences;
   return rest;
+}
+
+/**
+ * What a live-session steer (#2772) changes about one pick request. Energy and
+ * tempo replace the session's own (the steer is relative to the track playing
+ * now, so it wins over the described request, whose energy and BPM it also
+ * replaces); "more like" artists join the session's; exclusions go to the
+ * policy stage. Without a steer every value passes through unchanged.
+ */
+export function applySessionSteer(
+  steer: SessionSteer | undefined,
+  base: {
+    energy?: AgentSessionEnergy;
+    tempoBpm?: AgentSessionTempoRange;
+    request?: AgentSessionRequest;
+    artists?: string[];
+  },
+): {
+  energy?: AgentSessionEnergy;
+  tempoBpm?: AgentSessionTempoRange;
+  request?: AgentSessionRequest;
+  artists?: string[];
+  exclusions?: SessionSteerExclusions;
+} {
+  if (!steer) return { energy: base.energy, tempoBpm: base.tempoBpm, request: base.request, artists: base.artists };
+  const energy = steer.energy ?? base.energy;
+  const tempoBpm = steer.tempoBpm ?? base.tempoBpm;
+  const request = base.request
+    ? {
+        ...base.request,
+        ...(steer.energy ? { energy: steer.energy } : {}),
+        ...(steer.tempoBpm ? { bpm: steer.tempoBpm } : {}),
+      }
+    : undefined;
+  const artists = steer.likeArtists?.length
+    ? sanitizeArtistNames([...(steer.likeArtists ?? []), ...(base.artists ?? [])])
+    : base.artists;
+  return { energy, tempoBpm, request, artists, exclusions: steerExclusionsOf(steer) };
 }

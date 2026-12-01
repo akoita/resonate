@@ -474,3 +474,35 @@ export function declaredGenreMatchesRelease(
   if (declared === release) return true;
   return genreFamilyNamed(declaredValue) !== undefined && genreMatchesRequest(releaseGenre, declaredValue);
 }
+
+/**
+ * Whether a listener's word names a genre the families know (#2772): a family
+ * id, label or alias, or a label one of them lists ("drill", "lo-fi").
+ */
+export function isKnownGenreTerm(value: string | null | undefined): boolean {
+  const normalized = normalizeGenreTerm(value ?? "");
+  if (!normalized) return false;
+  return EXACT_MEMBER_INDEX.has(normalized);
+}
+
+/**
+ * Whether a "no more <genre>" steer (#2772) leaves a track out. Narrower than
+ * {@link genreMatchesRequest}: "no more drill" drops "Drill" and "UK Drill"
+ * releases, not the whole hip-hop family. Only a term that NAMES a family
+ * ("no more hip-hop", "no more electronic") drops the family's members, by the
+ * release genre or the stored descriptor families.
+ */
+export function genreExcludedBy(
+  releaseGenre: string | null | undefined,
+  descriptorFamilies: readonly string[] | null | undefined,
+  excludedTerm: string | null | undefined,
+): boolean {
+  const term = normalizeGenreTerm(excludedTerm ?? "");
+  if (!term) return false;
+  const genre = normalizeGenreTerm(releaseGenre ?? "");
+  if (genre && (genre === term || containsWholePhrase(genre, term))) return true;
+  const named = genreFamilyNamed(term);
+  if (!named) return false;
+  if ((descriptorFamilies ?? []).includes(named.id)) return true;
+  return genre ? releaseSideFamilies(genre).some((entry) => entry.family.id === named.id) : false;
+}

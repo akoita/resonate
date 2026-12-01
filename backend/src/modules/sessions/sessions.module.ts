@@ -5,6 +5,8 @@ import { SharedModule } from "../shared/shared.module";
 import { SceneScoutModule } from "../scene_scout/scene_scout.module";
 import { SessionsController } from "./sessions.controller";
 import { SessionsService } from "./sessions.service";
+import { AgentAudioFeatureService } from "../agents/agent_audio_feature.service";
+import { DiscoveryPolicyContextService } from "../recommendations/discovery-policy-context.service";
 import {
   PLAYBACK_INTENT_CATALOG_RESOLVER,
   PlaybackIntentsService,
@@ -16,6 +18,9 @@ import {
   controllers: [SessionsController],
   providers: [
     SessionsService,
+    // Stateless readers the live-session steer uses (#2772).
+    AgentAudioFeatureService,
+    DiscoveryPolicyContextService,
     PrismaPlaybackIntentCatalogResolver,
     PlaybackIntentsService,
     {

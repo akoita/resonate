@@ -1,3 +1,4 @@
+import { steerCandidateFilter } from "./agent_session_steer";
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { CommunityCohortService } from "../community/community_cohort.service";
 import {
@@ -353,6 +354,10 @@ export class AgentRuntimePolicyService {
       priorExplorationCount: exploration.priorExplorationCount,
       // The Discovery control (#2327): Familiar reserves nothing, New reserves more.
       explorationShare,
+      // A live-session steer (#2772): what the listener asked to leave out.
+      ...(input.preferences.steerExclusions
+        ? { excludeCandidate: steerCandidateFilter(input.preferences.steerExclusions) }
+        : {}),
       // A discovery label needs a pick that belongs to the request (#2316).
       ...(scope
         ? {

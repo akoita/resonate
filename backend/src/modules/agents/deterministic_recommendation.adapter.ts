@@ -158,6 +158,7 @@ export function deterministicSelectorInput(
     ...(tasteQueries.length > 0 ? { tasteQueries } : {}),
     ...(input.preferences.newArtists === true ? { newArtistsOnly: true } : {}),
     ...(isDiscoveryLevel(input.preferences.discovery) ? { discovery: input.preferences.discovery } : {}),
+    ...(input.preferences.steerExclusions ? { steerExclusions: input.preferences.steerExclusions } : {}),
     recentTrackIds: input.recentTrackIds,
     allowExplicit: input.preferences.allowExplicit,
     useEmbeddings: queries.length > 0,

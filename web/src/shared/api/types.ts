@@ -3403,6 +3403,48 @@ export type AgentNextPreferences = {
    * it either way when the caller knows it.
    */
   discovery?: AgentDiscoveryLevel;
+  /**
+   * #2772: the steer in force, as the steer route returned it. Sent with every
+   * pick while its chip is shown; the server never remembers it, so a pick
+   * without it is not steered.
+   */
+  steer?: AgentSessionSteer;
+};
+
+/** #2772: what one steer sentence can change. */
+export type AgentSessionSteerKind =
+  | "energy_up"
+  | "energy_down"
+  | "tempo_up"
+  | "tempo_down"
+  | "more_like_track"
+  | "more_like_artist"
+  | "drop_genre"
+  | "drop_artist";
+
+/** #2772: a live-session steer. Values only, never the listener's sentence. */
+export type AgentSessionSteer = {
+  kinds: AgentSessionSteerKind[];
+  energy?: "low" | "medium" | "high";
+  tempoBpm?: { min: number | null; max: number | null };
+  seedTrackId?: string;
+  likeArtists?: string[];
+  excludeGenres?: string[];
+  excludeArtistKeys?: string[];
+  excludeArtistNames?: string[];
+};
+
+/** #2772: POST /sessions/agent/steer. */
+export type AgentSteerResponse = {
+  /** ok: a new steer; not_applied: nothing applied (see notes); not_understood: no rule read it. */
+  status: "ok" | "not_applied" | "not_understood" | "session_inactive";
+  steer?: AgentSessionSteer | null;
+  /** The chip's words ("Slower, no drill"). */
+  label?: string;
+  kinds?: AgentSessionSteerKind[];
+  /** Plain notes on what the DJ could not do ("I can't tell vocals ... yet"). */
+  notes?: string[];
+  unparsed?: string[];
 };
 
 /** #2327: the Discovery control's three steps. */

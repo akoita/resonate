@@ -3135,6 +3135,69 @@ Vision-neutral quality (ADR-BM-6): no money, payout or fee change. Phase 2
 - The User Guide AI DJ article describes the card; its screenshot is not
   refreshed in this slice.
 
+## Steer a live session in a sentence (#2772)
+
+Vision-neutral listening quality (ADR-BM-6): no money, payout or fee change, no
+generated audio, no model call. Sprint 63 "A DJ you can talk to"
+(`docs/sprints/2026-12-01-vision-sprint-63-a-dj-you-can-talk-to.md`).
+
+- **Where.** A "Steer the DJ" box at the foot of the Now & Up next card while a
+  session plays. One sentence adjusts Up next relative to the track playing
+  now: "a bit slower", "faster", "calmer", "more energy", "more like this",
+  "more like this artist", "no more drill", "no more of this artist", "stop
+  playing <artist>". Clauses combine ("slower, no more drill").
+- **Reading the sentence.** `POST /sessions/agent/steer`
+  (`{ sessionId, text ≤ 200, currentTrackId?, steer? }`, JWT, 20/min/user) runs
+  rules only (`parseSessionSteer`, `backend/src/modules/agents/agent_session_steer.ts`);
+  no model reads it. The service resolves the parse against the playing track
+  (`resolveSessionSteer`): energy moves one band from the track's measured
+  energy band (else its descriptor's; unknown means low or high); tempo moves
+  6 BPM past its measured tempo (an open range), and when the tempo is not
+  measured "slower" means under 100 BPM and "faster" over 120 BPM, and the
+  answer says so; "more like this" seeds with the playing track (the #2243
+  `seedTrackId`, only a track of this session); "more like this artist" adds the
+  credited artist as a seed artist (#2241); a genre drop is any label the genre
+  families know, matched narrowly ("no more drill" leaves out "Drill" and "UK
+  Drill" releases, not all hip-hop; only a family name such as "hip-hop" drops
+  the family, by release genre or descriptor families); an artist drop is the
+  playing artist or a name matched against this session's artists (both of
+  the artist's policy keys, credited performer and display name). A new steer
+  adds to the one in force: a newer energy or tempo direction replaces the older
+  one, exclusions add up (at most 8 genres and 8 artists).
+- **Vocals.** No vocal measurement exists yet (the descriptor's vocal band is
+  words only), so "less vocals" is not applied and the answer says "I can't
+  tell vocals from instrumentals yet". Tracked with audio retrieval (#2777).
+- **The steer.** The answer is values only (`SessionSteer`: kinds, energy band,
+  tempo range, seed track, followed artists, excluded genre terms and artist
+  keys and names), never the sentence. The web holds it while its chip is shown
+  and sends it as `preferences.steer` on every `POST /sessions/agent/next`
+  (refills included, through the DJ set's preferences); the server validates it
+  each time (`sanitizeSessionSteer`) and never remembers it, so a pick without
+  it is unsteered. In a pick, the steer's energy and tempo replace the
+  session's own and the described request's (the steer is relative to now);
+  exclusions reach the policy stage of both the rules selector and the
+  curator's guard as `excludeCandidate` (`applyDiscoveryPolicy`), before every
+  other rule, so the top-up never brings them back.
+- **Up next.** The web asks for picks with the new steer and swaps them in for
+  the not-yet-played DJ picks (as More like this does) and says how many
+  changed ("3 new picks in Up next"). When nothing fits it says so and keeps
+  both Up next and the steer in force. The chip ("Slower, no drill") removes
+  the steer (later picks follow the session again; Up next stays); **Undo**
+  restores the Up next the last steer replaced and the steer before it.
+- **Privacy.** The sentence travels only in the steer request body: it is not
+  stored, logged, published or sent to a model (integration test
+  `sessions.integration.spec.ts`, "keeps the sentence out of logs, events and
+  the database").
+- **Analytics.** `agent.up_next_action` with `action: steer | steer_undo |
+  steer_clear` and, for `steer`, `steerKinds`, `steerStatus`
+  (`ok | nothing_fits | not_understood | not_applied`), `added` and `changed`:
+  kinds and counts, never the text. Surfacing it on the quality dashboard is
+  #2776.
+- **Tests.** `agent_session_steer.spec.ts` (parser, resolution, validation,
+  exclusions, and each kind moving the ranking the expected way on measured
+  features), `sessions.controller.http.spec.ts`, `sessions.integration.spec.ts`,
+  `useDjUpNext.test.tsx`, `AgentUpNextCard.test.tsx`, `agentSteer.test.ts`.
+
 ## Seeded sessions: start from a track, an artist or a playlist (#2244)
 
 Vision-neutral quality (ADR-BM-6): no money, payout or fee change; stored

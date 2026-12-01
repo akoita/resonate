@@ -23,6 +23,7 @@ import {
     type AgentRequestCoverage,
     type AgentSessionEnergy,
     type AgentSessionRequest,
+    type AgentSessionSteer,
 } from "../../lib/api";
 import {
     buildMyMixTasteEdits,
@@ -256,10 +257,22 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
 
 
 
+    // #2772: the steer in force for one live session ("Slower, no drill"). It rides on every pick
+    // while its chip is shown; the server never remembers it. Restored from the DJ set after a reload.
+    const [steerState, setSteerState] = useState<{ sessionId: string; steer: AgentSessionSteer } | null>(null);
+    useEffect(() => {
+        const set = getDjSet();
+        if (set?.preferences.steer) setSteerState({ sessionId: set.sessionId, steer: set.preferences.steer });
+    }, []);
+
     /** The preferences a next-pick request carries; also what the continuation reuses to keep the set going. */
     const buildNextPickPreferences = useCallback((): AgentNextPreferences => {
+        // Read at call time: the ref is set below, before any pick is requested.
+        const steer = steerState && steerState.sessionId === openSessionIdRef.current ? steerState.steer : undefined;
+        const withSteer = (preferences: AgentNextPreferences): AgentNextPreferences =>
+            steer ? { ...preferences, steer } : preferences;
         // Discovery applies to My Mix too; a pick states it either way (the server keeps the last value).
-        if (myMixPreferences) return { myMix: myMixPreferences, discovery };
+        if (myMixPreferences) return withSteer({ myMix: myMixPreferences, discovery });
         const regularPreferences = buildPickPreferences({
             activePreset,
             request,
@@ -273,10 +286,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         });
         // A pick with no filters of its own carries the coarse time-of-day bucket (#2245).
         const preferences = withRightNowContext(regularPreferences) ?? regularPreferences;
-        return myMixWasSelectedRef.current
+        return withSteer(myMixWasSelectedRef.current
             ? { ...preferences, myMix: null }
-            : preferences;
-    }, [myMixPreferences, activePreset, request, config?.vibes, parsedSentence, artists, seed, fillSimilar, newArtistsOnly, discovery]);
+            : preferences);
+    }, [steerState, myMixPreferences, activePreset, request, config?.vibes, parsedSentence, artists, seed, fillSimilar, newArtistsOnly, discovery]);
 
     /** Put the DJ's picks in the player. Returns how many tracks were queued. */
     const playDjTracks = useCallback(
@@ -340,6 +353,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     }, [activeSessionId, sessions]);
     const openSessionIdRef = useRef(openSessionId);
     openSessionIdRef.current = openSessionId;
+    // A steer belongs to one live session (#2772): another session starts unsteered.
+    useEffect(() => {
+        if (openSessionId && steerState && steerState.sessionId !== openSessionId) setSteerState(null);
+    }, [openSessionId, steerState]);
 
     // Now & Up next: the playing DJ track, the next picks, and the actions that steer them (#2243).
     const upNext = useDjUpNext({
@@ -354,6 +371,9 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             if (myMixPreferences) setMyMixCoverage(result.mixCoverage ?? null);
             void refetchHistory();
         },
+        steer: steerState && steerState.sessionId === openSessionId ? steerState.steer : null,
+        onSteerChange: (next) =>
+            setSteerState(next && openSessionId ? { sessionId: openSessionId, steer: next } : null),
     });
 
     // How well the latest picks matched the filters: the newest of this panel's own
@@ -854,6 +874,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             replanSeqRef.current += 1;
             setPickCoverage(null);
             invalidateMyMixCoverage();
+            setSteerState(null);
             setActiveSessionId(null);
             void recordProductAnalytics(token, "agent.session_stopped", {
                 source: "agent_command_bar",
@@ -1129,6 +1150,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                 onSkip={() => void upNext.skip()}
                                 onNotThis={(item) => void upNext.notThis(item)}
                                 onMoreLikeThis={(item) => void upNext.moreLikeThis(item)}
+                                steer={{
+                                    ...upNext.steer,
+                                    onSteer: (text) => void upNext.steerWith(text),
+                                    onUndo: upNext.undoSteer,
+                                    onClear: upNext.clearSteer,
+                                }}
                                 starting={isStarting || firstPicks.awaitingAutoplayId !== null}
                                 resume={resumePlan
                                     ? {

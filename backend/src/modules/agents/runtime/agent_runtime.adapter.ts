@@ -2,6 +2,7 @@ import type { AgentRequestCoverage, AgentSessionRequest, AgentSessionTempoRange 
 import type { MyMixContext, MyMixPreferences } from "../agent_my_mix";
 import type { SessionSeed } from "../agent_session_seed";
 import type { DiscoveryLevel } from "../../recommendations/discovery-policy";
+import type { SessionSteerExclusions } from "../agent_session_steer";
 
 export interface AgentRuntimeInput {
   sessionId: string;
@@ -78,6 +79,12 @@ export interface AgentRuntimeInput {
     newArtists?: boolean;
     /** The Discovery control (#2327): Familiar, Mixed (default) or New; sets the exploration share. */
     discovery?: DiscoveryLevel;
+    /**
+     * A live-session steer's exclusions (#2772): genres and artists the listener
+     * asked to leave out. Set by the sessions service from a validated steer;
+     * never the listener's sentence.
+     */
+    steerExclusions?: SessionSteerExclusions;
   };
 }
 

@@ -1,3 +1,4 @@
+import { steerCandidateFilter, type SessionSteerExclusions } from "./agent_session_steer";
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ToolRegistry } from "./tools/tool_registry";
 import { expandAgentTasteQueries } from "./agent_taste_expansion";
@@ -186,6 +187,8 @@ export interface AgentSelectorInput {
    * slots still draw only from tracks that match the request (tiers A and B).
    */
   discovery?: DiscoveryLevel;
+  /** A live-session steer's exclusions (#2772): left out in the policy stage. */
+  steerExclusions?: SessionSteerExclusions;
   /**
    * Overrides the retrieval variant that otherwise comes from the listener's
    * ranker-variant assignment (#2005). Used by offline evaluation; production
@@ -871,6 +874,14 @@ export class AgentSelectorService {
       playedArtistIds: policyContext.playedArtistIds,
       ...(input.discovery ? { explorationShare: explorationShareFor(input.discovery) } : {}),
       ...(input.newArtistsOnly && policyContext.playedArtistsKnown ? { excludePlayedArtists: true } : {}),
+      ...(input.steerExclusions
+        ? {
+            excludeCandidate: steerCandidateFilter(
+              input.steerExclusions,
+              new Map(rankingCandidates.map((candidate) => [candidate.id, candidate.descriptorFamilies])),
+            ),
+          }
+        : {}),
       // Relaxed and widened passes keep two per artist per pick but drop the session window.
       priorSessionArtistKeys: pass === "strict" ? policyContext.priorSessionArtistKeys : undefined,
       priorExplorationCount: policyContext.priorExplorationCount,

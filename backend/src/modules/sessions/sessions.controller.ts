@@ -9,7 +9,7 @@ import {
   PlaybackIntentOutcome,
   PlaybackSource,
 } from "./playback_intents.service";
-import { AgentNextDto, PlayTrackDto, StartSessionDto, StopSessionDto } from "./sessions.dto";
+import { AgentNextDto, AgentSteerDto, PlayTrackDto, StartSessionDto, StopSessionDto } from "./sessions.dto";
 import { SessionsService } from "./sessions.service";
 import { minutes, SESSION_START_LIMIT, trackByUser } from "../shared/rate_limits";
 
@@ -66,6 +66,23 @@ export class SessionsController {
     @Request() req: AuthenticatedPlaybackRequest,
   ) {
     return this.sessionsService.agentNext({ ...body, userId: authenticatedUserId(req) });
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  // "Steer the DJ" (#2772): rules only, no model call; the picks it leads to go through agent/next.
+  @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
+  @Post("agent/steer")
+  agentSteer(
+    @Body() body: AgentSteerDto,
+    @Request() req: AuthenticatedPlaybackRequest,
+  ) {
+    return this.sessionsService.steerSession({
+      sessionId: body.sessionId,
+      text: body.text,
+      currentTrackId: body.currentTrackId,
+      steer: body.steer,
+      userId: authenticatedUserId(req),
+    });
   }
 
   @UseGuards(AuthGuard("jwt"))

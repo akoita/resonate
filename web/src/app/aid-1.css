@@ -466,6 +466,41 @@ a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outl
   color: var(--r-secondary-soft);
   border: 1px solid rgba(139, 92, 246, 0.25);
 }
+/* Steer the DJ (#2772): one sentence, a removable chip, Undo. */
+.aid-un-steer { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); min-width: 0; }
+.aid-un-steer-form { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 0; }
+.aid-un-steer-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--r-secondary-soft); }
+.aid-un-steer-row { display: flex; gap: 8px; min-width: 0; }
+.aid-un-steer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: #f0eaff;
+  font-size: 1rem;
+}
+.aid-un-steer-input::placeholder { color: rgba(240,234,255,0.45); }
+.aid-un-steer-input:focus-visible { outline: 2px solid var(--r-secondary-soft); outline-offset: 1px; border-color: transparent; }
+.aid-un-steer-hint { margin: 0; font-size: 0.75rem; line-height: 1.4; color: rgba(240,234,255,0.62); }
+.aid-un-steer-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.aid-un-steer-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; padding: 3px 4px 3px 10px; }
+.aid-un-steer-remove {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.aid-un-steer-remove:hover:not(:disabled) { background: rgba(139, 92, 246, 0.25); }
+.aid-un-steer-remove:focus-visible { outline: 2px solid var(--r-secondary-soft); outline-offset: 1px; }
+.aid-un-steer-message { margin: 0; font-size: 0.8rem; color: rgba(240,234,255,0.75); }
 @media (max-width: 640px) {
   .aid-un-row { grid-template-columns: 48px minmax(0, 1fr); }
   .aid-un-art { width: 48px; height: 48px; }
