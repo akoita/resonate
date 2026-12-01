@@ -1130,7 +1130,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Check the AI-contribution badge without leaving the player.",
               "Open licensing actions when a stem is available to collect or license in Browse stems.",
               "Support a show when the playing artist has a live campaign; the chip opens the campaign page so you can review the details before pledging.",
-              "About this track, under the actions, opens the facts Resonate holds about what is playing: who is credited (linked to their page, with Follow), the release, year, genre and label the artist entered, the tempo, key and energy measured from the full mix, the artist's AI-use declaration, a short note from the artist's own profile, and, when your AI DJ picked the track for you, why it did. Each fact says where it comes from, and a fact nobody has given yet reads Not known yet instead of a guess. Nothing in it is written by AI. When the artist has a live show campaign, it links to it.",
+              "About this track, under the actions, opens the facts Resonate holds about what is playing: who is credited (linked to their page, with Follow), the release, year, genre and label the artist entered, the tempo, key and energy measured from the full mix, the artist's AI-use declaration, the artist's own note about the track when they wrote one (with a link to report it), a short note from the artist's own profile, and, when your AI DJ picked the track for you, why it did. Each fact says where it comes from, and a fact nobody has given yet reads Not known yet instead of a guess. Nothing in it is written by AI. When the artist has a live show campaign, it links to it.",
               "Ask the DJ, under About this track, takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and the DJ answers from the same facts, each with where it comes from. While your AI DJ set is playing you can also save the session as a playlist (it asks first) or tell the DJ something to remember about your taste (you confirm the edit). A sentence that steers or starts a session takes you to the AI DJ page with it. What you type is not saved. In browsers that can turn speech into text (such as Chrome, Edge and Safari), a microphone button sits next to the box: press it, say your sentence, and the words appear in the box for you to check and correct before you press Ask. Nothing is sent on its own. Your browser does the listening and may use its maker's speech service to do it; Resonate never receives the audio. Press the button again, or Escape, to stop. The first time, your browser asks whether this site may use the microphone; if you blocked it, allow it in your browser's site settings. Where the browser can't do this, the button doesn't appear and you can type as usual.",
               "Share what you are playing from the Share section of the Player console. The link opens the track's release page, with its cover in the preview. When the artist has a live show campaign, the post invites your friends to back it and links to it. The post only mentions what the artist keeps from a sale when something of theirs is actually for sale. Tracks with a public Resonate release can be shared; files from your device cannot.",
             ],
@@ -1194,7 +1194,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "About this track, under the picks in Now & Up next, shows what Resonate knows about the track playing now: the credited artists, release details, measured tempo, key and energy, the AI-use declaration, a note from the artist's profile and why your DJ picked it. Every fact names where it comes from, unknown facts read Not known yet, and nothing in it is generated. A link takes you to Now Playing to save the track or add it to a playlist, and a live show campaign is linked when there is one.",
+            text: "About this track, under the picks in Now & Up next, shows what Resonate knows about the track playing now: the credited artists, release details, measured tempo, key and energy, the AI-use declaration, the artist's own note about the track, a note from the artist's profile and why your DJ picked it. Every fact names where it comes from, unknown facts read Not known yet, and nothing in it is generated. A link takes you to Now Playing to save the track or add it to a playlist, and a live show campaign is linked when there is one.",
           },
           {
             kind: "paragraph",
@@ -3505,7 +3505,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached"],
+    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached"],
     sections: [
       {
         id: "upload",
@@ -3604,6 +3604,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "note",
             title: "What you cannot change",
             text: "Tempo, energy and whether a track has vocals are measured from the audio, so they are shown but cannot be edited. Tags never change your AI declaration, the explicit flag, your rights status or whether your release is published.",
+          },
+          {
+            kind: "paragraph",
+            text: "You can also add a note to each track, in your own words: how it was made, what it is about, who played on it. Choose \"Add a note\" under a track on your release page, write up to 280 characters (no links) and choose \"Save note\". Listeners see it in About this track, labelled as yours, and the AI DJ quotes it when someone asks about the track. Edit or remove it any time. If a note is reported and an operator removes it, your release page says so and you can write a new one. The release owner and managers who are allowed to edit track details can do this.",
           },
         ],
       },

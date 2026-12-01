@@ -154,6 +154,8 @@ const PERSON_KEY_OVERRIDES: Readonly<Record<string, readonly PersonKey[] | "casc
   // Dangling `artistId` (#2669): copied from the release so the artist's typed
   // composition details are found without a relation that would block deletes.
   TrackComposition: [{ kind: "artistId", column: "artistId" }],
+  // Dangling `authorUserId` (#2794): who wrote an artist's track note.
+  TrackArtistNote: [{ kind: "userId", column: "authorUserId" }],
 };
 
 /**

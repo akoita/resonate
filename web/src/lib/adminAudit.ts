@@ -35,6 +35,7 @@ export const ADMIN_AUDIT_ACTION_OPTIONS: ReadonlyArray<{ value: AdminAuditAction
   { value: "waitlist.entry_deleted", label: "Removed someone from the waiting list" },
   { value: "curation.reports_viewed", label: "Opened the curator reports" },
   { value: "catalog_credit.identity_reviewed", label: "Reviewed a credit's identity" },
+  { value: "catalog.artist_note_removed", label: "Removed an artist's track note" },
   { value: "artist_claims.viewed", label: "Opened the artist claims" },
   { value: "artist_claim.reviewed", label: "Decided an artist claim" },
   { value: "management_recovery.queue_viewed", label: "Opened the management recovery requests" },

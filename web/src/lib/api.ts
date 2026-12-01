@@ -220,6 +220,7 @@ import type {
   TasteMemorySettings,
   TasteSignalControl,
   Track,
+  TrackArtistNote,
   TrackDescriptor,
   TrackDescriptorVocabulary,
   TrustedSourceArtistLinkRecord,
@@ -2658,6 +2659,44 @@ export async function updateTrackDescriptor(
   return apiRequest<TrackDescriptor>(
     `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/descriptor`,
     { method: "PUT", body: JSON.stringify(input) },
+    token,
+  );
+}
+
+/** Longest artist note, in characters (mirrors the backend, #2794). */
+export const TRACK_ARTIST_NOTE_MAX_LENGTH = 280;
+
+/**
+ * Write or replace the artist's note on a track (#2794). Owner or a manager
+ * with track-metadata rights. `assisted` marks a draft from the assistant.
+ */
+export async function setTrackArtistNote(
+  token: string,
+  releaseId: string,
+  trackId: string,
+  input: { text: string; assisted?: boolean },
+) {
+  return apiRequest<TrackArtistNote>(
+    `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/artist-note`,
+    { method: "PUT", body: JSON.stringify(input) },
+    token,
+  );
+}
+
+/** The artist removes their note on a track (#2794). */
+export async function deleteTrackArtistNote(token: string, releaseId: string, trackId: string) {
+  return apiRequest<{ removed: boolean }>(
+    `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/artist-note`,
+    { method: "DELETE" },
+    token,
+  );
+}
+
+/** An operator takes an artist's note down after a report (#2794). */
+export async function removeTrackArtistNoteAsOperator(token: string, trackId: string) {
+  return apiRequest<{ removed: boolean }>(
+    `/catalog/admin/tracks/${encodeURIComponent(trackId)}/artist-note`,
+    { method: "DELETE" },
     token,
   );
 }

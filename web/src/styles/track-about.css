@@ -101,6 +101,18 @@
   overflow-wrap: anywhere;
 }
 
+/* #2794: the artist's own note about the track reads first, in their accent. */
+.track-about__note--track blockquote {
+  border-left-color: var(--color-accent);
+  font-size: 14px;
+}
+
+.track-about__report {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .track-about__facts {
   margin: 0;
   display: grid;

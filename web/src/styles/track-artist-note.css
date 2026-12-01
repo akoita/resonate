@@ -1,0 +1,58 @@
+/* #2794: the artist's note on a track, in the release editor. */
+.track-note,
+.track-note-editor {
+  margin-top: 6px;
+  display: grid;
+  gap: 4px;
+  max-width: 34rem;
+}
+
+.track-note__text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.track-note__removed,
+.track-note-editor__hint,
+.track-note-editor__count {
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-text-muted, #a1a1aa);
+}
+
+.track-note__actions,
+.track-note-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.track-note__actions button {
+  font-size: 11px;
+}
+
+.track-note-editor__label {
+  font-size: 12px;
+  color: var(--color-text);
+}
+
+.track-note-editor__text {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.track-note-editor__count.is-over,
+.track-note-editor__error {
+  color: #f87171;
+}
+
+.track-note-editor__error {
+  margin: 0;
+  font-size: 11px;
+}

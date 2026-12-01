@@ -288,6 +288,12 @@ function topicLines(topic: AskDjTopic, about: TrackAbout): AskDjAnswerLine[] {
           ? { text: `Measured from the full mix: ${measured.join(", ")}.`, source: "measurement" }
           : { text: "Its tempo, key and energy are not known yet.", source: null },
       );
+      // #2794: the artist's own note about this track comes before their
+      // general profile text, and is quoted whole (it is short by design).
+      const trackNote = about.trackNote?.value;
+      if (trackNote) {
+        lines.push({ text: `${trackNote.name} on this track: "${trackNote.text}"`, source: about.trackNote.source });
+      }
       const note = about.artistNote.value;
       if (note) lines.push({ text: `In ${note.name}'s own words: "${excerpt(note.text)}"`, source: about.artistNote.source });
       return lines;

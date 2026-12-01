@@ -42,6 +42,9 @@ const mockCatalogService = {
   updateReleaseArtwork: jest.fn().mockResolvedValue({ id: 'rel-1' }),
   listByArtist: jest.fn().mockResolvedValue([]),
   search: jest.fn().mockResolvedValue([]),
+  setTrackArtistNote: jest.fn().mockResolvedValue({ text: 'Recorded in one take.', status: 'active', updatedAt: '2026-12-01T00:00:00.000Z' }),
+  deleteTrackArtistNote: jest.fn().mockResolvedValue({ removed: true }),
+  removeTrackArtistNoteByOperator: jest.fn().mockResolvedValue({ removed: true }),
   reviewCreditIdentity: jest.fn().mockResolvedValue({ id: 'credit-1', artistId: 'artist-2', identityStatus: 'reviewed' }),
 };
 
@@ -260,6 +263,58 @@ describe('CatalogController (e2e)', () => {
       await request(app.getHttpServer())
         .put(url).set('Authorization', `Bearer ${token}`).send(invalid).expect(400);
       expect(mockCatalogService.updateTrackDescriptor).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('artist notes (#2794)', () => {
+    const url = '/catalog/releases/rel-1/tracks/trk-1/artist-note';
+
+    beforeEach(() => {
+      mockCatalogService.setTrackArtistNote.mockClear();
+      mockCatalogService.deleteTrackArtistNote.mockClear();
+      mockCatalogService.removeTrackArtistNoteByOperator.mockClear();
+    });
+
+    it('PUT requires a JWT and forwards the target, the caller and the body', async () => {
+      await request(app.getHttpServer()).put(url).send({ text: 'Hi' }).expect(401);
+      const body = { text: 'Recorded in one take.', assisted: true };
+      const res = await request(app.getHttpServer())
+        .put(url).set('Authorization', `Bearer ${token}`).send(body).expect(200);
+      expect(res.body).toMatchObject({ status: 'active' });
+      expect(mockCatalogService.setTrackArtistNote).toHaveBeenCalledWith('rel-1', 'trk-1', 'user-1', body);
+    });
+
+    it.each([
+      ['a missing text', {}],
+      ['text that is not a string', { text: 42 }],
+      ['an absurdly long text', { text: 'x'.repeat(2001) }],
+      ['assisted that is not a boolean', { text: 'Hi', assisted: 'yes' }],
+    ])('PUT answers 400 for %s, before the service is reached', async (_name, invalid) => {
+      await request(app.getHttpServer())
+        .put(url).set('Authorization', `Bearer ${token}`).send(invalid).expect(400);
+      expect(mockCatalogService.setTrackArtistNote).not.toHaveBeenCalled();
+    });
+
+    it('PUT returns the service authorization denial as 403', async () => {
+      mockCatalogService.setTrackArtistNote.mockRejectedValueOnce(new ForbiddenException('Not authorized to manage this release'));
+      await request(app.getHttpServer())
+        .put(url).set('Authorization', `Bearer ${token}`).send({ text: 'Hi' }).expect(403);
+    });
+
+    it('DELETE requires a JWT and forwards the target and the caller', async () => {
+      await request(app.getHttpServer()).delete(url).expect(401);
+      await request(app.getHttpServer()).delete(url).set('Authorization', `Bearer ${token}`).expect(200);
+      expect(mockCatalogService.deleteTrackArtistNote).toHaveBeenCalledWith('rel-1', 'trk-1', 'user-1');
+    });
+
+    it('the operator takedown needs an admin or operator role', async () => {
+      const adminUrl = '/catalog/admin/tracks/trk-1/artist-note';
+      await request(app.getHttpServer()).delete(adminUrl).expect(401);
+      await request(app.getHttpServer()).delete(adminUrl).set('Authorization', `Bearer ${token}`).expect(403);
+      expect(mockCatalogService.removeTrackArtistNoteByOperator).not.toHaveBeenCalled();
+      await request(app.getHttpServer())
+        .delete(adminUrl).set('Authorization', `Bearer ${authToken('operator-1', 'operator')}`).expect(200);
+      expect(mockCatalogService.removeTrackArtistNoteByOperator).toHaveBeenCalledWith('trk-1');
     });
   });
 

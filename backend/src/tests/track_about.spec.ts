@@ -164,3 +164,19 @@ describe("shapeTrackAbout (#2771)", () => {
     expect(shapeTrackAbout(input({ liveShow: show })).show).toEqual({ value: show, source: "shows" });
   });
 });
+
+describe("the artist's track note (#2794)", () => {
+  it("is absent without a note", () => {
+    expect(shapeTrackAbout(input()).trackNote).toEqual({ value: null, source: "artist_note" });
+  });
+
+  it("is credited to the release's own artist and labelled as the artist's note", () => {
+    const about = shapeTrackAbout(input({ trackNote: "  Recorded in one take.  " }));
+    expect(about.trackNote).toEqual({ value: { name: "Ama", text: "Recorded in one take." }, source: "artist_note" });
+  });
+
+  it("falls back to the first credited artist", () => {
+    const about = shapeTrackAbout(input({ trackNote: "Hi" }, { artistDisplayName: null, primaryArtist: "Kofi" }));
+    expect(about.trackNote.value?.name).toBe("Kofi");
+  });
+});

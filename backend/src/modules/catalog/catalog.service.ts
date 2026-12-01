@@ -20,6 +20,7 @@ import {
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";
 import { shapeTrackAbout, type TrackAbout } from "./track_about";
+import { checkTrackArtistNote, ownerTrackArtistNoteView, type OwnerTrackArtistNote } from "./track_artist_note";
 import {
   artistDescriptorContentHash,
   buildDescriptorInput,
@@ -1945,6 +1946,7 @@ export class CatalogService implements OnModuleInit {
         artist: true,
         aiDisclosureLevel: true,
         rightsRoute: true,
+        artistNote: { select: { text: true, status: true } },
         stems: {
           where: { isCurrent: true, type: "original" },
           select: { audioFeatures: true },
@@ -2022,6 +2024,7 @@ export class CatalogService implements OnModuleInit {
       originalStemAudioFeatures: track.stems[0]?.audioFeatures ?? null,
       pickNote,
       liveShow,
+      trackNote: track.artistNote?.status === "active" ? track.artistNote.text : null,
     });
   }
 
@@ -2545,11 +2548,18 @@ export class CatalogService implements OnModuleInit {
       },
     });
     const byTrack = new Map(descriptors.map((row) => [row.trackId, ownerDescriptorView(row)]));
+    // #2794: the artist's notes, with their status, for the note editor.
+    const notes = await prisma.trackArtistNote.findMany({
+      where: { trackId: { in: (release.tracks ?? []).map((track) => track.id) } },
+      select: { trackId: true, text: true, status: true, updatedAt: true },
+    });
+    const noteByTrack = new Map(notes.map((row) => [row.trackId, ownerTrackArtistNoteView(row)]));
     return {
       ...release,
       tracks: (release.tracks ?? []).map((track) => ({
         ...track,
         descriptor: byTrack.get(track.id) ?? null,
+        artistNote: noteByTrack.get(track.id) ?? null,
       })),
     };
   }
@@ -3025,6 +3035,65 @@ export class CatalogService implements OnModuleInit {
   }
 
   /** Serialize catalog edits with management transfers before rechecking authority. */
+  /**
+   * Write or replace the artist's note on one track (#2794): the release
+   * owner, or a manager holding the track-metadata scope. A note an operator
+   * removed is replaced by the new one, which is active again.
+   */
+  async setTrackArtistNote(
+    releaseId: string,
+    trackId: string,
+    userId: string,
+    input: { text?: unknown; assisted?: unknown },
+  ): Promise<OwnerTrackArtistNote> {
+    const row = await prisma.$transaction(async (tx) => {
+      await this.lockManagedRelease(tx, releaseId, userId, "track_metadata");
+      const track = await tx.track.findFirst({ where: { id: trackId, releaseId }, select: { id: true } });
+      if (!track) throw new NotFoundException("Track not found for this release.");
+      const checked = checkTrackArtistNote(input?.text);
+      if (!checked.ok) throw new BadRequestException(checked.error);
+      const data = {
+        text: checked.text,
+        authorUserId: userId,
+        assisted: input?.assisted === true,
+        status: "active",
+        removedAt: null,
+      };
+      return tx.trackArtistNote.upsert({
+        where: { trackId: track.id },
+        create: { trackId: track.id, ...data },
+        update: data,
+        select: { text: true, status: true, updatedAt: true },
+      });
+    });
+    return ownerTrackArtistNoteView(row);
+  }
+
+  /** The artist removes their own note (#2794). Removing no note is a no-op. */
+  async deleteTrackArtistNote(releaseId: string, trackId: string, userId: string): Promise<{ removed: boolean }> {
+    return prisma.$transaction(async (tx) => {
+      await this.lockManagedRelease(tx, releaseId, userId, "track_metadata");
+      const track = await tx.track.findFirst({ where: { id: trackId, releaseId }, select: { id: true } });
+      if (!track) throw new NotFoundException("Track not found for this release.");
+      const { count } = await tx.trackArtistNote.deleteMany({ where: { trackId: track.id } });
+      return { removed: count > 0 };
+    });
+  }
+
+  /**
+   * An operator takes an artist note down after a report (#2794). The note
+   * stops showing everywhere at once; the artist sees it as removed and can
+   * write a new one.
+   */
+  async removeTrackArtistNoteByOperator(trackId: string): Promise<{ removed: boolean }> {
+    // Who removed it is recorded by the route's admin audit event.
+    const { count } = await prisma.trackArtistNote.updateMany({
+      where: { trackId, status: "active" },
+      data: { status: "removed", removedAt: new Date() },
+    });
+    return { removed: count > 0 };
+  }
+
   private async lockManagedRelease(
     tx: Prisma.TransactionClient,
     releaseId: string,

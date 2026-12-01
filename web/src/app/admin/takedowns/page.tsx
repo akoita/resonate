@@ -8,6 +8,7 @@ import { useToast } from "../../../components/ui/Toast";
 import { AdminStepUpCancelledError, withAdminStepUp } from "../../../lib/adminStepUp";
 import {
   listAdminTakedownNotices,
+  removeTrackArtistNoteAsOperator,
   resolveTakedownNotice,
   type AdminTakedownNotice,
   type TakedownStatus,
@@ -123,6 +124,36 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/**
+ * #2794: when a report concerns only the artist's note on a track, the
+ * reviewer takes the note down and leaves the track as it is.
+ */
+function ArtistNoteTakedown({ trackId, onRemoved }: { trackId: string; onRemoved: () => Promise<void> }) {
+  const { token } = useAuth();
+  const { addToast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (!token || busy) return;
+    setBusy(true);
+    try {
+      await removeTrackArtistNoteAsOperator(token, trackId);
+      addToast({ type: "success", title: "Note removed", message: "It no longer shows anywhere. The track stays." });
+      await onRemoved();
+    } catch (reason) {
+      addToast({ type: "error", title: "Could not remove the note", message: reason instanceof Error ? reason.message : "Try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span style={{ display: "block", marginTop: 6 }}>
+      <button className={styles.button} type="button" disabled={busy} onClick={() => void remove()}>
+        {busy ? "Removing…" : "Remove the note only"}
+      </button>
+    </span>
+  );
+}
+
 function NoticeReview({ notice, onDecided }: { notice: AdminTakedownNotice; onDecided: () => Promise<void> }) {
   const { token, signMessage } = useAuth();
   const { addToast } = useToast();
@@ -182,6 +213,18 @@ function NoticeReview({ notice, onDecided }: { notice: AdminTakedownNotice; onDe
             notice.trackId
           )}
         </Row>
+        {notice.track?.artistNote && (
+          <Row label="Artist's note on the track">
+            {notice.track.artistNote.status === "removed" ? (
+              <em>Removed</em>
+            ) : (
+              <>
+                “{notice.track.artistNote.text}”
+                <ArtistNoteTakedown trackId={notice.track.id} onRemoved={onDecided} />
+              </>
+            )}
+          </Row>
+        )}
         <Row label="Where">{notice.contentLocation ?? "Not given"}</Row>
         <Row label="Work concerned">{notice.originalWorkUrl}</Row>
         <Row label="Reporter">

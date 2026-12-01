@@ -22,6 +22,7 @@ import "../styles/feature-tips.css";
 // its rail rules win over the older tablet ones.
 import "../styles/session-layout.css";
 import "../styles/track-about.css";
+import "../styles/track-artist-note.css";
 import "../styles/ask-dj.css";
 import AppShell from "../components/layout/AppShell";
 import AuthProvider from "../components/auth/AuthProvider";

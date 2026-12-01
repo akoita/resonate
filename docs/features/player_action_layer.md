@@ -572,12 +572,37 @@ known yet". Sources and what feeds them:
 | `measurement` | tempo (rounded BPM), key, energy band | the original stem's stored analysis through `measuredTrackFeatures` (confidence cut-offs apply) |
 | `artist_declaration` | AI disclosure | the track's AI-use declaration |
 | `artist_profile` | artist note (at most 400 characters) | the linked primary artist's own profile summary |
+| `artist_note` | track note (at most 280 characters), credited to the release's artist | the artist's own note about this track (#2794), only while active |
 | `pick_note` | up to two reasons and who curated | the listener's own `AgentPickNote` for this track in the given DJ session; nothing without a session, and never shown to anyone else |
 | `shows` | live show campaign | a pledge-open campaign (same rule as the Support a show chip: active, artist authority, escrow linked) of a resolved credit, with a future deadline |
 
 No model writes anything here, and a track that is not publicly visible
 answers `404`. The same shape is what the Ask the DJ chat (#2773) reads. On the
 AI DJ page the panel links to Now Playing for Save and Add to playlist.
+
+#### Artist notes (#2794)
+
+The release owner, or a manager with track-metadata rights, writes one note
+per track on the release page (`TrackArtistNoteEditor`):
+`PUT /catalog/releases/:releaseId/tracks/:trackId/artist-note` `{ text,
+assisted? }` and `DELETE` on the same path. The text is normalized (whitespace
+folded, control and invisible formatting characters dropped), at most 280
+characters, and may not contain links (`track_artist_note.ts`); it renders as
+text only. It is stored in `TrackArtistNote` (`status` active or removed;
+`assisted` marks a draft saved from the artist assistant, #2798).
+
+About this track shows an active note first, as "<artist>, about this track",
+with a "Report this note" link to the public report form prefilled with the
+release and track. Ask the DJ quotes it in "about" answers, labelled
+`artist_note`, before the profile text. In the admin takedown queue a notice
+on a track with a note shows the note and "Remove the note only"
+(`DELETE /catalog/admin/tracks/:trackId/artist-note`, admin or operator,
+audited as `catalog.artist_note_removed`): the note stops showing everywhere at
+once, the track stays, and the artist sees it as removed and can write a new
+one. The reviewer then closes the notice as not upheld for the track, saying in
+the statement of reasons that the note was removed. Tests: `track_artist_note.spec.ts`, `track_artist_note.integration.spec.ts`,
+`catalog.controller.http.spec.ts`, `ask_dj.spec.ts`,
+`web/src/components/content/TrackArtistNoteEditor.test.tsx`.
 
 Tests: `backend/src/tests/track_about.spec.ts` (every field carries a source,
 unknown stays null), `track_about.integration.spec.ts` (real Postgres, pick-note

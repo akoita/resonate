@@ -956,6 +956,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "are withdrawn on erasure, so nothing is reported for them afterwards and the details have no retention basis.",
   },
   {
+    model: "TrackArtistNote",
+    disposition: "delete",
+    reason:
+      "A note the person wrote about a track (#2794). It is their writing, the releases are withdrawn on erasure, "
+      + "and it has no retention basis afterwards.",
+  },
+  {
     model: "SupportRequest",
     disposition: "delete",
     reason:
@@ -1335,6 +1342,12 @@ export const DANGLING_PERSON_COLUMNS: readonly DanglingPersonColumn[] = [
     reason:
       "The account that answered for the source artist (#2682). It has no User relation, so when that account is "
       + "erased the retained consent record must stop naming it.",
+  },
+  {
+    model: "TrackArtistNote",
+    column: "authorUserId",
+    action: "deleted-with-row",
+    reason: "The whole row is deleted: a track note is the person's own writing (#2794).",
   },
   {
     model: "ReleaseArtistCredit",

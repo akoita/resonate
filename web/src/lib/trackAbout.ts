@@ -12,6 +12,7 @@ const SOURCE_LABELS: Record<TrackAboutSource, string> = {
   release: "From the release details the artist entered",
   measurement: "Measured from the full mix",
   artist_profile: "From the artist's profile",
+  artist_note: "Written by the artist about this track",
   artist_declaration: "The artist's AI-use declaration",
   pick_note: "Recorded when the DJ picked it for you",
   shows: "A show campaign on Resonate",

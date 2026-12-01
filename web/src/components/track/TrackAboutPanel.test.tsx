@@ -82,3 +82,25 @@ describe("TrackAboutView (#2771)", () => {
     expect(html).toContain("About this track");
   });
 });
+
+describe("the artist's track note (#2794)", () => {
+  it("shows the note first, labelled as the artist's, with a report link", () => {
+    const html = renderToStaticMarkup(
+      <TrackAboutView
+        about={about({ trackNote: { value: { name: "Ama", text: "Recorded in one take." }, source: "artist_note" } })}
+        source="test"
+      />,
+    );
+    expect(html).toContain("Recorded in one take.");
+    expect(html).toContain("Ama, about this track");
+    expect(html).toContain('href="/report?release=rel-1&amp;track=trk-1"');
+    expect(html.indexOf("Recorded in one take.")).toBeLessThan(html.indexOf("Warm late-night music."));
+  });
+
+  it("shows nothing for a missing or older response", () => {
+    expect(renderToStaticMarkup(<TrackAboutView about={about()} source="test" />)).not.toContain("about this track");
+    expect(
+      renderToStaticMarkup(<TrackAboutView about={about({ trackNote: { value: null, source: "artist_note" } })} source="test" />),
+    ).not.toContain("Report this note");
+  });
+});
