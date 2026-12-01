@@ -193,6 +193,7 @@ const captured: {
   commandBar?: { name: string; isLive: boolean };
   upNext?: { buildPreferences: () => UpNextPreferences; sessionId: string | null };
   card?: { sessionLive: boolean; starting?: boolean; resume?: { label: string; onResume: () => void } | null };
+  history?: { playAgainFor?: (session: AgentSession) => (() => void) | null };
   prompt?: PromptProps;
 } = {};
 vi.mock("./AgentCommandBar", () => ({
@@ -235,7 +236,10 @@ vi.mock("../../lib/djSeed", async (importOriginal) => {
 });
 vi.mock("./AgentHistoryCard", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./AgentHistoryCard")>()),
-  default: () => null,
+  default: (props: { playAgainFor?: (session: AgentSession) => (() => void) | null }) => {
+    captured.history = props;
+    return null;
+  },
 }));
 vi.mock("./AgentEventsDebug", () => ({ default: () => null }));
 vi.mock("./AgentSetupWizard", () => ({ default: () => null }));
@@ -2246,6 +2250,41 @@ describe("AgentSessionPanel", () => {
       expect(startSession).toHaveBeenCalledTimes(1);
       const [input] = startSession.mock.calls[0] as unknown as [{ preferences: { request?: unknown } }];
       expect(input.preferences.request).toMatchObject({ genres: ["Jazz"], energy: "low" });
+    });
+
+    it("plays an older session again with its own filters from Session History (#2751)", async () => {
+      hookState.config = config({ isActive: false });
+      const older = session("older", [], {
+        endedAt: "2026-10-01T11:00:00.000Z",
+        filters: { genres: ["House"], moods: [], energy: "high", explicit: false },
+      } as Partial<AgentSession>);
+      hookState.sessions = [
+        session("newest", [], {
+          endedAt: "2026-10-02T11:00:00.000Z",
+          filters: { genres: ["Jazz"], moods: [], energy: "low", explicit: false },
+        } as Partial<AgentSession>),
+        older,
+      ];
+      render();
+      const playAgain = captured.history?.playAgainFor?.(older);
+      expect(playAgain).toBeTypeOf("function");
+      playAgain?.();
+      render();
+      effects.forEach((run) => run());
+      await vi.advanceTimersByTimeAsync(0);
+      const [input] = startSession.mock.calls[0] as unknown as [{ preferences: { request?: unknown } }];
+      expect(input.preferences.request).toMatchObject({ genres: ["House"], energy: "high" });
+    });
+
+    it("offers no Play again while a session is live (#2751)", () => {
+      hookState.config = config({ isActive: true });
+      const older = session("older", [], {
+        endedAt: "2026-10-01T11:00:00.000Z",
+        filters: { genres: ["House"], moods: [], explicit: false },
+      } as Partial<AgentSession>);
+      hookState.sessions = [older];
+      render();
+      expect(captured.history?.playAgainFor?.(older)).toBeNull();
     });
 
     it("resumes a starter with the energy the session had (#2750)", async () => {

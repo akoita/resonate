@@ -18,14 +18,13 @@ export type ResumePlan = {
 };
 
 /**
- * The newest ended session that can be started again from its stored filters. A seeded session
- * (its seed id is never stored) and My Mix (its lanes are shaped first) are not offered, nor is a
- * session from before filters were stored.
+ * A plan to start a session again from its stored filters (#2751 Play again). A seeded session
+ * (its seed id is never stored), My Mix (its lanes are shaped first), a session from before
+ * filters were stored, and a starter that no longer exists are not offered.
  */
-export function resumePlanFrom(sessions: readonly AgentSession[]): ResumePlan | null {
-    const last = sessions.find((session) => Boolean(session.endedAt));
-    const filters = last?.filters;
-    if (!last || !filters || filters.seed || filters.myMix) return null;
+export function replayPlanFor(session: AgentSession): ResumePlan | null {
+    const filters = session.filters;
+    if (!filters || filters.seed || filters.myMix) return null;
     const summary = describeSessionFilters(filters);
     if (!summary) return null;
     const presetName = filters.presetName?.trim() ? plainPresetLabel(filters.presetName.trim()) : null;
@@ -37,5 +36,11 @@ export function resumePlanFrom(sessions: readonly AgentSession[]): ResumePlan | 
         energy: filters.energy ?? null,
         bpm: filters.tempoBpm ?? null,
     };
-    return { sessionId: last.id, label: summary.text, preset, request };
+    return { sessionId: session.id, label: summary.text, preset, request };
+}
+
+/** The newest ended session, when it can be started again (#2750). */
+export function resumePlanFrom(sessions: readonly AgentSession[]): ResumePlan | null {
+    const last = sessions.find((session) => Boolean(session.endedAt));
+    return last ? replayPlanFor(last) : null;
 }
