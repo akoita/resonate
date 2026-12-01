@@ -81,6 +81,8 @@ export type TrackAboutInput = {
       role: string;
       displayName: string;
       artistId: string | null;
+      /** An `ambiguous` credit is shown by name only: never linked or followed. */
+      identityStatus?: string;
       artistSummary?: string | null;
     }>;
   };
@@ -117,13 +119,21 @@ function creditedArtists(input: TrackAboutInput): TrackAboutArtist[] {
       ? release.artistId
       : null;
 
-  const trackArtist = text(input.trackArtist);
-  if (trackArtist) {
-    add(trackArtist, ownProfile(trackArtist), "primary");
+  // Resolved credits by name, so a name is linked only to a profile it was
+  // matched to; an ambiguous match stays unlinked.
+  const linkedCredits = release.credits.filter((credit) => credit.identityStatus !== "ambiguous" && credit.artistId);
+  const creditProfile = (name: string) =>
+    linkedCredits.find((credit) => text(credit.displayName)?.toLowerCase() === name.toLowerCase())?.artistId ??
+    ownProfile(name);
+
+  const trackArtists = splitNames(input.trackArtist);
+  if (trackArtists.length > 0) {
+    for (const name of trackArtists) add(name, creditProfile(name), "primary");
   } else if (release.credits.length > 0) {
     for (const credit of release.credits) {
       const name = text(credit.displayName);
-      if (name) add(name, credit.artistId, credit.role === "featured" ? "featured" : "primary");
+      const artistId = credit.identityStatus === "ambiguous" ? null : credit.artistId;
+      if (name) add(name, artistId, credit.role === "featured" ? "featured" : "primary");
     }
   } else {
     const primary = text(release.primaryArtist) ?? text(release.artistDisplayName);
@@ -136,14 +146,18 @@ function creditedArtists(input: TrackAboutInput): TrackAboutArtist[] {
 function artistNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAbout["artistNote"]["value"] {
   const primary = artists.find((artist) => artist.role === "primary" && artist.artistId);
   if (!primary?.artistId) return null;
-  const credit = input.release.credits.find((entry) => entry.artistId === primary.artistId);
+  const credit = input.release.credits.find(
+    (entry) => entry.artistId === primary.artistId && entry.identityStatus !== "ambiguous",
+  );
   const summary = text(
     credit?.artistSummary ?? (primary.artistId === input.release.artistId ? input.release.artistSummary : null),
   );
   if (!summary) return null;
+  // Count characters, not UTF-16 units, so an emoji is never cut in half.
+  const chars = Array.from(summary);
   const bounded =
-    summary.length > TRACK_ABOUT_NOTE_MAX_LENGTH
-      ? `${summary.slice(0, TRACK_ABOUT_NOTE_MAX_LENGTH - 1).trimEnd()}…`
+    chars.length > TRACK_ABOUT_NOTE_MAX_LENGTH
+      ? `${chars.slice(0, TRACK_ABOUT_NOTE_MAX_LENGTH - 1).join("").trimEnd()}…`
       : summary;
   return { artistId: primary.artistId, name: primary.name, text: bounded };
 }
@@ -159,7 +173,7 @@ export function shapeTrackAbout(input: TrackAboutInput): TrackAbout {
   const year = input.release.releaseDate ? input.release.releaseDate.getUTCFullYear() : null;
   const reasons = (input.pickNote?.explanation ?? [])
     .map((sentence) => sentence.trim())
-    .filter(Boolean)
+    .filter((sentence, index, all) => Boolean(sentence) && all.indexOf(sentence) === index)
     .slice(0, MAX_PICK_REASONS);
   return {
     trackId: input.id,

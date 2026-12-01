@@ -182,7 +182,7 @@ export function TrackAboutView({
         <section className="track-about__group" aria-label={trackAboutPickCaption(pick.curatedBy)}>
           <p className="track-about__heading">{trackAboutPickCaption(pick.curatedBy)}</p>
           <ul className="track-about__reasons">
-            {pick.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+            {pick.reasons.map((reason, index) => <li key={index}>{reason}</li>)}
           </ul>
           <p className="track-about__source">{trackAboutSourceLabel(about.pick.source)}</p>
         </section>

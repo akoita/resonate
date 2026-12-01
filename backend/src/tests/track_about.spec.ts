@@ -106,15 +106,50 @@ describe("shapeTrackAbout (#2771)", () => {
     expect(about.artistNote.value).toBeNull();
   });
 
+  it("never links or quotes the profile of an ambiguous credit", () => {
+    const about = shapeTrackAbout(
+      input({}, {
+        artistId: "manager-1",
+        artistDisplayName: "Label Team",
+        credits: [{ role: "primary", displayName: "Ama", artistId: "art-9", identityStatus: "ambiguous", artistSummary: "Someone else." }],
+      }),
+    );
+    expect(about.artists.value).toEqual([{ name: "Ama", artistId: null, role: "primary" }]);
+    expect(about.artistNote.value).toBeNull();
+  });
+
+  it("splits a per-track artist list and links names the credits resolved", () => {
+    const about = shapeTrackAbout(
+      input({ trackArtist: "Ama, Kojo" }, {
+        credits: [
+          { role: "primary", displayName: "Ama", artistId: "art-1", identityStatus: "selected" },
+          { role: "primary", displayName: "Kojo", artistId: "art-2", identityStatus: "ambiguous" },
+        ],
+      }),
+    );
+    expect(about.artists.value).toEqual([
+      { name: "Ama", artistId: "art-1", role: "primary" },
+      { name: "Kojo", artistId: null, role: "primary" },
+    ]);
+  });
+
+  it("does not cut an emoji in half when bounding the note", () => {
+    const summary = `${"x".repeat(TRACK_ABOUT_NOTE_MAX_LENGTH - 2)}🎶🎶🎶`;
+    const text = shapeTrackAbout(input({}, { artistSummary: summary })).artistNote.value!.text;
+    expect(Array.from(text)).toHaveLength(TRACK_ABOUT_NOTE_MAX_LENGTH);
+    expect(text).not.toMatch(/\uFFFD/);
+    expect(text.endsWith("🎶…")).toBe(true);
+  });
+
   it("bounds the artist note", () => {
     const about = shapeTrackAbout(input({}, { artistSummary: "x".repeat(1000) }));
-    expect(about.artistNote.value?.text.length).toBe(TRACK_ABOUT_NOTE_MAX_LENGTH);
+    expect(Array.from(about.artistNote.value!.text)).toHaveLength(TRACK_ABOUT_NOTE_MAX_LENGTH);
     expect(about.artistNote.value?.text.endsWith("…")).toBe(true);
   });
 
   it("keeps at most two pick reasons and the curator", () => {
     const about = shapeTrackAbout(
-      input({ pickNote: { explanation: [" Matches your Afrobeat mix. ", "", "Similar energy.", "Third."], curatedBy: "llm" } }),
+      input({ pickNote: { explanation: [" Matches your Afrobeat mix. ", "", "Matches your Afrobeat mix.", "Similar energy.", "Third."], curatedBy: "llm" } }),
     );
     expect(about.pick).toEqual({
       value: { reasons: ["Matches your Afrobeat mix.", "Similar energy."], curatedBy: "llm" },

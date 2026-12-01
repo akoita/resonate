@@ -85,6 +85,21 @@ beforeAll(async () => {
   await prisma.agentPickNote.create({
     data: { licenseId: LICENSE, userId: LISTENER, explanation: ["Matches your Afrobeat mix."], curatedBy: "rules" },
   });
+  // Not pledge-open (no authority, no escrow): never advertised.
+  await prisma.showCampaign.create({
+    data: {
+      slug: `${TEST_PREFIX}draftish`,
+      artistId: ARTIST,
+      artistDisplayName: "Ama",
+      title: "Not open",
+      city: "Accra",
+      country: "GH",
+      deadline: new Date("2099-01-01T00:00:00Z"),
+      goalAmountUnits: "1000000",
+      chainId: 31337,
+      status: "active",
+    },
+  });
   await prisma.showCampaign.create({
     data: {
       slug: `${TEST_PREFIX}show`,
@@ -97,6 +112,9 @@ beforeAll(async () => {
       goalAmountUnits: "1000000",
       chainId: 31337,
       status: "active",
+      artistAuthorityStatus: "artist_authorized",
+      contractAddress: "0x0000000000000000000000000000000000000001",
+      contractCampaignId: `${TEST_PREFIX}c1`,
     },
   });
 });
@@ -133,7 +151,9 @@ describe("CatalogService.getTrackAbout (#2771)", () => {
 
   it("shows the pick note only to the listener it was recorded for", async () => {
     expect((await catalog.getTrackAbout(TRACK))!.pick.value).toBeNull();
-    expect((await catalog.getTrackAbout(TRACK, { userId: OTHER }))!.pick.value).toBeNull();
+    expect((await catalog.getTrackAbout(TRACK, { userId: OTHER, sessionId: SESSION }))!.pick.value).toBeNull();
+    // Without the session it was picked in, the panel does not claim a DJ pick.
+    expect((await catalog.getTrackAbout(TRACK, { userId: LISTENER }))!.pick.value).toBeNull();
     const own = await catalog.getTrackAbout(TRACK, { userId: LISTENER, sessionId: SESSION });
     expect(own!.pick.value).toEqual({ reasons: ["Matches your Afrobeat mix."], curatedBy: "rules" });
     const otherSession = await catalog.getTrackAbout(TRACK, { userId: LISTENER, sessionId: `${TEST_PREFIX}nope` });

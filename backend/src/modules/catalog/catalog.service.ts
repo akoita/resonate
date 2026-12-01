@@ -1972,25 +1972,27 @@ export class CatalogService implements OnModuleInit {
       return null;
     }
 
+    const showWhere = this.pledgeOpenCampaignWhere(track.release.artistCredits, track.release.artistId);
+    // A pick note belongs to one DJ session: without the session the track was
+    // picked in, the panel does not claim the DJ picked it.
     const [pickNote, liveShow] = await Promise.all([
-      options?.userId
+      options?.userId && options.sessionId
         ? prisma.agentPickNote.findFirst({
             where: {
               userId: options.userId,
-              license: {
-                trackId: track.id,
-                ...(options.sessionId ? { sessionId: options.sessionId } : {}),
-              },
+              license: { trackId: track.id, sessionId: options.sessionId },
             },
             orderBy: { createdAt: "desc" },
             select: { explanation: true, curatedBy: true },
           })
         : Promise.resolve(null),
-      prisma.showCampaign.findFirst({
-        where: { artistId: track.release.artistId, status: "active", deadline: { gt: new Date() } },
-        orderBy: { deadline: "asc" },
-        select: { id: true, slug: true, title: true, city: true, country: true },
-      }),
+      showWhere
+        ? prisma.showCampaign.findFirst({
+            where: { ...showWhere, deadline: { gt: new Date() } },
+            orderBy: { createdAt: "desc" },
+            select: { id: true, slug: true, title: true, city: true, country: true },
+          })
+        : Promise.resolve(null),
     ]);
 
     return shapeTrackAbout({
@@ -2013,6 +2015,7 @@ export class CatalogService implements OnModuleInit {
           role: credit.role,
           displayName: credit.displayName,
           artistId: credit.artistId,
+          identityStatus: credit.identityStatus,
           artistSummary: credit.artist?.summary ?? null,
         })),
       },
@@ -2115,30 +2118,10 @@ export class CatalogService implements OnModuleInit {
           select: { id: true },
         })
       : null;
-    // Campaigns follow resolved public credits. Legacy releases without
-    // credits can still use their manager profile; an ambiguous credit cannot
-    // make a campaign appear to belong to an unverified artist identity.
-    const campaignCandidateArtistIds = Array.from(
-      new Set(
-        [
-          ...track.release.artistCredits
-            .filter((credit) => credit.identityStatus !== "ambiguous")
-            .map((credit) => credit.artistId),
-          ...(track.release.artistCredits.length === 0 ? [track.release.artistId] : []),
-        ].filter((artistId): artistId is string => Boolean(artistId)),
-      ),
-    );
-    const activeCampaign = campaignCandidateArtistIds.length
+    const campaignWhere = this.pledgeOpenCampaignWhere(track.release.artistCredits, track.release.artistId);
+    const activeCampaign = campaignWhere
       ? await prisma.showCampaign.findFirst({
-          // "Support a show" means a fan can pledge right now, so the chip
-          // requires authority + escrow linkage, not just lifecycle status.
-          where: {
-            artistId: { in: campaignCandidateArtistIds },
-            status: "active",
-            artistAuthorityStatus: { in: PLEDGE_OPEN_ARTIST_AUTHORITY_STATUSES },
-            contractAddress: { not: null },
-            contractCampaignId: { not: null },
-          },
+          where: campaignWhere,
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
@@ -4157,6 +4140,35 @@ export class CatalogService implements OnModuleInit {
     }
 
     return value as UploadRightsRoute;
+  }
+
+  /**
+   * "Support a show" means a fan can pledge right now: an active campaign with
+   * artist authority and escrow linkage. Campaigns follow resolved public
+   * credits; legacy releases without credits can still use their manager
+   * profile, and an ambiguous credit cannot make a campaign appear to belong to
+   * an unverified artist identity. Null when no artist qualifies.
+   */
+  private pledgeOpenCampaignWhere(
+    credits: Array<{ artistId: string | null; identityStatus: string }>,
+    releaseArtistId: string | null,
+  ): Prisma.ShowCampaignWhereInput | null {
+    const artistIds = Array.from(
+      new Set(
+        [
+          ...credits.filter((credit) => credit.identityStatus !== "ambiguous").map((credit) => credit.artistId),
+          ...(credits.length === 0 ? [releaseArtistId] : []),
+        ].filter((artistId): artistId is string => Boolean(artistId)),
+      ),
+    );
+    if (artistIds.length === 0) return null;
+    return {
+      artistId: { in: artistIds },
+      status: "active",
+      artistAuthorityStatus: { in: PLEDGE_OPEN_ARTIST_AUTHORITY_STATUSES },
+      contractAddress: { not: null },
+      contractCampaignId: { not: null },
+    };
   }
 
   private getMostRestrictiveRoute(...routes: Array<string | null | undefined>): UploadRightsRoute | null {
