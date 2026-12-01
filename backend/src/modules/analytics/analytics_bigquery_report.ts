@@ -439,6 +439,9 @@ WHERE occurredAt >= TIMESTAMP(@from)
       'agent.session_stopped',
       'agent.next_pick_requested',
       'agent.recommendation_selected',
+      -- #2753: session quality (time to first track, "Not this" taps).
+      'agent.first_track_played',
+      'agent.up_next_action',
       'playback.completed',
       'library.saved',
       'playlist.track_added',

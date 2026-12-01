@@ -370,8 +370,13 @@ saved explicit choice arrives with the config. Remaining in #2752: one state flo
 for the panel (idle, starting, live, re-planning, stopping) and a smaller panel
 component.
 
-The rest of the experience pass (panel state flow, quality numbers) is tracked in
-Vision Sprint 62, #2752–#2753.
+Session quality numbers (#2753): the AI DJ quality dashboard shows the median
+time to first track, the share of DJ tracks skipped in their first 30 seconds and
+"Not this" taps, with a weekly trend (see
+[Analytics dashboard](analytics_dashboard.md)).
+
+The rest of the experience pass (the panel state flow) is tracked in Vision
+Sprint 62, #2752.
 
 ## Serving Table Contract
 
