@@ -3,6 +3,7 @@ import {
   checkIntroFile,
   formatIntroSeconds,
   introFilename,
+  localBlobUrl,
   microphoneErrorMessage,
   pickRecorderMimeType,
 } from "./introRecorder";
@@ -41,4 +42,12 @@ describe("intro recorder helpers (#2795)", () => {
     expect(microphoneErrorMessage({ name: "NotFoundError" })).toMatch(/No microphone/);
     expect(microphoneErrorMessage(new Error("x"))).toMatch(/could not start/);
   });
+});
+
+describe("localBlobUrl", () => {
+    it("keeps object URLs and drops any other scheme", () => {
+        expect(localBlobUrl("blob:http://localhost:3001/abc")).toBe("blob:http://localhost:3001/abc");
+        expect(localBlobUrl("javascript:alert(1)")).toBe("");
+        expect(localBlobUrl("https://example.com/a.mp3")).toBe("");
+    });
 });

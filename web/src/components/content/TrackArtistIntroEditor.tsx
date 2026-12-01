@@ -10,6 +10,7 @@ import {
   INTRO_MIN_SECONDS,
   INTRO_OWN_VOICE_TEXT,
   introFilename,
+  localBlobUrl,
   microphoneErrorMessage,
   pickRecorderMimeType,
 } from "../../lib/introRecorder";
@@ -180,7 +181,7 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
           Your intro was removed after a report. It no longer plays. You can record a new one.
         </p>
       )}
-      {savedUrl && <audio className="track-intro__audio" controls src={savedUrl} aria-label={`Your intro for ${trackTitle}`} />}
+      {savedUrl && <audio className="track-intro__audio" controls src={localBlobUrl(savedUrl) || undefined} aria-label={`Your intro for ${trackTitle}`} />}
 
       {!open && (
         <div className="track-intro__actions">
@@ -237,7 +238,7 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
 
           {draft && !recording && (
             <>
-              <audio className="track-intro__audio" controls src={draft.url} aria-label="Listen back" />
+              <audio className="track-intro__audio" controls src={localBlobUrl(draft.url) || undefined} aria-label="Listen back" />
               {tooShort && (
                 <p className="track-intro__error" role="alert">That is shorter than {INTRO_MIN_SECONDS} seconds. Record a little more.</p>
               )}

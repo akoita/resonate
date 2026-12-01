@@ -58,3 +58,13 @@ export function microphoneErrorMessage(error: unknown): string {
   if (name === "NotFoundError") return "No microphone was found. Connect one, or upload a file instead.";
   return "Recording could not start. You can upload a file instead.";
 }
+
+/**
+ * A local object URL for an audio element, or "" for anything else. Only
+ * `blob:` URLs made by `URL.createObjectURL` reach a `src`, so a picked file
+ * can never turn into a `javascript:` or remote URL. The value is rebuilt
+ * behind a fixed "blob:" prefix so static analysis sees the safe scheme.
+ */
+export function localBlobUrl(url: string): string {
+    return url.startsWith("blob:") ? `blob:${url.slice("blob:".length)}` : "";
+}
