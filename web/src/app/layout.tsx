@@ -21,6 +21,7 @@ import "../styles/feature-tips.css";
 // Sidebar width/fold and the Session Dock on every page; after the rest so
 // its rail rules win over the older tablet ones.
 import "../styles/session-layout.css";
+import "../styles/track-about.css";
 import AppShell from "../components/layout/AppShell";
 import AuthProvider from "../components/auth/AuthProvider";
 import SignupEmailPrompt from "../components/auth/SignupEmailPrompt";

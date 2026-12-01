@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -422,6 +423,25 @@ export class CatalogController {
       recommendationReasons,
       userId: req.user?.userId,
     });
+  }
+
+  /**
+   * "About this track" (#2771): grounded facts, each with its source. The AI DJ
+   * pick note is included only for the signed-in listener it was recorded for.
+   */
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get("tracks/:trackId/about")
+  async getTrackAbout(
+    @Request() req: any,
+    @Param("trackId") trackId: string,
+    @Query("sessionId") sessionId?: string,
+  ) {
+    const about = await this.catalogService.getTrackAbout(trackId, {
+      userId: req.user?.userId,
+      sessionId: typeof sessionId === "string" && sessionId.length <= 100 ? sessionId : undefined,
+    });
+    if (!about) throw new NotFoundException("Track not found");
+    return about;
   }
 
   @Get("tracks/:trackId")

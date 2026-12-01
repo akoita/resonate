@@ -14,6 +14,7 @@ import { ContextMenu, ContextMenuItem } from "../../components/ui/ContextMenu";
 import { useToast } from "../../components/ui/Toast";
 import { MixerConsole } from "../../components/player/MixerConsole";
 import { PlayerActionPanel } from "../../components/player/PlayerActionPanel";
+import { TrackAboutPanel } from "../../components/track/TrackAboutPanel";
 import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
 import { getDiscoveryAttribution } from "../../lib/discoveryAttribution";
 import { AiDisclosureBadge } from "../../components/content/AiDisclosureBadge";
@@ -750,6 +751,15 @@ function PlayerContent() {
             onAction={handlePlayerAction}
           />
         )}
+
+        {actionTrackId ? (
+          <TrackAboutPanel
+            trackId={actionTrackId}
+            sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
+            token={token}
+            source="now_playing_about"
+          />
+        ) : null}
 
         <div className="queue-section" style={{ display: "flex", flexDirection: "column", flex: "0 0 auto" }}>
           <div className="studio-label" style={{ marginBottom: "var(--space-2)" }}>Queue</div>

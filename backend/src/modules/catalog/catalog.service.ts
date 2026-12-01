@@ -19,6 +19,7 @@ import {
 } from "../../events/event_types";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";
+import { shapeTrackAbout, type TrackAbout } from "./track_about";
 import {
   artistDescriptorContentHash,
   buildDescriptorInput,
@@ -1924,6 +1925,101 @@ export class CatalogService implements OnModuleInit {
     }
 
     return withNormalizedAiDisclosure(withPublicAudioFeatures(track));
+  }
+
+  /**
+   * "About this track" (#2771): grounded facts with their source. `null` when
+   * the track is missing or not publicly visible (same rule as the player
+   * actions). The pick note is read only for the signed-in listener it was
+   * recorded for, and only for this track (optionally one session).
+   */
+  async getTrackAbout(
+    trackId: string,
+    options?: { userId?: string; sessionId?: string },
+  ): Promise<TrackAbout | null> {
+    const track = await prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        title: true,
+        artist: true,
+        aiDisclosureLevel: true,
+        rightsRoute: true,
+        stems: {
+          where: { isCurrent: true, type: "original" },
+          select: { audioFeatures: true },
+          take: 1,
+        },
+        release: {
+          select: {
+            id: true,
+            title: true,
+            artistId: true,
+            primaryArtist: true,
+            featuredArtists: true,
+            genre: true,
+            label: true,
+            releaseDate: true,
+            rightsRoute: true,
+            artist: { select: { displayName: true, summary: true } },
+            artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
+          },
+        },
+      },
+    });
+    if (!track) return null;
+    if (!this.isPubliclyVisible(this.getMostRestrictiveRoute(track.rightsRoute, track.release.rightsRoute))) {
+      return null;
+    }
+
+    const [pickNote, liveShow] = await Promise.all([
+      options?.userId
+        ? prisma.agentPickNote.findFirst({
+            where: {
+              userId: options.userId,
+              license: {
+                trackId: track.id,
+                ...(options.sessionId ? { sessionId: options.sessionId } : {}),
+              },
+            },
+            orderBy: { createdAt: "desc" },
+            select: { explanation: true, curatedBy: true },
+          })
+        : Promise.resolve(null),
+      prisma.showCampaign.findFirst({
+        where: { artistId: track.release.artistId, status: "active", deadline: { gt: new Date() } },
+        orderBy: { deadline: "asc" },
+        select: { id: true, slug: true, title: true, city: true, country: true },
+      }),
+    ]);
+
+    return shapeTrackAbout({
+      id: track.id,
+      title: track.title,
+      trackArtist: track.artist,
+      aiDisclosureLevel: track.aiDisclosureLevel,
+      release: {
+        id: track.release.id,
+        title: track.release.title,
+        artistId: track.release.artistId,
+        primaryArtist: track.release.primaryArtist,
+        featuredArtists: track.release.featuredArtists,
+        genre: track.release.genre,
+        label: track.release.label,
+        releaseDate: track.release.releaseDate,
+        artistDisplayName: track.release.artist?.displayName ?? null,
+        artistSummary: track.release.artist?.summary ?? null,
+        credits: track.release.artistCredits.map((credit) => ({
+          role: credit.role,
+          displayName: credit.displayName,
+          artistId: credit.artistId,
+          artistSummary: credit.artist?.summary ?? null,
+        })),
+      },
+      originalStemAudioFeatures: track.stems[0]?.audioFeatures ?? null,
+      pickNote,
+      liveShow,
+    });
   }
 
   async getPlayerTrackActions(

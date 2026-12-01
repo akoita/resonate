@@ -32,6 +32,7 @@ const mockCatalogService = {
   getRelease: jest.fn(),
   getTrack: jest.fn(),
   getPlayerTrackActions: jest.fn(),
+  getTrackAbout: jest.fn(),
   updateRelease: jest.fn().mockResolvedValue({ id: 'rel-1' }),
   updateTrackDescriptor: jest.fn().mockResolvedValue({ families: ['world'], familyLabels: ['World'], subGenres: [], tempoBand: null, energyBand: null, vocal: null, source: 'artist' }),
   updateTrackMetadata: jest.fn().mockResolvedValue({ id: 'trk-1', title: 'Edited Track', explicit: true }),
@@ -109,6 +110,27 @@ describe('CatalogController (e2e)', () => {
       recommendationReasons: [],
       userId: 'user-1',
     });
+  });
+
+  it('GET /catalog/tracks/:id/about → 200 without auth, no pick identity', async () => {
+    mockCatalogService.getTrackAbout.mockResolvedValue({ trackId: 'trk-1', title: { value: 'T', source: 'release' } });
+    const res = await request(app.getHttpServer()).get('/catalog/tracks/trk-1/about').expect(200);
+    expect(res.body.trackId).toBe('trk-1');
+    expect(mockCatalogService.getTrackAbout).toHaveBeenCalledWith('trk-1', { userId: undefined, sessionId: undefined });
+  });
+
+  it('GET /catalog/tracks/:id/about passes the signed-in listener and session', async () => {
+    mockCatalogService.getTrackAbout.mockResolvedValue({ trackId: 'trk-1' });
+    await request(app.getHttpServer())
+      .get('/catalog/tracks/trk-1/about?sessionId=sess-1')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(mockCatalogService.getTrackAbout).toHaveBeenCalledWith('trk-1', { userId: 'user-1', sessionId: 'sess-1' });
+  });
+
+  it('GET /catalog/tracks/:id/about → 404 when the track is missing or hidden', async () => {
+    mockCatalogService.getTrackAbout.mockResolvedValue(null);
+    await request(app.getHttpServer()).get('/catalog/tracks/nope/about').expect(404);
   });
 
   it('GET /catalog/artist/:artistId → 200 (no auth required)', async () => {
