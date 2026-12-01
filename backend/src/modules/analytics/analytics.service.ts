@@ -34,6 +34,7 @@ import { sceneScoutCityCards } from "./analytics_scene_scout";
 import { buildHabitMixQualityReport } from "./analytics_habit_mix_quality";
 import { unmetDemandCards } from "./analytics_unmet_demand";
 import { UNMET_DEMAND_SOURCE, type UnmetDemandSource } from "../scene_scout/unmet_demand.contracts";
+import { DjRequestDemandService } from "../scene_scout/dj_request_demand.service";
 import { FIRST_LISTENER_RECEPTION_SOURCE, firstListenerReceptionCards, type FirstListenerReceptionSource } from "./analytics_first_listener";
 import { ARTIST_NET_RECEIVED_SOURCE, type ArtistNetReceivedSource } from "./analytics_net_received";
 import { ARTIST_SHOW_INTEREST_SOURCE, type ArtistShowInterestSource } from "./analytics_show_interest";
@@ -306,6 +307,8 @@ export class AnalyticsService {
     @Optional()
     @Inject(ARTIST_REMIX_APPROVAL_SOURCE)
     private readonly remixApprovalSource?: ArtistRemixApprovalSource,
+    // #2797: what listeners asked the AI DJ for, aggregated behind a k floor.
+    @Optional() private readonly djRequestDemand?: DjRequestDemandService,
   ) {}
 
   async getArtistStats(artistId: string, days: number) {
@@ -434,6 +437,7 @@ export class AnalyticsService {
       reason: "Request demand is temporarily unavailable. Your other analytics are still available.",
       demand: [],
     }));
+    const djRequests = await this.djRequestDemand?.getArtistDjRequestDemand(artistId).catch(() => undefined);
     const reception = await this.firstListenerReceptionSource?.getArtistReception(artistId).catch(() => ({
       available: false, minimumAudience: 3, releases: [],
     }));
@@ -484,6 +488,7 @@ export class AnalyticsService {
       })],
       ...(sceneScout ? { sceneScout: { status: sceneScout.status, reason: sceneScout.reason } } : {}),
       ...(unmetDemand ? { unmetDemand: { status: unmetDemand.status, reason: unmetDemand.reason } } : {}),
+      ...(djRequests ? { djRequests } : {}),
       ...(reception ? { firstListenerReception: {
         status: !reception.available ? "unavailable" : receptionCards.length ? "ready" : "thin_data",
         reason: !reception.available ? "Discovery reception is temporarily unavailable."

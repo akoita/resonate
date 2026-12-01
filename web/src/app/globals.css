@@ -16060,6 +16060,14 @@ tr[draggable="true"]:hover {
   text-decoration: underline;
 }
 
+.dj-requests__note,
+.dj-requests__empty {
+  margin: 0;
+  color: var(--r-on-surface-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .scene-scout-status__list {
   display: grid;
   gap: 8px;

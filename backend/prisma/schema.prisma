@@ -92,6 +92,7 @@ model User {
   analyticsConsent            AnalyticsConsent?
   analyticsConsentWithdrawals AnalyticsConsentWithdrawal[]
   demandObservations          DemandObservation[]
+  djRequestObservations       DjRequestObservation[]
   firstListenerExposures      FirstListenerExposure[]
   accountClosureRequests      AccountClosureRequest[]
   artistClaimDecisionEvents   ArtistClaimDecisionEvent[]  @relation("ArtistClaimDecisionEventActor")
@@ -4135,6 +4136,36 @@ model DemandObservation {
   @@unique([userId, sourceKey, targetType, targetId, kind, value], map: "DemandObservation_source_target_category_key")
   @@index([targetArtistId, expiresAt, observedAt])
   @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+/// #2797: what a listener asked the AI DJ for in a live-session steer or an
+/// Ask the DJ request, as fixed-vocabulary values only (genre family, mood,
+/// energy, tempo band, vocals), one row per session and combination. Kept 28
+/// days, only with current analytics consent. Artists see counts of a
+/// combination only when enough distinct listeners asked for it; the text the
+/// listener typed is never stored.
+model DjRequestObservation {
+  id          String   @id @default(uuid())
+  userId      String
+  /// sha256 of the session and user: one row per session and combination, no session id kept.
+  sourceKey   String   @db.Char(64)
+  comboKey    String   @db.VarChar(160)
+  genreFamily String?  @db.VarChar(32)
+  mood        String?  @db.VarChar(32)
+  energy      String?  @db.VarChar(8)
+  tempoBand   String?  @db.VarChar(8)
+  vocals      Boolean  @default(false)
+  /// True once any pick request for this combination found nothing that fit.
+  nothingFits Boolean  @default(false)
+  consentDecidedAt DateTime
+  observedAt  DateTime
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([userId, sourceKey, comboKey])
+  @@index([observedAt])
   @@index([expiresAt])
 }
 

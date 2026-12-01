@@ -680,6 +680,26 @@ export type ArtistShowInterest = {
   campaigns: ArtistShowInterestCampaign[];
 };
 
+/** #2797: one combination listeners asked the AI DJ for. Counts only; nothing identifies a listener. */
+export interface ArtistDjRequestRow {
+  genreFamily: string | null;
+  genreFamilyLabel: string | null;
+  mood: string | null;
+  energy: "low" | "medium" | "high" | null;
+  tempoBand: "slow" | "mid" | "fast" | null;
+  vocals: boolean;
+  listeners: number;
+  requests: number;
+  nothingFits: number;
+}
+
+export interface ArtistDjRequests {
+  status: "ready" | "thin_data" | "unavailable";
+  minimumListeners: number;
+  windowDays: number;
+  rows: ArtistDjRequestRow[];
+}
+
 export type ArtistAnalyticsDashboard = {
   summary: {
     artistId: string;
@@ -720,6 +740,8 @@ export type ArtistAnalyticsDashboard = {
   };
   /** #2686: Shows "I would come" counts per interest-mode campaign. */
   showInterest?: ArtistShowInterest;
+  /** #2797: what listeners asked the AI DJ for, across the catalog, behind a minimum-listeners floor. */
+  djRequests?: ArtistDjRequests;
   playsOverTime: ArtistAnalyticsTimePoint[];
   trackPerformance: ArtistAnalyticsTrack[];
   listenerGrowth?: {

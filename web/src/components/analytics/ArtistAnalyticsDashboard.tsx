@@ -4,6 +4,7 @@ import { formatRightsRoute } from "../../lib/rightsRoute";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { DjRequestsPanel } from "./DjRequestsPanel";
 import type {
   ArtistActionCard,
   ArtistAnalyticsDashboard as ArtistAnalyticsDashboardData,
@@ -115,6 +116,7 @@ function ReadyDashboard({
         <ArtistActionCockpit artistId={data.summary.artistId} actions={actions} />
         <SceneScoutStatus data={data} />
         <ShowInterestPanel data={data} />
+        <SceneScoutDjRequests data={data} />
         <EmptyDashboard days={data.meta.timeWindow.days} />
         <SeparatedContentProtection />
       </>
@@ -133,6 +135,7 @@ function ReadyDashboard({
       <ArtistActionCockpit artistId={data.summary.artistId} actions={actions} />
       <SceneScoutStatus data={data} />
       <ShowInterestPanel data={data} />
+      <SceneScoutDjRequests data={data} />
 
       <section className="kpi-row" aria-label="Artist analytics summary">
         <Kpi label="Total plays" value={formatNumber(data.summary.totalPlays)} detail={`${data.meta.timeWindow.days} day window`} />
@@ -282,6 +285,13 @@ function SceneScoutStatus({ data }: { data: ArtistAnalyticsDashboardData }) {
       </ul>
     </section>
   );
+}
+
+/** #2797: follows the Scene Scout navigation switch like the other Scene Scout panels. */
+function SceneScoutDjRequests({ data }: { data: ArtistAnalyticsDashboardData }) {
+  const { surfaces } = useProductSurfaces();
+  if (!surfaces.sceneScout) return null;
+  return <DjRequestsPanel state={data.djRequests} />;
 }
 
 /** "8 people", "1 person". */

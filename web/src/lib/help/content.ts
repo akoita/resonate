@@ -1202,6 +1202,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
+            text: "If you allowed usage measurement, a steer or a request you make to the DJ is also counted for artists, as fixed choices only (genre family, mood, energy, tempo and vocals) and whether anything fit. What you typed is never kept, artists see only totals that at least three listeners share, and the count is forgotten after 28 days. Turning off usage measurement, or turning off AI DJ playback trains taste in Taste memory, stops it.",
+          },
+          {
+            kind: "paragraph",
             text: "The AI DJ can also slip in a few tracks that are trending this week in the genre families you listen to, or in the family you asked for. They are labelled, for example Trending in World this week, and they only fill a small share of what the DJ considers (about a fifth at most). When you asked for something specific, the DJ only considers trending tracks that match your request, so a popular track from another genre never replaces a match. Trending reflects what listeners are playing, not what anyone paid for, and when there is not enough listening data to say, the DJ shows nothing as trending.",
           },
           {
@@ -4024,7 +4028,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["analytics", "dashboard", "plays", "payouts", "gross sales", "net received", "entitled net", "x402", "pending", "platform fee", "royalty", "sales", "revenue", "stats", "metrics", "action cockpit", "staking", "Scene Scout", "city demand", "release", "unmet demand", "missing stems", "licenses", "first listeners", "discovery", "reception", "shows", "who would come", "show interest"],
+    keywords: ["what listeners asked the dj for", "dj requests", "nothing fits", "listener requests", "analytics", "dashboard", "plays", "payouts", "gross sales", "net received", "entitled net", "x402", "pending", "platform fee", "royalty", "sales", "revenue", "stats", "metrics", "action cockpit", "staking", "Scene Scout", "city demand", "release", "unmet demand", "missing stems", "licenses", "first listeners", "discovery", "reception", "shows", "who would come", "show interest"],
     sections: [
       {
         id: "dashboard",
@@ -4106,6 +4110,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
               height: 900,
               source: LOCAL,
             },
+          },
+        ],
+      },
+      {
+        id: "dj-requests",
+        heading: "What listeners asked the DJ for",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Scene Scout also shows what listeners ask the AI DJ for while it plays, across the whole catalog, so you can see what people want that the catalog doesn't have yet. When someone steers the DJ (slower, calmer, more energy) or asks it for something, the request is counted as a combination of fixed choices: genre family, mood, energy, tempo (slow, mid or fast) and vocals. Each combination shows how many listeners asked for it and how often nothing in the catalog fit. Nothing a listener typed is ever kept or shown, only those fixed choices. A combination appears only when at least three different listeners asked for it in the last 28 days, and only listeners who allowed usage measurement are counted. Until then the panel says Not enough requests yet.",
           },
         ],
       },

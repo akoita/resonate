@@ -867,6 +867,11 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     reason: "Consent-shaped, user-linked request observations have no use after account erasure and expire after 28 days in ordinary retention.",
   },
   {
+    model: "DjRequestObservation",
+    disposition: "delete",
+    reason: "What the person asked the AI DJ for (#2797), as fixed-vocabulary values with a consent timestamp. It has no use after account erasure and expires after 28 days in ordinary retention.",
+  },
+  {
     model: "CrateQuote",
     disposition: "delete",
     reason: "The priced offers a DJ asked for on their crates (#1964): the person's smart-account address, the transaction they submitted and when. It is behavioural state about them; the settled sales themselves live on in the chain and in StemPurchase, which this rule does not touch.",

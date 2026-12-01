@@ -392,6 +392,14 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "The person's consented, categorized request shortfalls retained for at most 28 days; prompt text and session identifiers are never stored.",
   },
   {
+    model: "DjRequestObservation",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note:
+      "Added by #2797. What the person asked the AI DJ for in a live session (genre family, mood, energy, tempo band, "
+      + "vocals) and whether nothing fit, kept at most 28 days with their consent. The sentence they typed and the session id are never stored.",
+  },
+  {
     model: "CrateQuote",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
