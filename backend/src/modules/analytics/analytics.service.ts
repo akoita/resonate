@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { AnalyticsIngestService } from "./analytics_ingest.service";
 import { buildSessionQualityReport } from "./analytics_session_quality";
+import { buildDjConversationQualityReport } from "./analytics_dj_conversation_quality";
 import {
   ANALYTICS_REPORT_SOURCE,
   AgentQualityFactResult,
@@ -599,6 +600,8 @@ export class AnalyticsService {
       ...buildHabitMixQualityReport(data.facts),
       // #2753: time to first track, early skips and "Not this" taps, with a weekly trend.
       sessionQuality: buildSessionQualityReport(data.facts),
+      // #2776: steer success, "Ask the DJ" routing and answer grounding.
+      djConversation: buildDjConversationQualityReport(data.facts),
       resonantDiscoveries: await this.resonantDiscoveries(data.metadata.timeWindow.days),
       privacy: {
         aggregation: "event-level aggregate metrics only",
@@ -671,7 +674,9 @@ export class AnalyticsService {
     for (const fact of facts) {
       const eventName = this.stringDimension(fact.dimensions, "eventName");
       const sessionId = this.stringDimension(fact.dimensions, "sessionId");
-      if (sessionId && eventName?.startsWith("agent.")) {
+      // "Ask the DJ" works on Now Playing without a DJ session, so its browser session
+      // does not make the saves and purchases around it DJ activity (#2776).
+      if (sessionId && eventName?.startsWith("agent.") && eventName !== "agent.ask_dj") {
         agentSessionIds.add(sessionId);
       }
     }

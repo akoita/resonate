@@ -2663,6 +2663,10 @@ The report tracks:
 - playback completions, saves, playlist adds, purchases, and purchase USD
 - breakdowns by Session Intent, recommendation strategy, taste signal source,
   and model/materialization version
+- talking to the DJ (#2776): steer success (a full play or save within the
+  next three picks), "Ask the DJ" use by routed intent and route outcome, the
+  model fallback share, budget limit hits, and the share of grounded answers;
+  see [Analytics dashboard](analytics_dashboard.md)
 
 The dashboard is aggregate-only. It does not expose raw listener histories,
 actor ids, wallet addresses, or per-user drilldowns.

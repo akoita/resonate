@@ -9,6 +9,7 @@ import {
   sanitizeAskDjRoute,
   type AskDjContext,
   type AskDjRoute,
+  type AskDjRouteOutcome,
 } from "./ask_dj";
 import { ModelCallGuard, type SessionParserGuardLimits } from "./agent_session_parser_guard";
 
@@ -32,6 +33,7 @@ import { ModelCallGuard, type SessionParserGuardLimits } from "./agent_session_p
 
 export type AskDjRouterStrategy = "rules" | "model";
 export type AskDjRoutedBy = "rules" | "model";
+export type { AskDjRouteOutcome } from "./ask_dj";
 
 export function askDjRouterStrategy(env: NodeJS.ProcessEnv = process.env): AskDjRouterStrategy {
   return env.AGENT_ASK_DJ_ROUTER_STRATEGY?.trim().toLowerCase() === "model" ? "model" : "rules";
@@ -122,12 +124,13 @@ export class AskDjRouter {
     text: string,
     context: AskDjContext,
     userId: string | undefined,
-  ): Promise<AskDjRoute & { routedBy: AskDjRoutedBy }> {
+  ): Promise<AskDjRoute & { routedBy: AskDjRoutedBy; routeOutcome: AskDjRouteOutcome }> {
     const rules = routeAskDjByRules(text, context);
-    if (rules.intent !== "unclear" || askDjRouterStrategy(this.env) !== "model") return { ...rules, routedBy: "rules" };
+    if (rules.intent !== "unclear") return { ...rules, routedBy: "rules", routeOutcome: "rules" };
+    if (askDjRouterStrategy(this.env) !== "model") return { ...rules, routedBy: "rules", routeOutcome: "off" };
 
     const apiKey = this.env.GOOGLE_AI_API_KEY?.trim();
-    if (!apiKey) return { ...rules, routedBy: "rules" };
+    if (!apiKey) return { ...rules, routedBy: "rules", routeOutcome: "off" };
 
     const bounded = text.slice(0, ASK_DJ_TEXT_MAX_LENGTH);
     const model = this.env.AGENT_ASK_DJ_ROUTER_MODEL?.trim() || DEFAULT_MODEL;
@@ -136,9 +139,9 @@ export class AskDjRouter {
       .update(`${model}\0${context.sessionLive ? 1 : 0}${context.hasCurrentTrack ? 1 : 0}\0${bounded.toLowerCase().replace(/\s+/g, " ").trim()}`)
       .digest("hex");
     const remembered = this.guard.recall(key);
-    if (remembered) return { ...remembered, routedBy: "model" };
+    if (remembered) return { ...remembered, routedBy: "model", routeOutcome: "cache" };
     // Over budget is not an error: the rules' route stands.
-    if (!this.guard.admit(userId)) return { ...rules, routedBy: "rules" };
+    if (!this.guard.admit(userId)) return { ...rules, routedBy: "rules", routeOutcome: "limit" };
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs());
@@ -163,17 +166,17 @@ export class AskDjRouter {
       const route = sanitizeAskDjRoute(parsed);
       if (!route) {
         this.logger.warn("Ask the DJ model routing failed; using rules: invalid_output");
-        return { ...rules, routedBy: "rules" };
+        return { ...rules, routedBy: "rules", routeOutcome: "fallback" };
       }
       // A steer needs a live session; without one the sentence starts a session instead.
       const grounded: AskDjRoute = route.intent === "steer" && !context.sessionLive ? { intent: "start", topics: [] } : route;
       this.guard.remember(key, grounded);
-      return { ...grounded, routedBy: "model" };
+      return { ...grounded, routedBy: "model", routeOutcome: "model" };
     } catch {
       this.logger.warn(
         `Ask the DJ model routing failed; using rules: ${controller.signal.aborted ? "timeout" : "provider_error"}`,
       );
-      return { ...rules, routedBy: "rules" };
+      return { ...rules, routedBy: "rules", routeOutcome: "fallback" };
     } finally {
       clearTimeout(timer);
     }

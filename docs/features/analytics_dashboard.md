@@ -331,6 +331,32 @@ report source reads `agent.first_track_played` and `agent.up_next_action` too.
 Counts and durations only; no listener text, track or actor appears in it
 (`analytics_session_quality.ts`).
 
+Talking to the DJ (#2776): the dashboard's `djConversation` (Talking to the DJ
+section) answers whether steering and "Ask the DJ" help.
+
+- **Steer success.** A steer that changed Up next (`agent.up_next_action`,
+  `action: "steer"`, `steerStatus: "ok"`, the session in `subjectId`) succeeds
+  when one of the next three DJ tracks started in that session, before any later
+  steer, is played in full (`playback.played_through` with `agentSessionId`) or
+  saved (`library.saved` with `agentSessionId`) during that play, that is before
+  the session's next start. The rate counts only steers followed by at least one
+  DJ track. Steers not read, steers for which nothing fitted, and undos are
+  counted apart. A Now Playing save of a track from the live DJ set carries the
+  session id since #2776, which the Habit Mix save attribution also reads (it
+  matches the save to that session's play of the track).
+- **Ask the DJ.** `agent.ask_dj` sentences by routed intent and by route outcome.
+  The fallback share is fallbacks over model calls (`model` + `fallback`), and
+  limit hits count sentences where a budget was spent.
+- **Grounding.** The share of answers whose every line either states no fact
+  ("not known", no track, no open show) or cites a source for which the track's
+  facts hold a value (`grounded`, checked on the server). It should be 100%.
+
+The BigQuery report source reads `agent.ask_dj` and DJ-attributed
+`playback.played_through` too. Counts and shares only. The
+product route keeps labels, flags and a track id on `agent.ask_dj` and drops any
+free text, so no listener sentence reaches an event
+(`analytics_dj_conversation_quality.ts`).
+
 ---
 
 ## Technical Reference

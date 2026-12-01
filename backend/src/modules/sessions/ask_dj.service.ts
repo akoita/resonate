@@ -2,13 +2,17 @@ import { Injectable, Optional } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
 import { CatalogService } from "../catalog/catalog.service";
 import type { TrackAbout } from "../catalog/track_about";
-import { answerAskDj, type AskDjAnswerLine, type AskDjIntent, type AskDjTopic } from "../agents/ask_dj";
-import { AskDjRouter, type AskDjRoutedBy } from "../agents/ask_dj_router";
+import { answerAskDj, isAskDjAnswerGrounded, type AskDjAnswerLine, type AskDjIntent, type AskDjTopic } from "../agents/ask_dj";
+import { AskDjRouter, type AskDjRoutedBy, type AskDjRouteOutcome } from "../agents/ask_dj_router";
 
 export type AskDjResponse = {
   intent: AskDjIntent;
   topics: AskDjTopic[];
   routedBy: AskDjRoutedBy;
+  /** How the route was reached (model off, budget spent, fallback…); counted on the quality dashboard (#2776). */
+  routeOutcome: AskDjRouteOutcome;
+  /** Only for `ask`: whether every line cites its source or states no fact (#2776). */
+  grounded?: boolean;
   /** Only for `ask`: the answer, each line with the source of its fact. */
   answer?: AskDjAnswerLine[];
   /** The track the answer is about. */
@@ -51,16 +55,21 @@ export class AskDjService {
       { sessionLive: Boolean(liveSessionId), hasCurrentTrack: Boolean(input.currentTrackId) },
       input.userId,
     );
-    if (route.intent !== "ask") return { intent: route.intent, topics: [], routedBy: route.routedBy };
+    if (route.intent !== "ask") {
+      return { intent: route.intent, topics: [], routedBy: route.routedBy, routeOutcome: route.routeOutcome };
+    }
 
     const about = input.currentTrackId
       ? await this.aboutFor(input.currentTrackId, input.userId, liveSessionId ?? input.sessionId ?? null)
       : null;
+    const answer = answerAskDj(route.topics, about);
     return {
       intent: "ask",
       topics: route.topics,
       routedBy: route.routedBy,
-      answer: answerAskDj(route.topics, about),
+      routeOutcome: route.routeOutcome,
+      answer,
+      grounded: isAskDjAnswerGrounded(answer, about),
       trackId: about?.trackId ?? null,
     };
   }

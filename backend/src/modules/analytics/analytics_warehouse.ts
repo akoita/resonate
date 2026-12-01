@@ -383,6 +383,13 @@ function toFactRow(clean: EventsCleanRow): AnalyticsFactRow {
       sessionDurationMs: numberPayload(clean.payload, "sessionDurationMs"),
       // #2753: AI DJ time to first track (agent.first_track_played).
       msToFirstTrack: numberPayload(clean.payload, "msToFirstTrack"),
+      // #2776: steering and "Ask the DJ" outcomes. Labels and counts only; the
+      // listener's sentence is never part of either event.
+      steerStatus: stringPayload(clean.payload, "steerStatus"),
+      routedBy: stringPayload(clean.payload, "routedBy"),
+      routeOutcome: stringPayload(clean.payload, "routeOutcome"),
+      answered: booleanPayload(clean.payload, "answered"),
+      grounded: booleanPayload(clean.payload, "grounded"),
       score: numberPayload(clean.payload, "score"),
       playbackInstanceId: stringPayload(clean.payload, "playbackInstanceId"),
       action: stringPayload(clean.payload, "action"),

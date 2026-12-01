@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
-import { askDj, previewTasteEdits, type AskDjAnswerLine, type ProposedTasteEdit } from "../../lib/api";
-import { recordProductAnalytics } from "../../lib/productAnalytics";
+import { askDj, previewTasteEdits, type AskDjAnswerLine, type AskDjResponse, type ProposedTasteEdit } from "../../lib/api";
+import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
 import { createSessionPlaylist } from "../../lib/playlistStore";
 import { trackAboutSourceLabel } from "../../lib/trackAbout";
 import TasteEditSection from "../settings/TasteEditSection";
@@ -39,6 +39,27 @@ type Props = {
 
 const UNCLEAR =
   "I didn't catch that. Ask who this is or what key it's in, say \"a bit slower\" or \"no more drill\", or describe what you want to hear.";
+
+/**
+ * What an "Ask the DJ" sentence is counted as (#2773, #2776): labels, flags and the playing
+ * track only. The sentence itself never goes into analytics; the server also drops any free
+ * text from this event.
+ */
+export function askDjAnalyticsPayload(
+  response: AskDjResponse,
+  context: { surface: "ai_dj" | "now_playing"; currentTrackId?: string | null },
+): ProductAnalyticsPayload {
+  return {
+    surface: context.surface,
+    ...(context.currentTrackId ? { trackId: context.currentTrackId } : {}),
+    intent: response.intent,
+    routedBy: response.routedBy,
+    ...(response.routeOutcome ? { routeOutcome: response.routeOutcome } : {}),
+    topics: response.topics,
+    answered: Boolean(response.answer?.length),
+    ...(typeof response.grounded === "boolean" ? { grounded: response.grounded } : {}),
+  };
+}
 
 /**
  * "Ask the DJ" (#2773): one box for asking about what is playing, steering or
@@ -80,14 +101,7 @@ export function AskDjBox({
         source: "ask_dj",
         subjectType: "agent_session",
         subjectId: sessionId ?? undefined,
-        payload: {
-          surface,
-          ...(currentTrackId ? { trackId: currentTrackId } : {}),
-          intent: response.intent,
-          routedBy: response.routedBy,
-          topics: response.topics,
-          answered: Boolean(response.answer?.length),
-        },
+        payload: askDjAnalyticsPayload(response, { surface, currentTrackId }),
       });
       switch (response.intent) {
         case "ask":

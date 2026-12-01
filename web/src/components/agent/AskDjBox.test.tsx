@@ -8,7 +8,7 @@ vi.mock("../settings/TasteEditSection", () => ({
   default: ({ proposal }: { proposal: { items: unknown[] } }) => <div data-testid="taste-edit">{proposal.items.length} edits</div>,
 }));
 
-import { AskDjBox, AskDjReplyView } from "./AskDjBox";
+import { AskDjBox, AskDjReplyView, askDjAnalyticsPayload } from "./AskDjBox";
 import { handOffToDj, takeDjHandoff } from "../../lib/askDjHandoff";
 
 const view = (reply: React.ComponentProps<typeof AskDjReplyView>["reply"], trackCount = 3) =>
@@ -64,6 +64,39 @@ describe("AskDjBox (#2773)", () => {
 });
 
 describe("askDjHandoff", () => {
+  it("counts a sentence by labels only, never its words (#2776)", () => {
+    const payload = askDjAnalyticsPayload(
+      {
+        intent: "ask",
+        topics: ["who"],
+        routedBy: "model",
+        routeOutcome: "cache",
+        grounded: true,
+        answer: [{ text: "It's by Ama.", source: "credits" }],
+        trackId: "trk-1",
+      },
+      { surface: "now_playing", currentTrackId: "trk-1" },
+    );
+    expect(payload).toEqual({
+      surface: "now_playing",
+      trackId: "trk-1",
+      intent: "ask",
+      routedBy: "model",
+      routeOutcome: "cache",
+      topics: ["who"],
+      answered: true,
+      grounded: true,
+    });
+    expect(JSON.stringify(payload)).not.toContain("Ama");
+    expect(askDjAnalyticsPayload({ intent: "unclear", topics: [], routedBy: "rules" }, { surface: "ai_dj" })).toEqual({
+      surface: "ai_dj",
+      intent: "unclear",
+      routedBy: "rules",
+      topics: [],
+      answered: false,
+    });
+  });
+
   it("hands one sentence over once, in memory", () => {
     handOffToDj({ intent: "steer", text: "a bit slower" });
     expect(takeDjHandoff()).toEqual({ intent: "steer", text: "a bit slower" });
