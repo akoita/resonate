@@ -121,6 +121,7 @@ export function TrackAboutView({
   const primary = artists.filter((artist) => artist.role === "primary");
   const featured = artists.filter((artist) => artist.role === "featured");
   const note = about.artistNote.value;
+  const trackNote = about.trackNote?.value ?? null;
   const pick = about.pick.value;
   const show = about.show.value;
 
@@ -148,6 +149,26 @@ export function TrackAboutView({
         ) : null}
         <p className="track-about__source">{trackAboutSourceLabel(about.artists.source)}</p>
       </section>
+
+      {trackNote ? (
+        <figure className="track-about__group track-about__note track-about__note--track">
+          <blockquote>{trackNote.text}</blockquote>
+          <figcaption className="track-about__source">
+            {trackNote.name}, about this track
+            {about.release.value ? (
+              <>
+                {" · "}
+                <Link
+                  className="track-about__report"
+                  href={`/report?release=${encodeURIComponent(about.release.value.id)}&track=${encodeURIComponent(about.trackId)}`}
+                >
+                  Report this note
+                </Link>
+              </>
+            ) : null}
+          </figcaption>
+        </figure>
+      ) : null}
 
       {note ? (
         <figure className="track-about__group track-about__note">

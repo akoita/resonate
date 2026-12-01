@@ -283,6 +283,8 @@ export type Track = {
   aiDisclosure?: AiDisclosure | null;
   /** Owner-scoped release route only (#2240). */
   descriptor?: TrackDescriptor | null;
+  /** Owner-scoped release route only (#2794): the artist's note and its status. */
+  artistNote?: TrackArtistNote | null;
   stems?: Array<{
     id: string;
     trackId: string;
@@ -1983,9 +1985,18 @@ export type TrackAboutSource =
   | "release"
   | "measurement"
   | "artist_profile"
+  | "artist_note"
   | "artist_declaration"
   | "pick_note"
   | "shows";
+
+/** An artist's note on one track (#2794), as the people who manage it see it. */
+export interface TrackArtistNote {
+  text: string;
+  /** "removed" after an operator took it down from a report. */
+  status: "active" | "removed";
+  updatedAt: string;
+}
 
 /** One grounded fact; `value` is null when it is not known yet, never a guess. */
 export type TrackAboutFact<T> = { value: T | null; source: TrackAboutSource };
@@ -2006,6 +2017,8 @@ export type TrackAbout = {
   energy: TrackAboutFact<"low" | "medium" | "high">;
   aiDisclosure: TrackAboutFact<"NONE" | "PARTLY" | "ALL" | "UNDECLARED">;
   artistNote: TrackAboutFact<{ artistId: string; name: string; text: string }>;
+  /** The artist's own note about this track (#2794). Older responses may lack it. */
+  trackNote?: TrackAboutFact<{ name: string; text: string }>;
   pick: TrackAboutFact<{ reasons: string[]; curatedBy: "llm" | "rules" }>;
   show: TrackAboutFact<{ id: string; slug: string; title: string; city: string; country: string }>;
 };
@@ -5461,7 +5474,13 @@ export interface AdminTakedownNotice {
   statementOfReasons: string | null;
   resolvedAt: string | null;
   createdAt: string;
-  track: { id: string; title: string; releaseId: string } | null;
+  track: {
+    id: string;
+    title: string;
+    releaseId: string;
+    /** #2794: the artist's note on the track, which a report may concern. */
+    artistNote?: { text: string; status: string } | null;
+  } | null;
 }
 
 export type ListeningMoment = "morning" | "afternoon" | "evening" | "night";

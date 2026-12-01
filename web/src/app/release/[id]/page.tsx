@@ -20,8 +20,11 @@ import {
   updateRelease,
   updateTrackMetadata,
   updateTrackDescriptor,
+  setTrackArtistNote,
+  deleteTrackArtistNote,
   getTrackDescriptorVocabulary,
   type TrackDescriptorVocabulary,
+  type TrackArtistNote,
   updateReleaseArtwork,
   getReleaseArtworkUrl,
   getOwnerScopedTrackStreamObjectUrl,
@@ -83,6 +86,7 @@ import { summarizeProcessingFailure } from "../../../components/release/processi
 import ReleaseContentProtection from "../../../components/content-protection/ReleaseContentProtection";
 import { AiDisclosureBadge } from "../../../components/content/AiDisclosureBadge";
 import { TrackDescriptorEditor, type DescriptorDraft } from "../../../components/content/TrackDescriptorEditor";
+import { TrackArtistNoteEditor } from "../../../components/content/TrackArtistNoteEditor";
 import ReportContentModal from "../../../components/disputes/ReportContentModal";
 import ReleaseRightsUpgradeModal from "../../../components/rights/ReleaseRightsUpgradeModal";
 import { DEFAULT_MARKETPLACE_LISTING_PRICE_WEI } from "../../../lib/stakeSafeListingPrice";
@@ -1672,6 +1676,26 @@ function ReleaseDetailsContent() {
     addToast({ type: "success", title: "Track tags updated" });
   };
 
+  // #2794: the artist's note on one track.
+  const updateTrackNote = (trackId: string, artistNote: TrackArtistNote | null) =>
+    setRelease((previous) => previous ? {
+      ...previous,
+      tracks: previous.tracks?.map((track) => track.id === trackId ? { ...track, artistNote } : track),
+    } : previous);
+
+  const handleSaveTrackNote = async (trackId: string, text: string) => {
+    if (!release || !token || !canEditTrackMetadata) return;
+    updateTrackNote(trackId, await setTrackArtistNote(token, release.id, trackId, { text }));
+    addToast({ type: "success", title: "Note saved", message: "Listeners see it in About this track." });
+  };
+
+  const handleRemoveTrackNote = async (trackId: string) => {
+    if (!release || !token || !canEditTrackMetadata) return;
+    await deleteTrackArtistNote(token, release.id, trackId);
+    updateTrackNote(trackId, null);
+    addToast({ type: "success", title: "Note removed" });
+  };
+
   const handleArtworkChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !release || !token || !canEditArtwork) return;
@@ -2725,6 +2749,15 @@ function ReleaseDetailsContent() {
                           onSave={(draft) => handleSaveTrackDescriptor(track.id, draft)}
                         />
                       )}
+
+                      {/* #2794: the artist's own note about the track, shown to listeners in About this track. */}
+                      <TrackArtistNoteEditor
+                        trackTitle={track.title}
+                        note={track.artistNote}
+                        canEdit={Boolean(canEditTrackMetadata)}
+                        onSave={(text) => handleSaveTrackNote(track.id, text)}
+                        onRemove={() => handleRemoveTrackNote(track.id)}
+                      />
 
                       {(track.audioReplacementStatus || (canReplaceTrackAudio && release.status === "ready")) && <div
                         style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 5 }}

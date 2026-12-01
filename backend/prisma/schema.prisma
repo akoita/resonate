@@ -1438,6 +1438,7 @@ model Track {
   secondaryRemixProjects RemixProject[] @relation("RemixProjectSecondarySource")
   punchlineDrops       PunchlineDrop[]
   composition          TrackComposition?
+  artistNote           TrackArtistNote?
   rightsRoute          String?
   rightsFlags          Json?
   rightsReason         String?           @db.Text
@@ -1505,6 +1506,28 @@ model TrackEmbedding {
 /// vocabulary) or, in a later slice (#2292), "artist" (a correction that no
 /// automatic pass may overwrite). Nothing here is writable into the track's
 /// disclosure, moderation, rights or release-status columns.
+/// #2794: a short note per track in the artist's own words, shown in About
+/// this track and in Ask the DJ answers, labelled as the artist's. Written by
+/// the release owner or a manager with track-metadata rights. `status` is
+/// "active", or "removed" after an operator took it down from a report; a
+/// removed note is never shown and the artist can write a new one.
+/// `assisted` is true when the artist saved a draft from the artist assistant
+/// (#2798) and is counted only (#2799).
+model TrackArtistNote {
+  trackId         String    @id
+  text            String    @db.VarChar(280)
+  authorUserId    String
+  assisted        Boolean   @default(false)
+  status          String    @default("active") @db.VarChar(16)
+  removedAt       DateTime?
+  removedByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  track           Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
 model TrackDescriptor {
   trackId     String   @id
   version     Int

@@ -21,6 +21,8 @@ export type TrackAboutSource =
   | "measurement"
   /** The artist's own profile text. */
   | "artist_profile"
+  /** A note the artist wrote about this track (#2794). */
+  | "artist_note"
   /** The AI-use declaration the artist made at upload. */
   | "artist_declaration"
   /** What the AI DJ recorded when it picked this track for the listener. */
@@ -50,6 +52,8 @@ export type TrackAbout = {
   energy: TrackAboutFact<"low" | "medium" | "high">;
   aiDisclosure: TrackAboutFact<"NONE" | "PARTLY" | "ALL" | "UNDECLARED">;
   artistNote: TrackAboutFact<{ artistId: string; name: string; text: string }>;
+  /** The artist's own note about this track (#2794), in their words. */
+  trackNote: TrackAboutFact<{ name: string; text: string }>;
   /** Only for the listener the DJ picked it for; null for anyone else. */
   pick: TrackAboutFact<{ reasons: string[]; curatedBy: "llm" | "rules" }>;
   show: TrackAboutFact<{ id: string; slug: string; title: string; city: string; country: string }>;
@@ -90,6 +94,8 @@ export type TrackAboutInput = {
   originalStemAudioFeatures: unknown;
   pickNote: { explanation: string[]; curatedBy: string } | null;
   liveShow: { id: string; slug: string; title: string; city: string; country: string } | null;
+  /** The artist's active note about this track (#2794); null when none or removed. */
+  trackNote?: string | null;
 };
 
 function text(value: string | null | undefined): string | null {
@@ -162,6 +168,18 @@ function artistNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackA
   return { artistId: primary.artistId, name: primary.name, text: bounded };
 }
 
+function trackNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAbout["trackNote"]["value"] {
+  const note = text(input.trackNote);
+  if (!note) return null;
+  // The note is written by whoever manages the release, so it is credited to
+  // the release's own artist, or to the first credited artist.
+  const name =
+    text(input.release.artistDisplayName) ??
+    artists.find((artist) => artist.role === "primary")?.name ??
+    null;
+  return name ? { name, text: note } : null;
+}
+
 function disclosure(value: string | null): TrackAbout["aiDisclosure"]["value"] {
   return value === "NONE" || value === "PARTLY" || value === "ALL" || value === "UNDECLARED" ? value : null;
 }
@@ -194,6 +212,7 @@ export function shapeTrackAbout(input: TrackAboutInput): TrackAbout {
     energy: { value: measured.energy !== null ? bandForEnergy(measured.energy) : null, source: "measurement" },
     aiDisclosure: { value: disclosure(input.aiDisclosureLevel), source: "artist_declaration" },
     artistNote: { value: artistNote(input, artists), source: "artist_profile" },
+    trackNote: { value: trackNote(input, artists), source: "artist_note" },
     pick: {
       value:
         input.pickNote && reasons.length > 0

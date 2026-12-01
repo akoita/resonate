@@ -29,6 +29,7 @@ import { CatalogService, type StreamableStemRecord } from "./catalog.service";
 import { STREAM_CACHE_CONTROL, StreamRenditionService } from "./stream_rendition.service";
 import { withPublicStemUris } from "./public_stem_uri";
 import { UpdateTrackDescriptorDto } from "./track-descriptor.dto";
+import { SetTrackArtistNoteDto } from "./track-artist-note.dto";
 import { CreateReleaseDto, UpdateReleaseDto } from "./release.dto";
 import { trackDescriptorVocabulary } from "../descriptors/track_descriptor";
 import { getArtworkMaxBytes } from "../shared/artwork-validation";
@@ -88,6 +89,18 @@ export class CatalogController {
       body?.artistId,
       body?.note,
     );
+  }
+
+  /**
+   * Take an artist's track note down after a report (#2794). The note stops
+   * showing everywhere at once; the artist can write a new one.
+   */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin", "operator")
+  @Delete("admin/tracks/:trackId/artist-note")
+  @AdminAudit("catalog.artist_note_removed", (c) => ({ detail: { trackId: auditRef(c.params.trackId) } }))
+  removeTrackArtistNote(@Param("trackId") trackId: string, @Request() req: any) {
+    return this.catalogService.removeTrackArtistNoteByOperator(trackId, req.user.userId);
   }
 
   private sendAudioResponse(
@@ -493,6 +506,32 @@ export class CatalogController {
     @Request() req: any,
   ) {
     return this.catalogService.updateTrackDescriptor(releaseId, trackId, req.user.userId, body);
+  }
+
+  /**
+   * Write or replace the artist's note on a track (#2794). Authorization is
+   * the service's: the release owner or a manager with the track-metadata
+   * scope. The text is checked after authorization.
+   */
+  @UseGuards(AuthGuard("jwt"))
+  @Put("releases/:releaseId/tracks/:trackId/artist-note")
+  setTrackArtistNote(
+    @Param("releaseId") releaseId: string,
+    @Param("trackId") trackId: string,
+    @Body() body: SetTrackArtistNoteDto,
+    @Request() req: any,
+  ) {
+    return this.catalogService.setTrackArtistNote(releaseId, trackId, req.user.userId, body);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Delete("releases/:releaseId/tracks/:trackId/artist-note")
+  deleteTrackArtistNote(
+    @Param("releaseId") releaseId: string,
+    @Param("trackId") trackId: string,
+    @Request() req: any,
+  ) {
+    return this.catalogService.deleteTrackArtistNote(releaseId, trackId, req.user.userId);
   }
 
   @UseGuards(AuthGuard("jwt"))

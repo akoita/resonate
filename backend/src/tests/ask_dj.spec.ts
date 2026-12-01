@@ -29,6 +29,7 @@ function about(overrides: Partial<TrackAbout> = {}): TrackAbout {
     energy: { value: "medium", source: "measurement" },
     aiDisclosure: { value: "NONE", source: "artist_declaration" },
     artistNote: { value: { artistId: "art-1", name: "Ama", text: "Warm late-night music." }, source: "artist_profile" },
+    trackNote: { value: null, source: "artist_note" },
     pick: { value: { reasons: ["Matches your Afrobeat mix."], curatedBy: "rules" }, source: "pick_note" },
     show: { value: null, source: "shows" },
     ...overrides,
@@ -150,5 +151,21 @@ describe("sanitizeAskDjRoute", () => {
     expect(sanitizeAskDjRoute({ intent: "steer", topics: ["who"] })).toEqual({ intent: "steer", topics: [] });
     expect(sanitizeAskDjRoute({ intent: "buy", topics: [] })).toBeNull();
     expect(sanitizeAskDjRoute("ask")).toBeNull();
+  });
+});
+
+describe("the artist's track note in answers (#2794)", () => {
+  it("quotes the note, labelled as the artist's, before their profile text", () => {
+    const facts = about({ trackNote: { value: { name: "Ama", text: "Recorded in one take." }, source: "artist_note" } });
+    const lines = answerAskDj(["about"], facts);
+    const noteIndex = lines.findIndex((line) => line.source === "artist_note");
+    const profileIndex = lines.findIndex((line) => line.source === "artist_profile");
+    expect(lines[noteIndex]).toEqual({ text: 'Ama on this track: "Recorded in one take."', source: "artist_note" });
+    expect(noteIndex).toBeLessThan(profileIndex);
+    expect(isAskDjAnswerGrounded(lines, facts)).toBe(true);
+  });
+
+  it("says nothing about a note when there is none", () => {
+    expect(answerAskDj(["about"], about()).some((line) => line.source === "artist_note")).toBe(false);
   });
 });

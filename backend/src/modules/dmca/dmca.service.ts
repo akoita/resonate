@@ -394,7 +394,14 @@ export class DmcaService {
       where: status ? { status } : undefined,
       include: {
         track: {
-          select: { id: true, title: true, releaseId: true },
+          select: {
+            id: true,
+            title: true,
+            releaseId: true,
+            // #2794: a report may concern only the artist's note on the
+            // track; the reviewer can take the note down instead of the track.
+            artistNote: { select: { text: true, status: true } },
+          },
         },
       },
       orderBy: { createdAt: "desc" },

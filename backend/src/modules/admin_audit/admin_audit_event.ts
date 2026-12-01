@@ -51,6 +51,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "waitlist.entry_deleted",
   "curation.reports_viewed",
   "catalog_credit.identity_reviewed",
+  /** #2794: an operator took an artist's track note down after a report. */
+  "catalog.artist_note_removed",
   "artist_claims.viewed",
   "artist_claim.reviewed",
   "management_recovery.queue_viewed",
