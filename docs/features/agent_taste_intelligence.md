@@ -356,8 +356,22 @@ ordered batch) in one server write (`createSessionPlaylist`, no local fallback),
 then links to it. The tracks, their reasons and the full filter line sit under a
 closed "Tracks and filters". Nothing new is stored.
 
-The rest of the experience pass (panel state and data loading, quality numbers)
-is tracked in Vision Sprint 62, #2752–#2753.
+One request for the page's data (#2752, slice 1): `GET /agents/config/page`
+returns what the AI DJ page shows at load (config, Session History and its
+totals, Sounds with the explicit choice they were read with, Right now for the
+`context` time bucket, the My Mix vocabulary, taste memory and the Sonic Radar
+journal). Each part is read as its own route reads it; a part that fails is null
+and named in `failed`. On the web, `lib/agentPage.ts` lets each data hook and
+panel effect take its part on its first load only (the first ask starts the
+request, the others join it); a failed part falls back to its own route, each part
+is handed out once so a reopened page never reuses stale data, and refetches use
+the parts' own routes. The panel no longer asks for Sounds a second time when the
+saved explicit choice arrives with the config. Remaining in #2752: one state flow
+for the panel (idle, starting, live, re-planning, stopping) and a smaller panel
+component.
+
+The rest of the experience pass (panel state flow, quality numbers) is tracked in
+Vision Sprint 62, #2752–#2753.
 
 ## Serving Table Contract
 

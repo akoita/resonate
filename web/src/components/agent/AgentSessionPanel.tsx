@@ -77,6 +77,7 @@ import AgentHistoryCard from "./AgentHistoryCard";
 import { humanPickReason } from "../../lib/agentPickReason";
 import AgentUpNextCard from "./AgentUpNextCard";
 import { useDjUpNext } from "./useDjUpNext";
+import { pagePart, pageSoundsAllowExplicit } from "../../lib/agentPage";
 import { pickNotesFromLicenses, pickNotesFromResponse } from "../../lib/agentUpNext";
 import AgentSessionPrompt from "./AgentSessionPrompt";
 import { SESSION_PRESETS, newArtistsPresetFor, soundPresetsForFamilies, type SessionPreset } from "./sessionPresetData";
@@ -142,16 +143,25 @@ export function starterLinkMayStart(nav: { userActivation?: { hasBeenActive?: bo
 export default function AgentSessionPanel({ refreshKey }: Props) {
     const { token } = useAuth();
     const { config, isLoading, createConfig, updateConfig, startSession, stopSession, refetch: refetchConfig } =
-        useAgentConfig();
+        useAgentConfig({ fromPage: true });
     const events = useAgentEvents();
-    const { sessions, summary: historySummary, isLoading: historyLoading, refetch: refetchHistory } = useAgentHistory();
+    const { sessions, summary: historySummary, isLoading: historyLoading, refetch: refetchHistory } = useAgentHistory({
+        fromPage: true,
+    });
     // Lifetime counts come from the summary; `sessions` is only the most recent window.
     const lifetime = historySummary ?? {
         sessionCount: sessions.length,
         sessionsWithTracks: sessions.filter((s) => s.licenses.length > 0).length,
         trackCount: sessions.reduce((sum, s) => sum + s.licenses.length, 0),
     };
-    const { journal, isLoading: journalLoading } = useDiscoveryJournal();
+    const { journal, isLoading: journalLoading } = useDiscoveryJournal({ fromPage: true });
+    // #2752: each data effect's first load joins the page's one request; later loads use their route.
+    const pageLoadsRef = useRef(new Set<string>());
+    const firstLoad = (key: string) => {
+        if (pageLoadsRef.current.has(key)) return false;
+        pageLoadsRef.current.add(key);
+        return true;
+    };
     const liveDjSet = useDjSet();
     const radarLine = sonicRadarSessionLine(journal, liveDjSet?.trackIds);
     const { addToast } = useToast();
@@ -313,8 +323,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         let current = true;
         // Independent calls: a failed vocabulary must not read as "no lanes", nor a failed
         // taste memory as a listener who has none (#2270).
-        void getTasteMemory(token)
+        const viaPage = firstLoad("tasteMemory");
+        void (viaPage ? pagePart(token, "tasteMemory", () => getTasteMemory(token)) : getTasteMemory(token))
             .then((memory) => {
+                if (!memory) throw new Error("taste memory unavailable");
                 if (!current) return;
                 const lanes = memory.summary.listeningLanes ?? [];
                 setMyMixLanes(lanes);
@@ -329,7 +341,9 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 setMyMixLanes([]);
                 setMyMixLanesStatus({ state: "unavailable" });
             });
-        void getAgentMixVocabulary(token)
+        void (firstLoad("mixVocabulary")
+            ? pagePart(token, "mixVocabulary", () => getAgentMixVocabulary(token))
+            : getAgentMixVocabulary(token))
             .then((vocabulary) => {
                 if (current) setMyMixVocabulary(vocabulary);
             })
@@ -346,7 +360,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             return;
         }
         let current = true;
-        void getAgentRightNow(token, getMyMixLocalContext())
+        const context = getMyMixLocalContext();
+        void (firstLoad("rightNow")
+            ? pagePart(token, "rightNow", () => getAgentRightNow(token, context))
+            : getAgentRightNow(token, context))
             .then((next) => {
                 if (current) setRightNow(next);
             })
@@ -363,15 +380,30 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
 
     // The Sounds row follows the catalog: one cached request per explicit choice, never per render.
     const soundsExplicit = explicitPending ?? config?.allowExplicit;
+    // The explicit choice the shown counts were read with: the saved choice arriving with the
+    // config does not ask again for the counts the page already read with it (#2752).
+    const soundsReadForRef = useRef<boolean | undefined | null>(null);
     useEffect(() => {
         if (!token) {
             setSounds(null);
+            soundsReadForRef.current = null;
             return;
         }
+        if (soundsExplicit !== undefined && soundsReadForRef.current === soundsExplicit) return;
         let current = true;
-        void getAgentSounds(token, soundsExplicit)
-            .then((next) => {
-                if (current) setSounds(next);
+        const viaPage = firstLoad("sounds");
+        const load = viaPage
+            ? pagePart(token, "sounds", () => getAgentSounds(token, soundsExplicit)).then((next) => ({
+                  next,
+                  // The page read the saved choice; a direct read used the one asked for.
+                  readWith: pageSoundsAllowExplicit(token) ?? soundsExplicit,
+              }))
+            : getAgentSounds(token, soundsExplicit).then((next) => ({ next, readWith: soundsExplicit }));
+        void load
+            .then(({ next, readWith }) => {
+                if (!current) return;
+                setSounds(next);
+                soundsReadForRef.current = readWith;
             })
             .catch(() => {
                 if (current) setSounds(null);

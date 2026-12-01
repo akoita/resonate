@@ -28,6 +28,7 @@ import { AGENT_SESSION_REQUEST_PARSER } from "./agent_session_request";
 import { AgentSessionArtistResolver } from "./agent_session_artist_resolver";
 import { createAgentSessionRequestParser } from "./agent_session_parser";
 import { SceneScoutModule } from "../scene_scout/scene_scout.module";
+import { DiscoveryJournalModule } from "../discovery_journal/discovery_journal.module";
 
 @Module({
   imports: [
@@ -41,6 +42,8 @@ import { SceneScoutModule } from "../scene_scout/scene_scout.module";
     CommunityModule,
     EmbeddingsModule,
     SceneScoutModule,
+    // The AI DJ page route reads the Sonic Radar journal with the rest of its data (#2752).
+    DiscoveryJournalModule,
   ],
   controllers: [
     AgentsController,

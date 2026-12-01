@@ -2969,7 +2969,37 @@ export async function stopAgentSession(token: string): Promise<{ status: string 
 }
 
 export async function getAgentHistory(token: string): Promise<AgentSession[]> {
-  const sessions = await apiRequest<AgentSession[]>("/agents/config/history", {}, token);
+  return withHistoryArtwork(await apiRequest<AgentSession[]>("/agents/config/history", {}, token));
+}
+
+/** Everything the AI DJ page shows at load, in one request (#2752); see `lib/agentPage`. */
+export type AgentPageData = {
+  config: AgentConfig | null;
+  history: AgentSession[] | null;
+  historySummary: AgentHistorySummary | null;
+  sounds: AgentSounds | null;
+  /** The explicit choice the Sounds counts were read with. */
+  soundsAllowExplicit: boolean | null;
+  rightNow: AgentRightNow | null;
+  mixVocabulary: AgentMixVocabulary;
+  tasteMemory: TasteMemoryResponse | null;
+  discoveries: DiscoveryJournal | null;
+  /** Parts that failed (null above); the page asks for each of them on its own. */
+  failed: string[];
+};
+
+export async function getAgentPage(token: string, context: ListeningLaneContextKey): Promise<AgentPageData> {
+  const page = await apiRequest<AgentPageData>(
+    `/agents/config/page?context=${encodeURIComponent(context)}`,
+    { cache: "no-store" },
+    token,
+  );
+  if (page.history) withHistoryArtwork(page.history);
+  if (page.discoveries) withJournalArtwork(page.discoveries);
+  return page;
+}
+
+function withHistoryArtwork(sessions: AgentSession[]): AgentSession[] {
   // Compute artworkUrl from release id, same pattern as getRelease/getTrack
   for (const session of sessions) {
     for (const lic of session.licenses) {
@@ -3004,6 +3034,10 @@ export async function getDiscoveryJournal(
     { cache: "no-store" },
     token,
   );
+  return withJournalArtwork(journal);
+}
+
+function withJournalArtwork(journal: DiscoveryJournal): DiscoveryJournal {
   // Resolve artwork the same way getAgentHistory does.
   for (const group of journal.groups) {
     for (const item of group.items) {

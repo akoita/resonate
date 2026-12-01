@@ -56,6 +56,12 @@ import type { MyMixPreferences } from "./agent_my_mix";
 import { isRightNowContext, resolveRightNow, type RightNowSummary } from "./agent_right_now";
 import { resolveListeningLanes } from "./listening_lanes.service";
 import { lastSessionActivity, listenedMs } from "./agent_session_listening";
+import { TasteMemoryService } from "../recommendations/taste_memory.service";
+import {
+    DEFAULT_LIMIT as DISCOVERY_DEFAULT_LIMIT,
+    DEFAULT_WINDOW_DAYS as DISCOVERY_DEFAULT_WINDOW_DAYS,
+    DiscoveryJournalService,
+} from "../discovery_journal/discovery_journal.service";
 import { historyRecommendation, pickNoteColumns, pickNoteFromRow, pickNotesFromRunResult } from "./agent_pick_notes";
 import type { PickNote } from "./agent_pick_notes";
 import {
@@ -93,6 +99,10 @@ export class AgentConfigController {
         private readonly unmetDemand?: UnmetDemandService,
         @Optional()
         sounds?: AgentSoundsService,
+        @Optional()
+        private readonly tasteMemory?: TasteMemoryService,
+        @Optional()
+        private readonly discoveryJournal?: DiscoveryJournalService,
     ) {
         this.sounds = sounds ?? new AgentSoundsService();
     }
@@ -231,13 +241,69 @@ export class AgentConfigController {
     @Get("session/sounds")
     @UseGuards(AuthGuard("jwt"))
     async getSessionSounds(@Req() req: any, @Query("allowExplicit") allowExplicitQuery?: string) {
-        const userId = req.user.userId;
+        const requested =
+            allowExplicitQuery === "true" ? true : allowExplicitQuery === "false" ? false : undefined;
+        return (await this.soundsFor(req.user.userId, requested)).sounds;
+    }
+
+    /**
+     * Everything the AI DJ page shows at load, in one request (#2752): the config, Session History
+     * and its totals, the Sounds row, Right now, the My Mix vocabulary, taste memory and the
+     * Sonic Radar journal. Each part is read as its own route reads it; a part that fails is null
+     * and named in `failed`, so the page can fetch that one again on its own.
+     */
+    @Get("page")
+    @UseGuards(AuthGuard("jwt"))
+    async getPage(@Req() req: any, @Query("context") context?: string) {
+        const userId: string = req.user.userId;
+        const failed: string[] = [];
+        const part = async <T>(name: string, load: () => Promise<T>): Promise<T | null> => {
+            try {
+                return await load();
+            } catch (error) {
+                failed.push(name);
+                this.logger.warn(`AI DJ page part ${name} failed: ${error instanceof Error ? error.message : String(error)}`);
+                return null;
+            }
+        };
+        const [config, history, historySummary, sounds, rightNow, tasteMemory, discoveries] = await Promise.all([
+            part("config", () => this.get(req)),
+            part("history", () => this.getHistory(req)),
+            part("historySummary", () => this.getHistorySummary(req)),
+            part("sounds", () => this.soundsFor(userId, undefined)),
+            // Right now needs the coarse time bucket; without a valid one the page asks on its own.
+            isRightNowContext(context) ? part("rightNow", () => this.getRightNow(req, context)) : Promise.resolve(null),
+            this.tasteMemory ? part("tasteMemory", () => this.tasteMemory!.getTasteMemory(userId)) : Promise.resolve(null),
+            this.discoveryJournal
+                ? part("discoveries", () => this.discoveryJournal!.getJournal(userId, {
+                    windowDays: DISCOVERY_DEFAULT_WINDOW_DAYS,
+                    limit: DISCOVERY_DEFAULT_LIMIT,
+                }))
+                : Promise.resolve(null),
+        ]);
+        if (!isRightNowContext(context)) failed.push("rightNow");
+        if (!this.tasteMemory) failed.push("tasteMemory");
+        if (!this.discoveryJournal) failed.push("discoveries");
+        return {
+            config,
+            history,
+            historySummary,
+            sounds: sounds?.sounds ?? null,
+            // The explicit choice the Sounds counts were read with, so the page does not ask again.
+            soundsAllowExplicit: sounds?.allowExplicit ?? null,
+            rightNow,
+            mixVocabulary: this.getMixVocabulary(),
+            tasteMemory,
+            discoveries,
+            failed,
+        };
+    }
+
+    private async soundsFor(userId: string, requested: boolean | undefined) {
         const config = await prisma.agentConfig.findUnique({
             where: { userId },
             select: { allowExplicit: true, vibes: true },
         });
-        const requested =
-            allowExplicitQuery === "true" ? true : allowExplicitQuery === "false" ? false : undefined;
         const allowExplicit = resolveAllowExplicit(requested, config?.allowExplicit);
         // Taste only orders the row: a failure to read it falls back to catalog size.
         const profile = await this.learningService
@@ -246,7 +312,7 @@ export class AgentConfigController {
                 this.logger.warn(`Sounds taste unavailable: ${error instanceof Error ? error.message : String(error)}`);
                 return null;
             });
-        return this.sounds.getForListener({ allowExplicit, genreWeights: profile?.genreWeights });
+        return { sounds: await this.sounds.getForListener({ allowExplicit, genreWeights: profile?.genreWeights }), allowExplicit };
     }
 
     @Get("session/:sessionId/mix-coverage")
