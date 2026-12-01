@@ -96,6 +96,22 @@ It does not beat descriptors + hybrid on the cases that matter in this evidence:
 
 If re-opened, the implementation issue is: one embedding per track on the existing analysis worker (30 s windows, mean, EmbeddingGemma 2 at 256-d MRL or MS-CLAP), stored in a pgvector column with model/version; a new retrieval source in hybrid fusion with its own per-source budget (RRF weight below text); a classification evidence source used only when the descriptor has no family; legal sign-off on training-data provenance; a backfill job and a kill switch.
 
+## Measuring trigger (a) (#2777)
+
+Condition (a) is now measurable. `GET /admin/descriptors/coverage` (admin), also
+shown to admins as "Catalog genre coverage" on the AI DJ quality dashboard,
+counts playable tracks whose stored descriptor has no genre family, only a
+generic one (world, african, electronic, latin) or a known one, by catalog
+source. Shares are out of tagged tracks; "more than a few percent" is read as
+more than 5% with no family (`trigger.noFamilyAboveThreshold`).
+
+| Date | Catalog | Playable | Not tagged | No family | Generic only | Trigger (a) |
+| --- | --- | --- | --- | --- | --- | --- |
+| pending | first run on a shared catalog | | | | | |
+
+When a run passes 5%, condition (b) still has to hold before the implementation
+issue above is filed.
+
 ## How to reproduce (no data committed)
 
 Work outside the repo; run with `python -I`. Audio is untrusted input.

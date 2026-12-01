@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
-import AgentQualityDashboard from "../../../components/analytics/AgentQualityDashboard";
+import AgentQualityDashboard, { CatalogGenreCoverageSection } from "../../../components/analytics/AgentQualityDashboard";
 import DiscoveryQualitySections from "./DiscoveryQualitySections";
 import {
   getAgentQualityDashboard,
+  getDescriptorCoverage,
   type AgentQualityDashboard as AgentQualityDashboardData,
+  type DescriptorCoverageReport,
 } from "../../../lib/api";
 
 type LoadState =
@@ -22,6 +24,22 @@ export default function AgentQualityAnalyticsPage() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   const canRead = role === "admin" || role === "operator";
+  // #2777: catalog genre coverage is an admin route; operators don't see the section.
+  const [coverage, setCoverage] = useState<DescriptorCoverageReport | null>(null);
+  useEffect(() => {
+    if (!token || role !== "admin") return;
+    let cancelled = false;
+    getDescriptorCoverage(token)
+      .then((report) => {
+        if (!cancelled) setCoverage(report);
+      })
+      .catch(() => {
+        // The section is optional; the rest of the page stays.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [role, token]);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -99,6 +117,7 @@ export default function AgentQualityAnalyticsPage() {
         <>
           <AgentQualityDashboard status="ready" days={days} data={state.data} onDaysChange={setDays} />
           <DiscoveryQualitySections data={state.data} />
+          {coverage ? <CatalogGenreCoverageSection report={coverage} /> : null}
         </>
       ) : null}
     </AuthGate>

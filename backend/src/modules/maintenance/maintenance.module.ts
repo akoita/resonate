@@ -4,6 +4,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AnalyticsModule } from "../analytics/analytics.module";
 import { BillingCoreModule } from "../billing/billing_core.module";
 import { CommunityModule } from "../community/community.module";
+import { DescriptorsModule } from "../descriptors/descriptors.module";
 import { EmbeddingsModule } from "../embeddings/embeddings.module";
 import { IngestionModule } from "../ingestion/ingestion.module";
 import { PrivacyModule } from "../privacy/privacy.module";
@@ -24,6 +25,8 @@ import { MaintenanceService } from "./maintenance.service";
     IngestionModule,
     // #1452: the track embedding backfill route.
     EmbeddingsModule,
+    // #2777: the catalog genre coverage report.
+    DescriptorsModule,
     // #1771 slice 3: the due-erasure route's engine. There is no @Cron in this
     // codebase — scheduled work is driven externally by hitting these routes.
     PrivacyModule,

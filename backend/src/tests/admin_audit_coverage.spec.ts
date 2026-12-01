@@ -41,6 +41,7 @@ const NOT_AUDITED: Record<string, string> = {
   "StreamRenditionAdminController.status": "A count of stems, no person's data.",
   "MaintenanceController.getAnalyticsPipelineHealth": "Pipeline health counters only.",
   "MaintenanceController.getCommunityCohortQuality": "Aggregate cohort quality, no member lists.",
+  "MaintenanceController.getDescriptorCoverage": "Aggregate genre coverage counts, no track or artist data.",
   "ShowsController.listReconciliationMismatches": "Escrow drift facts by campaign, no person's data.",
   "ShowsController.listUnclaimedRefunds": "Refund amounts by campaign, no person's data.",
   "WalletController.getPaymasterStatus": "Paymaster configuration status.",

@@ -238,6 +238,7 @@ import type {
   BillingReconciliationSection,
   BillingState,
   CreditTopUpState,
+  DescriptorCoverageReport,
   ListeningStats,
   ListeningStatsArtwork,
   ListeningStatsWindow,
@@ -2224,6 +2225,11 @@ export async function joinCommunityCohortRoom(
     { method: "POST" },
     token,
   );
+}
+
+/** Catalog genre coverage for the AI DJ (#2777). Admin only. */
+export async function getDescriptorCoverage(token: string): Promise<DescriptorCoverageReport> {
+  return apiRequest<DescriptorCoverageReport>("/admin/descriptors/coverage", { cache: "no-store" }, token);
 }
 
 export async function getCommunityCohortQuality(token: string): Promise<CommunityCohortQualityResponse> {
