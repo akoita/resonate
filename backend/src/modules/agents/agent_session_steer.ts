@@ -238,8 +238,12 @@ function clampBpm(value: number): number {
   return Math.round(Math.max(SESSION_REQUEST_BPM_MIN, Math.min(SESSION_REQUEST_BPM_MAX, value)));
 }
 
+function isMeasuredTempo(value: number | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
 function tempoFor(direction: 1 | -1, measured?: number): AgentSessionTempoRange {
-  if (typeof measured !== "number" || !Number.isFinite(measured) || measured <= 0) {
+  if (!isMeasuredTempo(measured)) {
     return direction > 0
       ? { min: STEER_UNMEASURED_FASTER_MIN_BPM, max: null }
       : { min: null, max: STEER_UNMEASURED_SLOWER_MAX_BPM };
@@ -324,7 +328,7 @@ export function resolveSessionSteer(
       case "tempo_up":
       case "tempo_down": {
         steer.tempoBpm = tempoFor(change.kind === "tempo_up" ? 1 : -1, current?.measuredTempoBpm);
-        if (current?.measuredTempoBpm === undefined) tempoUnmeasured = true;
+        if (!isMeasuredTempo(current?.measuredTempoBpm)) tempoUnmeasured = true;
         steer.kinds = withKind(steer.kinds, change.kind);
         applied += 1;
         break;
