@@ -524,6 +524,22 @@ export class CatalogController {
     return this.catalogService.setTrackArtistNote(releaseId, trackId, req.user.userId, body);
   }
 
+  /**
+   * The drafting assistant (#2798): a suggested note and mood tags from stored
+   * facts. Nothing is saved; the artist edits or accepts it, then saves with
+   * the PUT above (with `assisted: true`).
+   */
+  @UseGuards(AuthGuard("jwt"))
+  @Post("releases/:releaseId/tracks/:trackId/artist-note/draft")
+  @HttpCode(200)
+  draftTrackArtistNote(
+    @Param("releaseId") releaseId: string,
+    @Param("trackId") trackId: string,
+    @Request() req: any,
+  ) {
+    return this.catalogService.draftTrackArtistNote(releaseId, trackId, req.user.userId);
+  }
+
   @UseGuards(AuthGuard("jwt"))
   @Delete("releases/:releaseId/tracks/:trackId/artist-note")
   deleteTrackArtistNote(

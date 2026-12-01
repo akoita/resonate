@@ -20,6 +20,8 @@ import {
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";
 import { shapeTrackAbout, type TrackAbout } from "./track_about";
+import { TrackNoteAssistant } from "./track_note_assistant";
+import type { TrackNoteDraft } from "./track_note_assist";
 import { checkTrackArtistNote, ownerTrackArtistNoteView, type OwnerTrackArtistNote } from "./track_artist_note";
 import { ownerTrackIntroView } from "./track_artist_intro";
 import {
@@ -575,6 +577,9 @@ export class CatalogService implements OnModuleInit {
     const backendOrigin = `http://localhost:${process.env.PORT || 3000}`;
     return resolveLocalStorageUri(trimmedUri, { backendOrigin }).filename;
   }
+
+  /** The drafting assistant (#2798); replaceable in tests. */
+  trackNoteAssistant = new TrackNoteAssistant();
 
   constructor(
     private readonly eventBus: EventBus,
@@ -2036,6 +2041,92 @@ export class CatalogService implements OnModuleInit {
     });
   }
 
+  /**
+   * The drafting assistant (#2798): a suggested note and mood tags for a track
+   * of a release this user manages, from stored facts only. Nothing is saved;
+   * the artist edits or accepts the draft in their editor.
+   */
+  async draftTrackArtistNote(releaseId: string, trackId: string, userId: string): Promise<TrackNoteDraft> {
+    if (!(await hasReleaseManagementAccess(userId, releaseId, "track_metadata"))) {
+      throw new ForbiddenException("Not authorized to edit this release");
+    }
+    const track = await prisma.track.findFirst({
+      where: { id: trackId, releaseId },
+      select: {
+        id: true,
+        title: true,
+        artist: true,
+        aiDisclosureLevel: true,
+        descriptor: { select: { families: true, energyBand: true, vocal: true } },
+        stems: {
+          where: { isCurrent: true, type: "original" },
+          select: { audioFeatures: true },
+          take: 1,
+        },
+        release: {
+          select: {
+            id: true,
+            title: true,
+            artistId: true,
+            primaryArtist: true,
+            featuredArtists: true,
+            genre: true,
+            label: true,
+            releaseDate: true,
+            moods: true,
+            artist: { select: { displayName: true } },
+            artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
+          },
+        },
+      },
+    });
+    if (!track) throw new NotFoundException("Track not found for this release.");
+    const about = shapeTrackAbout({
+      id: track.id,
+      title: track.title,
+      trackArtist: track.artist,
+      aiDisclosureLevel: track.aiDisclosureLevel,
+      release: {
+        id: track.release.id,
+        title: track.release.title,
+        artistId: track.release.artistId,
+        primaryArtist: track.release.primaryArtist,
+        featuredArtists: track.release.featuredArtists,
+        genre: track.release.genre,
+        label: track.release.label,
+        releaseDate: track.release.releaseDate,
+        artistDisplayName: track.release.artist?.displayName ?? null,
+        artistSummary: null,
+        credits: track.release.artistCredits.map((credit) => ({
+          role: credit.role,
+          displayName: credit.displayName,
+          artistId: credit.artistId,
+          identityStatus: credit.identityStatus,
+        })),
+      },
+      originalStemAudioFeatures: track.stems[0]?.audioFeatures ?? null,
+      pickNote: null,
+      liveShow: null,
+    });
+    const descriptorEnergy = track.descriptor?.energyBand;
+    const energy = about.energy.value
+      ?? (descriptorEnergy === "low" || descriptorEnergy === "medium" || descriptorEnergy === "high" ? descriptorEnergy : null);
+    return this.trackNoteAssistant.draft({
+      title: track.title,
+      releaseTitle: track.release.title,
+      year: about.year.value,
+      genre: about.genre.value,
+      label: about.label.value,
+      featuring: (about.artists.value ?? []).filter((artist) => artist.role === "featured").map((artist) => artist.name),
+      tempoBpm: about.tempoBpm.value,
+      key: about.key.value,
+      energy,
+      families: track.descriptor?.families ?? [],
+      vocal: track.descriptor?.vocal ?? null,
+      releaseMoods: track.release.moods,
+    }, userId);
+  }
+
   async getPlayerTrackActions(
     trackId: string,
     options?: { recommendationReasons?: string[]; userId?: string },
@@ -2722,6 +2813,8 @@ export class CatalogService implements OnModuleInit {
       /** Post-hoc credited-artist correction (#1492). */
       primaryArtist: string;
       tracks: Array<{ id: string; aiDisclosure: AiDisclosureInput }>;
+      /** Mood tags, for example the ones the drafting assistant suggested (#2798). */
+      moods: string[];
     }>,
   ) {
     // Ownership check (same pattern as deleteRelease): only the release's
@@ -2791,8 +2884,14 @@ export class CatalogService implements OnModuleInit {
       );
     }
 
-    const data: { title?: string; status?: string; primaryArtist?: string } = {};
+    const data: { title?: string; status?: string; primaryArtist?: string; moods?: string[] } = {};
     if (input.title !== undefined) data.title = input.title;
+    if (input.moods !== undefined) {
+      if (!Array.isArray(input.moods) || input.moods.some((mood) => typeof mood !== "string" || mood.length > 40)) {
+        throw new BadRequestException("moods must be a list of short tags.");
+      }
+      data.moods = normalizeMoodTags(input.moods);
+    }
     if (input.status !== undefined) data.status = input.status;
     if (input.primaryArtist !== undefined) {
       if (typeof input.primaryArtist !== "string") {

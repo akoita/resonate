@@ -410,6 +410,11 @@ When adding a new environment variable:
 | `AGENT_ASK_DJ_USER_DAILY_LIMIT` | Backend | Optional Ask the DJ model calls per listener per UTC day. Defaults to `40`; over it the rules route silently. Counted per server instance. |
 | `AGENT_ASK_DJ_USER_BURST_LIMIT` | Backend | Optional Ask the DJ model calls per listener per minute. Defaults to `8`. |
 | `AGENT_ASK_DJ_GLOBAL_DAILY_LIMIT` | Backend | Optional global daily circuit breaker on Ask the DJ model calls. Defaults to `5000`. |
+| `ARTIST_NOTE_ASSIST_STRATEGY` | Backend | Optional drafting assistant for artist notes (#2798). Defaults to `rules` in every environment (the off switch): notes are drafted from stored facts by rules. Set `model` to let the configured Google AI model rewrite the same stored facts into one note; a draft with a link or any number that is not a stored fact is rejected and the rules draft is used. Sends the track's stored facts (title, release, year, genre, label, featured artists, measured tempo, key and energy, descriptor families) to the model provider and needs `GOOGLE_AI_API_KEY`. Nothing is saved until the artist accepts. |
+| `ARTIST_NOTE_ASSIST_MODEL` | Backend | Optional model id for note drafts. Defaults to `gemini-3-flash-preview`. |
+| `ARTIST_NOTE_ASSIST_USER_DAILY_LIMIT` | Backend | Optional model drafts per user per UTC day. Defaults to `20`; over it the rules draft is used. Counted per server instance. |
+| `ARTIST_NOTE_ASSIST_USER_BURST_LIMIT` | Backend | Optional model drafts per user per minute. Defaults to `5`. |
+| `ARTIST_NOTE_ASSIST_GLOBAL_DAILY_LIMIT` | Backend | Optional global daily circuit breaker on note-draft model calls. Defaults to `1000`. |
 | `RESONATE_DESKTOP_WEB_URL` | Desktop shell | Absolute web app URL loaded by the desktop shell. Defaults to `http://localhost:3001` for local development. Package commands bake this value into ignored `desktop/generated/runtime-config.json` so QA builds can be double-clicked |
 | `RESONATE_DESKTOP_START_WEB` | Desktop shell | Set to `false` when `npm run desktop:dev` should connect to an already-running web app instead of starting `web/` |
 | `RESONATE_DESKTOP_ALLOWED_ORIGINS` | Desktop shell | Optional comma-separated extra origins allowed to remain in-app. External origins open in the system browser |

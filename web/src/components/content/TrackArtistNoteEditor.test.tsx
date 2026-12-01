@@ -2,7 +2,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TrackArtistNoteEditor, noteLength } from "./TrackArtistNoteEditor";
+import { TrackArtistNoteEditor, draftBasisText, noteLength } from "./TrackArtistNoteEditor";
 
 const render = (props: Partial<React.ComponentProps<typeof TrackArtistNoteEditor>> = {}) =>
   renderToStaticMarkup(
@@ -40,5 +40,13 @@ describe("noteLength", () => {
   it("counts characters after folding whitespace, as the server does", () => {
     expect(noteLength("  a  \n b ")).toBe(3);
     expect(noteLength("🎶🎶")).toBe(2);
+  });
+});
+
+describe("drafting assistant copy (#2798)", () => {
+  it("says which stored facts a suggestion used", () => {
+    expect(draftBasisText(["release", "measurement"])).toBe("your release details and the measured tempo, key and energy");
+    expect(draftBasisText(["credits"])).toBe("your credits");
+    expect(draftBasisText([])).toBe("the track title");
   });
 });
