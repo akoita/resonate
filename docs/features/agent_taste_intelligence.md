@@ -3590,9 +3590,10 @@ Playing) lets a listener say the sentence instead of typing it.
 
 ## Catalog genre coverage (#2777)
 
-Status: `partial`. The report ships; the first measurement on a real catalog is
-still to be recorded in the
-[audio-embedding spike](../research/2026-10-24-audio-embedding-spike.md#measuring-trigger-a-2777).
+Status: `implemented`. The first reading (2026-12-01, 28 playable tracks: none
+without a family, 5 generic only) is recorded in the
+[audio-embedding spike](../research/2026-10-24-audio-embedding-spike.md#measuring-trigger-a-2777);
+condition (a) is not met, so the spike stays closed.
 
 The audio-embedding spike found that audio helps only where a track's
 descriptor has no genre family, or only a generic one, and asked for the real

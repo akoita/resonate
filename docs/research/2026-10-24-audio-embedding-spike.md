@@ -107,9 +107,9 @@ more than 5% with no family (`trigger.noFamilyAboveThreshold`).
 
 | Date | Catalog | Playable | Not tagged | No family | Generic only | Trigger (a) |
 | --- | --- | --- | --- | --- | --- | --- |
-| pending | first run on a shared catalog | | | | | |
+| 2026-12-01 | invitation-only preview catalog, all artist uploads | 28 | 0 | 0 (0%) | 5 (18%) | not met |
 
-When a run passes 5%, condition (b) still has to hold before the implementation
+First reading: every playable track has a descriptor and a family; 5 of 28 have only a generic one (World, African, Electronic or Latin). Condition (a) is not met, so the spike stays closed. The catalog is small, so measure again as it grows. When a run passes 5%, condition (b) still has to hold before the implementation
 issue above is filed.
 
 ## How to reproduce (no data committed)
