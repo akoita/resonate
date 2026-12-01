@@ -56,6 +56,8 @@ import type {
   AgentRightNow,
   AgentSession,
   AgentSessionRequestParse,
+  AgentSessionSteer,
+  AgentSteerResponse,
   AgentSounds,
   AgentTransaction,
   AgentWalletStatus,
@@ -3069,6 +3071,27 @@ export async function parseAgentSessionRequest(
   return apiRequest<AgentSessionRequestParse>(
     "/agents/config/session/parse",
     { method: "POST", body: JSON.stringify({ text }), silentErrorCodes: [400, 429] },
+    token,
+  );
+}
+
+/**
+ * #2772: steer the live session in a sentence ("a bit slower", "no more drill").
+ * The text travels only in this request body; the server reads it once and
+ * neither stores nor logs it. The answer is the steer to send with each pick.
+ */
+export async function steerAgentSession(
+  token: string,
+  input: { sessionId: string; text: string; currentTrackId?: string; steer?: AgentSessionSteer | null },
+): Promise<AgentSteerResponse> {
+  const { steer, ...rest } = input;
+  return apiRequest<AgentSteerResponse>(
+    "/sessions/agent/steer",
+    {
+      method: "POST",
+      body: JSON.stringify({ ...rest, ...(steer ? { steer } : {}) }),
+      silentErrorCodes: [400, 429],
+    },
     token,
   );
 }

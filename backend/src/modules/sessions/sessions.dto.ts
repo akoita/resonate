@@ -21,6 +21,7 @@ import {
   type SessionSeedKind,
 } from "../agents/agent_session_seed";
 import type { AgentSessionRequest } from "../agents/agent_session_request";
+import { SESSION_STEER_TEXT_MAX_LENGTH, type SessionSteer } from "../agents/agent_session_steer";
 import { SHORT_TEXT_MAX_LENGTH, TERM_LIST_MAX_ITEMS, TERM_MAX_LENGTH } from "../shared/request_bounds";
 import { MY_MIX_CONTEXTS, type MyMixContext, type MyMixPreferences } from "../agents/agent_my_mix";
 
@@ -166,6 +167,14 @@ export class SessionPreferencesDto {
   @IsOptional()
   @IsIn([...MY_MIX_CONTEXTS])
   listeningContext?: MyMixContext;
+
+  /**
+   * A live-session steer (#2772): the values `POST /sessions/agent/steer`
+   * returned. Sanitized by the service on every request; never remembered.
+   */
+  @IsOptional()
+  @IsObject()
+  steer?: SessionSteer;
 }
 
 /** POST /sessions/start. `userId` in the body is ignored: the caller is the owner. */
@@ -217,4 +226,29 @@ export class AgentNextDto {
   @ValidateNested()
   @Type(() => SessionPreferencesDto)
   preferences?: SessionPreferencesDto;
+}
+
+/**
+ * POST /sessions/agent/steer (#2772). The sentence is read once by rules and
+ * never stored or logged; `steer` is the steer already in force (sanitized by
+ * the service); `currentTrackId` is the session track playing now.
+ */
+export class AgentSteerDto {
+  @IsString()
+  @IsNotEmpty()
+  sessionId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(SESSION_STEER_TEXT_MAX_LENGTH)
+  text!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  currentTrackId?: string;
+
+  @IsOptional()
+  @IsObject()
+  steer?: SessionSteer;
 }

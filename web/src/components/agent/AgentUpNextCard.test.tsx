@@ -203,4 +203,48 @@ describe("Now & Up next, artist first (#2750)", () => {
     expect(renderToStaticMarkup(<AgentUpNextCard {...baseProps({ sessionLive: false, now: null, upNext: [] })} />))
       .toContain("Describe what you want to hear");
   });
+
+  describe("Steer the DJ (#2772)", () => {
+    const steer = (extra = {}) => ({
+      label: null,
+      message: null,
+      canUndo: false,
+      onSteer: vi.fn(),
+      onUndo: vi.fn(),
+      onClear: vi.fn(),
+      ...extra,
+    });
+
+    it("offers a labelled steer box while the session plays", () => {
+      const html = renderToStaticMarkup(<AgentUpNextCard {...baseProps({ steer: steer() })} />);
+      expect(html).toContain("Steer the DJ");
+      expect(html).toMatch(/<label[^>]*for="[^"]+"[^>]*>Steer the DJ<\/label>/);
+      expect(html).toContain('maxLength="200"');
+      expect(html).toContain('enterKeyHint="send"');
+      expect(html).toContain('role="status"');
+      expect(html).not.toContain("Remove steer");
+      expect(html).not.toContain(">Undo<");
+    });
+
+    it("shows the steer in force as a removable chip, Undo and the last message", () => {
+      const html = renderToStaticMarkup(
+        <AgentUpNextCard
+          {...baseProps({ steer: steer({ label: "Slower, no drill", canUndo: true, message: "2 new picks in Up next." }) })}
+        />,
+      );
+      expect(html).toContain("Slower, no drill");
+      expect(html).toContain('aria-label="Remove steer: Slower, no drill"');
+      expect(html).toContain(">Undo<");
+      expect(html).toContain("2 new picks in Up next.");
+    });
+
+    it("hides the steer box without a live session or picks", () => {
+      expect(renderToStaticMarkup(<AgentUpNextCard {...baseProps({ sessionLive: false, steer: steer() })} />)).not.toContain(
+        "agent-up-next-steer",
+      );
+      expect(
+        renderToStaticMarkup(<AgentUpNextCard {...baseProps({ now: null, upNext: [], steer: steer() })} />),
+      ).not.toContain("agent-up-next-steer");
+    });
+  });
 });

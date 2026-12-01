@@ -18,6 +18,7 @@ const mockSessionsService = {
   stopSession: jest.fn().mockResolvedValue({ ok: true }),
   playTrack: jest.fn().mockResolvedValue({ ok: true }),
   agentNext: jest.fn().mockResolvedValue({ trackId: 'trk-1' }),
+  steerSession: jest.fn().mockResolvedValue({ status: 'ok', steer: { kinds: ['tempo_down'] } }),
   getPlaylist: jest.fn().mockResolvedValue([{ id: 'trk-1', title: 'Track 1' }]),
 };
 
@@ -99,6 +100,47 @@ describe('SessionsController (e2e)', () => {
       userId: 'user-1',
       sessionId: 'owned-session',
     });
+  });
+
+  it('POST /sessions/agent/steer requires a JWT and binds the steer to its owner (#2772)', async () => {
+    await request(app.getHttpServer())
+      .post('/sessions/agent/steer')
+      .send({ sessionId: 's1', text: 'slower' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/sessions/agent/steer')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ userId: 'attacker', sessionId: 's1', text: 'slower', currentTrackId: 't1' })
+      .expect(201);
+    expect(mockSessionsService.steerSession).toHaveBeenCalledWith({
+      sessionId: 's1',
+      text: 'slower',
+      currentTrackId: 't1',
+      steer: undefined,
+      userId: 'user-1',
+    });
+  });
+
+  it('POST /sessions/agent/steer rejects malformed bodies with 400 (#2772)', async () => {
+    const post = (body: unknown) =>
+      request(app.getHttpServer())
+        .post('/sessions/agent/steer')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body as object);
+    await post({ sessionId: 's1' }).expect(400);
+    await post({ sessionId: 's1', text: '' }).expect(400);
+    await post({ sessionId: 's1', text: 'x'.repeat(201) }).expect(400);
+    await post({ sessionId: 's1', text: 'slower', currentTrackId: 42 }).expect(400);
+    await post({ sessionId: 's1', text: 'slower', steer: 'slower' }).expect(400);
+    await post({ text: 'slower' }).expect(400);
+    await request(app.getHttpServer())
+      .post('/sessions/agent/next')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ sessionId: 's1', preferences: { steer: 'slower' } })
+      .expect(400);
+    expect(mockSessionsService.steerSession).not.toHaveBeenCalled();
+    expect(mockSessionsService.agentNext).not.toHaveBeenCalled();
   });
 
   it('POST /sessions/stop → 201 with JWT', async () => {

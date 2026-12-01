@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentNextPickResponse } from "../../lib/api";
+import type { AgentNextPickResponse, AgentSessionSteer, AgentSteerResponse } from "../../lib/api";
 import type { DjSet } from "../../lib/agentDjSet";
 import type { LocalTrack } from "../../lib/localLibrary";
 
@@ -31,6 +31,7 @@ const player = {
 let currentSet: DjSet | null = null;
 const getAgentNextPick = vi.fn<(...args: unknown[]) => Promise<AgentNextPickResponse>>(async () => ({ status: "no_tracks" }));
 const recordAgentSignal = vi.fn<(...args: unknown[]) => Promise<{ status: string }>>(async () => ({ status: "recorded" }));
+const steerAgentSession = vi.fn<(...args: unknown[]) => Promise<AgentSteerResponse>>(async () => ({ status: "not_understood" }));
 const recordProductAnalytics = vi.fn<(...args: unknown[]) => Promise<null>>(async () => null);
 const resolveDjQueue = vi.fn(async (ids: string[]) => ids.map(track));
 const saveTracksMetadata = vi.fn(async (tracks: unknown[]) => tracks);
@@ -38,6 +39,9 @@ const saveTracksMetadata = vi.fn(async (tracks: unknown[]) => tracks);
 vi.mock("../../lib/playerContext", () => ({ usePlayer: () => player }));
 vi.mock("../../lib/agentDjSet", () => ({
   getDjSet: () => currentSet,
+  setDjSet: (set: DjSet | null) => {
+    currentSet = set;
+  },
   useDjSet: () => currentSet,
   replaceDjSetTracks: (remove: string[], add: string[], notes: DjSet["picks"] = {}) => {
     if (!currentSet) return;
@@ -53,6 +57,7 @@ vi.mock("../../lib/api", () => ({
   ApiRequestError: FakeApiError,
   getAgentNextPick: (...args: unknown[]) => getAgentNextPick(...args),
   recordAgentSignal: (...args: unknown[]) => recordAgentSignal(...args),
+  steerAgentSession: (...args: unknown[]) => steerAgentSession(...args),
 }));
 vi.mock("../../lib/productAnalytics", () => ({
   recordProductAnalytics: (...args: unknown[]) => recordProductAnalytics(...args),
@@ -76,10 +81,12 @@ type Hook = ReturnType<typeof useDjUpNext>;
 const buildPreferences = vi.fn(() => ({ genres: ["Soul"] }));
 const onPicks = vi.fn();
 
-function mount(sessionId: string | null = "s-1"): Hook {
+const onSteerChange = vi.fn();
+
+function mount(sessionId: string | null = "s-1", steer: AgentSessionSteer | null = null): Hook {
   const seen: Hook[] = [];
   function Host({ onHook }: { onHook: (hook: Hook) => void }) {
-    onHook(useDjUpNext({ token: "tok", sessionId, buildPreferences, surface: "home", intent: "Focus", intentName: "Neural Flow", onPicks }));
+    onHook(useDjUpNext({ token: "tok", sessionId, buildPreferences, surface: "home", intent: "Focus", intentName: "Neural Flow", onPicks, steer, onSteerChange }));
     return null;
   }
   renderToStaticMarkup(<Host onHook={(hook) => seen.push(hook)} />);
@@ -263,5 +270,70 @@ describe("useDjUpNext (#2243)", () => {
     expect(getAgentNextPick).toHaveBeenCalledTimes(1);
     release({ status: "no_tracks" });
     await first;
+  });
+
+  describe("Steer the DJ (#2772)", () => {
+    const SENTENCE = "a bit slower, no more drill";
+    const slower: AgentSessionSteer = { kinds: ["tempo_down", "drop_genre"], tempoBpm: { min: null, max: 118 }, excludeGenres: ["drill"] };
+
+    it("swaps the upcoming picks for ones that follow the steer, and keeps the steer for later picks", async () => {
+      steerAgentSession.mockResolvedValue({ status: "ok", steer: slower, label: "Slower, no drill", kinds: ["tempo_down", "drop_genre"], notes: [] });
+      getAgentNextPick.mockResolvedValue(okPick(["s1", "s2", "n3"]));
+      await mount().steerWith(SENTENCE);
+
+      expect(steerAgentSession).toHaveBeenCalledWith("tok", { sessionId: "s-1", text: SENTENCE, currentTrackId: "now", steer: null });
+      expect(getAgentNextPick).toHaveBeenCalledWith("tok", { sessionId: "s-1", preferences: { genres: ["Soul"], steer: slower } });
+      expect(queueIds()).toEqual(["played", "now", "s1", "s2"]);
+      expect(onSteerChange).toHaveBeenCalledWith(slower);
+      expect(currentSet?.preferences.steer).toEqual(slower);
+      // The steer event carries kinds and counts, never the sentence.
+      const steerEvents = recordProductAnalytics.mock.calls.filter(
+        (call) => call[1] === "agent.up_next_action" && (call[2] as { payload: { action: string } }).payload.action === "steer",
+      );
+      expect(steerEvents).toHaveLength(1);
+      expect(steerEvents[0][2]).toMatchObject({ payload: { steerKinds: ["tempo_down", "drop_genre"], steerStatus: "ok", added: 2 } });
+      expect(JSON.stringify(recordProductAnalytics.mock.calls)).not.toContain("slower,");
+      expect(JSON.stringify(recordProductAnalytics.mock.calls)).not.toContain("no more drill");
+    });
+
+    it("undo restores the previous Up next and the previous steer", async () => {
+      steerAgentSession.mockResolvedValue({ status: "ok", steer: slower, label: "Slower, no drill", notes: [] });
+      getAgentNextPick.mockResolvedValue(okPick(["s1", "s2"]));
+      const hook = mount();
+      await hook.steerWith(SENTENCE);
+      expect(queueIds()).toEqual(["played", "now", "s1", "s2"]);
+
+      hook.undoSteer();
+      expect(queueIds()).toEqual(["played", "now", "n1", "n2", "n3"]);
+      expect(currentSet?.trackIds).toEqual(expect.arrayContaining(["n1", "n2", "n3"]));
+      expect(currentSet?.trackIds).not.toContain("s1");
+      expect(onSteerChange).toHaveBeenLastCalledWith(null);
+      expect(currentSet?.preferences.steer).toBeUndefined();
+    });
+
+    it("keeps Up next as it was when nothing fits or nothing was understood", async () => {
+      steerAgentSession.mockResolvedValue({ status: "not_understood", steer: null, notes: [] });
+      await mount().steerWith("purple elephants");
+      expect(getAgentNextPick).not.toHaveBeenCalled();
+
+      steerAgentSession.mockResolvedValue({ status: "ok", steer: slower, label: "Slower, no drill", notes: [] });
+      getAgentNextPick.mockResolvedValue({ status: "no_tracks" });
+      await mount().steerWith(SENTENCE);
+      expect(queueIds()).toEqual(["played", "now", "n1", "n2", "n3"]);
+      expect(onSteerChange).not.toHaveBeenCalled();
+    });
+
+    it("sends the steer in force with a new sentence, and removing the chip drops it", async () => {
+      steerAgentSession.mockResolvedValue({ status: "not_applied", steer: slower, notes: ["I couldn't find it."] });
+      const hook = mount("s-1", slower);
+      expect(hook.steer.label).toBe("Slower, no drill");
+      await hook.steerWith("no more nobody");
+      expect(steerAgentSession).toHaveBeenCalledWith("tok", expect.objectContaining({ steer: slower }));
+
+      currentSet = { ...currentSet!, preferences: { genres: ["Soul"], steer: slower } };
+      hook.clearSteer();
+      expect(onSteerChange).toHaveBeenCalledWith(null);
+      expect(currentSet?.preferences).toEqual({ genres: ["Soul"] });
+    });
   });
 });

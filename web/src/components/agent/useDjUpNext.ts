@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
-import { getDjSet, replaceDjSetTracks, useDjSet } from "../../lib/agentDjSet";
+import { getDjSet, replaceDjSetTracks, setDjSet, useDjSet } from "../../lib/agentDjSet";
 import { humanPickReason } from "../../lib/agentPickReason";
 import { buildUpNext, pickNotesFromResponse, type UpNextItem } from "../../lib/agentUpNext";
 import { trackIdsAt, upcomingDjIndices } from "../../lib/agentSessionRequest";
@@ -10,21 +10,46 @@ import {
     ApiRequestError,
     getAgentNextPick,
     recordAgentSignal,
+    steerAgentSession,
     type AgentNextPickResponse,
     type AgentNextPreferences,
+    type AgentSessionSteer,
 } from "../../lib/api";
+import type { LocalTrack } from "../../lib/localLibrary";
 import { saveTracksMetadata } from "../../lib/localLibrary";
+import { steerChipLabel } from "../../lib/agentSteer";
 import { usePlayer } from "../../lib/playerContext";
-import { recordProductAnalytics } from "../../lib/productAnalytics";
+import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
 import { pickNewIds } from "./AgentDjContinuation";
 
-export type UpNextAction = "skip" | "not_this" | "more_like_this";
+export type UpNextAction = "skip" | "not_this" | "more_like_this" | "steer";
+
+/** #2772: the steer the session follows, as the card shows it. */
+export type DjSteerView = {
+    /** The chip's words; null when no steer is in force. */
+    label: string | null;
+    /** What the last steer did, in one calm line. */
+    message: string | null;
+    /** The last steer can be undone (its previous Up next is kept). */
+    canUndo: boolean;
+};
+
+const STEER_NOT_UNDERSTOOD =
+    'I didn\'t catch that. Try "a bit slower", "calmer", "more like this artist" or "no more drill".';
+const STEER_NOTHING_FITS = "Nothing in the catalog fits that yet, so Up next stays as it was.";
 
 /** Which item an action is working on, so its buttons (and only the busy ones) are disabled. */
 export type UpNextBusy = { action: UpNextAction; id: string } | null;
 
 const RATE_LIMITED_NOTICE = "The DJ needs a moment. Your queue keeps playing.";
 const FAILED_NOTICE = "Couldn't reach the DJ just now. Your queue keeps playing.";
+
+/** The preferences with `steer` replaced (null removes it). */
+function withSteer(preferences: AgentNextPreferences, steer: AgentSessionSteer | null): AgentNextPreferences {
+    const next = { ...preferences };
+    delete next.steer;
+    return steer ? { ...next, steer } : next;
+}
 
 function failureNotice(error: unknown): string {
     return error instanceof ApiRequestError && error.status === 429 ? RATE_LIMITED_NOTICE : FAILED_NOTICE;
@@ -42,6 +67,18 @@ type Options = {
     intentName?: string;
     /** The DJ asked for new picks: let the host refresh coverage and history. */
     onPicks?: (result: AgentNextPickResponse) => void;
+    /** #2772: the steer in force (held by the host so every pick carries it). */
+    steer?: AgentSessionSteer | null;
+    /** #2772: the host stores the new steer; null removes it. */
+    onSteerChange?: (steer: AgentSessionSteer | null) => void;
+};
+
+type SteerUndo = {
+    steer: AgentSessionSteer | null;
+    /** The upcoming DJ picks the steer replaced, in queue order. */
+    removed: LocalTrack[];
+    /** The picks the steer added. */
+    added: string[];
 };
 
 /**
@@ -49,7 +86,17 @@ type Options = {
  * player queue; every action goes through APIs the DJ already uses:
  * the player's skip, the agent "skip" signal, and the next-pick request.
  */
-export function useDjUpNext({ token, sessionId, buildPreferences, surface, intent, intentName, onPicks }: Options) {
+export function useDjUpNext({
+    token,
+    sessionId,
+    buildPreferences,
+    surface,
+    intent,
+    intentName,
+    onPicks,
+    steer = null,
+    onSteerChange,
+}: Options) {
     const player = usePlayer();
     const set = useDjSet();
     const playerRef = useRef(player);
@@ -59,6 +106,12 @@ export function useDjUpNext({ token, sessionId, buildPreferences, surface, inten
     const busyRef = useRef(false);
     // Tracks the listener rejected in this session; never queued again from a refill.
     const rejectedRef = useRef<Set<string>>(new Set());
+    // #2772: the chip's words, the last steer's message, and how to undo it.
+    const [steerMessage, setSteerMessage] = useState<string | null>(null);
+    const undoRef = useRef<SteerUndo | null>(null);
+    const [canUndo, setCanUndo] = useState(false);
+    const steerRef = useRef(steer);
+    steerRef.current = steer;
 
     const view = useMemo(
         () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null),
@@ -66,7 +119,7 @@ export function useDjUpNext({ token, sessionId, buildPreferences, surface, inten
     );
 
     const record = useCallback(
-        (action: UpNextAction, trackId: string, extra: Record<string, number> = {}) => {
+        (action: UpNextAction | "steer_undo" | "steer_clear", trackId: string, extra: ProductAnalyticsPayload = {}) => {
             void recordProductAnalytics(token, "agent.up_next_action", {
                 source: "agent_up_next_card",
                 subjectType: "agent_session",
@@ -79,11 +132,14 @@ export function useDjUpNext({ token, sessionId, buildPreferences, surface, inten
 
     /** Ask the DJ for picks and resolve the ones that are new to the queue. */
     const requestPicks = useCallback(
-        async (seedTrackId?: string) => {
+        async (seedTrackId?: string, steerOverride?: AgentSessionSteer | null) => {
             if (!token || !sessionId) return null;
+            const base = buildPreferences();
+            const preferences: AgentNextPreferences =
+                steerOverride === undefined ? base : withSteer(base, steerOverride);
             const result = await getAgentNextPick(token, {
                 sessionId,
-                preferences: { ...buildPreferences(), ...(seedTrackId ? { seedTrackId } : {}) },
+                preferences: { ...preferences, ...(seedTrackId ? { seedTrackId } : {}) },
             });
             onPicks?.(result);
             if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>> };
@@ -237,5 +293,126 @@ export function useDjUpNext({ token, sessionId, buildPreferences, surface, inten
         [token, sessionId, run, requestPicks, record, recordNextPick],
     );
 
-    return { view, busy, notice, dismissNotice: () => setNotice(null), skip, notThis, moreLikeThis };
+    /** Keep the live set's preferences in step with the steer, so refills follow it. */
+    const storeSteer = useCallback(
+        (next: AgentSessionSteer | null) => {
+            const live = getDjSet();
+            if (live && live.sessionId === sessionId) {
+                setDjSet({ ...live, preferences: withSteer(live.preferences, next) });
+            }
+            onSteerChange?.(next);
+        },
+        [sessionId, onSteerChange],
+    );
+
+    /**
+     * "Steer the DJ" (#2772): read the sentence relative to the track playing now,
+     * ask for picks that follow the steer, and swap them in for the upcoming DJ
+     * picks. When nothing fits, Up next and the steer in force stay as they were.
+     * The sentence goes to the steer route only; it is never recorded.
+     */
+    const steerWith = useCallback(
+        async (text: string) => {
+            const sentence = text.trim();
+            if (!token || !sessionId || !sentence) return;
+            await run("steer", "steer", async () => {
+                setSteerMessage(null);
+                const response = await steerAgentSession(token, {
+                    sessionId,
+                    text: sentence,
+                    currentTrackId: view.now?.id,
+                    steer: steerRef.current,
+                });
+                if (response.status === "session_inactive") return;
+                const notes = (response.notes ?? []).join(" ");
+                if (response.status !== "ok" || !response.steer) {
+                    setSteerMessage(notes || STEER_NOT_UNDERSTOOD);
+                    record("steer", view.now?.id ?? "", { added: 0, steerKinds: [], steerStatus: response.status });
+                    return;
+                }
+                const picked = await requestPicks(undefined, response.steer);
+                const live = getDjSet();
+                if (!picked || !live || live.sessionId !== sessionId) return;
+                if (picked.result.status === "session_inactive") return;
+                const kinds = response.kinds ?? response.steer.kinds;
+                if (picked.tracks.length === 0) {
+                    setSteerMessage([STEER_NOTHING_FITS, notes].filter(Boolean).join(" "));
+                    record("steer", view.now?.id ?? "", { added: 0, steerKinds: kinds, steerStatus: "nothing_fits" });
+                    return;
+                }
+                const current = playerRef.current;
+                const indices = upcomingDjIndices(current.queue, current.currentIndex, live.trackIds);
+                const removedTracks = [...indices].reverse().map((index) => current.queue[index]);
+                const removed = trackIdsAt(current.queue, indices);
+                for (const index of indices) current.removeFromQueue(index);
+                const batch = current.addTracksToQueue(picked.tracks);
+                const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
+                replaceDjSetTracks(Array.from(removed), added, pickNotesFromResponse(picked.result));
+                undoRef.current = { steer: steerRef.current, removed: removedTracks, added };
+                setCanUndo(true);
+                storeSteer(response.steer);
+                const changed = added.filter((id) => !removed.has(id)).length;
+                setSteerMessage(
+                    [
+                        changed === 1 ? "1 new pick in Up next." : `${changed} new picks in Up next.`,
+                        notes,
+                    ]
+                        .filter(Boolean)
+                        .join(" "),
+                );
+                recordNextPick(picked.result);
+                record("steer", view.now?.id ?? "", { added: added.length, changed, steerKinds: kinds, steerStatus: "ok" });
+            });
+        },
+        [token, sessionId, run, view.now, requestPicks, record, recordNextPick, storeSteer],
+    );
+
+    /** Undo the last steer: its picks leave, the Up next it replaced comes back, and so does the earlier steer. */
+    const undoSteer = useCallback(() => {
+        const undo = undoRef.current;
+        if (!undo || busyRef.current) return;
+        const current = playerRef.current;
+        const added = new Set(undo.added);
+        for (let index = current.queue.length - 1; index > current.currentIndex; index -= 1) {
+            const track = current.queue[index];
+            if (added.has(track.catalogTrackId || track.id)) current.removeFromQueue(index);
+        }
+        const batch = undo.removed.length > 0 ? current.addTracksToQueue(undo.removed) : null;
+        const restored = (batch?.added ?? undo.removed).map((track) => track.catalogTrackId || track.id);
+        replaceDjSetTracks(undo.added, restored);
+        storeSteer(undo.steer);
+        undoRef.current = null;
+        setCanUndo(false);
+        setSteerMessage("Up next is back to how it was.");
+        record("steer_undo", view.now?.id ?? "");
+    }, [storeSteer, record, view.now]);
+
+    /** Remove the steer chip: later picks follow the session's own filters again. */
+    const clearSteer = useCallback(() => {
+        storeSteer(null);
+        undoRef.current = null;
+        setCanUndo(false);
+        setSteerMessage("Steer removed. The next picks follow your session again.");
+        record("steer_clear", view.now?.id ?? "");
+    }, [storeSteer, record, view.now]);
+
+    const steerView: DjSteerView = {
+        label: steerChipLabel(steer),
+        message: steerMessage,
+        canUndo,
+    };
+
+    return {
+        view,
+        busy,
+        notice,
+        dismissNotice: () => setNotice(null),
+        skip,
+        notThis,
+        moreLikeThis,
+        steer: steerView,
+        steerWith,
+        undoSteer,
+        clearSteer,
+    };
 }

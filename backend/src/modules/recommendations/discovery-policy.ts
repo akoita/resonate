@@ -113,6 +113,12 @@ export interface DiscoveryPolicyOptions {
    */
   excludePlayedArtists?: boolean;
   /**
+   * A live-session steer (#2772): candidates the listener asked to leave out
+   * ("no more drill", "no more of this artist"). Dropped before every other
+   * rule; the caller builds the predicate from the steer it validated.
+   */
+  excludeCandidate?: (candidate: DiscoveryCandidate) => boolean;
+  /**
    * Session mode. Artist keys (see `discoveryArtistKey`) of the most recent
    * session tracks; only the last 9 are used, so the cap is per 10 session
    * tracks counting the page being built. Omit for plain page mode.
@@ -236,6 +242,9 @@ export function applyDiscoveryPolicy<T extends RankedDiscoveryCandidate>(
       continue;
     }
     if (options.excludePlayedArtists && candidate.artistId && played.has(candidate.artistId)) {
+      continue;
+    }
+    if (options.excludeCandidate?.(candidate)) {
       continue;
     }
     eligible.push(candidate);

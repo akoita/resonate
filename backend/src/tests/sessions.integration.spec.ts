@@ -670,4 +670,108 @@ describe('SessionsService (integration)', () => {
       currentStemId,
     ]);
   });
+
+  describe('steer a live session in a sentence (#2772)', () => {
+    const userId = `${TEST_PREFIX}user`;
+    const SENTENCE = 'slower please, and no more of this artist';
+
+    async function sessionPlaying(runtimeService: any) {
+      const { service, eventBus } = makeService(runtimeService);
+      const session = await service.startSession({ userId, budgetCapUsd: 10 });
+      // The DJ picked the jazz track: it is now this session's and playing.
+      await service.agentNext({ sessionId: session.id, userId });
+      return { service, eventBus, session };
+    }
+
+    function pickingJazz() {
+      return {
+        runCommerce: jest.fn().mockResolvedValue({
+          status: 'approved',
+          tracks: [{ trackId: JAZZ_TRACK, licenseType: 'personal', priceUsd: 0, reason: 'selected' }],
+          primaryTrack: { trackId: JAZZ_TRACK, licenseType: 'personal', priceUsd: 0, reason: 'selected' },
+        }),
+      };
+    }
+
+    it('returns the steer relative to the playing track, and the picks follow it', async () => {
+      const runtimeService = pickingJazz();
+      const { service, session } = await sessionPlaying(runtimeService);
+
+      const result = (await service.steerSession({
+        sessionId: session.id,
+        userId,
+        text: SENTENCE,
+        currentTrackId: JAZZ_TRACK,
+      })) as any;
+      expect(result.status).toBe('ok');
+      expect(result.kinds).toEqual(['tempo_down', 'drop_artist']);
+      expect(result.steer.excludeArtistNames).toEqual(['Session Demand Jazz Artist']);
+      expect(result.steer.excludeArtistKeys.length).toBeGreaterThan(0);
+      expect(result.steer.tempoBpm).toEqual({ min: null, max: 100 });
+      expect(result.notes.join(' ')).toMatch(/isn't measured/);
+
+      await service.agentNext({ sessionId: session.id, userId, preferences: { steer: result.steer } });
+      const steered = runtimeService.runCommerce.mock.calls.at(-1)[0].preferences;
+      expect(steered.tempoBpm).toEqual({ min: null, max: 100 });
+      expect(steered.steerExclusions).toEqual({ genres: [], artistKeys: result.steer.excludeArtistKeys });
+
+      // Never remembered: a pick without the steer (chip removed) is not steered.
+      await service.agentNext({ sessionId: session.id, userId });
+      const after = runtimeService.runCommerce.mock.calls.at(-1)[0].preferences;
+      expect(after.steerExclusions).toBeUndefined();
+      expect(after.tempoBpm).toBeUndefined();
+    });
+
+    it('keeps the sentence out of logs, events and the database', async () => {
+      const runtimeService = pickingJazz();
+      const { service, eventBus, session } = await sessionPlaying(runtimeService);
+      const published: unknown[] = [];
+      const publish = eventBus.publish.bind(eventBus);
+      jest.spyOn(eventBus, 'publish').mockImplementation((event: any) => {
+        published.push(event);
+        return publish(event);
+      });
+      const logged: string[] = [];
+      const capture = (...args: unknown[]) => { logged.push(args.map(String).join(' ')); };
+      const spies = [
+        jest.spyOn(console, 'log').mockImplementation(capture),
+        jest.spyOn(console, 'warn').mockImplementation(capture),
+        jest.spyOn(console, 'error').mockImplementation(capture),
+        jest.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => { logged.push(String(chunk)); return true; }) as never),
+      ];
+      try {
+        const result = (await service.steerSession({ sessionId: session.id, userId, text: SENTENCE, currentTrackId: JAZZ_TRACK })) as any;
+        await service.agentNext({ sessionId: session.id, userId, preferences: { steer: result.steer } });
+        expect(JSON.stringify(result.steer)).not.toContain('please');
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
+      expect(logged.join('\n')).not.toContain(SENTENCE);
+      expect(JSON.stringify(published)).not.toMatch(/slower please|no more of this artist/);
+      const stored = await prisma.session.findUnique({ where: { id: session.id } });
+      expect(JSON.stringify(stored)).not.toMatch(/slower please|no more of this artist/);
+      const licenses = await prisma.license.findMany({ where: { sessionId: session.id } });
+      expect(JSON.stringify(licenses)).not.toMatch(/slower please|no more of this artist/);
+    });
+
+    it('lets only the owner steer, and says when nothing was understood', async () => {
+      const { service, session } = await sessionPlaying(pickingJazz());
+      await expect(
+        service.steerSession({ sessionId: session.id, userId: `${TEST_PREFIX}other`, text: 'slower' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      const unknown = (await service.steerSession({ sessionId: session.id, userId, text: 'purple elephants' })) as any;
+      expect(unknown).toMatchObject({ status: 'not_understood', steer: null });
+      const vocals = (await service.steerSession({ sessionId: session.id, userId, text: 'fewer vocals' })) as any;
+      expect(vocals.status).toBe('not_understood');
+      expect(vocals.notes[0]).toMatch(/vocals/);
+      // A track outside the session is not "the playing track".
+      const outside = (await service.steerSession({
+        sessionId: session.id,
+        userId,
+        text: 'more like this',
+        currentTrackId: `${TEST_PREFIX}track`,
+      })) as any;
+      expect(outside.status).toBe('not_applied');
+    });
+  });
 });

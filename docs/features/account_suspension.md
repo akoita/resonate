@@ -62,7 +62,8 @@ Purchases, uploads, listings, pledges and posting stay blocked.
   purchase), playback capability grants, `POST /analytics/ingest`,
   `/analytics/product/event` and `POST /agents/config/signals`. Starting an AI
   DJ session and asking it for picks (`POST /agents/config/session`,
-  `/sessions/start`, `/sessions/agent/next`) are refused too, by owner
+  `/sessions/start`, `/sessions/agent/next`, and steering a live session with
+  `/sessions/agent/steer`, #2772) are refused too, by owner
   decision: they can spend model tokens, which plain listening does not.
 - **Not counted**: `AnalyticsInstrumentationService.recordPlaybackCompleted`,
   `recordPlaybackLifecycle` and `recordProductEvent` (for `playback.*` names)
