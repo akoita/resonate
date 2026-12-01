@@ -1,6 +1,6 @@
 # Vision Sprint 63: A DJ you can talk to
 
-**Status:** 🟡 Planned 2026-12-01, approved by the owner.
+**Status:** ✅ Closed 2026-12-01: all eight items merged ([release notes](releases/milestone-62.md)).
 **Milestone:** [62](https://github.com/akoita/resonate/milestone/62), due
 2026-12-21.
 **Goal:** A listener can talk to the AI DJ in their own words: steer the
