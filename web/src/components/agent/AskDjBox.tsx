@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { askDj, previewTasteEdits, type AskDjAnswerLine, type AskDjResponse, type ProposedTasteEdit } from "../../lib/api";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
 import { createSessionPlaylist } from "../../lib/playlistStore";
+import { SPEECH_ERROR_TEXT } from "../../lib/speechInput";
 import { trackAboutSourceLabel } from "../../lib/trackAbout";
 import TasteEditSection from "../settings/TasteEditSection";
 import { useToast } from "../ui/Toast";
+import { useSpeechInput } from "./useSpeechInput";
 
 /** Longest sentence the server reads. */
 export const ASK_DJ_MAX_LENGTH = 200;
@@ -83,12 +85,30 @@ export function AskDjBox({
   const [reply, setReply] = useState<AskDjReply | null>(null);
   const inputId = useId();
   const hintId = useId();
+  const voiceHintId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const { addToast } = useToast();
+  // #2774: optional voice input; heard words fill the box for the listener to check and send.
+  const voice = useSpeechInput({
+    maxLength: ASK_DJ_MAX_LENGTH,
+    onText: setText,
+    onEnd: () => inputRef.current?.focus(),
+  });
+
+  // Escape stops listening wherever focus is in the box (the input or the mic button).
+  const onFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === "Escape" && voice.listening) {
+      event.preventDefault();
+      voice.stop();
+    }
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const sentence = text.trim();
     if (!sentence || busy) return;
+    // The sentence is on its way: a late result must not refill the box.
+    if (voice.listening) voice.cancel();
     if (!token) {
       setReply({ kind: "note", text: "Sign in to ask the DJ." });
       return;
@@ -168,12 +188,13 @@ export function AskDjBox({
 
   return (
     <div className={`ask-dj ${className}`.trim()} data-testid="ask-dj">
-      <form className="ask-dj__form" onSubmit={(event) => void submit(event)}>
+      <form className="ask-dj__form" onSubmit={(event) => void submit(event)} onKeyDown={onFormKeyDown}>
         <label className="ask-dj__label" htmlFor={inputId}>
           Ask the DJ
         </label>
         <div className="ask-dj__row">
           <input
+            ref={inputRef}
             id={inputId}
             className="ask-dj__input"
             type="text"
@@ -183,9 +204,23 @@ export function AskDjBox({
             placeholder="who is this? a bit slower, save this as a playlist"
             autoComplete="off"
             enterKeyHint="send"
-            aria-describedby={hintId}
+            aria-describedby={voice.supported ? `${hintId} ${voiceHintId}` : hintId}
             disabled={busy}
           />
+          {voice.supported ? (
+            <button
+              type="button"
+              className="ask-dj__mic"
+              aria-pressed={voice.listening}
+              aria-label="Voice input"
+              aria-describedby={voiceHintId}
+              title={voice.listening ? "Stop listening (Escape)" : "Speak instead of typing"}
+              onClick={() => (voice.listening ? voice.stop() : voice.start())}
+              disabled={busy}
+            >
+              <MicIcon />
+            </button>
+          ) : null}
           <button type="submit" className="ask-dj__send" disabled={busy || text.trim().length === 0} aria-busy={busy}>
             {busy ? "Asking…" : "Ask"}
           </button>
@@ -194,6 +229,15 @@ export function AskDjBox({
           Ask about what&apos;s playing, steer the session, save it as a playlist, or tell the DJ something to remember.
           What you type isn&apos;t saved.
         </p>
+        {voice.supported ? (
+          <p id={voiceHintId} className="ask-dj__hint ask-dj__hint--voice" role="status">
+            {voice.listening
+              ? "Listening\u2026 Your words appear in the box. Check them, then press Ask."
+              : voice.error
+                ? SPEECH_ERROR_TEXT[voice.error]
+                : "The microphone uses your browser\u2019s own speech recognition, which may send your voice to the browser maker\u2019s speech service. Resonate never receives the audio, and nothing is sent until you press Ask."}
+          </p>
+        ) : null}
       </form>
       <AskDjReplyView
         reply={reply}
@@ -268,5 +312,15 @@ export function AskDjReplyView({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
   );
 }

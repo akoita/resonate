@@ -3559,6 +3559,35 @@ generated audio. Sprint 63 "A DJ you can talk to".
   sentence kept out of logs and the database), `sessions.controller.http.spec.ts`,
   and the web `AskDjBox.test.tsx` and `AgentUpNextCard.test.tsx`.
 
+## Voice input in Ask the DJ (#2774)
+
+An optional microphone button beside the "Ask the DJ" box (AI DJ page and Now
+Playing) lets a listener say the sentence instead of typing it.
+
+- **Browser only.** It uses the browser's own speech recognition
+  (`SpeechRecognition`, or `webkitSpeechRecognition` in Chromium and Safari),
+  detected after hydration (`web/src/lib/speechInput.ts`,
+  `web/src/components/agent/useSpeechInput.ts`). Where there is none (Firefox
+  today, and the server render) the button is not rendered at all.
+- **Nothing sent on its own.** Heard words, interim and final, fill the box
+  (capped at 200 characters); when listening ends, focus returns to the box so
+  the listener can check and correct the text, then press Ask. Pressing Ask
+  while listening cancels recognition, so a late result cannot refill the box.
+- **Privacy wording.** Resonate never receives audio. The browser may use its
+  maker's speech service for recognition, and the hint under the box says so.
+  A blocked microphone, silence or an unavailable service each get one plain
+  sentence suggesting to type instead. Leaving the page aborts listening.
+- **Accessibility.** The button is a toggle with one fixed name, "Voice input",
+  and `aria-pressed`; it is described by the privacy hint, a status region that
+  announces "Listening…". Escape anywhere in the box (the input or the button)
+  stops listening. The listening state is a static colour change, not an
+  animation.
+- **Tests.** `web/src/lib/speechInput.test.ts` (detection with and without the
+  prefix, unsupported browsers, transcript joining and capping, error wording)
+  and `AskDjBox.test.tsx` (no button where unsupported). A browser check drove
+  a fake recognizer through the real page: the words filled the box, focus
+  returned to it, and no request was sent.
+
 ## How your DJ picks (#2775)
 
 The rules the DJ follows are shown to listeners in plain words, from one list
