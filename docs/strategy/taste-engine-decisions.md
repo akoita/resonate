@@ -1,5 +1,5 @@
 ---
-title: "Taste Engine Decisions (ADR-TE-1…7)"
+title: "Taste Engine Decisions (ADR-TE-1…8)"
 status: accepted
 owner: "@akoita"
 created: "2026-09-30"
@@ -10,9 +10,9 @@ related:
   - docs/strategy/business-model-phase0-decisions.md
 ---
 
-# Taste Engine Decisions (ADR-TE-1…7)
+# Taste Engine Decisions (ADR-TE-1…8)
 
-Seven ADR-style decisions that turn the
+Eight ADR-style decisions that turn the
 [AI DJ rethink](ai-dj-taste-engine-2026-09.md) into binding rules for the
 agent, the recommendation stack and the listener-facing discovery surfaces.
 The design that implements them is the [Taste Engine RFC](../rfc/taste-engine.md).
@@ -27,7 +27,9 @@ decisions changes a fee, a split or a price.
 ADR-TE-1…6 were accepted as written by the owner on 2026-09-30 and recorded on
 [#1953](https://github.com/akoita/resonate/issues/1953). ADR-TE-7 was accepted as
 proposed by the owner on 2026-10-24 and recorded on
-[#1976](https://github.com/akoita/resonate/issues/1976).
+[#1976](https://github.com/akoita/resonate/issues/1976). ADR-TE-8 was accepted
+by the owner on 2026-12-01 with the plan for
+[Vision Sprint 63](../sprints/2026-12-01-vision-sprint-63-a-dj-you-can-talk-to.md).
 
 Context: the autonomous stem-buying AI DJ and the agent-commerce showcase around
 it were built to explore the architecture, not for a customer. These decisions
@@ -263,6 +265,31 @@ These decisions sit under the accepted business-model decisions
   Any price change this implies goes through `docs/rfc/business-model.md`
   (canonical fees and prices); this amendment changes none.
 
+## ADR-TE-8 — The DJ speaks with artists' own words, never a synthetic voice
+
+> **Status: ACCEPTED — 2026-12-01, confirmed by @akoita** (Vision Sprint 63 plan).
+
+- **Decision:**
+  1. When the AI DJ says something about a track or an artist, it uses only
+     Resonate's own data (credits, release details, measured features, the
+     pick reason, the AI disclosure) and text or recordings the artist
+     supplied. Every fact shown carries its source. When Resonate does not
+     know something, the DJ says so instead of guessing.
+  2. Spoken commentary, when it exists, is an intro or note that the artist
+     recorded or wrote themselves and chose to share. Resonate never creates a
+     synthetic host persona to talk over artists' music, and never clones or
+     imitates an artist's voice.
+  3. Listener text typed or spoken to the DJ is used for that request only and
+     is not stored, unless the listener confirms a taste edit (ADR-TE-5).
+- **Why:** AI must never hurt the artists whose music Resonate plays. A
+  made-up biography or an imitated voice speaks for an artist without their
+  consent; a source-backed answer and the artist's own voice send attention
+  back to them. It also keeps the DJ explainable (ADR-TE-2) and cheap to run.
+- **Consequences:** the conversational DJ in Vision Sprint 63 answers from a
+  grounded facts read and its evaluation includes unknown-fact cases; artist
+  notes and recorded intros are a later artist-side feature; no text-to-speech
+  host is built.
+
 ---
 
 ## Decision tracking
@@ -271,7 +298,8 @@ These decisions sit under the accepted business-model decisions
 | --- | --- | --- |
 | Umbrella epic | [#1952](https://github.com/akoita/resonate/issues/1952) | open |
 | ADR-TE-1…6 | [#1953](https://github.com/akoita/resonate/issues/1953) | accepted 2026-09-30 |
-| ADR-TE-7 | [#1976](https://github.com/akoita/resonate/issues/1976) | proposed |
+| ADR-TE-7 | [#1976](https://github.com/akoita/resonate/issues/1976) | accepted 2026-10-24 |
+| ADR-TE-8 | [Vision Sprint 63 plan](../sprints/2026-12-01-vision-sprint-63-a-dj-you-can-talk-to.md) | accepted 2026-12-01 |
 
 Implementation issues per decision:
 
@@ -284,6 +312,7 @@ Implementation issues per decision:
 | ADR-TE-5 — Commitment-weighted, listener-owned taste | [#1955](https://github.com/akoita/resonate/issues/1955), [#1961](https://github.com/akoita/resonate/issues/1961), [#1973](https://github.com/akoita/resonate/issues/1973), [#1455](https://github.com/akoita/resonate/issues/1455) |
 | ADR-TE-6 — Freeze showcase work | [#1958](https://github.com/akoita/resonate/issues/1958) |
 | ADR-TE-7 — Sell the license, official stems | [#1976](https://github.com/akoita/resonate/issues/1976) |
+| ADR-TE-8 — Artists' own words, no synthetic voice | [#2771](https://github.com/akoita/resonate/issues/2771), [#2773](https://github.com/akoita/resonate/issues/2773), [#2775](https://github.com/akoita/resonate/issues/2775) |
 
 Accepting a decision: the owner comments on the decision issue with the
 decisions accepted (all, or a subset with changes), and the status lines above
