@@ -1016,6 +1016,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const handoffTakenRef = useRef(false);
     useEffect(() => {
         if (handoffTakenRef.current || !config) return;
+        // A steer needs the live session's id; wait for history before deciding there is none.
+        if (config.isActive && !openSessionId && historyLoading) return;
         const handoff = takeDjHandoff();
         handoffTakenRef.current = true;
         if (!handoff) return;
@@ -1024,9 +1026,9 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         } else {
             handleAskStart(handoff.text);
         }
-        // Runs once the DJ config has loaded.
+        // Runs once the DJ config (and, for a live session, its id) has loaded.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [config]);
+    }, [config, openSessionId, historyLoading]);
 
     /** The prompt's main action: start a session, or update the live one right now. */
     const handleSubmit = async () => {

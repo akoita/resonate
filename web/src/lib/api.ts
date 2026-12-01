@@ -3078,11 +3078,6 @@ export async function parseAgentSessionRequest(
 }
 
 /**
- * #2772: steer the live session in a sentence ("a bit slower", "no more drill").
- * The text travels only in this request body; the server reads it once and
- * neither stores nor logs it. The answer is the steer to send with each pick.
- */
-/**
  * "Ask the DJ" (#2773): routes one sentence and, for a question, answers from
  * the playing track's grounded facts. Changes nothing; the sentence is not kept.
  */
@@ -3105,6 +3100,11 @@ export async function askDj(
   );
 }
 
+/**
+ * #2772: steer the live session in a sentence ("a bit slower", "no more drill").
+ * The text travels only in this request body; the server reads it once and
+ * neither stores nor logs it. The answer is the steer to send with each pick.
+ */
 export async function steerAgentSession(
   token: string,
   input: { sessionId: string; text: string; currentTrackId?: string; steer?: AgentSessionSteer | null },

@@ -98,6 +98,19 @@ describe("Ask the DJ answers (#2773)", () => {
     expect(answerAskDj(["why"], ai)[0].text).toMatch(/^The AI DJ picked it/);
   });
 
+  it("answers an About question and then the other facts asked for", () => {
+    const lines = answerAskDj(["label", "about"], about());
+    expect(lines[0].source).toBe("credits");
+    expect(lines[lines.length - 1]).toEqual({ text: "It's released on Blue Room.", source: "release" });
+  });
+
+  it("cites the year's own source and no source for an empty measurement", () => {
+    const yearOnly = answerAskDj(["about"], unknown());
+    expect(yearOnly.find((line) => /not known yet/.test(line.text) && /tempo/.test(line.text))?.source).toBeNull();
+    const withYear = answerAskDj(["about"], { ...unknown(), year: { value: 2020, source: "release" } });
+    expect(withYear).toContainEqual({ text: "It's released in 2020.", source: "release" });
+  });
+
   it("declines questions the facts cannot answer, and says when nothing is playing", () => {
     expect(answerAskDj([], about())[0]).toEqual({ text: expect.stringMatching(/I can only answer/), source: null });
     expect(answerAskDj(["who"], null)[0].text).toMatch(/Nothing from the catalog is playing/);

@@ -15,7 +15,8 @@ export type AskDjResponse = {
   trackId?: string | null;
 };
 
-const ABOUT_CACHE_TTL_MS = 5 * 60_000;
+/** Short: a show, a pick note or a take-down can change at any time. */
+const ABOUT_CACHE_TTL_MS = 60_000;
 const ABOUT_CACHE_MAX_ENTRIES = 500;
 
 /**
@@ -28,7 +29,7 @@ const ABOUT_CACHE_MAX_ENTRIES = 500;
 @Injectable()
 export class AskDjService {
   private readonly router: AskDjRouter;
-  /** Grounded facts per (track, listener, session), memory only: cached answers per track. */
+  /** Grounded facts per (track, listener, session), memory only, for a minute: cached answers per track. */
   private readonly aboutCache = new Map<string, { about: TrackAbout | null; at: number }>();
 
   constructor(
@@ -77,6 +78,8 @@ export class AskDjService {
     const cached = this.aboutCache.get(key);
     if (cached && Date.now() - cached.at < ABOUT_CACHE_TTL_MS) return cached.about;
     const about = await this.catalog.getTrackAbout(trackId, { userId, sessionId: sessionId ?? undefined });
+    // A missing or hidden track is not remembered: it may be published a moment later.
+    if (!about) return null;
     this.aboutCache.delete(key);
     this.aboutCache.set(key, { about, at: Date.now() });
     if (this.aboutCache.size > ABOUT_CACHE_MAX_ENTRIES) {

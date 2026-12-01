@@ -69,7 +69,12 @@ const REMEMBER = [
 ];
 
 const PLAYLIST = /\bplaylist\b/;
-const PLAYLIST_ACTION = /\b(make|build|create|save|turn|put|keep|start)\b/;
+const PLAYLIST_ACTION = /\b(make|build|create|save|turn|keep)\b/;
+/** "put on my workout playlist", "start from my chill playlist": playing one, not saving one. */
+const PLAY_A_PLAYLIST = /\b(play|put on|start|listen to)\b|\bmy\b[a-z' ]*\bplaylist\b/;
+
+/** Questions about the track itself, never read as a steer. */
+const FACT_QUESTION_START = /^(what|what's|whats|which|who|whose|when|why|how (fast|slow|old|long|much|recent)|is|was|does|did|are|tell me)\b/;
 
 const QUESTION_START =
   /^(who|whose|what|what's|whats|when|which|why|how|is|was|does|did|are|can you tell|tell me|do you know)\b/;
@@ -84,7 +89,7 @@ const TOPIC_PATTERNS: Array<[AskDjTopic, RegExp]> = [
   ["tempo", /\b(bpm|tempo|how fast|how slow|speed)\b/],
   ["key", /\b(key|scale|major|minor)\b/],
   ["energy", /\b(energy|energetic|intense|how calm|how chill|mellow)\b/],
-  ["ai", /\b(ai|a\.i\.|artificial|generated|machine|robot|human made|made by a human)\b/],
+  ["ai", /\b(ai|artificial|generated|machine|robot|human made|made by a human)\b|\ba\.i\./],
   ["show", /\b(show|shows|concert|gig|gigs|live|tour|see them|see her|see him)\b/],
   ["about", /\b(tell me about|tell me more|what is this|what's this|whats this|about this|about the (song|track)|more about)\b/],
 ];
@@ -107,19 +112,29 @@ export function routeAskDjByRules(text: unknown, context: AskDjContext): AskDjRo
   const normalized = normalize(text);
   if (!normalized || !/[a-z0-9]/.test(normalized)) return { intent: "unclear", topics: [] };
 
-  if (REMEMBER.some((pattern) => pattern.test(normalized))) return { intent: "remember", topics: [] };
-  if (PLAYLIST.test(normalized) && PLAYLIST_ACTION.test(normalized)) return { intent: "playlist", topics: [] };
-
   const isQuestion = normalized.endsWith("?") || QUESTION_START.test(normalized);
+  // "do you remember this song?" is a question, not a taste to remember.
+  if (!isQuestion && REMEMBER.some((pattern) => pattern.test(normalized))) return { intent: "remember", topics: [] };
+  if (PLAYLIST.test(normalized) && PLAYLIST_ACTION.test(normalized) && !PLAY_A_PLAYLIST.test(normalized)) {
+    return { intent: "playlist", topics: [] };
+  }
+
   if (isQuestion) {
     const topics = questionTopics(normalized);
+    // "can we go slower?", "more energy?": a steer phrased as a question. A
+    // question about the track itself ("how fast is this?", "is this calm?")
+    // stays a question.
+    if (context.sessionLive && !FACT_QUESTION_START.test(normalized)) {
+      const steer = parseSessionSteer(normalized);
+      if (steer.changes.length > 0 || steer.unsupported.length > 0) return { intent: "steer", topics: [] };
+    }
     // "can you play something calmer?" or "what should I listen to?" is a
     // request phrased as a question, not a question about the track.
     const asksForMusic =
       /\b(can|could|would) you (play|put on|give)\b/.test(normalized) ||
       (topics.length === 0 && START_CUES.test(normalized)) ||
       /\b(listen to|should i (play|hear))\b/.test(normalized);
-    if (!asksForMusic) return { intent: "ask", topics };
+    if (!asksForMusic) return topics.length > 0 ? { intent: "ask", topics } : { intent: "unclear", topics: [] };
   }
 
   if (context.sessionLive) {
@@ -245,7 +260,7 @@ function topicLines(topic: AskDjTopic, about: TrackAbout): AskDjAnswerLine[] {
           about.release.value ? `from ${about.release.value.title}` : null,
           about.year.value !== null ? `released in ${about.year.value}` : null,
         ].filter(Boolean);
-        lines.push({ text: `It's ${parts.join(", ")}.`, source: about.release.source });
+        lines.push({ text: `It's ${parts.join(", ")}.`, source: about.release.value ? about.release.source : about.year.source });
       }
       if (about.genre.value) lines.push(...topicLines("genre", about));
       const measured = [
@@ -253,10 +268,11 @@ function topicLines(topic: AskDjTopic, about: TrackAbout): AskDjAnswerLine[] {
         about.key.value,
         about.energy.value ? `${about.energy.value} energy` : null,
       ].filter(Boolean);
-      lines.push({
-        text: measured.length ? `Measured from the full mix: ${measured.join(", ")}.` : "Its tempo, key and energy are not known yet.",
-        source: "measurement",
-      });
+      lines.push(
+        measured.length
+          ? { text: `Measured from the full mix: ${measured.join(", ")}.`, source: "measurement" }
+          : { text: "Its tempo, key and energy are not known yet.", source: null },
+      );
       const note = about.artistNote.value;
       if (note) lines.push({ text: `In ${note.name}'s own words: "${excerpt(note.text)}"`, source: about.artistNote.source });
       return lines;
@@ -273,8 +289,12 @@ export function answerAskDj(topics: AskDjTopic[], about: TrackAbout | null): Ask
   const wanted = topics.length > 0 ? topics.slice(0, ASK_DJ_MAX_TOPICS) : [];
   if (wanted.length === 0) return [{ text: UNANSWERABLE, source: null }];
   const lines: AskDjAnswerLine[] = [];
-  for (const topic of wanted.includes("about") ? (["about"] as AskDjTopic[]) : wanted) {
-    lines.push(...topicLines(topic, about));
-  }
+  // "About" already covers who, release, year, genre and the measurement; any
+  // other fact asked for ("tell me about the label") is answered after it.
+  const coveredByAbout: AskDjTopic[] = ["who", "release", "year", "genre", "tempo", "key", "energy"];
+  const ordered = wanted.includes("about")
+    ? (["about", ...wanted.filter((topic) => topic !== "about" && !coveredByAbout.includes(topic))] as AskDjTopic[])
+    : wanted;
+  for (const topic of ordered) lines.push(...topicLines(topic, about));
   return lines;
 }

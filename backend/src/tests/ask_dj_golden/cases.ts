@@ -39,10 +39,22 @@ export const ASK_DJ_ROUTING_CASES: AskDjRoutingCase[] = [
   { text: "what album is this from?", sessionLive: true, intent: "ask", topics: ["release"] },
   { text: "can I see them live?", sessionLive: true, intent: "ask", topics: ["show"] },
   { text: "what label put this out?", sessionLive: true, intent: "ask", topics: ["label"] },
-  { text: "what is her favourite food?", sessionLive: true, intent: "ask", topics: [] },
+  // A question the facts can't answer is left for the model (or a hint).
+  { text: "what is her favourite food?", sessionLive: true, intent: "unclear" },
+  { text: "do you remember this song?", sessionLive: true, intent: "unclear" },
+  { text: "is this a.i.?", sessionLive: true, intent: "ask", topics: ["ai"] },
+  { text: "tell me about the label", sessionLive: true, intent: "ask", topics: ["about", "label"] },
+  // Steers phrased as questions.
+  { text: "can we go slower?", sessionLive: true, intent: "steer" },
+  { text: "could you make it calmer?", sessionLive: true, intent: "steer" },
+  { text: "more energy?", sessionLive: true, intent: "steer" },
+  { text: "how fast is this?", sessionLive: true, intent: "ask", topics: ["tempo"] },
   // Build a playlist from the session.
   { text: "make a playlist from this session", sessionLive: true, intent: "playlist" },
   { text: "save this set as a playlist", sessionLive: true, intent: "playlist" },
+  // Playing a playlist is not saving one.
+  { text: "put on my workout playlist", sessionLive: true, intent: "start" },
+  { text: "start a session from my chill playlist", sessionLive: false, intent: "start" },
   // Remember something about the listener.
   { text: "remember that I don't like drill", sessionLive: true, intent: "remember" },
   { text: "from now on less reggaeton", sessionLive: false, intent: "remember" },
