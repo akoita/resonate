@@ -80,6 +80,22 @@ describe("Talking to the AI DJ: dashboard numbers (#2776)", () => {
     expect(report.steer).toMatchObject({ applied: 2, withPlays: 1, succeeded: 1 });
   });
 
+  it("closes a steer's window at Undo or More like this, so restored picks are not credited", () => {
+    const report = buildDjConversationQualityReport([
+      steer(0, "s1"),
+      fact(1, { eventName: "agent.up_next_action", action: "steer_undo" }, { subjectId: "s1" }),
+      started(2, "s1", "a"),
+      completed(3, "s1", "a"),
+      steer(0, "s2"),
+      started(1, "s2", "b"),
+      fact(2, { eventName: "agent.up_next_action", action: "more_like_this" }, { subjectId: "s2" }),
+      started(3, "s2", "c"),
+      saved(4, "s2", "c"),
+    ]);
+    // s1: undone before anything played. s2: only "b" was the steer's pick, and it was not kept.
+    expect(report.steer).toMatchObject({ applied: 2, undone: 1, withPlays: 1, succeeded: 0 });
+  });
+
   it("counts a pre-aggregated steer in the same unit everywhere", () => {
     const report = buildDjConversationQualityReport([
       { ...steer(0, "s1"), count: 3 },

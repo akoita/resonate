@@ -6,7 +6,8 @@ import type { AnalyticsFactRow } from "./analytics_warehouse";
  *
  * - Steer success: a steer that changed Up next (`agent.up_next_action`, `action: "steer"`,
  *   `steerStatus: "ok"`, the session in `subjectId`) succeeds when one of the next three DJ
- *   tracks started in that session, before any later steer, is played in full
+ *   tracks started in that session, before a later steer, an Undo or a "More like this"
+ *   replaces the picks, is played in full
  *   (`playback.played_through`, the #2097 milestone) or saved (`library.saved`) during that
  *   play, that is before the session's next start. The rate counts only steers followed by
  *   at least one DJ track, so a steer at the end of a session does not count as a miss.
@@ -80,6 +81,8 @@ function zeros<K extends string>(keys: readonly K[]): Record<K, number> {
 
 type SessionTimeline = {
   steers: { at: number; count: number }[];
+  /** Undo and "More like this": they swap the upcoming picks, closing a steer's window. */
+  swaps: number[];
   starts: { at: number; trackId: string }[];
   /** Full plays and saves: when, and which track. */
   outcomes: { at: number; trackId: string }[];
@@ -98,7 +101,7 @@ export function buildDjConversationQualityReport(facts: readonly AnalyticsFactRo
   const timeline = (sessionId: string) => {
     const existing = sessions.get(sessionId);
     if (existing) return existing;
-    const created: SessionTimeline = { steers: [], starts: [], outcomes: [] };
+    const created: SessionTimeline = { steers: [], swaps: [], starts: [], outcomes: [] };
     sessions.set(sessionId, created);
     return created;
   };
@@ -117,6 +120,9 @@ export function buildDjConversationQualityReport(facts: readonly AnalyticsFactRo
     if (eventName === UP_NEXT_ACTION) {
       const action = text(fact, "action");
       if (action === "steer_undo") steer.undone += count;
+      if ((action === "steer_undo" || action === "more_like_this") && fact.subjectId) {
+        timeline(fact.subjectId).swaps.push(timeOf(fact));
+      }
       if (action !== "steer") continue;
       const status = text(fact, "steerStatus");
       if (status === "ok") {
@@ -159,8 +165,11 @@ export function buildDjConversationQualityReport(facts: readonly AnalyticsFactRo
     const starts = [...session.starts].sort((left, right) => left.at - right.at);
     const steers = [...session.steers].sort((left, right) => left.at - right.at);
     steers.forEach((current, index) => {
-      // A later steer replaces the picks, so it closes this steer's window.
-      const until = steers[index + 1]?.at ?? Number.POSITIVE_INFINITY;
+      // A later steer, an Undo or a "More like this" replaces the picks, closing this window.
+      const until = Math.min(
+        steers[index + 1]?.at ?? Number.POSITIVE_INFINITY,
+        ...session.swaps.filter((at) => at > current.at),
+      );
       const firstNext = starts.findIndex((start) => start.at > current.at);
       if (firstNext < 0) return;
       const next = starts.slice(firstNext, firstNext + STEER_LOOKAHEAD_PICKS).filter((start) => start.at < until);

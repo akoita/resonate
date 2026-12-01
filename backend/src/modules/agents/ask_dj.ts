@@ -320,7 +320,9 @@ export function answerAskDj(topics: AskDjTopic[], about: TrackAbout | null): Ask
  * of an open show (a read of the shows, not a guess), or cites a
  * source for which the track's facts hold a value. A line citing a source whose facts are all
  * empty, or stating something with no source at all, fails: it would be the DJ guessing.
- * Should hold for every answer; a false here is a bug.
+ * Should hold for every answer; a false here is a bug. It checks by source, not by fact:
+ * several release facts share the "release" source, so a line stating an empty label next to
+ * a known release still passes. Tagging each line with its fact key would close that gap.
  */
 export function isAskDjAnswerGrounded(lines: readonly AskDjAnswerLine[], about: TrackAbout | null): boolean {
   const known = new Set<string>();

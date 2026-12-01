@@ -674,7 +674,9 @@ export class AnalyticsService {
     for (const fact of facts) {
       const eventName = this.stringDimension(fact.dimensions, "eventName");
       const sessionId = this.stringDimension(fact.dimensions, "sessionId");
-      if (sessionId && eventName?.startsWith("agent.")) {
+      // "Ask the DJ" works on Now Playing without a DJ session, so its browser session
+      // does not make the saves and purchases around it DJ activity (#2776).
+      if (sessionId && eventName?.startsWith("agent.") && eventName !== "agent.ask_dj") {
         agentSessionIds.add(sessionId);
       }
     }
