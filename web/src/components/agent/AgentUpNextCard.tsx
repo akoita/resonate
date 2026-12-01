@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { AgentMixCoverage } from "../../lib/api";
 import { artistProfileHref } from "../../lib/artistRoutes";
 import { FollowArtistButton } from "../artist/FollowArtistButton";
+import { TrackAboutPanel } from "../track/TrackAboutPanel";
 import { myMixCoverageNotes } from "../../lib/agentMyMix";
 import type { UpNextItem } from "../../lib/agentUpNext";
 import { useId, useState, type FormEvent } from "react";
@@ -30,6 +31,8 @@ type Props = {
     resume?: { label: string; onResume: () => void; disabled?: boolean } | null;
     /** #2772: steer the live session in a sentence; absent hides the steer box. */
     steer?: SteerProps | null;
+    /** #2771: "About this track" for the track playing now; absent hides it. */
+    about?: { sessionId: string | null; token: string | null } | null;
 };
 
 type SteerProps = DjSteerView & {
@@ -236,6 +239,7 @@ export default function AgentUpNextCard({
     starting = false,
     resume = null,
     steer = null,
+    about = null,
 }: Props) {
     const mixNotes = myMixCoverageNotes(mixCoverage);
     const hasItems = Boolean(now) || upNext.length > 0;
@@ -280,6 +284,16 @@ export default function AgentUpNextCard({
                             />
                         ))}
                     </ul>
+                    {now && about ? (
+                        <TrackAboutPanel
+                            trackId={now.id}
+                            sessionId={about.sessionId}
+                            token={about.token}
+                            source="ai_dj_about"
+                            className="aid-un-about"
+                            nowPlayingLink
+                        />
+                    ) : null}
                 </>
             ) : starting ? (
                 // Starting (#2750): visible until the first track arrives.

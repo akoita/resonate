@@ -552,3 +552,34 @@ The match rule lives in `isCollectionActive` (`web/src/lib/collectionPlayback.ts
 
 Covered by `web/src/lib/collectionPlayback.test.ts` and
 `web/tests/collection-play-button.spec.ts`.
+
+### About this track (#2771)
+
+Now Playing (under the action panel) and the AI DJ page (under Now & Up next)
+offer **About this track**, a native `<details>` disclosure
+(`web/src/components/track/TrackAboutPanel.tsx`) that loads only when opened.
+
+`GET /catalog/tracks/:trackId/about` (optional JWT; `sessionId` query optional)
+returns grounded facts shaped by the pure `shapeTrackAbout`
+(`backend/src/modules/catalog/track_about.ts`). Every field is
+`{ value, source }`; an unknown fact is `value: null` and the view reads "Not
+known yet". Sources and what feeds them:
+
+| Source | Fields | From |
+| --- | --- | --- |
+| `credits` | artists (name, profile id, primary/featured) | per-track artist list, else release credits, else the release's primary artist; featured names from the release. A name is linked only to a resolved credit; an `ambiguous` credit is shown by name only, with no profile, Follow or note |
+| `release` | title, release, year, genre, label | release metadata the artist entered |
+| `measurement` | tempo (rounded BPM), key, energy band | the original stem's stored analysis through `measuredTrackFeatures` (confidence cut-offs apply) |
+| `artist_declaration` | AI disclosure | the track's AI-use declaration |
+| `artist_profile` | artist note (at most 400 characters) | the linked primary artist's own profile summary |
+| `pick_note` | up to two reasons and who curated | the listener's own `AgentPickNote` for this track in the given DJ session; nothing without a session, and never shown to anyone else |
+| `shows` | live show campaign | a pledge-open campaign (same rule as the Support a show chip: active, artist authority, escrow linked) of a resolved credit, with a future deadline |
+
+No model writes anything here, and a track that is not publicly visible
+answers `404`. The same shape is what the Ask the DJ chat (#2773) reads. On the
+AI DJ page the panel links to Now Playing for Save and Add to playlist.
+
+Tests: `backend/src/tests/track_about.spec.ts` (every field carries a source,
+unknown stays null), `track_about.integration.spec.ts` (real Postgres, pick-note
+privacy, hidden tracks), `catalog.controller.http.spec.ts`, and
+`web/src/components/track/TrackAboutPanel.test.tsx`, `web/src/lib/trackAbout.test.ts`.

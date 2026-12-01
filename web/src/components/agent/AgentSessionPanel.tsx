@@ -1156,6 +1156,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                     onUndo: upNext.undoSteer,
                                     onClear: upNext.clearSteer,
                                 }}
+                                about={{ sessionId: openSessionId, token }}
                                 starting={isStarting || firstPicks.awaitingAutoplayId !== null}
                                 resume={resumePlan
                                     ? {

@@ -357,6 +357,7 @@ export const {
   mapPublicPlaylistSummary,
   getTrack,
   getPlayerTrackActions,
+  getTrackAbout,
   listArtistReleases,
   listMyReleases,
   listPublishedReleases,

@@ -248,3 +248,20 @@ describe("Now & Up next, artist first (#2750)", () => {
     });
   });
 });
+
+describe("AgentUpNextCard About this track (#2771)", () => {
+  it("offers About this track for the track playing now", () => {
+    const html = renderToStaticMarkup(
+      <AgentUpNextCard {...baseProps({ about: { sessionId: "s1", token: null } })} />,
+    );
+    expect(html).toContain('data-testid="track-about"');
+    expect(html).toContain("About this track");
+  });
+
+  it("hides it without a track playing now or without the prop", () => {
+    expect(renderToStaticMarkup(<AgentUpNextCard {...baseProps()} />)).not.toContain("track-about");
+    expect(
+      renderToStaticMarkup(<AgentUpNextCard {...baseProps({ now: null, about: { sessionId: "s1", token: null } })} />),
+    ).not.toContain('data-testid="track-about"');
+  });
+});

@@ -1932,6 +1932,39 @@ export type PlayerTrackAction = {
   metadata?: Record<string, string | number | boolean | string[] | null>;
 };
 
+/** Where a fact about a track comes from (#2771). Every fact names one. */
+export type TrackAboutSource =
+  | "credits"
+  | "release"
+  | "measurement"
+  | "artist_profile"
+  | "artist_declaration"
+  | "pick_note"
+  | "shows";
+
+/** One grounded fact; `value` is null when it is not known yet, never a guess. */
+export type TrackAboutFact<T> = { value: T | null; source: TrackAboutSource };
+
+export type TrackAboutArtist = { name: string; artistId: string | null; role: "primary" | "featured" };
+
+/** "About this track" (#2771): only Resonate's own data, each fact with its source. */
+export type TrackAbout = {
+  trackId: string;
+  title: TrackAboutFact<string>;
+  artists: TrackAboutFact<TrackAboutArtist[]>;
+  release: TrackAboutFact<{ id: string; title: string }>;
+  year: TrackAboutFact<number>;
+  label: TrackAboutFact<string>;
+  genre: TrackAboutFact<string>;
+  tempoBpm: TrackAboutFact<number>;
+  key: TrackAboutFact<string>;
+  energy: TrackAboutFact<"low" | "medium" | "high">;
+  aiDisclosure: TrackAboutFact<"NONE" | "PARTLY" | "ALL" | "UNDECLARED">;
+  artistNote: TrackAboutFact<{ artistId: string; name: string; text: string }>;
+  pick: TrackAboutFact<{ reasons: string[]; curatedBy: "llm" | "rules" }>;
+  show: TrackAboutFact<{ id: string; slug: string; title: string; city: string; country: string }>;
+};
+
 export type PlayerTrackActionsResponse = {
   track: {
     id: string;

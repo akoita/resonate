@@ -9,6 +9,7 @@ import type {
   ReleaseArtworkUrlOptions,
   TopArtistItem,
   Track,
+  TrackAbout,
   TrendingTrackItem,
 } from "./types";
 
@@ -109,6 +110,12 @@ export function createCatalogApi({ baseUrl, request }: ApiContext) {
         {},
         token,
       );
+    },
+
+    /** "About this track" (#2771); the pick note comes back only for the signed-in listener. */
+    getTrackAbout(trackId: string, input: { sessionId?: string | null } = {}, token?: string | null) {
+      const query = input.sessionId ? `?sessionId=${encodeURIComponent(input.sessionId)}` : "";
+      return request<TrackAbout>(`/catalog/tracks/${encodeURIComponent(trackId)}/about${query}`, {}, token);
     },
 
     async listArtistReleases(artistId: string, token?: string | null) {
