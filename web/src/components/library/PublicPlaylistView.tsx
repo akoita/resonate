@@ -23,6 +23,7 @@ import {
   type PublicPlaylistTrack,
 } from "../../lib/api";
 import { publicPlaylistTrackToLocal as toLocalTrack } from "../../lib/publicPlaylistTracks";
+import { notifySavedPlaylistsChanged } from "../../lib/savedPlaylistsEvents";
 import { catalogArtistHref, playerReleaseHref } from "../../lib/artistRoutes";
 import { useRecordRecentView } from "../home/RecordRecentView";
 import { publicPlaylistCoverUrls } from "../catalog/CatalogPlaylistCard";
@@ -232,6 +233,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
       const saved = await savePlaylistAPI(token, playlistId);
       setSavedPlaylistId(saved.savedPlaylistId);
       setPlaylist((prev) => (prev ? { ...prev, isSaved: true } : prev));
+      notifySavedPlaylistsChanged();
       addToast({ type: "success", title: "Added to library", message: `“${saved.name}” is now in your library.` });
       recordProductAnalyticsFromBrowser("playlist.saved", {
         source: "public_playlist_view",
@@ -253,6 +255,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
       await removeSavedPlaylistAPI(savedPlaylistId, token);
       setSavedPlaylistId(null);
       setPlaylist((prev) => (prev ? { ...prev, isSaved: false } : prev));
+      notifySavedPlaylistsChanged();
       addToast({ type: "success", title: "Removed", message: "Removed from your library." });
       recordProductAnalyticsFromBrowser("playlist.removed_from_library", {
         source: "public_playlist_view",

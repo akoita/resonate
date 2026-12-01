@@ -28,6 +28,7 @@ import {
     type SavedPlaylistView,
 } from "../../lib/api";
 import { queueableTracks } from "./trackAvailability";
+import { notifySavedPlaylistsChanged, subscribeSavedPlaylistsChanged } from "../../lib/savedPlaylistsEvents";
 import { offerQueueDrag } from "../../lib/queueDrag";
 import {
     COVER_TRACK_SAMPLE,
@@ -101,6 +102,7 @@ export function PlaylistTab({
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void loadSaved();
+        return subscribeSavedPlaylistsChanged(() => void loadSaved());
     }, [loadSaved]);
 
     const handleRemoveSaved = async (savedPlaylistId: string) => {
@@ -108,6 +110,7 @@ export function PlaylistTab({
         try {
             await removeSavedPlaylistAPI(savedPlaylistId, token);
             setSavedPlaylists((prev) => prev.filter((s) => s.savedPlaylistId !== savedPlaylistId));
+            notifySavedPlaylistsChanged();
             addToast({ type: "success", title: "Removed", message: "Removed from your library." });
         } catch {
             addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
