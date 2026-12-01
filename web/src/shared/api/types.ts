@@ -883,6 +883,8 @@ export type AgentQualityDashboard = {
   /** #2753: optional, absent when the backend predates it. */
   sessionQuality?: AgentSessionQuality;
   djConversation?: AgentDjConversationQuality;
+  /** #2799: artist notes and intros; optional, absent when the backend predates it. */
+  artistVoice?: AgentArtistVoiceQuality;
   privacy: {
     aggregation: string;
     excludes: string[];
@@ -928,6 +930,31 @@ export type DescriptorCoverageReport = {
   total: DescriptorCoverageCounts;
   bySource: Array<{ source: string } & DescriptorCoverageCounts>;
   trigger: { threshold: number; noFamilyAboveThreshold: boolean; noOrGenericAboveThreshold: boolean };
+};
+
+/** #2799: artists inside the DJ. Counts and shares only; no titles, note text or listeners. */
+export type AgentArtistVoiceQuality = {
+  /** "unavailable" when the catalog counts could not be read. */
+  status: "ok" | "no_data" | "unavailable";
+  catalog: {
+    playableTracks: number;
+    withNote: number;
+    withIntro: number;
+    notesAssisted: number;
+    notesByHand: number;
+    noteShare: number | null;
+    introShare: number | null;
+  };
+  intros: {
+    finished: number;
+    skipped: number;
+    failed: number;
+    skipRate: number | null;
+    sessionsWithIntro: number;
+    turnedOff: number;
+    turnedOn: number;
+    turnedOffShare: number | null;
+  };
 };
 
 export type AgentDjConversationQuality = {

@@ -11,6 +11,7 @@
  *   reaches play counts, listening stats or payouts.
  */
 import type { LocalTrack } from "./localLibrary";
+import { recordProductAnalyticsFromBrowser } from "./productAnalytics";
 
 /** Tracks that must start without an intro after one has played. Two means at most one intro every three tracks. */
 export const DJ_INTRO_MIN_TRACKS_BETWEEN = 2;
@@ -100,4 +101,24 @@ export function saveDjIntroPlan(plan: DjIntroPlan): void {
     } catch {
         // Not stored: the plan still holds for this page.
     }
+}
+
+/** How an intro ended, or the listener's setting change (#2799). */
+export type DjIntroOutcome = "finished" | "skipped" | "failed";
+export type DjIntroAnalyticsAction = DjIntroOutcome | "turned_off" | "turned_on";
+
+/**
+ * Counts for the AI DJ quality dashboard (#2799): the action and the track id,
+ * nothing else. Sent only under the listener's analytics consent, like every
+ * product event; an intro never becomes a playback event.
+ */
+export function recordDjIntroAnalytics(action: DjIntroAnalyticsAction, trackId?: string): void {
+    recordProductAnalyticsFromBrowser("agent.artist_intro", {
+        ...(trackId ? { subjectType: "track", subjectId: trackId } : {}),
+        payload: { action, ...(trackId ? { trackId } : {}) },
+    });
+}
+
+export function recordDjIntroOutcome(track: Pick<LocalTrack, "id" | "catalogTrackId">, outcome: DjIntroOutcome): void {
+    recordDjIntroAnalytics(outcome, track.catalogTrackId || track.id);
 }

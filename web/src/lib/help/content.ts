@@ -1198,7 +1198,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Some artists record a few words before a track, in their own voice. When your DJ plays one of those tracks, the intro can play just before it: the player bar shows Intro by and the artist's name, with Skip intro (Next, or the next button on your headset or lock screen, skips the intro too). Your DJ plays at most one intro every three tracks and never the same intro twice in a session, so the music stays the point. Intros never count as plays: they add nothing to play counts, your listening stats or artist payouts. Intros are recorded by the artists themselves, never synthetic or cloned voices. Turn them off with Play artist intros in Settings → AI DJ; the choice is kept on this device.",
+            text: "Some artists record a few words before a track, in their own voice. When your DJ plays one of those tracks, the intro can play just before it: the player bar shows Intro by and the artist's name, with Skip intro (Next, or the next button on your headset or lock screen, skips the intro too). Your DJ plays at most one intro every three tracks and never the same intro twice in a session, so the music stays the point. Intros never count as plays: they add nothing to play counts, your listening stats or artist payouts. Intros are recorded by the artists themselves, never synthetic or cloned voices. Turn them off with Play artist intros in Settings → AI DJ; the choice is kept on this device. If you share product analytics, Resonate counts how intros end (played through, skipped or failed) and how often they are turned off, never who listened.",
           },
           {
             kind: "paragraph",

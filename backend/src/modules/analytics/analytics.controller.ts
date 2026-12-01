@@ -134,6 +134,8 @@ const PRODUCT_EVENT_NAMES = new Set([
   "agent.up_next_action",
   // #2773: what an "Ask the DJ" sentence was routed to (intent and topics only, never the text).
   "agent.ask_dj",
+  // #2799: an artist intro in a DJ session (finished, skipped, failed) or the listener's intro setting.
+  "agent.artist_intro",
   "agent.first_track_played",
   "settings.updated",
   "taste_memory.settings_updated",
@@ -550,7 +552,9 @@ function normalizeProductEventRequest(body: ProductEventRequest): ProductAnalyti
                 ? normalizeRemixSharePayload(sanitizeProductPayload(body.payload))
                 : eventName === "agent.ask_dj"
                   ? normalizeAskDjPayload(sanitizeProductPayload(body.payload))
-                  : normalizePlayerControlPayload(eventName, sanitizeProductPayload(body.payload)),
+                  : eventName === "agent.artist_intro"
+                    ? normalizeArtistIntroPayload(sanitizeProductPayload(body.payload))
+                    : normalizePlayerControlPayload(eventName, sanitizeProductPayload(body.payload)),
     sourceRefs: clientEventId ? { clientEventId } : undefined,
   };
 }
@@ -713,6 +717,17 @@ function normalizeAskDjPayload(payload: Record<string, unknown>) {
   }
   if (typeof payload.answered === "boolean") out.answered = payload.answered;
   if (typeof payload.grounded === "boolean") out.grounded = payload.grounded;
+  return out;
+}
+
+export const ARTIST_INTRO_ACTIONS = ["finished", "skipped", "failed", "turned_off", "turned_on"] as const;
+
+/** #2799: `agent.artist_intro` keeps an enum action and a track id only. */
+function normalizeArtistIntroPayload(payload: Record<string, unknown>) {
+  const action = enumValue(payload.action, ARTIST_INTRO_ACTIONS);
+  if (!action) throw new BadRequestException("Invalid artist intro action");
+  const out: Record<string, unknown> = { action };
+  if (typeof payload.trackId === "string" && ASK_DJ_TRACK_ID_PATTERN.test(payload.trackId)) out.trackId = payload.trackId;
   return out;
 }
 
