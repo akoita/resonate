@@ -285,6 +285,8 @@ export type Track = {
   descriptor?: TrackDescriptor | null;
   /** Owner-scoped release route only (#2794): the artist's note and its status. */
   artistNote?: TrackArtistNote | null;
+  /** Owner-scoped release route only (#2795): the artist's recorded intro and its status. */
+  artistIntro?: TrackArtistIntro | null;
   stems?: Array<{
     id: string;
     trackId: string;
@@ -1986,6 +1988,7 @@ export type TrackAboutSource =
   | "measurement"
   | "artist_profile"
   | "artist_note"
+  | "artist_intro"
   | "artist_declaration"
   | "pick_note"
   | "shows";
@@ -1995,6 +1998,13 @@ export interface TrackArtistNote {
   text: string;
   /** "removed" after an operator took it down from a report. */
   status: "active" | "removed";
+  updatedAt: string;
+}
+
+/** An artist's recorded intro on one track (#2795), as the people who manage it see it. */
+export interface TrackArtistIntro {
+  status: "active" | "removed";
+  durationMs: number;
   updatedAt: string;
 }
 
@@ -2019,6 +2029,8 @@ export type TrackAbout = {
   artistNote: TrackAboutFact<{ artistId: string; name: string; text: string }>;
   /** The artist's own note about this track (#2794). Older responses may lack it. */
   trackNote?: TrackAboutFact<{ name: string; text: string }>;
+  /** An intro the artist recorded in their own voice (#2795). Older responses may lack it. */
+  intro?: TrackAboutFact<{ name: string; durationMs: number }>;
   pick: TrackAboutFact<{ reasons: string[]; curatedBy: "llm" | "rules" }>;
   show: TrackAboutFact<{ id: string; slug: string; title: string; city: string; country: string }>;
 };
@@ -4719,6 +4731,7 @@ export type AdminAuditAction =
   | "curation.reports_viewed"
   | "catalog_credit.identity_reviewed"
   | "catalog.artist_note_removed"
+  | "catalog.artist_intro_removed"
   | "artist_claims.viewed"
   | "artist_claim.reviewed"
   | "management_recovery.queue_viewed"
@@ -5481,6 +5494,8 @@ export interface AdminTakedownNotice {
     releaseId: string;
     /** #2794: the artist's note on the track, which a report may concern. */
     artistNote?: { text: string; status: string } | null;
+    /** #2795: the artist's recorded intro on the track. */
+    artistIntro?: { status: string; durationMs: number } | null;
   } | null;
 }
 

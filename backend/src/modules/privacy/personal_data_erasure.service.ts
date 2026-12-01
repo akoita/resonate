@@ -23,6 +23,7 @@ import {
 } from "../identity/personal_data_resolver.service";
 import { reconcileAndAnnounceRemixSourceHolds } from "../catalog/remix-source-hold";
 import { EventBus } from "../shared/event_bus";
+import { StorageProvider } from "../storage/storage_provider";
 import { writeStructuredLog } from "../shared/structured_logging";
 import { AccountClosureService } from "./account_closure.service";
 import {
@@ -156,6 +157,9 @@ const PERSON_KEY_OVERRIDES: Readonly<Record<string, readonly PersonKey[] | "casc
   TrackComposition: [{ kind: "artistId", column: "artistId" }],
   // Dangling `authorUserId` (#2794): who wrote an artist's track note.
   TrackArtistNote: [{ kind: "userId", column: "authorUserId" }],
+  // Dangling `authorUserId` (#2795): who recorded an artist's intro. The row's
+  // stored audio is deleted after the commit (`deleteErasedIntroAudio`).
+  TrackArtistIntro: [{ kind: "userId", column: "authorUserId" }],
 };
 
 /**
@@ -429,6 +433,9 @@ export class PersonalDataErasureService {
     // #2606: announces the source holds an erasure causes. Optional so scripts
     // and tests that build the service by hand still reconcile, silently.
     @Optional() private readonly eventBus?: EventBus,
+    // #2795: deletes the stored audio of the person's recorded intros. Optional
+    // for scripts and tests; without it the rows still go and the files stay.
+    @Optional() private readonly storage?: StorageProvider,
   ) {
     this.billing = billing ?? new SubscriptionLifecycleService(new BillingConfig({}), null);
   }
@@ -475,6 +482,14 @@ export class PersonalDataErasureService {
     const newUserId = randomUUID();
     const erasedAt = new Date();
 
+    // 2b. The stored audio of intros this person recorded (#2795), read before
+    //     the rows go so the files can be deleted after the commit.
+    const introKeys = personKeysForModel("TrackArtistIntro");
+    const introWhere = introKeys === "cascade" ? undefined : whereForKeys(introKeys, identifiers);
+    const introUris = introWhere
+      ? (await prisma.trackArtistIntro.findMany({ where: introWhere, select: { uri: true } })).map((row) => row.uri)
+      : [];
+
     // 3. Everything else, atomically.
     const transactionResult = await prisma.$transaction(
       async (tx) => {
@@ -512,6 +527,10 @@ export class PersonalDataErasureService {
     //     never undoes or fails it; any later source-hold trigger catches up.
     const remixSourceHolds = await this.holdDerivativesOfErasedArtists(identifiers.artistIds);
 
+    // 3c. A recorded voice is personal data: its files go too. After the
+    //     commit, and a failed delete is logged by count, never by path.
+    await this.deleteErasedIntroAudio(introUris);
+
     const summary: AccountErasureSummary = {
       status: "erased",
       newUserId,
@@ -542,6 +561,27 @@ export class PersonalDataErasureService {
     });
 
     return summary;
+  }
+
+  private async deleteErasedIntroAudio(uris: string[]): Promise<void> {
+    if (uris.length === 0 || !this.storage) return;
+    let failed = 0;
+    for (const uri of uris) {
+      try {
+        await this.storage.delete(uri);
+      } catch {
+        failed += 1;
+      }
+    }
+    if (failed > 0) {
+      writeStructuredLog({
+        level: "error",
+        event: "privacy.account_erasure.intro_audio_delete_failed",
+        message: "Account erased, but some recorded intro files could not be deleted from storage",
+        failedCount: failed,
+        totalCount: uris.length,
+      });
+    }
   }
 
   /** How many published remixes were put on hold, or null when the reconcile failed. */

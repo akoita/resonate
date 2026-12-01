@@ -53,6 +53,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "catalog_credit.identity_reviewed",
   /** #2794: an operator took an artist's track note down after a report. */
   "catalog.artist_note_removed",
+  /** #2795: an operator took an artist's recorded intro down after a report. */
+  "catalog.artist_intro_removed",
   "artist_claims.viewed",
   "artist_claim.reviewed",
   "management_recovery.queue_viewed",

@@ -9,6 +9,8 @@ import { AdminStepUpCancelledError, withAdminStepUp } from "../../../lib/adminSt
 import {
   listAdminTakedownNotices,
   removeTrackArtistNoteAsOperator,
+  removeTrackIntroAsOperator,
+  getTrackIntroAudioUrl,
   resolveTakedownNotice,
   type AdminTakedownNotice,
   type TakedownStatus,
@@ -154,6 +156,33 @@ function ArtistNoteTakedown({ trackId, onRemoved }: { trackId: string; onRemoved
   );
 }
 
+/** #2795: when a report concerns only the artist's recorded intro, take the intro down and leave the track. */
+function ArtistIntroTakedown({ trackId, onRemoved }: { trackId: string; onRemoved: () => Promise<void> }) {
+  const { token } = useAuth();
+  const { addToast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (!token || busy) return;
+    setBusy(true);
+    try {
+      await removeTrackIntroAsOperator(token, trackId);
+      addToast({ type: "success", title: "Intro removed", message: "It no longer plays anywhere. The track stays." });
+      await onRemoved();
+    } catch (reason) {
+      addToast({ type: "error", title: "Could not remove the intro", message: reason instanceof Error ? reason.message : "Try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span style={{ display: "block", marginTop: 6 }}>
+      <button className={styles.button} type="button" disabled={busy} onClick={() => void remove()}>
+        {busy ? "Removing…" : "Remove the intro only"}
+      </button>
+    </span>
+  );
+}
+
 function NoticeReview({ notice, onDecided }: { notice: AdminTakedownNotice; onDecided: () => Promise<void> }) {
   const { token, signMessage } = useAuth();
   const { addToast } = useToast();
@@ -221,6 +250,18 @@ function NoticeReview({ notice, onDecided }: { notice: AdminTakedownNotice; onDe
               <>
                 “{notice.track.artistNote.text}”
                 <ArtistNoteTakedown trackId={notice.track.id} onRemoved={onDecided} />
+              </>
+            )}
+          </Row>
+        )}
+        {notice.track?.artistIntro && (
+          <Row label="Artist's recorded intro">
+            {notice.track.artistIntro.status === "removed" ? (
+              <em>Removed</em>
+            ) : (
+              <>
+                <audio controls preload="none" src={getTrackIntroAudioUrl(notice.track.id)} aria-label="The artist's intro" />
+                <ArtistIntroTakedown trackId={notice.track.id} onRemoved={onDecided} />
               </>
             )}
           </Row>

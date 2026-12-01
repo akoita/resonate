@@ -23,6 +23,8 @@ export type TrackAboutSource =
   | "artist_profile"
   /** A note the artist wrote about this track (#2794). */
   | "artist_note"
+  /** An intro the artist recorded in their own voice (#2795). */
+  | "artist_intro"
   /** The AI-use declaration the artist made at upload. */
   | "artist_declaration"
   /** What the AI DJ recorded when it picked this track for the listener. */
@@ -54,6 +56,8 @@ export type TrackAbout = {
   artistNote: TrackAboutFact<{ artistId: string; name: string; text: string }>;
   /** The artist's own note about this track (#2794), in their words. */
   trackNote: TrackAboutFact<{ name: string; text: string }>;
+  /** An intro the artist recorded for this track in their own voice (#2795). */
+  intro: TrackAboutFact<{ name: string; durationMs: number }>;
   /** Only for the listener the DJ picked it for; null for anyone else. */
   pick: TrackAboutFact<{ reasons: string[]; curatedBy: "llm" | "rules" }>;
   show: TrackAboutFact<{ id: string; slug: string; title: string; city: string; country: string }>;
@@ -96,6 +100,8 @@ export type TrackAboutInput = {
   liveShow: { id: string; slug: string; title: string; city: string; country: string } | null;
   /** The artist's active note about this track (#2794); null when none or removed. */
   trackNote?: string | null;
+  /** The duration of the artist's active intro (#2795); null when none or removed. */
+  introDurationMs?: number | null;
 };
 
 function text(value: string | null | undefined): string | null {
@@ -180,6 +186,17 @@ function trackNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAb
   return name ? { name, text: note } : null;
 }
 
+function creditedName(input: TrackAboutInput, artists: TrackAboutArtist[]): string | null {
+  return text(input.release.artistDisplayName) ?? artists.find((artist) => artist.role === "primary")?.name ?? null;
+}
+
+function intro(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAbout["intro"]["value"] {
+  const durationMs = input.introDurationMs;
+  if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return null;
+  const name = creditedName(input, artists);
+  return name ? { name, durationMs } : null;
+}
+
 function disclosure(value: string | null): TrackAbout["aiDisclosure"]["value"] {
   return value === "NONE" || value === "PARTLY" || value === "ALL" || value === "UNDECLARED" ? value : null;
 }
@@ -213,6 +230,7 @@ export function shapeTrackAbout(input: TrackAboutInput): TrackAbout {
     aiDisclosure: { value: disclosure(input.aiDisclosureLevel), source: "artist_declaration" },
     artistNote: { value: artistNote(input, artists), source: "artist_profile" },
     trackNote: { value: trackNote(input, artists), source: "artist_note" },
+    intro: { value: intro(input, artists), source: "artist_intro" },
     pick: {
       value:
         input.pickNote && reasons.length > 0

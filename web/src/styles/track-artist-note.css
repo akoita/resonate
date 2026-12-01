@@ -56,3 +56,89 @@
   margin: 0;
   font-size: 11px;
 }
+
+/* #2795: the artist's recorded intro on a track, in the release editor. */
+.track-intro {
+  margin-top: 6px;
+  display: grid;
+  gap: 6px;
+  max-width: 34rem;
+}
+
+.track-intro__panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+}
+
+.track-intro__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.track-intro__status,
+.track-intro__hint,
+.track-intro__timer {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-text-muted, #a1a1aa);
+}
+
+.track-intro__timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.track-intro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.track-intro__actions button {
+  font-size: 11px;
+}
+
+.track-intro__file {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--color-text-muted, #a1a1aa);
+}
+
+.track-intro__file input {
+  max-width: 100%;
+  font-size: 11px;
+}
+
+.track-intro__audio {
+  width: 100%;
+  max-width: 22rem;
+  height: 36px;
+}
+
+.track-intro__attest {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.track-intro__attest input {
+  margin-top: 3px;
+}
+
+.track-intro__error {
+  margin: 0;
+  font-size: 11px;
+  color: #f87171;
+}
