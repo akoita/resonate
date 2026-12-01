@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import AuthGate from "../../components/auth/AuthGate";
+import DjPickRules from "../../components/agent/DjPickRules";
 import "../../styles/ai-dj-page.css";
 
 /** Loads its own data with the listener's token, so it is client-only. */
@@ -30,6 +31,7 @@ export default function AiDjPage() {
           Say what the session is for. Your DJ builds the queue from artists in the catalog and tells you why each
           track was picked.
         </p>
+        <DjPickRules />
       </header>
       <AuthGate title="Sign in to start a session with your AI DJ.">
         <AgentSessionPanel />

@@ -35,6 +35,7 @@ import {
     type MyMixLanesStatus,
 } from "../../lib/agentMyMix";
 import { rightNowPhrase, rightNowReason } from "../../lib/agentRightNow";
+import { DJ_PICK_RULES_HREF, DJ_PICK_RULES_TITLE, openDjPickRules } from "../../lib/djPickRules";
 
 /** Where the DJ's saved vibes are edited. */
 export const DJ_SETTINGS_HREF = "/settings?section=dj";
@@ -589,6 +590,18 @@ export default function AgentSessionPrompt({
                         data-testid="agent-session-coverage"
                     >
                         {coverageSummary.text}
+                        {" \u00B7 "}
+                        {/* The honest coverage line points at the rule behind it (#2775). */}
+                        <a
+                            href={DJ_PICK_RULES_HREF}
+                            onClick={(event) => {
+                                // A modified click (new tab or window) keeps the browser's own behaviour.
+                                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                if (openDjPickRules()) event.preventDefault();
+                            }}
+                        >
+                            {DJ_PICK_RULES_TITLE}
+                        </a>
                     </p>
                 ) : null}
                 {parseError ? (
