@@ -58,6 +58,7 @@ import type {
   AgentSessionRequestParse,
   AgentSessionSteer,
   AgentSteerResponse,
+  AskDjResponse,
   AgentSounds,
   AgentTransaction,
   AgentWalletStatus,
@@ -3081,6 +3082,29 @@ export async function parseAgentSessionRequest(
  * The text travels only in this request body; the server reads it once and
  * neither stores nor logs it. The answer is the steer to send with each pick.
  */
+/**
+ * "Ask the DJ" (#2773): routes one sentence and, for a question, answers from
+ * the playing track's grounded facts. Changes nothing; the sentence is not kept.
+ */
+export async function askDj(
+  token: string,
+  input: { text: string; sessionId?: string | null; currentTrackId?: string | null },
+): Promise<AskDjResponse> {
+  return apiRequest<AskDjResponse>(
+    "/sessions/agent/ask",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        text: input.text,
+        ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+        ...(input.currentTrackId ? { currentTrackId: input.currentTrackId } : {}),
+      }),
+      silentErrorCodes: [400, 429],
+    },
+    token,
+  );
+}
+
 export async function steerAgentSession(
   token: string,
   input: { sessionId: string; text: string; currentTrackId?: string; steer?: AgentSessionSteer | null },

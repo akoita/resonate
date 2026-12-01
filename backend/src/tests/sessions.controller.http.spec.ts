@@ -12,6 +12,11 @@ import { SessionsController } from '../modules/sessions/sessions.controller';
 import { PlaybackIntentsService } from '../modules/sessions/playback_intents.service';
 import { SessionsService } from '../modules/sessions/sessions.service';
 import { createControllerTestApp, authToken } from './e2e-helpers';
+import { AskDjService } from '../modules/sessions/ask_dj.service';
+
+const mockAskDjService = {
+  ask: jest.fn().mockResolvedValue({ intent: 'ask', topics: ['who'], routedBy: 'rules', answer: [], trackId: 't1' }),
+};
 
 const mockSessionsService = {
   startSession: jest.fn().mockResolvedValue({ sessionId: 's1' }),
@@ -43,6 +48,7 @@ describe('SessionsController (e2e)', () => {
     app = await createControllerTestApp(SessionsController, [
       { provide: SessionsService, useValue: mockSessionsService },
       { provide: PlaybackIntentsService, useValue: mockPlaybackIntentsService },
+      { provide: AskDjService, useValue: mockAskDjService },
     ]);
   });
 
@@ -120,6 +126,35 @@ describe('SessionsController (e2e)', () => {
       steer: undefined,
       userId: 'user-1',
     });
+  });
+
+  it('POST /sessions/agent/ask requires a JWT and asks as the token owner (#2773)', async () => {
+    await request(app.getHttpServer()).post('/sessions/agent/ask').send({ text: 'who is this?' }).expect(401);
+    const res = await request(app.getHttpServer())
+      .post('/sessions/agent/ask')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ userId: 'attacker', text: 'who is this?', sessionId: 's1', currentTrackId: 't1' })
+      .expect(201);
+    expect(res.body.intent).toBe('ask');
+    expect(mockAskDjService.ask).toHaveBeenCalledWith({
+      text: 'who is this?',
+      sessionId: 's1',
+      currentTrackId: 't1',
+      userId: 'user-1',
+    });
+  });
+
+  it('POST /sessions/agent/ask rejects malformed bodies with 400 (#2773)', async () => {
+    const post = (body: unknown) =>
+      request(app.getHttpServer())
+        .post('/sessions/agent/ask')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body as object);
+    await post({}).expect(400);
+    await post({ text: '' }).expect(400);
+    await post({ text: 'x'.repeat(201) }).expect(400);
+    await post({ text: 'who', currentTrackId: 42 }).expect(400);
+    await post({ text: 'who', sessionId: 'x'.repeat(101) }).expect(400);
   });
 
   it('POST /sessions/agent/steer rejects malformed bodies with 400 (#2772)', async () => {

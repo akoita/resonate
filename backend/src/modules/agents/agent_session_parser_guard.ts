@@ -45,8 +45,13 @@ export function sessionParserGuardLimits(env: NodeJS.ProcessEnv = process.env): 
 
 type UserCounter = { day: string; count: number; burstStartedAt: number; burstCount: number };
 
-export class SessionParserGuard implements ModelParseGuard {
-  private readonly cache = new Map<string, { answer: ModelParseAnswer; at: number }>();
+/**
+ * Memory-only answer cache plus per-listener and global daily call budgets for
+ * a model call. Generic so other bounded model features (Ask the DJ, #2773)
+ * reuse the same rules; it never holds listener text, only the answer.
+ */
+export class ModelCallGuard<T> {
+  private readonly cache = new Map<string, { answer: T; at: number }>();
   private readonly users = new Map<string, UserCounter>();
   private globalDay = "";
   private globalCount = 0;
@@ -56,7 +61,7 @@ export class SessionParserGuard implements ModelParseGuard {
     private readonly now: () => number = Date.now,
   ) {}
 
-  recall(key: string): ModelParseAnswer | undefined {
+  recall(key: string): T | undefined {
     const entry = this.cache.get(key);
     if (!entry) return undefined;
     if (this.now() - entry.at > CACHE_TTL_MS) {
@@ -66,7 +71,7 @@ export class SessionParserGuard implements ModelParseGuard {
     return structuredClone(entry.answer);
   }
 
-  remember(key: string, answer: ModelParseAnswer): void {
+  remember(key: string, answer: T): void {
     this.cache.delete(key);
     this.cache.set(key, { answer: structuredClone(answer), at: this.now() });
     if (this.cache.size > CACHE_MAX_ENTRIES) {
@@ -107,3 +112,5 @@ export class SessionParserGuard implements ModelParseGuard {
     return true;
   }
 }
+
+export class SessionParserGuard extends ModelCallGuard<ModelParseAnswer> implements ModelParseGuard {}

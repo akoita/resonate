@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import AgentUpNextCard from "./AgentUpNextCard";
 
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ token: null, connect: vi.fn() }) }));
+vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 import type { UpNextItem } from "../../lib/agentUpNext";
 
 const item = (id: string, extra: Partial<UpNextItem> = {}): UpNextItem => ({
@@ -263,5 +264,24 @@ describe("AgentUpNextCard About this track (#2771)", () => {
     expect(
       renderToStaticMarkup(<AgentUpNextCard {...baseProps({ now: null, about: { sessionId: "s1", token: null } })} />),
     ).not.toContain('data-testid="track-about"');
+  });
+});
+
+describe("AgentUpNextCard Ask the DJ (#2773)", () => {
+  const steer = { label: "Slower", message: null, canUndo: false, onSteer: vi.fn(), onUndo: vi.fn(), onClear: vi.fn() };
+
+  it("replaces the steer input with Ask the DJ and keeps the steer chip", () => {
+    const html = renderToStaticMarkup(
+      <AgentUpNextCard {...baseProps({ steer, ask: { token: "t", sessionId: "s1", currentTrackId: "now" } })} />,
+    );
+    expect(html).toContain('data-testid="ask-dj"');
+    expect(html).not.toContain('class="aid-un-steer-form"');
+    expect(html).toContain("Remove steer: Slower");
+  });
+
+  it("keeps Steer the DJ without the ask prop", () => {
+    const html = renderToStaticMarkup(<AgentUpNextCard {...baseProps({ steer })} />);
+    expect(html).toContain('class="aid-un-steer-form"');
+    expect(html).not.toContain('data-testid="ask-dj"');
   });
 });

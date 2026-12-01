@@ -1,3 +1,4 @@
+import { ASK_DJ_TEXT_MAX_LENGTH } from "../agents/ask_dj";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -251,4 +252,25 @@ export class AgentSteerDto {
   @IsOptional()
   @IsObject()
   steer?: SessionSteer;
+}
+
+/**
+ * POST /sessions/agent/ask (#2773). The sentence is routed and, for a question,
+ * answered from the playing track's grounded facts; it is never stored or logged.
+ */
+export class AgentAskDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(ASK_DJ_TEXT_MAX_LENGTH)
+  text!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  sessionId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  currentTrackId?: string;
 }

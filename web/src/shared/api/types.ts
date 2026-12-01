@@ -1965,6 +1965,23 @@ export type TrackAbout = {
   show: TrackAboutFact<{ id: string; slug: string; title: string; city: string; country: string }>;
 };
 
+/** "Ask the DJ" (#2773): what the DJ took a sentence to mean. */
+export type AskDjIntent = "start" | "steer" | "ask" | "playlist" | "remember" | "unclear";
+export type AskDjTopic =
+  | "about" | "who" | "release" | "year" | "genre" | "label" | "tempo" | "key" | "energy" | "ai" | "why" | "show";
+
+/** One sentence of an answer, with the source of its fact (null: a plain DJ note). */
+export type AskDjAnswerLine = { text: string; source: TrackAboutSource | null };
+
+export type AskDjResponse = {
+  intent: AskDjIntent;
+  topics: AskDjTopic[];
+  routedBy: "rules" | "model";
+  /** Only for `ask`: written from the track's grounded facts, never by a model. */
+  answer?: AskDjAnswerLine[];
+  trackId?: string | null;
+};
+
 export type PlayerTrackActionsResponse = {
   track: {
     id: string;

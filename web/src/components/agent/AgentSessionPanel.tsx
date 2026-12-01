@@ -55,6 +55,7 @@ import AgentHistoryCard from "./AgentHistoryCard";
 import { humanPickReason } from "../../lib/agentPickReason";
 import AgentUpNextCard from "./AgentUpNextCard";
 import { useDjUpNext } from "./useDjUpNext";
+import { takeDjHandoff } from "../../lib/askDjHandoff";
 import { useDjPanelData } from "./useDjPanelData";
 import { reduceSessionFlow, sessionPhase, type SessionFlowEvent, type SessionOperation } from "./djSessionFlow";
 import { pickNotesFromResponse } from "../../lib/agentUpNext";
@@ -1005,6 +1006,28 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         });
     };
 
+    /** #2773: a sentence Ask the DJ routed as "start" goes into the session box for the listener to confirm. */
+    const handleAskStart = (sentence: string) => {
+        handleTextChange(sentence);
+        document.querySelector<HTMLTextAreaElement>('[data-testid="agent-session-prompt"] textarea')?.focus();
+    };
+
+    // #2773: a start or steer sentence typed in Now Playing arrives here, once, in memory.
+    const handoffTakenRef = useRef(false);
+    useEffect(() => {
+        if (handoffTakenRef.current || !config) return;
+        const handoff = takeDjHandoff();
+        handoffTakenRef.current = true;
+        if (!handoff) return;
+        if (handoff.intent === "steer" && config.isActive && openSessionId) {
+            void upNext.steerWith(handoff.text);
+        } else {
+            handleAskStart(handoff.text);
+        }
+        // Runs once the DJ config has loaded.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [config]);
+
     /** The prompt's main action: start a session, or update the live one right now. */
     const handleSubmit = async () => {
         if (!config?.isActive) {
@@ -1157,6 +1180,13 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                     onClear: upNext.clearSteer,
                                 }}
                                 about={{ sessionId: openSessionId, token }}
+                                ask={{
+                                    token,
+                                    sessionId: openSessionId,
+                                    currentTrackId: upNext.view.now?.id ?? null,
+                                    onStart: handleAskStart,
+                                    sessionTrackIds: liveDjSet && liveDjSet.sessionId === openSessionId ? liveDjSet.trackIds : [],
+                                }}
                                 starting={isStarting || firstPicks.awaitingAutoplayId !== null}
                                 resume={resumePlan
                                     ? {
