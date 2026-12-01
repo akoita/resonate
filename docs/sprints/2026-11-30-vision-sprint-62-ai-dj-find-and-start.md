@@ -1,6 +1,7 @@
 # Vision Sprint 62: An AI DJ you can find and start fast
 
-**Status:** 🟡 In progress (started 2026-11-30).
+**Status:** ✅ Closed on 2026-12-01 (all eight items merged). #2754 stays in
+the backlog. Release notes: [milestone-61](releases/milestone-61.md).
 **Milestone:** [61](https://github.com/akoita/resonate/milestone/61), due
 2026-12-14.
 **Goal:** The AI DJ, the lead listening feature, is one click away from
@@ -57,3 +58,14 @@ the starting state #2749 adds. #2752 is easier after #2747–#2748 settle.
 - A first-time listener can start a session with one tap.
 - With the model runtime slow or failing, the first track still plays within
   a few seconds.
+
+## Outcome
+
+All eight items shipped:
+- #2746 (PR #2755), #2747 (#2758), #2748 (#2760) and #2749 (#2763).
+- #2750 (#2764) and #2751 (#2765).
+- #2752 in three slices (#2766, #2768, #2769) and #2753 (#2767).
+
+The AI DJ now has its own page and sidebar entry, and a starter starts a session in one tap. The first picks come with the start reply, so the first track no longer waits for the model. The panel loads its data with one request and runs its state through two tested reducers. Its size went from 1,749 to 1,186 lines.
+
+Each change is covered by unit and HTTP tests, and by the existing end-to-end specs for the AI DJ.
