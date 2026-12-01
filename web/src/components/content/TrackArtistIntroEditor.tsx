@@ -15,7 +15,7 @@ import {
   pickRecorderMimeType,
 } from "../../lib/introRecorder";
 
-type Draft = { blob: Blob; url: string; filename: string; recordedMs: number | null };
+type Draft = { blob: Blob; filename: string; recordedMs: number | null };
 
 export type TrackArtistIntroEditorProps = {
   trackTitle: string;
@@ -41,6 +41,8 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Kept apart from the draft (and its file name), so only an object URL reaches the player.
+  const [draftUrl, setDraftUrl] = useState<string | null>(null);
   const [ownVoice, setOwnVoice] = useState(false);
   const [busy, setBusy] = useState<"save" | "remove" | "load" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
     if (!recorderType || recording) return;
     setError(null);
     setDraft(null);
+    setDraftUrl(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -93,7 +96,8 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
         setRecording(false);
         const recordedMs = performance.now() - startedAt;
         const blob = new Blob(chunks, { type: recorderType });
-        setDraft({ blob, url: remember(URL.createObjectURL(blob)), filename: introFilename(recorderType), recordedMs });
+        setDraft({ blob, filename: introFilename(recorderType), recordedMs });
+        setDraftUrl(remember(URL.createObjectURL(blob)));
       };
       recorderRef.current = recorder;
       recorder.start(500);
@@ -116,7 +120,13 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
     const problem = checkIntroFile(file);
     setError(problem);
     if (problem) return;
-    setDraft({ blob: file, url: remember(URL.createObjectURL(file)), filename: file.name || "intro", recordedMs: null });
+    setDraft({ blob: file, filename: file.name || "intro", recordedMs: null });
+    setDraftUrl(null);
+    // Listen back to a copy of the bytes, so nothing of the picked file but its audio reaches the player.
+    void file.arrayBuffer().then(
+      (bytes) => setDraftUrl(remember(URL.createObjectURL(new Blob([bytes], { type: file.type })))),
+      () => setError("That file could not be read. Try another one."),
+    );
   };
 
   const close = () => {
@@ -124,6 +134,7 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
     releaseMicrophone();
     setOpen(false);
     setDraft(null);
+    setDraftUrl(null);
     setOwnVoice(false);
     setError(null);
   };
@@ -238,7 +249,7 @@ export function TrackArtistIntroEditor({ trackTitle, intro, canEdit, onSave, onR
 
           {draft && !recording && (
             <>
-              <audio className="track-intro__audio" controls src={localBlobUrl(draft.url) || undefined} aria-label="Listen back" />
+              {draftUrl && <audio className="track-intro__audio" controls src={localBlobUrl(draftUrl) || undefined} aria-label="Listen back" />}
               {tooShort && (
                 <p className="track-intro__error" role="alert">That is shorter than {INTRO_MIN_SECONDS} seconds. Record a little more.</p>
               )}
