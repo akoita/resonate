@@ -91,6 +91,15 @@ play either way. Library playlist cards — your own and the public playlists
 you saved — show the same 2×2 cover mosaic as catalog playlist cards (a saved
 playlist's covers come from its playable tracks, as in the catalog).
 
+The playlists side panel (the Session Dock's **Playlists** tab, or the drawer on
+the full Player page and smaller screens) shows the same mosaic at row size for
+each playlist, with its track count, and small covers on the tracks of an
+expanded playlist. Public playlists you saved appear below your own under
+**Saved from others**, with the owner's name: they play, queue, drag into the
+queue, and open or leave your library from their right-click menu, but they are
+not drop targets, because only the owner can add tracks. Saving or removing one
+elsewhere refreshes the panel.
+
 Note: a playlist that only exists on your device must be synced to your account
 before it can be shared (the Share toggle is disabled until then).
 

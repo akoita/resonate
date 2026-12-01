@@ -24,7 +24,9 @@ import {
     playlistDropToast,
     playlistSourceType,
 } from "./playlistDrop";
-import { LocalTrack, getTrack } from "../../lib/localLibrary";
+import { LocalTrack, getArtworkUrl, getTrack } from "../../lib/localLibrary";
+import { COVER_TRACK_SAMPLE, PlaylistCoverThumb, playlistCoverUrls } from "../catalog/CatalogPlaylistCard";
+import { SavedPlaylistsSection, TrackCover } from "./SavedPlaylistsSection";
 import { offerQueueDrag } from "../../lib/queueDrag";
 import { queueableTracks } from "../library/trackAvailability";
 import { useUIStore } from "../../lib/uiStore";
@@ -66,6 +68,17 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
     const { playQueue, currentTrack } = usePlayer();
     const queueActions = useQueueActions();
     const [isSyncing, setIsSyncing] = useState(false);
+    // Cover art by track id (null: the track has none), for the playlist
+    // mosaics and the small covers on track rows.
+    const [trackCovers, setTrackCovers] = useState<Map<string, string | null>>(() => new Map());
+    const pendingCoverIds = useRef(new Set<string>());
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
 
     // Keyboard shortcut: Ctrl+J / Cmd+J to toggle (owned by the drawer, which is always mounted)
     useEffect(() => {
@@ -141,6 +154,44 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             refreshLibrary();
         }
     }, [isOpen]);
+
+    // Resolve covers for each playlist's leading tracks (its mosaic) and for
+    // every track of an expanded playlist, once per track id.
+    useEffect(() => {
+        const wanted = new Set<string>();
+        // Tracks already loaded for an expanded playlist need no second lookup.
+        const loaded = new Map<string, LocalTrack>();
+        for (const p of playlists) for (const id of p.trackIds.slice(0, COVER_TRACK_SAMPLE)) wanted.add(id);
+        for (const id of expandedPlaylists) {
+            for (const t of playlistTracks.get(id) ?? []) {
+                wanted.add(t.id);
+                loaded.set(t.id, t);
+            }
+        }
+        const missing = [...wanted].filter((id) => !trackCovers.has(id) && !pendingCoverIds.current.has(id));
+        if (missing.length === 0) return;
+        for (const id of missing) pendingCoverIds.current.add(id);
+        // Not cancelled when the inputs change: a newer run skips the ids in
+        // flight, so this batch must still land.
+        void Promise.all(
+            missing.map(async (trackId): Promise<[string, string | null]> => {
+                try {
+                    const track = loaded.get(trackId) ?? await getTrack(trackId);
+                    return [trackId, track ? await getArtworkUrl(track) : null];
+                } catch {
+                    return [trackId, null];
+                }
+            }),
+        ).then((entries) => {
+            for (const [trackId] of entries) pendingCoverIds.current.delete(trackId);
+            if (!mounted.current) return;
+            setTrackCovers((prev) => {
+                const next = new Map(prev);
+                for (const [trackId, url] of entries) next.set(trackId, url);
+                return next;
+            });
+        });
+    }, [playlists, expandedPlaylists, playlistTracks, trackCovers]);
 
     // -- Handlers --
 
@@ -442,14 +493,16 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                             <polyline points="9 18 15 12 9 6" />
                         </svg>
                     </span>
-                    <span className="gpp-icon">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M9 18V5l12-2v13"></path>
-                            <circle cx="6" cy="18" r="3"></circle>
-                            <circle cx="18" cy="16" r="3"></circle>
-                        </svg>
+                    <span className="gpp-cover">
+                        <PlaylistCoverThumb
+                            name={p.name}
+                            covers={playlistCoverUrls(p.trackIds, (id) => trackCovers.get(id))}
+                        />
                     </span>
-                    <span className="gpp-name">{p.name}</span>
+                    <span className="gpp-name-block">
+                        <span className="gpp-name">{p.name}</span>
+                        <span className="gpp-meta">{p.trackIds.length === 1 ? "1 track" : `${p.trackIds.length} tracks`}</span>
+                    </span>
 
                     <div className="gpp-item-actions">
                         <button
@@ -466,7 +519,6 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                         </button>
                     </div>
 
-                    <span className="gpp-count">{p.trackIds.length}</span>
                 </div>
 
                 {isExpanded && (
@@ -543,13 +595,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                                             <circle cx="15" cy="19" r="1" />
                                         </svg>
                                     </div>
-                                    <span className="gpp-track-icon">
-                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M9 18V5l12-2v13"></path>
-                                            <circle cx="6" cy="18" r="3"></circle>
-                                            <circle cx="18" cy="16" r="3"></circle>
-                                        </svg>
-                                    </span>
+                                    <TrackCover url={trackCovers.get(track.id)} />
                                     <div className="gpp-track-info">
                                         <span className="gpp-track-name">{track.title}</span>
                                         <span className="gpp-track-artist">{track.artist || "Unknown Artist"}</span>
@@ -636,6 +682,9 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                     eligible={isOpen && playlists.length > 0}
                     placement="inside"
                 />
+                {(playlists.length > 0 || folders.length > 0) && (
+                    <h4 className="gpp-section-title">Your playlists</h4>
+                )}
                 <div className="gpp-list" ref={playlistListRef}>
                     {/* Folders */}
                     {folders.map((folder) => {
@@ -677,6 +726,8 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                     {/* Root Playlists */}
                     {playlists.filter(p => !p.folderId).map((p) => renderPlaylist(p, false))}
                 </div>
+
+                <SavedPlaylistsSection isOpen={isOpen} />
             </div>
 
             {contextMenu && (
