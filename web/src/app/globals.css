@@ -16228,6 +16228,11 @@ tr[draggable="true"]:hover {
   text-transform: uppercase;
 }
 
+/* Number columns are right-aligned; their headings line up with them. */
+.analytics-quality-row--head > :not(:first-child) {
+  text-align: right;
+}
+
 .analytics-quality-row strong {
   font-family: var(--font-mono);
   font-size: 12px;
