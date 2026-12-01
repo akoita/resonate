@@ -27,6 +27,15 @@ describe("AskDjBox (#2773)", () => {
     expect(html).toMatch(/What you type isn(&#x27;|')t saved/);
   });
 
+  it("hides the microphone where speech recognition is not available (#2774)", () => {
+    // Server render and browsers without speech recognition: no button, no voice wording.
+    const html = renderToStaticMarkup(
+      <AskDjBox token="t" sessionId={null} currentTrackId="trk-1" surface="now_playing" />,
+    );
+    expect(html).not.toContain("ask-dj__mic");
+    expect(html).not.toContain("Voice input");
+  });
+
   it("shows each answer line with where its fact comes from", () => {
     const html = view({
       kind: "answer",

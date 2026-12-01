@@ -67,6 +67,39 @@
   cursor: default;
 }
 
+/* #2774: optional voice input. A square touch target beside the box; while listening it
+ * fills with the sound colour (no looping animation). */
+.ask-dj__mic {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.ask-dj__mic[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--brand-tomato-red);
+  color: var(--brand-jet-black);
+}
+
+.ask-dj__mic:focus-visible,
+.ask-dj__send:focus-visible {
+  outline: 2px solid var(--brand-hyacinth-text);
+  outline-offset: 2px;
+}
+
+.ask-dj__mic:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .ask-dj__hint {
   margin: var(--space-1) 0 0;
   font-size: 11px;
