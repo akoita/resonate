@@ -3,6 +3,7 @@
 import type {
   AgentQualityDashboard as AgentQualityDashboardData,
   AgentQualityBreakdown,
+  AgentDjConversationQuality,
   AgentSessionQuality,
 } from "../../lib/api";
 
@@ -89,6 +90,7 @@ function ReadyDashboard({ data }: { data: AgentQualityDashboardData }) {
       </section>
 
       {data.sessionQuality ? <SessionQualitySection quality={data.sessionQuality} /> : null}
+      {data.djConversation ? <DjConversationSection quality={data.djConversation} /> : null}
 
       <div className="analytics-dashboard-grid">
         <BreakdownCard title="Session Intent Outcomes" rows={data.intentBreakdown} />
@@ -183,6 +185,89 @@ export function SessionQualitySection({ quality }: { quality: AgentSessionQualit
         </div>
       )}
     </section>
+  );
+}
+
+const ASK_INTENT_LABELS: Array<[keyof AgentDjConversationQuality["askDj"]["byIntent"], string]> = [
+  ["ask", "Questions"],
+  ["steer", "Steers"],
+  ["start", "New sessions"],
+  ["playlist", "Playlists"],
+  ["remember", "Remember"],
+  ["unclear", "Not understood"],
+];
+
+const ROUTE_OUTCOME_LABELS: Array<[keyof AgentDjConversationQuality["askDj"]["byRouteOutcome"], string]> = [
+  ["rules", "Rules"],
+  ["off", "Unclear, model off"],
+  ["model", "Model"],
+  ["cache", "Model (remembered)"],
+  ["fallback", "Model failed, rules kept"],
+  ["limit", "Budget spent, rules kept"],
+];
+
+/**
+ * #2776: does talking to the DJ help? Steer success, "Ask the DJ" routing and answer
+ * grounding. Counts and shares only; no listener text reaches this view.
+ */
+export function DjConversationSection({ quality }: { quality: AgentDjConversationQuality }) {
+  const { steer, askDj } = quality;
+  return (
+    <section className="premium-table-wrapper" aria-labelledby="agent-dj-conversation-title" data-testid="agent-dj-conversation">
+      <div className="chart-card-header">
+        <h2 id="agent-dj-conversation-title">Talking to the DJ</h2>
+        <div className="chart-card-header-badge">
+          {formatNumber(steer.applied)} steers · {formatNumber(askDj.sentences)} asks
+        </div>
+      </div>
+      <div className="kpi-row" style={{ marginBottom: "16px" }}>
+        <Kpi
+          label="Steer success"
+          value={formatRate(steer.successRate)}
+          detail={`${formatNumber(steer.succeeded)} of ${formatNumber(steer.withPlays)} steers led to a full play or save within 3 picks`}
+        />
+        <Kpi
+          label="Steers not applied"
+          value={formatNumber(steer.notUnderstood + steer.nothingFits)}
+          detail={`${formatNumber(steer.notUnderstood)} not understood, ${formatNumber(steer.nothingFits)} nothing fitted, ${formatNumber(steer.undone)} undone`}
+        />
+        <Kpi
+          label="Model fallback"
+          value={formatRate(askDj.fallbackShare)}
+          detail={`${formatNumber(askDj.modelAttempts)} model calls, ${formatNumber(askDj.limitHits)} budget limits hit`}
+        />
+        <Kpi
+          label="Answers grounded"
+          value={formatRate(askDj.groundedRate)}
+          detail={`${formatNumber(askDj.groundedAnswers)} of ${formatNumber(askDj.answers)} answers cite every fact (target 100%)`}
+        />
+      </div>
+      {askDj.sentences === 0 ? (
+        <p className="analytics-muted">Nobody asked the DJ anything in this window.</p>
+      ) : (
+        <div className="analytics-dashboard-grid">
+          <CountTable title="Ask the DJ, by what it was routed to" rows={ASK_INTENT_LABELS.map(([key, label]) => [label, askDj.byIntent[key]])} />
+          <CountTable title="Ask the DJ, by how it was routed" rows={ROUTE_OUTCOME_LABELS.map(([key, label]) => [label, askDj.byRouteOutcome[key]])} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CountTable({ title, rows }: { title: string; rows: Array<[string, number]> }) {
+  return (
+    <div className="analytics-quality-table" role="table" aria-label={title}>
+      <div className="analytics-quality-row analytics-quality-row--pair analytics-quality-row--head" role="row">
+        <span role="columnheader">{title}</span>
+        <span role="columnheader">Count</span>
+      </div>
+      {rows.map(([label, count]) => (
+        <div key={label} className="analytics-quality-row analytics-quality-row--pair" role="row">
+          <span role="cell">{label}</span>
+          <strong role="cell">{formatNumber(count)}</strong>
+        </div>
+      ))}
+    </div>
   );
 }
 

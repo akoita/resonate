@@ -26,22 +26,22 @@ describe("AskDjRouter (#2773)", () => {
     expect(askDjRouterStrategy({})).toBe("rules");
     const fake = client(JSON.stringify({ intent: "ask", topics: ["who"] }));
     const { instance } = router({}, fake.client);
-    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toEqual({ intent: "unclear", topics: [], routedBy: "rules" });
+    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toEqual({ intent: "unclear", topics: [], routedBy: "rules", routeOutcome: "off" });
     expect(fake.route).not.toHaveBeenCalled();
   });
 
   it("never calls the model for a sentence the rules route", async () => {
     const fake = client(JSON.stringify({ intent: "playlist", topics: [] }));
     const { instance } = router({ AGENT_ASK_DJ_ROUTER_STRATEGY: "model" }, fake.client);
-    await expect(instance.route("who is this?", LIVE, "u1")).resolves.toMatchObject({ intent: "ask", routedBy: "rules" });
+    await expect(instance.route("who is this?", LIVE, "u1")).resolves.toMatchObject({ intent: "ask", routedBy: "rules", routeOutcome: "rules" });
     expect(fake.route).not.toHaveBeenCalled();
   });
 
   it("routes what the rules leave unclear, validated, and caches the route", async () => {
     const fake = client(JSON.stringify({ intent: "ask", topics: ["who", "gossip"] }));
     const { instance } = router({ AGENT_ASK_DJ_ROUTER_STRATEGY: "model" }, fake.client);
-    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toEqual({ intent: "ask", topics: ["who"], routedBy: "model" });
-    await expect(instance.route(`  ${UNCLEAR.toUpperCase()} `, LIVE, "u2")).resolves.toMatchObject({ intent: "ask" });
+    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toEqual({ intent: "ask", topics: ["who"], routedBy: "model", routeOutcome: "model" });
+    await expect(instance.route(`  ${UNCLEAR.toUpperCase()} `, LIVE, "u2")).resolves.toMatchObject({ intent: "ask", routeOutcome: "cache" });
     expect(fake.route).toHaveBeenCalledTimes(1);
   });
 
@@ -59,7 +59,12 @@ describe("AskDjRouter (#2773)", () => {
     ["provider error", client(async () => { throw new Error(`boom ${UNCLEAR}`); }).client, "provider_error"],
   ])("falls back to the rules on %s, logging a reason code only", async (_name, fake, reason) => {
     const { instance, warn } = router({ AGENT_ASK_DJ_ROUTER_STRATEGY: "model" }, fake);
-    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toEqual({ intent: "unclear", topics: [], routedBy: "rules" });
+    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toEqual({
+      intent: "unclear",
+      topics: [],
+      routedBy: "rules",
+      routeOutcome: "fallback",
+    });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(reason));
     expect(JSON.stringify(warn.mock.calls)).not.toContain("purple");
   });
@@ -73,7 +78,7 @@ describe("AskDjRouter (#2773)", () => {
         }),
     };
     const { instance, warn } = router({ AGENT_ASK_DJ_ROUTER_STRATEGY: "model", AGENT_ASK_DJ_ROUTER_TIMEOUT_MS: "500" }, slow);
-    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toMatchObject({ routedBy: "rules" });
+    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toMatchObject({ routedBy: "rules", routeOutcome: "fallback" });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("timeout"));
   });
 
@@ -83,7 +88,7 @@ describe("AskDjRouter (#2773)", () => {
     for (const n of [1, 2]) {
       await expect(instance.route(`${UNCLEAR} ${n}`, LIVE, "u1")).resolves.toMatchObject({ routedBy: "model" });
     }
-    await expect(instance.route(`${UNCLEAR} 3`, LIVE, "u1")).resolves.toMatchObject({ intent: "unclear", routedBy: "rules" });
+    await expect(instance.route(`${UNCLEAR} 3`, LIVE, "u1")).resolves.toMatchObject({ intent: "unclear", routedBy: "rules", routeOutcome: "limit" });
     // Another listener still has budget.
     await expect(instance.route(`${UNCLEAR} 4`, LIVE, "u2")).resolves.toMatchObject({ routedBy: "model" });
     expect(fake.route).toHaveBeenCalledTimes(3);
@@ -101,7 +106,7 @@ describe("AskDjRouter (#2773)", () => {
       createClient: () => fake.client,
       logger: { warn: jest.fn() },
     });
-    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toMatchObject({ routedBy: "rules" });
+    await expect(instance.route(UNCLEAR, LIVE, "u1")).resolves.toMatchObject({ routedBy: "rules", routeOutcome: "off" });
     expect(fake.route).not.toHaveBeenCalled();
   });
 });

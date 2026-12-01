@@ -33,7 +33,8 @@ import { ClearQueueButton } from "../../components/player/ClearQueueButton";
 import { SaveQueuePlaylist } from "../../components/player/SaveQueuePlaylist";
 import { PlayerDjQueueHeader, isDjSetTrack } from "../../components/player/PlayerDjQueueHeader";
 import { PlayerQueueDjMark } from "../../components/player/PlayerQueueDjMark";
-import { useDjSet } from "../../lib/agentDjSet";
+import { getDjSet, useDjSet } from "../../lib/agentDjSet";
+import { getPlaybackDjSessionId } from "../../lib/playbackAnalytics";
 import { launchRemixStudio } from "../../components/remix/remixStudioLauncher";
 import { AddToPlaylistIcon, LoopIcon, PlayNextIcon, RemoveIcon, RepeatIcon } from "../../components/ui/MenuIcons";
 import { TrackSelectionBar } from "../../components/player/TrackSelectionBar";
@@ -303,10 +304,12 @@ function PlayerContent() {
             : current);
           // #1455 WS-8 / #2005: a save is a discovery outcome; carry the Home
           // rail or AI DJ surface and variant when this track came from one.
+          // #2776: a save of a DJ track names its session, so steer success can count it.
+          const agentSessionId = getPlaybackDjSessionId(actionTrackId, getDjSet());
           recordProductAnalyticsFromBrowser("library.saved", {
             subjectType: "track",
             subjectId: actionTrackId,
-            payload: { trackId: actionTrackId, ...getDiscoveryAttribution(actionTrackId) },
+            payload: { trackId: actionTrackId, ...getDiscoveryAttribution(actionTrackId), ...(agentSessionId ? { agentSessionId } : {}) },
           });
           addToast({ type: "success", title: "Saved", message: `"${currentTrack.title}" was added to your library.` });
         }

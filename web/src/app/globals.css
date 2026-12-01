@@ -16119,6 +16119,11 @@ tr[draggable="true"]:hover {
   font-size: 12px;
 }
 
+/* #2776: a label and one count ("Talking to the DJ" tables). */
+.analytics-quality-row.analytics-quality-row--pair {
+  grid-template-columns: minmax(120px, 1fr) minmax(64px, auto);
+}
+
 .analytics-quality-row--head {
   background: transparent;
   color: var(--r-on-surface-muted);

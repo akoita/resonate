@@ -35,6 +35,7 @@ import {
 } from "./analytics_instrumentation.service";
 import { pseudonymousAnalyticsActorId } from "./analytics_identity";
 import { writeStructuredLog } from "../shared/structured_logging";
+import { ASK_DJ_INTENTS, ASK_DJ_ROUTE_OUTCOMES, ASK_DJ_TOPICS } from "../agents/ask_dj";
 
 type PlaybackCompletedRequest = Partial<PlaybackCompletedAnalyticsInput>;
 type PlaybackLifecycleRequest = Partial<PlaybackLifecycleAnalyticsInput>;
@@ -547,7 +548,9 @@ function normalizeProductEventRequest(body: ProductEventRequest): ProductAnalyti
               ? normalizeLicenseSharePayload(sanitizeProductPayload(body.payload))
               : eventName === "remix.published_shared"
                 ? normalizeRemixSharePayload(sanitizeProductPayload(body.payload))
-                : normalizePlayerControlPayload(eventName, sanitizeProductPayload(body.payload)),
+                : eventName === "agent.ask_dj"
+                  ? normalizeAskDjPayload(sanitizeProductPayload(body.payload))
+                  : normalizePlayerControlPayload(eventName, sanitizeProductPayload(body.payload)),
     sourceRefs: clientEventId ? { clientEventId } : undefined,
   };
 }
@@ -677,6 +680,40 @@ function normalizePlaylistSharePayload(payload: Record<string, unknown>) {
     throw new BadRequestException("playlistId is required");
   }
   return { playlistId, channel: payload.channel };
+}
+
+const ASK_DJ_SURFACES = new Set(["ai_dj", "now_playing"]);
+const ASK_DJ_ROUTED_BY = new Set(["rules", "model"]);
+const ASK_DJ_TRACK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+function enumValue(value: unknown, allowed: ReadonlySet<string> | readonly string[]): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const known = allowed instanceof Set ? allowed.has(value) : (allowed as readonly string[]).includes(value);
+  return known ? value : undefined;
+}
+
+/**
+ * #2773/#2776: `agent.ask_dj` keeps labels, flags and a track id only. The listener's sentence
+ * (and any other free text a client might add) is dropped here, before anything is stored.
+ */
+function normalizeAskDjPayload(payload: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  const surface = enumValue(payload.surface, ASK_DJ_SURFACES);
+  if (surface) out.surface = surface;
+  if (typeof payload.trackId === "string" && ASK_DJ_TRACK_ID_PATTERN.test(payload.trackId)) out.trackId = payload.trackId;
+  const intent = enumValue(payload.intent, ASK_DJ_INTENTS);
+  if (intent) out.intent = intent;
+  const routedBy = enumValue(payload.routedBy, ASK_DJ_ROUTED_BY);
+  if (routedBy) out.routedBy = routedBy;
+  const routeOutcome = enumValue(payload.routeOutcome, ASK_DJ_ROUTE_OUTCOMES);
+  if (routeOutcome) out.routeOutcome = routeOutcome;
+  if (Array.isArray(payload.topics)) {
+    const topics = payload.topics.filter((topic): topic is string => enumValue(topic, ASK_DJ_TOPICS) !== undefined);
+    out.topics = [...new Set(topics)];
+  }
+  if (typeof payload.answered === "boolean") out.answered = payload.answered;
+  if (typeof payload.grounded === "boolean") out.grounded = payload.grounded;
+  return out;
 }
 
 const CAMPAIGN_SHARE_TRIGGERS = new Set(["page", "after_signal", "after_pledge"]);

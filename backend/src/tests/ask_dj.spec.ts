@@ -1,6 +1,8 @@
 import {
   answerAskDj,
+  isAskDjAnswerGrounded,
   routeAskDjByRules,
+  ASK_DJ_TOPICS,
   sanitizeAskDjRoute,
   ASK_DJ_TEXT_MAX_LENGTH,
 } from "../modules/agents/ask_dj";
@@ -118,6 +120,24 @@ describe("Ask the DJ answers (#2773)", () => {
 
   it("states the AI declaration as the artist's", () => {
     expect(answerAskDj(["ai"], about())[0]).toEqual({ text: "The artist declared that no AI was used.", source: "artist_declaration" });
+  });
+});
+
+describe("Ask the DJ grounding check (#2776)", () => {
+  it("holds for every answer the templates can give", () => {
+    for (const facts of [about(), unknown(), null]) {
+      for (const topic of ASK_DJ_TOPICS) expect(isAskDjAnswerGrounded(answerAskDj([topic], facts), facts)).toBe(true);
+      expect(isAskDjAnswerGrounded(answerAskDj([...ASK_DJ_TOPICS], facts), facts)).toBe(true);
+      expect(isAskDjAnswerGrounded(answerAskDj([], facts), facts)).toBe(true);
+    }
+  });
+
+  it("fails a fact stated without a source, or with a source that holds nothing", () => {
+    expect(isAskDjAnswerGrounded([{ text: "It's by Ama.", source: null }], about())).toBe(false);
+    expect(isAskDjAnswerGrounded([{ text: "It's by Ama.", source: "credits" }, { text: "Made in 1999.", source: null }], about())).toBe(false);
+    // A tempo stated while nothing was measured: the source exists but holds no value.
+    expect(isAskDjAnswerGrounded([{ text: "It runs at about 120 BPM.", source: "measurement" }], unknown())).toBe(false);
+    expect(isAskDjAnswerGrounded([{ text: "It runs at about 118 BPM.", source: "measurement" }], about())).toBe(true);
   });
 });
 

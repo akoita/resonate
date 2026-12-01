@@ -20,6 +20,16 @@ export const ASK_DJ_TEXT_MAX_LENGTH = 200;
 export const ASK_DJ_INTENTS = ["start", "steer", "ask", "playlist", "remember", "unclear"] as const;
 export type AskDjIntent = (typeof ASK_DJ_INTENTS)[number];
 
+/**
+ * How the route was reached, for the quality dashboard (#2776): `rules` (the
+ * rules decided), `off` (the rules left it unclear and the model is off or has
+ * no key), `model`, `cache` (a remembered model route), `limit` (a budget was
+ * spent, so the rules' route stands) or `fallback` (the model failed: timeout,
+ * provider error or a reply that did not validate).
+ */
+export const ASK_DJ_ROUTE_OUTCOMES = ["rules", "off", "model", "cache", "limit", "fallback"] as const;
+export type AskDjRouteOutcome = (typeof ASK_DJ_ROUTE_OUTCOMES)[number];
+
 export const ASK_DJ_TOPICS = [
   "about",
   "who",
@@ -160,6 +170,11 @@ export function sanitizeAskDjRoute(raw: unknown): AskDjRoute | null {
 /** One sentence of an answer and where its fact comes from (null: a plain DJ note, no fact). */
 export type AskDjAnswerLine = { text: string; source: TrackAboutSource | null };
 
+/** An absence the shows read established, not a guess. */
+const NO_SHOW = "There's no open show campaign for this artist right now.";
+
+const NO_TRACK = "Nothing from the catalog is playing, so there's no track to tell you about.";
+
 const UNANSWERABLE =
   "I can only answer from what Resonate knows about this track: who made it, the release, its tempo, key and energy, AI use, a live show, and why it was picked.";
 
@@ -249,7 +264,7 @@ function topicLines(topic: AskDjTopic, about: TrackAbout): AskDjAnswerLine[] {
       return [{
         text: show
           ? `There's a live show you can back: ${show.title}, ${show.city}.`
-          : "There's no open show campaign for this artist right now.",
+          : NO_SHOW,
         source: about.show.source,
       }];
     }
@@ -285,7 +300,7 @@ function topicLines(topic: AskDjTopic, about: TrackAbout): AskDjAnswerLine[] {
  * only. Every line names its source; an unknown fact reads "not known yet".
  */
 export function answerAskDj(topics: AskDjTopic[], about: TrackAbout | null): AskDjAnswerLine[] {
-  if (!about) return [{ text: "Nothing from the catalog is playing, so there's no track to tell you about.", source: null }];
+  if (!about) return [{ text: NO_TRACK, source: null }];
   const wanted = topics.length > 0 ? topics.slice(0, ASK_DJ_MAX_TOPICS) : [];
   if (wanted.length === 0) return [{ text: UNANSWERABLE, source: null }];
   const lines: AskDjAnswerLine[] = [];
@@ -297,4 +312,29 @@ export function answerAskDj(topics: AskDjTopic[], about: TrackAbout | null): Ask
     : wanted;
   for (const topic of ordered) lines.push(...topicLines(topic, about));
   return lines;
+}
+
+/**
+ * Grounding check for the quality dashboard (#2776). A line is grounded when it states no
+ * fact (a "not known" line, no track playing, or what the DJ can answer), states the absence
+ * of an open show (a read of the shows, not a guess), or cites a
+ * source for which the track's facts hold a value. A line citing a source whose facts are all
+ * empty, or stating something with no source at all, fails: it would be the DJ guessing.
+ * Should hold for every answer; a false here is a bug.
+ */
+export function isAskDjAnswerGrounded(lines: readonly AskDjAnswerLine[], about: TrackAbout | null): boolean {
+  const known = new Set<string>();
+  if (about) {
+    for (const fact of Object.values(about)) {
+      if (!fact || typeof fact !== "object" || !("source" in fact)) continue;
+      const { value, source } = fact as { value: unknown; source: string };
+      if (value === null || value === undefined || (Array.isArray(value) && value.length === 0)) continue;
+      known.add(source);
+    }
+  }
+  return lines.every((line) => {
+    if (/\bnot known\b/.test(line.text) || line.text === NO_TRACK || line.text === UNANSWERABLE) return true;
+    if (line.text === NO_SHOW && line.source === "shows") return true;
+    return line.source !== null && known.has(line.source);
+  });
 }

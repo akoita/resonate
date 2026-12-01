@@ -769,6 +769,31 @@ describe("AnalyticsController (HTTP)", () => {
     }
     await request(app.getHttpServer()).post('/analytics/product/event').send({ eventName: 'player.repeat_count_set', payload: { target: 'track', configured: 1, remaining: 1 } }).expect(401);
   });
+  it('keeps only labels, flags and a track id on Ask the DJ events, never the sentence (#2776)', async () => {
+    await request(app.getHttpServer()).post('/analytics/product/event')
+      .set('Authorization', `Bearer ${authToken('listener-1', 'listener')}`)
+      .send({ eventName: 'agent.ask_dj', source: 'ask_dj', subjectType: 'agent_session', subjectId: 'sess-1',
+        payload: {
+          surface: 'ai_dj', trackId: 'trk-1', intent: 'ask', routedBy: 'model', routeOutcome: 'cache',
+          topics: ['who', 'gossip', 'who'], answered: true, grounded: true,
+          text: 'play something like purple rain', sentence: 'purple rain', note: 'purple',
+        } }).expect(201);
+    const recorded = instrumentationService.recordProductEvent.mock.calls[0][0];
+    expect(recorded.payload).toEqual({
+      surface: 'ai_dj', trackId: 'trk-1', intent: 'ask', routedBy: 'model', routeOutcome: 'cache',
+      topics: ['who'], answered: true, grounded: true,
+    });
+    expect(JSON.stringify(recorded)).not.toContain('purple');
+  });
+
+  it('drops unknown Ask the DJ labels and a track id that is not an id', async () => {
+    await request(app.getHttpServer()).post('/analytics/product/event')
+      .set('Authorization', `Bearer ${authToken('listener-1', 'listener')}`)
+      .send({ eventName: 'agent.ask_dj', payload: { intent: 'tell me a story', routeOutcome: 'magic', trackId: 'who is this artist really', surface: 'elsewhere' } })
+      .expect(201);
+    expect(instrumentationService.recordProductEvent.mock.calls[0][0].payload).toEqual({});
+  });
+
   it.each(['playlist_share_control', 'public_playlist_view'])('accepts playlist shares from %s and keeps only playlistId and channel', async source => {
     await request(app.getHttpServer()).post('/analytics/product/event')
       .set('Authorization', `Bearer ${authToken('listener-1', 'listener')}`)

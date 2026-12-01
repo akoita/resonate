@@ -854,6 +854,7 @@ export type AgentQualityDashboard = {
   resonantDiscoveries?: ResonantDiscoveriesSummary;
   /** #2753: optional, absent when the backend predates it. */
   sessionQuality?: AgentSessionQuality;
+  djConversation?: AgentDjConversationQuality;
   privacy: {
     aggregation: string;
     excludes: string[];
@@ -878,6 +879,30 @@ export type AgentSessionQualityWeek = {
 export type AgentSessionQuality = {
   summary: Omit<AgentSessionQualityWeek, "weekStart">;
   weekly: AgentSessionQualityWeek[];
+};
+
+/** #2776: steering and "Ask the DJ", counts and shares only (never listener text). */
+export type AgentDjConversationQuality = {
+  steer: {
+    applied: number;
+    notUnderstood: number;
+    nothingFits: number;
+    undone: number;
+    withPlays: number;
+    succeeded: number;
+    successRate: number | null;
+  };
+  askDj: {
+    sentences: number;
+    byIntent: Record<AskDjIntent, number>;
+    byRouteOutcome: Record<AskDjRouteOutcome, number>;
+    modelAttempts: number;
+    fallbackShare: number | null;
+    limitHits: number;
+    answers: number;
+    groundedAnswers: number;
+    groundedRate: number | null;
+  };
 };
 
 export type ArtistSearchResult = {
@@ -1973,10 +1998,16 @@ export type AskDjTopic =
 /** One sentence of an answer, with the source of its fact (null: a plain DJ note). */
 export type AskDjAnswerLine = { text: string; source: TrackAboutSource | null };
 
+export type AskDjRouteOutcome = "rules" | "off" | "model" | "cache" | "limit" | "fallback";
+
 export type AskDjResponse = {
   intent: AskDjIntent;
   topics: AskDjTopic[];
   routedBy: "rules" | "model";
+  /** #2776: how the route was reached (model off, budget spent, fallback…), for the quality dashboard. */
+  routeOutcome?: AskDjRouteOutcome;
+  /** #2776, only for `ask`: every line cites its source or states no fact. */
+  grounded?: boolean;
   /** Only for `ask`: written from the track's grounded facts, never by a model. */
   answer?: AskDjAnswerLine[];
   trackId?: string | null;

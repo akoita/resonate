@@ -442,6 +442,8 @@ WHERE occurredAt >= TIMESTAMP(@from)
       -- #2753: session quality (time to first track, "Not this" taps).
       'agent.first_track_played',
       'agent.up_next_action',
+      -- #2776: "Ask the DJ" routing and grounding.
+      'agent.ask_dj',
       'playback.completed',
       'library.saved',
       'playlist.track_added',
@@ -457,7 +459,8 @@ WHERE occurredAt >= TIMESTAMP(@from)
     -- and AI DJ-attributed ones (#2005); agent-sourced ones are kept by the
     -- source clause below.
     OR (
-      JSON_VALUE(dimensions, '$.eventName') IN ('playback.started', 'playback.skipped', 'playback.heartbeat')
+      -- #2776: played_through is the full-play outcome of a steer.
+      JSON_VALUE(dimensions, '$.eventName') IN ('playback.started', 'playback.skipped', 'playback.heartbeat', 'playback.played_through')
       AND (
         JSON_VALUE(dimensions, '$.railId') IS NOT NULL
         OR JSON_VALUE(dimensions, '$.surface') = 'dj'

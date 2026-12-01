@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AgentQualityDashboard, { SessionQualitySection } from "./AgentQualityDashboard";
+import AgentQualityDashboard, { DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
 import type { AgentQualityDashboard as AgentQualityDashboardData } from "../../lib/api";
 
 describe("AgentQualityDashboard", () => {
@@ -93,6 +93,57 @@ describe("AgentQualityDashboard", () => {
       expect(
         renderToStaticMarkup(<AgentQualityDashboard status="ready" days={30} data={dashboard} onDaysChange={() => {}} />),
       ).not.toContain("agent-session-quality");
+    });
+  });
+
+  describe("talking to the DJ (#2776)", () => {
+    const conversation = {
+      steer: { applied: 10, notUnderstood: 2, nothingFits: 1, undone: 1, withPlays: 8, succeeded: 6, successRate: 0.75 },
+      askDj: {
+        sentences: 20,
+        byIntent: { start: 3, steer: 4, ask: 9, playlist: 1, remember: 1, unclear: 2 },
+        byRouteOutcome: { rules: 15, off: 1, model: 2, cache: 1, limit: 0, fallback: 1 },
+        modelAttempts: 3,
+        fallbackShare: 1 / 3,
+        limitHits: 0,
+        answers: 9,
+        groundedAnswers: 9,
+        groundedRate: 1,
+      },
+    };
+
+    it("shows steer success, fallback share, limits and grounding", () => {
+      const html = renderToStaticMarkup(<DjConversationSection quality={conversation} />);
+      expect(html).toContain("Talking to the DJ");
+      expect(html).toContain("Steer success");
+      expect(html).toContain("75%");
+      expect(html).toContain("6 of 8 steers led to a full play or save within 3 picks");
+      expect(html).toContain("2 not understood, 1 nothing fitted, 1 undone");
+      expect(html).toContain("33%");
+      expect(html).toContain("3 model calls, 0 budget limits hit");
+      expect(html).toContain("100%");
+      expect(html).toContain("9 of 9 answers cite every fact");
+      expect(html).toContain("Model failed, rules kept");
+      expect(html).toContain("Questions");
+    });
+
+    it("shows dashes with no data, and only when the backend sends it", () => {
+      const html = renderToStaticMarkup(
+        <DjConversationSection
+          quality={{
+            steer: { ...conversation.steer, withPlays: 0, succeeded: 0, successRate: null },
+            askDj: { ...conversation.askDj, sentences: 0, fallbackShare: null, groundedRate: null },
+          }}
+        />,
+      );
+      expect(html).toContain("\u2013");
+      expect(html).toContain("Nobody asked the DJ anything in this window.");
+      expect(
+        renderToStaticMarkup(<AgentQualityDashboard status="ready" days={30} data={{ ...dashboard, djConversation: conversation }} onDaysChange={() => {}} />),
+      ).toContain('data-testid="agent-dj-conversation"');
+      expect(renderToStaticMarkup(<AgentQualityDashboard status="ready" days={30} data={dashboard} onDaysChange={() => {}} />)).not.toContain(
+        "agent-dj-conversation",
+      );
     });
   });
 
