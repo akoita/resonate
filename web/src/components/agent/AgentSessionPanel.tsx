@@ -7,7 +7,8 @@ import { useAgentConfig } from "../../hooks/useAgentConfig";
 import { useAgentEvents } from "../../hooks/useAgentEvents";
 import { replayPlanFor, resumePlanFrom, type ResumePlan } from "./djResume";
 import { startOutcome } from "./djFirstTrack";
-import { planSessionStart, starterRowOf, type StarterOrigin } from "./djSessionStart";
+import { planSessionStart, starterRowOf } from "./djSessionStart";
+import { initialSetup, reduceSetup, type SetupAction, type SetupState } from "./djSetup";
 import { useAgentHistory } from "../../hooks/useAgentHistory";
 import { useDiscoveryJournal } from "../../hooks/useDiscoveryJournal";
 import {
@@ -22,7 +23,6 @@ import {
     type AgentRequestCoverage,
     type AgentSessionEnergy,
     type AgentSessionRequest,
-    type AgentSessionRequestIgnoredKey,
 } from "../../lib/api";
 import {
     buildMyMixTasteEdits,
@@ -32,15 +32,9 @@ import { withRightNowContext } from "../../lib/agentRightNow";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { getDjSet, setDjSet, useDjSet, type DjPickNote } from "../../lib/agentDjSet";
 import {
-    emptyRequest,
     hasFilters,
-    removeArtistChip,
-    removeChip,
     NEW_ARTISTS_CHIP_KEY,
     SEED_CHIP_KEY,
-    requestFromPreset,
-    setBpm,
-    setEnergy,
     trackIdsAt,
     upcomingDjIndices,
 } from "../../lib/agentSessionRequest";
@@ -49,7 +43,7 @@ import {
     dismissFirstSessionTip,
     isFirstSessionTipDismissed,
 } from "../../lib/agentFirstSessionTip";
-import { DJ_SEED_EVENT, takeDjSeed, type DjSeed } from "../../lib/djSeed";
+import { DJ_SEED_EVENT, takeDjSeed } from "../../lib/djSeed";
 import { AI_DJ_STARTER_PARAM, starterIntentFrom } from "../../lib/aiDjRoute";
 import { saveTracksMetadata } from "../../lib/localLibrary";
 import { usePlayer } from "../../lib/playerContext";
@@ -140,51 +134,44 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const { playQueue } = player;
     const [wizardOpen, setWizardOpen] = useState(false);
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-    // What this session is for. The typed sentence lives in memory here only: it is parsed into
-    // `request` and, while the chips stand, travels with the session so the DJ can search by its
-    // meaning (#2241). It is never stored in the browser, and the server never stores or logs it.
-    const [text, setText] = useState("");
-    // The sentence the current chips were read from, and the catalog artists it named. Both are
-    // dropped as soon as the listener edits the chips by hand or picks a starter.
-    const [parsedSentence, setParsedSentence] = useState<string | null>(null);
-    const [artists, setArtists] = useState<string[]>([]);
-    // What the session starts from (#2244): a track, an artist or a playlist, queued by a
-    // "Start a DJ session from this" button. It stays for the whole session until removed.
-    const [seed, setSeed] = useState<DjSeed | null>(null);
+    // What this session is for: the sentence, chips, starter, seed, My Mix and Fine-tune, changed
+    // only through `reduceSetup` (#2752). A live set's own Fill and Discovery are picked up again
+    // after a reload.
+    const [setup, setSetup] = useState<SetupState>(() => {
+        const stored = getDjSet()?.preferences;
+        return initialSetup({ fillSimilar: stored?.fillSimilar === true, discovery: discoveryLevelOf(stored?.discovery) });
+    });
+    const {
+        text,
+        parsedSentence,
+        artists,
+        seed,
+        request,
+        unparsed,
+        ignored,
+        isParsing,
+        parseError,
+        activePreset,
+        myMix: myMixPreferences,
+        rightNowSelected,
+        newArtistsOnly,
+        fillSimilar,
+        discovery,
+    } = setup;
     // The button that queued the seed says "Start a DJ session", so a seed that arrives while no
     // session is live starts one as soon as the DJ is loaded. A live session follows it instead.
     // State, not a ref, so it is read in the same render as the seed it belongs to.
     const [seedAutoStart, setSeedAutoStart] = useState(false);
     // A starter tapped while no session is live starts one (#2748): one tap from the starter to music.
     const [starterAutoStart, setStarterAutoStart] = useState(false);
-    const [request, setRequest] = useState<AgentSessionRequest | null>(null);
-    // "Fill with similar sounds" (#2316): off unless the listener turns it on. It travels with
-    // every start and pick (the server keeps the last value for the live session), and a live
-    // set's own value is picked up again after a reload.
-    const [fillSimilar, setFillSimilar] = useState<boolean>(() => getDjSet()?.preferences?.fillSimilar === true);
-    // Discovery (#2327): Familiar, Mixed or New. Mixed is the default and today's behaviour; a live
-    // set's own value is picked up again after a reload, like Fill with similar sounds.
-    const [discovery, setDiscovery] = useState<AgentDiscoveryLevel>(() =>
-        discoveryLevelOf(getDjSet()?.preferences?.discovery),
-    );
     // The first-session tip (#2327): hidden until the browser's storage has been read.
     const [tipDismissed, setTipDismissed] = useState(true);
-    const [unparsed, setUnparsed] = useState<string[]>([]);
-    const [ignored, setIgnored] = useState<AgentSessionRequestIgnoredKey[]>([]);
-    const [activePreset, setActivePreset] = useState<SessionPreset | null>(null);
-    const [myMixPreferences, setMyMixPreferences] = useState<AgentMyMixPreferences | null>(null);
     const [myMixCoverage, setMyMixCoverage] = useState<AgentMixCoverage | null>(null);
-    // Whether the listener picked the "Right now" starter (#2245).
-    const [rightNowSelected, setRightNowSelected] = useState(false);
-    // "New artists only" (#2249): the session plays artists the listener has never played.
-    const [newArtistsOnly, setNewArtistsOnly] = useState(false);
     const [isSavingMyMix, setIsSavingMyMix] = useState(false);
     const [myMixSaveMessage, setMyMixSaveMessage] = useState<string | null>(null);
     // Optimistic "include explicit tracks" value while the save is in flight (#2088).
     const [explicitPending, setExplicitPending] = useState<boolean | null>(null);
     const [explicitError, setExplicitError] = useState<string | null>(null);
-    const [isParsing, setIsParsing] = useState(false);
-    const [parseError, setParseError] = useState<string | null>(null);
     // One state flow for the panel (#2752): what it is doing to the session right now.
     const [flowOperation, setFlowOperation] = useState<SessionOperation>("none");
     const dispatchFlow = (event: SessionFlowEvent) =>
@@ -203,13 +190,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const myMixEditVersionRef = useRef(0);
     const myMixWasSelectedRef = useRef(false);
     const initialMixCoverageVersionRef = useRef<number | null>(null);
-    // Where this session's filters began (#2249), for analytics: a starter's row and id,
-    // and whether the listener then edited its sentence or chips. Never the text itself.
-    const starterRef = useRef<StarterOrigin | null>(null);
-    // The Energy filter was set from the Adjust row (not read from a sentence or a starter).
-    const energyAdjustedRef = useRef(false);
-    // The Tempo filter was set from the Adjust row (#2327).
-    const tempoAdjustedRef = useRef(false);
     // The newest render's values, for timers that fire after later renders.
     const latestRef = useRef<{ replan: () => Promise<void>; player: typeof player } | null>(null);
 
@@ -218,6 +198,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         useDjPanelData(token, explicitPending ?? config?.allowExplicit);
 
     myMixPreferencesRef.current = myMixPreferences;
+    const setupRef = useRef(setup);
+    setupRef.current = setup;
 
     // "Fill with similar sounds" only does something when the request constrains the
     // catalog (#2316), so the switch is offered only then: no dead control.
@@ -491,16 +473,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         const adopt = () => {
             const queued = takeDjSeed();
             if (!queued) return;
-            setSeed(queued);
+            changeSetup({ type: "seed_arrived", seed: queued });
             setSeedAutoStart(true);
-            setRightNowSelected(false);
-            // A seeded session replaces My Mix, as typing a sentence does.
-            if (myMixPreferencesRef.current) {
-                setMyMixPreferences(null);
-                myMixWasSelectedRef.current = true;
-                invalidateMyMixCoverage();
-                setMyMixSaveMessage(null);
-            }
             scheduleReplan();
         };
         adopt();
@@ -583,177 +557,96 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         }, REPLAN_DEBOUNCE_MS);
     };
 
-    /** Stop reading the sentence: drop the pending timer and ignore any response still in flight. */
-    const cancelParse = () => {
-        if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
-        parseTimerRef.current = null;
-        parseSeqRef.current += 1;
-        setIsParsing(false);
-    };
-
-    const runParse = async (sentence: string, sequence: number) => {
-        parseTimerRef.current = null;
-        if (!token) {
-            if (sequence === parseSeqRef.current) setIsParsing(false);
-            return;
-        }
-        try {
-            const parsed = await parseAgentSessionRequest(token, sentence);
-            if (sequence !== parseSeqRef.current) return;
-            setRequest(parsed.request);
-            setParsedSentence(sentence);
-            setArtists(parsed.artists ?? []);
-            setUnparsed(parsed.unparsed ?? []);
-            setIgnored(parsed.ignored ?? []);
-            setParseError(null);
-        } catch {
-            if (sequence !== parseSeqRef.current) return;
-            // Keep the previous chips; the sentence itself is never echoed into the message.
-            setParseError("Couldn't read that just now. Your filters are unchanged.");
-        } finally {
-            if (sequence === parseSeqRef.current) setIsParsing(false);
-        }
-    };
-
-    /** My Mix gives way to another choice; the coverage it explained goes with it. */
-    const dropMyMix = () => {
-        if (!myMixPreferencesRef.current) return;
-        setMyMixPreferences(null);
+    /**
+     * Change the setup. An action that drops My Mix also drops the coverage it explained, and the
+     * next picks no longer use the mix.
+     */
+    const changeSetup = (action: SetupAction) => {
+        const droppedMyMix = myMixPreferencesRef.current !== null && reduceSetup(setupRef.current, action).myMix === null;
+        setSetup((current) => reduceSetup(current, action));
+        if (!droppedMyMix) return;
         myMixWasSelectedRef.current = true;
         invalidateMyMixCoverage();
         setMyMixSaveMessage(null);
     };
 
-    /**
-     * Start the setup over for a For you choice or a Resume: the sentence, chips, starter and
-     * Fine-tune edits go. The seed goes too unless `nextSeed` is "keep".
-     */
-    const startSetupOver = (
-        starter: StarterOrigin | null,
-        nextRequest: AgentSessionRequest | null,
-        nextSeed: DjSeed | null | "keep",
-    ) => {
-        cancelParse();
-        energyAdjustedRef.current = false;
-        tempoAdjustedRef.current = false;
-        starterRef.current = starter;
-        setText("");
-        setRequest(nextRequest);
-        setParsedSentence(null);
-        setArtists([]);
-        if (nextSeed !== "keep") setSeed(nextSeed);
-        setUnparsed([]);
-        setIgnored([]);
-        setParseError(null);
-        setActivePreset(null);
-        setRightNowSelected(false);
-        setNewArtistsOnly(false);
+    /** Stop reading the sentence: drop the pending timer and ignore any response still in flight. */
+    const cancelParseTimer = () => {
+        if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
+        parseTimerRef.current = null;
+        parseSeqRef.current += 1;
+    };
+
+    const runParse = async (sentence: string, sequence: number) => {
+        parseTimerRef.current = null;
+        if (!token) {
+            if (sequence === parseSeqRef.current) changeSetup({ type: "parse_stopped" });
+            return;
+        }
+        try {
+            const parsed = await parseAgentSessionRequest(token, sentence);
+            if (sequence !== parseSeqRef.current) return;
+            changeSetup({
+                type: "parsed",
+                sentence,
+                request: parsed.request,
+                artists: parsed.artists ?? [],
+                unparsed: parsed.unparsed ?? [],
+                ignored: parsed.ignored ?? [],
+            });
+        } catch {
+            if (sequence !== parseSeqRef.current) return;
+            changeSetup({ type: "parse_failed" });
+        } finally {
+            if (sequence === parseSeqRef.current) changeSetup({ type: "parse_stopped" });
+        }
     };
 
     const handleTextChange = (value: string) => {
-        setText(value);
-        setActivePreset(null);
-        setRightNowSelected(false);
-        // A new sentence replaces the Adjust energy and tempo; a starter whose sentence is edited is marked so.
-        energyAdjustedRef.current = false;
-        tempoAdjustedRef.current = false;
-        if (!value.trim()) starterRef.current = null;
-        else if (starterRef.current) starterRef.current.edited = true;
-        dropMyMix();
-        if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
-        parseTimerRef.current = null;
-        const sequence = ++parseSeqRef.current;
+        cancelParseTimer();
+        const sequence = parseSeqRef.current;
+        changeSetup({ type: "text_changed", value });
         if (!value.trim()) {
-            // Empty, not null: a live session's next picks then drop the old filters.
-            setRequest(emptyRequest());
-            setParsedSentence(null);
-            setArtists([]);
-            setUnparsed([]);
-            setIgnored([]);
-            setParseError(null);
-            setIsParsing(false);
             setPickCoverage(null);
             scheduleReplan();
             return;
         }
-        setIsParsing(true);
         parseTimerRef.current = setTimeout(() => {
             void runParse(value, sequence);
         }, PARSE_DEBOUNCE_MS);
     };
 
-    /** A chip edit makes the filters the listener's own: the preset no longer describes them. */
-    const applyRequestEdit = (next: AgentSessionRequest, options: { keepSentence?: boolean } = {}) => {
-        cancelParse();
-        // Removing a chip is the listener's own reading of the session: stop using the sentence's wording.
-        if (!options.keepSentence) {
-            setParsedSentence(null);
-            setArtists([]);
-        }
-        setRequest(next);
-        setActivePreset(null);
-        setRightNowSelected(false);
-        if (starterRef.current) starterRef.current.edited = true;
-        dropMyMix();
-        setParseError(null);
-        scheduleReplan();
-    };
-
     const handleRemoveChip = (chipKey: string) => {
-        if (chipKey === NEW_ARTISTS_CHIP_KEY) {
-            // Only the "New artists only" limit goes; the genre and the rest of the filters stay.
-            setNewArtistsOnly(false);
-            scheduleReplan();
-            return;
-        }
-        if (chipKey === SEED_CHIP_KEY) {
-            // Removing the chip drops the seed; the filters and the sentence stay as they are.
-            setSeed(null);
-            scheduleReplan();
-            return;
-        }
-        if (chipKey === "energy") energyAdjustedRef.current = false;
-        if (chipKey === "bpm") tempoAdjustedRef.current = false;
-        if (chipKey.startsWith("artist:")) {
-            // Only this artist goes; the rest of the sentence still steers the session.
-            setArtists(removeArtistChip(artists, chipKey));
-            applyRequestEdit(request ?? emptyRequest(), { keepSentence: true });
-            return;
-        }
-        if (request) applyRequestEdit(removeChip(request, chipKey));
+        // A chip that edits the request stops the sentence being read: the chips are the listener's own now.
+        const editsRequest =
+            chipKey !== NEW_ARTISTS_CHIP_KEY &&
+            chipKey !== SEED_CHIP_KEY &&
+            (chipKey.startsWith("artist:") || request !== null);
+        if (editsRequest) cancelParseTimer();
+        changeSetup({ type: "chip_removed", chipKey });
+        if (editsRequest || chipKey === NEW_ARTISTS_CHIP_KEY || chipKey === SEED_CHIP_KEY) scheduleReplan();
     };
 
     /**
-     * The Adjust row's Energy filter. It combines with whatever is already chosen:
-     * a starter stays selected and a sentence keeps its other filters; only the
-     * energy band changes. Null returns the choice to the DJ.
+     * Fine-tune's Energy filter. It combines with whatever is already chosen: a starter stays
+     * selected and a sentence keeps its other filters. Null returns the choice to the DJ.
      */
     const handleEnergyChange = (band: AgentSessionEnergy | null) => {
-        cancelParse();
-        energyAdjustedRef.current = band !== null;
-        if (band !== null) setRightNowSelected(false);
-        setRequest(setEnergy(request ?? emptyRequest(), band));
-        setParseError(null);
+        cancelParseTimer();
+        changeSetup({ type: "energy_changed", band });
         scheduleReplan();
     };
 
-    /**
-     * The Adjust row's Tempo filter (#2327): a BPM range that edits the request's own tempo (the
-     * one a sentence like "around 122 BPM" sets), so it combines with a starter or a sentence and
-     * the BPM chip removes it. Null returns the choice to the DJ.
-     */
+    /** Fine-tune's Tempo filter (#2327): a BPM range that edits the request's own tempo. */
     const handleTempoChange = (bpm: AgentSessionRequest["bpm"]) => {
-        cancelParse();
-        tempoAdjustedRef.current = bpm !== null;
-        if (bpm !== null) setRightNowSelected(false);
-        setRequest(setBpm(request ?? emptyRequest(), bpm));
-        setParseError(null);
+        cancelParseTimer();
+        changeSetup({ type: "tempo_changed", bpm });
         scheduleReplan();
     };
 
     /** The Discovery control (#2327). It applies from the next pick; a live set is re-planned like any filter edit. */
     const handleDiscoveryChange = (next: AgentDiscoveryLevel) => {
-        setDiscovery(next);
+        changeSetup({ type: "discovery_changed", discovery: next });
         scheduleReplan();
     };
 
@@ -768,20 +661,16 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         handleDismissTip();
     };
 
-    /**
-     * The "Fill with similar sounds" switch (#2316). It applies from the next pick; a live
-     * set is re-planned so the upcoming tracks follow it, like any other filter edit.
-     */
+    /** "Fill with similar sounds" (#2316): from the next pick; a live set is re-planned. */
     const handleFillSimilarChange = (next: boolean) => {
-        setFillSimilar(next);
+        changeSetup({ type: "fill_similar_changed", enabled: next });
         scheduleReplan();
     };
 
     const handleSelectMyMix = () => {
-        // My Mix keeps a seed: it rides along with the mix.
-        startSetupOver({ row: "for_you", id: "my_mix", edited: false }, null, "keep");
+        cancelParseTimer();
+        changeSetup({ type: "my_mix_selected", preferences: createMyMixPreferences() });
         myMixWasSelectedRef.current = true;
-        setMyMixPreferences(createMyMixPreferences());
         invalidateMyMixCoverage();
         setMyMixSaveMessage(null);
         scheduleReplan();
@@ -790,22 +679,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     /** Resume (#2750): start again from the last session's filters, in one tap. */
     const handleResume = (plan: ResumePlan) => {
         if (config?.isActive || isStarting) return;
-        // Resume restarts what the session had, not what Fine-tune holds now.
-        energyAdjustedRef.current = false;
-        tempoAdjustedRef.current = false;
         if (plan.preset) {
-            handleSelectPreset(plan.preset);
-            // The starter as the session ran it: its stored energy and tempo win over the defaults.
-            const starterRequest = requestFromPreset(plan.preset);
-            setRequest({
-                ...starterRequest,
-                energy: plan.request.energy ?? starterRequest.energy,
-                bpm: plan.request.bpm ?? starterRequest.bpm,
-            });
+            handleSelectPreset(plan.preset, { type: "resumed", plan });
             return;
         }
-        startSetupOver(null, plan.request, null);
-        dropMyMix();
+        cancelParseTimer();
+        changeSetup({ type: "resumed", plan });
         setStarterAutoStart(true);
     };
     const resumePlan = config?.isActive ? null : resumePlanFrom(sessions);
@@ -823,9 +702,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
      * treats the session as taste-driven and falls back to the saved vibes on a cold start.
      */
     const handleSelectRightNow = () => {
-        startSetupOver({ row: "for_you", id: "right_now", edited: false }, emptyRequest(), null);
-        dropMyMix();
-        setRightNowSelected(true);
+        cancelParseTimer();
+        changeSetup({ type: "right_now_selected" });
         if (!config?.isActive && !isStarting) setStarterAutoStart(true);
         scheduleReplan();
     };
@@ -837,13 +715,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
      */
     const handleSelectMoreLike = () => {
         if (!latestResonant) return;
-        startSetupOver(
-            { row: "for_you", id: "more_like", edited: false },
-            emptyRequest(),
-            { kind: "track", id: latestResonant.trackId, label: latestResonant.title },
-        );
+        cancelParseTimer();
+        changeSetup({
+            type: "more_like_selected",
+            seed: { kind: "track", id: latestResonant.trackId, label: latestResonant.title },
+        });
         if (!config?.isActive && !isStarting) setStarterAutoStart(true);
-        dropMyMix();
         scheduleReplan();
     };
 
@@ -853,13 +730,11 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
      */
     const handleSelectNewArtists = () => {
         if (!newArtistsPreset) return;
-        handleSelectPreset(newArtistsPreset);
-        starterRef.current = { row: "for_you", id: "new_artists", edited: false };
-        setNewArtistsOnly(true);
+        handleSelectPreset(newArtistsPreset, { type: "new_artists_selected", preset: newArtistsPreset });
     };
 
     const handleMyMixChange = (next: AgentMyMixPreferences) => {
-        setMyMixPreferences(next);
+        changeSetup({ type: "my_mix_changed", preferences: next });
         invalidateMyMixCoverage();
         setMyMixSaveMessage(null);
         scheduleReplan();
@@ -1011,9 +886,9 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 seed,
                 myMix: myMixPreferences,
                 rightNowActive,
-                starter: starterRef.current,
-                energyAdjusted: energyAdjustedRef.current,
-                tempoAdjusted: tempoAdjustedRef.current,
+                starter: setup.starter,
+                energyAdjusted: setup.energyAdjusted,
+                tempoAdjusted: setup.tempoAdjusted,
                 explicit: explicitPending ?? config?.allowExplicit ?? false,
                 fillSimilar: fillSimilar && offersFillSimilar,
                 newArtists: newArtistsOnly,
@@ -1085,33 +960,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [seedAutoStart, isLoading, config, seed, isParsing, isStarting, isReplanning]);
 
-    const handleSelectPreset = (preset: SessionPreset) => {
+    const handleSelectPreset = (preset: SessionPreset, action: SetupAction = { type: "preset_selected", preset }) => {
         // A starter writes its sentence into the prompt and shows the filters that sentence
         // reads as, without waiting for the parser. The listener can edit either.
-        cancelParse();
-        setRightNowSelected(false);
-        setNewArtistsOnly(false);
-        setText(preset.sentence);
-        // An Energy chosen in the Adjust row combines with the starter instead of being lost.
-        const adjustedEnergy = energyAdjustedRef.current ? (request?.energy ?? null) : null;
-        // So does a Tempo range set there (#2327).
-        const adjustedBpm = tempoAdjustedRef.current ? (request?.bpm ?? null) : null;
-        const starterRequest = requestFromPreset(preset);
-        setRequest({
-            ...starterRequest,
-            ...(adjustedEnergy ? { energy: adjustedEnergy } : {}),
-            ...(adjustedBpm ? { bpm: adjustedBpm } : {}),
-        });
-        // A starter's canned sentence is not sent; its filters and intent are the session.
-        setParsedSentence(null);
-        setArtists([]);
-        setUnparsed([]);
-        setIgnored([]);
-        setParseError(null);
-        setActivePreset(preset);
-        starterRef.current = { row: starterRowOf(preset), id: preset.intent, edited: false };
+        cancelParseTimer();
+        changeSetup(action);
         if (!config?.isActive && !isStarting) setStarterAutoStart(true);
-        dropMyMix();
         scheduleReplan();
         void recordProductAnalytics(token, "agent.intent_selected", {
             source: "agent_session_intent_panel",

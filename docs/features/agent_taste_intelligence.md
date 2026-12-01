@@ -379,17 +379,23 @@ earlier sign-in; the first picks, the picks that follow them, a failed run and
 time to first track moved to `useDjFirstPicks`; what a start sends, records and
 says is one tested function (`djSessionStart.ts`); the For you choices and Resume
 share one "start the setup over" step; and the failed-run notice and Sonic Radar
-line are their own components. Remaining in #2752: moving the setup's state and
-handlers (sentence, chips, starters, My Mix) into a reducer of their own so the
-main component is a fraction of its size.
+line are their own components.
+
+The setup in one reducer (#2752, slice 3): what the session is for (the sentence
+and the chips read from it, a starter, a seed, My Mix, Right now, New artists
+only, Fill with similar sounds, Discovery and the Fine-tune Energy and Tempo) is
+one state changed only through `reduceSetup` (`djSetup.ts`), one tested action per
+listener step. Timers, re-plans, analytics and saving stay in the panel; an
+action that drops My Mix also drops the coverage it explained. With the state
+flow, the panel went from 1,749 to about 1,190 lines and every change to its
+state goes through one of two tested reducers.
 
 Session quality numbers (#2753): the AI DJ quality dashboard shows the median
 time to first track, the share of DJ tracks skipped in their first 30 seconds and
 "Not this" taps, with a weekly trend (see
 [Analytics dashboard](analytics_dashboard.md)).
 
-The rest of the experience pass (the panel state flow) is tracked in Vision
-Sprint 62, #2752.
+Vision Sprint 62's experience pass (#2746 to #2753) is complete.
 
 ## Serving Table Contract
 
