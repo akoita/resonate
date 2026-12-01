@@ -314,7 +314,7 @@ describe('CatalogController (e2e)', () => {
       expect(mockCatalogService.removeTrackArtistNoteByOperator).not.toHaveBeenCalled();
       await request(app.getHttpServer())
         .delete(adminUrl).set('Authorization', `Bearer ${authToken('operator-1', 'operator')}`).expect(200);
-      expect(mockCatalogService.removeTrackArtistNoteByOperator).toHaveBeenCalledWith('trk-1', 'operator-1');
+      expect(mockCatalogService.removeTrackArtistNoteByOperator).toHaveBeenCalledWith('trk-1');
     });
   });
 

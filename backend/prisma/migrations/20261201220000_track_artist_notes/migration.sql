@@ -6,7 +6,6 @@ CREATE TABLE "TrackArtistNote" (
     "assisted" BOOLEAN NOT NULL DEFAULT false,
     "status" VARCHAR(16) NOT NULL DEFAULT 'active',
     "removedAt" TIMESTAMP(3),
-    "removedByUserId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

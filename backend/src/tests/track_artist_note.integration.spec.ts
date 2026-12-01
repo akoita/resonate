@@ -81,15 +81,16 @@ describe("artist notes (#2794)", () => {
   });
 
   it("hides the note everywhere after an operator takes it down, until the artist writes a new one", async () => {
-    expect(await catalog.removeTrackArtistNoteByOperator(TRACK, OPERATOR)).toEqual({ removed: true });
-    expect(await catalog.removeTrackArtistNoteByOperator(TRACK, OPERATOR)).toEqual({ removed: false });
+    expect(await catalog.removeTrackArtistNoteByOperator(TRACK)).toEqual({ removed: true });
+    expect(await catalog.removeTrackArtistNoteByOperator(TRACK)).toEqual({ removed: false });
     expect((await catalog.getTrackAbout(TRACK))!.trackNote.value).toBeNull();
     const row = await prisma.trackArtistNote.findUnique({ where: { trackId: TRACK } });
-    expect(row).toMatchObject({ status: "removed", removedByUserId: OPERATOR });
+    expect(row).toMatchObject({ status: "removed" });
+    expect(row!.removedAt).toBeInstanceOf(Date);
 
     await catalog.setTrackArtistNote(RELEASE, TRACK, OWNER, { text: "A new note.", assisted: true });
     const rewritten = await prisma.trackArtistNote.findUnique({ where: { trackId: TRACK } });
-    expect(rewritten).toMatchObject({ status: "active", removedAt: null, removedByUserId: null, assisted: true });
+    expect(rewritten).toMatchObject({ status: "active", removedAt: null, assisted: true });
     expect((await catalog.getTrackAbout(TRACK))!.trackNote.value?.text).toBe("A new note.");
   });
 

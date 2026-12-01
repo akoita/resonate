@@ -19,7 +19,7 @@ describe("admin audit helpers (#2173)", () => {
       expect(adminAuditActionLabel(option.value)).toBe(option.label);
       expect(isAdminAuditAction(option.value)).toBe(true);
     }
-    expect(ADMIN_AUDIT_ACTION_OPTIONS).toHaveLength(106);
+    expect(ADMIN_AUDIT_ACTION_OPTIONS).toHaveLength(107);
     expect(new Set(ADMIN_AUDIT_ACTION_OPTIONS.map((option) => option.value)).size).toBe(106);
     expect(adminAuditActionLabel("something.new")).toBe("something.new");
     expect(isAdminAuditAction("something.new")).toBe(false);

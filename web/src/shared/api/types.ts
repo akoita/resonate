@@ -4718,6 +4718,7 @@ export type AdminAuditAction =
   | "waitlist.entry_deleted"
   | "curation.reports_viewed"
   | "catalog_credit.identity_reviewed"
+  | "catalog.artist_note_removed"
   | "artist_claims.viewed"
   | "artist_claim.reviewed"
   | "management_recovery.queue_viewed"

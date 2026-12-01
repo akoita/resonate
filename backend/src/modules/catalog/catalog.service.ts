@@ -3058,7 +3058,6 @@ export class CatalogService implements OnModuleInit {
         assisted: input?.assisted === true,
         status: "active",
         removedAt: null,
-        removedByUserId: null,
       };
       return tx.trackArtistNote.upsert({
         where: { trackId: track.id },
@@ -3086,10 +3085,11 @@ export class CatalogService implements OnModuleInit {
    * stops showing everywhere at once; the artist sees it as removed and can
    * write a new one.
    */
-  async removeTrackArtistNoteByOperator(trackId: string, operatorUserId: string): Promise<{ removed: boolean }> {
+  async removeTrackArtistNoteByOperator(trackId: string): Promise<{ removed: boolean }> {
+    // Who removed it is recorded by the route's admin audit event.
     const { count } = await prisma.trackArtistNote.updateMany({
       where: { trackId, status: "active" },
-      data: { status: "removed", removedAt: new Date(), removedByUserId: operatorUserId },
+      data: { status: "removed", removedAt: new Date() },
     });
     return { removed: count > 0 };
   }

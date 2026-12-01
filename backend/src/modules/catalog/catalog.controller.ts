@@ -99,8 +99,8 @@ export class CatalogController {
   @Roles("admin", "operator")
   @Delete("admin/tracks/:trackId/artist-note")
   @AdminAudit("catalog.artist_note_removed", (c) => ({ detail: { trackId: auditRef(c.params.trackId) } }))
-  removeTrackArtistNote(@Param("trackId") trackId: string, @Request() req: any) {
-    return this.catalogService.removeTrackArtistNoteByOperator(trackId, req.user.userId);
+  removeTrackArtistNote(@Param("trackId") trackId: string) {
+    return this.catalogService.removeTrackArtistNoteByOperator(trackId);
   }
 
   private sendAudioResponse(
