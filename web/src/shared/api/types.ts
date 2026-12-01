@@ -852,11 +852,32 @@ export type AgentQualityDashboard = {
     rows: DiscoveryVariantComparison[];
   };
   resonantDiscoveries?: ResonantDiscoveriesSummary;
+  /** #2753: optional, absent when the backend predates it. */
+  sessionQuality?: AgentSessionQuality;
   privacy: {
     aggregation: string;
     excludes: string[];
   };
   meta: ArtistAnalyticsMeta;
+};
+
+/** #2753: AI DJ session quality, counts and durations only. */
+export type AgentSessionQualityWeek = {
+  /** Monday of the week, YYYY-MM-DD (UTC). */
+  weekStart: string;
+  sessionsStarted: number;
+  firstTrackSamples: number;
+  medianMsToFirstTrack: number | null;
+  djTracksStarted: number;
+  earlySkips: number;
+  earlySkipRate: number | null;
+  notThisTaps: number;
+  notThisPerSession: number | null;
+};
+
+export type AgentSessionQuality = {
+  summary: Omit<AgentSessionQualityWeek, "weekStart">;
+  weekly: AgentSessionQualityWeek[];
 };
 
 export type ArtistSearchResult = {

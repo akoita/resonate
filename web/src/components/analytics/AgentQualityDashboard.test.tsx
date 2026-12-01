@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AgentQualityDashboard from "./AgentQualityDashboard";
+import AgentQualityDashboard, { SessionQualitySection } from "./AgentQualityDashboard";
 import type { AgentQualityDashboard as AgentQualityDashboardData } from "../../lib/api";
 
 describe("AgentQualityDashboard", () => {
@@ -35,6 +35,65 @@ describe("AgentQualityDashboard", () => {
     expect(html).toContain("Version Freshness");
     expect(html).toContain("baseline/v1");
     expect(html).toContain("actor ids");
+  });
+
+  describe("session quality (#2753)", () => {
+    const quality = {
+      summary: {
+        sessionsStarted: 4,
+        firstTrackSamples: 4,
+        medianMsToFirstTrack: 1_850,
+        djTracksStarted: 40,
+        earlySkips: 6,
+        earlySkipRate: 0.15,
+        notThisTaps: 3,
+        notThisPerSession: 0.75,
+      },
+      weekly: [
+        { weekStart: "2026-11-23", sessionsStarted: 3, firstTrackSamples: 3, medianMsToFirstTrack: 2_400, djTracksStarted: 30, earlySkips: 6, earlySkipRate: 0.2, notThisTaps: 3, notThisPerSession: 1 },
+        { weekStart: "2026-11-30", sessionsStarted: 1, firstTrackSamples: 1, medianMsToFirstTrack: 900, djTracksStarted: 10, earlySkips: 0, earlySkipRate: 0, notThisTaps: 0, notThisPerSession: 0 },
+      ],
+    };
+
+    it("shows the three numbers and a weekly trend", () => {
+      const html = renderToStaticMarkup(<SessionQualitySection quality={quality} />);
+      expect(html).toContain("Session Quality");
+      expect(html).toContain("Time to first track");
+      expect(html).toContain("1.9 s");
+      expect(html).toContain("median of 4 starts");
+      expect(html).toContain("Skipped in 30 s");
+      expect(html).toContain("15%");
+      expect(html).toContain("6 of 40 DJ tracks");
+      expect(html).toContain("Not this");
+      expect(html).toContain("0.75 per session");
+      expect(html).toContain("Nov 23");
+      expect(html).toContain("Nov 30");
+      expect(html).toContain("2.4 s");
+    });
+
+    it("shows a dash, not zero, for a number with no data", () => {
+      const html = renderToStaticMarkup(
+        <SessionQualitySection
+          quality={{
+            summary: { ...quality.summary, medianMsToFirstTrack: null, earlySkipRate: null, notThisPerSession: null },
+            weekly: [],
+          }}
+        />,
+      );
+      expect(html).toContain("\u2013");
+      expect(html).toContain("No AI DJ sessions in this window.");
+      expect(html).toContain("no sessions");
+    });
+
+    it("is part of the ready dashboard when the backend sends it", () => {
+      const html = renderToStaticMarkup(
+        <AgentQualityDashboard status="ready" days={30} data={{ ...dashboard, sessionQuality: quality }} onDaysChange={() => {}} />,
+      );
+      expect(html).toContain('data-testid="agent-session-quality"');
+      expect(
+        renderToStaticMarkup(<AgentQualityDashboard status="ready" days={30} data={dashboard} onDaysChange={() => {}} />),
+      ).not.toContain("agent-session-quality");
+    });
   });
 
   it("renders an empty aggregate state without fake metrics", () => {

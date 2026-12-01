@@ -319,6 +319,18 @@ breakdowns by Session Intent, recommendation strategy, taste-signal source, and
 model/materialization version. It explicitly excludes raw listener histories,
 actor ids, wallet addresses, and per-user drilldowns.
 
+Session quality (#2753): the dashboard's `sessionQuality` (Session Quality
+section) answers whether AI DJ sessions get better for listeners, overall and per
+UTC week (Monday start): the median time to first track (`msToFirstTrack` from
+`agent.first_track_played`, a fact dimension since #2753), the share of DJ tracks
+(`agentSessionId` on the play) skipped in their first 30 seconds
+(`playback.skipped` with `positionMs` < 30 000 over `playback.started`), and
+"Not this" taps (`agent.up_next_action` with `action: "not_this"`), with
+sessions started for scale. Events are counted once per event id. The BigQuery
+report source reads `agent.first_track_played` and `agent.up_next_action` too.
+Counts and durations only; no listener text, track or actor appears in it
+(`analytics_session_quality.ts`).
+
 ---
 
 ## Technical Reference

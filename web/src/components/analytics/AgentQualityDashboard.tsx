@@ -1,6 +1,10 @@
 "use client";
 
-import type { AgentQualityDashboard as AgentQualityDashboardData, AgentQualityBreakdown } from "../../lib/api";
+import type {
+  AgentQualityDashboard as AgentQualityDashboardData,
+  AgentQualityBreakdown,
+  AgentSessionQuality,
+} from "../../lib/api";
 
 type DashboardState =
   | { status: "loading"; days: number }
@@ -84,6 +88,8 @@ function ReadyDashboard({ data }: { data: AgentQualityDashboardData }) {
         <Kpi label="Purchases" value={formatNumber(data.summary.purchases)} detail={formatUsd(data.summary.purchaseUsd)} />
       </section>
 
+      {data.sessionQuality ? <SessionQualitySection quality={data.sessionQuality} /> : null}
+
       <div className="analytics-dashboard-grid">
         <BreakdownCard title="Session Intent Outcomes" rows={data.intentBreakdown} />
         <BreakdownCard title="Strategy And Taste Source" rows={[...data.strategyBreakdown, ...data.tasteSourceBreakdown].slice(0, 8)} />
@@ -126,6 +132,78 @@ function ReadyDashboard({ data }: { data: AgentQualityDashboardData }) {
       </section>
     </>
   );
+}
+
+/** #2753: whether sessions get better for listeners, week by week. Counts and durations only. */
+export function SessionQualitySection({ quality }: { quality: AgentSessionQuality }) {
+  const { summary, weekly } = quality;
+  return (
+    <section className="premium-table-wrapper" aria-labelledby="agent-session-quality-title" data-testid="agent-session-quality">
+      <div className="chart-card-header">
+        <h2 id="agent-session-quality-title">Session Quality</h2>
+        <div className="chart-card-header-badge">{weekly.length} {weekly.length === 1 ? "week" : "weeks"}</div>
+      </div>
+      <div className="kpi-row" style={{ marginBottom: "16px" }}>
+        <Kpi
+          label="Time to first track"
+          value={formatSeconds(summary.medianMsToFirstTrack)}
+          detail={`median of ${formatNumber(summary.firstTrackSamples)} starts`}
+        />
+        <Kpi
+          label="Skipped in 30 s"
+          value={formatRate(summary.earlySkipRate)}
+          detail={`${formatNumber(summary.earlySkips)} of ${formatNumber(summary.djTracksStarted)} DJ tracks`}
+        />
+        <Kpi
+          label="Not this"
+          value={formatNumber(summary.notThisTaps)}
+          detail={summary.notThisPerSession === null ? "no sessions" : `${summary.notThisPerSession.toFixed(2)} per session`}
+        />
+      </div>
+      {weekly.length === 0 ? (
+        <p className="analytics-muted">No AI DJ sessions in this window.</p>
+      ) : (
+        <div className="analytics-quality-table" role="table" aria-label="Session quality by week">
+          <div className="analytics-quality-row analytics-quality-row--head" role="row">
+            <span role="columnheader">Week of</span>
+            <span role="columnheader">Sessions</span>
+            <span role="columnheader">First track</span>
+            <span role="columnheader">Skip 30 s</span>
+            <span role="columnheader">Not this</span>
+          </div>
+          {weekly.map((week) => (
+            <div key={week.weekStart} className="analytics-quality-row" role="row">
+              <span role="cell">{formatWeek(week.weekStart)}</span>
+              <strong role="cell">{formatNumber(week.sessionsStarted)}</strong>
+              <strong role="cell">{formatSeconds(week.medianMsToFirstTrack)}</strong>
+              <strong role="cell">{formatRate(week.earlySkipRate)}</strong>
+              <strong role="cell">{formatNumber(week.notThisTaps)}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The week's Monday as stored (UTC), never shifted by the viewer's time zone. */
+function formatWeek(weekStart: string) {
+  try {
+    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(
+      new Date(`${weekStart}T00:00:00Z`),
+    );
+  } catch {
+    return weekStart;
+  }
+}
+
+function formatSeconds(ms: number | null) {
+  if (ms === null) return "\u2013";
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function formatRate(value: number | null) {
+  return value === null ? "\u2013" : formatPercent(value);
 }
 
 function BreakdownCard({ title, rows }: { title: string; rows: AgentQualityBreakdown[] }) {

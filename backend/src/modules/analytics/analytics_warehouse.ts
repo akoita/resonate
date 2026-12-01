@@ -381,6 +381,8 @@ function toFactRow(clean: EventsCleanRow): AnalyticsFactRow {
       // Artist-owner remix drafts (#1174): excluded from buyer-demand counts.
       creatorOwner: booleanPayload(clean.payload, "creatorOwner"),
       sessionDurationMs: numberPayload(clean.payload, "sessionDurationMs"),
+      // #2753: AI DJ time to first track (agent.first_track_played).
+      msToFirstTrack: numberPayload(clean.payload, "msToFirstTrack"),
       score: numberPayload(clean.payload, "score"),
       playbackInstanceId: stringPayload(clean.payload, "playbackInstanceId"),
       action: stringPayload(clean.payload, "action"),
