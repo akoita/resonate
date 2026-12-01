@@ -845,6 +845,14 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       + "societies and IPI numbers, publisher, work code and the cover or samples note.",
   },
   {
+    model: "TrackArtistIntro",
+    primaryKey: "trackId",
+    keys: [{ kind: "userId", column: "authorUserId" }],
+    note:
+      "Added by #2795. Intros this person recorded for tracks: length, when they confirmed it was their own voice, "
+      + "and whether an operator removed one. The audio itself is theirs to download from the release page.",
+  },
+  {
     model: "TrackArtistNote",
     primaryKey: "trackId",
     keys: [{ kind: "userId", column: "authorUserId" }],

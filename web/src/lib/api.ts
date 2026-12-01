@@ -221,6 +221,7 @@ import type {
   TasteSignalControl,
   Track,
   TrackArtistNote,
+  TrackArtistIntro,
   TrackDescriptor,
   TrackDescriptorVocabulary,
   TrustedSourceArtistLinkRecord,
@@ -2699,6 +2700,65 @@ export async function removeTrackArtistNoteAsOperator(token: string, trackId: st
     { method: "DELETE" },
     token,
   );
+}
+
+/** The intro a listener hears for a track (#2795); 404 unless an active intro of a playable track. */
+export function getTrackIntroAudioUrl(trackId: string): string {
+  return `${API_BASE}/catalog/tracks/${encodeURIComponent(trackId)}/intro/audio`;
+}
+
+/**
+ * Save or replace a track's intro (#2795): the recording or file, and the
+ * artist's confirmation that it is their own voice.
+ */
+export async function uploadTrackIntro(
+  token: string,
+  releaseId: string,
+  trackId: string,
+  audio: Blob,
+  filename: string,
+) {
+  const form = new FormData();
+  form.append("ownVoice", "true");
+  form.append("intro", audio, filename);
+  return apiRequest<TrackArtistIntro>(
+    `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/intro`,
+    { method: "PUT", body: form },
+    token,
+  );
+}
+
+/** The artist removes their intro (#2795). */
+export async function deleteTrackIntro(token: string, releaseId: string, trackId: string) {
+  return apiRequest<{ removed: boolean }>(
+    `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/intro`,
+    { method: "DELETE" },
+    token,
+  );
+}
+
+/** An operator takes an intro down after a report (#2795). */
+export async function removeTrackIntroAsOperator(token: string, trackId: string) {
+  return apiRequest<{ removed: boolean }>(
+    `/catalog/admin/tracks/${encodeURIComponent(trackId)}/intro`,
+    { method: "DELETE" },
+    token,
+  );
+}
+
+/** The saved intro as an object URL for the people who manage the release (#2795). */
+export async function getOwnerTrackIntroObjectUrl(
+  token: string,
+  releaseId: string,
+  trackId: string,
+): Promise<string | undefined> {
+  if (typeof window === "undefined" || typeof URL.createObjectURL !== "function") return undefined;
+  const response = await fetch(
+    `${API_BASE}/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/intro/audio`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) return undefined;
+  return URL.createObjectURL(await response.blob());
 }
 
 /**

@@ -104,3 +104,19 @@ describe("the artist's track note (#2794)", () => {
     ).not.toContain("Report this note");
   });
 });
+
+describe("the artist's recorded intro (#2795)", () => {
+  it("offers the intro to play, with its source and a report link", () => {
+    const html = renderToStaticMarkup(
+      <TrackAboutView about={about({ intro: { value: { name: "Ama", durationMs: 8_200 }, source: "artist_intro" } })} source="test" />,
+    );
+    expect(html).toContain("Ama recorded an intro · 8 s");
+    expect(html).toMatch(/<audio[^>]*preload="none"[^>]*src="[^"]*\/catalog\/tracks\/trk-1\/intro\/audio"/);
+    expect(html).toContain("Recorded by the artist in their own voice");
+    expect(html).toContain("Report this intro");
+  });
+
+  it("shows no player without an intro", () => {
+    expect(renderToStaticMarkup(<TrackAboutView about={about()} source="test" />)).not.toContain("<audio");
+  });
+});

@@ -401,6 +401,7 @@ export class DmcaService {
             // #2794: a report may concern only the artist's note on the
             // track; the reviewer can take the note down instead of the track.
             artistNote: { select: { text: true, status: true } },
+            artistIntro: { select: { status: true, durationMs: true } },
           },
         },
       },

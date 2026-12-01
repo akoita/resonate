@@ -1439,6 +1439,7 @@ model Track {
   punchlineDrops       PunchlineDrop[]
   composition          TrackComposition?
   artistNote           TrackArtistNote?
+  artistIntro          TrackArtistIntro?
   rightsRoute          String?
   rightsFlags          Json?
   rightsReason         String?           @db.Text
@@ -1524,6 +1525,33 @@ model TrackArtistNote {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   track           Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+/// #2795: a short spoken intro the artist recorded in their own voice for one
+/// track, played before it in AI DJ sessions (#2796). Never synthetic or
+/// cloned (ADR-TE-8): the uploader confirms "my own voice" and the time and
+/// wording version of that confirmation are kept. The audio is transcoded on
+/// upload to mono MP3 and its duration measured on the server (5 to 20 s).
+/// `status` is "active", or "removed" after an operator took it down; who did
+/// is in the admin audit log (`catalog.artist_intro_removed`). Account erasure
+/// deletes the row and the stored audio.
+model TrackArtistIntro {
+  trackId             String    @id
+  uri                 String
+  storageProvider     String    @db.VarChar(16)
+  mimeType            String    @db.VarChar(32)
+  durationMs          Int
+  bytes               Int
+  authorUserId        String
+  ownVoiceAttestedAt  DateTime
+  ownVoiceAttestation String    @db.VarChar(32)
+  status              String    @default("active") @db.VarChar(16)
+  removedAt           DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  track               Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
   @@index([status])
 }

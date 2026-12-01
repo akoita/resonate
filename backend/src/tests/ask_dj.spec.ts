@@ -30,6 +30,7 @@ function about(overrides: Partial<TrackAbout> = {}): TrackAbout {
     aiDisclosure: { value: "NONE", source: "artist_declaration" },
     artistNote: { value: { artistId: "art-1", name: "Ama", text: "Warm late-night music." }, source: "artist_profile" },
     trackNote: { value: null, source: "artist_note" },
+    intro: { value: null, source: "artist_intro" },
     pick: { value: { reasons: ["Matches your Afrobeat mix."], curatedBy: "rules" }, source: "pick_note" },
     show: { value: null, source: "shows" },
     ...overrides,

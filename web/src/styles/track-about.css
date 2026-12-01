@@ -185,3 +185,10 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* #2795: the artist's own spoken intro, playable from About this track. */
+.track-about__intro-audio {
+  width: 100%;
+  max-width: 22rem;
+  height: 36px;
+}

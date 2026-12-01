@@ -22,9 +22,13 @@ import {
   updateTrackDescriptor,
   setTrackArtistNote,
   deleteTrackArtistNote,
+  uploadTrackIntro,
+  deleteTrackIntro,
+  getOwnerTrackIntroObjectUrl,
   getTrackDescriptorVocabulary,
   type TrackDescriptorVocabulary,
   type TrackArtistNote,
+  type TrackArtistIntro,
   updateReleaseArtwork,
   getReleaseArtworkUrl,
   getOwnerScopedTrackStreamObjectUrl,
@@ -87,6 +91,7 @@ import ReleaseContentProtection from "../../../components/content-protection/Rel
 import { AiDisclosureBadge } from "../../../components/content/AiDisclosureBadge";
 import { TrackDescriptorEditor, type DescriptorDraft } from "../../../components/content/TrackDescriptorEditor";
 import { TrackArtistNoteEditor } from "../../../components/content/TrackArtistNoteEditor";
+import { TrackArtistIntroEditor } from "../../../components/content/TrackArtistIntroEditor";
 import ReportContentModal from "../../../components/disputes/ReportContentModal";
 import ReleaseRightsUpgradeModal from "../../../components/rights/ReleaseRightsUpgradeModal";
 import { DEFAULT_MARKETPLACE_LISTING_PRICE_WEI } from "../../../lib/stakeSafeListingPrice";
@@ -1696,6 +1701,26 @@ function ReleaseDetailsContent() {
     addToast({ type: "success", title: "Note removed" });
   };
 
+  // #2795: the artist's recorded intro on one track.
+  const updateTrackIntro = (trackId: string, artistIntro: TrackArtistIntro | null) =>
+    setRelease((previous) => previous ? {
+      ...previous,
+      tracks: previous.tracks?.map((track) => track.id === trackId ? { ...track, artistIntro } : track),
+    } : previous);
+
+  const handleSaveTrackIntro = async (trackId: string, audio: Blob, filename: string) => {
+    if (!release || !token || !canEditTrackMetadata) return;
+    updateTrackIntro(trackId, await uploadTrackIntro(token, release.id, trackId, audio, filename));
+    addToast({ type: "success", title: "Intro saved", message: "The AI DJ plays it before this track." });
+  };
+
+  const handleRemoveTrackIntro = async (trackId: string) => {
+    if (!release || !token || !canEditTrackMetadata) return;
+    await deleteTrackIntro(token, release.id, trackId);
+    updateTrackIntro(trackId, null);
+    addToast({ type: "success", title: "Intro removed" });
+  };
+
   const handleArtworkChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !release || !token || !canEditArtwork) return;
@@ -2757,6 +2782,16 @@ function ReleaseDetailsContent() {
                         canEdit={Boolean(canEditTrackMetadata)}
                         onSave={(text) => handleSaveTrackNote(track.id, text)}
                         onRemove={() => handleRemoveTrackNote(track.id)}
+                      />
+
+                      {/* #2795: the artist's own spoken intro, played before the track in AI DJ sessions. */}
+                      <TrackArtistIntroEditor
+                        trackTitle={track.title}
+                        intro={track.artistIntro}
+                        canEdit={Boolean(canEditTrackMetadata)}
+                        onSave={(audio, filename) => handleSaveTrackIntro(track.id, audio, filename)}
+                        onRemove={() => handleRemoveTrackIntro(track.id)}
+                        loadSaved={() => token ? getOwnerTrackIntroObjectUrl(token, release.id, track.id) : Promise.resolve(undefined)}
                       />
 
                       {(track.audioReplacementStatus || (canReplaceTrackAudio && release.status === "ready")) && <div

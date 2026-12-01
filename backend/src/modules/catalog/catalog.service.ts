@@ -21,6 +21,7 @@ import { UploadRightsRoutingService } from "../rights/upload-rights-routing.serv
 import { withPublicAudioFeatures } from "./track-audio-features";
 import { shapeTrackAbout, type TrackAbout } from "./track_about";
 import { checkTrackArtistNote, ownerTrackArtistNoteView, type OwnerTrackArtistNote } from "./track_artist_note";
+import { ownerTrackIntroView } from "./track_artist_intro";
 import {
   artistDescriptorContentHash,
   buildDescriptorInput,
@@ -1947,6 +1948,7 @@ export class CatalogService implements OnModuleInit {
         aiDisclosureLevel: true,
         rightsRoute: true,
         artistNote: { select: { text: true, status: true } },
+        artistIntro: { select: { durationMs: true, status: true } },
         stems: {
           where: { isCurrent: true, type: "original" },
           select: { audioFeatures: true },
@@ -2025,6 +2027,7 @@ export class CatalogService implements OnModuleInit {
       pickNote,
       liveShow,
       trackNote: track.artistNote?.status === "active" ? track.artistNote.text : null,
+      introDurationMs: track.artistIntro?.status === "active" ? track.artistIntro.durationMs : null,
     });
   }
 
@@ -2554,12 +2557,19 @@ export class CatalogService implements OnModuleInit {
       select: { trackId: true, text: true, status: true, updatedAt: true },
     });
     const noteByTrack = new Map(notes.map((row) => [row.trackId, ownerTrackArtistNoteView(row)]));
+    // #2795: the artist's recorded intros, with their status.
+    const intros = await prisma.trackArtistIntro.findMany({
+      where: { trackId: { in: (release.tracks ?? []).map((track) => track.id) } },
+      select: { trackId: true, status: true, durationMs: true, updatedAt: true },
+    });
+    const introByTrack = new Map(intros.map((row) => [row.trackId, ownerTrackIntroView(row)]));
     return {
       ...release,
       tracks: (release.tracks ?? []).map((track) => ({
         ...track,
         descriptor: byTrack.get(track.id) ?? null,
         artistNote: noteByTrack.get(track.id) ?? null,
+        artistIntro: introByTrack.get(track.id) ?? null,
       })),
     };
   }
@@ -4238,6 +4248,20 @@ export class CatalogService implements OnModuleInit {
       contractAddress: { not: null },
       contractCampaignId: { not: null },
     };
+  }
+
+  /**
+   * Whether a track may be heard by anyone (#2795): its release is published,
+   * the track is not quarantined or removed, and its rights route is publicly
+   * visible. Used to serve artist intros.
+   */
+  async isTrackPubliclyPlayable(trackId: string): Promise<boolean> {
+    const track = await prisma.track.findUnique({
+      where: { id: trackId },
+      select: { contentStatus: true, rightsRoute: true, release: { select: { status: true, rightsRoute: true } } },
+    });
+    if (!track || track.release.status !== "published" || track.contentStatus !== "clean") return false;
+    return this.isPubliclyVisible(this.getMostRestrictiveRoute(track.rightsRoute, track.release.rightsRoute));
   }
 
   private getMostRestrictiveRoute(...routes: Array<string | null | undefined>): UploadRightsRoute | null {

@@ -963,6 +963,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "and it has no retention basis afterwards.",
   },
   {
+    model: "TrackArtistIntro",
+    disposition: "delete",
+    reason:
+      "An intro the person recorded in their own voice (#2795). A voice recording is their personal data: the row "
+      + "and its stored audio are deleted, and the releases are withdrawn on erasure anyway.",
+  },
+  {
     model: "SupportRequest",
     disposition: "delete",
     reason:
@@ -1342,6 +1349,12 @@ export const DANGLING_PERSON_COLUMNS: readonly DanglingPersonColumn[] = [
     reason:
       "The account that answered for the source artist (#2682). It has no User relation, so when that account is "
       + "erased the retained consent record must stop naming it.",
+  },
+  {
+    model: "TrackArtistIntro",
+    column: "authorUserId",
+    action: "deleted-with-row",
+    reason: "The whole row is deleted, and its stored audio after the commit: it is the person's recorded voice (#2795).",
   },
   {
     model: "TrackArtistNote",

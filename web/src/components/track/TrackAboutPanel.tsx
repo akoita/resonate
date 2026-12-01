@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getTrackAbout, type TrackAbout } from "../../lib/api";
+import { getTrackAbout, getTrackIntroAudioUrl, type TrackAbout } from "../../lib/api";
 import { artistProfileHref } from "../../lib/artistRoutes";
 import {
   TRACK_ABOUT_UNKNOWN,
@@ -122,6 +122,10 @@ export function TrackAboutView({
   const featured = artists.filter((artist) => artist.role === "featured");
   const note = about.artistNote.value;
   const trackNote = about.trackNote?.value ?? null;
+  const intro = about.intro?.value ?? null;
+  const reportHref = about.release.value
+    ? `/report?release=${encodeURIComponent(about.release.value.id)}&track=${encodeURIComponent(about.trackId)}`
+    : null;
   const pick = about.pick.value;
   const show = about.show.value;
 
@@ -155,19 +159,38 @@ export function TrackAboutView({
           <blockquote>{trackNote.text}</blockquote>
           <figcaption className="track-about__source">
             {trackNote.name}, about this track
-            {about.release.value ? (
+            {reportHref ? (
               <>
                 {" · "}
-                <Link
-                  className="track-about__report"
-                  href={`/report?release=${encodeURIComponent(about.release.value.id)}&track=${encodeURIComponent(about.trackId)}`}
-                >
-                  Report this note
-                </Link>
+                <Link className="track-about__report" href={reportHref}>Report this note</Link>
               </>
             ) : null}
           </figcaption>
         </figure>
+      ) : null}
+
+      {intro ? (
+        <section className="track-about__group track-about__intro" aria-label="Intro from the artist">
+          <p className="track-about__heading">
+            {intro.name} recorded an intro · {Math.round(intro.durationMs / 1000)} s
+          </p>
+          <audio
+            className="track-about__intro-audio"
+            controls
+            preload="none"
+            src={getTrackIntroAudioUrl(about.trackId)}
+            aria-label={`Intro by ${intro.name}`}
+          />
+          <p className="track-about__source">
+            {trackAboutSourceLabel("artist_intro")}
+            {reportHref ? (
+              <>
+                {" · "}
+                <Link className="track-about__report" href={reportHref}>Report this intro</Link>
+              </>
+            ) : null}
+          </p>
+        </section>
       ) : null}
 
       {note ? (

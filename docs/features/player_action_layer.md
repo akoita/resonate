@@ -573,6 +573,7 @@ known yet". Sources and what feeds them:
 | `artist_declaration` | AI disclosure | the track's AI-use declaration |
 | `artist_profile` | artist note (at most 400 characters) | the linked primary artist's own profile summary |
 | `artist_note` | track note (at most 280 characters), credited to the release's artist | the artist's own note about this track (#2794), only while active |
+| `artist_intro` | intro (credited name, duration) | an intro the artist recorded in their own voice (#2795), only while active |
 | `pick_note` | up to two reasons and who curated | the listener's own `AgentPickNote` for this track in the given DJ session; nothing without a session, and never shown to anyone else |
 | `shows` | live show campaign | a pledge-open campaign (same rule as the Support a show chip: active, artist authority, escrow linked) of a resolved credit, with a future deadline |
 
@@ -603,6 +604,47 @@ one. The reviewer then closes the notice as not upheld for the track, saying in
 the statement of reasons that the note was removed. Tests: `track_artist_note.spec.ts`, `track_artist_note.integration.spec.ts`,
 `catalog.controller.http.spec.ts`, `ask_dj.spec.ts`,
 `web/src/components/content/TrackArtistNoteEditor.test.tsx`.
+
+#### Artist-recorded intros (#2795)
+
+The same people record or upload a spoken intro per track on the release page
+(`TrackArtistIntroEditor`): in the browser through `MediaRecorder` where it is
+available (it stops by itself at 20 seconds), or as an audio file (a phone
+voice memo works). They listen back, tick "This is my own voice, recorded by
+me. It is not synthetic, generated or cloned." and save. No synthetic voice or
+voice clone is ever made by Resonate (ADR-TE-8).
+
+`PUT /catalog/releases/:releaseId/tracks/:trackId/intro` (multipart `intro`
+plus `ownVoice=true`; at most 5 MB; WebM, Ogg, MP4/M4A, AAC, MP3 or WAV)
+authorizes first, then requires the confirmation, then decodes the upload with
+ffmpeg to mono PCM (at most 25 s decoded), measures 5 to 20 seconds on the
+decoded audio, and re-encodes it to a loudness-normalized mono MP3 with no
+metadata (`track_artist_intro.ts`, `TrackArtistIntroService`). Nothing of the
+uploaded container is kept. The row (`TrackArtistIntro`) stores the storage
+URI, duration, the time and wording version of the confirmation
+(`own-voice/v1`) and a status. Replacing an intro deletes the old file;
+`DELETE` on the same path removes the row and the file.
+
+Listeners hear it at `GET /catalog/tracks/:trackId/intro/audio` (byte ranges,
+`private, max-age=60`), only for an active intro of a track that is published,
+clean and publicly visible. About this track offers it as a native audio player
+(`preload="none"`) with "Report this intro". The owner preview is
+`GET /catalog/releases/:releaseId/tracks/:trackId/intro/audio`. In the admin
+takedown queue the intro plays next to "Remove the intro only"
+(`DELETE /catalog/admin/tracks/:trackId/intro`, audited as
+`catalog.artist_intro_removed`): it stops playing at once, the artist still
+hears it and can record a new one. The intro is listed in the personal data
+export; account erasure deletes the row and the stored audio.
+
+The site's Permissions-Policy allows the microphone for Resonate's own origin
+only (`microphone=(self)`), which recording here and Ask the DJ voice input
+need; the browser still asks the person.
+
+Tests: `track_artist_intro.spec.ts`, `track_artist_intro.controller.http.spec.ts`,
+`track_artist_intro.integration.spec.ts` (real ffmpeg where installed),
+`track_artist_intro_erasure.integration.spec.ts`,
+`web/src/components/content/TrackArtistIntroEditor.test.tsx`,
+`web/src/lib/introRecorder.test.ts`.
 
 Tests: `backend/src/tests/track_about.spec.ts` (every field carries a source,
 unknown stays null), `track_about.integration.spec.ts` (real Postgres, pick-note
