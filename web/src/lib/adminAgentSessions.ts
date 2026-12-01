@@ -29,6 +29,7 @@ const EVENT_LABELS: Record<string, string> = {
   "agent.session_stopped": "Session stopped",
   "agent.next_pick_requested": "Next pick requested",
   "agent.up_next_action": "Up next action",
+  "agent.ask_dj": "Ask the DJ",
   "agent.first_track_played": "First track played",
   "agent.intent_selected": "Intent selected",
 };

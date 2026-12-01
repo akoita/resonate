@@ -5,9 +5,10 @@ import type { AgentMixCoverage } from "../../lib/api";
 import { artistProfileHref } from "../../lib/artistRoutes";
 import { FollowArtistButton } from "../artist/FollowArtistButton";
 import { TrackAboutPanel } from "../track/TrackAboutPanel";
+import { AskDjBox } from "./AskDjBox";
 import { myMixCoverageNotes } from "../../lib/agentMyMix";
 import type { UpNextItem } from "../../lib/agentUpNext";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type ComponentProps, type FormEvent } from "react";
 import type { DjSteerView, UpNextBusy } from "./useDjUpNext";
 
 type Props = {
@@ -33,6 +34,12 @@ type Props = {
     steer?: SteerProps | null;
     /** #2771: "About this track" for the track playing now; absent hides it. */
     about?: { sessionId: string | null; token: string | null } | null;
+    /**
+     * #2773: "Ask the DJ" replaces the steer box's input while a session is
+     * live; a steer it routes goes through `steer.onSteer`, and the chip and
+     * Undo stay where they were.
+     */
+    ask?: Omit<ComponentProps<typeof AskDjBox>, "onSteer" | "surface"> | null;
 };
 
 type SteerProps = DjSteerView & {
@@ -49,7 +56,7 @@ const STEER_MAX_LENGTH = 200;
  * playing. The steer in force shows as a removable chip, and the last steer
  * can be undone. The sentence is cleared once sent and never kept.
  */
-function SteerBox({ steer, busy }: { steer: SteerProps; busy: UpNextBusy }) {
+function SteerBox({ steer, busy, showForm = true }: { steer: SteerProps; busy: UpNextBusy; showForm?: boolean }) {
     const [text, setText] = useState("");
     const inputId = useId();
     const hintId = useId();
@@ -63,6 +70,7 @@ function SteerBox({ steer, busy }: { steer: SteerProps; busy: UpNextBusy }) {
     };
     return (
         <div className="aid-un-steer" data-testid="agent-up-next-steer">
+            {showForm ? (
             <form className="aid-un-steer-form" onSubmit={submit}>
                 <label className="aid-un-steer-label" htmlFor={inputId}>
                     Steer the DJ
@@ -94,6 +102,7 @@ function SteerBox({ steer, busy }: { steer: SteerProps; busy: UpNextBusy }) {
                     Slower or faster, calmer or more energy, more like this artist, or no more of a genre or artist.
                 </p>
             </form>
+            ) : null}
             {steer.label || steer.canUndo ? (
                 <div className="aid-un-steer-state">
                     {steer.label ? (
@@ -240,6 +249,7 @@ export default function AgentUpNextCard({
     resume = null,
     steer = null,
     about = null,
+    ask = null,
 }: Props) {
     const mixNotes = myMixCoverageNotes(mixCoverage);
     const hasItems = Boolean(now) || upNext.length > 0;
@@ -326,7 +336,10 @@ export default function AgentUpNextCard({
                 </p>
             )}
 
-            {sessionLive && steer && hasItems ? <SteerBox steer={steer} busy={busy} /> : null}
+            {sessionLive && steer && hasItems && ask ? (
+                <AskDjBox {...ask} surface="ai_dj" onSteer={steer.onSteer} className="aid-un-ask" />
+            ) : null}
+            {sessionLive && steer && hasItems ? <SteerBox steer={steer} busy={busy} showForm={!ask} /> : null}
             {notice ? <p className="aid-un-notice" role="status">{notice}</p> : null}
             {mixNotes.length > 0 ? (
                 <div className="aid-un-mix" role="status" aria-label="My Mix availability">

@@ -404,6 +404,12 @@ When adding a new environment variable:
 | `AGENT_SESSION_PARSER_USER_DAILY_LIMIT` | Backend | Optional model calls per listener per UTC day for session parsing. Defaults to `30`. Over the limit the rules-only parse is used silently. Counted per server instance. |
 | `AGENT_SESSION_PARSER_USER_BURST_LIMIT` | Backend | Optional model calls per listener per minute for session parsing. Defaults to `6`. Counted per server instance. |
 | `AGENT_SESSION_PARSER_GLOBAL_DAILY_LIMIT` | Backend | Optional global daily circuit breaker on session-parser model calls. Defaults to `5000`. Counted per server instance. |
+| `AGENT_ASK_DJ_ROUTER_STRATEGY` | Backend | Optional "Ask the DJ" router (#2773). Defaults to `rules` in every environment (the off switch): rules route every sentence. Set `model` to let the configured Google AI model route only the sentences the rules leave unclear; it picks an intent and topics from fixed lists and never writes an answer. Sends the bounded sentence (max 200 characters) to the model provider and needs `GOOGLE_AI_API_KEY`. Deployment half: resonate-iac#354 |
+| `AGENT_ASK_DJ_ROUTER_MODEL` | Backend | Optional model id for Ask the DJ routing. Defaults to `gemini-3-flash-preview`. |
+| `AGENT_ASK_DJ_ROUTER_TIMEOUT_MS` | Backend | Optional timeout for one routing call. Defaults to `2500`, clamps to `500..8000`; on timeout the rules' route is used. |
+| `AGENT_ASK_DJ_USER_DAILY_LIMIT` | Backend | Optional Ask the DJ model calls per listener per UTC day. Defaults to `40`; over it the rules route silently. Counted per server instance. |
+| `AGENT_ASK_DJ_USER_BURST_LIMIT` | Backend | Optional Ask the DJ model calls per listener per minute. Defaults to `8`. |
+| `AGENT_ASK_DJ_GLOBAL_DAILY_LIMIT` | Backend | Optional global daily circuit breaker on Ask the DJ model calls. Defaults to `5000`. |
 | `RESONATE_DESKTOP_WEB_URL` | Desktop shell | Absolute web app URL loaded by the desktop shell. Defaults to `http://localhost:3001` for local development. Package commands bake this value into ignored `desktop/generated/runtime-config.json` so QA builds can be double-clicked |
 | `RESONATE_DESKTOP_START_WEB` | Desktop shell | Set to `false` when `npm run desktop:dev` should connect to an already-running web app instead of starting `web/` |
 | `RESONATE_DESKTOP_ALLOWED_ORIGINS` | Desktop shell | Optional comma-separated extra origins allowed to remain in-app. External origins open in the system browser |

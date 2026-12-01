@@ -3498,3 +3498,59 @@ listener does during a live AI DJ session now nudges that session's next picks.
   ranks the same). The golden set (`agent_golden_eval.spec.ts`,
   `agent_dj_retrieval_golden.integration.spec.ts`) passes no session and is
   unchanged.
+
+## Ask the DJ (#2773)
+
+Vision-neutral listening quality (ADR-BM-6): no money, payout or fee change, no
+generated audio. Sprint 63 "A DJ you can talk to".
+
+- **Where.** One "Ask the DJ" box: in Now Playing (under About this track) and
+  on the AI DJ page, where it replaces the Steer the DJ input in Now & Up next
+  while a session plays (the steer chip and Undo stay).
+- **Routing.** `POST /sessions/agent/ask` (`{ text ≤ 200, sessionId?,
+  currentTrackId? }`, JWT, 20/min/user, refused while suspended) decides what a
+  sentence is for (`backend/src/modules/agents/ask_dj.ts`, `ask_dj_router.ts`,
+  `sessions/ask_dj.service.ts`):
+  - `ask`: a question about the playing track; answered at once (below).
+  - `steer`: adjusts the live session; only when `sessionId` is the listener's
+    own live session (else the sentence starts one). The web sends it through
+    the steer route (#2772).
+  - `start`: the web writes it into the session box; the listener presses Start
+    or Update session.
+  - `playlist`: the web asks "Save the N tracks of this session as a
+    playlist?" and only then saves (the Session History Save as playlist path).
+  - `remember`: the web previews it with the taste-edits flow; nothing changes
+    until the listener applies the rows.
+  - `unclear`: a short hint.
+
+  Rules route first and handle the common cases (golden cases in
+  `src/tests/ask_dj_golden/cases.ts`, all passing with the model off). With
+  `AGENT_ASK_DJ_ROUTER_STRATEGY=model` (default `rules`, which is the off
+  switch) a small model routes only what the rules leave unclear. It picks an
+  intent and topics from fixed lists, its reply is validated, and a missing key,
+  timeout, provider error, bad reply or exhausted budget keeps the rules' route.
+- **Answers.** Built from templates over the #2771 facts only
+  (`answerAskDj`); no model writes an answer, so the DJ never describes an
+  artist beyond the credits, release details, measurement, the artist's own
+  profile words, the AI declaration, the pick note and a live show. Every line
+  carries its source, shown under it. An unknown fact answers "… is not known
+  yet", and a question the facts can't answer says what the DJ can answer
+  instead. Why it was picked comes from this listener's pick note in this
+  session only, and says whether the AI or the rules picked it.
+- **Cost guard.** Per-listener daily (`AGENT_ASK_DJ_USER_DAILY_LIMIT`, 40) and
+  per-minute (8) model budgets and a global daily breaker (5000), counted per
+  instance with the same `ModelCallGuard` as the session parser; routes are
+  cached in memory by the hash of the normalized sentence, and track facts per
+  (track, listener, session) for five minutes.
+- **Privacy.** The sentence is never stored or logged; a failure logs a fixed
+  reason code. A start or steer typed in Now Playing is carried to the AI DJ
+  page in memory only, for one navigation (`web/src/lib/askDjHandoff.ts`), never
+  in the URL or storage. Analytics: `agent.ask_dj` with `intent`, `routedBy`,
+  `topics` and `answered`, never the text.
+- **Tests.** `ask_dj.spec.ts` (golden routing with the model off; answers cite
+  sources and say "not known" for each unknown fact), `ask_dj_router.spec.ts`
+  (off by default, model only for unclear, validation, fallbacks, timeout, daily
+  limit, no text in logs), `ask_dj.integration.spec.ts` (real Postgres: grounded
+  answers, pick note by session, steers only for an owned live session, the
+  sentence kept out of logs and the database), `sessions.controller.http.spec.ts`,
+  and the web `AskDjBox.test.tsx` and `AgentUpNextCard.test.tsx`.

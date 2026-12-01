@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Request, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Optional, Param, Post, Query, Request, ServiceUnavailableException, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
@@ -9,8 +9,9 @@ import {
   PlaybackIntentOutcome,
   PlaybackSource,
 } from "./playback_intents.service";
-import { AgentNextDto, AgentSteerDto, PlayTrackDto, StartSessionDto, StopSessionDto } from "./sessions.dto";
+import { AgentAskDto, AgentNextDto, AgentSteerDto, PlayTrackDto, StartSessionDto, StopSessionDto } from "./sessions.dto";
 import { SessionsService } from "./sessions.service";
+import { AskDjService } from "./ask_dj.service";
 import { minutes, SESSION_START_LIMIT, trackByUser } from "../shared/rate_limits";
 
 
@@ -19,6 +20,7 @@ export class SessionsController {
   constructor(
     private readonly sessionsService: SessionsService,
     private readonly playbackIntentsService?: PlaybackIntentsService,
+    @Optional() private readonly askDjService?: AskDjService,
   ) {}
 
   @UseGuards(AuthGuard("jwt"))
@@ -81,6 +83,24 @@ export class SessionsController {
       text: body.text,
       currentTrackId: body.currentTrackId,
       steer: body.steer,
+      userId: authenticatedUserId(req),
+    });
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  // "Ask the DJ" (#2773): rules route first; a model routes only what they leave
+  // unclear, inside a per-listener budget. Answers come from grounded facts only.
+  @Throttle({ default: { limit: 20, ttl: minutes(1), getTracker: trackByUser } })
+  @Post("agent/ask")
+  agentAsk(
+    @Body() body: AgentAskDto,
+    @Request() req: AuthenticatedPlaybackRequest,
+  ) {
+    if (!this.askDjService) throw new ServiceUnavailableException("Ask the DJ is unavailable");
+    return this.askDjService.ask({
+      text: body.text,
+      sessionId: body.sessionId,
+      currentTrackId: body.currentTrackId,
       userId: authenticatedUserId(req),
     });
   }

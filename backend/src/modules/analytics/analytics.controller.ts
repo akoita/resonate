@@ -131,6 +131,8 @@ const PRODUCT_EVENT_NAMES = new Set([
   "agent.session_stopped",
   "agent.next_pick_requested",
   "agent.up_next_action",
+  // #2773: what an "Ask the DJ" sentence was routed to (intent and topics only, never the text).
+  "agent.ask_dj",
   "agent.first_track_played",
   "settings.updated",
   "taste_memory.settings_updated",

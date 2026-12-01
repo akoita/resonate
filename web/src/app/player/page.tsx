@@ -15,6 +15,8 @@ import { useToast } from "../../components/ui/Toast";
 import { MixerConsole } from "../../components/player/MixerConsole";
 import { PlayerActionPanel } from "../../components/player/PlayerActionPanel";
 import { TrackAboutPanel } from "../../components/track/TrackAboutPanel";
+import { AskDjBox } from "../../components/agent/AskDjBox";
+import { handOffToDj } from "../../lib/askDjHandoff";
 import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
 import { getDiscoveryAttribution } from "../../lib/discoveryAttribution";
 import { AiDisclosureBadge } from "../../components/content/AiDisclosureBadge";
@@ -758,6 +760,20 @@ function PlayerContent() {
             sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
             token={token}
             source="now_playing_about"
+          />
+        ) : null}
+
+        {actionTrackId ? (
+          <AskDjBox
+            token={token}
+            sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
+            currentTrackId={actionTrackId}
+            sessionTrackIds={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.trackIds : []}
+            surface="now_playing"
+            onHandOff={(intent, text) => {
+              handOffToDj({ intent, text });
+              router.push("/dj");
+            }}
           />
         ) : null}
 

@@ -1,0 +1,124 @@
+/* "Ask the DJ" (#2773): one sentence box in Now Playing and the AI DJ card. */
+.ask-dj {
+  width: 100%;
+  margin: var(--space-2) 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ask-dj__label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ask-dj__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ask-dj__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ask-dj__input:focus-visible {
+  outline: 2px solid var(--brand-hyacinth-text);
+  outline-offset: 1px;
+}
+
+.ask-dj__send,
+.ask-dj__secondary {
+  flex: 0 0 auto;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ask-dj__send {
+  background: var(--brand-hyacinth-blue);
+  color: var(--brand-pure-white);
+}
+
+.ask-dj__secondary {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.ask-dj__send:disabled,
+.ask-dj__secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ask-dj__hint {
+  margin: var(--space-1) 0 0;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.ask-dj__reply:empty {
+  display: none;
+}
+
+.ask-dj__answer {
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgba(var(--color-accent-rgb), 0.08);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ask-dj__answer li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.ask-dj__source {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.ask-dj__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.ask-dj__note a {
+  color: var(--brand-hyacinth-text);
+}
+
+.ask-dj__confirm,
+.ask-dj__remember {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ask-dj__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
