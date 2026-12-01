@@ -18,6 +18,14 @@ describe("security headers", () => {
     expect(headers["Strict-Transport-Security"]).not.toContain("preload");
   });
 
+  it("lets only our own pages ask for the microphone, and nothing for the camera or location", () => {
+    const headers = Object.fromEntries(securityHeaders({}).map(({ key, value }) => [key, value]));
+    // Ask the DJ voice input (#2774) and recorded artist intros (#2795) need it.
+    expect(headers["Permissions-Policy"]).toContain("microphone=(self)");
+    expect(headers["Permissions-Policy"]).toContain("camera=()");
+    expect(headers["Permissions-Policy"]).toContain("geolocation=()");
+  });
+
   it("keeps the script policy report-only and allows the API origin", () => {
     const policy = reportOnlyContentSecurityPolicy({ NEXT_PUBLIC_API_URL: "https://api.example.test/v1" });
     expect(policy).toContain("connect-src 'self' https://api.example.test wss://api.example.test");

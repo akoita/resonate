@@ -3,8 +3,9 @@
 // Two groups, on purpose:
 //
 // 1. ENFORCED headers. Each one is safe for how this app works today (no
-//    page is meant to be framed, nothing uses the camera, microphone or
-//    location), so it can be on from day one:
+//    page is meant to be framed, nothing uses the camera or location, and
+//    only our own pages may ask for the microphone), so it can be on from
+//    day one:
 //    - Strict-Transport-Security: after one HTTPS visit, the browser refuses
 //      plain HTTP for this host for two years, so nobody on the network can
 //      downgrade the connection. `preload` is left out because leaving the
@@ -19,7 +20,10 @@
 //    - Referrer-Policy: other sites see only our origin, never a full URL
 //      that could carry an id.
 //    - Permissions-Policy: powerful browser features we never use are
-//      switched off for us and for anything we embed.
+//      switched off for us and for anything we embed. The microphone is
+//      allowed for our own origin only: Ask the DJ voice input (#2774) and
+//      artists recording their own intros (#2795) ask for it after a click,
+//      and the browser still asks the person each time.
 //    - Cross-Origin-Opener-Policy `same-origin-allow-popups`: a page we open
 //      can't reach back into ours through `window.opener`, while wallet and
 //      passkey pop-ups still work.
@@ -104,7 +108,7 @@ function securityHeaders(env = process.env) {
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()",
+      value: "camera=(), microphone=(self), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()",
     },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
     { key: "Reporting-Endpoints", value: `csp="${REPORT_PATH}"` },
