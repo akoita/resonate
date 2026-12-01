@@ -900,6 +900,7 @@
   overflow-wrap: anywhere;
 }
 .aid-prompt-note--coverage { color: #fcd34d; }
+.aid-prompt-note--coverage a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .aid-prompt-note--error { color: #f87171; }
 
 .aid-prompt-explicit { display: flex; flex-direction: column; gap: 4px; }

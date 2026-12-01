@@ -1,4 +1,5 @@
 import type { HelpArticle } from "./types";
+import { DJ_PICK_RULES, DJ_PICK_RULES_INTRO, DJ_PICK_RULES_TITLE } from "../djPickRules";
 
 /**
  * The Resonate User Guide.
@@ -1162,7 +1163,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "discover",
     audiences: ["listener"],
     status: "partial",
-    keywords: ["ai dj", "right now", "time of day", "agent", "session", "sonic radar", "recommendations", "neural flow", "pulse raid", "hip-hop", "rap", "r&b", "pop", "afrobeats", "reggae", "latin", "world music", "genres", "moods", "taste", "home", "settings", "sidebar", "ai dj page", "discovery", "now and up next", "up next", "skip", "not this", "more like this", "steering", "less like the tracks you skipped", "more like what you saved", "next pick", "ai-generated", "ai disclosure", "no automatic buying", "no prices", "saved vibes", "starters", "moments", "sounds", "track counts", "missing sound", "adjust", "fine-tune", "try again", "first track", "resume", "follow artist", "energy filter", "club", "late night", "warm", "calm", "focus", "taste memory", "starting point", "no filters", "describe session", "what's this session for", "quick start", "filters", "chips", "bpm", "tempo", "energy", "didn't catch", "not used for listening", "update session", "coverage", "my mix", "listening lanes", "boost lane", "session history", "play again", "save as playlist", "listening time", "see all", "almost there", "save", "played through", "resonated", "one save away", "new releases", "new from artists you discovered", "artists you discovered", "explicit", "explicit tracks", "explicit lyrics", "include explicit tracks", "start from a track", "start from an artist", "start from a playlist", "seed", "from chip", "start a dj session from this", "ai dj queue", "ask the dj", "ask", "question", "make a playlist", "remember", "about this track", "credits", "why the dj picked it", "not known yet", "steer", "steer the dj", "slower", "faster", "calmer", "no more", "undo", "vocals", "outside your request", "fill with similar sounds", "similar sounds", "shorter set", "fewer tracks", "only what you asked for", "request", "catalog has few matches", "variety", "from this session", "session discoveries", "saved", "replayed", "familiar", "mixed", "new artists", "find new artists", "tempo filter", "bpm range", "measured tempo", "tip", "combine filters", "trending", "trending this week"],
+    keywords: ["ai dj", "right now", "time of day", "agent", "session", "sonic radar", "recommendations", "neural flow", "pulse raid", "hip-hop", "rap", "r&b", "pop", "afrobeats", "reggae", "latin", "world music", "genres", "moods", "taste", "home", "settings", "sidebar", "ai dj page", "discovery", "now and up next", "up next", "skip", "not this", "more like this", "steering", "less like the tracks you skipped", "more like what you saved", "next pick", "ai-generated", "ai disclosure", "no automatic buying", "no prices", "saved vibes", "starters", "moments", "sounds", "track counts", "missing sound", "adjust", "fine-tune", "try again", "first track", "resume", "follow artist", "energy filter", "club", "late night", "warm", "calm", "focus", "taste memory", "starting point", "no filters", "describe session", "what's this session for", "quick start", "filters", "chips", "bpm", "tempo", "energy", "didn't catch", "not used for listening", "update session", "coverage", "my mix", "listening lanes", "boost lane", "session history", "play again", "save as playlist", "listening time", "see all", "almost there", "save", "played through", "resonated", "one save away", "new releases", "new from artists you discovered", "artists you discovered", "explicit", "explicit tracks", "explicit lyrics", "include explicit tracks", "start from a track", "start from an artist", "start from a playlist", "seed", "from chip", "start a dj session from this", "ai dj queue", "ask the dj", "ask", "question", "make a playlist", "remember", "about this track", "credits", "why the dj picked it", "not known yet", "steer", "steer the dj", "slower", "faster", "calmer", "no more", "undo", "vocals", "outside your request", "fill with similar sounds", "similar sounds", "shorter set", "fewer tracks", "only what you asked for", "request", "catalog has few matches", "variety", "from this session", "session discoveries", "saved", "replayed", "familiar", "mixed", "new artists", "find new artists", "tempo filter", "bpm range", "measured tempo", "tip", "combine filters", "trending", "trending this week", "how your dj picks", "dj rules", "paid placement", "no paid ranking", "no generated filler", "synthetic voice", "ai voice", "fair picks"],
     sections: [
       {
         id: "sessions",
@@ -1231,7 +1232,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/ai-dj.png`,
-              alt: "The AI DJ session panel with My Mix selected, two listening lanes labelled Soul · Warm and Ambient · Zen, and controls to boost, remove or add music preferences for the session.",
+              alt: "The AI DJ page: a closed How your DJ picks section under the title, then the session panel with My Mix selected, two listening lanes labelled Soul · Warm and Ambient · Zen, and controls to boost, remove or add music preferences for the session.",
               caption: "My Mix blends your listening lanes. Edit them for this session before starting.",
               width: 1440,
               height: 1200,
@@ -1315,7 +1316,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "While a session is live, editing a chip re-plans the upcoming picks. The tracks you've already heard, the one playing now, and anything you queued yourself stay as they are; the DJ's not-yet-played picks are replaced with ones that follow your filters. Rapid edits re-plan once. Use Update session to apply what you typed straight away.",
               "Didn't catch lists parts of your sentence the DJ couldn't turn into a filter. Rephrase them or add a filter by typing again.",
               "Not used for listening lists things you mentioned, such as a key, stems, a license, a price, or verified human artists only, that don't apply to a listening session. They are shown so you know they were left out; they have no effect on the DJ's picks.",
-              "While a session is live, one line under your filter chips says how well the picks matched your request: All picks matched your request; Only 1 of 5 picks matched 120–125 BPM when some fell short; or Nothing in the catalog matched World yet, playing the closest picks when nothing fit. In that last case the DJ plays the nearest music it has rather than pretending it matched. A tempo only counts for tracks whose tempo has been measured, so some good picks may not count toward it. The same line can end with 2 more held back: 1 for variety, 1 explicit, meaning good matches the DJ left out of this batch: variety is the rule of at most two tracks per artist at a time, and explicit means tracks you've chosen not to include. The explicit choice is never bypassed. When the catalog has no other matches left, the DJ lets one artist repeat rather than play something unrelated, and the line says so, for example 3 from Fabolous: the catalog has few matches. When it could not fill the set, the line says how many tracks match, for example 8 new tracks match your request.",
+              "While a session is live, one line under your filter chips says how well the picks matched your request: All picks matched your request; Only 1 of 5 picks matched 120–125 BPM when some fell short; or Nothing in the catalog matched World yet, playing the closest picks when nothing fit. In that last case the DJ plays the nearest music it has rather than pretending it matched. A tempo only counts for tracks whose tempo has been measured, so some good picks may not count toward it. The same line can end with 2 more held back: 1 for variety, 1 explicit, meaning good matches the DJ left out of this batch: variety is the rule of at most two tracks per artist at a time, and explicit means tracks you've chosen not to include. The explicit choice is never bypassed. When the catalog has no other matches left, the DJ lets one artist repeat rather than play something unrelated, and the line says so, for example 3 from Fabolous: the catalog has few matches. When it could not fill the set, the line says how many tracks match, for example 8 new tracks match your request. The line ends with How your DJ picks, which opens the rules your DJ follows.",
             ],
           },
           {
@@ -1342,6 +1343,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Only a few tracks match? The DJ may play a third track by the same artist before it gives up on the set, and says so: the catalog has few matches.",
               "Variety rules still hold when there is enough to choose from: at most two tracks per artist at a time.",
             ],
+          },
+        ],
+      },
+      {
+        id: "how-your-dj-picks",
+        heading: DJ_PICK_RULES_TITLE,
+        blocks: [
+          {
+            kind: "paragraph",
+            text: `${DJ_PICK_RULES_INTRO} The same rules are on the AI DJ page: tap How your DJ picks under the page title.`,
+          },
+          {
+            kind: "definitions",
+            items: DJ_PICK_RULES.map(({ term, description }) => ({ term, description })),
           },
         ],
       },

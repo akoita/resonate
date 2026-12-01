@@ -40,8 +40,102 @@
   color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
 }
 
+/* "How your DJ picks" (#2775): the rules, one tap from the page head. */
+.dj-pick-rules {
+  max-width: 72ch;
+  margin-top: var(--r-unit);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+  /* Clears the sticky top bar when a link brings it into view. */
+  scroll-margin-top: 128px;
+}
+
+.dj-pick-rules-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dj-pick-rules-summary::-webkit-details-marker {
+  display: none;
+}
+
+.dj-pick-rules-summary::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  opacity: 0.7;
+}
+
+.dj-pick-rules[open] > .dj-pick-rules-summary::after {
+  transform: rotate(-135deg);
+}
+
+.dj-pick-rules-summary:focus-visible {
+  outline: 2px solid var(--brand-hyacinth-text);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.dj-pick-rules-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.dj-pick-rules-intro,
+.dj-pick-rules-more {
+  margin: 0;
+  color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
+}
+
+.dj-pick-rules-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.dj-pick-rules-item dt {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dj-pick-rules-item dd {
+  margin: 2px 0 0;
+  color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
+}
+
+.dj-pick-rules-more a {
+  color: var(--brand-hyacinth-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dj-pick-rules-summary::after {
+    transition: none;
+  }
+}
+
 @media (max-width: 640px) {
   .dj-page {
     padding: var(--r-md) 16px var(--r-section);
+  }
+
+  .dj-pick-rules {
+    scroll-margin-top: 156px;
   }
 }

@@ -457,7 +457,7 @@ describe("AgentSessionPrompt", () => {
 
   describe("request coverage line (#2238)", () => {
     const coverageText = (html: string) =>
-      html.match(/data-testid="agent-session-coverage">([^<]*)</)?.[1] ?? null;
+      html.match(/data-testid="agent-session-coverage">([^<]*?)(?: \u00B7 )?</)?.[1] ?? null;
 
     it("says every pick matched when nothing fell short", () => {
       const html = render({ request, coverage: { picks: 5, gaps: [] } });
@@ -484,6 +484,11 @@ describe("AgentSessionPrompt", () => {
     it("shows nothing without coverage or without filters", () => {
       expect(render({ request })).not.toContain("agent-session-coverage");
       expect(render({ coverage: { picks: 5, gaps: [] } })).not.toContain("agent-session-coverage");
+    });
+
+    it("links to how the DJ picks (#2775)", () => {
+      const html = render({ request, coverage: { picks: 5, gaps: [{ filter: "bpm", matched: 1 }] } });
+      expect(html).toMatch(/data-testid="agent-session-coverage">[^<]*<a href="\/dj#how-your-dj-picks">How your DJ picks<\/a>/);
     });
 
     it("sits right under the filter chips", () => {

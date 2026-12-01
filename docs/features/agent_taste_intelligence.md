@@ -3541,7 +3541,7 @@ generated audio. Sprint 63 "A DJ you can talk to".
   per-minute (8) model budgets and a global daily breaker (5000), counted per
   instance with the same `ModelCallGuard` as the session parser; routes are
   cached in memory by the hash of the normalized sentence, and track facts per
-  (track, listener, session) for five minutes.
+  (track, listener, session) for one minute.
 - **Privacy.** The sentence is never stored or logged; a failure logs a fixed
   reason code. A start or steer typed in Now Playing is carried to the AI DJ
   page in memory only, for one navigation (`web/src/lib/askDjHandoff.ts`), never
@@ -3554,3 +3554,34 @@ generated audio. Sprint 63 "A DJ you can talk to".
   answers, pick note by session, steers only for an owned live session, the
   sentence kept out of logs and the database), `sessions.controller.http.spec.ts`,
   and the web `AskDjBox.test.tsx` and `AgentUpNextCard.test.tsx`.
+
+## How your DJ picks (#2775)
+
+The rules the DJ follows are shown to listeners in plain words, from one list
+in `web/src/lib/djPickRules.ts` so the page and the User Guide cannot drift.
+
+- **Where.** A native `<details>` section, "How your DJ picks", under the title
+  of the AI DJ page (`/dj#how-your-dj-picks`), one tap away, signed in or not.
+  The request coverage line ("Only 3 of 8 picks matched …", "8 new tracks match
+  your request") ends with a "How your DJ picks" link that opens it in place;
+  a link to the fragment opens it on arrival. The User Guide shows the same
+  list in the AI DJ article (`/help/ai-dj`, section "How your DJ picks").
+- **Rules and the decisions behind them.** Nobody pays to be picked and
+  commercial status never ranks (ADR-TE-2.1); what you say comes first
+  (ADR-TE-2.6); purchases and saves outweigh a play, and taste can be seen,
+  edited and reset (ADR-TE-5); by default about one pick in five for a new verified
+  human artist, adjustable with Discovery (ADR-TE-2.2); no generated filler or transitions, an honest coverage
+  line, and similar tracks only with Fill with similar sounds (ADR-TE-4), fully AI-generated music only on request
+  (ADR-TE-2.3); every pick says why (ADR-TE-2.4); facts with sources, "not known"
+  instead of a guess, no synthetic host or imitated voice (ADR-TE-8.1, 8.2);
+  typed text used for that request only (ADR-TE-8.3); no spending without the
+  listener approving a price (ADR-TE-1).
+- **Related list.** `/help/how-recommendations-work` keeps the six
+  engine-wide rules for Home and the DJ (including variety); this list is the
+  DJ's view of the same decisions plus ADR-TE-1, 4 and 8.
+- **Changing a rule.** Edit the list only when the decision behind it changes.
+  The taste export promised by ADR-TE-5.3 is not offered yet, so the list does
+  not mention it.
+- **Tests.** `web/src/components/agent/DjPickRules.test.tsx` (closed by default,
+  every rule present, the decisions stated, opening from a link, the same terms
+  in the User Guide) and the coverage-line link in `AgentSessionPrompt.test.tsx`.
