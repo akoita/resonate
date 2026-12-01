@@ -28,8 +28,9 @@ import type { SessionPreset } from "./sessionPresetData";
  */
 export type SetupState = {
     /**
-     * The typed sentence. It lives in memory only: it is parsed into `request` and, while the chips
-     * stand, travels with the session so the DJ can search by its meaning (#2241).
+     * The typed sentence. It lives in memory only, never in the browser's storage, and the server
+     * never stores or logs it: it is parsed into `request` and, while the chips stand, travels with
+     * the session so the DJ can search by its meaning (#2241).
      */
     text: string;
     /** The sentence the current chips were read from; dropped once the chips are edited by hand. */
