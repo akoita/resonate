@@ -19,4 +19,11 @@ describe("AgentCommandBar", () => {
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).not.toContain("Start Session");
   });
+
+  it("waits while the Stop is on its way, so a second press cannot stop twice", () => {
+    const html = renderToStaticMarkup(<AgentCommandBar name="Night DJ" isLive stopping onStop={vi.fn()} />);
+    expect(html).toContain("Stopping\u2026");
+    expect(html).toMatch(/<button[^>]*disabled/);
+    expect(html).toContain('aria-busy="true"');
+  });
 });

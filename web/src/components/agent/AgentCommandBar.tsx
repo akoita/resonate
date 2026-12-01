@@ -3,6 +3,8 @@
 type Props = {
     name: string;
     isLive: boolean;
+    /** The Stop is on its way (#2752): the button waits instead of stopping twice. */
+    stopping?: boolean;
     /** Ends the live session. Starting is the prompt's button only (#2237). */
     onStop: () => void;
 };
@@ -12,7 +14,7 @@ type Props = {
  * no start control: "Start session" lives in the prompt, where what the
  * listener typed or picked travels with it.
  */
-export default function AgentCommandBar({ name, isLive, onStop }: Props) {
+export default function AgentCommandBar({ name, isLive, stopping = false, onStop }: Props) {
     return (
         <div className="aid-command" data-testid="agent-command-bar">
             <div className="aid-orb">
@@ -26,8 +28,14 @@ export default function AgentCommandBar({ name, isLive, onStop }: Props) {
             </div>
             {isLive ? (
                 <div className="aid-command-actions">
-                    <button type="button" className="aid-toggle-btn stop" onClick={onStop}>
-                        Stop Session
+                    <button
+                        type="button"
+                        className="aid-toggle-btn stop"
+                        onClick={onStop}
+                        disabled={stopping}
+                        aria-busy={stopping || undefined}
+                    >
+                        {stopping ? "Stopping\u2026" : "Stop Session"}
                     </button>
                 </div>
             ) : null}

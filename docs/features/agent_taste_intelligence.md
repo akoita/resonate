@@ -366,9 +366,22 @@ panel effect take its part on its first load only (the first ask starts the
 request, the others join it); a failed part falls back to its own route, each part
 is handed out once so a reopened page never reuses stale data, and refetches use
 the parts' own routes. The panel no longer asks for Sounds a second time when the
-saved explicit choice arrives with the config. Remaining in #2752: one state flow
-for the panel (idle, starting, live, re-planning, stopping) and a smaller panel
-component.
+saved explicit choice arrives with the config.
+
+One state flow (#2752, slice 2): the panel's session is idle, starting, live,
+re-planning or stopping. Whether it is live comes from the server; what the panel
+is doing to it runs through one reducer (`djSessionFlow.ts`), one operation at a
+time: a second Start or Stop, or a re-plan while starting or stopping, is
+ignored, and Stop takes over a re-plan in flight. Stop shows "Stopping…" and
+cannot be pressed twice. The setup's catalog data (My Mix lanes and vocabulary,
+Right now, Sounds) moved to `useDjPanelData`, which never shows a part read for an
+earlier sign-in; the first picks, the picks that follow them, a failed run and
+time to first track moved to `useDjFirstPicks`; what a start sends, records and
+says is one tested function (`djSessionStart.ts`); the For you choices and Resume
+share one "start the setup over" step; and the failed-run notice and Sonic Radar
+line are their own components. Remaining in #2752: moving the setup's state and
+handlers (sentence, chips, starters, My Mix) into a reducer of their own so the
+main component is a fraction of its size.
 
 Session quality numbers (#2753): the AI DJ quality dashboard shows the median
 time to first track, the share of DJ tracks skipped in their first 30 seconds and
