@@ -1,0 +1,59 @@
+name: Staging Rehearsal
+
+# Walks the invited-artist and invited-listener path against the real staging
+# deployment with throwaway test accounts (#2672): invite, sign-up, artist
+# profile, agreement, upload, processing, streaming, rights report, support
+# request, then cleanup. Manual dispatch only. Each run uses one founding-artist
+# place and one short processing job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      keep_release:
+        description: Leave the test release up afterwards (it is withdrawn by default).
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    environment: contracts-staging
+    timeout-minutes: 30
+    env:
+      API_BASE: ${{ vars.STAGING_API_BASE }}
+      SMOKE_WALLET_PRIVATE_KEY: ${{ secrets.SMOKE_WALLET_PRIVATE_KEY }}
+      KEEP_RELEASE: ${{ inputs.keep_release }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: scripts/staging-smoke/package-lock.json
+
+      - name: Install dependencies
+        working-directory: scripts/staging-smoke
+        run: node ../../scripts/hardened-npm-install.mjs --project scripts/staging-smoke
+
+      - name: Validate required config
+        run: |
+          missing=""
+          [ -z "$API_BASE" ] && missing="$missing STAGING_API_BASE"
+          [ -z "$SMOKE_WALLET_PRIVATE_KEY" ] && missing="$missing SMOKE_WALLET_PRIVATE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required config in contracts-staging environment:$missing"
+            exit 1
+          fi
+
+      - name: Run rehearsal
+        working-directory: scripts/staging-smoke
+        run: node rehearsal.mjs
