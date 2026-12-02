@@ -1,3 +1,4 @@
+import { momentClipPath } from "./punchline-clip-delivery";
 import {
   BadRequestException,
   ForbiddenException,
@@ -16,7 +17,7 @@ import {
 } from "./punchline-clip.service";
 import {
   PunchlineUnlockService,
-  parsePunchlineUnlockReward,
+  presentPunchlineUnlockReward,
   setBonusSourceLayer,
 } from "./punchline-unlock.service";
 import { resolvePunchlineClipBounds } from "./punchline-clip.config";
@@ -1160,7 +1161,8 @@ export class PunchlineDropService {
           unlockType: unlockRow.unlockType,
           ...(options?.revealUnlockReward
             ? {
-                reward: parsePunchlineUnlockReward(
+                reward: presentPunchlineUnlockReward(
+                  unlockRow.id,
                   unlockRow.rewardMetadata as never,
                 ),
               }
@@ -1208,7 +1210,7 @@ export class PunchlineDropService {
       momentKind: moment.momentKind ?? "punchline",
       startMs: moment.startMs,
       endMs: moment.endMs,
-      clipAssetUri: moment.clipAssetUri,
+      clipAssetUri: momentClipPath(moment.id, moment.clipAssetUri),
       editionSize: moment.editionSize,
       priceCents: moment.priceCents,
       rightsLabel: moment.rightsLabel,

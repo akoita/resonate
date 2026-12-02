@@ -988,6 +988,33 @@ export async function confirmPlaybackCommand(
   );
 }
 
+/** A focus session an assistant started (#2824), as the player banner shows it. */
+export interface AssistantFocusSession {
+  id: string;
+  state: "waiting_for_listener" | "playing" | "declined" | "ended";
+  minutes: number;
+  energy: "low" | "medium" | "high" | null;
+  vocals: boolean;
+  trackCount: number;
+  startedAt: string;
+  endsAt: string;
+  minutesLeft: number;
+  endReason: string | null;
+  artists: Array<{ artistId: string | null; name: string; trackCount: number; url: string | null }>;
+}
+
+export async function getCurrentFocusSession(token: string) {
+  return apiRequest<{ session: AssistantFocusSession | null }>("/assistant-focus/current", { cache: "no-store" }, token);
+}
+
+export async function stopFocusSession(token: string, sessionId: string) {
+  return apiRequest<{ session: AssistantFocusSession }>(
+    `/assistant-focus/${encodeURIComponent(sessionId)}/stop`,
+    { method: "POST" },
+    token,
+  );
+}
+
 export async function getPlaybackIntentStatus(token: string, commandId?: string) {
   const search = commandId ? `?commandId=${encodeURIComponent(commandId)}` : "";
   return apiRequest<PlaybackIntentCommand | {

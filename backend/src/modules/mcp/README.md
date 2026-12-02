@@ -38,6 +38,12 @@ Current surface:
     so it needs an open Resonate player, the listener confirms there, and the
     command carries `initiator: external_agent`, `agentOriginated: true`.
     With no player open it answers `NO_ACTIVE_DEVICE` and plays nothing.
+  - `focus.start`, `focus.status`, `focus.end` (#2824): need `playback`.
+    `FocusSessionsService` builds the set from `TrackDescriptor` (energy band,
+    instrumental, seed families) over public tracks, starts it through
+    `playback.play`'s path (one confirmation, `AssistantPlayCheck`) and keeps
+    `AssistantFocusSession` rows. The web player banner reads and stops it
+    through `GET /assistant-focus/current` and `POST /assistant-focus/:id/stop`.
 - Listener tools live in `mcp-listener-tools.service.ts`. They call the same
   services as the web routes (library, follows, playlists, playback intents),
   return a plain `summary` line, and accept only publicly playable catalog

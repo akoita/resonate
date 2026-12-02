@@ -82,7 +82,7 @@ function reportOnlyContentSecurityPolicy(env) {
     directive("style-src", ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"]),
     directive("font-src", ["'self'", "data:", "https://fonts.gstatic.com"]),
     directive("img-src", ["'self'", "data:", "blob:", "https:"]),
-    directive("media-src", ["'self'", "blob:", "data:", apiOrigin, "https://storage.googleapis.com"]),
+    directive("media-src", ["'self'", "blob:", "data:", apiOrigin]),
     // Chain RPCs, bundlers and wallet relays are configured per environment,
     // so connections allow any HTTPS/WSS origin; the reports will show which
     // ones are really used before this is narrowed.

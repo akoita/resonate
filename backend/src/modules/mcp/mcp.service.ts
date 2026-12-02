@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { prisma } from "../../db/prisma";
 import { CatalogService } from "../catalog/catalog.service";
 import { AgentObservabilityService } from "../agents/agent_observability.service";
 import { PaymentsService } from "../payments/payments.service";
@@ -194,6 +195,7 @@ export class McpService implements OnModuleDestroy {
 
     for (const call of scopedToolCalls(req.body)) {
       if (check.status !== "ok") {
+        await countRefusedCall(call.tool, null);
         if (this.assistantAuth?.enabled) {
           res.setHeader("WWW-Authenticate", this.assistantAuth.wwwAuthenticate({ scope: call.scope }));
         }
@@ -201,6 +203,7 @@ export class McpService implements OnModuleDestroy {
         return false;
       }
       if (!check.principal.scopes.includes(call.scope)) {
+        await countRefusedCall(call.tool, check.principal.clientId);
         res.setHeader(
           "WWW-Authenticate",
           this.assistantAuth!.wwwAuthenticate({ error: "insufficient_scope", scope: call.scope }),
@@ -789,4 +792,21 @@ export class McpService implements OnModuleDestroy {
       id,
     };
   }
+}
+
+/**
+ * Counts a scoped call refused before it ran (#2824): no sign-in, or a scope
+ * the listener did not allow. Per day, tool and assistant; never the listener.
+ */
+async function countRefusedCall(tool: string, clientId: string | null) {
+  const day = new Date();
+  day.setUTCHours(0, 0, 0, 0);
+  const client = (clientId ?? "public").slice(0, 200);
+  await prisma.assistantToolCallCount
+    .upsert({
+      where: { day_clientId_tool: { day, clientId: client, tool } },
+      create: { day, clientId: client, tool, refused: 1 },
+      update: { refused: { increment: 1 } },
+    })
+    .catch(() => undefined);
 }

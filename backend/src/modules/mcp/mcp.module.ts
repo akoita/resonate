@@ -9,6 +9,8 @@ import { McpController } from "./mcp.controller";
 import { McpService } from "./mcp.service";
 import { McpStemService } from "./mcp-stem.service";
 import { McpListenerToolsService } from "./mcp-listener-tools.service";
+import { FocusSessionsService } from "./focus_sessions.service";
+import { FocusSessionsController } from "./focus_sessions.controller";
 import { LibraryModule } from "../library/library.module";
 import { ArtistFollowModule } from "../artist_follows/artist_follow.module";
 import { PlaylistModule } from "../playlist/playlist.module";
@@ -27,7 +29,7 @@ import { SessionsModule } from "../sessions/sessions.module";
     PlaylistModule,
     SessionsModule,
   ],
-  controllers: [McpController],
-  providers: [McpService, McpStemService, McpListenerToolsService, AgentObservabilityService],
+  controllers: [McpController, FocusSessionsController],
+  providers: [McpService, McpStemService, McpListenerToolsService, FocusSessionsService, AgentObservabilityService],
 })
 export class McpModule {}

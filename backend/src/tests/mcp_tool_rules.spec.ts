@@ -32,6 +32,8 @@ type ListedTool = {
 
 /** Scopes that change the listener's account or devices. */
 const WRITE_SCOPES = new Set(["library:write", "playback"]);
+/** Tools under a write scope that only read. */
+const READ_TOOLS_IN_WRITE_SCOPES = new Set(["focus.status"]);
 
 /**
  * Phrases a description must not contain: it says what the tool does, never
@@ -106,7 +108,9 @@ describe("MCP tool rules for directory review (#2822)", () => {
         expect({ tool: tool.name, hint, set: typeof hints[hint] }).toEqual({ tool: tool.name, hint, set: "boolean" });
       }
       const scope = MCP_TOOL_SCOPES[tool.name];
-      const writes = (scope !== undefined && WRITE_SCOPES.has(scope)) || tool.name === "stem.download";
+      const writes =
+        (scope !== undefined && WRITE_SCOPES.has(scope) && !READ_TOOLS_IN_WRITE_SCOPES.has(tool.name))
+        || tool.name === "stem.download";
       expect({ tool: tool.name, readOnly: hints.readOnlyHint }).toEqual({ tool: tool.name, readOnly: !writes });
       // No tool deletes or revokes anything.
       expect({ tool: tool.name, destructive: hints.destructiveHint }).toEqual({ tool: tool.name, destructive: false });

@@ -96,6 +96,44 @@ export const TASTE_SUMMARY_OUTPUT = {
   tasteMemory: z.enum(["on", "off"]),
 };
 
+const focusArtist = z.object({
+  artistId: z.string().nullable(),
+  name: z.string(),
+  trackCount: z.number().int(),
+  url: z.string().nullable(),
+});
+
+const focusSession = z.object({
+  id: z.string(),
+  state: z.enum(["waiting_for_listener", "playing", "declined", "ended"]),
+  minutes: z.number().int(),
+  energy: z.enum(["low", "medium", "high"]).nullable(),
+  vocals: z.boolean(),
+  trackCount: z.number().int(),
+  startedAt: z.string(),
+  endsAt: z.string(),
+  minutesLeft: z.number().int(),
+  endReason: z.string().nullable(),
+  artists: z.array(focusArtist),
+});
+
+export const FOCUS_START_OUTPUT = {
+  summary: z.string(),
+  session: focusSession,
+  picks: z.array(z.object({ trackId: z.string(), title: z.string(), artist: z.string().nullable(), reason: z.string() })),
+};
+
+export const FOCUS_STATUS_OUTPUT = {
+  summary: z.string(),
+  session: focusSession.nullable(),
+};
+
+export const FOCUS_END_OUTPUT = {
+  summary: z.string(),
+  session: focusSession,
+  playlist: z.object({ id: z.string(), name: z.string(), trackCount: z.number().int() }).nullable(),
+};
+
 /** The shape of every tool error, on both endpoints. */
 export const MCP_TOOL_ERROR_OUTPUT = z.object({
   code: z.string(),

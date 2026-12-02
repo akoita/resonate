@@ -142,7 +142,7 @@ describe("McpController (HTTP)", () => {
         version: "0.1.0",
       },
       surface: "listener",
-      tools: ["catalog.search", "track.about", "catalog.card", "library.playlists", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "taste.summary"],
+      tools: ["catalog.search", "track.about", "catalog.card", "library.playlists", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "taste.summary", "focus.start", "focus.status", "focus.end"],
       toolDetails: expect.arrayContaining([
         expect.objectContaining({
           name: "catalog.search",

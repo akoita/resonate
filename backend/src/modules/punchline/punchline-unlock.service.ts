@@ -1,3 +1,4 @@
+import { unlockClipPath } from "./punchline-clip-delivery";
 import {
   BadRequestException,
   ForbiddenException,
@@ -87,6 +88,19 @@ export function parsePunchlineUnlockReward(
     ...(typeof m.sourceStemType === "string" ? { sourceStemType: m.sourceStemType } : {}),
     clipAssetUri: typeof m.clipAssetUri === "string" ? m.clipAssetUri : null,
   };
+}
+
+/**
+ * The reward as a client sees it: the stored clip address is replaced by the
+ * route that serves the clip, so private storage never reaches a client.
+ */
+export function presentPunchlineUnlockReward(
+  unlockId: string,
+  metadata: Prisma.JsonValue | null,
+): PunchlineUnlockRewardMetadata | null {
+  const reward = parsePunchlineUnlockReward(metadata);
+  if (!reward) return null;
+  return { ...reward, clipAssetUri: unlockClipPath(unlockId, reward.clipAssetUri) };
 }
 
 export interface SetDropUnlockInput {
@@ -281,7 +295,7 @@ export class PunchlineUnlockService {
       unlockId: unlock.id,
       unlockType: unlock.unlockType,
       newlyGranted: isNewGrant,
-      reward: parsePunchlineUnlockReward(unlock.rewardMetadata),
+      reward: presentPunchlineUnlockReward(unlock.id, unlock.rewardMetadata),
     };
   }
 
@@ -327,7 +341,7 @@ export class PunchlineUnlockService {
         grantedAt: row.grantedAt,
         unlockId: row.unlockId,
         unlockType: row.unlock.unlockType,
-        reward: parsePunchlineUnlockReward(row.unlock.rewardMetadata),
+        reward: presentPunchlineUnlockReward(row.unlockId, row.unlock.rewardMetadata),
         drop: {
           id: row.unlock.drop.id,
           title: row.unlock.drop.title,
@@ -390,7 +404,7 @@ export class PunchlineUnlockService {
     return {
       id: unlock.id,
       unlockType: unlock.unlockType,
-      reward: parsePunchlineUnlockReward(unlock.rewardMetadata),
+      reward: presentPunchlineUnlockReward(unlock.id, unlock.rewardMetadata),
       grantedCount: unlock._count.grants,
     };
   }
