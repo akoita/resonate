@@ -15,13 +15,18 @@ import {
 } from "./mcp.capabilities";
 import {
   MCP_CAPABILITY_SCHEMA_VERSION,
+  MCP_ENDPOINT_PATHS,
   MCP_ERROR_DETAILS,
   MCP_ERROR_RECOVERY,
   MCP_LICENSE_TIERS,
+  MCP_PRO_ERROR_DETAILS,
+  MCP_PRO_TOOL_DETAILS,
+  MCP_PRO_TOOL_NAMES,
   MCP_PROTOCOL_VERSION,
   MCP_SERVER_INFO,
   MCP_TOOL_DETAILS,
   MCP_TOOL_NAMES,
+  type McpSurface,
 } from "./mcp.constants";
 import { McpStemService, McpToolError } from "./mcp-stem.service";
 import { AssistantOAuthService } from "../assistant_auth/assistant_oauth.service";
@@ -53,6 +58,8 @@ const docsLinksSchema = z.object({
 });
 
 type McpSession = {
+  /** The endpoint that opened the session; a session id never crosses endpoints (#2821). */
+  surface: McpSurface;
   server: McpServer;
   transport: StreamableHTTPServerTransport;
   createdAt: number;
@@ -94,39 +101,72 @@ export class McpService implements OnModuleDestroy {
     );
   }
 
-  getCapabilities() {
-    const payment = buildMcpPaymentCapabilities(
-      this.x402Config,
-      this.x402Config
-        ? this.paymentsService?.getPaymentAssets(this.x402Config.chainId).assets
-        : undefined,
-    );
-    return {
+  /**
+   * `GET /mcp` (listener endpoint, free tools only) or `GET /mcp/pro`
+   * (producer endpoint, stem licences over x402) (#2821).
+   */
+  getCapabilities(surface: McpSurface = "listener") {
+    const common = {
       schemaVersion: MCP_CAPABILITY_SCHEMA_VERSION,
       protocolVersion: MCP_PROTOCOL_VERSION,
       serverInfo: MCP_SERVER_INFO,
+      surface,
+      licenseTiers: [...MCP_LICENSE_TIERS],
+      agentRules: buildAgentRules(),
+    };
+    if (surface === "pro") {
+      const payment = buildMcpPaymentCapabilities(
+        this.x402Config,
+        this.x402Config
+          ? this.paymentsService?.getPaymentAssets(this.x402Config.chainId).assets
+          : undefined,
+      );
+      return {
+        ...common,
+        audience: "producers",
+        tools: [...MCP_PRO_TOOL_NAMES],
+        toolDetails: [...MCP_PRO_TOOL_DETAILS],
+        payment,
+        endpoints: {
+          mcp: MCP_ENDPOINT_PATHS.pro,
+          listenerMcp: MCP_ENDPOINT_PATHS.listener,
+          wellKnown: "/.well-known/mcp.json",
+          openapi: "/openapi.json",
+          storefront: "/api/storefront/stems",
+          x402Info: "/api/stems/{stemId}/x402/info",
+          x402Download: "/api/stems/{stemId}/x402",
+        },
+        docs: {
+          mcp: "docs/architecture/mcp_server.md",
+          x402: "docs/architecture/x402_payments.md",
+          externalAgentUx:
+            "docs/strategy/external_agent_application_ux_implementation_plan.md",
+          registry: "docs/architecture/x402_registry_registration.md",
+        },
+        errors: [...MCP_PRO_ERROR_DETAILS],
+        agentUx: buildMcpAgentUx("pro"),
+      };
+    }
+    return {
+      ...common,
+      audience: "listeners",
       tools: [...MCP_TOOL_NAMES],
       toolDetails: [...MCP_TOOL_DETAILS],
-      licenseTiers: [...MCP_LICENSE_TIERS],
-      payment,
-      agentRules: buildAgentRules(),
+      // The listener endpoint never takes payment (ADR-TE-9); producers use /mcp/pro.
+      payment: { enabled: false, producerEndpoint: MCP_ENDPOINT_PATHS.pro },
       endpoints: {
-        mcp: "/mcp",
+        mcp: MCP_ENDPOINT_PATHS.listener,
+        producerMcp: MCP_ENDPOINT_PATHS.pro,
         wellKnown: "/.well-known/mcp.json",
         openapi: "/openapi.json",
-        storefront: "/api/storefront/stems",
-        x402Info: "/api/stems/{stemId}/x402/info",
-        x402Download: "/api/stems/{stemId}/x402",
       },
       docs: {
         mcp: "docs/architecture/mcp_server.md",
-        x402: "docs/architecture/x402_payments.md",
         externalAgentUx:
           "docs/strategy/external_agent_application_ux_implementation_plan.md",
-        registry: "docs/architecture/x402_registry_registration.md",
       },
       errors: [...MCP_ERROR_DETAILS],
-      agentUx: buildMcpAgentUx(),
+      agentUx: buildMcpAgentUx("listener"),
     };
   }
 
@@ -183,19 +223,21 @@ export class McpService implements OnModuleDestroy {
     return true;
   }
 
-  async handlePost(req: Request, res: Response) {
+  async handlePost(req: Request, res: Response, surface: McpSurface = "listener") {
     const sessionId = this.getSessionId(req);
     const now = Date.now();
     await this.pruneExpiredSessions(now);
 
     try {
-      if (!(await this.authorizeRequest(req, res))) {
+      // Assistant sign-in guards the listener endpoint only; the producer
+      // endpoint has no listener tools and pays per call with x402.
+      if (surface === "listener" && !(await this.authorizeRequest(req, res))) {
         return;
       }
 
       if (sessionId) {
         const session = this.sessions.get(sessionId);
-        if (!session) {
+        if (!session || session.surface !== surface) {
           res.status(404).json(this.jsonRpcError("Unknown MCP session", null));
           return;
         }
@@ -213,13 +255,14 @@ export class McpService implements OnModuleDestroy {
       }
 
       await this.enforceSessionLimit();
-      const server = this.createServer();
+      const server = this.createServer(surface);
       const transport = new StreamableHTTPServerTransport({
         enableJsonResponse: true,
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (initializedSessionId) => {
           const initializedAt = Date.now();
           this.sessions.set(initializedSessionId, {
+            surface,
             server,
             transport,
             createdAt: initializedAt,
@@ -250,7 +293,7 @@ export class McpService implements OnModuleDestroy {
     }
   }
 
-  async handleSessionRequest(req: Request, res: Response) {
+  async handleSessionRequest(req: Request, res: Response, surface: McpSurface = "listener") {
     const sessionId = this.getSessionId(req);
     await this.pruneExpiredSessions(Date.now());
     if (!sessionId) {
@@ -259,7 +302,7 @@ export class McpService implements OnModuleDestroy {
     }
 
     const session = this.sessions.get(sessionId);
-    if (!session) {
+    if (!session || session.surface !== surface) {
       res.status(404).send("Unknown MCP session");
       return;
     }
@@ -268,13 +311,13 @@ export class McpService implements OnModuleDestroy {
     await session.transport.handleRequest(req, res);
   }
 
-  private createServer() {
+  private createServer(surface: McpSurface) {
     const server = new McpServer(MCP_SERVER_INFO, {
       capabilities: {
         tools: {},
       },
       // The published agent rules (#2811), in every initialize response.
-      instructions: agentRulesInstructions(),
+      instructions: agentRulesInstructions(undefined, surface),
     });
 
     server.registerTool(
@@ -330,7 +373,7 @@ export class McpService implements OnModuleDestroy {
             query,
             limit ?? 10,
           );
-          const enhancedResult = this.enhanceCatalogSearchResult(result);
+          const enhancedResult = this.enhanceCatalogSearchResult(result, surface);
 
           return {
             structuredContent: enhancedResult,
@@ -345,6 +388,24 @@ export class McpService implements OnModuleDestroy {
       },
     );
 
+    if (surface === "pro") {
+      this.registerStemTools(server);
+      return server;
+    }
+
+    if (this.listenerTools) {
+      this.listenerTools.registerPublicTools(server);
+      this.listenerTools.registerCard(server);
+      if (this.assistantAuth?.enabled) {
+        this.listenerTools.registerSignedInTools(server);
+      }
+    }
+
+    return server;
+  }
+
+  /** Producer tools (#2821): only on `/mcp/pro`, never on the listener endpoint. */
+  private registerStemTools(server: McpServer) {
     server.registerTool(
       "stem.quote",
       {
@@ -522,30 +583,61 @@ export class McpService implements OnModuleDestroy {
         });
       },
     );
-
-    if (this.listenerTools) {
-      this.listenerTools.registerPublicTools(server);
-      this.listenerTools.registerCard(server);
-      if (this.assistantAuth?.enabled) {
-        this.listenerTools.registerSignedInTools(server);
-      }
-    }
-
-    return server;
   }
 
-  private enhanceCatalogSearchResult(result: {
-    items: Array<{
-      id: string;
-      title: string;
-      artist: string;
-      licensable: boolean;
-      deeplink: string;
-      [key: string]: unknown;
-    }>;
-  }) {
+  private enhanceCatalogSearchResult(
+    result: {
+      items: Array<{
+        id: string;
+        title: string;
+        artist: string;
+        licensable: boolean;
+        deeplink: string;
+        [key: string]: unknown;
+      }>;
+    },
+    surface: McpSurface,
+  ) {
+    const summary = `Found ${result.items.length} public release${result.items.length === 1 ? "" : "s"} matching the catalog query.`;
+    if (surface === "listener") {
+      // The listener endpoint points at listening actions only, never at paid
+      // stems (#2821).
+      return {
+        summary,
+        availableActions: [
+          {
+            action: "open_release",
+            description: "Open a release deeplink to inspect the listener-facing page.",
+          },
+          {
+            action: "show_card",
+            description: "Show a release as a card the listener can play or save.",
+            tool: "catalog.card",
+          },
+        ],
+        docs: {
+          mcp: "docs/architecture/mcp_server.md",
+          externalAgentContract: "docs/architecture/external_agent_application_contract.md",
+        },
+        items: result.items.map((item) => ({
+          ...item,
+          availableActions: [
+            {
+              action: "open_release",
+              description: "Open this release in the Resonate web app.",
+              href: item.deeplink,
+            },
+            {
+              action: "show_card",
+              description: "Show this release as a card with Play and Save (catalog.card with releaseId).",
+              tool: "catalog.card",
+            },
+          ],
+        })),
+      };
+    }
     return {
-      summary: `Found ${result.items.length} public release${result.items.length === 1 ? "" : "s"} matching the catalog query.`,
+      summary,
       availableActions: [
         {
           action: "open_release",

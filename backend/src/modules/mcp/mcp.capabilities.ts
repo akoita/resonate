@@ -1,6 +1,12 @@
 import type { PaymentAsset } from "../payments/payments.service";
 import { resolveX402AssetInfo, X402_RETRY_HEADERS } from "../x402/x402.public";
-import { MCP_AGENT_UX_NOTE, MCP_RECOMMENDED_AGENT_FLOW } from "./mcp.constants";
+import {
+  MCP_AGENT_UX_NOTE,
+  MCP_PRO_AGENT_UX_NOTE,
+  MCP_PRO_RECOMMENDED_AGENT_FLOW,
+  MCP_RECOMMENDED_AGENT_FLOW,
+  type McpSurface,
+} from "./mcp.constants";
 
 /**
  * Shared builders for the parts of the MCP capability contract that are
@@ -21,12 +27,18 @@ export type McpPaymentConfig = {
   contractSettlementEnabled: boolean;
 };
 
-export function buildMcpAgentUx() {
-  return {
-    recommendedFlow: [...MCP_RECOMMENDED_AGENT_FLOW],
-    publicRouter: false,
-    note: MCP_AGENT_UX_NOTE,
-  };
+export function buildMcpAgentUx(surface: McpSurface = "listener") {
+  return surface === "pro"
+    ? {
+        recommendedFlow: [...MCP_PRO_RECOMMENDED_AGENT_FLOW],
+        publicRouter: false,
+        note: MCP_PRO_AGENT_UX_NOTE,
+      }
+    : {
+        recommendedFlow: [...MCP_RECOMMENDED_AGENT_FLOW],
+        publicRouter: false,
+        note: MCP_AGENT_UX_NOTE,
+      };
 }
 
 export function buildMcpPaymentCapabilities(

@@ -28,10 +28,22 @@ if (!SUPPORTED_PROTOCOL_VERSIONS.includes(MCP_PROTOCOL_VERSION)) {
   );
 }
 
+/**
+ * Two MCP endpoints (#2821). `/mcp` is the listener endpoint an assistant
+ * connects to: free tools only, so it never moves money (ADR-TE-9) and can be
+ * listed in assistant directories. `/mcp/pro` is the producer endpoint that
+ * quotes and sells stem licences over x402 (ADR-TE-3, ADR-TE-7).
+ */
+export type McpSurface = "listener" | "pro";
+
+export const MCP_ENDPOINT_PATHS: Readonly<Record<McpSurface, string>> = {
+  listener: "/mcp",
+  pro: "/mcp/pro",
+};
+
+/** Tools on the listener endpoint `/mcp`. None quotes, buys, pays or downloads paid files. */
 export const MCP_TOOL_NAMES = [
   "catalog.search",
-  "stem.quote",
-  "stem.download",
   "track.about",
   "catalog.card",
   "library.playlists",
@@ -43,6 +55,16 @@ export const MCP_TOOL_NAMES = [
   "taste.summary",
 ] as const;
 
+/** Tools on the producer endpoint `/mcp/pro`. */
+export const MCP_PRO_TOOL_NAMES = [
+  "catalog.search",
+  "stem.quote",
+  "stem.download",
+] as const;
+
+/** Tool names that take or prepare a payment; never on the listener endpoint. */
+export const MCP_PAID_TOOL_NAMES = ["stem.quote", "stem.download"] as const;
+
 export const MCP_CAPABILITY_SCHEMA_VERSION =
   "resonate-mcp-capabilities/v1";
 
@@ -52,7 +74,7 @@ export const MCP_LICENSE_TIERS = [
   "commercial",
 ] as const;
 
-export const MCP_TOOL_DETAILS = [
+const MCP_ALL_TOOL_DETAILS = [
   {
     name: "catalog.search",
     version: "1.0.0",
@@ -170,7 +192,15 @@ export const MCP_TOOL_DETAILS = [
   },
 ] as const;
 
-export const MCP_ERROR_DETAILS = [
+export const MCP_TOOL_DETAILS = MCP_ALL_TOOL_DETAILS.filter((detail) =>
+  (MCP_TOOL_NAMES as readonly string[]).includes(detail.name),
+);
+
+export const MCP_PRO_TOOL_DETAILS = MCP_ALL_TOOL_DETAILS.filter((detail) =>
+  (MCP_PRO_TOOL_NAMES as readonly string[]).includes(detail.name),
+);
+
+export const MCP_ALL_ERROR_DETAILS = [
   {
     code: "PAYMENT_REQUIRED",
     recovery:
@@ -249,12 +279,46 @@ export const MCP_ERROR_DETAILS = [
   },
 ] as const;
 
+/** Error codes only the producer endpoint returns (payment and stem delivery). */
+const MCP_PRO_ONLY_ERROR_CODES: ReadonlySet<string> = new Set([
+  "PAYMENT_REQUIRED",
+  "QUOTE_FAILED",
+  "DOWNLOAD_FAILED",
+  "X402_DISABLED",
+  "RESOURCE_UNAVAILABLE",
+  "LICENSE_UNAVAILABLE",
+  "CHALLENGE_EXPIRED",
+  "PAYMENT_PROOF_INVALID",
+  "FACILITATOR_FAILED",
+  "SETTLEMENT_FAILED",
+]);
+
+/** Errors the listener endpoint `/mcp` can return. */
+export const MCP_ERROR_DETAILS = MCP_ALL_ERROR_DETAILS.filter(
+  (detail) => !MCP_PRO_ONLY_ERROR_CODES.has(detail.code),
+);
+
+/** Errors the producer endpoint `/mcp/pro` can return. */
+export const MCP_PRO_ERROR_DETAILS = MCP_ALL_ERROR_DETAILS.filter(
+  (detail) =>
+    MCP_PRO_ONLY_ERROR_CODES.has(detail.code) ||
+    ["RESOURCE_NOT_FOUND", "INVALID_REQUEST", "INTERNAL_ERROR"].includes(detail.code),
+);
+
 /**
- * Recommended agent flow, published identically on `GET /mcp` and
- * `/.well-known/mcp.json`. Keep the two surfaces consuming this constant so
- * they cannot drift.
+ * Recommended agent flow on the listener endpoint, published identically on
+ * `GET /mcp` and `/.well-known/mcp.json`. Keep the two surfaces consuming this
+ * constant so they cannot drift.
  */
 export const MCP_RECOMMENDED_AGENT_FLOW = [
+  "catalog.search",
+  "track.about or catalog.card",
+  "ask the listener to connect this assistant (OAuth) for library or playback tools",
+  "library.save_track, artist.follow, playlist.create or playback.play (the listener confirms playback on their Resonate)",
+] as const;
+
+/** Recommended flow on the producer endpoint `/mcp/pro` (stem licences over x402). */
+export const MCP_PRO_RECOMMENDED_AGENT_FLOW = [
   "catalog.search",
   "GET /api/storefront/stems or GET /api/storefront/stems/{stemId}",
   "stem.quote or GET /api/stems/{stemId}/x402/info",
@@ -264,11 +328,14 @@ export const MCP_RECOMMENDED_AGENT_FLOW = [
 ] as const;
 
 export const MCP_AGENT_UX_NOTE =
+  "The listener endpoint /mcp has free tools only. Producers license stems on /mcp/pro (x402).";
+
+export const MCP_PRO_AGENT_UX_NOTE =
   "PaymentRouterService is a trusted backend boundary; external agents use storefront, MCP, x402, and OpenAPI surfaces.";
 
-export type McpErrorCode = (typeof MCP_ERROR_DETAILS)[number]["code"];
+export type McpErrorCode = (typeof MCP_ALL_ERROR_DETAILS)[number]["code"];
 
 export const MCP_ERROR_RECOVERY: Record<McpErrorCode, string> =
   Object.fromEntries(
-    MCP_ERROR_DETAILS.map((detail) => [detail.code, detail.recovery]),
+    MCP_ALL_ERROR_DETAILS.map((detail) => [detail.code, detail.recovery]),
   ) as Record<McpErrorCode, string>;

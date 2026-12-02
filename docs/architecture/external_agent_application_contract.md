@@ -15,8 +15,10 @@ agentic applications that use Resonate without a bespoke integration.
 | Surface | Auth | Purpose |
 | --- | --- | --- |
 | `GET /.well-known/mcp.json` | none | Discover MCP transport, tools, license tiers, x402 metadata, docs, and stable error codes. |
-| `GET /mcp` | none | Curl-friendly MCP capability object with the same high-level metadata. |
-| `POST /mcp` | none | MCP Streamable HTTP transport for `catalog.search`, `stem.quote`, and `stem.download`. |
+| `GET /mcp` | none | Curl-friendly capability object for the listener endpoint (free tools only). |
+| `POST /mcp` | none or assistant OAuth | Listener MCP endpoint: catalog, card, and listener tools. No paid tools. |
+| `GET /mcp/pro` | none | Curl-friendly capability object for the producer endpoint, with x402 metadata. |
+| `POST /mcp/pro` | x402 at the tool layer | Producer MCP endpoint for `catalog.search`, `stem.quote`, and `stem.download`. |
 | `GET /openapi.json` | none | Machine-readable HTTP contract for catalog, storefront, and x402 endpoints. |
 | `GET /api/storefront/stems` | none | Discover purchasable public stems. |
 | `GET /api/storefront/stems/:stemId` | none | Inspect public stem metadata, rights, quote URL, purchase URL, and license options. |
@@ -41,7 +43,8 @@ Resonate client confirms audio execution.
 discover -> understand -> quote -> decide -> pay -> execute -> receipt -> recover
 ```
 
-1. Discover capabilities through `/.well-known/mcp.json`, `/mcp`, or
+1. Discover capabilities through `/.well-known/mcp.json` (its `producer`
+   section), `/mcp/pro`, or
    `/openapi.json`.
 2. Search catalog with `catalog.search` or discover purchasable stems through
    `/api/storefront/stems`.

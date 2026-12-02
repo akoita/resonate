@@ -9,7 +9,12 @@ type ToolCallResult = {
   isError?: boolean;
 };
 
-const mcpUrl = process.env.RESONATE_MCP_URL ?? "http://localhost:3000/mcp";
+const stemExamples = Boolean(process.env.RESONATE_MCP_STEM_ID);
+// Stem tools live on the producer endpoint /mcp/pro (#2821); the listener
+// endpoint /mcp has free tools only.
+const mcpUrl =
+  process.env.RESONATE_MCP_URL ??
+  (stemExamples ? "http://localhost:3000/mcp/pro" : "http://localhost:3000/mcp");
 const query = process.env.RESONATE_MCP_QUERY ?? "resonate";
 const limit = readPositiveInteger("RESONATE_MCP_LIMIT", 3);
 const stemId = optionalEnv("RESONATE_MCP_STEM_ID");

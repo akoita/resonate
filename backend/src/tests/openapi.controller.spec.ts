@@ -154,12 +154,11 @@ describe('OpenApiService', () => {
     expect(doc.endpoints).toEqual({
       mcp: 'http://localhost:3000/mcp',
       capabilities: 'http://localhost:3000/mcp',
+      producerMcp: 'http://localhost:3000/mcp/pro',
       openapi: 'http://localhost:3000/openapi.json',
     });
     expect(doc.tools).toEqual([
       'catalog.search',
-      'stem.quote',
-      'stem.download',
       'track.about',
       'catalog.card',
       'library.playlists',
@@ -181,14 +180,18 @@ describe('OpenApiService', () => {
           version: '1.0.0',
           payment: 'free',
         }),
-        expect.objectContaining({
-          name: 'stem.download',
-          payment: 'x402',
-        }),
       ]),
     );
     expect(doc.licenseTiers).toEqual(['personal', 'remix', 'commercial']);
-    expect(doc.payment).toEqual(
+    // #2821: the listener endpoint takes no payment; producers use /mcp/pro.
+    expect(doc.payment).toEqual({ enabled: false, producerEndpoint: 'http://localhost:3000/mcp/pro' });
+    expect(doc.toolDetails.every((detail: { payment: string }) => detail.payment === 'free')).toBe(true);
+    expect(doc.producer.endpoint).toBe('http://localhost:3000/mcp/pro');
+    expect(doc.producer.tools).toEqual(['catalog.search', 'stem.quote', 'stem.download']);
+    expect(doc.producer.toolDetails).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'stem.download', payment: 'x402' })]),
+    );
+    expect(doc.producer.payment).toEqual(
       expect.objectContaining({
         protocol: 'x402',
         enabled: true,
@@ -204,7 +207,8 @@ describe('OpenApiService', () => {
         }),
       }),
     );
-    expect(doc.errors).toEqual(
+    expect(doc.errors.map((error: { code: string }) => error.code)).not.toContain('PAYMENT_REQUIRED');
+    expect(doc.producer.errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           code: 'PAYMENT_REQUIRED',
@@ -212,7 +216,8 @@ describe('OpenApiService', () => {
         }),
       ]),
     );
-    expect(doc.agentUx).toEqual(
+    expect(doc.agentUx.recommendedFlow.join(' ')).not.toContain('x402');
+    expect(doc.producer.agentUx).toEqual(
       expect.objectContaining({
         publicRouter: false,
         recommendedFlow: expect.arrayContaining([
@@ -222,7 +227,8 @@ describe('OpenApiService', () => {
       }),
     );
     expect(doc.discovery.authoritativeSource).toContain('initialize response');
-    expect(doc.authentication.note).toContain('x402 payment proof');
+    expect(doc.authentication.note).toContain('no paid tools');
+    expect(doc.producer.authentication.note).toContain('x402 payment proof');
     expect(doc.documentation.externalAgentUx).toContain(
       'external_agent_application_ux_implementation_plan.md',
     );
@@ -276,13 +282,17 @@ describe('OpenApiController', () => {
           mcp: 'http://public.example.test/mcp',
           openapi: 'http://public.example.test/openapi.json',
         }),
-        tools: ['catalog.search', 'stem.quote', 'stem.download', 'track.about', 'catalog.card', 'library.playlists', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'taste.summary'],
+        tools: ['catalog.search', 'track.about', 'catalog.card', 'library.playlists', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'taste.summary'],
         capabilitySchemaVersion: 'resonate-mcp-capabilities/v1',
         licenseTiers: ['personal', 'remix', 'commercial'],
-        payment: expect.objectContaining({
-          protocol: 'x402',
-          network: 'eip155:8453',
-          retryHeaders: ['PAYMENT-SIGNATURE', 'X-PAYMENT'],
+        payment: { enabled: false, producerEndpoint: 'http://public.example.test/mcp/pro' },
+        producer: expect.objectContaining({
+          endpoint: 'http://public.example.test/mcp/pro',
+          payment: expect.objectContaining({
+            protocol: 'x402',
+            network: 'eip155:8453',
+            retryHeaders: ['PAYMENT-SIGNATURE', 'X-PAYMENT'],
+          }),
         }),
       }),
     );

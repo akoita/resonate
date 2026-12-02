@@ -46,7 +46,7 @@ Agent                     Resonate Backend              x402 Facilitator
 | `GET /api/stems/:stemId/x402`      | x402 payment | Download stem after USDC payment                        |
 | `GET /api/stems/:stemId/x402/info` | None         | Free discovery — returns storefront-grade metadata, pricing, rights, and x402 config |
 | `POST /api/stems/:stemId/x402/smart-account` | JWT + smart-account USDC transfer proof bound to the buyer | Human checkout path: verifies an in-app Kernel account USDC transfer before download |
-| `POST /mcp`                        | Tool-level x402 for paid downloads | MCP tools for catalog search, stem quotes, and paid stem downloads |
+| `POST /mcp/pro`                    | Tool-level x402 for paid downloads | Producer MCP tools for catalog search, stem quotes, and paid stem downloads (the listener endpoint `/mcp` has no paid tools) |
 
 The MCP server reuses the same x402 challenge and proof-verification path for
 `stem.quote` and `stem.download`. See [MCP Server](mcp_server.md) for client

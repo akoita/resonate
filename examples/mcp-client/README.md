@@ -15,7 +15,7 @@ Environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `RESONATE_MCP_URL` | `http://localhost:3000/mcp` | MCP Streamable HTTP endpoint |
+| `RESONATE_MCP_URL` | `http://localhost:3000/mcp`, or `/mcp/pro` when `RESONATE_MCP_STEM_ID` is set | MCP Streamable HTTP endpoint. Stem tools are on the producer endpoint `/mcp/pro` |
 | `RESONATE_MCP_QUERY` | `resonate` | Query passed to `catalog.search` |
 | `RESONATE_MCP_LIMIT` | `3` | Result limit passed to `catalog.search` |
 | `RESONATE_MCP_STEM_ID` | unset | Optional stem ID used for `stem.quote` and `stem.download` examples |
@@ -40,7 +40,7 @@ without a proof. The expected download response is an MCP tool error with
 `PAYMENT_REQUIRED`, a recovery hint, and a fresh x402 challenge.
 
 ```bash
-RESONATE_MCP_URL=http://localhost:3000/mcp \
+RESONATE_MCP_URL=http://localhost:3000/mcp/pro \
 RESONATE_MCP_STEM_ID=stem_123 \
 RESONATE_MCP_LICENSE_TYPE=remix \
 npm run smoke
@@ -55,7 +55,7 @@ printing the receipt ID, encoded receipt presence, license, payment, settlement,
 and resource summary.
 
 ```bash
-RESONATE_MCP_URL=http://localhost:3000/mcp \
+RESONATE_MCP_URL=http://localhost:3000/mcp/pro \
 RESONATE_MCP_STEM_ID=stem_123 \
 RESONATE_MCP_LICENSE_TYPE=remix \
 RESONATE_MCP_PAYMENT_PROOF="$PAYMENT_SIGNATURE" \
