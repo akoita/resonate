@@ -89,7 +89,7 @@ export class AuthController {
           console.warn(`[Auth] EOA signature verification failed for ${body.signerAddress}`);
           return { status: "invalid_signature" };
         }
-        const nonceMatch = /Nonce:\s*(.+)$/m.exec(body.message)?.[1] ?? "";
+        const nonceMatch = nonceFromMessage(body.message);
         if (!this.nonceService.consume(body.address, nonceMatch)) {
           console.warn(`[Auth] Nonce mismatch for ${body.address}`);
           return { status: "invalid_nonce" };
@@ -109,7 +109,7 @@ export class AuthController {
 
       // Spend the nonce before the answer is known, so one challenge can be
       // tried exactly once.
-      const nonceMatch = /Nonce:\s*(.+)$/m.exec(body.message)?.[1] ?? "";
+      const nonceMatch = nonceFromMessage(body.message);
       if (!this.nonceService.consume(body.address, nonceMatch)) {
         console.warn(`[Auth] Nonce mismatch for ${body.address}`);
         return { status: "invalid_nonce" };
@@ -325,4 +325,13 @@ export class AuthController {
       ...(signupFaucet ? { signupFaucet } : {}),
     };
   }
+}
+
+/** The value after the first "Nonce:" in the signed message, read line by line. */
+function nonceFromMessage(message: string): string {
+  for (const line of message.split("\n")) {
+    const at = line.indexOf("Nonce:");
+    if (at >= 0) return line.slice(at + "Nonce:".length).trim();
+  }
+  return "";
 }
