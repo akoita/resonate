@@ -85,7 +85,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "During the preview, new accounts are by invitation. When you select Create account at the top of the page, a window asks for your invitation code. Enter it and choose Check code; if it is valid, choose Create account and approve the passkey. If someone sent you a link with the code in it, the window opens with the code already filled in.",
+            text: "During the preview, new accounts are by invitation.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Select Create account at the top of the page. A window asks for your invitation code (a link with the code fills it in for you).",
+              "Enter it and choose Check code.",
+              "If it is valid, choose Create account and approve the passkey.",
+            ],
           },
           {
             kind: "paragraph",
@@ -121,7 +129,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The sidebar keeps to what you use most: Home, Catalog (everything published on Resonate), Player, Library (your playlists are inside it), Sonic Radar once it has discoveries for you, Shows, Drops, Crates & Stems and Community, then Settings and this User Guide. Artist accounts also see their tools under For artists: Upload, My catalog (your own releases), Listings and Analytics, with creating music with AI last. Your account chip, in the top bar and at the bottom of the sidebar, shows your artist or profile name (or Your account until you set one) and opens your account; the sign-out button sits beside it in the top bar. On a wide screen, drag the sidebar's right edge to make it narrower or wider, or past the edge to fold it to icons; double-click the edge, or use the button beside the logo, to fold or open it. Hover an icon to see its name. Your choice is remembered on this device.",
+            text: "The sidebar keeps to what you use most:",
+          },
+          {
+            kind: "table",
+            columns: ["Group", "Items"],
+            rows: [
+              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems and Community."],
+              ["For artists", "Upload, My catalog (your own releases), Listings and Analytics, with creating music with AI last."],
+              ["At the bottom", "Settings and this User Guide."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Your account chip, in the top bar and at the bottom of the sidebar, shows your artist or profile name (or Your account) and opens your account. Sign out sits beside it in the top bar.",
+              "On a wide screen, drag the sidebar's right edge to resize it, or past the edge to fold it to icons. Double-click the edge, or use the button beside the logo, to fold or open it. Hover an icon for its name.",
+              "Your choice is remembered on this device.",
+            ],
           },
         ],
       },
@@ -131,7 +156,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Now and then, a small Tip card points out something that is easy to miss, right where you can use it: selecting several tracks at once, dropping tracks on a playlist, queueing a card without opening it, or looping a passage. Each tip appears once, never more than one a day. Choose Got it to close it, Learn more to read about the feature here, or Turn off tips to stop them.",
+            text: "Now and then, a small Tip card points out something easy to miss, right where you can use it: selecting several tracks, dropping tracks on a playlist, queueing a card without opening it, or looping a passage.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Each tip appears once, and never more than one a day.",
+              "Got it closes it, Learn more opens the guide, and Turn off tips stops them.",
+            ],
           },
           {
             kind: "paragraph",
@@ -187,7 +219,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "A campaign that misses its goal, or is cancelled before any artist release, makes your full pledge refundable with no platform fee deducted. If a deposit was already released, the refund is your proportional share of what remains in escrow. You claim it from the campaign with the wallet that pledged. If you have not claimed once refunds open, Resonate reminds you in your notifications when they open, after 7 days and after 30 days, with a link to the campaign; claiming never costs a fee.",
+            text: "A campaign that misses its goal, or is cancelled before any artist release, refunds your full pledge, with no platform fee. If a deposit was already released, you get your proportional share of what remains in escrow.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Claim it from the campaign with the wallet that pledged. Claiming never costs a fee.",
+              "Not claimed yet? Resonate reminds you in your notifications when refunds open, after 7 days and after 30 days, with a link.",
+            ],
           },
         ],
       },
@@ -230,7 +269,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "If you want notices to reach you when you are not in the app, add an email address. It is optional (your account never needs one), it is used only for platform notices, and it is never used for marketing or to sign in. Adding it links the address to your account, and so to your wallet, in our records only: it is never shown publicly or put on-chain, and removing it deletes it. Every notice stays in the app whether or not you add one.",
+            text: "Add an email address to get notices outside the app. It is optional, used only for platform notices, never for marketing or signing in. Every notice stays in the app either way.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It links the address to your account, and so your wallet, in our records only: never shown publicly or put on-chain. Removing it deletes it.",
+            ],
           },
           {
             kind: "steps",
@@ -241,10 +286,34 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Once it is confirmed, choose which kinds of notice to receive by email.",
             ],
           },
+        ],
+      },
+      {
+        id: "email-offers",
+        heading: "When we offer to add one",
+        blocks: [
           {
             kind: "paragraph",
-            text: "Right after you create your account, Resonate offers once to add an address. Enter it and choose Send confirmation link, or choose Skip for now. You may also see a small card offering this: at the top of Settings, on the Upload page for artists, on Home the first time you visit, after you pledge to a show (so we can tell you if a refund is ever owed), after your first listing, and when an account or refund notice has sat unread for a few days. Choose Add an email to go ahead, or Skip or Not now to dismiss it. We do not ask again for that moment on this browser, nothing is ever blocked, and you can add an address later in Settings. If you do not add one, nothing changes: every notice still reaches you in the app.",
+            text: "Right after you create your account, Resonate offers once: Send confirmation link, or Skip for now. A small card may also offer it:",
           },
+          {
+            kind: "list",
+            items: [
+              "At the top of Settings, on the Upload page for artists, and on Home the first time.",
+              "After you pledge to a show (so we can tell you if a refund is owed), and after your first listing.",
+              "When an account or refund notice has sat unread for a few days.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Add an email goes ahead; Skip or Not now dismisses it, and that moment isn't offered again on this browser. Nothing is ever blocked, and you can add an address later in Settings.",
+          },
+        ],
+      },
+      {
+        id: "email-choices",
+        heading: "Which notices are emailed",
+        blocks: [
           {
             kind: "paragraph",
             text: "Nothing is emailed to an address until you confirm it. Changing the address means confirming the new one, and until you do, notices reach you in the app only. Remove the address in the same place at any time.",
@@ -253,7 +322,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Required notices",
-            text: "Terms, Account, Purchase and Your account notices are always emailed to a confirmed address, because they are legal notices, explain why we acted on your account, confirm the delivery choice you made when you bought something, or are about your own account and music. They are marked Required and cannot be switched off. To stop them, remove your address. You still see them in the app.",
+            text: "Terms, Account, Purchase and Your account notices are always emailed to a confirmed address, marked Required, and can't be switched off. To stop them, remove your address; you still see them in the app.",
+          },
+          {
+            kind: "list",
+            items: [
+              "They are legal notices, explain why we acted on your account, confirm a delivery choice you made when buying, or concern your own account and music.",
+            ],
           },
           {
             kind: "definitions",
@@ -285,11 +360,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When a moderator removes a community message you posted, or removes or bans you from a community room after reviewing a reported message, you get one Moderation notice. It names the room, says what was done, and gives the reason category. It never includes the reporter's words or the moderator's private notes.",
+            text: "When a moderator removes a community message you posted, or removes or bans you from a room after reviewing a reported message, you get one Moderation notice: the room, what was done and the reason category. Never the reporter's words or moderator notes.",
+          },
+          { kind: "subheading", text: "Reports about your tracks" },
+          {
+            kind: "steps",
+            items: [
+              "The release's manager gets a Moderation notice that a report was received, before anything is decided.",
+              "Upheld: the track and stems are removed, and a second notice gives the reason and the operator's reasons. Not upheld: a notice says no action was taken.",
+            ],
           },
           {
-            kind: "paragraph",
-            text: "When someone reports one of your tracks, the person who manages the release gets a Moderation notice saying a report was received, before anything is decided. If the report is upheld, the track and its stems are removed and a second notice gives the reason and the operator's reasons; if it is not, a notice says no action was taken. Notices never show who reported or what they wrote. You can answer with a counter-notice from Notices about your tracks.",
+            kind: "list",
+            items: [
+              "Notices never show who reported or what they wrote.",
+              "Answer with a counter-notice from Notices about your tracks.",
+            ],
           },
           {
             kind: "callout",
@@ -367,7 +453,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Signing in and reading your own data and notices.",
               "Claiming any refund you are owed. A suspension never traps your money.",
-              "Listening to music. Your plays still play, but while your account is restricted they do not count: they add nothing to play counts, rankings or recommendations. Starting an AI DJ session and asking it for new picks are paused until the restriction ends; you can still stop a session that is running.",
+              "Listening to music. While restricted, your plays don't count: nothing is added to play counts, rankings or recommendations.",
+              "Starting an AI DJ session or asking for new picks is paused until the restriction ends. You can still stop a running session.",
               "Downloading your data and asking for your account to be deleted.",
             ],
           },
@@ -475,7 +562,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Each row shows the person's wallet or artist name, their roles, their status, when they joined, when they last signed in, the day they were last active, and how many purchases, pledges and releases they have. Email addresses are not shown. Many accounts only have a placeholder, so a confirmed contact address will be added separately. A \"Possible duplicate\" chip means another account exists for the same wallet address written with different capital letters; those accounts are being merged, so check both before acting on one.",
+            text: "Each row shows the wallet or artist name, roles, status, when they joined, last signed in and were last active, and how many purchases, pledges and releases they have.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Email addresses are not shown. Many accounts only have a placeholder; a confirmed contact address will be added separately.",
+              "Possible duplicate means another account exists for the same wallet written with different capital letters. Those are being merged, so check both before acting on one.",
+            ],
           },
         ],
       },
@@ -508,7 +602,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "A person's record is the one place to change their account; there is no separate Accounts page. On the record, admins pick a reason category, optionally set an end date and add an internal note, then choose Suspend, Lift suspension or Close account and confirm. The person is sent a notice at once. After you confirm, the record reloads so the change shows in the list of operator activity.",
+            text: "A person's record is the one place to change their account; there is no separate Accounts page.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Pick a reason category. Optionally set an end date and add an internal note.",
+              "Choose Suspend, Lift suspension or Close account, and confirm.",
+              "The person is sent a notice at once, and the record reloads with the change in its operator activity.",
+            ],
           },
         ],
       },
@@ -519,13 +621,34 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Admins can give a founder, a partner or someone you are helping the Artist Pro plan until a date. On the person's record, in Plan, pick the last day of Pro, choose Operator grant or Promotion, say why in the note, then choose Grant Pro and confirm with your passkey. A grant that is active or has not started yet can be revoked from the same list; it stays there, marked revoked. Operators who are not admins do not see grants.",
+            text: "Admins can give a founder, a partner or someone they are helping the Artist Pro plan until a date. Operators who are not admins don't see grants.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "On the person's record, in Plan, pick the last day of Pro.",
+              "Choose Operator grant or Promotion, and say why in the note.",
+              "Choose Grant Pro and confirm with your passkey.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "A grant that is active or hasn't started can be revoked from the same list. It stays there, marked revoked.",
+            ],
           },
           {
             kind: "callout",
             tone: "note",
             title: "What a grant changes today",
-            text: "Pro tools (Remix Studio Pro mode, Crate Digger Pro and the demand cards in the artist cockpit) are free for everyone for now, so a grant changes what the person's plan says, not what they can do: their Usage & Billing shows Pro (granted) with its last day. Granting and revoking are in the audit log with the grant's id and kind, never the note. The note stays on the grant, and the person gets it if they download their data.",
+            text: "Pro tools (Remix Studio Pro mode, Crate Digger Pro, the cockpit's demand cards) are free for everyone for now. A grant changes what the plan says, not what the person can do: Usage & Billing shows Pro (granted) with its last day.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Granting and revoking go in the audit log with the grant's id and kind, never the note.",
+              "The note stays on the grant, and the person gets it if they download their data.",
+            ],
           },
         ],
       },
@@ -536,7 +659,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Actions that cannot easily be undone ask you to prove it is really you at that moment: suspending or closing an account, sending a broadcast notice, granting credits, granting or revoking Pro, deciding a management transfer recovery, removing a message or member in community moderation, the show money-release steps (confirming a booking, confirming a show was delivered, resolving a dispute), marking an x402 refund as sent, and the maintenance actions that delete or reset data or re-run the chain indexer. Your passkey (or wallet) opens a prompt and you approve it. You are asked only when needed: once you have confirmed, further actions like these work without another prompt for about five minutes, and then you are asked again. Other reviews, queues and anything that only reads, or that you can easily set back, do not ask.",
+            text: "Actions that can't easily be undone ask you to prove it's really you: your passkey (or wallet) opens a prompt and you approve it. After that, similar actions work without another prompt for about five minutes.",
+          },
+          {
+            kind: "table",
+            columns: ["Area", "Actions that ask"],
+            rows: [
+              ["Accounts", "Suspend or close an account, grant credits, grant or revoke Pro, decide a management transfer recovery."],
+              ["Messages", "Send a broadcast notice; remove a message or member in community moderation."],
+              ["Shows and money", "Confirm a booking, confirm a show was delivered, resolve a dispute, mark an x402 refund as sent."],
+              ["Maintenance", "Delete or reset data, re-run the chain indexer."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Reviews, queues, anything read-only, and anything you can easily set back don't ask.",
+            ],
           },
           {
             kind: "list",
@@ -569,7 +708,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Open Audit Log in the sidebar to see one list, newest first, of what operators did: opening a person's record, suspending, lifting or closing an account, opening a session's agent events, sending a notice, and each passkey confirmation. Every other admin and operator action is in it too: credit grants and dismissals, Pro grants and revocations, takedown decisions, artist claim and recovery reviews, show reviews and disputes, rights and trusted-source reviews, refunds marked as sent, wallet changes, community moderation, indexer resets, maintenance runs, and opening the queues that show people's details. When an admin or operator uses the wider access they have inside a page people use for their own data, such as reading someone else's wallet, collection or notifications, opening an artist's analytics, or managing an artist's show campaign, that is in it too; using your own data is not. You can filter by what happened and by outcome (done or refused). Nothing in it can be edited or removed from this page.",
+            text: "Open Audit Log in the sidebar for one list, newest first, of what operators did. Filter by what happened and by outcome (done or refused). Nothing in it can be edited or removed here.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Opening a person's record or a session's agent events, account suspensions and closures, notices, and every passkey confirmation.",
+              "Credit grants and dismissals, Pro grants, takedowns, artist claim and recovery reviews, show reviews and disputes, rights and trusted-source reviews, refunds, wallet changes, community moderation, indexer resets and maintenance runs.",
+              "Opening the queues that show people's details.",
+              "Using wider access on pages people use for their own data: reading someone else's wallet, collection or notifications, opening an artist's analytics, managing their show campaign. Using your own data is not logged.",
+            ],
           },
           {
             kind: "callout",
@@ -586,7 +734,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Admins and operators can open Billing Reconciliation in the sidebar to see one month of money in one place: credit packs people bought, credit packs refunded, packs that were paid but never credited, the generation credits people hold, and the Artist Pro invoices that were paid. It is meant for closing the books: the totals at the top, per currency, are the figures to tie out against Stripe's own balance report for the same month.",
+            text: "Billing Reconciliation, in the sidebar, shows one month of money in one place for closing the books. The totals at the top, per currency, tie out against Stripe's balance report for the same month.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It covers credit packs bought, refunded, or paid but never credited; generation credits people hold; and paid Artist Pro invoices.",
+            ],
           },
           {
             kind: "steps",
@@ -597,22 +751,37 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Choose Download CSV on a section to save it as a spreadsheet, named with the month and the section. Choose Download JSON at the top to save the whole report as you see it.",
             ],
           },
+          { kind: "subheading", text: "What the checks mean" },
+          {
+            kind: "table",
+            columns: ["Check", "Meaning"],
+            rows: [
+              ["In progress", "The month hasn't ended, so totals can change. Run it again once it's over."],
+              ["Does not balance", "Opening figure plus movements doesn't equal the closing figure. Don't use that section until it's explained."],
+              ["Ledger and account balances differ", "The credit movement record and the balances people see disagree. Ask engineering before relying on the credit balance."],
+              ["Need review", "Someone paid for a credit pack and never got the credits. Decide each one before closing the month."],
+              ["Card disputes", "Payments disputed with a bank, with the amount Stripe took back, its fee and anything returned."],
+              ["Without a recorded charge amount", "No charged amount was saved, so the total may be short. Check it in Stripe."],
+            ],
+          },
           {
             kind: "list",
             items: [
-              "In progress: the month has not ended, so its totals can still change. Run the report again once it is over.",
-              "Does not balance: the opening figure plus the movements does not equal the closing figure for that section. Do not use that section until the difference is explained.",
-              "Ledger and account balances differ: the record of every credit movement and the balances people see add up to different amounts right now. Ask engineering to look before you rely on the credit balance.",
-              "Need review: someone paid for a credit pack and never received the credits. Each one needs a decision before the month is closed.",
-              "Card disputes: payments a customer disputed with their bank, with the amount Stripe took back, its dispute fee and anything it gave back. A dispute over a credit pack pauses that pack's unused credits until the bank decides; a dispute over an Artist Pro payment pauses Pro for the period it paid; a dispute over any other payment is listed only.",
-              "Without a recorded charge amount: no charged amount was saved for that payment, so the total may be short; check it in Stripe.",
+              "A disputed credit pack pauses its unused credits until the bank decides. A disputed Artist Pro payment pauses Pro for that period. Other disputes are listed only.",
             ],
           },
           {
             kind: "callout",
             tone: "note",
             title: "What it shows",
-            text: "The report holds identifiers, amounts, codes and dates only: no names, email addresses or notes, and an operator's typed reason for a credit grant appears only as the label operator grant. The Artist Pro allowance is shown on its own because it is included with the plan and is not something Resonate owes anyone. Because every number comes from dated records, a past month gives the same figures each time you run it. Opening a month or downloading a section is recorded in the admin audit log.",
+            text: "Identifiers, amounts, codes and dates only: no names, email addresses or notes. An operator's reason for a credit grant shows only as operator grant. Opening a month or downloading a section goes in the audit log.",
+          },
+          {
+            kind: "list",
+            items: [
+              "The Artist Pro allowance is shown apart: it comes with the plan and isn't owed to anyone.",
+              "Every number comes from dated records, so a past month gives the same figures every time.",
+            ],
           },
         ],
       },
@@ -623,13 +792,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Admins can look up one AI DJ session by its id and see what the DJ did, oldest first: which tracks it picked and in what order, whether the AI model or the rules chose them, the reason code, and how many picks matched what the listener asked for. Open DJ Session Events in the sidebar and enter the session id.",
+            text: "Open DJ Session Events in the sidebar and enter a session id to see what the DJ did, oldest first.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Which tracks it picked, in what order, and whether the AI model or the rules chose them.",
+              "The reason code, and how many picks matched what the listener asked for.",
+            ],
           },
           {
             kind: "callout",
             tone: "warning",
             title: "What you see, and what is logged",
-            text: "The page shows identifiers, decisions, counts and reason codes, never what the listener typed, the model's wording or track titles. Opening a session is logged with who opened it and when, and it appears in the listener's record under operator activity. Events are kept for as long as other analytics events and are gone after that. Operators who are not admins cannot open this page.",
+            text: "Identifiers, decisions, counts and reason codes only: never what the listener typed, the model's wording or track titles. Operators who are not admins can't open the page.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Opening a session is logged with who and when, and shows in the listener's record under operator activity.",
+              "Events are kept as long as other analytics events, then removed.",
+            ],
           },
         ],
       },
@@ -639,17 +822,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Remixes rendered on Resonate carry an inaudible mark. When audio that looks like one of them turns up somewhere it should not be, an admin can open Remix Mark Check in the sidebar, upload a clip of it and see whether the mark is there. A clip of 30 seconds or more works best. Most checks finish in a few seconds; a long clip, or one that was sped up, pitch-shifted or time-stretched, can take several minutes, and you can leave the page and come back to the result under Recent checks.",
+            text: "Remixes rendered on Resonate carry an inaudible mark. When audio that looks like one turns up where it shouldn't, check it:",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Open Remix Mark Check in the sidebar.",
+              "Upload a clip, 30 seconds or more if you can.",
+              "Wait a few seconds, or several minutes for a long or sped-up, pitch-shifted or time-stretched clip. You can leave and find the result under Recent checks.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "A match shows the remix project and the render the audio came from, when it was rendered, the source track, the licence on record for each stem at that time and the creator's account. From the result you can attach the match to a dispute, a release or a track, where it appears with the other evidence as a remix mark match.",
+            text: "A match shows the remix project and render, when it was rendered, the source track, each stem's licence on record at the time and the creator's account. Attach it to a dispute, release or track, where it shows as a remix mark match.",
           },
           {
             kind: "callout",
             tone: "warning",
             title: "What a match does and does not show",
-            text: "A match shows which remix render the audio came from. It does not show who uploaded or shared it elsewhere: the creator may have passed the file on, or it may have been taken from them. Read it together with the licence record for that render and the export history of the same remix project before deciding anything. No match is not proof either: heavy editing, a pitch or tempo change, or a remix made before marking was switched on can leave nothing to find.",
+            text: "A match shows which render the audio came from, not who shared it: the creator may have passed it on, or had it taken. Read it with the render's licence record and the project's export history before deciding anything.",
+          },
+          {
+            kind: "list",
+            items: [
+              "No match isn't proof either: heavy editing, a pitch or tempo change, or a remix made before marking was on can leave nothing to find.",
+            ],
           },
           {
             kind: "paragraph",
@@ -663,7 +860,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Preview Measures in the sidebar (admins only) shows, for a period you choose: how many artists joined with an artist invitation and how many published a release within 14 days; how many listeners joined and how many came back in each of their first four weeks; how many people used each feature per week; support requests and the median time to an answer; uploads refused by a limit; and reports received.",
+            text: "Preview Measures, in the sidebar (admins only), shows for a period you choose:",
+          },
+          {
+            kind: "list",
+            items: [
+              "Artists who joined with an invitation, and how many published within 14 days.",
+              "Listeners who joined, and how many came back in each of their first four weeks.",
+              "People using each feature per week.",
+              "Support requests and the median time to an answer, uploads refused by a limit, and reports received.",
+            ],
           },
           {
             kind: "paragraph",
@@ -698,7 +904,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Your wallet is the account Resonate created with your passkey. It holds your balance, receives artist payouts, pays for stems and pledges, and tracks any stakes you have placed. You approve each action with your passkey, so there are no separate keys to back up. Open it from your name at the bottom of the sidebar: the menu there offers Profile, Wallet, Settings and Sign out. The top of the page shows one balance in dollars; the account's technical side (its address and how it is secured) is folded under Technical details.",
+            text: "Your wallet is the account Resonate created with your passkey. You approve each action with your passkey, so there are no separate keys to back up.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It holds your balance, receives artist payouts, pays for stems and pledges, and tracks any stakes.",
+              "Open it from your name at the bottom of the sidebar: Profile, Wallet, Settings and Sign out.",
+              "The top shows one balance in dollars. The address and how it is secured are under Technical details.",
+            ],
           },
           {
             kind: "figure",
@@ -769,14 +983,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "If you are an artist, the Wallet also surfaces stakes tied to content protection — funds you lock to back the authenticity of your releases. Each row shows the deposit in the currency it was paid in (usually a stablecoin such as USDC), when it was placed, and whether its escrow period is still running. See Rights & content protection for how stakes and trust tiers work.",
+            text: "Artists also see their content-protection stakes: funds locked to back the authenticity of their releases. Each row shows the deposit in the currency paid (usually a stablecoin such as USDC), when it was placed, and its status. See Rights & content protection.",
           },
           {
             kind: "list",
             items: [
               "Claimable on <date> — the escrow is still running. You can take your stake back from that date.",
               "Claim — the escrow has ended. Press Claim and approve with your passkey; the stake returns to your wallet in the asset you paid it in (ETH or USDC). Nobody at Resonate has to act.",
-              "On hold: under dispute — someone reported the release, so the stake is held while the dispute is open. It becomes claimable again if the dispute is rejected or inconclusive. A hold never lasts more than 180 days past the end of the escrow: from the date shown, you can claim even if the dispute is still open.",
+              "On hold: under dispute — the release was reported, so the stake is held while the dispute is open. It becomes claimable again if the dispute is rejected or inconclusive.",
+              "A hold never lasts more than 180 days past the end of escrow: from the date shown, you can claim even if the dispute is still open.",
               "Claim date pending — the claim date for an older stake has not been recorded yet. Your deposit is safe and the Claim button appears once it is.",
             ],
           },
@@ -812,15 +1027,37 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Home is your starting point. A featured Shows campaign sits at the top (when none is open for pledges, you'll see an invitation to start one instead), followed by the Tuner — genre and mood chips with a small energy meter — then your personalized feed as a set of shelves like \"Because you save a lot of Afrobeat\", \"New from artists you play\", and \"Trending in your genre\". Each shelf says in plain words why it's there, and the reasons are always about your taste in general (a genre you save, artists you play), never a list of exactly what you played and when.",
+            text: "Home is your starting point. From the top:",
           },
           {
-            kind: "paragraph",
-            text: "Every section below the top banner is a shelf: swipe it sideways on a phone, or use the arrow buttons that appear on a computer when there's more to see. On a personalized pick, the round AI DJ button starts a session seeded by that track (on a phone it's always shown; on a computer it appears when you point at the cover).",
+            kind: "steps",
+            items: [
+              "A featured Shows campaign, or an invitation to start one when none is open for pledges.",
+              "The Tuner: genre and mood chips with a small energy meter.",
+              "Your personalized feed: shelves such as Because you save a lot of Afrobeat, New from artists you play and Trending in your genre.",
+            ],
           },
           {
-            kind: "paragraph",
-            text: "Every visit also includes a small \"Step outside your lanes\" row of new releases that almost nobody has played yet, one track from each, so your feed never becomes an echo chamber, and rows rotate between visits instead of repeating the same picks. If what you've been playing lately differs from the genres you asked for, a \"Because you've been playing\" row appears right after your saved-taste row. It comes from your recent listening, so it changes as your listening changes, and the genres you saved in Taste Memory always come first. If you're new and we don't know your taste yet, the feed says \"Catalog signal\" honestly — play a few tracks, or open Settings → Taste Memory and tell us what you want more of, and it gets personal.",
+            kind: "list",
+            items: [
+              "Each shelf says why it's there, always about your taste in general (a genre you save, artists you play), never exactly what you played and when.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Every section below the top banner is a shelf: swipe it on a phone, or use the arrow buttons on a computer.",
+              "On a personalized pick, the round AI DJ button starts a session from that track. On a computer it appears when you point at the cover.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Every visit includes a small Step outside your lanes row: one track each from new releases almost nobody has played yet, so your feed never becomes an echo chamber.",
+              "Rows rotate between visits instead of repeating the same picks.",
+              "If your recent listening differs from the genres you asked for, a Because you've been playing row appears after your saved-taste row. Your Taste Memory genres always come first.",
+              "New here? The feed says Catalog signal until it knows your taste. Play a few tracks, or tell it what you want in Settings → Taste Memory.",
+            ],
           },
           {
             kind: "figure",
@@ -841,11 +1078,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When you're signed in, a \"Jump back in\" row sits right under the featured campaign, before the catalog. It gathers what you played or opened lately, from the last few hours to the last few months, newest first: albums, singles and EPs, remixes, playlists, artists, shows, stems, a release's stem mixer and your own Remix Studio drafts. Each tile says what it is and when you last played or opened it. Press its play button to start it; an album or playlist you played picks up at the track you were on. A show, a stem or a remix draft opens its page instead; a draft reopens in Remix Studio, and once it is published it shows up as a remix you can play.",
+            text: "Signed in, a Jump back in row sits under the featured campaign. It gathers what you played or opened lately, from hours to months ago, newest first, and each tile says when.",
           },
           {
-            kind: "paragraph",
-            text: "Plays come from the same listening history as Your listening, so they only appear if you let Resonate remember your plays, and files from your own device never show up. The pages you open are remembered in this browser only and never sent to Resonate. Clear empties the row on this device; to forget your plays everywhere, reset Taste Memory in Settings. If you're new and haven't played or opened anything yet, the row stays hidden and Home starts with the catalog.",
+            kind: "table",
+            columns: ["Tile", "Press it to"],
+            rows: [
+              ["Album, single, EP, remix or playlist", "Play it. An album or playlist picks up at the track you were on."],
+              ["Artist", "Play it."],
+              ["Show, stem or a release's stem mixer", "Open its page."],
+              ["Your Remix Studio draft", "Reopen it in Remix Studio. Once published, it shows as a remix you can play."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Plays come from the same history as Your listening, so they appear only if you let Resonate remember your plays. Files from your own device never show.",
+              "Pages you open are remembered in this browser only, never sent to Resonate.",
+              "Clear empties the row on this device. To forget your plays everywhere, reset Taste Memory in Settings.",
+              "With nothing played or opened yet, the row stays hidden.",
+            ],
           },
         ],
       },
@@ -855,11 +1107,30 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The search field at the top of every page finds artists, releases, tracks and public playlists by name. Type at least two letters and the results appear in groups under the field. Select one to open its page; a track opens the release it belongs to. Artists include names credited on releases even when that artist has no Resonate account yet; those open a page listing the releases that credit them.",
+            text: "The search field at the top of every page finds artists, releases, tracks and public playlists by name. Type two letters or more; results appear in groups. A track opens its release.",
           },
           {
-            kind: "paragraph",
-            text: "Press / or Ctrl+K (Cmd+K on a Mac) from anywhere to jump to the field. Use the up and down arrows to move through the results, Enter to open one, and Escape to close the list (press it again to clear the field). Screen readers announce how many results were found. On a phone, tap the magnifying glass in the top bar to open the field.",
+            kind: "list",
+            items: [
+              "Artists include names credited on releases who have no Resonate account yet. Those open a page listing the releases that credit them.",
+              "Search shows only what you can open and play: never withdrawn or unfinished releases, tracks taken down after a rights claim, or private playlists.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Key", "Does"],
+            rows: [
+              ["/ or Ctrl+K (Cmd+K)", "Jumps to the search field from anywhere."],
+              ["Up / Down", "Moves through results."],
+              ["Enter", "Opens a result."],
+              ["Escape", "Closes the list; press again to clear the field."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Screen readers announce how many results were found. On a phone, tap the magnifying glass in the top bar.",
+            ],
           },
           {
             kind: "paragraph",
@@ -896,10 +1167,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Different people, not more plays. A track appears in a chart only when enough different listeners have played it in the last 7 days — by default at least three. Several plays from one person count once, and listens spread across different tracks do not add up for a track. Top Artists adds up the different listeners across an artist's tracks, but needs the same minimum.",
+              "Different people, not more plays. A track charts only when enough different listeners (three by default) played it in the last 7 days. One person's repeat plays count once.",
+              "Listens spread across different tracks don't add up for one track. Top Artists adds different listeners across an artist's tracks, with the same minimum.",
               "A listen means playing past 30 seconds, or 80% of a track shorter than 30 seconds. A track you start and then skip does not count.",
               "Your own releases do not count. Plays from the account that uploaded a release, or from an artist credited on it, are left out.",
-              "Usage measurement must be on. A listen counts only after you have said yes to usage measurement under the current wording. When that wording changes in a meaningful way, everyone is asked again, and listens do not count until you answer. You can check or change your answer in Settings, under Privacy.",
+              "Usage measurement must be on, under the current wording. When the wording changes meaningfully, everyone is asked again and listens don't count until you answer. Check it in Settings → Privacy.",
               "Fully AI-generated tracks are left out of the charts. See Understanding AI labels below; AI-assisted tracks can still appear.",
               "Charts refresh periodically, so a new listen can take a while to show up.",
             ],
@@ -918,7 +1190,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Use the Tuner near the top of Home: tap a genre chip (Electronic, Hip-Hop, Jazz, and more) or a mood chip (Focus, Hype, Chill, Late Night, and more). The Tuner tells you how many catalog releases match, its energy meter shows the pace of that pick, and the Start session button begins a vibe session that queues matching tracks and hands off to your AI DJ. With \"All Trending\" selected, the same spot opens the AI DJ instead. Genre chips also re-rank Trending Now and Top Artists for that genre, and the shelves below retune to your pick.",
+            text: "Use the Tuner near the top of Home: tap a genre chip (Electronic, Hip-Hop, Jazz…) or a mood chip (Focus, Hype, Chill, Late Night…).",
+          },
+          {
+            kind: "list",
+            items: [
+              "It shows how many catalog releases match, and its energy meter shows the pace of that pick.",
+              "Start session begins a vibe session that queues matching tracks and hands off to your AI DJ. With All Trending selected, it opens the AI DJ instead.",
+              "Genre chips also re-rank Trending Now and Top Artists for that genre, and the shelves below retune.",
+            ],
           },
         ],
       },
@@ -927,16 +1207,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         heading: "Stem Lab, live events & your studio",
         blocks: [
           {
-            kind: "paragraph",
-            text: "Stem Lab shows real releases whose tracks have been split into separate layers. Each release has a small channel strip — Vocals, Drums, Bass, and so on, only the layers that actually exist. Select a channel to open the release in the mixer with just that layer playing, or choose Open mixer to hear everything and balance it yourself. The mixer needs a connected wallet; signed out, the link opens the release page.",
-          },
-          {
-            kind: "paragraph",
-            text: "Upcoming Live Events lists fan-funded shows as ticket-style cards: the show date, the venue or city, a funding bar with the percentage raised, the number of backers, and the days left to pledge. Selecting a card opens the campaign page, where you can review the terms before backing it. Pledges are held in escrow and refunded if the goal isn't met.",
-          },
-          {
-            kind: "paragraph",
-            text: "Right under the featured campaign, the catalog section (Find something to play) shows the newest releases, artists, stems and public playlists. Pick a genre to narrow the releases, or choose Open the catalog to see everything. To look for something specific, use the search bar at the top of every page. Catalog is also second in the sidebar, right under Home. Further down, Your studio shows the artists and releases you manage once you are signed in.",
+            kind: "definitions",
+            items: [
+              { term: "Find something to play", description: "The catalog section, right under the featured campaign: newest releases, artists, stems and public playlists. Pick a genre to narrow the releases, or Open the catalog. Catalog is also second in the sidebar." },
+              { term: "Stem Lab", description: "Releases split into layers, each with a channel strip of the layers that exist (Vocals, Drums, Bass…). Select a channel to open the mixer with just that layer, or Open mixer for everything. The mixer needs a connected wallet; signed out, it opens the release page." },
+              { term: "Upcoming Live Events", description: "Fan-funded shows as ticket cards: date, venue or city, percentage raised, backers and days left. A card opens the campaign so you can review its terms. Pledges are held in escrow and refunded if the goal isn't met." },
+              { term: "Your studio", description: "Further down, once signed in: the artists and releases you manage." },
+            ],
           },
         ],
       },
@@ -946,15 +1223,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Open Catalog to browse the latest public releases, their stems, and public playlists curated by other listeners. Switch between Releases, Artists, Stems, and Playlists, and search by title, artist, stem, or playlist name. Opening a playlist card lets you press Play or add the whole playlist to your library.",
+            text: "Open Catalog to browse the latest public releases, their stems and listeners' public playlists. Switch between Releases, Artists, Stems and Playlists, and search by name.",
           },
           {
-            kind: "paragraph",
-            text: "Releases appear as a grid of cover art with the title, the credited artist, and the release type, genre, and when it was added. Hover over a cover and press its play button to start listening right away (on a phone the play button is always shown); select the title to open the full release page. Any AI-contribution label stays visible under each release. Use the genre chips above the grid to narrow releases to one genre — they work together with search.",
+            kind: "definitions",
+            items: [
+              { term: "Releases", description: "A grid of covers with title, artist, type, genre and when it was added. Press a cover's play button to listen (always shown on a phone), or the title for the release page. Genre chips narrow the grid and work with search. AI labels stay visible." },
+              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre." },
+              { term: "Stems", description: "Grouped by track: each row lists the parts it offers (Full mix, Vocals, Drums, Bass…) and opens the release mixer." },
+              { term: "Playlists", description: "Open one to press Play or add it to your library." },
+            ],
           },
           {
-            kind: "paragraph",
-            text: "Artists show their latest cover, how many releases and stems they have, and their main genre. Stems are grouped by track: each row lists the parts that track offers (Full mix, Vocals, Drums, Bass, and so on) and opens the release mixer. Each release cover also has buttons to add the release to a playlist or save it to your library, both here and in the catalog section on the home page.",
+            kind: "list",
+            items: [
+              "Release covers, here and on Home, also have buttons to add the release to a playlist or save it to your library.",
+            ],
           },
           {
             kind: "figure",
@@ -996,11 +1280,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Some older catalog recordings carry a Resonate attestation instead of an uploader declaration. For well-known releases whose human origin is publicly established, Resonate itself records them as human-made, and those tracks no longer show \"AI disclosure unavailable\". It is a catalog attestation, not something the artist declared, and Resonate does not attest recordings whose origin it cannot establish from public knowledge. Artists who claim a track can still correct its declaration.",
+            text: "Some older recordings carry a Resonate attestation instead: for well-known releases whose human origin is publicly established, Resonate records them as human-made, so they no longer show AI disclosure unavailable.",
           },
           {
-            kind: "paragraph",
-            text: "Fully AI-generated tracks stay available through the catalog, search, artist pages, playlists, direct links, playback, and Browse stems. They are not placed in personalized recommendations, AI DJ picks, Trending, or the activity used to rank Top Artists. AI-assisted tracks remain eligible for those discovery surfaces and keep their label.",
+            kind: "list",
+            items: [
+              "It is a catalog attestation, not the artist's declaration. Resonate doesn't attest recordings whose origin it can't establish from public knowledge.",
+              "Artists who claim a track can still correct its declaration.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Fully AI-generated tracks are", "Where"],
+            rows: [
+              ["Available", "Catalog, search, artist pages, playlists, direct links, playback and Browse stems."],
+              ["Left out", "Personalized recommendations, AI DJ picks, Trending and the activity that ranks Top Artists."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "AI-assisted tracks stay eligible everywhere and keep their label.",
+            ],
           },
           {
             kind: "callout",
@@ -1032,7 +1333,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Press play on any track in Discover, the catalog, a release page, or your library. The Player opens a Now Playing console with your live queue and actions for the track; play, pause, skip, the progress bar and volume stay on the player bar along the bottom of the screen, which the console and the Session dock always end above. For a catalog track, click the album name or the artwork to open the album, or the artist name to open the artist's page. Artist names in the queue, and album and artist names on playlist rows, are links too.",
+            text: "Press play on any track in Discover, the catalog, a release page or your library. The Player opens a Now Playing console with your queue and actions for the track.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Play, pause, skip, progress and volume stay on the player bar at the bottom of the screen. The console and the Session dock always end above it.",
+              "Album and artist names, and the artwork, are links: to the album or the artist's page. This works in the player, the queue and playlist rows.",
+            ],
           },
           {
             kind: "figure",
@@ -1045,19 +1353,97 @@ export const HELP_ARTICLES: HelpArticle[] = [
               source: STAGING,
             },
           },
+          { kind: "subheading", text: "The Play button on playlists and albums" },
           {
-            kind: "paragraph",
-            text: "Playlists, albums, releases and artist pages have a Play button at the top. While that playlist or album is what's playing, the button turns into Pause, and once paused it says Resume, which carries on from where you stopped instead of starting over. Adding, removing or reordering tracks in your queue keeps a playlist linked to it. When a track you added from elsewhere is playing, or you start something else, the button says Play again and starts the playlist from the top.",
+            kind: "table",
+            columns: ["The button says", "When"],
+            rows: [
+              ["Play", "Nothing from this playlist, album, release or artist is playing."],
+              ["Pause", "It is what's playing. Adding, removing or reordering queue tracks keeps the link."],
+              ["Resume", "You paused it. It carries on where you stopped."],
+              ["Play again", "Something else is playing, such as a track you added from elsewhere. It starts from the top."],
+            ],
           },
+          { kind: "subheading", text: "Outside the app" },
           {
-            kind: "paragraph",
-            text: "You can control playback without opening Resonate. Your phone's lock screen and notifications, headphone and car buttons, and your keyboard's media keys show the current track and its cover, and can play, pause, skip to the next or previous track, and move through the track. If you add Resonate to your home screen and open it without a connection, it shows a short \"You're offline\" page and reloads by itself once you're back online.",
+            kind: "list",
+            items: [
+              "Your lock screen, notifications, headphone and car buttons, and keyboard media keys show the track and cover. They play, pause, skip and seek.",
+              "Added Resonate to your home screen? Opened without a connection, it shows a short You're offline page and reloads by itself once you're back online.",
+            ],
           },
         ],
       },
       {
         id: "queue-controls",
-        heading: "Build and control your listening session",
+        heading: "Build your queue",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Use Play next or Add to queue on a track, selected tracks, an album or a playlist. Tracks keep their displayed order, and ones already queued are skipped.",
+              "Queue a card without opening it: in the catalog and on Home, point at a card and select its queue button (always shown on touch screens), or right-click it.",
+              "Queuing an artist adds all their tracks, newest release first. Add to queue never starts playback.",
+              "Shuffle plays every queued track once before Repeat All starts another cycle. Tracks added during shuffle join the current cycle.",
+              "Signed in, Saved shows in green when the track is in your library. Select it to remove the track.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              {
+                term: "Save queue as playlist",
+                description: "Beside the Queue heading. Keeps the whole queue in order, played tracks included, under a name and folder you choose. Review any tracks that can't be saved before confirming. An unchanged playlist offers View playlist instead; a changed one saves as new, leaving the original alone.",
+              },
+              {
+                term: "Clear queue",
+                description: "Beside the Queue heading. Removes every track except the one playing, which keeps playing. Undo puts them back, until you add or play something else.",
+              },
+            ],
+          },
+          { kind: "subheading", text: "Work on several tracks at once" },
+          {
+            kind: "table",
+            columns: ["To", "Mouse", "Keyboard"],
+            rows: [
+              ["Select a range", "Shift-click", "Shift + arrow keys"],
+              ["Add or remove one track", "Ctrl-click (Cmd-click on a Mac)", "—"],
+              ["Move through the list", "—", "Arrow keys"],
+              ["Select everything", "—", "Ctrl+A (Cmd+A)"],
+              ["Play", "Plain click", "Enter"],
+              ["Remove the selection", "Remove in the bar", "Delete"],
+              ["Clear the selection", "—", "Escape"],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Click in the list or Tab to it first to use the keyboard.",
+              "A bar above the list then offers Play next, Loop these, Set repeats, Add to playlist and Remove (plus Play and Add to queue on a playlist). Right-click a selected track for the same actions.",
+              "Loop these replaces the queue with the selection and repeats it. Set repeats gives every selected track the same count.",
+              "In your Library, tick the boxes beside tracks instead. The bar offers Play now, Play next and Add to queue, or drag the selection onto the dock.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "drag-and-drop",
+        heading: "Drag music into your queue",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Drag a library track or selection, a release track or its artwork, a catalog or Home card, a playlist track or a whole playlist. Three drop zones open in the dock: Play now, Up next (after the current track) and Later (end of the queue).",
+              "Drag a queue row up or down to reorder it, or drop a track between two rows to insert it. A coral line shows where it lands. With a keyboard, focus a track in the dock and press Alt with the up or down arrow.",
+              "Drag a queue row onto a playlist in the playlists panel to add it there.",
+              "Every drag has a menu equivalent: Play next, Add to queue and Add to playlist.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "loop-repeat",
+        heading: "Loop a passage and repeat tracks",
         blocks: [
           {
             kind: "figure",
@@ -1071,28 +1457,126 @@ export const HELP_ARTICLES: HelpArticle[] = [
             },
           },
           {
+            kind: "paragraph",
+            text: "Open Loop and repeat in the Session dock or the full player. With the dock folded, it is a button on the player bar; it closes when you click elsewhere or press Esc. On a phone, it is in the Session sheet (tap the queue button on the player bar), with shuffle and the repeat mode.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "To loop a passage, set A and B in seconds, or mark your position with Set A here and Set B here.",
+              "Choose Loop passage. Seeking stays inside it until you clear it; changing tracks clears it.",
+            ],
+          },
+          {
+            kind: "steps",
+            items: [
+              "To repeat, choose Current track or Entire queue.",
+              "Set the number of additional repeats: type it or use − and +. One additional repeat means one replay after the current pass.",
+            ],
+          },
+          {
             kind: "list",
             items: [
-              "Use Play next or Add to queue on a track, selected tracks, an album, or a playlist. Multi-track additions keep their displayed order and already-queued tracks are skipped.",
-              "You can queue a card without opening it. In the catalog and on Home, point at a release, artist, playlist, or track card and select its queue button (always shown on touch screens), or right-click the card, then choose Play next or Add to queue. An artist adds all of their tracks, newest release first. Add to queue never starts playback.",
-              "Shuffle plays every eligible queued track once before Repeat All begins another cycle. Tracks added during shuffle join the current cycle.",
-              "Choose Save queue as playlist beside the Queue heading to keep the whole queue in its displayed order, including tracks already played. Give it a name and folder. An unchanged playlist offers View playlist instead; changing its queue lets you save a new playlist without overwriting the original. Review any tracks that cannot be saved before confirming.",
-              "Choose Clear queue beside the Queue heading to remove every track except the one playing, which keeps playing. If nothing is playing, the queue empties. Select Undo in the line that appears to put the tracks back in their order; Undo goes away once you add or play something else.",
-              "Open Loop and repeat in the Session dock, the full player, or, with the dock folded, from its button on the player bar, where it opens above the bar and closes when you click elsewhere or press Esc (on a phone, tap the queue button on the player bar to open the Session sheet, which also holds shuffle and the repeat mode). Set A and B in seconds, or mark your current position with Set A here and Set B here, then choose Loop passage. Seeking stays within that passage until you clear it; changing tracks clears the loop.",
-              "Choose Current track or Entire queue and a number of additional repeats; type it or use the − and + buttons beside the field. One additional repeat means one replay after the current pass. The remaining count changes only at a natural track end or complete queue cycle. Passage loops pause that count. You can update or cancel repeats, and selecting an infinite repeat mode replaces the finite plan.",
-              "To set repeats for a track that is not playing, open its menu (right-click a queue or library row, or the ⋮ button) and choose Set repeats. The count waits until that track next starts, then runs like one set from Loop and repeat, and the queue shows it as ↻ with the number. Choose Set repeats again to change or cancel it. If a queue repeat is running, the track count waits until the queue repeat ends.",
-              "To work on several tracks at once in the queue or on a playlist, hold Shift and click to select a range, or hold Ctrl (Cmd on a Mac) and click to add or remove one track. A plain click still plays the track. With the keyboard, click in the list or Tab to it, then use the arrow keys to move, Shift with the arrows to extend the selection, Ctrl+A (Cmd+A) to select everything, Enter to play, Delete to remove the selected tracks and Escape to clear the selection. A bar above the list then offers what applies to all of them: Play next, Loop these, Set repeats, Add to playlist and Remove, plus Play and Add to queue on a playlist. Right-click a selected track for the same actions. In your Library, tick the boxes beside tracks: the bar above the list offers Play now, Play next and Add to queue, and you can drag the selection onto the Session dock to drop it on Play now, Up next or Later. Loop these replaces the queue with the selected tracks and repeats them; Set repeats gives every selected track the same count.",
-              "Skipping to another track cancels a track repeat plan. Replacing or clearing the queue cancels a queue repeat plan. Repeat plans stay active while navigating the app, but do not carry into a new browser session.",
-              "Select the sound icon to mute; select it again to restore your previous volume. The slider stays synchronized.",
-              "With a keyboard, use Tab to reach named playback controls and the position or volume sliders, then use the arrow keys to adjust a slider. A Skip to main content link appears when it receives focus, and the current navigation page and open playlist panel are announced to assistive technology.",
-              "Open immersive mode from the Player for artwork, track details, controls, volume, and queue access. Use the visible control or Escape to leave it without losing your place.",
-              "Move the console out of the way. Select the minimize button in its header to fold it down to that header, and select it again to restore it. On a computer, the layout button next to it docks the console to the left or right edge, undocks it so it floats over the artwork, or resets it. Drag the header (or the dotted handle at its start) to move the console anywhere; drop it against the left or right edge to dock it there. Drag the corner of a floating console to resize it. With a keyboard, focus the dotted handle and use the arrow keys: left and right dock a docked console to that side, and they move a floating one, with Shift for larger steps. The console remembers its layout on this device. On a phone it stays under the artwork, and only minimize applies.",
-              "Keep your session in view on every page. Away from the Player, the Session dock shows what is playing and your queue, docked beside the page or floating. It uses the same layout as the console, so docking, floating or folding it in one place does the same everywhere. To get it out of the way, select the queue chip on the player bar (it shows your place in the queue and the minutes left): the dock folds into the bar, and Loop and repeat moves into the bar as a small button beside the chip. Select the chip again to bring the dock back. This device remembers your choice. Select a queue row to play it, its × to remove it, or the expand button to open the full player.",
-              "Drag music straight into your queue. Drag a library track or selection, a release track or its artwork, a catalog or Home card, a playlist track, or a whole playlist from the playlists panel or the Playlists tab in your library, and three drop zones open in the dock: Play now, Up next (after the current track) and Later (end of the queue). Drag a queue row onto a playlist in the playlists panel to add it there. Every drag has a menu equivalent: Play next, Add to queue and Add to playlist.",
-              "Put a track exactly where you want it. In the dock or on the Player page, drag a queue row up or down to reorder the queue, or drop a track between two rows to insert it there; a coral line shows where it will land. With a keyboard, focus a track in the dock and press Alt with the up or down arrow to move it.",
-              "Your playlists live in the dock too. Select its Playlists tab, the playlists button in the top bar, or Ctrl+J (Cmd+J on a Mac) to show them beside your queue, and drop tracks on a playlist to add them. Each playlist shows a cover mosaic and its track count, and its tracks show their covers when you open it. Playlists you saved from other people sit below yours, under Saved from others, with who made them: play them, queue them, drag them into the queue, or right-click to open or remove one. Only their owner can add tracks, so they don't take drops. Drag over the Session tab to switch back to the queue mid-drag. On the full Player page and on smaller screens, the playlists open as a side panel instead.",
-              "On a phone, select the queue count on the player bar to slide up your session: what is playing and your queue.",
-              "Signed-in listeners see Saved in green when the current track is already in their library. Select Saved to remove it again.",
+              "The count goes down only at a natural track end or a complete queue cycle. A passage loop pauses it.",
+              "Update or cancel repeats at any time. Choosing an infinite repeat mode replaces the count.",
+              "For a track that isn't playing, open its menu (right-click, or ⋮) and choose Set repeats. The count starts when the track next plays, and the queue shows ↻ with the number. If a queue repeat is running, it waits until that ends.",
+              "Skipping to another track cancels a track repeat. Replacing or clearing the queue cancels a queue repeat.",
+              "Repeats last while you move around the app, but not into a new browser session.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "console-dock",
+        heading: "Arrange the console and the Session dock",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Away from the Player, the Session dock keeps what's playing and your queue in view on every page. It shares the console's layout, so a change in one place applies everywhere, and this device remembers it.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Minimize", description: "The button in the header folds the console to its header. Select it again to restore it." },
+              { term: "Layout button", description: "On a computer: dock to the left or right edge, float over the artwork, or reset." },
+              { term: "Move", description: "Drag the header or its dotted handle anywhere. Drop against the left or right edge to dock there. Drag a floating console's corner to resize it." },
+              { term: "Keyboard", description: "Focus the dotted handle and use the arrow keys: left and right dock a docked console to that side and move a floating one. Shift makes larger steps." },
+              { term: "Queue chip", description: "On the player bar, showing your place in the queue and the minutes left. It folds the dock into the bar, with Loop and repeat as a small button beside it. Select it again to bring the dock back." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "In the dock, select a queue row to play it, its × to remove it, or the expand button to open the full player.",
+              "On a phone, the console stays under the artwork and only minimize applies. Tap the queue count on the player bar to slide up your session.",
+              "Open immersive mode from the Player for artwork, details, controls, volume and the queue. Leave it with its control or Escape without losing your place.",
+              "Select the sound icon to mute, and again to restore your volume.",
+            ],
+          },
+          { kind: "subheading", text: "Your playlists in the dock" },
+          {
+            kind: "list",
+            items: [
+              "Open them with the dock's Playlists tab, the playlists button in the top bar, or Ctrl+J (Cmd+J on a Mac). Drop tracks on a playlist to add them.",
+              "Each playlist shows a cover mosaic and its track count. Drag over the Session tab to switch back to the queue mid-drag.",
+              "Playlists you saved from others sit under Saved from others, with who made them. Play, queue or drag them; right-click to open or remove one. Only their owner can add tracks.",
+              "On the full Player page and smaller screens, playlists open as a side panel.",
+            ],
+          },
+          { kind: "subheading", text: "Keyboard and screen readers" },
+          {
+            kind: "list",
+            items: [
+              "Tab reaches every named control and the position and volume sliders; arrow keys adjust a slider.",
+              "A Skip to main content link appears when focused. The current page and an open playlist panel are announced.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "about-this-track",
+        heading: "About this track and Ask the DJ",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Under the actions, About this track shows what Resonate knows about what's playing. Each fact says where it comes from; one nobody has given yet reads Not known yet. Nothing in it is written by AI.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Who is credited, linked to their page with Follow.",
+              "The release, year, genre and label the artist entered.",
+              "Tempo, key and energy measured from the full mix.",
+              "The artist's AI-use declaration.",
+              "The artist's note about the track and an intro in their own voice you can play, each with a link to report it.",
+              "A short note from the artist's profile, and why your AI DJ picked the track, when it did.",
+              "A link to the artist's live show campaign, when there is one.",
+            ],
+          },
+          { kind: "subheading", text: "Ask the DJ" },
+          {
+            kind: "paragraph",
+            text: "Under About this track, Ask the DJ takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and it answers from the same facts, with their sources. What you type is not saved.",
+          },
+          {
+            kind: "list",
+            items: [
+              "While your AI DJ set plays, you can also save the session as a playlist (it asks first) or tell the DJ something to remember about your taste (you confirm the edit).",
+              "A sentence that steers or starts a session takes you to the AI DJ page with it.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Speaking instead of typing",
+            text: "In browsers that turn speech into text (such as Chrome, Edge and Safari), press the microphone, say your sentence, and check the words in the box before you press Ask. Nothing is sent on its own. Press the button again, or Escape, to stop.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Your browser does the listening and may use its maker's speech service. Resonate never receives the audio.",
+              "The first time, your browser asks for the microphone. If you blocked it, allow it in your browser's site settings.",
+              "Where the browser can't do this, there is no microphone button; type as usual.",
             ],
           },
         ],
@@ -1103,15 +1587,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "While an AI DJ session is live and its picks are in your queue, the Queue panel says so. A small strip above the queue shows the AI DJ and a short line about what the session was asked for, such as the genres, mood or energy you chose, or the track, artist or playlist it started from. The sentence you typed is never shown there.",
+            text: "While an AI DJ session's picks are in your queue, a strip above it shows the AI DJ and what the session was asked for: genres, mood, energy, or the track, artist or playlist it started from. The sentence you typed is never shown.",
           },
           {
             kind: "list",
             items: [
-              "Choose Steer in the strip to go back to the Now & Up next card on Home, where you can skip a pick, say Not this, or ask for More like this.",
-              "Each track the DJ picked has a small sparkle mark. Hover it, or move to it with the keyboard, to read why the DJ chose that track; screen readers announce the same reason.",
-              "A muted Outside your request mark appears only when you turned on Fill with similar sounds: the catalog had fewer tracks matching your request than the set needed, so the DJ added this similar one to keep the music going. Tracks without that mark matched your request, or your session had no filters.",
-              "Tracks you added yourself carry no mark. The strip and the marks disappear when you stop the session, or when none of its picks are left in your queue.",
+              "Steer, in the strip, opens Now & Up next on the AI DJ page, where you can Skip, say Not this or ask for More like this.",
+              "Each DJ pick has a small sparkle mark. Hover or focus it to read why it was chosen; screen readers announce the same reason.",
+              "Outside your request appears only when you turned on Fill with similar sounds and the catalog ran out of matches, so the DJ added a similar track. Unmarked picks matched, or the session had no filters.",
+              "Tracks you added yourself carry no mark. The strip and marks go once you stop the session or none of its picks are left.",
             ],
           },
         ],
@@ -1121,18 +1605,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
         heading: "Actions while you listen",
         blocks: [
           {
+            kind: "paragraph",
+            text: "Every track shows the same actions in the same places. One that isn't available stays in place, dimmed: select it to see why.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Save / Add to playlist", description: "Keep the track in your library or a playlist." },
+              { term: "Inspect stems", description: "Opens the release page with every stem of the track, so you can hear the parts." },
+              { term: "Remix", description: "Opens Remix Studio when you may remix the track, or the license you need first." },
+              { term: "AI-contribution badge", description: "Shows the artist's AI-use declaration without leaving the player." },
+              { term: "Licensing", description: "Shown when a stem can be collected or licensed in Browse stems." },
+              { term: "Support a show", description: "Shown when the artist has a live campaign. Opens the campaign so you can review it before pledging." },
+              { term: "Share", description: "In the console's Share section. Links to the track's release page with its cover. Tracks with a public Resonate release can be shared; files from your device can't." },
+            ],
+          },
+          {
             kind: "list",
             items: [
-              "Save the track to your library or add it to a playlist.",
-              "Every track shows the same actions in the same places. One that isn't available for the current track stays in its spot, dimmed — select it to see why.",
-              "Inspect stems opens the release page with every stem of the track, so you can hear the individual parts.",
-              "Remix opens Remix Studio straight away when you are allowed to remix the track; when a remix license is needed, it takes you to the license instead.",
-              "Check the AI-contribution badge without leaving the player.",
-              "Open licensing actions when a stem is available to collect or license in Browse stems.",
-              "Support a show when the playing artist has a live campaign; the chip opens the campaign page so you can review the details before pledging.",
-              "About this track, under the actions, opens the facts Resonate holds about what is playing: who is credited (linked to their page, with Follow), the release, year, genre and label the artist entered, the tempo, key and energy measured from the full mix, the artist's AI-use declaration, the artist's own note about the track when they wrote one and an intro they recorded in their own voice, which you can play (each with a link to report it), a short note from the artist's own profile, and, when your AI DJ picked the track for you, why it did. Each fact says where it comes from, and a fact nobody has given yet reads Not known yet instead of a guess. Nothing in it is written by AI. When the artist has a live show campaign, it links to it.",
-              "Ask the DJ, under About this track, takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and the DJ answers from the same facts, each with where it comes from. While your AI DJ set is playing you can also save the session as a playlist (it asks first) or tell the DJ something to remember about your taste (you confirm the edit). A sentence that steers or starts a session takes you to the AI DJ page with it. What you type is not saved. In browsers that can turn speech into text (such as Chrome, Edge and Safari), a microphone button sits next to the box: press it, say your sentence, and the words appear in the box for you to check and correct before you press Ask. Nothing is sent on its own. Your browser does the listening and may use its maker's speech service to do it; Resonate never receives the audio. Press the button again, or Escape, to stop. The first time, your browser asks whether this site may use the microphone; if you blocked it, allow it in your browser's site settings. Where the browser can't do this, the button doesn't appear and you can type as usual.",
-              "Share what you are playing from the Share section of the Player console. The link opens the track's release page, with its cover in the preview. When the artist has a live show campaign, the post invites your friends to back it and links to it. The post only mentions what the artist keeps from a sale when something of theirs is actually for sale. Tracks with a public Resonate release can be shared; files from your device cannot.",
+              "A shared post invites friends to back the artist's live show campaign when there is one.",
+              "It mentions what the artist keeps from a sale only when something of theirs is actually for sale.",
             ],
           },
           {
@@ -1167,85 +1659,153 @@ export const HELP_ARTICLES: HelpArticle[] = [
     sections: [
       {
         id: "sessions",
-        heading: "AI DJ sessions",
+        heading: "Start a session",
         blocks: [
           {
             kind: "paragraph",
-            text: "The AI DJ plays a continuous set tailored to you. Pick a session intent — for example a focused flow for deep work or a high-energy set — and the DJ keeps choosing what comes next, explaining why each pick fits.",
+            text: "Your AI DJ plays a continuous set from the catalog, chosen for you, and says why each track fits. You steer it while it plays.",
           },
           {
             kind: "steps",
             items: [
-              "Open AI DJ in the sidebar, right under Catalog. Home also has a Your AI DJ card: Open AI DJ goes to the same page, and a moment on the card (Focus, Chill, Late night and more) opens it and starts a session with that starter. Sign in if you haven't already.",
-              "The first time, set up your DJ from there or in Settings → AI DJ, where you give it a name and choose your vibes. You can change them later in the same place.",
-              "Under What's this session for?, type a sentence about the session, then press Start session, or tap a starter: when no session is live, a starter writes its sentence into the box and starts the session right away (My Mix is the exception: you can shape its lanes first, then press Start session). Starters show one row at a time; use the Moments and Sounds buttons above them to switch. Starting a session from the Home tuner or a feed prompt begins it and takes you to the AI DJ page. What you type or choose only steers that session: the vibes you saved in Settings → AI DJ are kept as they are. The Start session button next to the box starts a typed sentence (pressing Enter in the box does the same; Shift+Enter adds a line); once a session is live it becomes Update session, and a Stop Session button appears next to your DJ's name at the top. The first tracks start playing within moments, and more join the queue as your DJ chooses them. If your DJ couldn't choose tracks, a short note says so with Try again; anything already playing keeps playing.",
-              "When you start a session on the AI DJ page, the DJ takes a few seconds to choose its first picks and then plays them in the player. If it finds nothing to play, you'll see a message; try other filters or another quick start.",
-              "On a wide screen the page has two columns: what the session is for on the left, and your DJ's status with the Now & Up next card on the right, which stays in view while you scroll. On a phone they stack. Session History is below both; History also shows how many sessions and tracks your DJ has picked in total. Now & Up next shows the DJ track that is playing and the next few picks queued after it. Each one leads with the artist, linked to their page with a Follow button, then the track and one plain reason it fits. While a session starts it says it is picking your first tracks until the first one plays. Before a session starts it offers Resume, which starts again from your last session's starter or filters in one tap (not for a session started from a track, artist or playlist, or for My Mix); with no past session it asks you to describe what you want in the prompt instead. Three buttons steer the set. Skip moves on to the next pick. Not this tells your DJ the track was wrong for you, takes it out of the queue, and asks the DJ for a replacement; it will not offer that track again in the same session. More like this asks the DJ for tracks close in sound to that one and swaps them in for the picks that haven't played yet; the track you chose stays queued. Below the picks, Ask the DJ takes one sentence. Ask about what is playing (who is this, what key is it in, why did you pick this) and the DJ answers from what Resonate knows, saying where each fact comes from and \"not known yet\" when it doesn't know. Steer it with a sentence about what is playing, such as a bit slower, calmer, more energy, more like this artist, no more drill or no more of this artist. Say make a playlist from this session and it asks before saving one; say remember that I don't like drill and it shows the taste edit it would make, which changes nothing until you apply it; describe something new and it puts it in the session box for you to start. Where your browser can turn speech into text, the microphone button next to the box lets you say the sentence instead; the words appear in the box for you to check before you press Ask (see Now Playing for how it works). The DJ swaps the upcoming picks for ones that follow it and says how many changed; if nothing in the catalog fits, it says so and leaves Up next as it was. What you asked for stays as a chip that keeps steering the next picks until you remove it, and Undo puts back the picks the last steer replaced. Your sentence is read once and never saved. The DJ can't tell vocals from instrumentals yet, so it says so when you ask for fewer vocals. The buttons are unavailable for a moment while the DJ answers, and if you press them too fast you'll see a short note and your music keeps playing. Your feedback shapes future picks, starting right away: within the same session, the tracks you skip or say Not this to, and the ones you save or play to the end, nudge the next picks. The DJ leans away from the genres and artists you skipped and toward what you saved or finished, a little less with every pick that follows, and the pick says so (Less like the tracks you skipped, or More like what you saved). It never brings in tracks that do not fit what you asked for. When you name a genre, an artist or a starting point, the DJ plays only what matches it (see Only what you asked for, below). On a small catalog it keeps going after it has played everything that fits by first allowing more tracks by the same artists. It never repeats a track in the same session. If nothing in the catalog matches your request, or you have already heard every match, it says so instead of playing something unrelated. If the AI curator is unavailable for a moment, the DJ still picks from your taste and filters with its built-in rules, and the card says the picks were made from your filters rather than by the AI curator. When the AI curator returns fewer tracks than a full set, the DJ fills the rest with its built-in picks for the same filters, so a session never comes up short while matching tracks remain.",
-              "Keep listening wherever you are in the app. As the queue runs low, the DJ adds more picks, for as long as the session is live. Stop the session whenever you like; stopping it means no new picks are added (what is already in your queue stays).",
+              "Open AI DJ in the sidebar, right under Catalog, and sign in if asked.",
+              "The first time, give your DJ a name and choose your vibes. You can change both later in Settings → AI DJ.",
+              "Tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
+              "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
+              "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
+            ],
+          },
+          { kind: "subheading", text: "Good to know" },
+          {
+            kind: "list",
+            items: [
+              "Home's Your AI DJ card opens the same page. A moment on the card, such as Focus, Chill or Late night, starts that session right away. So do the Home tuner and feed prompts.",
+              "Start without choosing anything and your DJ starts from Right now, or from your saved vibes. The page shows those vibes with an Edit link.",
+              "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
+              "Once a session is live, Start session becomes Update session.",
+              "Before a session starts, Resume restarts your last session's starter or filters in one tap. It is not offered for My Mix or a session started from a track, artist or playlist.",
+              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session History shows it as ended. A session left open in a closed tab never blocks you.",
+              "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
+            ],
+          },
+          { kind: "subheading", text: "If something goes wrong" },
+          {
+            kind: "table",
+            columns: ["You see", "What it means"],
+            rows: [
+              ["A note with Try again", "Your DJ couldn't choose tracks. Anything already playing keeps playing."],
+              ["A message that nothing was found", "Nothing fits these filters. Try other filters or another starter."],
+              ["Picks made from your filters", "The AI curator is briefly unavailable. Your DJ picks from your taste and filters with its built-in rules."],
             ],
           },
           {
             kind: "paragraph",
-            text: "You can also just start a session without typing or choosing anything; the DJ then starts from your saved vibes and ranks its picks with your taste. The AI DJ page shows which vibes it will start from, with an Edit link to change them.",
+            text: "When the AI curator returns fewer tracks than a full set, built-in picks for the same filters fill the rest, so a session never comes up short while matching tracks remain.",
           },
+        ],
+      },
+      {
+        id: "page-layout",
+        heading: "Find your way around the page",
+        blocks: [
           {
-            kind: "paragraph",
-            text: "You can also start from something you already like. Choose Start a DJ session from this in a track's menu on its release page, on an artist's page, or on one of your own playlists (a playlist saved on this device only is not offered). You land on the AI DJ page with a From chip, for example From: Late night, in the box's filters, and the session starts on its own: the DJ plays music close in sound to that track, that artist (their own tracks first) or that playlist (each style that makes up a good part of it, at least one track in ten, gets its share of the session, matched on genre, energy and mood to the playlist's own tracks of that style, with at most three of the playlist's own tracks in a batch so the session is not a replay). If a session is already playing, it keeps going and its upcoming picks follow the new seed instead. If you have not set up your DJ yet, the chip waits for you to set it up and press Start session. The seed stays for the whole session; remove the chip to drop it, and the upcoming picks follow. Your explicit-tracks choice, your hidden taste and the usual variety limits still apply. Only your own playlists, or public ones, can be used, and Session History shows what a session started from by its kind and name.",
+            kind: "table",
+            columns: ["Part", "Where", "What it holds"],
+            rows: [
+              ["How your DJ picks", "Under the title", "The rules your DJ follows."],
+              ["What's this session for?", "Left column", "Starters, the session box, filter chips and Fine-tune."],
+              ["Now & Up next", "Right column, stays in view as you scroll", "Your DJ's status, the track playing, the next picks, Ask the DJ and About this track."],
+              ["Session History", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
+            ],
           },
-          {
-            kind: "paragraph",
-            text: "About this track, under the picks in Now & Up next, shows what Resonate knows about the track playing now: the credited artists, release details, measured tempo, key and energy, the AI-use declaration, the artist's own note about the track, a note from the artist's profile and why your DJ picked it. Every fact names where it comes from, unknown facts read Not known yet, and nothing in it is generated. A link takes you to Now Playing to save the track or add it to a playlist, and a live show campaign is linked when there is one.",
-          },
-          {
-            kind: "paragraph",
-            text: "Some artists record a few words before a track, in their own voice. When your DJ plays one of those tracks, the intro can play just before it: the player bar shows Intro by and the artist's name, with Skip intro (Next, or the next button on your headset or lock screen, skips the intro too). Your DJ plays at most one intro every three tracks and never the same intro twice in a session, so the music stays the point. Intros never count as plays: they add nothing to play counts, your listening stats or artist payouts. Intros are recorded by the artists themselves, never synthetic or cloned voices. Turn them off with Play artist intros in Settings → AI DJ; the choice is kept on this device. If you share product analytics, Resonate counts how intros end (played through, skipped or failed) and how often they are turned off, never who listened.",
-          },
-          {
-            kind: "paragraph",
-            text: "If you allowed usage measurement, a steer or a request you make to the DJ is also counted for artists, as fixed choices only (genre family, mood, energy, tempo and vocals) and whether anything fit. What you typed is never kept, artists see only totals that at least three listeners share, and the count is forgotten after 28 days. Turning off usage measurement, or turning off AI DJ playback trains taste in Taste memory, stops it.",
-          },
-          {
-            kind: "paragraph",
-            text: "The AI DJ can also slip in a few tracks that are trending this week in the genre families you listen to, or in the family you asked for. They are labelled, for example Trending in World this week, and they only fill a small share of what the DJ considers (about a fifth at most). When you asked for something specific, the DJ only considers trending tracks that match your request, so a popular track from another genre never replaces a match. Trending reflects what listeners are playing, not what anyone paid for, and when there is not enough listening data to say, the DJ shows nothing as trending.",
-          },
-          {
-            kind: "paragraph",
-            text: "The player shows when its queue is your AI DJ set: a strip above the queue with a Steer link back here, a small AI DJ mark next to the artist in the player bar that opens the AI DJ page, and a mark on each pick with the reason it was chosen. See Playing music & the Now Playing console, under When your queue is an AI DJ set.",
-          },
-          {
-            kind: "paragraph",
-            text: "You have one AI DJ session at a time. Starting a new one, on this device or another, ends the one that was running, and it shows as ended in Session History. You are never blocked from starting, even if an earlier session was left open by a closed tab.",
-          },
-          {
-            kind: "paragraph",
-            text: "By default the AI DJ leaves out tracks marked explicit. Turn on Include explicit tracks under Fine-tune, below What's this session for? to let them in; the setting is saved to your DJ and applies from the next pick, including in a session that is already running.",
-          },
-          {
-            kind: "paragraph",
-            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. Each session shows the covers of its first tracks, a title from its starter or filters, the date, how many tracks it picked and how long you listened. Listening time comes from your plays in that session, so it only shows when your listening is recorded; otherwise it is left out. Play again starts a new session with the same starter or filters (not for a session started from a track, artist or playlist, or for My Mix, and not while a session is playing). Save as playlist saves that session's tracks, in order, as a new private playlist and links to it. Open Tracks and filters to see what the session asked for: the starter, genres, moods, energy, tempo, My Mix, and Explicit on when you allowed explicit tracks, or Saved taste when you picked no filters, then the tracks it picked and why. After Update session it shows the latest filters. Sessions started before the starters were renamed show today's plain name. The sentence you typed is never shown or saved. The session and track counts include every session you have had, not only the ones in the list.",
-          },
-          {
-            kind: "callout",
-            tone: "note",
-            title: "What the AI DJ promotes",
-            text: "The AI DJ can recommend human-made and AI-assisted tracks. Tracks declared fully AI-generated stay available for direct listening but are not selected as promoted AI DJ picks.",
-          },
-          {
-            kind: "callout",
-            tone: "note",
-            title: "The AI DJ never buys for you",
-            text: "The AI DJ picks and plays music. Its sessions show no prices and no spending, and it never buys anything on your behalf. A purchase only happens when you choose to buy something yourself, for example from Browse stems in Crates & Stems.",
-          },
+          { kind: "paragraph", text: "On a phone the columns stack." },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/ai-dj.png`,
               alt: "The AI DJ page: a closed How your DJ picks section under the title, then the session panel with My Mix selected, two listening lanes labelled Soul · Warm and Ambient · Zen, and controls to boost, remove or add music preferences for the session.",
-              caption: "My Mix blends your listening lanes. Edit them for this session before starting.",
+              caption: "Before a session: the session box and starters on the left, your DJ and Now & Up next on the right. Here My Mix is selected, with its lanes open for editing.",
               width: 1440,
               height: 1200,
               source: LOCAL,
             },
+          },
+        ],
+      },
+      {
+        id: "describe-session",
+        heading: "Describe the session in your own words",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Type what the session is for, for example \"Warm deep house around 122 BPM\". Your DJ shows what it understood as filter chips: genres, moods, energy and a tempo range. While the box is empty, it suggests real examples.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Everyday words and French work: \"something calm to read\", \"pump me up for the gym\", \"musique classique calme\".",
+              "A one-letter typo in a genre, such as \"techo\", is forgiven.",
+              "Name an artist on Resonate: \"like Nadia Okoro\", \"more from Hana Mori\", \"Kofi Amarteifio-style\". Spelling, capitals and accents don't matter. A Like: chip appears, and your DJ plays some of their tracks and music close to them.",
+              "The rest of your sentence, such as \"for cooking\" or \"for a long run\", still guides this session without becoming a chip. Removing a chip stops this.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Your sentence isn't saved",
+            text: "Your sentence sets the filters and finds music for this session. It is held in memory only while the session runs: never stored, logged, used for analytics or shared with listeners or artists. Removing a chip stops your DJ using its wording.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Optional AI reading",
+            text: "Where it is switched on, a sentence the simple reader couldn't fully understand may be sent once, when you start, to an AI model provider. Nothing else about you is sent. If your DJ can't read it, your current filters stay and you can start with them or try again.",
+          },
+        ],
+      },
+      {
+        id: "starters",
+        heading: "Starters",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Not sure what to type? Tap a starter. It writes its sentence into the box, shows the chips and starts the session, so you learn how to ask. Edit either and press Update session. My Mix is the exception: shape its lanes first, then press Start session.",
+          },
+          {
+            kind: "table",
+            columns: ["Row", "Starters"],
+            rows: [
+              ["For you", "Right now, More like your last find, New artists in your style and My Mix, each once your DJ has what it needs."],
+              ["Moments", "Moods and moments: Focus, High energy, Chill, Dark, Calm, Club, Late night and Warm."],
+              ["Sounds", "Genre families the catalog can fill, such as Hip-Hop & Rap, R&B & Soul, Pop Hits, Afrobeats & Amapiano, Reggae & Dancehall, Latin & Reggaeton, World Music, Electronic, Jazz, Rock & Indie, Ambient & Lo-fi and Classical."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Moments and Sounds show one row at a time. Switch with the buttons above them.",
+              "Each starter shows how many tracks you can hear, such as World Music · 40+: the exact number under 10, then 10+, 20+ or 40+. The ones you play most come first.",
+              "A sound appears only when the catalog has enough playable tracks for it, so sounds come and go. Explicit tracks you haven't allowed and fully AI-generated tracks are not counted.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "fine-tune",
+        heading: "Chips and Fine-tune",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "The genres, moods, energy and tempo you choose decide which tracks play. Your usual taste only orders them, and your hidden and downranked preferences still apply.",
+              "Remove a chip with its × to drop that filter. Typing or removing a chip makes the filters yours, so they no longer count as a starter.",
+              "Fine-tune, under the chips, is closed until you open it. Its title lists what is set, such as High energy or 120–128 BPM. Its filters combine with any starter or sentence.",
+              "Energy is Low, Medium or High, or Any to leave it to your DJ. For example, tap Afrobeats & Amapiano, then set Energy to Low.",
+              "Fine-tune also holds Tempo, Discovery, Include explicit tracks and Fill with similar sounds (see below).",
+              "While a session is live, editing a chip re-plans your DJ's unplayed picks. Tracks you heard, the one playing and anything you queued yourself stay. Rapid edits re-plan once; Update session applies what you typed straight away.",
+              "Didn't catch lists words your DJ couldn't turn into a filter, including artists who aren't on Resonate. Rephrase them, or name a genre.",
+              "Not used for listening lists things that don't apply to a session, such as a key, stems, a license, a price or verified human artists only. They have no effect.",
+            ],
           },
         ],
       },
@@ -1255,14 +1815,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Right now is the first starter in the For you row. It sets no filters: your DJ goes by what you usually listen to at this broad time of day, such as a weekday evening or a weekend morning, and says so under the button, for example \"Your usual weekday-evening mix: Deep House, Jazz.\" It works the same way when you start a session without choosing anything.",
+            text: "Right now is the first starter in the For you row, and what your DJ uses when you start without choosing anything. It sets no filters: it plays what you usually listen to at this time of day, and says so, for example \"Your usual weekday-evening mix: Deep House, Jazz.\"",
           },
           {
             kind: "list",
             items: [
-              "If you have not listened enough yet, or never at this time of day, Right now says so and your DJ starts from your saved vibes instead.",
-              "Only the broad time of day (night, morning, afternoon or evening, on a weekday or a weekend) is sent from your device. Your exact time, time zone and location are not sent or saved.",
-              "Choosing a starter, typing a sentence, starting from a track, artist or playlist, or using My Mix replaces Right now: what you ask for always comes before the clock.",
+              "Not enough listening yet, or none at this time of day? Right now says so and starts from your saved vibes.",
+              "Only the broad time of day leaves your device: night, morning, afternoon or evening, on a weekday or a weekend. Your exact time, time zone and location are never sent or saved.",
+              "What you ask for comes before the clock: a starter, a sentence, a starting point or My Mix replaces Right now.",
             ],
           },
         ],
@@ -1273,13 +1833,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The For you row also offers two starters that appear only when your DJ has what they need. More like and the title of the last track that resonated with you starts a session from that track, shown as a From chip you can remove. It needs a track you played through and then replayed or saved; until then it is not shown. New artists in your favourite style, for example New artists in Jazz, starts that style's session and plays only artists you have never listened to, skipped or saved before. A New artists only chip shows the limit; remove it to hear artists you already know as well.",
+            text: "The For you row offers two more starters, each shown only once your DJ has what it needs.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              {
+                term: "More like (your last find)",
+                description: "Starts from the last track that resonated with you, shown as a From chip you can remove. It appears once you have played a track through and then replayed or saved it.",
+              },
+              {
+                term: "New artists in (your style)",
+                description: "For example New artists in Jazz. Plays that style, only from artists you have never played, skipped or saved. A New artists only chip shows the limit; remove it to include artists you know.",
+              },
+            ],
           },
           {
             kind: "list",
             items: [
-              "New artists in shows once your listening points to a style the catalog has enough music for. It is based on your listening, not on the saved vibes in Settings.",
-              "If the catalog has few new artists in that style, the session can be shorter, and the DJ says so instead of filling it with artists you know.",
+              "New artists in appears once your listening, not your saved vibes, points to a style the catalog has enough music for.",
+              "With few new artists in that style, the session can be shorter. Your DJ says so instead of filling it with artists you know.",
               "Choosing another starter, or removing the chip, ends the limit.",
             ],
           },
@@ -1291,47 +1864,139 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Once repeated listening has revealed different sides of your taste, My Mix appears in a For you row above the other starters. It blends your visible listening lanes, giving more room to stronger habits and the ones that fit the broad time of day. If it is not there yet, the For you row tells you why in one sentence, for example to play and keep a few more sessions, or that your listening has gone quiet lately. If My Mix could not load at all, it says so instead, and you can reload the page. Meanwhile choose any of the other starters. The same sentence shows under Your listening lanes in Settings, Taste Memory.",
+            text: "Once repeated listening reveals different sides of your taste, My Mix appears in the For you row. It blends your listening lanes, giving more room to your strongest habits and the ones that fit this time of day.",
           },
           {
             kind: "list",
             items: [
               "Choose My Mix, then remove a lane, boost its share, or add a genre or mood from the catalog. You can make the same edits while listening to change the upcoming picks.",
-              "Edits stay in this session. Choose Save to Taste Memory only when you want to keep a preference for future recommendations.",
-              "The DJ still leaves room for new human artists and keeps variety across artists. Each pick explains which lane it fits.",
-              "If there is not enough new music for a lane, the DJ tells you. Other lanes may fill the space, but those picks never count as matching the missing lane.",
+              "Edits stay in this session. Choose Save to Taste Memory only to keep a preference for future recommendations.",
+              "Your DJ still leaves room for new human artists and keeps variety across artists. Each pick says which lane it fits.",
+              "If there isn't enough new music for a lane, your DJ tells you. Other lanes may fill the space, but those picks never count as matching the missing lane.",
+              "My Mix stays in a style for a few tracks, then follows your habits to choose where to go next. With little history, it starts with your strongest styles and eases between tracks when energy has been measured.",
             ],
           },
           {
             kind: "paragraph",
-            text: "My Mix keeps you in a style for a few tracks, then uses your listening habits to choose where to go next. With little listening history, it starts with your strongest styles and eases between tracks when energy has been measured. Basic My Mix is free. Saved named mixes, energy changes within a lane, and advanced length or ordering controls are not available yet.",
-          },
-        ],
-      },
-      {
-        id: "describe-session",
-        heading: "Describe the session in your own words",
-        blocks: [
-          {
-            kind: "paragraph",
-            text: "Type what the session is for, for example \"Warm deep house around 122 BPM\". The DJ reads it and shows what it understood as filter chips: genres, moods, energy, and a tempo range. Everyday words and French work too, for example \"something calm to read\", \"pump me up for the gym\" or \"musique classique calme\", and a one-letter typo in a genre name such as \"techo\" is forgiven. The box suggests real examples while it is empty. Not sure what to type? Tap a starter: it writes its sentence into the box, shows the chips and starts the session, so you learn how to ask, and you can edit either and press Update session. Starters come in two rows, shown one at a time. A sound only appears when the catalog has enough playable tracks for it, so it can come and go as music is added; if you have not allowed explicit tracks, those are not counted either, and tracks that are fully AI-generated are not counted. Sounds are genre families the catalog can fill: for example Hip-Hop & Rap, R&B & Soul, Pop Hits, Afrobeats & Amapiano, Reggae & Dancehall, Latin & Reggaeton, World Music, Electronic, Jazz, Rock & Indie, Ambient & Lo-fi and Classical. When they are available, a For you row above them holds Right now, More like your last find, New artists in your style and My Mix. Each shows a light count of the tracks available to you, such as \"World Music · 40+\" (the exact number under 10, then 10+, 20+ or 40+), and the ones you listen to most come first. The genres, moods, energy and tempo you choose for this session decide which tracks the DJ plays; your usual listening taste only orders them, and your hidden and downranked preferences still apply. You can name an artist who is on Resonate, for example \"like Nadia Okoro\", \"more from Hana Mori\" or \"Kofi Amarteifio-style\". Spelling, capital letters and accents do not matter, and a small typo is forgiven. The artist appears as a \"Like: Nadia Okoro\" chip; the DJ plays some of their tracks and music that sounds close to them, and you can remove the chip with its x. A name that is not on Resonate stays under Didn't catch; name a genre instead. The DJ also uses the rest of your sentence to find music for this session only, so \"for cooking\" or \"for a long run\" can still matter even when it is not turned into a chip. Removing a chip makes the DJ stop using your sentence's wording for that session. Your sentence is not saved. Where the optional AI reading is switched on, a sentence that the simple reader could not fully understand may also be sent to an AI model provider to be read, and nothing else about you is sent.",
-          },
-          {
-            kind: "list",
-            items: [
-              "Remove a chip with its × to drop only that filter. Typing in the box or removing a chip makes the filters yours, so they no longer count as a starter.",
-              "Fine-tune, under the chips, is closed until you open it; its title line lists what is set, such as High energy or 120–128 BPM, including what a starter or your sentence set. It holds optional filters that combine with any starter or sentence. Energy lets you choose low, medium or high, or leave it to the DJ (Any); for example tap Afrobeats & Amapiano, then set Energy to Low. Tempo sets a BPM range (see Familiar, mixed or new, and a tempo range, below). Discovery chooses how many picks go to artists you haven't played. Include explicit tracks sits there too.",
-              "While a session is live, editing a chip re-plans the upcoming picks. The tracks you've already heard, the one playing now, and anything you queued yourself stay as they are; the DJ's not-yet-played picks are replaced with ones that follow your filters. Rapid edits re-plan once. Use Update session to apply what you typed straight away.",
-              "Didn't catch lists parts of your sentence the DJ couldn't turn into a filter. Rephrase them or add a filter by typing again.",
-              "Not used for listening lists things you mentioned, such as a key, stems, a license, a price, or verified human artists only, that don't apply to a listening session. They are shown so you know they were left out; they have no effect on the DJ's picks.",
-              "While a session is live, one line under your filter chips says how well the picks matched your request: All picks matched your request; Only 1 of 5 picks matched 120–125 BPM when some fell short; or Nothing in the catalog matched World yet, playing the closest picks when nothing fit. In that last case the DJ plays the nearest music it has rather than pretending it matched. A tempo only counts for tracks whose tempo has been measured, so some good picks may not count toward it. The same line can end with 2 more held back: 1 for variety, 1 explicit, meaning good matches the DJ left out of this batch: variety is the rule of at most two tracks per artist at a time, and explicit means tracks you've chosen not to include. The explicit choice is never bypassed. When the catalog has no other matches left, the DJ lets one artist repeat rather than play something unrelated, and the line says so, for example 3 from Fabolous: the catalog has few matches. When it could not fill the set, the line says how many tracks match, for example 8 new tracks match your request. The line ends with How your DJ picks, which opens the rules your DJ follows.",
-            ],
+            text: "Not there yet? The For you row says why in one sentence, for example to play and keep a few more sessions. The same sentence shows under Your listening lanes in Settings → Taste Memory. If My Mix couldn't load, it says so; reload the page.",
           },
           {
             kind: "callout",
             tone: "note",
-            title: "Your sentence isn't saved",
-            text: "The sentence is read to set the filters and to find music for this session. It is not stored, not logged and not used for analytics; it is never shared with other listeners or artists. It is held in memory only while the session runs. If the optional AI reading is on, a sentence that the simple reader could not fully understand may be sent to an AI model provider, at most once when you start. If the DJ can't read it right now, your current filters stay as they are and you can start with them or try again.",
+            title: "Not available yet",
+            text: "Basic My Mix is free. Saved named mixes, energy changes within a lane, and advanced length or ordering controls are not available yet.",
+          },
+        ],
+      },
+      {
+        id: "start-from",
+        heading: "Start from a track, artist or playlist",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Choose Start a DJ session from this in a track's menu on its release page, on an artist's page, or on one of your playlists. The AI DJ page opens with a From chip, such as From: Late night, and the session starts.",
+          },
+          {
+            kind: "table",
+            columns: ["Start from", "Your DJ plays"],
+            rows: [
+              ["A track", "Music close in sound to it."],
+              ["An artist", "Their own tracks first, then music close to them."],
+              ["A playlist", "Each style that makes up at least one track in ten gets its share, matched on genre, energy and mood. At most three of the playlist's own tracks per batch, so it isn't a replay."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "If a session is playing, it keeps going and its upcoming picks follow the new starting point.",
+              "Not set up yet? The chip waits until you set up your DJ and press Start session.",
+              "The starting point lasts the whole session. Remove the chip to drop it.",
+              "Your explicit-tracks choice, hidden taste and variety limits still apply.",
+              "Only your own playlists or public ones can be used. A playlist saved on this device only is not offered.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "now-up-next",
+        heading: "Steer the set from Now & Up next",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Now & Up next shows the track playing and the next few picks. Each leads with the artist, linked to their page with a Follow button, then the track and one plain reason it fits. While a session starts, it says it is picking your first tracks.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Skip", description: "Plays the next pick." },
+              { term: "Not this", description: "Removes the track and asks your DJ for a replacement. That track won't come back this session." },
+              { term: "More like this", description: "Swaps the unplayed picks for tracks close in sound to this one. The track you chose stays queued." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Your reactions count from the next pick. Your DJ leans away from the genres and artists you skip or reject, and toward what you save or play to the end. The pull fades a little with each pick.",
+              "A pick shaped this way says so: Less like the tracks you skipped, or More like what you saved.",
+              "The buttons pause briefly while your DJ answers. Press too fast and a short note appears; your music keeps playing.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "The player marks a DJ queue too: a strip with a Steer link back here, an AI DJ mark next to the artist, and a reason on each pick. See Playing music & the Now Playing console → When your queue is an AI DJ set.",
+          },
+        ],
+      },
+      {
+        id: "ask-the-dj",
+        heading: "Ask the DJ",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Below the picks, Ask the DJ takes one sentence. Where your browser turns speech into text, use the microphone instead; the words appear in the box for you to check before you press Ask (see Now Playing).",
+          },
+          {
+            kind: "table",
+            columns: ["You say", "Your DJ"],
+            rows: [
+              ["A question: who is this, what key is it in, why did you pick this", "Answers from what Resonate knows, names the source of each fact, and says not known yet when it doesn't know."],
+              ["A steer: a bit slower, calmer, more energy, more like this artist, no more drill, no more of this artist", "Replaces the upcoming picks and says how many changed. If nothing fits, it says so and leaves Up next as it was."],
+              ["Make a playlist from this session", "Asks before saving one."],
+              ["Remember that I don't like drill", "Shows the taste edit it would make. Nothing changes until you apply it."],
+              ["Something new", "Puts it in the session box for you to start."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "A steer stays as a chip and keeps shaping the next picks until you remove it. Undo puts back the picks the last steer replaced.",
+              "Your DJ can't tell vocals from instrumentals yet, and says so if you ask for fewer vocals.",
+              "Your sentence is read once and never saved.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "about-this-track",
+        heading: "About this track",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Under the picks, About this track shows what Resonate knows about the track playing now:",
+          },
+          {
+            kind: "list",
+            items: [
+              "The credited artists and release details.",
+              "Measured tempo, key and energy.",
+              "The AI-use declaration.",
+              "The artist's own note about the track, and a note from their profile.",
+              "Why your DJ picked it.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Every fact names its source, unknown facts read Not known yet, and nothing is generated. A link opens Now Playing to save the track or add it to a playlist, and the artist's live show campaign is linked when there is one.",
           },
         ],
       },
@@ -1341,15 +2006,43 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When you ask for a genre (a starter, the picker or a sentence), an artist, or a track or playlist to start from, the DJ plays only music that matches it. Your usual taste decides the order inside what matches; it never brings in music you did not ask for. Tracks Home has shown you but you have not played do not count against a match, and a track you played recently only moves a little further down. A request that names just a mood, energy or tempo searches every genre, and plays only tracks that fit it: a track whose energy or tempo is clearly the opposite of what you asked for, such as a high-energy track for a calm session, is left out even when it matches your usual taste. A track the DJ has no mood, energy or tempo information for is left out too.",
+            text: "Ask for a genre, an artist, or a track or playlist to start from, and your DJ plays only music that matches. Your usual taste orders what matches; it never brings in music you didn't ask for.",
           },
           {
             kind: "list",
             items: [
-              "If the catalog has fewer matches than a full set, you get a shorter set and the line under your filters says so, for example 8 new tracks match your request. Nothing unrelated is added.",
-              "Fill with similar sounds, under Fine-tune, is off until you turn it on. Turn it on and, when the matches run out, the DJ adds similar tracks after them and marks each one Outside your request in the player queue. It shows only when your request names a genre, a mood, an energy, a tempo, an artist or a starting point, and not for My Mix.",
-              "Only a few tracks match? The DJ may play a third track by the same artist before it gives up on the set, and says so: the catalog has few matches.",
-              "Variety rules still hold when there is enough to choose from: at most two tracks per artist at a time.",
+              "Only a mood, energy or tempo? Your DJ searches every genre for tracks that fit. A clear opposite, such as a high-energy track for a calm session, is left out even if it suits your taste, as is a track with no such information.",
+              "Tracks Home showed you but you didn't play don't count against a match. A track you played recently only moves a little down.",
+              "It never repeats a track in the same session.",
+              "Fewer matches than a full set means a shorter set, and the line under your filters says so. Nothing unrelated is added.",
+              "Variety: at most two tracks per artist at a time. When only a few tracks match, your DJ may play a third by the same artist, and says the catalog has few matches.",
+              "If nothing matches, or you have heard every match, your DJ says so instead of playing something unrelated.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              {
+                term: "Fill with similar sounds",
+                description: "Under Fine-tune, off until you turn it on. When the matches run out, your DJ adds similar tracks after them, each marked Outside your request in the player queue. Offered when you name a genre, mood, energy, tempo, artist or starting point, but not for My Mix.",
+              },
+            ],
+          },
+          { kind: "subheading", text: "The match line" },
+          {
+            kind: "paragraph",
+            text: "While a session is live, one line under your chips says how well the picks match your request. It ends with How your DJ picks, which opens the rules below.",
+          },
+          {
+            kind: "table",
+            columns: ["The line says", "What it means"],
+            rows: [
+              ["All picks matched your request", "Every pick fits."],
+              ["Only 1 of 5 picks matched 120–125 BPM", "Some picks fall short. A tempo only counts for tracks whose tempo was measured, so some good picks may not count."],
+              ["Nothing in the catalog matched World yet, playing the closest picks", "Nothing fit. You hear the nearest music, and it isn't counted as a match."],
+              ["…2 more held back: 1 for variety, 1 explicit", "Good matches left out of this batch, by the two-per-artist rule or because you excluded explicit tracks. The explicit choice is never bypassed."],
+              ["3 from Fabolous: the catalog has few matches", "No other matches were left, so one artist repeats rather than something unrelated playing."],
+              ["8 new tracks match your request", "The set couldn't be filled; this many tracks match."],
             ],
           },
         ],
@@ -1374,24 +2067,43 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Two optional controls under Fine-tune, below What's this session for?, change how the DJ builds a set. Like Energy, they combine with any starter or sentence, and each one starts on its default, which leaves the choice to the DJ.",
+            text: "Two more controls under Fine-tune. Each starts on its default, which leaves the choice to your DJ, and combines with any starter or sentence.",
+          },
+          {
+            kind: "table",
+            columns: ["Discovery", "Picks from verified artists you haven't played"],
+            rows: [
+              ["Familiar", "None: what fits your request and taste best."],
+              ["Mixed (default)", "About one in five. The same for everyone; it isn't based on your history yet."],
+              ["New", "About two in five."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "New artists are chosen only among tracks that fit your request, so a Jazz session stays Jazz. A set can hold fewer when the catalog has few that fit.",
+              "A pick from a new artist says so in its reason.",
+              "For a session of only artists you have never played, use New artists in your style.",
+            ],
           },
           {
             kind: "definitions",
             items: [
               {
-                term: "Discovery: Familiar, Mixed, New",
-                description: "How much of the set goes to verified artists you have not played yet. Mixed is the default: a few picks, about one in five, are such artists. Familiar keeps none: the DJ plays what fits your request and your taste best. New raises it to about two picks in five. The control does not change what counts as a match: new artists are chosen only among tracks that fit your request, so a Jazz session stays Jazz, and a set can include fewer new artists when the catalog has few that fit. A pick from a new artist says so in its reason. It is not based on your history yet: Mixed is the same for everyone. For a session that plays only artists you have never listened to, use New artists in your favourite style.",
-              },
-              {
                 term: "Tempo",
-                description: "A range in beats per minute: type the lowest and the highest tempo, or only one of them for over or under. Only tracks with a measured tempo can match: a track whose tempo has not been measured never counts as a match, and it comes after the matches. The range also appears as a BPM chip in the filters; remove the chip or choose Clear tempo to drop it. A sentence such as around 122 BPM sets the same range.",
+                description: "A range in beats per minute. Type the lowest and highest, or one of them for over or under. A sentence such as around 122 BPM sets the same range. It shows as a BPM chip; remove the chip or choose Clear tempo to drop it.",
               },
             ],
           },
           {
             kind: "paragraph",
-            text: "After your first finished session, the AI DJ page shows one tip: you can combine filters, for example Afrobeats, chill. Tap the example to try it, or dismiss the tip. Once you dismiss it, tried it or started another session, it does not come back on this browser. Dismissing it is remembered on this device only.",
+            text: "Only tracks with a measured tempo can match a tempo range. Unmeasured tracks never count as matches and come after them.",
+          },
+          {
+            kind: "callout",
+            tone: "tip",
+            title: "Combine filters",
+            text: "After your first finished session, the page suggests combining filters, for example Afrobeats, chill. Tap the example to try it, or dismiss it. It doesn't come back on this browser once you dismiss it, try it or start another session.",
           },
         ],
       },
@@ -1401,28 +2113,116 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Three things shape what the DJ plays, and they do different jobs. Saved vibes are the only one that stands in when you give no filters.",
+            text: "Three things shape what your DJ plays, each with a different job.",
           },
           {
             kind: "definitions",
             items: [
               {
                 term: "Saved vibes",
-                description: "The vibes you choose under Settings → AI DJ. They are your DJ's starting point when you give it no filters.",
+                description: "The vibes you choose in Settings → AI DJ. Your DJ's starting point when you give it no filters, and the only one of the three that stands in for them.",
               },
               {
                 term: "Taste memory",
-                description: "What Resonate learned from your listening and what you told it, kept under Settings → Taste memory. It helps rank the picks of every session.",
+                description: "What Resonate learned from your listening and what you told it, in Settings → Taste memory. It helps rank the picks of every session.",
               },
               {
                 term: "My Mix",
-                description: "Sessions built from your listening habits, grouped into lanes. It only applies when you choose My Mix as a starter.",
+                description: "Sessions built from your listening habits, grouped into lanes. Used only when you choose the My Mix starter.",
               },
             ],
           },
           {
             kind: "paragraph",
-            text: "When you name a mood or an energy but no genre, for example \"calm\", your saved vibes do not narrow the session. The DJ looks across all genres and favors what fits the mood and your learned taste.",
+            text: "Name a mood or energy but no genre, such as \"calm\", and your saved vibes don't narrow the session: your DJ looks across all genres for what fits the mood and your learned taste.",
+          },
+        ],
+      },
+      {
+        id: "trending",
+        heading: "Trending picks",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Your DJ can slip in a few tracks trending this week in the genre families you play, or the one you asked for. They are labelled, for example Trending in World this week.",
+              "They fill a small share of what your DJ considers: about a fifth at most.",
+              "When you ask for something specific, only trending tracks that match it count, so a popular track never replaces a match.",
+              "Trending reflects what listeners play, never what anyone paid. Without enough listening data, nothing is shown as trending.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "artist-intros",
+        heading: "Artist intros",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Some artists record a few words before a track, in their own voice. Your DJ can play one just before that track, and the player bar shows Intro by and the artist's name.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Skip it with Skip intro, Next, or the next button on your headset or lock screen.",
+              "At most one intro every three tracks, and never the same one twice in a session, so the music stays the point.",
+              "Intros never count as plays: they add nothing to play counts, your listening stats or artist payouts.",
+              "Always the artist's own voice, never synthetic or cloned.",
+              "Turn them off with Play artist intros in Settings → AI DJ. The choice is kept on this device.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "session-history",
+        heading: "Session History",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Each session shows the covers of its first tracks, a title from its starter or filters, the date, how many tracks it picked and what it started from.",
+              "Listening time comes from your plays in that session, so it shows only when your listening is recorded.",
+              "Open Tracks and filters to see what the session asked for (or Saved taste, with no filters), then each track and why it was picked. After Update session it shows the latest filters.",
+              "Older sessions show today's starter names. The sentence you typed is never shown or saved.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play again", description: "Starts a new session with the same starter or filters. Not offered while a session is playing, for My Mix, or for a session started from a track, artist or playlist." },
+              { term: "Save as playlist", description: "Saves the session's tracks, in order, as a new private playlist and links to it." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "dj-promises",
+        heading: "What your DJ promotes, counts and never does",
+        blocks: [
+          {
+            kind: "callout",
+            tone: "note",
+            title: "What the AI DJ promotes",
+            text: "The AI DJ can recommend human-made and AI-assisted tracks. Tracks declared fully AI-generated stay available for direct listening but are not selected as promoted AI DJ picks.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "The AI DJ never buys for you",
+            text: "The AI DJ picks and plays music. Its sessions show no prices and no spending, and it never buys anything on your behalf. A purchase only happens when you choose to buy something yourself, for example from Browse stems in Crates & Stems.",
+          },
+          {
+            kind: "list",
+            items: [
+              "If you allowed usage measurement, your steers and requests are counted for artists as fixed choices only: genre family, mood, energy, tempo and vocals, and whether anything fit.",
+              "What you typed is never kept. Artists see only totals that at least three listeners share, and counts are forgotten after 28 days.",
+              "Turning off usage measurement, or AI DJ playback trains taste in Taste memory, stops this counting.",
+              "If you share product analytics, Resonate counts how intros end (played through, skipped or failed) and how often they are turned off, never who listened.",
+            ],
           },
         ],
       },
@@ -1432,7 +2232,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Sonic Radar is your discovery journal — the tracks that resonated with you. A track resonates when you play it through to at least 90% and then replay it or save it within seven days. Sonic Radar only lists music you have actually listened to, and it never shows prices. Sonic Radar appears in the sidebar, under Library, once it has something to show you; until then, open it from the AI DJ page.",
+            text: "Sonic Radar is your discovery journal: the tracks that resonated with you. A track resonates when you play at least 90% of it, then replay or save it within seven days. It lists only music you have actually heard, and never shows prices.",
+          },
+          {
+            kind: "paragraph",
+            text: "It appears in the sidebar under Library once it has something to show. Until then, open it from the AI DJ page.",
           },
           {
             kind: "figure",
@@ -1446,29 +2250,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
             },
           },
           {
-            kind: "list",
-            items: [
-              "At the top, two weekly numbers: resonant discoveries this week, and new artists this week. A discovery is a resonant track by an artist you had not listened to before.",
-              "Below, your resonant tracks are grouped by AI DJ session, or by day when you listened on your own. Each track shows a short, general reason it fits you, whether you replayed or saved it, and a New to you label for a first-time artist.",
-              "Each artist gets one suggested next step on their first track: visit their artist page, or see their open show campaign when they have one. Open the page or campaign only if you want to; nothing happens automatically.",
-              "Use Add to Playlist on a track or a whole group to keep the music.",
+            kind: "table",
+            columns: ["Part", "What it shows"],
+            rows: [
+              ["Weekly numbers", "Resonant discoveries and new artists this week. A discovery is a resonant track by an artist you hadn't heard before."],
+              ["New from artists you discovered", "Recent releases from artists who resonated with you, up to two per artist, minus anything you already played or saved. Play or save from the card."],
+              ["Almost there", "Tracks you played through in the last seven days that haven't resonated yet, with the time left. Save or play one again in time and it joins your journal. Saving also adds it to your library."],
+              ["Your journal", "Resonant tracks grouped by AI DJ session, or by day when you listened on your own. Each has a short reason it fits you, whether you replayed or saved it, and New to you for a first-time artist."],
             ],
           },
           {
-            kind: "paragraph",
-            text: "At the top, New from artists you discovered lists recent releases from artists whose music resonated with you, up to two tracks per artist, leaving out anything you have already played or saved. Play a track or save it straight from the card.",
-          },
-          {
-            kind: "paragraph",
-            text: "Above your journal, an Almost there section lists tracks you played through in the last seven days that have not resonated yet. Each one shows how long you have left to act on it, and a New to you label for a first-time artist. Press Save on a track you liked, or press Play to hear it again, within seven days of finishing it, and it joins your journal. Saving also adds the track to your library.",
-          },
-          {
-            kind: "paragraph",
-            text: "While an AI DJ session is playing, a line on the AI DJ page tells you how many of that session's tracks you saved or replayed (for example, From this session: 2 saved, 1 replayed), or how many tracks from the session you played through are one save away. It only counts the session's own tracks, and it stays hidden when there is nothing to report. Open Sonic Radar from it to see them.",
-          },
-          {
-            kind: "paragraph",
-            text: "If nothing has resonated yet, Sonic Radar says so and offers a way to start a session. Play a track all the way through, then save or replay it, and it will show up here.",
+            kind: "list",
+            items: [
+              "Each artist gets one suggested next step on their first track: their artist page, or their open show campaign. Nothing happens unless you open it.",
+              "Use Add to Playlist on a track or a whole group to keep the music.",
+              "During a session, a line on the AI DJ page counts that session's saves and replays, for example From this session: 2 saved, 1 replayed, or how many of its tracks are one save away. It is hidden when there is nothing to report.",
+              "Nothing yet? Sonic Radar says so and offers to start a session. Play a track all the way through, then save or replay it.",
+            ],
           },
           {
             kind: "callout",
@@ -1509,7 +2307,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Crate Digger lives under Crates & Stems in the sidebar, on the Build a crate tab (you need to be signed in). It turns what your set needs into a crate of tracks. Type it in your own words, for example the tempo range, the key, how much energy you want, the stems you need and what you can spend. Choose how many lines you want, from 1 to 25, in the Lines box or in your sentence (\"4 tracks\"). Leave Lines empty to use the number in your sentence, or 8.",
+            text: "Crate Digger, under Crates & Stems in the sidebar (signed in), turns what your set needs into a crate of tracks. Describe it in your own words: tempo range, key, energy, the stems you need and what you can spend.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Ask for 1 to 25 lines, in the Lines box or in your sentence (\"4 tracks\"). Left empty, Lines uses your sentence's number, or 8.",
+            ],
           },
           {
             kind: "steps",
@@ -1518,7 +2322,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Choose how many lines you want, or leave Lines empty to use the number in your sentence, and press Build crate.",
               "Check the banner at the top of your crate. It tells you how many tracks were found out of how many you asked for, and which parts of your request held tracks back.",
               "If part of your request could not be understood, it is shown back to you word for word so nothing is silently ignored.",
-              "To remove a crate you no longer need, press the bin button on its card under Your crates and confirm. The crate and its lines are deleted, stems you already bought stay yours, and a crate cannot be deleted while a purchase from it is still going through.",
+              "To remove a crate, press the bin on its card under Your crates and confirm. Its lines are deleted; stems you bought stay yours.",
+              "A crate can't be deleted while a purchase from it is still going through.",
             ],
           },
           {
@@ -1628,7 +2433,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Between two lines you can press Preview transition to hear a short crossfade from the end of one track into the start of the next. The preview matches the two tempos a little, within a small limit, and blends over about eight beats. It only mixes the two tracks' own audio, and nothing is generated or saved. Lines without a preview available do not show the button.",
+            text: "Between two lines, Preview transition plays a short crossfade from the end of one track into the next, blended over about eight beats.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It nudges the two tempos together, within a small limit.",
+              "It mixes only the two tracks' own audio; nothing is generated or saved.",
+              "Lines without a preview show no button.",
+            ],
           },
         ],
       },
@@ -1644,7 +2457,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Save your crate, then press Get a quote. A quote prices the crate as it is saved.",
-              "Check the quote. Each line shows its license, what that license lets you do, and each stem with its price, the share that goes to the artist side and the platform fee. Change a line's license or switch stems on or off and the quote is priced again.",
+              "Check the quote. Each line shows its license and what it allows, then each stem with its price, the artist side's share and the platform fee.",
+              "Change a line's license or switch stems on or off, and it is priced again.",
               "Stems that cannot be bought are listed with the reason, for example sold out, expired or not for sale at that license. They are not part of the total.",
               "Look at the total in each currency and in dollars. If your crate has a budget and the quote is above it, you are told.",
               "Press Approve and buy. A confirm step lists exactly what will be bought and the total. Press Confirm and sign and approve once with your passkey.",
@@ -1663,7 +2477,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "A quote is good for about ten minutes. When it runs out, press Get a new quote. Before you are asked to sign, every stem is checked against the network again. If something changed, for example it sold out, the price moved, or your balance does not cover every stem, you are shown what was left out and why, and asked whether to buy the rest. Nothing is sent until you say yes.",
+            text: "A quote lasts about ten minutes; then press Get a new quote. Before you sign, every stem is checked against the network again.",
+          },
+          {
+            kind: "list",
+            items: [
+              "If something changed (sold out, price moved, or your balance doesn't cover every stem), you see what was left out and why, and are asked whether to buy the rest. Nothing is sent until you say yes.",
+            ],
           },
           {
             kind: "callout",
@@ -1726,7 +2546,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Once a crate is saved, Watch for new releases can tell you when a new track fits its filters. Choose Notify me and how long to watch (30 days, 90 days, 180 days or a year). When a newly released track fits every filter, you get a notification that opens the crate, and the track appears under Recent matches with a link to its release.",
+            text: "Once a crate is saved, Watch for new releases tells you when a new track fits every filter: a notification opens the crate, and the track appears under Recent matches with a link to its release.",
           },
           {
             kind: "figure",
@@ -1751,7 +2571,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Watching only tells you; it never buys",
-            text: "A match is a prompt to open the crate and ask for a quote, which you approve as usual. You get at most 20 match notifications a day; further matches still appear on the crate. Tracks you released yourself, tracks already in the crate and fully AI-generated tracks (unless the crate allows them) are never matches. The month's count is worked out when you open the crate; there is no emailed summary.",
+            text: "A match is a prompt to open the crate and ask for a quote, which you approve as usual.",
+          },
+          {
+            kind: "list",
+            items: [
+              "At most 20 match notifications a day; further matches still show on the crate.",
+              "Never matches: your own releases, tracks already in the crate, and fully AI-generated tracks unless the crate allows them.",
+              "The month's count is worked out when you open the crate. There is no emailed summary.",
+            ],
           },
         ],
       },
@@ -1914,23 +2742,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "To remove saved music, open a track's More actions menu, or the menu on an artist or album card. Confirm the number of tracks to remove. You can also select several tracks and use Remove from library. If removal fails, your library stays as it was and shows an error. A track you remove also leaves your play queue. A removed local file stays on your device but will not return on the next folder scan. Owned stems stay in your library while you hold them; removing saved music does not affect purchases or playlists.",
+            text: "Artist and album pages inside My Library are private groupings built from your saved or device-local music. Their My Library label sets them apart from public Resonate profiles and catalog pages, even when the names match.",
           },
           {
-            kind: "paragraph",
-            text: "You can also add your own music. In Settings › Library, choose Add Folder and pick a folder on your computer. Resonate lists the songs in your library and reads each file from that folder when you press play. It never uploads or copies your audio, and your files are never published: putting music on Resonate for others is something only artists do, through a release. The first time you play after restarting your browser, it may ask again for permission to read the folder. Adding folders needs Chrome, Edge, another Chromium-based browser, or the Resonate desktop app.",
-          },
-          {
-            kind: "paragraph",
-            text: "Your list of own files follows your account to every device, but the audio stays on disk and is never uploaded. A file plays on any device where you add the folder that holds it: Resonate finds each file by its place inside the folder and its size. On a device that does not have the folder yet, those files are hidden from your library, and a note above your tracks says how many there are and which folder they are in. Choose Add folder here and pick that folder on this device, and they play here too. To see them anyway, turn on Show them greyed out (or Show files that are not on this device in Settings › Library); they appear greyed out and marked On another device. Playlists always keep them in place, greyed out, so nothing goes missing. If a file was moved, renamed or deleted, rescan the folder in Settings › Library. Your own files carry a My file badge, and the All / Resonate / My files filter above your tracks shows one kind at a time. A file without tags is named from its file name and folders, and a cover image kept in the folder (such as Folder.jpg or cover.jpg) becomes its artwork. Resonate reads each file's tags when you add it, including track and disc numbers (your albums play in that order), label, composer, producer and the ℗ line. To fix or fill in details yourself, choose Edit details in the track menu, Edit album on one of your albums, or select several of your files and choose Edit files. Fields that differ between the selected tracks show Mixed and stay as they are unless you type a value. A CD rip often has no year: set it once in Edit album, or choose Look up details there to find the album on MusicBrainz and pick the right release. Only the year, genre and label fields that are still empty get filled, and only the artist, album name and number of tracks are sent, when you click. Your edits are saved in Resonate and follow your account to every device; the files on disk are never changed, so a rescan does not undo them. File location in the track menu shows where the file is and opens its folder. Playing your own files is private: it never counts as a play, never pays or ranks an artist, and does not shape what the AI DJ learns about your taste.",
-          },
-          {
-            kind: "paragraph",
-            text: "Artist and album pages inside My Library are private groupings built from your saved or device-local music metadata. Their My Library label distinguishes them from public Resonate profiles and catalog-credit pages, even when the names happen to match.",
-          },
-          {
-            kind: "paragraph",
-            text: "For music saved from Resonate, use View catalog release or View Resonate profile to move from your private grouping to its public page. Public releases you have saved show Open in My Library. Device-only or mixed artist groupings use Explore in catalog, so a matching name is never presented as proof that two artists are the same person.",
+            kind: "list",
+            items: [
+              "For music saved from Resonate, View catalog release or View Resonate profile opens the public page.",
+              "Public releases you have saved show Open in My Library.",
+              "Device-only or mixed artist groupings use Explore in catalog, so a matching name is never presented as proof that two artists are the same person.",
+            ],
           },
           {
             kind: "figure",
@@ -1942,6 +2762,92 @@ export const HELP_ARTICLES: HelpArticle[] = [
               height: 900,
               source: LOCAL,
             },
+          },
+        ],
+      },
+      {
+        id: "remove-music",
+        heading: "Remove music",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Open a track's More actions menu, or the menu on an artist or album card, and confirm the number of tracks. Or select several tracks and choose Remove from library.",
+              "A removed track also leaves your play queue. If removal fails, your library stays as it was and shows an error.",
+              "Purchases and playlists are not affected. Owned stems stay in your library while you hold them.",
+              "A removed local file stays on your device but won't come back on the next folder scan.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "your-own-files",
+        heading: "Add your own music files",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "You can add music from your computer. Resonate plays each file from its folder; it never uploads or copies your audio, and never publishes it. Putting music on Resonate for others is something only artists do, through a release.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Open Settings › Library and choose Add Folder.",
+              "Pick a folder. Its songs appear in your library.",
+              "After restarting your browser, the first play may ask again for permission to read the folder.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Adding folders needs Chrome, Edge, another Chromium-based browser, or the Resonate desktop app.",
+            ],
+          },
+          { kind: "subheading", text: "On your other devices" },
+          {
+            kind: "list",
+            items: [
+              "Your list of files follows your account; the audio stays on disk. A file plays on any device where you add its folder, matched by its place in the folder and its size.",
+              "On a device without the folder, those files are hidden. A note above your tracks says how many and which folder; choose Add folder there to play them.",
+              "To see them anyway, turn on Show them greyed out (or Show files that are not on this device in Settings › Library). They show greyed out, marked On another device.",
+              "Playlists always keep them in place, greyed out, so nothing goes missing.",
+              "Moved, renamed or deleted a file? Rescan the folder in Settings › Library.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "own-file-details",
+        heading: "Edit your own files' details",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Your files carry a My file badge. The All / Resonate / My files filter above your tracks shows one kind at a time.",
+              "Resonate reads each file's tags when you add it, including track and disc numbers (albums play in that order), label, composer, producer and the ℗ line.",
+              "A file without tags is named from its file and folder names. A cover image in the folder, such as Folder.jpg or cover.jpg, becomes its artwork.",
+              "File location, in the track menu, shows where the file is and opens its folder.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Edit details", description: "In the track menu. Fixes one file's details." },
+              { term: "Edit album", description: "On one of your albums. A CD rip often has no year: set it once here." },
+              { term: "Edit files", description: "Select several of your files. Fields that differ show Mixed and stay as they are unless you type a value." },
+              { term: "Look up details", description: "In Edit album. Finds the album on MusicBrainz so you can pick the right release. It fills only empty year, genre and label fields, and sends only the artist, album name and track count, when you click." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Your edits are saved in Resonate and follow your account. Files on disk are never changed, so a rescan doesn't undo them.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Your own files are private",
+            text: "Playing your own files never counts as a play, never pays or ranks an artist, and doesn't shape what the AI DJ learns about your taste.",
           },
         ],
       },
@@ -1979,7 +2885,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Open the Add to playlist action on any track, release, album, or artist page — including artist pages inside My Library.",
               "To add several tracks at once, select them in My Library and choose Add to playlist, or drag them onto a playlist in the side panel. Dragging a track from one playlist onto another copies it there; the original playlist keeps it.",
               "Create a new playlist or add the tracks to an existing one.",
-              "Reorder and manage tracks from the Playlists tab in your library: drag a row by its number to move it, and use the ⋯ button at the end of a row (it appears when you point at the row, and is always shown on touch screens), or right-click the row, for Play next, Add to queue, Set repeats, Add to playlist and Remove from playlist. With the keyboard, move to a track and press Shift+F10 or the Menu key for the same options. Removing asks you to confirm and takes the track out of this playlist only. Your playlist page and its public link look the same; the owner's page only adds these editing options. Playlist covers, including public playlists you have saved, show a mosaic of the artwork inside.",
+              "Manage a playlist from the Playlists tab in your library. Drag a row by its number to move it.",
+              "Each row's ⋯ button (shown when you point at it, always on touch screens), a right-click, or Shift+F10 / the Menu key opens Play next, Add to queue, Set repeats, Add to playlist and Remove from playlist.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Removing asks you to confirm, and takes the track out of this playlist only.",
+              "Your playlist page and its public link look the same; yours only adds the editing options.",
+              "Playlist covers, including public playlists you saved, show a mosaic of the artwork inside.",
             ],
           },
           {
@@ -1994,17 +2909,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Playlists are private by default. Flip a playlist to public and anyone with the link can listen and save it to their own library as a live reference — when you edit the playlist, their copy updates too. A playlist you saved opens inside your library, in the Playlists tab, with the same layout as your own playlists; use Back to Playlists to return to the list. It also appears in the playlists panel beside your queue, under Saved from others.",
+            text: "Playlists are private by default. Make one public and anyone with the link can listen and save it to their library.",
+          },
+          {
+            kind: "list",
+            items: [
+              "A saved playlist is a live reference: when its owner edits it, your copy updates too.",
+              "It opens in the Playlists tab of your library, like your own; Back to Playlists returns to the list. It also sits in the playlists panel beside your queue, under Saved from others.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "Public playlists are also discoverable: once a public playlist has at least one track that's available in the catalog, it appears in the Playlists tab of the global catalog so other listeners can find it without a link. Flip it back to private and it leaves the catalog again.",
+            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Make it private again and it leaves the catalog.",
           },
           {
             kind: "callout",
             tone: "note",
             title: "Private stays private",
-            text: "Making one playlist public never exposes your other playlists or how you've organized your library. Your own device files stay private in a shared playlist: other listeners see only how many personal files were left out, never their titles, and those files don't make a playlist eligible for the catalog. Your own device files also never count as plays for an artist and never place you in a listener group.",
+            text: "Making one playlist public never exposes your other playlists or how you organize your library.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Your own device files stay private in a shared playlist: listeners see only how many personal files were left out, never their titles.",
+              "Those files don't make a playlist eligible for the catalog, never count as plays for an artist, and never place you in a listener group.",
+            ],
           },
         ],
       },
@@ -2014,7 +2943,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "A track in your library or a playlist can show as unavailable — most often because the artist has withdrawn it from streaming. It stays where you put it, greyed out and labelled with the reason, instead of disappearing on you. It cannot be played and it is skipped when you play the playlist, and it starts working again if the artist puts it back.",
+            text: "A track can show as unavailable, most often because the artist withdrew it from streaming. It stays where you put it, greyed out with the reason, instead of disappearing.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It can't be played and is skipped when you play the playlist.",
+              "It works again if the artist puts it back.",
+            ],
           },
           {
             kind: "callout",
@@ -2096,7 +3032,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Every stem shows where its audio comes from, on its card, its page, the checkout and your receipt, next to the license you are buying and what that license lets you do in plain words. What you pay for is the license; the audio file is how it is delivered.",
+            text: "Every stem shows where its audio comes from: on its card, its page, the checkout and your receipt, next to the license and what it lets you do. You pay for the license; the file is how it's delivered.",
           },
           {
             kind: "definitions",
@@ -2106,8 +3042,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             ],
           },
           {
-            kind: "paragraph",
-            text: "Use the source filter in Browse stems, or ask for official stems in a crate request, to see only one kind. Artists price the two kinds separately, so the same part can cost different amounts as Official and as Separated (AI). An artist may offer official parts for only some of a track's stems, so a track can have an Official bass next to Separated (AI) drums.",
+            kind: "list",
+            items: [
+              "Use the source filter in Browse stems, or ask for official stems in a crate request, to see one kind only.",
+              "Artists price the two kinds separately, so the same part can cost different amounts.",
+              "An artist may offer official parts for only some stems, so a track can have an Official bass next to Separated (AI) drums.",
+            ],
           },
           {
             kind: "figure",
@@ -2130,10 +3070,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open a listing and choose its license tier.",
-              "Choose Quick checkout or Standard checkout when both are offered. Both pay from your Resonate wallet. Quick checkout is for the personal license and gives you the file right away; Standard checkout works for every license and adds the stem to your library. Prices are shown in dollars, with the platform fee marked as included; Payment details shows the digital-dollar amount and network that actually pay.",
+              "Choose Quick checkout or Standard checkout when both are offered (see the table below). Both pay from your Resonate wallet.",
+              "Prices show in dollars with the platform fee marked as included. Payment details shows the digital-dollar amount and network that actually pay.",
               "Choose how you want it delivered: Deliver now, which ends your 14-day right to withdraw once you tick the box, or Wait 14 days, which keeps it. Payment stays disabled until you choose. See Delivery and your right to withdraw.",
               "Confirm the total and pay from your wallet balance. Resonate disables payment if it cannot verify the current quote details.",
-              "Approve with your passkey — your collected stem and receipt appear in your wallet and library. If your stablecoin payments come from a separate payment wallet, you approve one extra passkey prompt first, before anything is paid; it confirms that the payment is yours.",
+              "Approve with your passkey. Your stem and receipt appear in your wallet and library.",
+              "If your stablecoin payments come from a separate payment wallet, one extra passkey prompt confirms the payment is yours, before anything is paid.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Checkout", "Licenses", "You get"],
+            rows: [
+              ["Quick checkout", "Personal only", "The file right away."],
+              ["Standard checkout", "Every license", "The stem in your library."],
             ],
           },
         ],
@@ -2144,7 +3094,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Stems you buy live in your library, in the Stems tab. When a purchase goes through, the confirmation offers View in your library, plus Open in Remix Studio when you bought a Remix or Commercial license; choose Done to close it. My purchased stems at the top of Browse stems always takes you there too. A new purchase can take a few minutes to appear. A Quick checkout purchase shows up there when it is recorded through the marketplace; otherwise you get the file and a receipt to keep.",
+            text: "Stems you buy live in Library › Stems. My purchased stems, at the top of Browse stems, always takes you there. A new purchase can take a few minutes to appear.",
+          },
+          {
+            kind: "list",
+            items: [
+              "The confirmation offers View in your library, plus Open in Remix Studio for a Remix or Commercial license. Done closes it.",
+              "A Quick checkout purchase shows there once recorded through the marketplace; otherwise you get the file and a receipt to keep.",
+            ],
           },
           {
             kind: "paragraph",
@@ -2152,7 +3109,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "The confirmation also offers Share what you licensed: X, Facebook, Reddit, your device's share sheet, or Copy link. The post is written for you (for example, \"I licensed the vocals stem of \u201cNight Drive\u201d by Nadia Okoro on Resonate\") and links the stem's public page, so friends can hear it and license it too. You can edit it before posting, or skip it. It never mentions what you paid, how you paid, or your wallet. It says the artist keeps at least 85% of the sale only when the artist sold you the stem; a resale from another holder leaves that line out.",
+            text: "The confirmation also offers Share what you licensed: X, Facebook, Reddit, your device's share sheet or Copy link. The post is written for you, such as \"I licensed the vocals stem of “Night Drive” by Nadia Okoro on Resonate\", and links the stem's page.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Edit it before posting, or skip it. It never mentions what or how you paid, or your wallet.",
+              "It says the artist keeps at least 85% only when the artist sold you the stem, not on a resale.",
+            ],
           },
           {
             kind: "callout",
@@ -2185,7 +3149,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "If you are a consumer, the law lets you withdraw from a distance purchase within 14 days. For digital content, that right ends only if you ask us to deliver it straight away and confirm you understand you are giving the right up. So before you pay for a stem, a licence or a collectible, checkout asks you to choose. Nothing is selected for you.",
+            text: "As a consumer, you may withdraw from a distance purchase within 14 days. For digital content, that right ends only if you ask for delivery straight away and confirm you give it up. So before you pay for a stem, licence or collectible, checkout asks you to choose; nothing is selected for you.",
           },
           {
             kind: "steps",
@@ -2201,13 +3165,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
             title: "Things that cannot be undone",
             text: "Where delivery means something recorded on a blockchain, which cannot be reversed, only Deliver now is offered, and you must tick the box to continue.",
           },
+        ],
+      },
+      {
+        id: "withdraw-subscriptions-credits",
+        heading: "Artist Pro, credit packs and withdrawing",
+        blocks: [
           {
-            kind: "paragraph",
-            text: "An Artist Pro subscription is a service, so it works differently: you ask for it to start now and keep your right to withdraw for 14 days, but if you withdraw you pay only for the service you received before withdrawing, and the rest is refunded. The subscription checkout shows the renewal price and asks you to tick that box before you pay.",
-          },
-          {
-            kind: "paragraph",
-            text: "Credit packs use the same two choices. Deliver now adds the credits as soon as your payment is confirmed, and you give up your right to withdraw for the credits you use. Wait 14 days holds them and adds them automatically when the 14 days end; you can ask for them sooner from Usage & Billing.",
+            kind: "definitions",
+            items: [
+              { term: "Artist Pro", description: "A service: you ask for it to start now and keep your 14-day right to withdraw. If you withdraw, you pay only for the service received and the rest is refunded. Checkout shows the renewal price and asks you to tick that box." },
+              { term: "Credit packs", description: "The same two choices. Deliver now adds credits once payment is confirmed, giving up the right to withdraw for credits you use. Wait 14 days holds them; ask for them sooner from Usage & Billing." },
+            ],
           },
           {
             kind: "steps",
@@ -2219,12 +3188,21 @@ export const HELP_ARTICLES: HelpArticle[] = [
             ],
           },
           {
-            kind: "paragraph",
-            text: "For a held stem, licence or collectible, which is paid on-chain, write to us at the contact address in the Refund Policy for now. You can always withdraw by writing to us instead of using the button.",
+            kind: "list",
+            items: [
+              "For a held stem, licence or collectible, which is paid on-chain, write to us at the contact address in the Refund Policy for now.",
+              "You can always withdraw by writing to us instead of using the button.",
+            ],
           },
+          { kind: "subheading", text: "Disputing a credit pack with your bank" },
           {
-            kind: "paragraph",
-            text: "If you dispute a credit pack payment with your bank instead of asking us for a refund, the credits from that purchase that you have not used are paused while the dispute is open, and a purchase still on hold stays on hold. If the bank refunds you, those credits are removed; if it does not, they come back. You get a Refund notice each time, and Usage & Billing shows the purchase as disputed. Writing to us first is faster: see the Refund Policy for the contact address.",
+            kind: "list",
+            items: [
+              "While the dispute is open, that purchase's unused credits are paused, and a purchase on hold stays on hold.",
+              "Bank refunds you: those credits are removed. Otherwise they come back.",
+              "You get a Refund notice each time, and Usage & Billing shows the purchase as disputed.",
+              "Writing to us first is faster: see the Refund Policy for the contact address.",
+            ],
           },
         ],
       },
@@ -2294,7 +3272,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Each tier is its own listing, and every sale hands the buyer one edition of the stem. Resonate makes sure you hold enough editions for all the tiers you offer: if you don't, it mints the missing editions in the same confirmation and tells you how many before you confirm. Editions already offered in your other active listings of that stem don't count as free.",
+            text: "Each tier is its own listing, and each sale gives the buyer one edition. If you don't hold enough editions for every tier, Resonate mints the missing ones in the same confirmation and says how many first.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Editions already offered in your other active listings of that stem don't count as free.",
+            ],
           },
           {
             kind: "callout",
@@ -2334,7 +3318,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Open one of your published releases and find Official stems.",
               "Choose Upload official stems for a track and pick a WAV or FLAC file for each part you have (vocals, drums, bass, guitar, piano, other). One part is enough: you do not need the full set.",
               "Export every part from the same start point as the published track and at the same sample rate, without trimming silence.",
-              "Resonate checks each part on its own: its length against the published track, that it is not silent or louder than the whole track, and that its loudness over time follows the track's. When you upload every part the track is sold with, they must also add up to the published track. It tells you in plain words which part to fix, for example a part with the wrong length or one that sits a fraction of a second late. Nothing is saved until every part you sent passes.",
+              "Resonate checks each part: its length against the track, that it isn't silent or louder than the whole track, and that its loudness over time follows the track's.",
+              "Uploading every part the track is sold with? They must also add up to the published track.",
+              "It names the part to fix in plain words, such as the wrong length or a fraction of a second late. Nothing is saved until every part passes.",
               "Price your Official and Separated (AI) stems separately in the stem prices below. Resonate sets no minimum price.",
               "Under the prices, What you keep from each sale shows your share and the platform fee for each licence (per play, Remix, Commercial) at the prices you set. You always keep at least 85% of a sale of your own stem.",
             ],
@@ -2350,6 +3336,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
               source: LOCAL,
             },
           },
+        ],
+      },
+      {
+        id: "official-stems-rules",
+        heading: "Replacing and withdrawing official parts",
+        blocks: [
           {
             kind: "callout",
             tone: "note",
@@ -2388,7 +3380,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Cancel an active or expiring listing with Cancel listing to stop selling it right away. You confirm once; the row shows Cancelling while it goes through, then Cancelled. Editions already sold are not affected, and if you close the confirmation nothing changes.",
-              "To change a live listing's price, quantity, payment asset or duration, choose Edit listing on its row, adjust the terms and save. You confirm once: the current listing closes and the new one goes live together, keeping the same license tier. If you close the confirmation or anything fails, nothing changes and the current listing stays on sale.",
+              "Edit listing on its row changes a live listing's price, quantity, payment asset or duration. Confirm once: the old listing closes and the new one goes live together, same license tier.",
+              "If you close the confirmation or anything fails, nothing changes and the listing stays on sale.",
               "Relist an eligible expired or cancelled listing in one step.",
               "Use batch relist to bring several listings back at once: select them, set the terms once, and confirm once (one confirmation for each group of up to 10 stems). Each listing keeps its license tier.",
               "If a group can't be relisted, you'll see which stems were not listed and why; stems in earlier groups stay listed, and you can retry the rest.",
@@ -2444,7 +3437,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Generating uses credits",
-            text: "AI generation runs on prepaid credits — longer tracks cost more. The Credits meter above the Generate button shows roughly how much generation you have left (in minutes and tracks) and updates after each track. New accounts start with a small free allowance so you can try it right away. Once that runs out, generation is blocked with a message; buy a credit pack in Usage & Billing where it is available, or ask an operator for a credit grant. Refined-away or failed generations are not charged. Open Settings, then Usage & Billing, to see your balance, your usage limits and what each kind of AI action has cost you.",
+            text: "AI generation runs on prepaid credits; longer tracks cost more. Refined-away or failed generations are not charged.",
+          },
+          {
+            kind: "list",
+            items: [
+              "The Credits meter above Generate shows roughly how much you have left, in minutes and tracks, and updates after each track.",
+              "New accounts start with a small free allowance. Once it runs out, generation is blocked with a message.",
+              "Then buy a credit pack in Usage & Billing where available, or ask an operator for a credit grant.",
+              "Settings → Usage & Billing shows your balance, usage limits and what each kind of AI action cost you.",
+            ],
           },
           {
             kind: "callout",
@@ -2456,7 +3458,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "For operators: processing credit requests",
-            text: "Operators and administrators get an in-app notification for each request; it opens Credit Requests in the admin navigation. The Pending tab shows each requester's note and current balance. Grant a quick amount ($1, $5, or $10) or a custom one with an optional reason, or dismiss the request with a note. Every grant asks you to confirm, then asks for your passkey (or wallet) once, because adding credits cannot easily be undone. It is recorded in the credit ledger and in the audit log, and notifies the requester. A request can only be resolved once, and you can't resolve your own request; another operator has to. The Resolved tab keeps the history.",
+            text: "Each request sends operators and admins a notification that opens Credit Requests. Pending shows each requester's note and balance. Grant $1, $5, $10 or a custom amount with an optional reason, or dismiss with a note.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Every grant asks you to confirm, then for your passkey (or wallet), because adding credits can't easily be undone.",
+              "It is recorded in the credit ledger and the audit log, and notifies the requester.",
+              "A request is resolved once, and never by the person who made it. The Resolved tab keeps the history.",
+            ],
           },
         ],
       },
@@ -2472,9 +3482,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Credits are your prepaid balance. Each AI action spends some of it, and the page shows the price per 30 seconds of audio for each kind of action.",
-              "Usage limits are fair-use quotas, such as a number of generations per hour. They show how much is left as a percentage and when they reset. Reaching a limit just means waiting for the reset; it is not a credit problem and more credits will not change it.",
+              "Usage limits are fair-use quotas, such as generations per hour, shown as a percentage left with the reset time.",
+              "Reaching a limit means waiting for the reset. It isn't a credit problem, and more credits won't change it.",
               "Spend by action shows what each kind of action cost you over the last 30 days, minus refunds for runs that failed. AI part takes in Remix Studio have their own line, separate from AI remix drafts.",
-              "Plan shows Free, Pro when you subscribe to Artist Pro, or Pro (granted) with its last day when Resonate has given you Artist Pro, for example as a founding artist. Pro tools are free for everyone for now, so a subscription or a grant does not change what you can do yet.",
+              "Plan shows Free, Pro when you subscribe to Artist Pro, or Pro (granted) with its last day when Resonate gave you Pro, for example as a founding artist.",
+              "Pro tools are free for everyone for now, so a subscription or grant doesn't change what you can do yet.",
               "With an Artist Pro subscription, a Pro allowance line sits under your credits, for example \"$2.40 of $3.00 Pro allowance left · resets Nov 19\". It is the monthly generation allowance that comes with each paid month.",
             ],
           },
@@ -2482,13 +3494,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "Which is spent first",
-            text: "Every AI action spends your Pro allowance first and your credits only once the allowance runs out; one action can use a bit of both. A run that fails is refunded to where it came from. The allowance is not carried over: whatever is left at the end of the month expires, and the next paid month brings a new one. On a yearly plan it arrives month by month. It has no cash value and is never paid out or refunded in money.",
+            text: "Every AI action spends your Pro allowance first, then your credits; one action can use a bit of both. A failed run is refunded to where it came from.",
+          },
+          {
+            kind: "list",
+            items: [
+              "The allowance isn't carried over: what's left at month end expires, and the next paid month brings a new one. A yearly plan gets it month by month.",
+              "It has no cash value and is never paid out or refunded in money.",
+            ],
           },
           {
             kind: "callout",
             tone: "note",
             title: "How you get credits",
-            text: "Buy a credit pack under your balance (see Buying credits below). New accounts can also start with a free allowance when it is turned on, and an operator can grant more; use Request credits when you run low. Failed generations are refunded automatically. Automatic top-ups are not available yet. The same credit and limit meters appear where you generate: on Create, and in Remix Studio next to the Generate button.",
+            text: "Buy a credit pack under your balance (see Buying credits below). New accounts may start with a free allowance, and an operator can grant more: use Request credits when you run low. Failed generations are refunded automatically.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Automatic top-ups are not available yet.",
+              "The same credit and limit meters appear where you generate: on Create, and next to Generate in Remix Studio.",
+            ],
           },
         ],
       },
@@ -2498,15 +3524,30 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "In Settings, Usage & Billing, the Credits section offers packs of $5, $10 and $25, or €5, €10 and €25 with VAT included for an EU billing address (see Prices, currency and tax below). Each pack adds the same amount of generation credits as its price, in dollars, whichever currency you pay in. Payment happens on Stripe's secure checkout page, which shows the exact amount before you pay; Resonate never sees your card. Bought credits do not expire.",
+            text: "In Settings → Usage & Billing, the Credits section offers packs of $5, $10 and $25, or €5, €10 and €25 with VAT included for an EU billing address. Each pack adds its price in dollars of generation credits, whatever currency you pay in.",
+          },
+          {
+            kind: "list",
+            items: [
+              "You pay on Stripe's secure checkout, which shows the exact amount first. Resonate never sees your card.",
+              "Bought credits don't expire.",
+            ],
           },
           {
             kind: "steps",
             items: [
               "Confirm a contact email first, in Settings, Email. Your receipts are sent there.",
               "Pick a pack. The $10 pack is selected to start with; choose another if you like.",
-              "Choose Buy, then choose how you want the credits delivered. Deliver now adds them as soon as your payment is confirmed: tick the box to say you understand you give up your right to withdraw for the credits you use. Wait 14 days keeps your right to withdraw: the credits are held and added automatically when the 14 days end. Nothing is selected for you, and your choice is recorded before you pay.",
+              "Choose Buy, then how the credits are delivered (see the table below). Nothing is selected for you, and your choice is recorded before you pay.",
               "Choose Continue to secure checkout and pay on Stripe. You come back to Usage & Billing, which shows your new balance once Stripe confirms the payment, and you get a confirmation in your notices with a receipt reference.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Delivery", "What happens"],
+            rows: [
+              ["Deliver now", "Credits are added once payment is confirmed. Tick the box to say you give up your right to withdraw for the credits you use."],
+              ["Wait 14 days", "Keeps your right to withdraw. Credits are held and added automatically when the 14 days end."],
             ],
           },
           {
@@ -2531,13 +3572,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Artist Pro and credit packs are priced in the currency you will be charged in. If your billing address is in the European Union, prices are in euros and VAT is included. Anywhere else, prices are in US dollars, plus any applicable tax. A pack or plan costs the same number in both currencies, for example €10 or $10 for the middle credit pack.",
+            text: "Artist Pro and credit packs are priced in the currency you are charged in. A pack or plan costs the same number in both, for example €10 or $10 for the middle credit pack.",
+          },
+          {
+            kind: "table",
+            columns: ["Billing address", "Prices"],
+            rows: [
+              ["In the European Union", "Euros, VAT included."],
+              ["Anywhere else", "US dollars, plus any applicable tax."],
+            ],
           },
           {
             kind: "list",
             items: [
-              "Where there is a choice, Plan and Credits ask \"Where is your billing address?\" with two answers: in the EU (euros, VAT included) or outside the EU (US dollars, plus any applicable tax). If only dollars are offered on your server, you do not see the question.",
-              "The app picks an answer for you from your device's time zone. It is only a starting point: change it any time and the new choice applies to both Plan and Credits and is remembered in this browser. The choice is locked while you are in the middle of a purchase.",
+              "Where there is a choice, Plan and Credits ask Where is your billing address? If only dollars are offered on your server, you don't see the question.",
+              "The app suggests an answer from your device's time zone. Change it any time: the choice applies to both Plan and Credits and is remembered in this browser.",
+              "The choice is locked in the middle of a purchase.",
               "The exact tax is worked out by Stripe from the billing address you enter at checkout, and Stripe's page shows the final amount before you pay.",
               "A credit pack gives the same credits in either currency: a 10 euro pack and a 10 dollar pack both add $10.00 of generation credits. Credits are always shown in dollars.",
               "Your purchase list shows each pack in the currency you paid in.",
@@ -2551,7 +3601,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Artist Pro is one plan for artists, producers and DJs, at $14.99 a month or $149.90 a year plus any applicable tax, or €14.99 and €149.90 with VAT included for an EU billing address (see Prices, currency and tax below). Subscribe from Settings, Usage & Billing, in the Plan section. Payment happens on Stripe's secure checkout page, which shows the exact price before you pay; Resonate never sees your card.",
+            text: "Artist Pro is one plan for artists, producers and DJs. Subscribe in Settings → Usage & Billing → Plan. You pay on Stripe's secure checkout, which shows the exact price first; Resonate never sees your card.",
+          },
+          {
+            kind: "table",
+            columns: ["Plan", "Outside the EU", "EU billing address"],
+            rows: [
+              ["Monthly", "$14.99 plus any applicable tax", "€14.99, VAT included"],
+              ["Yearly", "$149.90 plus any applicable tax", "€149.90, VAT included"],
+            ],
           },
           {
             kind: "steps",
@@ -2562,20 +3620,57 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Choose Continue to secure checkout and pay on Stripe. You come back to Usage & Billing, which shows your plan once Stripe confirms it.",
             ],
           },
+          { kind: "subheading", text: "Billing and renewal" },
           {
             kind: "list",
             items: [
-              "Manage billing opens Stripe's billing page, where you can update your card, see invoices or cancel. After you cancel, Pro stays on until the end of the period you paid for.",
-              "If a payment fails, the Plan section says so and asks you to update your card. Pro stays on for 7 days; after that your plan returns to Free. Nothing is deleted.",
-              "Each paid month adds a generation allowance to Usage & Billing. It is spent before your credits and expires at the end of the month; a yearly plan adds it month by month.",
-              "Artist Pro renews automatically every month or year, at the price shown next to the tick box, until you cancel. You can withdraw within 14 days of subscribing. Because Artist Pro starts straight away at your request, you then pay only for the service you received before withdrawing, in proportion to the price, and the rest is refunded.",
-              "We email you the renewal terms and how to cancel when Artist Pro starts. A monthly plan gets a reminder once a year, on the anniversary of your start; a yearly plan gets one 15 to 45 days before each renewal, with the date and the amount. If the price changes, we tell you 7 to 30 days before it applies, so you can cancel first.",
-              "If you ask to close your account, renewal stops at once, so you are not charged again while the 30-day closure window runs. Signing in during the window cancels the closure but not this: renew from Manage billing if you want to keep Pro.",
-              "When your account is erased, your subscription is cancelled immediately, before anything is deleted, and the rest of the period is not refunded beyond what the refund policy already gives you. The deletion confirmation says so and gives the date your period ends, so you can cancel Artist Pro in Manage billing instead and delete your account after that date.",
-              "If we close your account for a reason other than a serious or repeated breach of the terms, we refund the unused days of your current period and the credits you bought and did not use, to the card you paid with, and the closure notice says so.",
-              "While your account is suspended you are not charged: billing is paused and starts again when the suspension ends.",
-              "If you dispute an Artist Pro payment with your bank, the period it paid for does not include Pro while the dispute is open, and the Plan section says so. If the bank refunds you, that period stays without Pro; if it does not, Pro comes back. A dispute does not cancel your subscription. Writing to us first is faster: a refund through us does not wait for the bank.",
-              "When you confirm a new contact email, it also becomes the email on your Stripe receipts.",
+              "Manage billing opens Stripe's billing page: update your card, see invoices or cancel. After you cancel, Pro stays on until the end of the period you paid for.",
+              "If a payment fails, the Plan section asks you to update your card. Pro stays on for 7 days, then your plan returns to Free. Nothing is deleted.",
+              "Each paid month adds a generation allowance, spent before your credits and expiring at month end. A yearly plan adds it month by month.",
+              "Artist Pro renews automatically every month or year, at the price shown next to the tick box, until you cancel.",
+              "Confirming a new contact email also makes it the email on your Stripe receipts.",
+            ],
+          },
+          { kind: "subheading", text: "Your right to withdraw" },
+          {
+            kind: "list",
+            items: [
+              "You can withdraw within 14 days of subscribing.",
+              "Because Pro starts straight away at your request, you then pay only for the service received before withdrawing, in proportion to the price. The rest is refunded.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "artist-pro-changes",
+        heading: "Artist Pro: reminders, closures and disputes",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["Plan", "We email you"],
+            rows: [
+              ["Any", "The renewal terms and how to cancel, when Pro starts."],
+              ["Monthly", "A reminder once a year, on the anniversary of your start."],
+              ["Yearly", "A reminder 15 to 45 days before each renewal, with the date and amount."],
+              ["Price change", "Notice 7 to 30 days before it applies, so you can cancel first."],
+            ],
+          },
+          { kind: "subheading", text: "If your account changes" },
+          {
+            kind: "table",
+            columns: ["When", "Your subscription"],
+            rows: [
+              ["You ask to close your account", "Renewal stops at once, so you aren't charged during the 30-day closure window. Signing in cancels the closure but not this; renew from Manage billing to keep Pro."],
+              ["Your account is erased", "Cancelled immediately, before anything is deleted. The rest of the period isn't refunded beyond the refund policy. The deletion confirmation gives your period's end date, so you can cancel in Manage billing and delete after it."],
+              ["We close it, not for a serious or repeated breach", "We refund the unused days of your period and unused bought credits to your card. The closure notice says so."],
+              ["It is suspended", "You aren't charged. Billing pauses and restarts when the suspension ends."],
+              ["You dispute a payment with your bank", "The period it paid has no Pro while the dispute is open, and Plan says so. Refunded by the bank: that period stays without Pro. Otherwise Pro comes back."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "A dispute doesn't cancel your subscription. Writing to us first is faster: a refund through us doesn't wait for the bank.",
             ],
           },
           {
@@ -2757,7 +3852,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Free: vibes, effects, arranging, changing the song's length, tempo and key, the beat maker, Pro mode, and \"Render mix\". Rendering a mix that includes AI parts you already made is free too.",
-              "Uses credits: anything the AI makes for you, meaning AI parts (\"Add a part\") and the experimental whole-track AI options. The panel always shows the price and your balance before you spend anything, and the remix draft limit (how many AI drafts you can make per hour) appears right under your balance. Settings, then Usage & Billing, shows the full picture.",
+              "Uses credits: anything the AI makes for you, meaning AI parts (Add a part) and the experimental whole-track AI options.",
+              "The panel always shows the price and your balance before you spend, with the remix draft limit (AI drafts per hour) under your balance. Settings → Usage & Billing shows the full picture.",
             ],
           },
         ],
@@ -2775,7 +3871,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "The same few seconds keep repeating? A loop is on. Press the × next to \"Looping bar …\" in the transport, or press Esc.",
               "Want to start over completely? \"Reset to original\" at the top of the Session clears your effects, song shape, beat, AI parts, and stem changes. Your drafts are kept.",
               "The studio plays quieter than your final mix. That's normal: the final mix is made louder and more even when you render it.",
-              "A draft with AI sound \"could not be marked\", or Publish or Export says the draft is not marked yet? Audio made with AI has to carry Resonate's inaudible mark before it can leave the studio. Render or generate the draft again. A mix made only from the song's stems is never held back for this.",
+              "A draft with AI sound could not be marked, or Publish or Export says it isn't marked yet? AI audio must carry Resonate's inaudible mark to leave the studio. Render or generate the draft again.",
+              "A mix made only from the song's stems is never held back for this.",
             ],
           },
         ],
@@ -2890,10 +3987,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "One-click arrangements, at the bottom of the Create panel: Acapella (only the vocals), Instrumental (everything except the vocals), Drums & bass, and Breakdown → drop (drums, bass and percussion drop out for the first half, then come back). They set mutes and sections you can keep editing, and they work with any vibe.",
+              "One-click arrangements, at the bottom of the Create panel: Acapella (vocals only), Instrumental (no vocals), Drums & bass, and Breakdown → drop (drums, bass and percussion drop out for the first half, then return).",
+              "They set mutes and sections you can keep editing, and work with any vibe.",
               "Song length & shape: Original length (as released), Extended mix (a longer intro and outro, handy for DJs), or Short edit (about a third shorter, fading out). Each shows the length change, like \"1:04 → 1:36\".",
               "Open the ⋯ menu on any section in the ruler to Repeat this section, Remove it, Move earlier, Move later, Fade in, or Fade out.",
-              "Build-up, in the same menu, turns a section into a lead-in to the next one: the sound gets thinner as the bass is filtered away little by little, and a little louder, until the next section drops in at full sound. It's free, works in the preview and the render, and a section with a build-up shows ↗ in the ruler. A remix can have up to 24 build-ups. While a section loops, you hear it without its build-up or fades.",
+              "Build-up, in the same menu, turns a section into a lead-in: the bass filters away and it gets a little louder until the next section drops in at full sound.",
+              "A build-up is free, works in preview and render, and shows ↗ in the ruler. A remix can have up to 24. A looping section plays without its build-up or fades.",
             ],
           },
           {
@@ -2916,8 +4015,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
         heading: "Describe it",
         blocks: [
           {
-            kind: "paragraph",
-            text: "Type what you want in \"Describe the remix you want\", like \"slower and dreamy, no drums, longer\", and press \"Preview changes\". You see exactly what will change before anything happens. Press Apply to use it, or Undo right after to go back. It understands everyday words about speed, space, tone, warmth, parts of the song, and length. It runs on your device: nothing is sent.",
+            kind: "steps",
+            items: [
+              "Type what you want in Describe the remix you want, like \"slower and dreamy, no drums, longer\".",
+              "Press Preview changes to see exactly what will change.",
+              "Press Apply, or Undo right after to go back.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "It understands everyday words about speed, space, tone, warmth, parts of the song and length.",
+              "It runs on your device: nothing is sent.",
+            ],
           },
         ],
       },
@@ -2934,7 +4044,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Keep original pitch: normally, slowing a song down also makes voices sound deeper, and speeding it up makes them higher. That's the classic \"slowed\" and \"sped up\" sound. Switch this on to change only the tempo, so voices keep their natural pitch.",
-              "Key: use − and + to move the whole song lower or higher, one semitone at a time, up to 6 either way. \"Original key\" means no change. Lower feels darker and heavier; higher feels brighter. Your beat is never shifted, so the drums stay punchy.",
+              "Key: − and + move the whole song down or up a semitone at a time, up to 6 either way. Original key means no change. Lower feels darker; higher, brighter.",
+              "Your beat is never shifted, so the drums stay punchy.",
               "Picking a vibe or No effects keeps your Keep original pitch and Key choices. \"Reset to original\" clears them along with everything else.",
             ],
           },
@@ -2942,7 +4053,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "The preview takes a few seconds to catch up",
-            text: "After you change these, the studio prepares the new version of each part on your device, with a progress percentage under the controls. Until it's ready, the preview already plays at the new tempo, and the kept pitch or new key comes in by itself once preparation finishes. If preparation fails, press Try again. The mix you render gets the change either way.",
+            text: "The studio prepares each part on your device, with a percentage under the controls. Meanwhile the preview plays at the new tempo, and the kept pitch or new key comes in once ready. The rendered mix gets the change either way.",
+          },
+          {
+            kind: "list",
+            items: [
+              "If preparation fails, press Try again.",
+            ],
           },
         ],
       },
@@ -2969,7 +4086,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "\"Add a part\" asks an AI musician to play one instrument over your remix: Drums, Bass, Keys, Pad, Strings, or Guitar. It plays a loop of 4 or 8 bars, locked to the song's tempo (and to its key for everything except drums). You get 3 takes to choose from, then keep the one you like as its own row in the Session.",
+            text: "Add a part asks an AI musician to play one instrument over your remix: Drums, Bass, Keys, Pad, Strings or Guitar. You get 3 takes and keep the one you like as its own row in the Session.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It plays a 4- or 8-bar loop locked to the song's tempo, and to its key except for drums.",
+            ],
           },
           {
             kind: "figure",
@@ -3075,18 +4198,29 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Remix license: lets you make private drafts and publish your remix on Resonate.",
               "Commercial license: also lets you download your remix with \"Export audio\" and use it elsewhere, and sell it. The Export button tells you when a commercial license is what's missing.",
-              "Artist approval: some artists ask to approve each AI-assisted remix of their music first. The studio then shows an Artist approval panel under your drafts. Choose Ask to approve, with a note if you like; the artist listens to that exact version and approves or declines it, and you get a notice either way. Until they approve, the draft stays private. A new draft is a new version and needs a new approval.",
-              "Publishing: \"Publish on Resonate\" asks you to confirm, then makes your remix a public release that credits the original song and artist. Resonate checks your rights again at that moment. After publishing, the studio is locked so the release stays as published.",
-              "A published remix depends on its original. If the original artist switches off remixing or withdraws the release, or the original track is under review or taken down, your remix is put on hold: it leaves search and streaming and can't be bought, and people who already bought it keep it. You get a notification, your catalog shows On hold with the reason, and the remix comes back by itself when the original is available again.",
-              "Selling: on the \"Published on Resonate\" panel, \"List this remix for sale\" takes you to your release page to protect it and list it for sale. You keep the artist's share, like any other sale. It needs the commercial license on every stem you used (or you own the original artist).",
-              "Sharing: the \"Published on Resonate\" panel also offers Share your remix (X, Facebook, Reddit, your device's share sheet, or Copy link). The post names your remix and the song and artist it remixes, and links your release page. Nothing is posted unless you choose to share.",
+              "Artist approval: some artists approve each AI-assisted remix first. An Artist approval panel then appears under your drafts: choose Ask to approve, with a note if you like.",
+              "The artist hears that exact version and approves or declines; you get a notice either way. The draft stays private until approved, and a new draft needs a new approval.",
+              "Publishing: Publish on Resonate asks you to confirm, rechecks your rights, then makes your remix a public release crediting the original song and artist. The studio then locks so the release stays as published.",
+              "A published remix depends on its original. If the artist switches off remixing or withdraws the release, or the original is under review or taken down, your remix goes on hold.",
+              "On hold, it leaves search and streaming and can't be bought; buyers keep it. You get a notification, your catalog shows On hold with the reason, and it returns by itself when the original does.",
+              "Selling: on the Published on Resonate panel, List this remix for sale opens your release page to protect and list it. You keep the artist's share, like any sale.",
+              "Selling needs the commercial license on every stem you used, unless you own the original artist.",
+              "Sharing: the same panel offers Share your remix (X, Facebook, Reddit, your device's share sheet, or Copy link).",
+              "The post names your remix and the song and artist it remixes, and links your release page. Nothing is posted unless you choose to share.",
             ],
           },
           {
             kind: "callout",
             tone: "note",
             title: "The inaudible mark",
-            text: "A marked draft keeps its mark in everything made from it: the exported audio, exported stems, a DJ export, and the track you publish. The mark is a random code that identifies your remix project and the license it was made under. It holds no name, wallet or email. If a marked file turns up somewhere it shouldn't, Resonate can read the mark to tell which remix it came from. That shows where the audio came from, not who shared it. The record behind the mark is kept if you delete your account, without your identity.",
+            text: "A marked draft keeps its mark in everything made from it: exported audio and stems, a DJ export and the published track. It is a random code for your remix project and its license, with no name, wallet or email.",
+          },
+          {
+            kind: "list",
+            items: [
+              "If a marked file turns up where it shouldn't, Resonate can read which remix it came from. That shows where the audio came from, not who shared it.",
+              "The record behind the mark is kept if you delete your account, without your identity.",
+            ],
           },
           {
             kind: "callout",
@@ -3105,7 +4239,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Each source stem runs through the same fixed order in the browser preview and in the final render:",
+            text: "Each source stem runs through the same fixed order in the browser preview and the final render:",
           },
           {
             kind: "steps",
@@ -3123,7 +4257,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Then the master: everything is summed (stems, beat, AI parts, and the reverb), fades from your song shape apply, then the master Tone, then Warmth (a soft saturation), then the loudness stage. The beat and AI parts skip the per-stem effects and gate (their on/off is built into their track) but get varispeed, their level, and a reverb send from the song's Space.",
+            text: "Then the master: everything is summed (stems, beat, AI parts and reverb), your song shape's fades apply, then the master Tone, Warmth (a soft saturation) and the loudness stage.",
+          },
+          {
+            kind: "list",
+            items: [
+              "The beat and AI parts skip the per-stem effects and gate (their on/off is built in), but get varispeed, their level and a reverb send from the song's Space.",
+            ],
           },
         ],
       },
@@ -3151,7 +4291,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Sections are 8 bars of 4/4 at the tempo measured from the stem audio (the Session header shows, for example, \"8-bar sections · measured 120 BPM\"). The grid anchors to the measured first beat, so section lines fall on downbeats.",
-              "Pickup: when the first section is shorter than three quarters of a full one, it's the short lead-in before the first full bar. The ruler labels it Pickup, counts bars from the first full section, and Extended mix drops it. AI parts never play in it.",
+              "Pickup: a first section shorter than three quarters of a full one is the lead-in before the first full bar. The ruler labels it Pickup and counts bars from the first full section.",
+              "Extended mix drops the pickup, and AI parts never play in it.",
               "Without a measured tempo, the grid falls back to 16-second sections labelled by time (\"16-second sections · tempo not measured\"), and the beat maker and AI parts are unavailable.",
               "The tempo is an automatic measurement: songs with tempo changes, rubato, or a weak beat can get a grid that drifts. Time signatures other than 4/4 aren't detected yet.",
             ],
@@ -3169,7 +4310,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Varispeed (the default) is a resample: 0.85× lowers the pitch by about 2.8 semitones along with the tempo, the classic slowed sound.",
               "Keep original pitch time-stretches instead, and Key shifts by whole semitones (−6 to +6). Both use the same stretch engine in the preview (in background workers on your device) and in the render, so they match.",
               "The beat is never key-shifted. It follows the speed like everything else.",
-              "AI takes are conformed to the song before you hear them: their tempo is measured and stretched to exactly 4 or 8 bars at the song's tempo, the first downbeat is found and aligned, the key is detected and shifted to the song's (except drums, and only when both keys are measured confidently), and the loop edges get short fades so it repeats without a click. Each take is saved losslessly for sample-accurate loops.",
+              "AI takes are conformed to the song before you hear them:",
+            ],
+          },
+          {
+            kind: "steps",
+            items: [
+              "Their tempo is measured and stretched to exactly 4 or 8 bars at the song's tempo.",
+              "The first downbeat is found and aligned.",
+              "The key is detected and shifted to the song's, except drums, and only when both keys are measured confidently.",
+              "The loop edges get short fades, so it repeats without a click.",
+              "Each take is saved losslessly for sample-accurate loops.",
             ],
           },
         ],
@@ -3290,7 +4441,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Automation moves a stem's level or filter over the song: fade the vocals in, close a filter on the drums before the drop, open it again on bar 17. With Pro on, use the Automation panel under the Session. Set points on whole bars; the sound glides in a straight line from one point to the next and stays put before the first and after the last.",
+            text: "Automation moves a stem's level or filter over the song: fade the vocals in, close a filter on the drums before the drop, open it again on bar 17. With Pro on, use the Automation panel under the Session.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Set points on whole bars. The sound glides in a straight line between points and holds before the first and after the last.",
+            ],
           },
           {
             kind: "definitions",
@@ -3369,7 +4526,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "A mashup plays stems of a second track over your remix. With Pro on, use Add a second track in the Mashup panel, search, and pick one. Only tracks you can remix are listed: you hold a license on at least one of their stems and their artist allows remixes. The first track (track A) leads: its tempo, bars, sections and cues stay as they are, and the second track (track B) is matched to it.",
+            text: "A mashup plays stems of a second track over your remix. With Pro on, choose Add a second track in the Mashup panel, search and pick one.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Only tracks you can remix are listed: you hold a license on at least one of their stems, and their artist allows remixes.",
+              "Track A, the first, leads: its tempo, bars, sections and cues stay. Track B is matched to it.",
+            ],
           },
           {
             kind: "definitions",
@@ -3585,7 +4749,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Add the primary artist, track artist, and any featured artists. Choose the exact existing profile when Resonate suggests one, especially if several artists share a name. If several artists share the name, the list shows how many and a short ID beside each one — pick the right one, or add a new artist, which is held for review before it links to a profile. Your selected primary artist stays linked to that exact profile when you upload.",
+            text: "Add the primary artist, track artist and any featured artists. Your selected primary artist stays linked to that exact profile when you upload.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Choose the exact existing profile Resonate suggests. When several share a name, the list shows how many, with a short ID beside each.",
+              "Or add a new artist, which is held for review before it links to a profile.",
+            ],
           },
           {
             kind: "callout",
@@ -3601,11 +4772,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Resonate suggests tags for each published track from the genre, titles and measured sound of your music: broad genre families such as World or Hip-Hop, finer styles, and its tempo, energy and whether it has vocals. The AI DJ and discovery use them to find your music when someone asks for a style, even if the genre you typed is a place name, a local style or empty. You see them under each track on your release page.",
+            text: "Resonate suggests tags for each published track from its genre, titles and measured sound: genre families such as World or Hip-Hop, finer styles, tempo, energy and whether it has vocals. They show under each track on your release page.",
           },
           {
-            kind: "paragraph",
-            text: "To correct them, open your release page and choose \"Edit tags\" under a track. You can tick or untick the genre families and add or remove styles from the suggestions the field offers (you cannot invent new styles), then choose \"Save tags\". The release owner and managers who are allowed to edit track details can do this. Once you save, the tags are yours: Resonate will not replace them when your track is analysed again, and the AI DJ starts using your version.",
+            kind: "list",
+            items: [
+              "The AI DJ and discovery use them to find your music when someone asks for a style, even if your genre is a place name, a local style or empty.",
+            ],
+          },
+          {
+            kind: "steps",
+            items: [
+              "On your release page, choose Edit tags under a track.",
+              "Tick or untick genre families, and add or remove styles from the suggestions (you can't invent new styles).",
+              "Choose Save tags.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Once saved, the tags are yours: a new analysis won't replace them, and the AI DJ uses your version.",
+              "The release owner and managers allowed to edit track details can do this, here and for notes and intros below.",
+            ],
           },
           {
             kind: "callout",
@@ -3613,17 +4801,50 @@ export const HELP_ARTICLES: HelpArticle[] = [
             title: "What you cannot change",
             text: "Tempo, energy and whether a track has vocals are measured from the audio, so they are shown but cannot be edited. Tags never change your AI declaration, the explicit flag, your rights status or whether your release is published.",
           },
+        ],
+      },
+      {
+        id: "track-notes-intros",
+        heading: "Notes and spoken intros",
+        blocks: [
           {
             kind: "paragraph",
-            text: "You can also add a note to each track, in your own words: how it was made, what it is about, who played on it. Choose \"Add a note\" under a track on your release page, write up to 280 characters (no links) and choose \"Save note\". Listeners see it in About this track, labelled as yours, and the AI DJ quotes it when someone asks about the track. Edit or remove it any time. If a note is reported and an operator removes it, your release page says so and you can write a new one. The release owner and managers who are allowed to edit track details can do this.",
+            text: "Add a note to each track: how it was made, what it's about, who played on it. Choose Add a note under the track, write up to 280 characters (no links) and choose Save note.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Listeners see it in About this track, labelled as yours, and the AI DJ quotes it when asked about the track. Edit or remove it any time.",
+              "If a reported note is removed by an operator, your release page says so and you can write a new one.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "Not sure what to write? While editing a note, choose \"Suggest a draft\". Resonate drafts a line from what it already stores about the track: your release details, credits, the genre and vocal tags you confirmed, and the measured tempo, key and energy. It never adds anything that isn't stored, and it says so when there is little to go on. The draft goes into the box for you to edit; nothing is shown to listeners until you choose \"Save note\". It can also suggest mood tags for the release, which are added only if you choose \"Add these tags\".",
+            text: "Not sure what to write? Suggest a draft writes a line from what Resonate stores about the track. It goes into the box for you to edit; listeners see nothing until you choose Save note.",
           },
           {
-            kind: "paragraph",
-            text: "You can also record a short spoken intro for a track: a few words before it plays, in your own voice. Choose \"Record an intro\" under the track, then Record (your browser asks to use the microphone the first time) or upload a recording, such as a voice memo from your phone. It must be 5 to 20 seconds long; recording stops by itself at 20 seconds. Listen back, tick the box confirming it is your own voice, recorded by you and not synthetic, generated or cloned, and choose \"Save intro\". Listeners can play it in About this track, and the AI DJ will play it before your track. Replace or remove it any time. If an intro is reported and an operator removes it, it stops playing and you can record a new one.",
+            kind: "list",
+            items: [
+              "It uses only stored facts: release details, credits, your confirmed genre and vocal tags, and measured tempo, key and energy. It says so when there is little to go on.",
+              "It can also suggest mood tags for the release, added only if you choose Add these tags.",
+            ],
+          },
+          { kind: "subheading", text: "A spoken intro in your own voice" },
+          {
+            kind: "steps",
+            items: [
+              "Choose Record an intro under the track.",
+              "Record (your browser asks for the microphone the first time), or upload a recording such as a phone voice memo. It must be 5 to 20 seconds; recording stops at 20.",
+              "Listen back and tick the box confirming it is your own voice, recorded by you, not synthetic, generated or cloned.",
+              "Choose Save intro.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Listeners can play it in About this track, and the AI DJ plays it before your track. Replace or remove it any time.",
+              "If a reported intro is removed by an operator, it stops playing and you can record a new one.",
+            ],
           },
           {
             kind: "callout",
@@ -3645,7 +4866,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Deposits and upload limits",
-            text: "When publishing takes no Content Protection deposit, the Content Protection card on the Upload page says \"No deposit\", and your release is still attested. Then accounts that are not yet verified can publish a limited number of releases and tracks each day and in total. The Upload page shows what you have left, and holds Publish if an upload would go over a limit. Verified artists have no limits, and if you have a large catalog to bring, ask us to lift them for your account.",
+            text: "When publishing takes no Content Protection deposit, the Upload page's Content Protection card says No deposit, and your release is still attested.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Accounts not yet verified can then publish a limited number of releases and tracks per day and in total. The Upload page shows what's left and holds Publish if an upload would go over.",
+              "Verified artists have no limits. Bringing a large catalog? Ask us to lift them for your account.",
+            ],
           },
           {
             kind: "paragraph",
@@ -3868,7 +5096,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Following is private. There is no public follower list or count, no feed and no notifications yet. The artist never sees who follows them. When you have allowed usage measurement, a follow can add to the shared, anonymous totals artists see in Scene Scout city demand and in first-week reception. These totals appear only when enough different listeners are involved. City demand also needs a city you chose to share and a follow made from one of that artist's releases; the app does not yet ask listeners for a city, so ordinary follows do not add city demand yet. If you have not allowed usage measurement, following still works and nothing is recorded for artists. Unfollowing removes you from those totals.",
+            text: "Following is private: no public follower list or count, no feed and no notifications yet. The artist never sees who follows them.",
+          },
+          {
+            kind: "list",
+            items: [
+              "With usage measurement allowed, a follow can add to the anonymous totals artists see in Scene Scout city demand and first-week reception, shown only when enough different listeners are involved.",
+              "City demand also needs a city you chose to share and a follow from one of the artist's releases. The app doesn't ask listeners for a city yet, so ordinary follows don't add to it.",
+              "Without usage measurement, following still works and nothing is recorded for artists. Unfollowing removes you from the totals.",
+            ],
           },
         ],
       },
@@ -3878,7 +5114,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "While editing a profile you manage, choose \"Find suggestions\" to look up your artist in public music databases (MusicBrainz and Wikidata). Pick the exact artist from the results and choose \"Review suggestions\"; artists with the same name can have separate profiles, so check the details and source link first. Each proposed field shows its source and confidence, and the bio is marked \"AI draft\" because it is written by AI from public facts. Edit any suggested text and select only the fields you want. If a field already contains information, you'll see its current value and must confirm that you want to replace it. Choose \"Add … to form\" to fill the edit form; added fields are marked \"Suggested\" until you edit them. If you change a suggestion after adding it, add it to the form again before saving. Nothing is published until you choose \"Save changes\". Closing the panel before adding suggestions changes nothing, and canceling the editor discards staged changes.",
+            text: "While editing a profile you manage, Find suggestions looks up your artist in public music databases (MusicBrainz and Wikidata). Nothing is published until you choose Save changes.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Pick the exact artist and choose Review suggestions. Artists with the same name can have separate profiles, so check the details and source link.",
+              "Each field shows its source and confidence. The bio is marked AI draft: AI writes it from public facts.",
+              "Edit any suggested text and select only the fields you want. Replacing a field that has a value asks you to confirm.",
+              "Choose Add … to form. Added fields are marked Suggested until you edit them; if you change a suggestion afterwards, add it again before saving.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Closing the panel before adding changes nothing. Canceling the editor discards staged changes.",
+            ],
           },
           {
             kind: "figure",
@@ -3904,8 +5155,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
         heading: "Claiming a credited artist page",
         blocks: [
           {
-            kind: "paragraph",
-            text: "Sign in and open Artist management, then search for the credited artist. Select the exact profile and check its releases, especially when artists share a name. Eligible profiles let you submit evidence that you represent the artist — for example a distributor or label reference, a rights document, or an official account that links to the page. An operator reviews each request; a matching name, release credit, or upload does not grant access. Your requests and their pending, approved, rejected, or revoked status appear in Artist management. After rejection or revocation, you can submit new evidence if the profile still accepts requests.",
+            kind: "steps",
+            items: [
+              "Sign in, open Artist management and search for the credited artist.",
+              "Select the exact profile and check its releases, especially when artists share a name.",
+              "Submit evidence that you represent the artist, such as a distributor or label reference, a rights document, or an official account linking to the page.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "An operator reviews each request. A matching name, release credit or upload doesn't grant access.",
+              "Artist management shows each request as pending, approved, rejected or revoked. After a rejection or revocation, you can submit new evidence if the profile still accepts requests.",
+            ],
           },
           {
             kind: "figure",
@@ -3941,7 +5203,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Open Artist management from Your catalog to invite a registered account to help with one profile or release. Choose the permissions they need and an optional expiry date. The invitation gives them no access until they accept it. You can later remove permissions or shorten their access, or revoke it entirely. Reducing access ends other pending invitations for that manager and resource. To add permissions or extend access, send a new invitation for them to accept.",
+            text: "Open Artist management from Your catalog to invite a registered account to help with one profile or release. Choose the permissions they need and an optional expiry date.",
+          },
+          {
+            kind: "list",
+            items: [
+              "They get no access until they accept.",
+              "You can remove permissions, shorten access or revoke it. Reducing access ends other pending invitations for that manager and resource.",
+              "To add permissions or extend access, send a new invitation for them to accept.",
+            ],
           },
           {
             kind: "paragraph",
@@ -3958,17 +5228,41 @@ export const HELP_ARTICLES: HelpArticle[] = [
               source: LOCAL,
             },
           },
+          { kind: "subheading", text: "Replacing track audio" },
           {
             kind: "paragraph",
-            text: "On a ready release that has not been published yet, the owner or an accepted manager with Replace track audio permission can choose one audio file for a track, unless a current stem has already been minted. Supported formats are MP3, WAV, FLAC, AIFF (.aif or .aiff), M4A, AAC, and OGG; files can be up to 100 MiB. The existing audio stays playable while the replacement is processed; if it fails, the existing audio remains active. After a successful replacement, earlier stems remain available to purchases and remix projects that already use them.",
+            text: "On a ready, unpublished release, the owner or a manager with Replace track audio permission can choose a new audio file for a track, unless a current stem has already been minted.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Formats: MP3, WAV, FLAC, AIFF (.aif or .aiff), M4A, AAC and OGG, up to 100 MiB.",
+              "The existing audio keeps playing while the replacement is processed, and stays active if it fails.",
+              "Earlier stems stay available to purchases and remix projects that already use them.",
+            ],
+          },
+          { kind: "subheading", text: "Handing over management" },
+          {
+            kind: "paragraph",
+            text: "Send a transfer invitation for a profile, a selected release, or all releases you manage. Your access ends only when the recipient accepts.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Existing manager invitations for those resources end too, so the new owner chooses whom to invite.",
+              "Profile and release management transfer separately. Credits, rights and payouts never move with a transfer.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "To hand over management, send a transfer invitation for a profile, a selected release, or all releases you currently manage. The recipient must accept before your management access ends. Existing manager invitations for transferred resources end too, so the new owner can choose whom to invite. Profile and release management transfer separately; credits, rights, and payouts do not move with either transfer.",
+            text: "Transfer accepted by mistake? In Artist management, request recovery with evidence for an operator to review. The request alone doesn't restore access; its status shows there.",
           },
           {
-            kind: "paragraph",
-            text: "If you sent a transfer that was accepted by mistake, open Artist management and request recovery with evidence for an operator to review. Sending a request does not restore your access. Recovery is available only while the recipient still manages every resource in that transfer and no later accepted transfer has involved them. You can see whether your request is pending, approved, or rejected there. Credits, rights, and payouts do not change.",
+            kind: "list",
+            items: [
+              "Recovery is possible only while the recipient still manages every resource in that transfer and no later accepted transfer involved them.",
+              "Credits, rights and payouts don't change.",
+            ],
           },
           {
             kind: "figure",
@@ -4000,7 +5294,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Operators and administrators can open Artist Claims from the admin navigation to review pending public-profile requests. Check the exact artist page and releases, requester, and private evidence before recording a review note and approving or rejecting. The requester cannot decide their own claim, even if they are also an administrator or operator; a different operator must review it. Approval grants public-profile editing only, not release management, rights, payouts, or private analytics. Both approving and rejecting ask you to confirm. When more than one pending claim targets the same artist profile, the queue flags it: approving one of them automatically rejects the others. Transfer Recovery is a separate queue for management-transfer recovery requests.",
+            text: "Operators and administrators open Artist Claims from the admin navigation. Check the exact artist page and releases, the requester and the private evidence, then record a review note and approve or reject. Both ask you to confirm.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Nobody decides their own claim, even an admin: a different operator must review it.",
+              "Approval grants public-profile editing only, not release management, rights, payouts or private analytics.",
+              "When several pending claims target the same profile, the queue flags it: approving one rejects the others.",
+              "Transfer Recovery is a separate queue.",
+            ],
           },
         ],
       },
@@ -4011,7 +5314,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Operators and administrators can open Management transfer recovery from the admin navigation. Compare the requester's evidence with the accepted transfer and the listed profiles or releases, then record a review note before approving or rejecting. Approval restores management to the original sender only when the recipient still manages every listed resource and no later accepted transfer has involved one. It ends existing manager grants and pending transfers for those resources. A rejection leaves management as it is. Each request lists the affected profiles or releases and explains what approval changes, and both approving and rejecting ask you to confirm and then to approve with your passkey (or wallet). Each decision is recorded in the audit log.",
+            text: "Operators and administrators open Management transfer recovery from the admin navigation. Compare the evidence with the accepted transfer and listed profiles or releases, then record a review note and approve or reject.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Approval restores management to the original sender only if the recipient still manages every listed resource and no later accepted transfer involved one. It ends existing manager grants and pending transfers for them.",
+              "A rejection leaves management as it is.",
+              "Each request lists what approval changes. Both decisions ask you to confirm, then approve with your passkey (or wallet), and go in the audit log.",
+            ],
           },
         ],
       },
@@ -4066,19 +5377,43 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Gross sales is the price buyers paid. Net received is what actually reached your own addresses: the sale price minus the platform fee and any share paid to someone else. When you sell your own stem, that is the price minus the platform fee, because the royalty comes back to you. When a collector resells your stem, you receive the royalty only, and the collector keeps the rest. A royalty paid to another creator is not counted as yours.",
+            text: "Gross sales is the price buyers paid. Net received is what reached your own addresses: the price minus the platform fee and any share paid to someone else. A royalty paid to another creator isn't counted as yours.",
+          },
+          {
+            kind: "table",
+            columns: ["Sale", "Your net"],
+            rows: [
+              ["You sell your own stem", "The price minus the platform fee; the royalty comes back to you."],
+              ["A collector resells your stem", "The royalty only; the collector keeps the rest."],
+            ],
           },
           {
             kind: "paragraph",
-            text: "The Marketplace sales table shows each recent sale with its gross, the platform fee, and your net. A sale marked Pending has not had its royalty split confirmed yet, so its net is not known. It is not counted in your net and it is not shown as zero or as the full price. It updates by itself once the split is confirmed, and a sale from before this view existed may stay Pending.",
+            text: "The Marketplace sales table shows each recent sale with its gross, the platform fee and your net.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Pending means the royalty split isn't confirmed yet, so its net is unknown. It isn't counted, and isn't shown as zero or the full price.",
+              "It updates once the split is confirmed. A sale from before this view existed may stay Pending.",
+            ],
           },
           {
             kind: "paragraph",
             text: "Net received covers marketplace sales only. A sale paid in a native token is shown in that token, not converted to US dollars. This is reporting only; it does not change any fee or split, and artists keep at least 85% of each transaction.",
           },
+          { kind: "subheading", text: "x402 sales" },
           {
             kind: "paragraph",
-            text: "Sales paid through x402 (a stem download bought by an agent or a tool, or a collectible moment) are in Gross sales too, but they are paid to Resonate, not to your own addresses, so they are never counted as received. When you have such sales, a separate Entitled net card and an x402 sales table show what each one entitles you to: the price minus the platform fee quoted when it was sold, labelled Entitled, owed to you. It is what you are owed, not a payment that has arrived, and it is never added to Net received. Resonate does not yet record each payout to you, so there is no received figure for these sales. A sale from before the quote was recorded reads Not recorded: it is not counted and it is not shown as zero or as the full price.",
+            text: "Sales paid through x402 (a stem download bought by an agent or tool, or a collectible moment) count in Gross sales but are paid to Resonate, not your addresses, so they are never counted as received.",
+          },
+          {
+            kind: "list",
+            items: [
+              "An Entitled net card and an x402 sales table show what each sale entitles you to: the price minus the platform fee quoted at sale, labelled Entitled, owed to you.",
+              "That is what you are owed, not money that arrived, and it's never added to Net received. Resonate doesn't record each payout yet, so there's no received figure.",
+              "A sale from before the quote was recorded reads Not recorded: not counted, and not shown as zero or the full price.",
+            ],
           },
         ],
       },
@@ -4098,11 +5433,32 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Scene Scout suggests cities where enough listeners connect with a release over seven or 28 days. A listen connects when someone plays at least 90% of a track and then replays or saves it within seven days. The cards use shared totals, never individual listeners or their locations. If the audience is too small, the Scene Scout panel on your dashboard says Not enough listening yet.",
+            text: "Scene Scout suggests cities where enough listeners connect with a release over 7 or 28 days. A listen connects when someone plays 90% of a track, then replays or saves it within seven days.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Cards use shared totals, never individual listeners or their locations.",
+              "Too small an audience shows Not enough listening yet.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "Choose Draft a show to open a campaign with the city and release context filled in. Review and edit the details before saving. Your saved draft keeps the release connection while the selected artist is credited on it; choosing an artist who isn't credited removes that connection. A suggestion does not create or publish a campaign, and it does not predict income. Follows count as demand only from listeners who allowed usage measurement, shared a city and still follow you; they never appear as a public follower count. The app does not yet ask listeners for a city when they follow, so ordinary follows do not add city demand yet. Pledges count only with confirmed payment, a release connection, and a city the backer chose to share with usage measurement on. When usage measurement is on, the pledge card offers an optional \"Your city\" field; leaving it blank means that pledge adds no city demand.",
+            text: "Draft a show opens a campaign with the city and release filled in; review and edit before saving. A suggestion doesn't create or publish a campaign, or predict income.",
+          },
+          {
+            kind: "list",
+            items: [
+              "A saved draft keeps the release link while the selected artist is credited on it. Choosing an artist who isn't credited removes it.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Counts as city demand", "Only when"],
+            rows: [
+              ["A follow", "The listener allowed usage measurement, shared a city and still follows you. Never shown as a public follower count. The app doesn't ask followers for a city yet, so ordinary follows don't count."],
+              ["A pledge", "Payment is confirmed, it is linked to a release, and the backer shared a city with usage measurement on. The pledge card's optional Your city field; left blank, it adds no demand."],
+            ],
           },
           {
             kind: "figure",
@@ -4123,7 +5479,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Scene Scout also shows what listeners ask the AI DJ for while it plays, across the whole catalog, so you can see what people want that the catalog doesn't have yet. When someone steers the DJ (slower, calmer, more energy) or asks it for something, the request is counted as a combination of fixed choices: genre family, mood, energy, tempo (slow, mid or fast) and vocals. Each combination shows how many listeners asked for it and how often nothing in the catalog fit. Nothing a listener typed is ever kept or shown, only those fixed choices. A combination appears only when at least three different listeners asked for it in the last 28 days, and only listeners who allowed usage measurement are counted. Until then the panel says Not enough requests yet.",
+            text: "Scene Scout also shows what listeners ask the AI DJ for across the whole catalog, so you see what people want that the catalog doesn't have yet. Each steer or request counts as a combination of fixed choices: genre family, mood, energy, tempo (slow, mid, fast) and vocals.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Each combination shows how many listeners asked and how often nothing fit.",
+              "Nothing a listener typed is kept or shown, only those choices.",
+              "A combination shows only when at least three different listeners asked in the last 28 days, counting only those who allowed usage measurement. Until then: Not enough requests yet.",
+            ],
           },
         ],
       },
@@ -4162,7 +5526,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "After seven catalog days, a reception card can show how many discovery listeners actually heard the release, played at least 90% through or saved it. A placement alone is not a play. Counts need enough consenting listeners; a small sample says Not enough discovery listening yet, and suppressed save, follow or full-play totals say not enough data. A follow counts when a listener who heard the release after its placement followed you and still follows. Choose Review release to decide your next step.",
+            text: "After seven catalog days, a reception card can show how many discovery listeners heard the release, played 90% of it or saved it. A placement alone isn't a play. Choose Review release to decide your next step.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Counts need enough consenting listeners. A small sample says Not enough discovery listening yet; suppressed save, follow or full-play totals say not enough data.",
+              "A follow counts when a listener who heard the release after its placement followed you and still follows.",
+            ],
           },
           {
             kind: "figure",
@@ -4226,7 +5597,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "This is a pause, not a deletion",
-            text: "Withdrawing is meant to be used and undone. If you want a release gone for good, delete it from its release page instead. Deleting is refused while other people depend on the release — published remixes built on it, Punchline drops, or paid downloads — and the message tells you which; withdraw it in that case. Remix drafts that were never published don't stop you: they are removed with the release, and their creators are told.",
+            text: "Withdrawing is meant to be used and undone. To remove a release for good, delete it from its release page instead.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Deleting is refused while others depend on the release: published remixes built on it, Punchline drops or paid downloads. The message says which; withdraw it instead.",
+              "Unpublished remix drafts don't stop you: they are removed with the release, and their creators are told.",
+            ],
           },
         ],
       },
@@ -4296,7 +5674,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "A Drop is a small collection of \"moments\" cut from your track — each a short clip (a few seconds) with a title, the lyric, optional artwork, a limited edition size, and a price you choose (including free). The first kind of drop is the Punchline drop: the hook, the punchline, the line fans scream back at you. A moment can be cut from your vocals (the default), from any other stem such as drums, bass, guitar or piano, or from the full mix, so instrumental and orchestral tracks can have drops too. Each moment also has a kind that names it on its card: Punchline, Crescendo, Hook or Solo.",
+            text: "A Drop is a small collection of moments cut from your track: short clips of a few seconds, each with a title, the lyric, optional artwork, a limited edition size and a price you choose, including free.",
+          },
+          {
+            kind: "list",
+            items: [
+              "The first kind is the Punchline drop: the hook, the line fans scream back at you.",
+              "Cut a moment from your vocals (the default), another stem such as drums, bass, guitar or piano, or the full mix, so instrumental tracks can have drops too.",
+              "Each moment's card names its kind: Punchline, Crescendo, Hook or Solo.",
+            ],
           },
           {
             kind: "callout",
@@ -4347,11 +5733,29 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: 'On a release with a published drop, everyone sees a "Collect moments" section: lyric-first cards you can play, with how many editions are left. Sign in, tap Collect, and the edition number is yours. Free moments are claimed instantly; priced moments show their price in dollars and you pay from your Resonate wallet with your passkey; the edition is granted the moment the payment clears. Each fan can collect one edition per moment, and when they are gone, they are gone.',
+            text: "On a release with a published drop, a Collect moments section shows lyric-first cards you can play, with editions left. Sign in and tap Collect: the edition number is yours.",
           },
           {
+            kind: "list",
+            items: [
+              "Free moments are claimed instantly.",
+              "Priced moments show their price in dollars; pay from your Resonate wallet with your passkey, and the edition is granted when payment clears.",
+              "One edition per moment per fan. When they're gone, they're gone.",
+              "Cards mask a small set of socially weighted words with asterisks. The audio and the artist's original text are untouched.",
+            ],
+          },
+          { kind: "subheading", text: "Browse all Drops" },
+          {
             kind: "paragraph",
-            text: "You don't have to know which release has a drop: open Drops from the sidebar to browse the full collection gallery. Drops are ranked by collecting momentum, so recent collects and nearly-gone editions float to the top. Tap the filter chips above the gallery to narrow it by drop kind, genre, or free and paid moments; choose Include sold out when you want to see completed editions too. Each chip applies straight away and takes you back to the first page, and Clear filters returns to the full gallery. Your filters and page stay in the web address, so you can share the view. Use the play button to preview a Drop without leaving the gallery, or tap the rest of the card to open that release's collect section. The Home page also shows a smaller shelf of available Drops.",
+            text: "Open Drops in the sidebar for the full gallery, ranked by collecting momentum: recent collects and nearly-gone editions rise. Home also has a smaller Drops shelf.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Filter chips narrow it by kind, genre, or free and paid. Include sold out shows completed editions. Clear filters resets.",
+              "Filters and page stay in the web address, so you can share the view.",
+              "The play button previews a Drop; the rest of the card opens its collect section.",
+            ],
           },
           {
             kind: "figure",
@@ -4366,25 +5770,44 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "One note on lyrics: cards mask a small set of socially weighted words with asterisks on screen. The audio and the artist's original text are untouched — the card display just doesn't spell them out.",
+            text: "Turn on Show owned items in your community profile settings to show your newest moments on your public listener profile, never your wallet or what you paid.",
+          },
+        ],
+      },
+      {
+        id: "sharing-moments",
+        heading: "Sharing moments",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["Button", "Where"],
+            rows: [
+              ["Share edition №…", "Next to a new edition, right after you collect."],
+              ["Share", "On every moment you own, in the Moments tab of your Library."],
+              ["Share this drop / Share this moment", "On each drop and each moment's page, before you collect."],
+            ],
           },
           {
-            kind: "paragraph",
-            text: "Want to show off what you own? Turn on \"Show owned items\" in your community profile settings and your newest collected moments appear on your public listener profile — never your wallet or what you paid.",
-          },
-          {
-            kind: "paragraph",
-            text: "Collected a moment you love? Right after you collect, the Collect section offers Share edition №… next to your new edition, and every moment you own has a Share button in the \u201cMoments\u201d tab of your Library. Share opens your device's share sheet (or copies the link), and the X button opens a ready-to-post message. The message quotes the lyric and names your edition number; you can edit it or not post at all. For a paid collect it also says the artist keeps at least 85% of the sale; for a free claim it never does. Whoever opens the link sees a branded preview card with the lyric, the artist, and how many editions are left, and can jump straight to collecting one. If you have made your community profile and collection public, your name rides along on the linked page; otherwise the link just shows the moment.",
-          },
-          {
-            kind: "paragraph",
-            text: "Haven't collected yet? Each drop in the Collect section has a Share this drop button, and every moment's own page has Share this moment. The message invites friends to collect and says plainly whether the editions are free or what they cost. Moments are personal collectibles: share messages never describe them as an investment or something that earns money.",
+            kind: "list",
+            items: [
+              "Share opens your device's share sheet (or copies the link); X opens a ready-to-post message you can edit or skip.",
+              "An owned-edition message quotes the lyric and your edition number. A paid one says the artist keeps at least 85%; a free claim never does.",
+              "A drop or moment message invites friends and says plainly whether editions are free or what they cost. It never calls moments an investment or something that earns money.",
+              "The link shows a preview card with the lyric, artist and editions left. Your name appears only if your community profile and collection are public.",
+            ],
           },
           {
             kind: "callout",
             tone: "note",
             title: "Priced moments (paid collecting)",
-            text: "Artists set each moment's price — free, or between $0.50 and $9.99 per edition. Priced moments are paid from your Resonate wallet (in a digital dollar, USDC); the artist keeps at least 85% of every sale. Only you can redeem your payment, so if it comes from a separate payment wallet you approve one extra passkey prompt before paying. If a payment clears but the edition just sold out or you already own it, no edition is granted and support will refund you.",
+            text: "Artists set each moment's price: free, or $0.50 to $9.99 per edition. You pay from your Resonate wallet in a digital dollar (USDC), and the artist keeps at least 85% of every sale.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Only you can redeem your payment, so paying from a separate payment wallet needs one extra passkey prompt.",
+              "If payment clears but the edition just sold out or you already own it, no edition is granted and support will refund you.",
+            ],
           },
         ],
       },
@@ -4541,19 +5964,33 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "If you have allowed usage measurement, the pledge card also offers an optional \"Your city\" field. Enter your city and a two-letter country code if you want to share it; leave it blank to skip. The artist only sees an anonymous city count once enough fans share the same city, and you can turn this off any time in Settings, Privacy.",
+            text: "With usage measurement allowed, the pledge card offers an optional Your city field: your city and a two-letter country code, or leave it blank. The artist sees only an anonymous count once enough fans share a city. Turn it off in Settings → Privacy.",
           },
           {
             kind: "paragraph",
-            text: "Pledging only opens once the artist has approved a campaign and its pledge account is set up. Until then, while fans are still asking for it, it awaits the artist's approval, or its pledge account is being set up, the campaign page explains why backing isn't open yet instead of showing a pledge form. If a campaign was cancelled or didn't meet its goal, the page shows that and lets any existing backers claim a refund.",
+            text: "Pledging opens once the artist has approved the campaign and its pledge account is set up. Until then the page says why backing isn't open yet: fans are still asking for it, it awaits approval, or the account is being set up.",
           },
           {
-            kind: "paragraph",
-            text: "Some funded campaigns include a platform fee shown on the campaign page before you pledge. That fee is deducted from the artist payout only if the campaign succeeds and funds are released. It never comes out of a refund: if the campaign misses its goal, or is cancelled before any deposit goes to the artist, backers are refunded 100% of their pledge.",
+            kind: "list",
+            items: [
+              "A cancelled campaign, or one that missed its goal, says so and lets existing backers claim a refund.",
+            ],
+          },
+          { kind: "subheading", text: "Fees, deposits and refunds" },
+          {
+            kind: "list",
+            items: [
+              "Some campaigns show a platform fee before you pledge. It is deducted from the artist payout only if the campaign succeeds and funds are released.",
+              "The fee never comes out of a refund: if the campaign misses its goal, or is cancelled before any deposit goes to the artist, backers get 100% of their pledge back.",
+            ],
           },
           {
-            kind: "paragraph",
-            text: "Some campaigns let part of the money go to the artist as a deposit once the booking is confirmed, to secure the venue. If such a show is cancelled after the deposit was paid, refunds share only what is left. The campaign terms show the deposit share, and right above the pledge button the page tells you what that means for you — for example, with a 10% deposit you would get back about 90% of your pledge. The confirmation step repeats it before you sign. Campaigns without a deposit show no such warning, because a refund there is always your full pledge.",
+            kind: "list",
+            items: [
+              "Some campaigns pay part of the money to the artist as a deposit once the booking is confirmed, to secure the venue. If the show is then cancelled, refunds share only what is left.",
+              "The terms show the deposit share, and the page explains it above the pledge button: with a 10% deposit you'd get back about 90%. The confirmation step repeats it.",
+              "Campaigns without a deposit show no warning: a refund is always your full pledge.",
+            ],
           },
           {
             kind: "figure",
@@ -4574,11 +6011,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "A campaign only reaches its goal if enough fans hear about it. The pledge card on every campaign page has a Share this campaign row: the share button of your phone or browser, X, Facebook, Reddit, and Copy link. The link opens the campaign page, with the campaign's picture as the preview.",
+            text: "A campaign reaches its goal only if enough fans hear about it. The pledge card's Share this campaign row offers your device's share button, X, Facebook, Reddit and Copy link. The link opens the campaign, previewed with its picture.",
           },
           {
             kind: "paragraph",
-            text: "Right after you pledge, or join the city demand group, the page offers to share again with a message that fits what you just did, for example \"I want Nadia Okoro in Paris. Add your signal\" or \"I backed this campaign: 42% funded, 12 days left. If the show isn't booked, everyone is refunded automatically.\" Nothing is posted until you choose a channel, and on X or Reddit you can still edit the message before posting.",
+            text: "After you pledge or join the city demand group, the page offers a message that fits, such as \"I want Nadia Okoro in Paris. Add your signal\" or \"I backed this campaign: 42% funded, 12 days left. If the show isn't booked, everyone is refunded automatically.\"",
+          },
+          {
+            kind: "list",
+            items: [
+              "Nothing is posted until you choose a channel. On X or Reddit you can edit it first.",
+            ],
           },
           {
             kind: "list",
@@ -4761,7 +6204,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Between booking confirmation and the final release of funds, an operator can raise a dispute if something looks wrong — for example a venue falling through. While a dispute is open, backers see that final release is paused. Resolving a dispute is recorded for the audit trail; it does not by itself move money — release always stays gated by the on-chain time-lock.",
+            text: "Between booking confirmation and the final release of funds, an operator can raise a dispute if something looks wrong, such as a venue falling through. Backers then see that the final release is paused.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Resolving a dispute is recorded for the audit trail. It doesn't move money by itself: release always stays gated by the on-chain time-lock.",
+            ],
           },
         ],
       },
@@ -4794,11 +6243,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Supporter and collector badges are off until you turn them on. In your community profile settings, \"Supporter badges\" adds a \"Supporter of\" badge for each artist whose show campaign you back, and \"Collector badges\" adds a \"Collector of\" badge for each artist whose stems or moments you own. You can turn each type on or off on its own, and turning one off removes those badges from your public profile straight away. A badge only names the artist: never how much you paid or pledged, a refund, your wallet, what or how much you own, or which private rooms you are in.",
+            text: "Supporter and collector badges are off until you turn them on in your community profile settings. Each type switches on or off on its own, and turning one off removes those badges at once.",
           },
           {
-            kind: "paragraph",
-            text: "A badge also disappears on its own when what earned it ends: a campaign is refunded or cancelled, you sell what you owned, a badge's time runs out, or a moderator bans or removes you from that artist's community.",
+            kind: "definitions",
+            items: [
+              { term: "Supporter badges", description: "A Supporter of badge for each artist whose show campaign you back." },
+              { term: "Collector badges", description: "A Collector of badge for each artist whose stems or moments you own." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "A badge only names the artist: never what you paid or pledged, a refund, your wallet, what or how much you own, or which private rooms you're in.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "A badge disappears by itself when what earned it ends: a campaign is refunded or cancelled, you sell what you owned, its time runs out, or a moderator bans or removes you from that artist's community.",
+            ],
           },
         ],
       },
@@ -4808,7 +6272,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Cohorts group listeners with similar taste, and city scenes group fans by place. The Community page shows the ones you joined first, then suggestions for you, each as a tile. Use the chips at the top to show only genres, artists, scenes or shows, and Show all to open a long group. Press Join on a suggestion, or the hide button if it is not for you. Press a tile, or Open, to see who is there, talk in its room, or leave. The page keeps itself up to date while it is open. Cohorts are opt-in and only form once enough people are in them.",
+            text: "Cohorts group listeners with similar taste; city scenes group fans by place. Both are opt-in and form only once enough people join. The Community page shows the ones you joined, then suggestions, as tiles.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Chips at the top show only genres, artists, scenes or shows. Show all opens a long group.",
+              "Join a suggestion, or hide it if it's not for you.",
+              "Press a tile, or Open, to see who's there, talk in its room, or leave.",
+              "The page keeps itself up to date while open.",
+            ],
           },
           {
             kind: "figure",
@@ -4993,23 +6466,70 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "You decide how much your activity personalizes Resonate. From Settings you can view a plain-language summary of your taste, opt in or out of social taste matching, control city/scene discovery, choose whether AI DJ playback trains your taste, hide or downrank signals, and reset your taste inputs — without ever exposing your raw history. Turning off AI DJ playback trains taste also pauses learning from player starts, skips, completions, loops, library saves and removals, and playlist additions. This feedback is used only with your permission for optional usage measurement. Playback sends only broad time-of-day and weekday/weekend categories, never your time zone or exact local time.",
+            text: "You decide how much your activity personalizes Resonate. Settings shows a plain summary of your taste, never your raw history. From there you can:",
+          },
+          {
+            kind: "list",
+            items: [
+              "Opt in or out of social taste matching, and control city and scene discovery.",
+              "Choose whether AI DJ playback trains your taste. Turning it off also pauses learning from player starts, skips, completions, loops, library saves and removals, and playlist additions.",
+              "Hide or downrank signals, or reset your taste inputs.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "This feedback is used only with your permission for optional usage measurement.",
+              "Playback sends only broad time of day and weekday or weekend, never your time zone or exact local time.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "Taste Memory shows your top genres, moods and artists, plus energy and pace preferences when the music has measured features. It can also show preferences for mornings, afternoons, evenings or nights on weekdays and weekends. Recent listening matters more as older signals fade. These are summaries, not a list of your plays. Hiding a preference removes it from learned summaries; reset clears all learned summaries and keeps the edits you explicitly saved.",
+            text: "Taste Memory shows your top genres, moods and artists, energy and pace preferences when music has measured features, and preferences by time of day on weekdays and weekends. These are summaries, not a list of plays; recent listening counts more as older signals fade.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Hiding a preference removes it from learned summaries.",
+              "Reset clears all learned summaries and keeps the edits you explicitly saved.",
+            ],
+          },
+          { kind: "subheading", text: "Your listening lanes" },
+          {
+            kind: "paragraph",
+            text: "Once you have enough repeated listening, your lanes show the different sides of your taste, labelled with music styles and broad times such as weekday evenings. My Mix in the AI DJ blends the visible ones.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Hide from mixes leaves a lane out of future mixes; Restore to mixes brings it back.",
+              "Reset clears learned lanes and their hide choices, and keeps preferences you explicitly saved.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "taste-in-your-words",
+        heading: "Tell it in your own words",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Under Taste Memory, type what you want, such as \"less drill, more live instruments\", and choose Preview changes.",
+              "Check the plain statements, such as Show less Drill. Untick, switch more and less, or remove any line.",
+              "Choose Apply. Nothing is saved before that, and anything not understood is shown as such and never saved.",
+            ],
           },
           {
             kind: "paragraph",
-            text: "Your listening lanes show the different sides of your taste once you have enough repeated listening across sessions. Each card uses music labels and broad times, such as weekday evenings. Choose Hide from mixes to leave that lane out, or Restore to mixes to bring it back. Choose My Mix in the AI DJ to blend your visible lanes. Hiding a lane leaves it out of future mixes. Reset clears learned lanes and their hide choices, while keeping the preferences you explicitly saved.",
+            text: "If you asked for more of something a while ago and your listening has moved on, Taste Memory says Your saved taste and your listening have drifted apart. Saved boosts never fade or change on their own.",
           },
           {
-            kind: "paragraph",
-            text: "Prefer to just say it? Under Taste Memory, type what you want in your own words — for example \"less drill, more live instruments\" — and choose Preview changes. We list exactly what would change as plain statements such as \"Show less Drill\". Untick, switch between more and less, or remove any line, then choose Apply. Nothing is saved until you apply, and anything we could not understand is shown as such and is never saved.",
-          },
-          {
-            kind: "paragraph",
-            text: "If you asked for more of a genre or mood a while ago and your recent listening has moved elsewhere, Taste Memory says so: \"Your saved taste and your listening have drifted apart\". You can choose Show more for what you have been playing, which only fills in the preview below — nothing is added until you apply — or Remove the boost, which takes it off your list straight away, just like removing it from the list itself. Your saved boosts never fade or change on their own.",
+            kind: "definitions",
+            items: [
+              { term: "Show more", description: "For what you've been playing. It only fills in the preview below; nothing is added until you apply." },
+              { term: "Remove the boost", description: "Takes it off your list straight away, like removing it from the list." },
+            ],
           },
           {
             kind: "list",
@@ -5017,7 +6537,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "What you apply shows up in the same list as your other taste controls, marked as declared by you. Remove an entry there to undo it.",
               "Declared taste stays until you remove it — it never fades with time — and it counts for more than what we have inferred from your listening.",
               "You can ask for more or less of a genre or a mood, hide an artist by name, or say how energetic you like your music.",
-              "Wishes that are not a genre, mood, artist or energy level, such as \"more live instruments\", are saved as a note you can read back. Where music matching is switched on, a note also helps us find tracks that sound like what you wrote. It is a gentle nudge, not a filter, and removing the note stops it.",
+              "Other wishes, such as \"more live instruments\", are saved as a note you can read back.",
+              "Where music matching is on, a note also helps find tracks that sound like what you wrote. It is a gentle nudge, not a filter; removing the note stops it.",
             ],
           },
           {
@@ -5091,7 +6612,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The first time you sign in, Resonate asks one question: may we record how you use the app? If you say yes, we note which parts you use and when — for example starting a track, saving something to your library, running a search, or opening a listing. These signals can help improve discovery and recommendations, show artists aggregate patterns, reveal which features are useful, and guide what Resonate builds next. If you choose to share your city with a show pledge, we can use that city and the confirmed pledge in aggregate artist demand insights. We never infer your location from an IP address, wallet or campaign city.",
+            text: "The first time you sign in, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It helps improve discovery and recommendations, show artists aggregate patterns, and guide what Resonate builds.",
+              "If you share your city with a show pledge, that city and the confirmed pledge can feed aggregate artist demand. We never infer your location from an IP address, wallet or campaign city.",
+            ],
           },
           {
             kind: "figure",
@@ -5136,7 +6664,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Your answer is never final. Open Settings and choose Privacy: it shows what you chose, marking that button with a tick and an outline, and lets you switch it either way, as often as you like. If Resonate cannot reach the server to check your choice, Settings says so and nothing is recorded until the check works again; it keeps trying in the background. Turning it off stops the collection from that moment, removes optional pledge city declarations, and also deletes the usage records already collected under your earlier yes. Deletion is carried out by a scheduled clean-up, so it normally finishes within a day and is retried if a system is temporarily unavailable; records of things that actually happened, such as payments, remain. Pledge city declarations expire after 28 days even if you keep measurement on.",
+            text: "Your answer is never final. Settings → Privacy shows your choice with a tick and lets you switch it either way, as often as you like.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Turning it off stops collection at once, removes optional pledge city declarations, and deletes usage records collected under your earlier yes.",
+              "A scheduled clean-up deletes them, normally within a day, retrying if a system is down. Records of things that happened, such as payments, remain.",
+              "Pledge city declarations expire after 28 days even with measurement on.",
+              "If Settings can't reach the server to check your choice, it says so, records nothing, and keeps trying.",
+            ],
           },
           {
             kind: "steps",
@@ -5154,7 +6691,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "We only ask again if what we collect changes in a way that matters. Your earlier answer covered what we described at the time, so a real change means the question has to be put to you again — with the new wording in front of you. We will not re-use an old yes to cover something new, and we will not nag you about wording tweaks.",
+            text: "We ask again only if what we collect changes in a way that matters, with the new wording in front of you. We won't reuse an old yes for something new, or nag you about wording tweaks.",
           },
           {
             kind: "paragraph",
@@ -5339,7 +6876,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "warning",
             title: "Signing in cancels it",
-            text: "If you sign in at any point in those 30 days, the deletion is cancelled. You can also cancel it outright: the notice at the top of the app and the Privacy section in Settings both have a 'Cancel deletion' button, and neither asks you for anything. If you are seeing a deletion you did not ask for, cancel it now and change how you sign in.",
+            text: "Signing in at any point in those 30 days cancels the deletion. Or press Cancel deletion in the notice at the top of the app or in Settings → Privacy; neither asks for anything.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Seeing a deletion you didn't ask for? Cancel it now and change how you sign in.",
+            ],
           },
           {
             kind: "paragraph",
@@ -5479,8 +7022,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
             },
           },
           {
-            kind: "paragraph",
-            text: "If you are signed in, the message is linked to your account and we answer at the email address in your settings; you can give a different address if you prefer. If you are not signed in, leave an email address if you want an answer. We use it only for that message. Either way you get a reference, and an email with the same reference when we have an address.",
+            kind: "table",
+            columns: ["You are", "We answer"],
+            rows: [
+              ["Signed in", "At the email in your settings, or a different address you give. The message is linked to your account."],
+              ["Not signed in", "At the email you leave, if you want an answer. We use it only for that message."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Either way you get a reference, also emailed when we have an address.",
+            ],
           },
           {
             kind: "callout",
@@ -5504,7 +7057,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When there is an outage or something is slow, the team posts a service status. Signed-in people see it as a bar at the top of the app and in their notifications. It also shows on the sign-in screen, so you see it even if you cannot sign in. When the problem is fixed, the status says so and then disappears.",
+            text: "During an outage or slowdown, the team posts a service status: a bar at the top of the app and a notification when signed in, and on the sign-in screen for everyone. Once fixed, it says so and then disappears.",
           },
         ],
       },
@@ -5596,7 +7149,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Some AI assistants can work with Resonate for you. When one asks to connect, Resonate opens a page that names the assistant and lists, in plain words, what it wants to do: browse the catalog, see or edit your library, play on a Resonate app you have open, or read your taste summary. You choose Allow or Cancel. Nothing is shared before you allow it.",
+            text: "Some AI assistants can work with Resonate for you. When one asks to connect, a Resonate page names it and lists what it wants in plain words. You choose Allow or Cancel; nothing is shared before you allow it.",
+          },
+          {
+            kind: "list",
+            items: [
+              "It may ask to browse the catalog, see or edit your library, play on a Resonate app you have open, or read your taste summary.",
+            ],
           },
           {
             kind: "callout",
@@ -5622,7 +7181,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "With See your library: list your playlists.",
               "With Edit your library: save a track, follow an artist, create a playlist and add tracks to one. Only music that is public on Resonate can be added.",
               "With Play on your devices: ask Resonate to play tracks on a Resonate tab or app you have open. Resonate asks you to confirm there first. If nothing is open, nothing plays and the assistant is told so.",
-              "With Read your taste summary: read a short summary of your taste, such as your top genres and moods, how energetic you like it and how many new finds you came back to this week. Never what you played or when, your playlists, notes you wrote or anyone else.",
+              "With Read your taste summary: your top genres and moods, how energetic you like it, and how many new finds you came back to this week.",
+              "Never what you played or when, your playlists, notes you wrote, or anyone else.",
             ],
           },
           {
@@ -5637,7 +7197,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When an assistant connects, Resonate gives it the same rules its own AI DJ follows: no paid placement, a readable reason for every pick, the artist's share shown on any quote, no spending without a quote a person approved, and nothing you type kept. A play an assistant starts counts toward an artist's earnings only after you confirm it on your own Resonate. The full list is on the Rules our agents follow page, which anyone can read.",
+            text: "A connected assistant gets the same rules as Resonate's own AI DJ. The full list is on the Rules our agents follow page, which anyone can read.",
+          },
+          {
+            kind: "list",
+            items: [
+              "No paid placement, and a readable reason for every pick.",
+              "The artist's share shown on any quote, and no spending without a quote a person approved.",
+              "Nothing you type is kept.",
+              "A play an assistant starts counts toward an artist's earnings only after you confirm it on your own Resonate.",
+            ],
           },
         ],
       },

@@ -110,6 +110,8 @@ Use these project skills:
 - Any security request: `.agents/skills/auditing-resonate-security/SKILL.md`
 - Building or reworking browser UI under `web/`:
   `.agents/skills/building-resonate-web-ui/SKILL.md`
+- Adding or editing a User Guide article (`/help`):
+  `.agents/skills/writing-resonate-user-guide/SKILL.md`
 
 Skill architecture and runtime setup are documented in
 `docs/engineering/agent-skills.md`.

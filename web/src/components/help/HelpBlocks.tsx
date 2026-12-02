@@ -53,6 +53,42 @@ function HelpBlockView({ block }: { block: HelpBlock }) {
         </dl>
       );
 
+    case "table":
+      return (
+        <div className="help-table-wrap">
+          <table className="help-table">
+            {block.caption ? <caption>{block.caption}</caption> : null}
+            <thead>
+              <tr>
+                {block.columns.map((column, i) => (
+                  <th key={i} scope="col">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) =>
+                    c === 0 ? (
+                      <th key={c} scope="row">
+                        {cell}
+                      </th>
+                    ) : (
+                      <td key={c}>{cell}</td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+
+    case "subheading":
+      return <h3 className="help-subheading">{block.text}</h3>;
+
     case "callout":
       return (
         <aside className={`help-callout help-callout--${block.tone}`} role="note">

@@ -92,7 +92,15 @@ export type HelpBlock =
    */
   | { kind: "audio"; src: string; caption: string; description: string; duration: number }
   /** Term/definition pairs. Rendered as <dl>. */
-  | { kind: "definitions"; items: { term: string; description: string }[] };
+  | { kind: "definitions"; items: { term: string; description: string }[] }
+  /**
+   * A small comparison table: the same attributes across a few rows (an
+   * option and its effect, a status and its meaning). Every row has one cell
+   * per column; the first column is the row header.
+   */
+  | { kind: "table"; caption?: string; columns: string[]; rows: string[][] }
+  /** A heading inside a section (h3), to break a long section into parts. */
+  | { kind: "subheading"; text: string };
 
 export interface HelpSection {
   /** Anchor id, unique within the article (used by the "On this page" nav). */
