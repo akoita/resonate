@@ -277,16 +277,29 @@ export function signatureRings(months: number[], seedText: string, size = 400, r
   return out;
 }
 
-/** A few words that say how a year sounded: hours, top artist, archetype. */
+/**
+ * One line that tells newcomers what Resonate is, for the end of a post.
+ * Most people who see a post have never heard of Resonate.
+ */
+export const RESONATE_TAGLINE = "Made on Resonate, the music app where every play counts for the artist you hear.";
+
+/** A few words that say how a year sounded: hours, top artist, archetype, then what Resonate is. */
 export function shareText(recap: YearRecap, archetype: ResonanceArchetype): string {
-  const parts = [`My ${recap.year} in Resonance: ${archetype.name}.`];
+  const parts = [`My ${recap.year} in music: ${archetype.name}.`];
   if (recap.listening.minutes > 0) parts.push(`${formatListeningTime(recap.listening.minutes).text} of music`);
   if (recap.listening.artists > 0) {
-    parts.push(`${recap.listening.artists.toLocaleString("en")} artist${recap.listening.artists === 1 ? "" : "s"} in my year`);
+    parts.push(`${recap.listening.artists.toLocaleString("en")} artist${recap.listening.artists === 1 ? "" : "s"}`);
   }
   const top = recap.listening.topArtists[0];
   if (top) parts.push(`${top.name} on top`);
-  return parts.length > 1 ? `${parts[0]} ${parts.slice(1).join(", ")}.` : parts[0];
+  const summary = parts.length > 1 ? `${parts[0]} ${parts.slice(1).join(", ")}.` : parts[0];
+  return `${summary} ${RESONATE_TAGLINE}`;
+}
+
+/** Where the page's quiet "Made on Resonate" line leads: the showcase site when one is configured. */
+export function resonateShowcaseUrl(): string {
+  const url = process.env.NEXT_PUBLIC_SHOWCASE_URL?.trim() ?? "";
+  return /^https?:\/\/[^\s]+$/i.test(url) ? url : "/";
 }
 
 /** "42%" for a 0..1 share; "<1%" when it rounds to nothing. */

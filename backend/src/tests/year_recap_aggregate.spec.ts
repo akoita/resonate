@@ -1,4 +1,5 @@
 import {
+  monthlyActivity,
   aggregateArtistPlays,
   defaultRecapYear,
   distinctNames,
@@ -107,5 +108,21 @@ describe("year recap rules", () => {
     expect(result.moments.evening).toBe(6);
     expect(hideSmallCount(4)).toBeNull();
     expect(hideSmallCount(5)).toBe(5);
+  });
+});
+
+describe("public recap", () => {
+  const slot = (iso: string) => Math.floor(Date.parse(iso) / (15 * 60_000));
+
+  it("folds activity into one mid-month slot per month", () => {
+    const folded = monthlyActivity([
+      [slot("2026-03-02T08:00:00Z"), 1, 60],
+      [slot("2026-03-28T22:45:00Z"), 2, 120],
+      [slot("2026-07-04T10:00:00Z"), 1, 30],
+    ]);
+    expect(folded).toEqual([
+      [slot("2026-03-15T12:00:00Z"), 3, 180],
+      [slot("2026-07-15T12:00:00Z"), 1, 30],
+    ]);
   });
 });

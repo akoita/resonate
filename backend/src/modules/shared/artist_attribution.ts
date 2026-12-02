@@ -118,3 +118,20 @@ export function resolveCreditedArtistIds(input: Omit<ResolveCreditedArtistInput,
     : main.length ? main : input.credits.filter((credit) => credit.displayName.trim().toLowerCase() === displayName);
   return [...new Set(matching.filter((credit) => credit.identityStatus !== "ambiguous").map((credit) => credit.artistId))];
 }
+
+/**
+ * The one artist profile a displayed credit may link to, or null.
+ *
+ * A link from an artist's name must open THAT artist: the single credited
+ * identity behind the name shown (`resolveCreditedArtistIds`). It is never the
+ * release's `artistId`, which is the uploading or managing account; linking
+ * that sends listeners to the uploader's empty profile (#1419, and again in
+ * Resonance). With no single credited identity, callers link the name to the
+ * catalog credit page instead, or show no link.
+ */
+export function resolveCreditedArtistId(
+  input: Parameters<typeof resolveCreditedArtistIds>[0],
+): string | null {
+  const ids = resolveCreditedArtistIds(input);
+  return ids.length === 1 ? ids[0] : null;
+}

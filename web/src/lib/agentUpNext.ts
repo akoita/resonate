@@ -1,3 +1,4 @@
+import { creditedProfileId } from "./artistRoutes";
 import type { AgentNextPickResponse, AgentSessionLicense } from "./api";
 import type { DjPickNote, DjSet } from "./agentDjSet";
 import type { LocalTrack } from "./localLibrary";
@@ -78,7 +79,7 @@ export type UpNextItem = {
     id: string;
     title: string;
     artist: string;
-    /** The release artist's profile, for the artist link and Follow (#2750); null when unknown. */
+    /** The credited artist's profile, for the artist link and Follow (#2750); null when unknown. Never the uploader's. */
     artistId: string | null;
     artworkUrl: string | null;
     reason: string | null;
@@ -101,7 +102,12 @@ function toItem(track: LocalTrack, queueIndex: number, set: DjSet): UpNextItem {
         id,
         title: track.title,
         artist: track.artist?.trim() || track.creditedArtistName?.trim() || track.albumArtist?.trim() || "Unknown artist",
-        artistId: track.artistId ?? null,
+        // `track.artistId` is the release's uploading account, not the artist.
+        artistId: creditedProfileId({
+            artist: track.artist?.trim() || track.creditedArtistName,
+            creditedArtistId: track.creditedArtistId,
+            creditedArtistName: track.creditedArtistName,
+        }),
         artworkUrl: track.remoteArtworkUrl || null,
         reason: note?.reason ?? null,
         sourceLabel: pickSourceLabel(note),

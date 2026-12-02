@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
@@ -16,12 +17,23 @@ import {
   recapYearBounds,
   recapYears,
   type RecapSoundtrack,
+  SHARE_TOKEN_PATTERN,
+  toPublicRecap,
   withShares,
   YEAR_RECAP_SCHEMA_VERSION,
   type YearRecap,
 } from "./year_recap.aggregate";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long a public recap is kept in memory before it is computed again. */
+export const PUBLIC_RECAP_CACHE_MS = 2 * 60 * 1000;
+const PUBLIC_RECAP_CACHE_LIMIT = 500;
+
+export interface ResonanceShareLink {
+  token: string;
+  year: number;
+  createdAt: string;
+}
 /** Show pledges that went through (or are on their way); intents and failures are left out. */
 const BACKED_PLEDGE_STATUSES = ["submitted", "confirmed", "released"] as const;
 /** Hard cap on play rows read for one artist recap. */
@@ -406,4 +418,68 @@ export class YearRecapService {
       firstListeners: hideSmallCount(firstListeners.length),
     };
   }
+
+  // --- Public links ---------------------------------------------------------
+
+  private readonly publicCache = new Map<string, { at: number; recap: YearRecap }>();
+
+  /** The listener's public link for a year, made on first ask and reused after. */
+  async createShare(userId: string, year: number): Promise<ResonanceShareLink> {
+    const existing = await prisma.resonanceShare.findUnique({ where: { userId_year: { userId, year } } });
+    if (existing) return toShareLink(existing);
+    try {
+      const created = await prisma.resonanceShare.create({
+        data: { userId, year, token: randomBytes(16).toString("base64url") },
+      });
+      return toShareLink(created);
+    } catch (error) {
+      // Two clicks at once: the other request made it, so return that one.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const row = await prisma.resonanceShare.findUnique({ where: { userId_year: { userId, year } } });
+        if (row) return toShareLink(row);
+      }
+      throw error;
+    }
+  }
+
+  async getShare(userId: string, year: number): Promise<ResonanceShareLink | null> {
+    const row = await prisma.resonanceShare.findUnique({ where: { userId_year: { userId, year } } });
+    return row ? toShareLink(row) : null;
+  }
+
+  /** Stops sharing: the link stops working at once on this instance. */
+  async revokeShare(userId: string, year: number): Promise<{ revoked: boolean }> {
+    const row = await prisma.resonanceShare.findUnique({ where: { userId_year: { userId, year } } });
+    if (!row) return { revoked: false };
+    await prisma.resonanceShare.delete({ where: { id: row.id } });
+    this.publicCache.delete(row.token);
+    return { revoked: true };
+  }
+
+  /**
+   * What anyone holding a public link sees: the listener's year with the
+   * personal details taken out (see `toPublicRecap`), and nothing that says
+   * who the listener is.
+   */
+  async getPublicShare(token: string, now: Date = new Date()): Promise<YearRecap> {
+    if (!SHARE_TOKEN_PATTERN.test(token)) throw new NotFoundException("This Resonance link doesn't exist.");
+    const cached = this.publicCache.get(token);
+    if (cached && now.getTime() - cached.at < PUBLIC_RECAP_CACHE_MS) return cached.recap;
+    const row = await prisma.resonanceShare.findUnique({ where: { token } });
+    if (!row) {
+      this.publicCache.delete(token);
+      throw new NotFoundException("This Resonance link doesn't exist.");
+    }
+    const recap = toPublicRecap(await this.getRecap(row.userId, { year: row.year, now }));
+    if (this.publicCache.size >= PUBLIC_RECAP_CACHE_LIMIT) {
+      const oldest = this.publicCache.keys().next().value;
+      if (oldest !== undefined) this.publicCache.delete(oldest);
+    }
+    this.publicCache.set(token, { at: now.getTime(), recap });
+    return recap;
+  }
+}
+
+function toShareLink(row: { token: string; year: number; createdAt: Date }): ResonanceShareLink {
+  return { token: row.token, year: row.year, createdAt: row.createdAt.toISOString() };
 }

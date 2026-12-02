@@ -2867,7 +2867,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "What a share reveals",
-            text: "The image shows only the numbers and names on it. The link opens the viewer's own Resonance, never yours.",
+            text: "The image shows only the numbers and names on it. Without a public link, the link opens the viewer's own Resonance, never yours.",
+          },
+        ],
+      },
+      {
+        id: "public-link",
+        heading: "Public link and single stories",
+        blocks: [
+          {
+            kind: "definitions",
+            items: [
+              { term: "Public link", description: "On the share screen, choose Make a public link. Anyone with it can watch your year, without signing in. Posts then show your card as the preview." },
+              { term: "One story", description: "Press the share button on any card. Download that story as an image, or copy or post a link that opens on that story." },
+              { term: "Stop sharing", description: "Choose Stop sharing next to the link. It stops working at once." },
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "What a public link shows",
+            text: "Your numbers, top artists, songs and sound. Never your name, your account, the days you listened, or who you follow.",
           },
         ],
       },

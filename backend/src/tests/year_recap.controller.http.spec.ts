@@ -8,10 +8,14 @@ describe("YearRecapController (HTTP)", () => {
   let app: INestApplication;
   const getRecap = jest.fn();
   const getArtistRecap = jest.fn();
+  const createShare = jest.fn();
+  const getShare = jest.fn();
+  const revokeShare = jest.fn();
+  const getPublicShare = jest.fn();
 
   beforeAll(async () => {
     app = await createControllerTestApp(YearRecapController, [
-      { provide: YearRecapService, useValue: { getRecap, getArtistRecap } },
+      { provide: YearRecapService, useValue: { getRecap, getArtistRecap, createShare, getShare, revokeShare, getPublicShare } },
     ]);
   });
 
@@ -22,6 +26,10 @@ describe("YearRecapController (HTTP)", () => {
   beforeEach(() => {
     getRecap.mockReset().mockResolvedValue({ schemaVersion: "year-recap/v1" });
     getArtistRecap.mockReset().mockResolvedValue({ schemaVersion: "artist-year-recap/v1" });
+    createShare.mockReset().mockResolvedValue({ token: "t".repeat(22), year: 2026 });
+    getShare.mockReset().mockResolvedValue(null);
+    revokeShare.mockReset().mockResolvedValue({ revoked: true });
+    getPublicShare.mockReset().mockResolvedValue({ schemaVersion: "year-recap/v1" });
   });
 
   const auth = () => `Bearer ${authToken("listener-1")}`;
@@ -66,5 +74,26 @@ describe("YearRecapController (HTTP)", () => {
   it("defaults to the season's year", () => {
     expect(parseRecapYear(undefined, new Date("2027-01-10T00:00:00Z"))).toBe(2026);
     expect(parseRecapYear("2025", new Date("2026-06-10T00:00:00Z"))).toBe(2025);
+  });
+
+  it("manages only the JWT user's own public link", async () => {
+    const server = app.getHttpServer();
+    await request(server).post(`/listening/recap/share?year=${thisYear}`).expect(401);
+    await request(server).delete(`/listening/recap/share?year=${thisYear}`).expect(401);
+    await request(server).post(`/listening/recap/share?year=${thisYear}&userId=x`).set("Authorization", auth()).expect(200);
+    expect(createShare).toHaveBeenCalledWith("listener-1", thisYear);
+    const res = await request(server).get(`/listening/recap/share?year=${thisYear}`).set("Authorization", auth()).expect(200);
+    expect(res.body).toEqual({ share: null });
+    await request(server).delete(`/listening/recap/share?year=${thisYear}`).set("Authorization", auth()).expect(200);
+    expect(revokeShare).toHaveBeenCalledWith("listener-1", thisYear);
+    await request(server).post("/listening/recap/share?year=1999").set("Authorization", auth()).expect(400);
+  });
+
+  it("opens a shared year without sign-in, and 404s a malformed token", async () => {
+    const token = "Abc-_".padEnd(22, "x");
+    await request(app.getHttpServer()).get(`/listening/recap/shared/${token}`).expect(200);
+    expect(getPublicShare).toHaveBeenCalledWith(token);
+    await request(app.getHttpServer()).get("/listening/recap/shared/not-a-token").expect(404);
+    expect(getPublicShare).toHaveBeenCalledTimes(1);
   });
 });

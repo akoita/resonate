@@ -1,6 +1,8 @@
-import { BadRequestException, Controller, Get, Query, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
-import { defaultRecapYear, recapYears } from "./year_recap.aggregate";
+import { Throttle } from "@nestjs/throttler";
+import { minutes } from "../shared/rate_limits";
+import { defaultRecapYear, recapYears, SHARE_TOKEN_PATTERN } from "./year_recap.aggregate";
 import { YearRecapService } from "./year_recap.service";
 
 export function parseRecapYear(raw: unknown, now: Date = new Date()): number {
@@ -25,6 +27,10 @@ function parseArtistId(raw: unknown): string | undefined {
  * Resonance, the year in review. The listener is always the authenticated JWT
  * user; there is no userId parameter to tamper with. The artist recap only
  * opens an artist profile this account runs.
+ *
+ * Public links: a listener can make one link per year (`share`), and anyone
+ * holding it reads a reduced copy of that year (`shared/:token`) without
+ * signing in. Deleting the link stops it.
  */
 @Controller("listening/recap")
 export class YearRecapController {
@@ -43,5 +49,32 @@ export class YearRecapController {
       year: parseRecapYear(year),
       artistId: parseArtistId(artistId),
     });
+  }
+
+  @Post("share")
+  @UseGuards(AuthGuard("jwt"))
+  @HttpCode(200)
+  createShare(@Req() req: any, @Query("year") year?: string) {
+    return this.recaps.createShare(req.user.userId, parseRecapYear(year));
+  }
+
+  @Get("share")
+  @UseGuards(AuthGuard("jwt"))
+  async getShare(@Req() req: any, @Query("year") year?: string) {
+    return { share: await this.recaps.getShare(req.user.userId, parseRecapYear(year)) };
+  }
+
+  @Delete("share")
+  @UseGuards(AuthGuard("jwt"))
+  revokeShare(@Req() req: any, @Query("year") year?: string) {
+    return this.recaps.revokeShare(req.user.userId, parseRecapYear(year));
+  }
+
+  /** Public: no sign-in. Per IP, generous enough for a link preview crawler and a few viewers behind one address. */
+  @Get("shared/:token")
+  @Throttle({ default: { limit: 60, ttl: minutes(1) } })
+  getPublicShare(@Param("token") token: string) {
+    if (!SHARE_TOKEN_PATTERN.test(token)) throw new NotFoundException("This Resonance link doesn't exist.");
+    return this.recaps.getPublicShare(token);
   }
 }

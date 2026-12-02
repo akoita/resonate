@@ -99,6 +99,7 @@ model User {
   demandObservations          DemandObservation[]
   djRequestObservations       DjRequestObservation[]
   firstListenerExposures      FirstListenerExposure[]
+  resonanceShares             ResonanceShare[]
   accountClosureRequests      AccountClosureRequest[]
   artistClaimDecisionEvents   ArtistClaimDecisionEvent[]  @relation("ArtistClaimDecisionEventActor")
   managementOwnedArtists       Artist[]                       @relation("ArtistManagementOwner")
@@ -2905,6 +2906,21 @@ model FirstListenerExposure {
   @@unique([userId, releaseId])
   @@index([releaseId, placedAt])
   @@index([userId, placedAt])
+}
+
+/// A public link to one listener's Resonance (year in review), created only
+/// when the listener asks for it and removed when they stop sharing. The token
+/// is the only way in; the page it opens shows the year's numbers, never who
+/// the listener is.
+model ResonanceShare {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  year      Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
 }
 
 model AnalyticsGovernanceLog {

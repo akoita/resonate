@@ -4689,6 +4689,32 @@ export async function getYearRecap(token: string, options: { year?: number } = {
   };
 }
 
+/** A listener's public link to one year of Resonance. */
+export interface ResonanceShareLink {
+  token: string;
+  year: number;
+  createdAt: string;
+}
+
+/** Makes (or returns) the public link to this listener's year. */
+export function createResonanceShare(token: string, year: number): Promise<ResonanceShareLink> {
+  return apiRequest<ResonanceShareLink>(`/listening/recap/share?year=${year}`, { method: "POST" }, token);
+}
+
+export async function getResonanceShare(token: string, year: number): Promise<ResonanceShareLink | null> {
+  const result = await apiRequest<{ share: ResonanceShareLink | null }>(
+    `/listening/recap/share?year=${year}`,
+    { cache: "no-store" },
+    token,
+  );
+  return result.share;
+}
+
+/** Stops sharing: the link stops working. */
+export function revokeResonanceShare(token: string, year: number): Promise<{ revoked: boolean }> {
+  return apiRequest<{ revoked: boolean }>(`/listening/recap/share?year=${year}`, { method: "DELETE" }, token);
+}
+
 /** Resonance for artists: how listeners met an artist profile this account runs. */
 export async function getArtistYearRecap(
   token: string,

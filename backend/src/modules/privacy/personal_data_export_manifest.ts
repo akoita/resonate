@@ -350,6 +350,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "Focus sessions an assistant started for this person (#2824): the track ids, length, energy and vocals choices, and when it started and ended.",
   },
   {
+    model: "ResonanceShare",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "Public links the person made to a year of Resonance (their year in review): the year and when each was made. The link token is redacted.",
+  },
+  {
     model: "ArtistFollow",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -1040,6 +1046,10 @@ export const NOT_EXPORTED_MODELS: Readonly<Record<string, string>> = {
  * redaction is not a filter applied to a row that already exists in memory.
  */
 export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ResonanceShare: {
+    token:
+      "The secret part of a live public link: whoever holds it can watch that year. The person sees it in the app; an export file should not carry it.",
+  },
   Invitation: {
     codeHash:
       "Hash of an invitation code (#2662); while the code is unused it lets whoever holds the code create an account.",

@@ -1685,3 +1685,101 @@
 .rz-outro .rz-stat {
   flex: 0 1 auto;
 }
+
+/* Public link and per-story sharing */
+.rz-share-public {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.rz-link-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.rz-link-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--rz-line);
+  background: rgba(8, 8, 15, 0.6);
+  color: var(--rz-text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+button.rz-inline-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rz-story-share {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--rz-line);
+  border-radius: 20px;
+  background: #12111f;
+  color: var(--rz-text);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+.rz-story-share::backdrop {
+  background: rgba(8, 8, 15, 0.7);
+}
+
+.rz-story-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rz-story-share-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.rz-story-share-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.rz-story-share-part h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rz-coral);
+}
+
+.rz-story-share .rz-note {
+  margin: 0;
+}
+
+.rz-made-on {
+  margin: 16px 0 0;
+  max-width: 440px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--rz-muted);
+}
+
+.rz-made-on a {
+  color: var(--rz-text);
+  font-weight: 600;
+}
