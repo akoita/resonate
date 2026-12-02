@@ -3399,6 +3399,23 @@
   box-shadow: 0 2px 8px color-mix(in srgb, var(--color-signal) 40%, transparent);
 }
 
+/* A quieter "new" mark that takes no width beside the label. */
+.sidebar-link__dot {
+  margin-left: 8px;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff6b4a;
+}
+
+html[data-sidebar="rail"] .app-sidebar .sidebar-link__dot {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 6px);
+  margin: 0;
+}
+
 /* ══════════════════════════════════════════════════════════════════
  * RESPONSIVE QUERIES
  * The desktop steps size by the page column (`@container page`), so the

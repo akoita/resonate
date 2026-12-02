@@ -135,7 +135,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Group", "Items"],
             rows: [
-              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems and Community."],
+              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems and Community. In December and January, Resonance joins after Library."],
               ["For artists", "Upload, My catalog (your own releases), Listings and Analytics, with creating music with AI last."],
               ["At the bottom", "Settings and this User Guide."],
             ],
@@ -2722,6 +2722,142 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { label: "Privacy settings", href: "/settings?section=privacy", description: "Choose whether Resonate remembers your plays." },
     ],
     related: ["library-playlists", "settings-privacy", "product-analytics", "ai-dj"],
+  },
+  {
+    slug: "resonance",
+    title: "Resonance: your year in music",
+    summary:
+      "Play back your year as a story with sound: your artists, where your listening went, your top song taken apart into stems, what you made, and a card to share. Artists get their own recap.",
+    category: "library",
+    audiences: ["listener", "artist"],
+    status: "available",
+    keywords: ["resonance", "year in review", "year in music", "recap", "yearly recap", "annual", "wrapped", "rewind", "share", "story", "top artist", "top songs", "artist recap", "end of year"],
+    sections: [
+      {
+        id: "open",
+        heading: "Open it",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "In December and January: the Resonance banner on Home, or Resonance in the sidebar.",
+              "Any time: Your year in Resonance in the account menu, or Hear your year in Resonance on Your listening.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/resonance.png`,
+              alt: "The Resonance story on a laptop: a tall card titled Your year reached 38 artists, with a ring split between the top artists and everyone else, a progress bar of cards at the top, sound and pause buttons, and arrows on each side.",
+              caption: "Where your listening went, one of the story cards.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+        ],
+      },
+      {
+        id: "watch",
+        heading: "Watch and listen",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Choose Play with sound, or Play silently.",
+              "The cards move on by themselves. Tap the right side, press →, or use the arrow buttons to skip ahead; the left side or ← goes back.",
+              "With sound on, your own top songs play under the cards. On Taken apart, your top song's stems join one by one. A caption names what is playing.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Sound button (M)", description: "Turns the music on or off." },
+              { term: "Pause button (Space)", description: "Holds the current card. Cards do not move on by themselves if your device asks for reduced motion." },
+              { term: "Play your year", description: "Queues your top songs in the player." },
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Previews are not plays",
+            text: "The music under the cards does not count as plays and does not change your stats.",
+          },
+        ],
+      },
+      {
+        id: "cards",
+        heading: "What the cards show",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["Card", "What it shows"],
+            rows: [
+              ["Time together", "Hours listened, days with music, your best streak, your loudest month."],
+              ["Your artist", "Your top artist and their share of your listening."],
+              ["Where it went", "How your listening split across artists. It counts for the artists you play, never a shared pool."],
+              ["Taken apart", "Your top song's stems, layer by layer."],
+              ["Discoveries", "New artists, and new releases you heard among the first."],
+              ["Your support and You made", "Artists followed, stems bought, shows backed, remixes started and published."],
+              ["Your AI DJ", "Sets the AI DJ built for you."],
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "A card with nothing to show is skipped. The last card gives your year a name and lets you replay it or switch year.",
+          },
+        ],
+      },
+      {
+        id: "share",
+        heading: "Share your year",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "On the last card, choose Share your year.",
+              "Pick a shape: Story for stories and status, Square for feeds, Wide for messages and link posts.",
+              "Choose Share, Download, or Copy caption.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "tip",
+            title: "What a share reveals",
+            text: "The image shows only the numbers and names on it. The link opens the viewer's own Resonance, never yours.",
+          },
+        ],
+      },
+      {
+        id: "artists",
+        heading: "For artists",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Artists see listeners reached, plays, top tracks, new followers, first listeners, remixes and stems sold for the year. Open it from the last card of your Resonance, or go to Resonance for artists. Listeners are never named, your own plays are left out, and listener counts under five show as “Under 5”.",
+          },
+        ],
+      },
+      {
+        id: "limits",
+        heading: "Limits",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Resonance uses the same plays as Your listening. If Resonate is not remembering your plays, your year stays empty. See Settings & privacy controls.",
+              "Files from your own device are not counted.",
+            ],
+          },
+        ],
+      },
+    ],
+    appLinks: [
+      { label: "Resonance", href: "/resonance", description: "Your year in music, as a story with sound." },
+      { label: "Resonance for artists", href: "/resonance/artist", description: "How listeners met your music this year." },
+      { label: "Your listening", href: "/listening", description: "Your listening stats for any period." },
+    ],
+    related: ["your-listening", "settings-privacy", "ai-dj"],
   },
   {
     slug: "library-playlists",

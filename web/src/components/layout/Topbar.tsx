@@ -18,6 +18,7 @@ const ROUTE_TITLES: Array<[string, string]> = [
   ["/sonic-radar", "Sonic Radar"],
   ["/catalog", "Catalog"],
   ["/listening", "Your listening"],
+  ["/resonance", "Resonance"],
   ["/player", "Player"],
   ["/library", "Library"],
   ["/create", "Create"],

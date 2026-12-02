@@ -18,7 +18,7 @@ export const PLAY_READ_CAP = 20_000;
 /** Hard cap on earlier tracks read to tell which artists are new. */
 export const EARLIER_TRACKS_CAP = 5_000;
 
-const trackSelect = {
+export const trackSelect = {
   id: true,
   title: true,
   artist: true,
@@ -50,7 +50,7 @@ const trackSelect = {
 
 type StatsTrackRow = Prisma.TrackGetPayload<{ select: typeof trackSelect }>;
 
-function toTrackInfo(track: StatsTrackRow): StatsTrackInfo {
+export function toTrackInfo(track: StatsTrackRow): StatsTrackInfo {
   const release = track.release;
   const name =
     resolveCreditedArtistName({

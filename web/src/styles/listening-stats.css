@@ -16,6 +16,26 @@
 
 /* ── Hero ─────────────────────────────────────────────── */
 
+.ls-resonance-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--r-xs);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--r-play-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ls-resonance-link::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--r-play);
+}
+
 .ls-hero {
   position: relative;
   overflow: hidden;

@@ -1,0 +1,97 @@
+/* Home's seasonal Resonance banner. Brand-dark in both themes. */
+
+.rzb-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  align-items: center;
+  gap: var(--r-lg);
+  padding: var(--r-lg) var(--r-xl);
+  border-radius: var(--r-radius-hero);
+  border: 1px solid rgba(244, 242, 255, 0.14);
+  background:
+    radial-gradient(90% 140% at 0% 50%, rgba(124, 92, 255, 0.45) 0%, transparent 60%),
+    radial-gradient(70% 120% at 100% 100%, rgba(255, 107, 74, 0.3) 0%, transparent 60%),
+    #08080f;
+  color: #f4f2ff;
+}
+
+.rzb-signature {
+  width: 100%;
+}
+
+.rzb-kicker {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff6b4a;
+}
+
+.rzb-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.rzb-body {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  color: rgba(244, 242, 255, 0.72);
+  line-height: 1.5;
+}
+
+.rzb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.rzb-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #ff6b4a 0%, #ff8f6b 100%);
+  color: #1a0800;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.rzb-hide {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: rgba(244, 242, 255, 0.72);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rzb-cta:focus-visible,
+.rzb-hide:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .rzb-card {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    padding: var(--r-lg);
+  }
+
+  .rzb-signature {
+    width: 120px;
+  }
+}

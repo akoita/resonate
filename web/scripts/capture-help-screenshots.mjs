@@ -95,6 +95,7 @@ import {
 } from "../tests/fixtures/crate-digger-mock.mjs";
 import { GUIDE_FEATURED_CAMPAIGN_SLUG, startGuideSeedApi } from "../tests/fixtures/guide-seed-mock.mjs";
 import { listeningStatsMock } from "../tests/fixtures/listening-stats-mock.mjs";
+import { yearRecapMock } from "../tests/fixtures/resonance-mock.mjs";
 
 const BASE_URL = process.env.BASE_URL ?? "https://staging.resonate.pydes.xyz";
 const API_BASE_URL = (process.env.API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -331,6 +332,18 @@ const AUTH_TARGETS = [
     mockListening: true,
     selectors: [".ls-trend"],
     prepare: async (page) => { await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" }); },
+  }],
+  ["/resonance", "resonance.png", {
+    // Resonance, the year in review, from an invented year (no real listener data).
+    mockResonance: true,
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("button", { name: "Play silently" }).click();
+      // Time together, Where it began, Your artist, then Where it went.
+      for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowRight");
+      await page.locator(".rz-fair-ring").waitFor();
+      await page.mouse.move(0, 0);
+    },
   }],
   ["/library", "library.png", {
     mockLibrary: true,
@@ -692,6 +705,10 @@ async function capture(page, targets, passName) {
         minTracks: 3,
         topFamilyId: "r&b-soul",
       } }));
+    }
+    if (ready?.mockResonance) {
+      await page.route("**/listening/recap/artist**", (request) => request.fulfill({ status: 404, json: {} }));
+      await page.route(/\/listening\/recap(\?.*)?$/, (request) => request.fulfill({ json: yearRecapMock() }));
     }
     if (ready?.mockListening) {
       await page.route("**/listening/stats**", (request) => {
