@@ -163,8 +163,7 @@ const results = [];
 for (const version of Object.values(PasskeyValidatorContractVersion)) {
   results.push(await check(version));
 }
-console.log(JSON.stringify(results.map(({ signature, ...rest }) => rest), null, 2));
-const current = results.find((r) => r.validatorContractVersion === PasskeyValidatorContractVersion.V0_0_1_UNPATCHED);
+console.log(JSON.stringify(results.map((r) => ({ ...r, signature: undefined })), null, 2));
 if (process.argv[2]) {
   writeFileSync(process.argv[2], JSON.stringify(results.map((r) => ({
     validatorContractVersion: r.validatorContractVersion,

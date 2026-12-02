@@ -1,11 +1,11 @@
-name: Passkey sign-in chain check (temporary)
+name: Passkey sign-in chain check
 
-# Temporary: runs the passkey sign-in signature check against Base Sepolia for
-# this branch only. Removed before merge.
+# Signs in with a new software passkey account against Base Sepolia and runs
+# the server's signature checks on the result (see "Sign-in signature
+# verification" in docs/account-abstraction/account_abstraction_architecture.md).
+# Manual only: it depends on a public RPC, so it does not gate pull requests.
 on:
-  push:
-    branches:
-      - fix/sign-in-signature-verification
+  workflow_dispatch:
 
 permissions:
   contents: read

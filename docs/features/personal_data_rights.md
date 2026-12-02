@@ -305,6 +305,12 @@ accounts use ERC-1271/ERC-6492. The client already wraps an undeployed account's
 signature with its factory data, so removing the former nonce-only fallback does
 not exclude passkey accounts that have not transacted yet.
 
+Passkey accounts built with the first ZeroDev passkey validator version do not
+answer ERC-1271 for their own key. For those, the shared check verifies the
+WebAuthn assertion against the key the account holds on chain (see "Sign-in
+signature verification" in
+`docs/account-abstraction/account_abstraction_architecture.md`).
+
 Deployed processes fail closed when `ANALYTICS_ACTOR_ID_SALT` is absent. Local
 and test development may use the deterministic fallback; an explicit emergency
 compatibility exception restores the legacy fallback with a startup warning.
