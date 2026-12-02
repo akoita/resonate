@@ -1,0 +1,62 @@
+name: Passkey sign-in chain check
+
+# Signs in with a new software passkey account against Base Sepolia and runs
+# the server's signature checks on the result (see "Sign-in signature
+# verification" in docs/account-abstraction/account_abstraction_architecture.md).
+# Manual only: it depends on a public RPC, so it does not gate pull requests.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-npm-hardened
+        with:
+          cache-dependency-path: |
+            web/package-lock.json
+            backend/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: node ../scripts/hardened-npm-install.mjs --project web -- --legacy-peer-deps
+      - name: Install backend dependencies
+        working-directory: backend
+        run: node ../scripts/hardened-npm-install.mjs --project backend
+      - name: Sign in with a new passkey account and verify on chain
+        working-directory: web
+        env:
+          RPC_URL: https://sepolia.base.org
+        run: node scripts/check-passkey-sign-in.mjs "$RUNNER_TEMP/signin.json"
+      - name: Server-side checks on the same signatures, against the chain
+        working-directory: backend
+        env:
+          RPC_URL: https://sepolia.base.org
+        run: |
+          npx ts-node -T -e '
+            const { createPublicClient, http } = require("viem");
+            const { baseSepolia } = require("viem/chains");
+            const { provenSignInAddress } = require("./src/modules/auth/wallet_signature_check");
+            const { passkeySignedWith } = require("./src/modules/auth/passkey_signature");
+            const client = createPublicClient({ chain: baseSepolia, transport: http(process.env.RPC_URL) });
+            const all = require(process.env.RUNNER_TEMP + "/signin.json");
+            (async () => {
+              let failed = false;
+              for (const s of all) {
+                const proven = await provenSignInAddress(client, { address: s.address, message: s.message, signature: s.signature });
+                const changed = await provenSignInAddress(client, { address: s.address, message: s.message + " ", signature: s.signature });
+                const other = await provenSignInAddress(client, { address: "0x2FfF84697f14374B8Ba902044c76425083A1bF83", message: s.message, signature: s.signature });
+                const keyProof = passkeySignedWith(s.signature, s.pubKeyX, s.pubKeyY);
+                const row = { version: s.validatorContractVersion, proven, changed, other, keyProof };
+                console.log(JSON.stringify(row));
+                if (proven !== s.address.toLowerCase() || changed !== null || other !== null || !keyProof) failed = true;
+              }
+              if (failed) process.exit(1);
+            })().catch((e) => { console.error(e); process.exit(1); });
+          '

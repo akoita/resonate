@@ -2,7 +2,7 @@
  * AuthController — Unit Test
  *
  * Tests controller-specific concerns ONLY:
- *   - verify() branching logic (5 paths orchestrated in the controller)
+ *   - verify() branching logic (local dev signer, then one strict signature check)
  *   - Nonce regex extraction from message
  *   - Error wrapping → { status: "error", message }
  *   - login() role defaulting
@@ -14,11 +14,17 @@
 import { AuthController } from '../modules/auth/auth.controller';
 import { restoreEnv } from './env-helpers';
 
-// Mock viem's recoverMessageAddress — called in the EOA fallback path
+// Mock viem's recoverMessageAddress — the plain-wallet path
 jest.mock('viem', () => ({
   ...jest.requireActual('viem'),
   recoverMessageAddress: jest.fn().mockRejectedValue(new Error('mock: no recovery')),
 }));
+// The passkey-key proof has its own spec (passkey_signature.spec.ts).
+jest.mock('../modules/auth/passkey_signature', () => ({ passkeySignedWith: jest.fn().mockReturnValue(false) }));
+import { recoverMessageAddress } from 'viem';
+import { passkeySignedWith } from '../modules/auth/passkey_signature';
+const mockRecover = recoverMessageAddress as jest.Mock;
+const mockPasskeySignedWith = passkeySignedWith as jest.Mock;
 
 // ---------- Mocks ----------
 
@@ -76,6 +82,10 @@ beforeEach(() => {
   mockNonceService.consume.mockReturnValue(true);
   mockSignupFaucet.maybeFundOnSignup.mockResolvedValue({ status: 'skipped', reason: 'disabled' });
   mockAccountClosure.cancel.mockResolvedValue(null);
+  // The account's own check (ERC-6492/ERC-1271) says yes unless a test says otherwise.
+  mockPublicClient.verifyMessage.mockResolvedValue(true);
+  mockRecover.mockRejectedValue(new Error('mock: no recovery'));
+  mockPasskeySignedWith.mockReturnValue(false);
 });
 
 // ====================================================================
@@ -170,26 +180,85 @@ describe('AuthController', () => {
       expect(result).toEqual({ status: 'invalid_nonce' });
     });
 
-    // Path 2: Counterfactual smart account (no deployed code)
-    it('counterfactual SA: skips ERC-1271, validates nonce only', async () => {
-      mockPublicClient.getChainId.mockResolvedValue(1); // non-local chain
-      mockPublicClient.getCode.mockResolvedValue('0x'); // no code
+    // Smart account, deployed or not: the account's own check decides.
+    it('smart account: issues a token only after ERC-6492/ERC-1271 accepts the signature', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
       const ctrl = makeController();
 
       const result = await ctrl.verify(body());
 
-      // Should NOT call verifyMessage for the SA
-      expect(mockPublicClient.verifyMessage).not.toHaveBeenCalled();
+      expect(mockPublicClient.verifyMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ address: '0xSmartAccount', signature: '0xsig' }),
+      );
       expect(mockNonceService.consume).toHaveBeenCalledWith('0xSmartAccount', 'nonce-123');
-      expect(mockAuthService.issueTokenForAddress).toHaveBeenCalledWith(
-        '0xsmartaccount', // lowercased
-        'listener',
+      expect(mockAuthService.issueTokenForAddress).toHaveBeenCalledWith('0xsmartaccount', 'listener');
+      expect(result).toEqual({ accessToken: 'tok-addr' });
+    });
+
+    it('refuses a signature that proves nothing, with a valid nonce', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      mockPublicClient.verifyMessage.mockResolvedValue(false);
+      const ctrl = makeController();
+
+      const result = await ctrl.verify(body());
+
+      expect(result).toEqual({ status: 'invalid_signature' });
+      expect(mockNonceService.consume).toHaveBeenCalledWith('0xSmartAccount', 'nonce-123');
+      expect(mockAuthService.upsertWalletIdentity).not.toHaveBeenCalled();
+      expect(mockAuthService.issueTokenForAddress).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the account check reverts', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      mockPublicClient.verifyMessage.mockRejectedValue(new Error('execution reverted'));
+      const ctrl = makeController();
+
+      const result = await ctrl.verify(body());
+
+      expect(result).toEqual({ status: 'invalid_signature' });
+      expect(mockAuthService.issueTokenForAddress).not.toHaveBeenCalled();
+    });
+
+    it('plain wallet: a signature recovering to the claimed address is enough', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      mockRecover.mockResolvedValue('0xSmartAccount');
+      const ctrl = makeController();
+
+      const result = await ctrl.verify(body());
+
+      expect(mockPublicClient.verifyMessage).not.toHaveBeenCalled();
+      expect(result).toEqual({ accessToken: 'tok-addr' });
+    });
+
+    it('a signature by another key signs in that key, and records only that key as the wallet', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      mockPublicClient.verifyMessage.mockResolvedValue(false);
+      mockRecover.mockResolvedValue('0xOtherSigner');
+      const ctrl = makeController();
+
+      const result = await ctrl.verify(body());
+
+      expect(mockAuthService.upsertWalletIdentity).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: '0xothersigner', walletAddress: '0xothersigner' }),
+      );
+      expect(mockAuthService.issueTokenForAddress).toHaveBeenCalledWith('0xothersigner', 'listener');
+      expect(result).toEqual({ accessToken: 'tok-addr', address: '0xothersigner' });
+    });
+
+    it('ignores a passkey public key the signature does not prove', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      const ctrl = makeController();
+
+      await ctrl.verify(body({ pubKeyX: 'a'.repeat(64), pubKeyY: 'b'.repeat(64) }));
+
+      expect(mockPasskeySignedWith).toHaveBeenCalledWith('0xsig', 'a'.repeat(64), 'b'.repeat(64));
+      expect(mockAuthService.upsertWalletIdentity).toHaveBeenCalledWith(
+        expect.objectContaining({ pubKeyX: undefined, pubKeyY: undefined }),
       );
     });
 
     it('signup on the active chain invokes the signup faucet after successful auth', async () => {
       mockPublicClient.getChainId.mockResolvedValue(11155111);
-      mockPublicClient.getCode.mockResolvedValue('0x'); // counterfactual
       mockSignupFaucet.maybeFundOnSignup.mockResolvedValueOnce({
         status: 'sent',
         txHash: '0xtx',
@@ -223,11 +292,11 @@ describe('AuthController', () => {
 
     it('issues token for canonical passkey owner returned by wallet identity upsert', async () => {
       mockPublicClient.getChainId.mockResolvedValue(11155111);
-      mockPublicClient.getCode.mockResolvedValue('0x');
       mockAuthService.upsertWalletIdentity.mockResolvedValueOnce({
         id: 'wallet-1',
         userId: '0xoriginalowner',
       });
+      mockPasskeySignedWith.mockReturnValue(true);
       const ctrl = makeController();
 
       const result = await ctrl.verify(body({
@@ -257,7 +326,6 @@ describe('AuthController', () => {
 
     it('signup faucet errors do not block token issuance', async () => {
       mockPublicClient.getChainId.mockResolvedValue(11155111);
-      mockPublicClient.getCode.mockResolvedValue('0x');
       mockSignupFaucet.maybeFundOnSignup.mockRejectedValue(new Error('faucet down'));
       const ctrl = makeController();
 
@@ -269,9 +337,8 @@ describe('AuthController', () => {
       expect(result).toEqual({ accessToken: 'tok-addr' });
     });
 
-    it('counterfactual SA: returns invalid_nonce on mismatch', async () => {
+    it('returns invalid_nonce on mismatch, before checking the signature', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
-      mockPublicClient.getCode.mockResolvedValue(null);
       mockNonceService.consume.mockReturnValue(false);
       const ctrl = makeController();
 
@@ -280,43 +347,9 @@ describe('AuthController', () => {
       expect(result).toEqual({ status: 'invalid_nonce' });
     });
 
-    // Path 3: Deployed SA, ERC-1271 passes
-    it('deployed SA: ERC-1271 passes — issues token after nonce check', async () => {
-      mockPublicClient.getChainId.mockResolvedValue(1);
-      mockPublicClient.getCode.mockResolvedValue('0x6080604052'); // has code
-      mockPublicClient.verifyMessage.mockResolvedValue(true);
-      const ctrl = makeController();
-
-      const result = await ctrl.verify(body());
-
-      expect(mockNonceService.consume).toHaveBeenCalledWith('0xSmartAccount', 'nonce-123');
-      expect(mockAuthService.issueTokenForAddress).toHaveBeenCalledWith(
-        '0xSmartAccount',
-        'listener',
-      );
-    });
-
-    // Path 4: Deployed SA, all verification fails → nonce-gated passkey fallback
-    it('deployed SA: all verification fails → nonce-gated passkey fallback', async () => {
-      mockPublicClient.getChainId.mockResolvedValue(1);
-      mockPublicClient.getCode.mockResolvedValue('0x6080604052');
-      mockPublicClient.verifyMessage.mockResolvedValue(false); // ERC-1271 fails
-      const ctrl = makeController();
-
-      const result = await ctrl.verify(body());
-
-      // Falls through to nonce-gated passkey fallback
-      expect(mockNonceService.consume).toHaveBeenCalledWith('0xSmartAccount', 'nonce-123');
-      expect(mockAuthService.issueTokenForAddress).toHaveBeenCalledWith(
-        '0xsmartaccount', // lowercased
-        'listener',
-      );
-    });
-
     // ----- Nonce regex extraction -----
     it('extracts nonce from message using regex', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
-      mockPublicClient.getCode.mockResolvedValue('0x'); // counterfactual
       const ctrl = makeController();
 
       await ctrl.verify(body({ message: 'Hello\nNonce: my-custom-nonce-42' }));
@@ -326,7 +359,6 @@ describe('AuthController', () => {
 
     it('extracts empty string when message has no Nonce line', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
-      mockPublicClient.getCode.mockResolvedValue('0x');
       const ctrl = makeController();
 
       await ctrl.verify(body({ message: 'No nonce here' }));
@@ -347,7 +379,6 @@ describe('AuthController', () => {
     // ----- Role passthrough -----
     it('passes explicit role to issueTokenForAddress', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
-      mockPublicClient.getCode.mockResolvedValue('0x');
       const ctrl = makeController();
 
       await ctrl.verify(body({ role: 'artist' }));
@@ -386,7 +417,6 @@ describe('verify() in invitation mode', () => {
 
   beforeEach(() => {
     mockPublicClient.getChainId.mockResolvedValue(1);
-    mockPublicClient.getCode.mockResolvedValue('0x');
     invitations.mode.mockReturnValue('invite');
     invitations.reserve.mockResolvedValue({ invitationId: 'inv-1', role: 'listener' });
     invitations.complete.mockResolvedValue(undefined);
@@ -418,7 +448,9 @@ describe('verify() in invitation mode', () => {
 
   it('gives the use back when the account cannot be created', async () => {
     mockAuthService.upsertWalletIdentity.mockRejectedValueOnce(new Error('db down'));
-    await expect(makeGatedController().verify(body({ inviteCode: 'ABCD-EFGH-JKMN' }))).rejects.toThrow('db down');
+    const result = await makeGatedController().verify(body({ inviteCode: 'ABCD-EFGH-JKMN' }));
+    expect(result).toEqual({ status: 'error', message: 'db down' });
+    expect(mockAuthService.issueTokenForAddress).not.toHaveBeenCalled();
     expect(invitations.release).toHaveBeenCalledWith({ invitationId: 'inv-1', role: 'listener' });
   });
 
