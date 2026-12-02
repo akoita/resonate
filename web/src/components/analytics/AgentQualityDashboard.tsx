@@ -349,7 +349,7 @@ export function AssistantsSection({ quality }: { quality: AgentAssistantQuality 
             <table className="premium-table">
               <caption className="analytics-muted">Tool calls in this window</caption>
               <thead>
-                <tr><th scope="col">Tool</th><th scope="col">Calls</th><th scope="col">Errors</th></tr>
+                <tr><th scope="col">Tool</th><th scope="col">Calls</th><th scope="col">Errors</th><th scope="col">Refused</th></tr>
               </thead>
               <tbody>
                 {topTools.map((row) => (
@@ -357,6 +357,7 @@ export function AssistantsSection({ quality }: { quality: AgentAssistantQuality 
                     <td>{row.tool}</td>
                     <td>{formatNumber(row.calls)}</td>
                     <td>{formatNumber(row.errors)}</td>
+                    <td>{formatNumber(row.refused ?? 0)}</td>
                   </tr>
                 ))}
               </tbody>

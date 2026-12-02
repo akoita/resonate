@@ -53,6 +53,9 @@ export const MCP_TOOL_NAMES = [
   "playlist.add_tracks",
   "playback.play",
   "taste.summary",
+  "focus.start",
+  "focus.status",
+  "focus.end",
 ] as const;
 
 /** Tools on the producer endpoint `/mcp/pro`. */
@@ -189,6 +192,35 @@ const MCP_ALL_TOOL_DETAILS = [
     summary:
       "A short taste summary (top genres and moods, energy, recent discoveries count); never history, tracks or other listeners.",
     nextActions: ["call_catalog.search"],
+  },
+  {
+    name: "focus.start",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "Build a focus set of public tracks for a length, energy and vocals choice, and ask the listener's open Resonate to play it after they confirm.",
+    nextActions: ["wait_for_listener_confirmation", "call_focus.status"],
+  },
+  {
+    name: "focus.status",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary: "The listener's current focus session: whether they confirmed it, time left and the artists in the set.",
+    nextActions: ["call_focus.end"],
+  },
+  {
+    name: "focus.end",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "End the focus session and list the artists heard; can save the set as a private playlist when the listener allowed library changes.",
+    nextActions: ["call_artist.follow"],
   },
 ] as const;
 

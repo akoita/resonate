@@ -344,6 +344,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "Plays an assistant asked for on this person's Resonate (#2812) and whether the person confirmed them: ids, a track count and a status only.",
   },
   {
+    model: "AssistantFocusSession",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "Focus sessions an assistant started for this person (#2824): the track ids, length, energy and vocals choices, and when it started and ended.",
+  },
+  {
     model: "ArtistFollow",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],

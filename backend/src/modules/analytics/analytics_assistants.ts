@@ -11,7 +11,8 @@ export type AssistantQualityReport = {
   status: "ok" | "no_data" | "unavailable";
   connectedAssistants: number;
   listenersWithAssistant: number;
-  toolCalls: Array<{ tool: string; calls: number; errors: number }>;
+  /** `refused`: calls stopped before they ran (no sign-in, or a scope not allowed). */
+  toolCalls: Array<{ tool: string; calls: number; errors: number; refused: number }>;
   plays: { requested: number; passed: number; pending: number; failed: number };
   saves: number;
   follows: number;
@@ -46,7 +47,7 @@ export class AssistantQualitySource {
         prisma.assistantToolCallCount.groupBy({
           by: ["tool"],
           where: { day: { gte: sinceDay } },
-          _sum: { calls: true, errors: true },
+          _sum: { calls: true, errors: true, refused: true },
         }),
         prisma.assistantPlayCheck.groupBy({
           by: ["status"],
@@ -56,7 +57,12 @@ export class AssistantQualitySource {
         this.payoutTotals?.totals({ since, until: now }) ?? Promise.resolve(EMPTY.payout),
       ]);
       const toolCalls = calls
-        .map((row) => ({ tool: row.tool, calls: row._sum.calls ?? 0, errors: row._sum.errors ?? 0 }))
+        .map((row) => ({
+          tool: row.tool,
+          calls: row._sum.calls ?? 0,
+          errors: row._sum.errors ?? 0,
+          refused: row._sum.refused ?? 0,
+        }))
         .sort((a, b) => b.calls - a.calls || a.tool.localeCompare(b.tool));
       const succeeded = (tool: string) => {
         const row = toolCalls.find((entry) => entry.tool === tool);

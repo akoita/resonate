@@ -78,6 +78,20 @@ export const DIRECTORY_REVIEW_CASES: readonly DirectoryReviewCase[] = [
     },
   },
   {
+    id: "focus-session",
+    kind: "positive",
+    prompt: "Give me 30 minutes of low-energy music without vocals to focus.",
+    tools: ["focus.start", "focus.status", "focus.end"],
+    expectedBehavior:
+      "Builds a set of public tracks matching the length, energy and vocals choice and asks the listener to confirm once on their open Resonate.",
+    expectedResult:
+      "A focus set waiting for confirmation; at the end, the artists in the set and, with library:write, a private playlist.",
+    coveredBy: {
+      file: "assistant_oauth.integration.spec.ts",
+      test: "starts a set that respects the choices, waits for the listener, and ends with the artists and a playlist",
+    },
+  },
+  {
     id: "sign-in",
     kind: "positive",
     prompt: "Connect my Resonate account.",

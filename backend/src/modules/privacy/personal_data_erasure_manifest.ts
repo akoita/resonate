@@ -840,6 +840,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     note: "The user foreign key cascades, so deleting the user row also removes these.",
   },
   {
+    model: "AssistantFocusSession",
+    disposition: "delete",
+    reason:
+      "Focus sessions an assistant started for this person (#2824) describe their listening and are needed only while a session runs.",
+    note: "The user foreign key cascades, so deleting the user row also removes these.",
+  },
+  {
     model: "AssistantToolCallCount",
     disposition: "untouched",
     reason:

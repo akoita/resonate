@@ -17,11 +17,21 @@ import { ArtistFollowService } from "../artist_follows/artist_follow.service";
 import { PlaylistService } from "../playlist/playlist.service";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
 import { AssistantTasteService } from "../assistant_auth/assistant_taste.service";
+import {
+  FOCUS_MINUTES_MAX,
+  FOCUS_MINUTES_MIN,
+  FocusSessionError,
+  FocusSessionsService,
+  type FocusSessionView,
+} from "./focus_sessions.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
 import {
   ARTIST_FOLLOW_OUTPUT,
   CATALOG_CARD_OUTPUT,
+  FOCUS_END_OUTPUT,
+  FOCUS_START_OUTPUT,
+  FOCUS_STATUS_OUTPUT,
   LIBRARY_PLAYLISTS_OUTPUT,
   PLAYBACK_PLAY_OUTPUT,
   PLAYLIST_ADD_TRACKS_OUTPUT,
@@ -88,6 +98,7 @@ export class McpListenerToolsService {
     @Optional() private readonly playlistService?: PlaylistService,
     @Optional() private readonly playbackIntents?: PlaybackIntentsService,
     @Optional() private readonly tasteService?: AssistantTasteService,
+    @Optional() private readonly focusSessions?: FocusSessionsService,
   ) {}
 
   /** Public About this track; registered for everyone, signed in or not. */
@@ -265,6 +276,7 @@ export class McpListenerToolsService {
   registerSignedInTools(server: McpServer) {
     this.registerTasteTool(server);
     const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+    this.registerFocusTools(server, writeHints);
 
     server.registerTool(
       "library.playlists",
@@ -480,6 +492,110 @@ export class McpListenerToolsService {
     );
   }
 
+  /**
+   * Focus sessions (#2824): a set of public tracks for a length, energy and
+   * vocals choice, played on the listener's own Resonate after they confirm.
+   */
+  private registerFocusTools(server: McpServer, writeHints: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean }) {
+    const artistUrl = (artistId: string) => this.catalogService.buildMcpArtistDeeplink(artistId);
+
+    server.registerTool(
+      "focus.start",
+      {
+        title: "Start A Focus Session",
+        description:
+          "Build a focus set of public Resonate tracks for a length, energy and vocals choice, and ask the listener's open Resonate player to play it. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
+        inputSchema: {
+          minutes: z.number().int().min(FOCUS_MINUTES_MIN).max(FOCUS_MINUTES_MAX).describe("Length of the session in minutes."),
+          energy: z.enum(["low", "medium", "high"]).optional().describe("Energy of the music; any energy when left out."),
+          vocals: z.boolean().default(true).describe("false keeps only instrumental tracks."),
+          seedTrackId: idSchema.optional().describe("A catalog track the set should sound like."),
+        },
+        outputSchema: FOCUS_START_OUTPUT,
+        annotations: { ...writeHints, idempotentHint: false },
+      },
+      async ({ minutes, energy, vocals, seedTrackId }, extra) =>
+        this.run("focus.start", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const focus = this.require(this.focusSessions);
+          const clientId = (extra as ToolExtra).authInfo?.clientId ?? "unknown";
+          const { session, picks } = await focus.start(userId, clientId, { minutes, energy, vocals, seedTrackId }, artistUrl);
+          return {
+            summary:
+              `Built a ${session.minutes}-minute focus set of ${countLabel(picks.length, "track")} by ${countLabel(session.artists.length, "artist")}. `
+              + "Confirm on your open Resonate to start it.",
+            session: focusView(session),
+            picks,
+          };
+        }),
+    );
+
+    server.registerTool(
+      "focus.status",
+      {
+        title: "Check My Focus Session",
+        description:
+          "The signed-in listener's latest focus session: whether they confirmed it, minutes left, and the artists in the set. Returns a null session when there is none. Needs the playback scope.",
+        inputSchema: {},
+        outputSchema: FOCUS_STATUS_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async (_args, extra) =>
+        this.run("focus.status", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const session = await this.require(this.focusSessions).current(userId, artistUrl);
+          return { summary: focusStatusSummary(session), session: session ? focusView(session) : null };
+        }),
+    );
+
+    server.registerTool(
+      "focus.end",
+      {
+        title: "End My Focus Session",
+        description:
+          "End the signed-in listener's focus session and list the artists in the set with links. With playlistName, also saves the set as a private playlist, which needs the library:write scope as well. Music already playing is left to the listener. Needs the playback scope.",
+        inputSchema: {
+          playlistName: z.string().trim().min(1).max(PLAYLIST_NAME_MAX_LENGTH).optional().describe("Save the set as a private playlist with this name."),
+        },
+        outputSchema: FOCUS_END_OUTPUT,
+        annotations: { ...writeHints, idempotentHint: true },
+      },
+      async ({ playlistName }, extra) =>
+        this.run("focus.end", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const focus = this.require(this.focusSessions);
+          if (playlistName && !(extra as ToolExtra).authInfo?.scopes?.includes("library:write")) {
+            throw new ListenerToolError(
+              "NOT_ALLOWED",
+              "Saving the set as a playlist needs the library:write scope, which the listener did not allow. The session was not ended.",
+            );
+          }
+          const session = await focus.end(userId, "ended_by_assistant", undefined, artistUrl);
+          let playlist: { id: string; name: string; trackCount: number } | null = null;
+          if (playlistName) {
+            const playable = await prisma.track.findMany({
+              where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: session.trackIds } }] },
+              select: { id: true },
+            });
+            const still = new Set(playable.map((t) => t.id));
+            const tracks = session.trackIds.filter((id) => still.has(id));
+            const rows = tracks.length ? await this.playableTracks(tracks) : [];
+            for (const track of rows) await this.saveToLibrary(userId, track);
+            const created = await this.require(this.playlistService).createPlaylist(userId, {
+              name: playlistName,
+              trackIds: rows.map((t) => t.id),
+            });
+            playlist = { id: created.id, name: created.name, trackCount: created.trackIds.length };
+          }
+          const names = session.artists.map((a) => a.name);
+          return {
+            summary:
+              `Focus session ended. Artists in this set: ${names.slice(0, 6).join(", ")}${names.length > 6 ? ` and ${names.length - 6} more` : ""}.`
+              + (playlist ? ` Saved it as the playlist "${playlist.name}".` : ""),
+            session: focusView(session),
+            playlist,
+          };
+        }),
+    );
+  }
+
   /** The listener's taste summary (#2810), only while they share it with this assistant. */
   private registerTasteTool(server: McpServer) {
     server.registerTool(
@@ -613,6 +729,7 @@ export class McpListenerToolsService {
 
 function toListenerToolError(error: unknown, logger: Logger, tool: string): ListenerToolError {
   if (error instanceof ListenerToolError) return error;
+  if (error instanceof FocusSessionError) return new ListenerToolError(error.code, error.message);
   if (error instanceof NotFoundException) {
     return new ListenerToolError("RESOURCE_NOT_FOUND", httpMessage(error));
   }
@@ -650,6 +767,20 @@ function toolError(error: ListenerToolError): ToolResult {
     content: [{ type: "text", text: JSON.stringify(structuredContent, null, 2) }],
     isError: true,
   };
+}
+
+/** The session without its track ids: the picks already name the tracks. */
+function focusView(session: FocusSessionView) {
+  const { trackIds: _trackIds, ...view } = session;
+  return view;
+}
+
+function focusStatusSummary(session: FocusSessionView | null) {
+  if (!session) return "No focus session yet.";
+  if (session.state === "waiting_for_listener") return "The focus set is waiting for you to confirm on your open Resonate.";
+  if (session.state === "playing") return `Focus session playing: ${session.minutesLeft} min left, ${countLabel(session.trackCount, "track")}.`;
+  if (session.state === "declined") return "You declined the last focus session on your Resonate, so nothing played.";
+  return "Your last focus session has ended.";
 }
 
 function aiDisclosureOf(level: string | null | undefined): McpCard["aiDisclosure"] {

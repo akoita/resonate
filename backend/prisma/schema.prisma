@@ -63,6 +63,7 @@ model User {
   libraryTracks               LibraryTrack[]
   assistantConnections        AssistantConnection[]
   assistantPlayChecks AssistantPlayCheck[]
+  assistantFocusSessions AssistantFocusSession[]
   assistantAuditEvents        AssistantAuditEvent[]
   playlists                   Playlist[]
   savedPlaylists              SavedPlaylist[]
@@ -4458,6 +4459,9 @@ model AssistantToolCallCount {
   tool     String
   calls    Int      @default(0)
   errors   Int      @default(0)
+  /// Calls refused before they ran: no sign-in, or a scope the listener did
+  /// not allow (#2824). Counted with the assistant's id, never the listener's.
+  refused  Int      @default(0)
 
   @@id([day, clientId, tool])
   @@index([tool, day])
@@ -4481,4 +4485,30 @@ model AssistantPlayCheck {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+/// #2824: a focus session an assistant started for a listener: a set of
+/// public tracks matching the asked length, energy and vocals, played on the
+/// listener's own Resonate after they confirm once. Its plays follow the
+/// assistant play check (`commandId`). Track ids and choices only, never the
+/// listener's words.
+model AssistantFocusSession {
+  id              String    @id @default(uuid())
+  userId          String
+  clientId        String    @db.VarChar(200)
+  commandId       String?
+  trackIds        String[]  @default([])
+  minutes         Int
+  energy          String?   @db.VarChar(8)
+  vocals          Boolean   @default(true)
+  // active | ended
+  status          String    @default("active") @db.VarChar(16)
+  // finished | declined | stopped_by_listener | ended_by_assistant | replaced
+  endReason       String?   @db.VarChar(32)
+  startedAt       DateTime  @default(now())
+  endsAt          DateTime
+  endedAt         DateTime?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, status])
 }
