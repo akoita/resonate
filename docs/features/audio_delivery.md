@@ -59,6 +59,14 @@ its own `renditions/` storage prefix.
   stem. Encrypted stems keep their location.
 - **Archive downloads** stay limited to the owner and entitled buyers through
   the existing authenticated routes.
+- **Moment clips.** Punchline moment clips and set bonus clips are served by
+  the backend too: `GET /punchline/moments/:momentId/clip` (anyone while the
+  drop is published; afterwards an edition owner or the drop's artist) and
+  `GET /punchline/unlocks/:unlockId/clip` (signed in; a collector granted the
+  reward, or the artist). Every response that carries a clip names one of these
+  routes in `clipAssetUri`, never the stored object, and refusals answer `404`.
+  With this, no client reads audio straight from storage, so the bucket can
+  stay private; the web content policy no longer allows media from storage.
 
 ## Operating it
 

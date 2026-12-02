@@ -1,3 +1,4 @@
+import { momentClipPath } from "./punchline-clip-delivery";
 import {
   BadRequestException,
   Injectable,
@@ -415,7 +416,7 @@ export class PunchlineCollectService {
           artworkUrl: row.moment.artworkUrl,
           startMs: row.moment.startMs,
           endMs: row.moment.endMs,
-          clipAssetUri: row.moment.clipAssetUri,
+          clipAssetUri: momentClipPath(row.moment.id, row.moment.clipAssetUri),
           rightsLabel: row.moment.rightsLabel,
           // #2522: so the Moments tab names each moment by its kind.
           momentKind: row.moment.momentKind,

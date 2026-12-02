@@ -14,6 +14,7 @@ import { PunchlineX402Service } from '../modules/punchline/punchline-x402.servic
 import { PunchlineEligibilityService } from '../modules/punchline/punchline-eligibility.service';
 import { PunchlineMetricsService } from '../modules/punchline/punchline-metrics.service';
 import { PunchlineUnlockService } from '../modules/punchline/punchline-unlock.service';
+import { PunchlineClipService } from '../modules/punchline/punchline-clip.service';
 import { authToken, createControllerTestApp } from './e2e-helpers';
 
 const mockDropService = {
@@ -37,6 +38,10 @@ const mockDropService = {
   getDropDetail: jest.fn().mockResolvedValue({ id: 'drop-1' }),
   createDraft: jest.fn().mockResolvedValue({ id: 'drop-2' }),
 };
+const mockClipService = {
+  readMomentClip: jest.fn(),
+  readUnlockClip: jest.fn(),
+};
 const mockX402Service = {
   collectWithSmartAccount: jest.fn().mockResolvedValue({ status: 'collected' }),
 };
@@ -52,6 +57,7 @@ describe('PunchlineController featured (e2e)', () => {
       { provide: PunchlineEligibilityService, useValue: {} },
       { provide: PunchlineMetricsService, useValue: {} },
       { provide: PunchlineUnlockService, useValue: {} },
+      { provide: PunchlineClipService, useValue: mockClipService },
     ]);
   });
 
@@ -165,5 +171,38 @@ describe('PunchlineController featured (e2e)', () => {
 
     await request(app.getHttpServer()).post('/punchline/drops').set(auth).send({ trackId: 't1', title: null }).expect(201);
     expect(mockDropService.createDraft).toHaveBeenCalledTimes(1);
+  });
+
+  // ----- Clip delivery from private storage -----
+
+  it('GET /punchline/moments/:id/clip serves the clip bytes without auth', async () => {
+    mockClipService.readMomentClip.mockResolvedValueOnce({ data: Buffer.from('ID3clip'), mimeType: 'audio/mpeg' });
+    const res = await request(app.getHttpServer()).get('/punchline/moments/m1/clip').expect(200);
+    expect(res.headers['content-type']).toContain('audio/mpeg');
+    expect(res.headers['cache-control']).toBe('private, max-age=3600');
+    expect(mockClipService.readMomentClip).toHaveBeenCalledWith('m1', undefined);
+  });
+
+  it('GET /punchline/moments/:id/clip passes the signed-in caller and answers 404 when refused', async () => {
+    mockClipService.readMomentClip.mockResolvedValueOnce(null);
+    await request(app.getHttpServer())
+      .get('/punchline/moments/m1/clip')
+      .set({ Authorization: `Bearer ${authToken('user-1')}` })
+      .expect(404);
+    expect(mockClipService.readMomentClip).toHaveBeenCalledWith('m1', 'user-1');
+  });
+
+  it('GET /punchline/unlocks/:id/clip requires sign-in', async () => {
+    await request(app.getHttpServer()).get('/punchline/unlocks/u1/clip').expect(401);
+    expect(mockClipService.readUnlockClip).not.toHaveBeenCalled();
+  });
+
+  it('GET /punchline/unlocks/:id/clip serves the bonus clip to an allowed caller, 404 otherwise', async () => {
+    const auth = { Authorization: `Bearer ${authToken('user-1')}` };
+    mockClipService.readUnlockClip.mockResolvedValueOnce({ data: Buffer.from('ID3bonus'), mimeType: 'audio/mpeg' });
+    await request(app.getHttpServer()).get('/punchline/unlocks/u1/clip').set(auth).expect(200);
+    expect(mockClipService.readUnlockClip).toHaveBeenCalledWith('u1', 'user-1');
+    mockClipService.readUnlockClip.mockResolvedValueOnce(null);
+    await request(app.getHttpServer()).get('/punchline/unlocks/u2/clip').set(auth).expect(404);
   });
 });

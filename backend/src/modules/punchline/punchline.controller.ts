@@ -9,8 +9,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  StreamableFile,
   UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { AuthGuard } from "@nestjs/passport";
 import { OptionalJwtAuthGuard } from "../auth/optional-jwt.guard";
 import { PunchlineCollectService } from "./punchline-collect.service";
@@ -27,6 +30,8 @@ import { Put } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { minutes } from "../shared/rate_limits";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
+import { PunchlineClipService } from "./punchline-clip.service";
+import { CLIP_CACHE_CONTROL } from "./punchline-clip-delivery";
 
 /** A paid collect: generous for a person retrying, tight for a script (each call may verify a signature on-chain). */
 const SMART_ACCOUNT_COLLECT_RATE_LIMIT = { limit: 10, ttl: minutes(1) } as const;
@@ -42,6 +47,7 @@ export class PunchlineController {
     private readonly x402Service: PunchlineX402Service,
     private readonly unlockService: PunchlineUnlockService,
     private readonly metricsService: PunchlineMetricsService,
+    private readonly clipService: PunchlineClipService,
   ) {}
 
   /**
@@ -388,6 +394,44 @@ export class PunchlineController {
   @Get("drops/:dropId")
   getDrop(@Req() req: any, @Param("dropId") dropId: string) {
     return this.dropService.getDropDetail(dropId, req.user?.userId);
+  }
+
+  /**
+   * A moment's clip, served from private storage. Anyone may hear the clip of
+   * a published drop; otherwise only an edition owner or the drop's artist.
+   * Every other case answers 404, so the response never reveals a draft.
+   */
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get("moments/:momentId/clip")
+  async getMomentClip(
+    @Req() req: any,
+    @Param("momentId") momentId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const clip = await this.clipService.readMomentClip(momentId, req.user?.userId);
+    if (!clip) {
+      res.status(404).send("Clip not found");
+      return;
+    }
+    res.set({ "Content-Type": clip.mimeType, "Cache-Control": CLIP_CACHE_CONTROL });
+    return new StreamableFile(clip.data);
+  }
+
+  /** A set reward's bonus clip: for a collector granted the reward, and the artist. */
+  @UseGuards(AuthGuard("jwt"))
+  @Get("unlocks/:unlockId/clip")
+  async getUnlockClip(
+    @Req() req: any,
+    @Param("unlockId") unlockId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const clip = await this.clipService.readUnlockClip(unlockId, req.user.userId);
+    if (!clip) {
+      res.status(404).send("Clip not found");
+      return;
+    }
+    res.set({ "Content-Type": clip.mimeType, "Cache-Control": CLIP_CACHE_CONTROL });
+    return new StreamableFile(clip.data);
   }
 
   /**

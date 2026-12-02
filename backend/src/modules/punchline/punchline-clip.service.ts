@@ -132,6 +132,74 @@ export class PunchlineClipService {
     private readonly configService?: ConfigService,
   ) {}
 
+  /**
+   * Bytes of a moment's clip for a listener. A clip is a short preview of a
+   * published drop, so anyone may hear it while the drop is published. After
+   * that, only an owner of an edition and the drop's artist may.
+   */
+  async readMomentClip(
+    momentId: string,
+    userId?: string | null,
+  ): Promise<{ data: Buffer; mimeType: string } | null> {
+    const moment = await prisma.punchlineMoment.findUnique({
+      where: { id: momentId },
+      select: {
+        clipAssetUri: true,
+        drop: { select: { status: true, artist: { select: { userId: true } } } },
+      },
+    });
+    if (!moment?.clipAssetUri) return null;
+    let allowed = moment.drop.status === "published";
+    if (!allowed && userId) {
+      allowed =
+        moment.drop.artist?.userId === userId ||
+        (await prisma.punchlineCollectible.count({
+          where: { momentId, collectorUserId: userId, status: "owned" },
+        })) > 0;
+    }
+    if (!allowed) return null;
+    return this.readClipBytes(moment.clipAssetUri);
+  }
+
+  /**
+   * Bytes of a set reward's bonus clip: only for a collector who was granted
+   * the reward, and for the drop's artist.
+   */
+  async readUnlockClip(
+    unlockId: string,
+    userId: string,
+  ): Promise<{ data: Buffer; mimeType: string } | null> {
+    const unlock = await prisma.punchlineUnlock.findUnique({
+      where: { id: unlockId },
+      select: {
+        rewardMetadata: true,
+        drop: { select: { artist: { select: { userId: true } } } },
+      },
+    });
+    if (!unlock) return null;
+    const meta = unlock.rewardMetadata as Record<string, unknown> | null;
+    const uri =
+      meta && typeof meta === "object" && !Array.isArray(meta) && typeof meta.clipAssetUri === "string"
+        ? meta.clipAssetUri
+        : null;
+    if (!uri) return null;
+    const allowed =
+      unlock.drop.artist?.userId === userId ||
+      (await prisma.punchlineUnlockGrant.count({
+        where: { unlockId, collectorUserId: userId },
+      })) > 0;
+    if (!allowed) return null;
+    return this.readClipBytes(uri);
+  }
+
+  private async readClipBytes(
+    uri: string,
+  ): Promise<{ data: Buffer; mimeType: string } | null> {
+    const data = await this.storageProvider.download(uri);
+    if (!data) return null;
+    return { data, mimeType: "audio/mpeg" };
+  }
+
   async extractClip(input: PunchlineClipInput): Promise<PunchlineClipResult> {
     const { trackId } = input;
     const sourceLayer =

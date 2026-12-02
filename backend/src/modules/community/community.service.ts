@@ -1,3 +1,4 @@
+import { momentClipPath } from "../punchline/punchline-clip-delivery";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
@@ -398,7 +399,7 @@ export class CommunityService {
         artworkUrl: row.moment.artworkUrl,
         startMs: row.moment.startMs,
         endMs: row.moment.endMs,
-        clipAssetUri: row.moment.clipAssetUri,
+        clipAssetUri: momentClipPath(row.moment.id, row.moment.clipAssetUri),
         rightsLabel: row.moment.rightsLabel,
         priceCents: row.moment.priceCents,
         collectedCount: row.moment._count?.collectibles ?? 0,
@@ -482,7 +483,7 @@ export function publicProfileDto(record: PublicProfileRecord) {
               artworkUrl: owned.moment.artworkUrl,
               startMs: owned.moment.startMs,
               endMs: owned.moment.endMs,
-              clipAssetUri: owned.moment.clipAssetUri,
+              clipAssetUri: momentClipPath(owned.moment.id, owned.moment.clipAssetUri),
               rightsLabel: owned.moment.rightsLabel,
               priceCents: owned.moment.priceCents,
               collectedCount: owned.moment.collectedCount,

@@ -491,12 +491,21 @@ describe("Punchline Drops draft + publish (integration)", () => {
         expect(published.publishedAt).toBeTruthy();
         expect(published.moments).toHaveLength(2);
         for (const moment of published.moments) {
-          expect(moment.clipAssetUri).toBeTruthy();
+          // Clients get the serving route, never the storage address.
+          expect(moment.clipAssetUri).toBe(`/punchline/moments/${moment.id}/clip`);
+          const stored = await prisma.punchlineMoment.findUnique({
+            where: { id: moment.id },
+            select: { clipAssetUri: true },
+          });
+          expect(stored?.clipAssetUri).toBeTruthy();
           const downloaded = await storageProvider.download(
-            moment.clipAssetUri as string,
+            stored!.clipAssetUri as string,
           );
           expect(downloaded).not.toBeNull();
           expect(downloaded!.length).toBeGreaterThan(0);
+          // A published drop's clip is a public preview through the route.
+          const served = await clipService.readMomentClip(moment.id, null);
+          expect(served?.data.length).toBe(downloaded!.length);
         }
 
         // Event emitted with aggregate counts (100 + 10 editions).
