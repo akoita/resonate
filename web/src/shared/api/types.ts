@@ -1215,6 +1215,8 @@ export type PlaybackIntentCommand = {
   requiresConfirmation: boolean;
   initiator: "listener" | "external_agent" | "ai_dj";
   agentOriginated: boolean;
+  /** The outside assistant's registered name, when an assistant asked. */
+  requesterName?: string;
   createdAt: string;
   updatedAt: string;
   confirmedAt?: string;

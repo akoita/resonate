@@ -589,13 +589,23 @@ describe("assistant sign-in (integration)", () => {
       expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
         .toMatchObject({ status: "passed", reason: "listener_confirmed_on_device" });
 
+      // A whole release plays in release order, and the player names the assistant asking.
+      const release = await call("playback.play", { releaseId: RELEASE_ID });
+      expect(release.structuredContent).toMatchObject({ outcome: "confirmation_required", trackCount: 2 });
+      expect(intents.status(USER_ID, release.structuredContent.commandId)).toMatchObject({
+        trackIds: [TRACK_ID, SECOND_TRACK_ID],
+        requesterName: "Listener Assistant",
+      });
+      const both = await call("playback.play", { releaseId: RELEASE_ID, trackIds: [TRACK_ID] });
+      expect(both).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
+
       const day = new Date();
       day.setUTCHours(0, 0, 0, 0);
       const counts = await prisma.assistantToolCallCount.findMany({ where: { clientId, day }, orderBy: { tool: "asc" } });
       expect(counts.map((c) => [c.tool, c.calls, c.errors])).toEqual([
         ["artist.follow", 1, 0],
         ["library.save_track", 1, 0],
-        ["playback.play", 2, 1],
+        ["playback.play", 4, 2],
         ["playlist.add_tracks", 3, 2],
         ["playlist.create", 1, 0],
       ]);

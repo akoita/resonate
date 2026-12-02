@@ -442,23 +442,33 @@ export class McpListenerToolsService {
       {
         title: "Play On My Resonate",
         description:
-          "Ask the listener's open Resonate player to play public tracks. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+          "Ask the listener's open Resonate player to play public tracks, or a whole release. Pass trackIds, or the releaseId that catalog.search returns. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
         inputSchema: {
-          trackIds: trackIdsSchema(PLAY_TRACKS_MAX).describe("Catalog track ids to play, in order."),
+          trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids to play, in order."),
+          releaseId: idSchema
+            .optional()
+            .describe("Catalog release id from catalog.search: plays the release's tracks in order."),
         },
         outputSchema: PLAYBACK_PLAY_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
-      async ({ trackIds }, extra) =>
+      async ({ trackIds, releaseId }, extra) =>
         this.run("playback.play", extra as ToolExtra, { signIn: true }, async (userId) => {
+          if (Boolean(trackIds?.length) === Boolean(releaseId)) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackIds or releaseId.");
+          }
           const intents = this.require(this.playbackIntents);
-          const tracks = await this.playableTracks(unique(trackIds));
+          const tracks = await this.playableTracks(
+            releaseId ? await this.releaseTrackIds(releaseId) : unique(trackIds!),
+          );
           const command = intents.requestPlay(userId, {
             trackIds: tracks.map((t) => t.id),
             source: "resonate_catalog",
             // Plays an assistant starts carry the agent-intent markers.
             initiator: "external_agent",
             agentOriginated: true,
+            // The listener's player names who is asking.
+            requesterName: await this.assistantName(extra as ToolExtra),
           });
           if (command.outcome === "no_active_device") {
             throw new ListenerToolError(
@@ -676,6 +686,31 @@ export class McpListenerToolsService {
       // Counting never fails the call.
       this.logger.warn(`Could not count ${tool} call: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+
+  /** The connected assistant's registered name, as the listener approved it. */
+  private async assistantName(extra: ToolExtra): Promise<string | undefined> {
+    const connectionId = extra.authInfo?.extra?.connectionId;
+    if (typeof connectionId !== "string") return undefined;
+    const row = await prisma.assistantConnection.findUnique({
+      where: { id: connectionId },
+      select: { clientName: true },
+    });
+    return row?.clientName ?? undefined;
+  }
+
+  /** A public release's playable track ids, in release order. */
+  private async releaseTrackIds(releaseId: string): Promise<string[]> {
+    const rows = await prisma.track.findMany({
+      where: { AND: [PLAYABLE_TRACK_WHERE, { releaseId }] },
+      orderBy: { position: "asc" },
+      take: PLAY_TRACKS_MAX,
+      select: { id: true },
+    });
+    if (rows.length === 0) {
+      throw new ListenerToolError("RESOURCE_NOT_FOUND", "No public release has that id, so nothing was played.");
+    }
+    return rows.map((row) => row.id);
   }
 
   /**

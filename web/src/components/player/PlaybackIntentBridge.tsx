@@ -52,6 +52,30 @@ export function getOrCreatePlaybackDeviceId() {
   return id;
 }
 
+/**
+ * What the listener is asked to confirm: who is asking, and what will play.
+ * Only names the listener approved (the assistant) and public catalog titles.
+ */
+export function describePendingPlay(
+  command: Pick<PlaybackIntentCommand, "initiator" | "requesterName" | "trackIds">,
+  tracks: Array<Pick<LocalTrack, "title" | "artist">>,
+) {
+  const who =
+    command.requesterName?.trim() ||
+    (command.initiator === "external_agent" ? "An assistant you connected" : "Your Resonate DJ");
+  const first = tracks[0];
+  const count = Math.max(tracks.length, command.trackIds.length);
+  let what = count > 1 ? `${count} tracks` : "a track";
+  if (first?.title) {
+    const named = first.artist ? `"${first.title}" by ${first.artist}` : `"${first.title}"`;
+    what = count > 1 ? `${named} and ${count - 1} more` : named;
+  }
+  return {
+    title: count > 1 ? `Play ${count} tracks?` : "Play this track?",
+    message: `${who} wants to play ${what} on this browser. Nothing plays unless you choose Play.`,
+  };
+}
+
 export function selectPendingPlaybackCommand(
   response: PlaybackIntentStatusResponse,
   processedCommandIds: Set<string>,
@@ -123,6 +147,7 @@ export default function PlaybackIntentBridge() {
   } = usePlayer();
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [pendingCommand, setPendingCommand] = useState<PlaybackIntentCommand | null>(null);
+  const [pendingTracks, setPendingTracks] = useState<LocalTrack[] | null>(null);
   const processedCommandIdsRef = useRef<Set<string>>(new Set());
   const commandInFlightRef = useRef(false);
 
@@ -248,6 +273,10 @@ export default function PlaybackIntentBridge() {
         commandInFlightRef.current = true;
         if (command.action === "play") {
           waitingForConfirmation = true;
+          // Load the tracks first so the prompt can name them.
+          const tracks = await loadCommandTracks(command).catch(() => null);
+          if (cancelled) return;
+          setPendingTracks(tracks);
           setPendingCommand(command);
           return;
         }
@@ -276,19 +305,18 @@ export default function PlaybackIntentBridge() {
       cancelled = true;
       stopPolling();
     };
-  }, [applyControlCommand, applyQueueCommand, deviceId, isPlaying, pendingCommand, status, token]);
+  }, [applyControlCommand, applyQueueCommand, deviceId, isPlaying, loadCommandTracks, pendingCommand, status, token]);
 
-  const pendingTitle = useMemo(() => {
-    if (!pendingCommand) return "Start playback?";
-    const count = pendingCommand.trackIds.length;
-    return count > 1 ? `Start ${count} agent-picked tracks?` : "Start agent-picked playback?";
-  }, [pendingCommand]);
+  const pendingPrompt = useMemo(
+    () => (pendingCommand ? describePendingPlay(pendingCommand, pendingTracks ?? []) : null),
+    [pendingCommand, pendingTracks],
+  );
 
   const acceptPendingCommand = useCallback(async () => {
     const command = pendingCommand;
     if (!command) return;
     try {
-      const tracks = await loadCommandTracks(command);
+      const tracks = pendingTracks ?? (await loadCommandTracks(command));
       if (tracks.length === 0) {
         await confirmCommand(command, "unavailable", { reason: "track_not_found" });
         addToast({ type: "warning", title: "Playback unavailable", message: "The requested track is no longer available." });
@@ -310,9 +338,10 @@ export default function PlaybackIntentBridge() {
       });
     } finally {
       setPendingCommand(null);
+      setPendingTracks(null);
       commandInFlightRef.current = false;
     }
-  }, [addToast, confirmCommand, loadCommandTracks, pendingCommand, playQueue]);
+  }, [addToast, confirmCommand, loadCommandTracks, pendingCommand, pendingTracks, playQueue]);
 
   const declinePendingCommand = useCallback(async () => {
     const command = pendingCommand;
@@ -325,6 +354,7 @@ export default function PlaybackIntentBridge() {
       processedCommandIdsRef.current.add(command.commandId);
     } finally {
       setPendingCommand(null);
+      setPendingTracks(null);
       commandInFlightRef.current = false;
     }
   }, [addToast, confirmCommand, pendingCommand]);
@@ -332,8 +362,8 @@ export default function PlaybackIntentBridge() {
   return (
     <ConfirmDialog
       isOpen={!!pendingCommand}
-      title={pendingTitle}
-      message="A trusted playback agent wants to start sound on this browser. Review the context before allowing playback."
+      title={pendingPrompt?.title ?? "Play this track?"}
+      message={pendingPrompt?.message ?? ""}
       confirmLabel="Play"
       cancelLabel="Decline"
       variant="default"

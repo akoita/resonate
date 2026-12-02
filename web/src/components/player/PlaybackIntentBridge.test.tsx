@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlaybackIntentCommand, Track } from "../../lib/api";
 import {
+  describePendingPlay,
   mapCatalogTrackToLocalTrack,
   selectPendingPlaybackCommand,
 } from "./PlaybackIntentBridge";
@@ -111,5 +112,31 @@ describe("PlaybackIntentBridge helpers", () => {
       isEncrypted: false,
       encryptionMetadata: null,
     });
+  });
+});
+
+describe("describePendingPlay", () => {
+  it("names the assistant and the track the listener is asked to confirm", () => {
+    expect(
+      describePendingPlay({ ...baseCommand, requesterName: "Claude" }, [{ title: "Lunatic", artist: "Bouba" }]),
+    ).toEqual({
+      title: "Play this track?",
+      message: 'Claude wants to play "Lunatic" by Bouba on this browser. Nothing plays unless you choose Play.',
+    });
+  });
+
+  it("counts the rest of a release", () => {
+    const prompt = describePendingPlay(
+      { ...baseCommand, requesterName: "ChatGPT", trackIds: ["a", "b", "c"] },
+      [{ title: "One", artist: "Ada Mix" }, { title: "Two", artist: "Ada Mix" }, { title: "Three", artist: "Ada Mix" }],
+    );
+    expect(prompt.title).toBe("Play 3 tracks?");
+    expect(prompt.message).toContain('ChatGPT wants to play "One" by Ada Mix and 2 more');
+  });
+
+  it("falls back when the assistant has no name or the tracks did not load", () => {
+    expect(describePendingPlay(baseCommand, []).message).toBe(
+      "An assistant you connected wants to play a track on this browser. Nothing plays unless you choose Play.",
+    );
   });
 });
