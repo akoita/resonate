@@ -6,8 +6,8 @@ this track, save, follow, playlists and play shipped in
 [#2808](https://github.com/akoita/resonate/issues/2808); the Resonate card for
 MCP Apps hosts shipped in [#2809](https://github.com/akoita/resonate/issues/2809);
 the taste summary shipped in [#2810](https://github.com/akoita/resonate/issues/2810);
-published rules ([#2811](https://github.com/akoita/resonate/issues/2811)) and the
-payout hold on assistant-started plays ([#2812](https://github.com/akoita/resonate/issues/2812)) follow).
+published agent rules shipped in [#2811](https://github.com/akoita/resonate/issues/2811); the
+payout hold on assistant-started plays ([#2812](https://github.com/akoita/resonate/issues/2812)) follows).
 
 **Who it is for:** listeners who use an AI assistant, and developers of MCP
 clients.
@@ -39,7 +39,11 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
 ## Entry points
 
 - Web: `/connect/assistant?uid=…` (consent), Settings → Connected assistants
-  (`/settings?section=assistants`).
+  (`/settings?section=assistants`), `/agent-rules` (public rules page, linked
+  from Connected assistants and the User Guide).
+- Published rules (#2811): `agentRules` in `/.well-known/mcp.json` and
+  `GET /mcp`, and the MCP initialize `instructions`; `agent_rules.spec.ts`
+  keeps them, the page and the ADRs in step.
 - API: `/oauth/*` (authorization server), `/.well-known/oauth-protected-resource/mcp`,
   `/.well-known/oauth-authorization-server/oauth`,
   `GET /assistant-auth/consent/:uid[/finish]` (browser-bound entry and finish),

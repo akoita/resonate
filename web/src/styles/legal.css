@@ -32,3 +32,10 @@
 @media (max-width: 640px) {
   .wallet-legal-links--in-dialog { display: none; }
 }
+
+/* #2811: Rules our agents follow (public). */
+.agent-rules-list { list-style: none; counter-reset: agent-rule; margin: 24px 0 32px; padding: 0; display: grid; gap: 12px; }
+.agent-rules-list li { counter-increment: agent-rule; position: relative; padding: 16px 16px 16px 60px; border: 1px solid var(--color-surface-hover); border-radius: 16px; background: var(--color-surface); }
+.agent-rules-list li::before { content: counter(agent-rule); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--color-accent); color: #fff; font-weight: 700; font-size: .9rem; }
+.agent-rules-list h2 { margin: 2px 0 4px; font-size: 1.1rem; }
+.agent-rules-list p { margin: 0; }

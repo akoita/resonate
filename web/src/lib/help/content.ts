@@ -5632,6 +5632,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "rules",
+        heading: "Rules assistants are told to follow",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "When an assistant connects, Resonate gives it the same rules its own AI DJ follows: no paid placement, a readable reason for every pick, the artist's share shown on any quote, no spending without a quote a person approved, and nothing you type kept. Plays an assistant starts count toward no artist payout until they pass a check. The full list is on the Rules our agents follow page, which anyone can read.",
+          },
+        ],
+      },
+      {
         id: "disconnect",
         heading: "See and disconnect assistants",
         blocks: [
@@ -5648,6 +5658,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
     appLinks: [
       { label: "Connected assistants", href: "/settings?section=assistants", description: "See and disconnect the assistants you allowed." },
+      { label: "Rules our agents follow", href: "/agent-rules", description: "The public rules the AI DJ and connected assistants follow." },
     ],
     related: ["settings-privacy"],
   },

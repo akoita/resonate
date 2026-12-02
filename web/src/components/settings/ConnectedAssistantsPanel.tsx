@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   disconnectAssistant,
@@ -114,7 +115,8 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
           <h2 className="settings-section-title">Connected assistants</h2>
           <p className="settings-copy">
             Assistants you allowed to use Resonate for you, such as searching the catalog, editing your library
-            or playing on a Resonate app you have open. None of them can buy anything, pay or move money.
+            or playing on a Resonate app you have open. None of them can buy anything, pay or move money.{" "}
+            <Link href="/agent-rules">Rules our agents follow</Link>
           </p>
         </div>
       </div>
