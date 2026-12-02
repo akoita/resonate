@@ -31,8 +31,15 @@ import { AssistantTasteService } from "../modules/assistant_auth/assistant_taste
 import { TasteMemoryService } from "../modules/recommendations/taste_memory.service";
 import { DiscoveryJournalService } from "../modules/discovery_journal/discovery_journal.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
+import { AnalyticsConsentService } from "../modules/analytics/analytics_consent.service";
+import { AnalyticsInstrumentationService } from "../modules/analytics/analytics_instrumentation.service";
 
 const TEST_PREFIX = `assistant_oauth_${Date.now()}_`;
+// The in-chat player's plays go through the web player's analytics calls.
+const playStats = {
+  recordPlaybackLifecycle: jest.fn(async () => ({ status: "ok" })),
+  recordPlaybackCompleted: jest.fn(async () => ({ status: "ok" })),
+};
 const USER_ID = `${TEST_PREFIX}listener`;
 const REDIRECT_URI = "http://127.0.0.1:43110/callback";
 const RESOURCE = "http://localhost:3000/mcp";
@@ -130,6 +137,8 @@ describe("assistant sign-in (integration)", () => {
           },
         },
         { provide: McpStemService, useValue: { quote: jest.fn(), download: jest.fn() } },
+        { provide: AnalyticsConsentService, useValue: { isProductAnalyticsAllowed: jest.fn(async () => true) } },
+        { provide: AnalyticsInstrumentationService, useValue: playStats },
       ],
     );
   });
@@ -621,8 +630,19 @@ describe("assistant sign-in (integration)", () => {
       const hidden = await call("player.load", { trackIds: [HIDDEN_TRACK_ID] });
       expect(hidden).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_UNAVAILABLE" } });
       const reported = await call("player.report", { trackId: TRACK_ID, action: "started", positionMs: 0 });
-      expect(reported.isError).toBeFalsy();
-      expect(typeof reported.structuredContent.recorded).toBe("boolean");
+      expect(reported.structuredContent).toMatchObject({ recorded: true });
+      // Recorded as the web player records plays, tagged as the card and started by the listener.
+      expect(playStats.recordPlaybackLifecycle).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "started",
+          trackId: TRACK_ID,
+          releaseId: RELEASE_ID,
+          source: "assistant_card",
+          initiator: "listener",
+          agentOriginated: false,
+          actorUserId: USER_ID,
+        }),
+      );
 
       const day = new Date();
       day.setUTCHours(0, 0, 0, 0);
