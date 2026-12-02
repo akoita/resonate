@@ -13,6 +13,7 @@ const CARD: McpCard = {
   artworkUrl: "http://localhost:3000/catalog/releases/r1/artwork",
   deeplink: "http://localhost:3001/release/r1",
   playTrackIds: ["t1"],
+  playHereUrl: "http://localhost:3001/release/r1?play=1&track=t1",
   saveTrackId: "t1",
   aiDisclosure: "NONE",
 };
@@ -46,14 +47,30 @@ describe("MCP card", () => {
     expect(html).toContain('"ui/initialize"');
   });
 
+  it("offers Play here first, opening Resonate on this device through the host", () => {
+    expect(html.indexOf('id="here"')).toBeLessThan(html.indexOf('id="play"'));
+    expect(html).toMatch(/openLink\(card\.playHereUrl\)/);
+  });
+
   it("reads well as text without MCP Apps", () => {
     expect(cardText(CARD)).toBe(
       [
         "First Light by Night Signals, from Northern Lights.",
         "Artist: http://localhost:3001/artist/a1",
+        "Play here: http://localhost:3001/release/r1?play=1&track=t1",
         "Open in Resonate: http://localhost:3001/release/r1",
         "Ask me to play it on your open Resonate, or to save it to your library.",
       ].join("\n"),
     );
+  });
+});
+
+describe("playHereUrl", () => {
+  // Imported lazily: the listener tools module pulls in Prisma.
+  it("asks the release page to play, and names the track for a track card", async () => {
+    const { playHereUrl } = await import("../modules/mcp/mcp-listener-tools.service");
+    expect(playHereUrl("http://localhost:3001/release/r1")).toBe("http://localhost:3001/release/r1?play=1");
+    expect(playHereUrl("http://localhost:3001/release/r1", "t 2")).toBe("http://localhost:3001/release/r1?play=1&track=t+2");
+    expect(playHereUrl("not a url")).toBeNull();
   });
 });

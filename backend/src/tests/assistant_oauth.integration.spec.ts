@@ -599,13 +599,27 @@ describe("assistant sign-in (integration)", () => {
       const both = await call("playback.play", { releaseId: RELEASE_ID, trackIds: [TRACK_ID] });
       expect(both).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
 
+      // The listener can choose the player: the assistant lists them and names one.
+      intents.registerDevice(USER_ID, { deviceId: "phone-test", label: "Safari on iPhone" });
+      const devices = await call("playback.devices", {});
+      expect(devices.structuredContent.devices.map((d: { deviceId: string; label: string }) => [d.deviceId, d.label]))
+        .toEqual([["web-player-test", "Web player"], ["phone-test", "Safari on iPhone"]]);
+      const onPhone = await call("playback.play", { trackIds: [TRACK_ID], deviceId: "phone-test" });
+      expect(intents.status(USER_ID, onPhone.structuredContent.commandId)).toMatchObject({ deviceId: "phone-test" });
+      const gone = await call("playback.play", { trackIds: [TRACK_ID], deviceId: "closed-tab" });
+      expect(gone).toMatchObject({ isError: true, structuredContent: { code: "NO_ACTIVE_DEVICE" } });
+      expect(gone.structuredContent.message).toContain("playback.devices");
+      // Close it again: later tests expect only the web player this test opened.
+      intents.registerDevice(USER_ID, { deviceId: "phone-test", label: "Safari on iPhone", active: false });
+
       const day = new Date();
       day.setUTCHours(0, 0, 0, 0);
       const counts = await prisma.assistantToolCallCount.findMany({ where: { clientId, day }, orderBy: { tool: "asc" } });
       expect(counts.map((c) => [c.tool, c.calls, c.errors])).toEqual([
         ["artist.follow", 1, 0],
         ["library.save_track", 1, 0],
-        ["playback.play", 4, 2],
+        ["playback.devices", 1, 0],
+        ["playback.play", 6, 3],
         ["playlist.add_tracks", 3, 2],
         ["playlist.create", 1, 0],
       ]);

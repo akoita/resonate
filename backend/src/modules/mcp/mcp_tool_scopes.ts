@@ -12,6 +12,7 @@ export const MCP_TOOL_SCOPES: Readonly<Record<string, AssistantScope>> = {
   "playlist.create": "library:write",
   "playlist.add_tracks": "library:write",
   "playback.play": "playback",
+  "playback.devices": "playback",
   "taste.summary": "taste:read",
   "focus.start": "playback",
   "focus.status": "playback",

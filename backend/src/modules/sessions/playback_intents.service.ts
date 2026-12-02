@@ -581,6 +581,18 @@ export class PlaybackIntentsService {
     return true;
   }
 
+  /** The owner's open players that can be asked to play, for an assistant to choose from. */
+  playableDevices(ownerUserId: string) {
+    return this.activeDevicesForOwner(ownerUserId)
+      .filter((device) => device.supports.includes("playback.play"))
+      .map((device) => ({
+        deviceId: device.deviceId,
+        label: device.label.slice(0, 80),
+        state: device.state,
+        lastSeenAt: device.lastSeenAt,
+      }));
+  }
+
   private pickDevice(ownerUserId: string, scope: PlaybackCapabilityScope, deviceId?: string) {
     const devices = this.activeDevicesForOwner(ownerUserId).filter((device) => device.supports.includes(scope));
     if (deviceId) {
