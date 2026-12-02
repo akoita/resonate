@@ -7349,7 +7349,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener"],
     status: "available",
-    keywords: ["assistant", "ai assistant", "connect", "permission", "consent", "disconnect", "mcp", "chat", "agent", "focus", "focus session", "deep work", "work music"],
+    keywords: ["assistant", "ai assistant", "connect", "connector", "custom connector", "claude", "claude code", "codex", "mcp server", "address", "set up", "permission", "consent", "disconnect", "mcp", "chat", "agent", "focus", "focus session", "deep work", "work music"],
     sections: [
       {
         id: "what-it-is",
@@ -7374,6 +7374,41 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "Resonate does not review the assistants that ask. Only allow one when you started the request yourself, from an assistant you trust, and check the name and the address it returns to.",
+          },
+        ],
+      },
+      {
+        id: "connect",
+        heading: "Connect an assistant",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Copy Resonate's address for assistants from Settings, under Connected assistants, then add it to your assistant. The first time the assistant uses Resonate, it opens a Resonate page where you sign in and choose Allow.",
+          },
+          {
+            kind: "table",
+            caption: "Where to add the address",
+            columns: ["Assistant", "What to do"],
+            rows: [
+              ["Claude (web, desktop, Cowork)", "Settings, Connectors, Add custom connector. Name it Resonate, paste the address, choose Add, then Connect."],
+              ["Claude Code", "Run claude mcp add --transport http resonate followed by the address, then type /mcp and choose Resonate to sign in."],
+              ["Codex", "Run codex mcp add resonate --url followed by the address, then codex mcp login resonate to sign in."],
+              ["Other assistants", "Add a remote MCP server (HTTP) with the address. Sign-in uses OAuth, so no key or password is pasted anywhere."],
+            ],
+          },
+          {
+            kind: "steps",
+            items: [
+              "Check that the sign-in page names the assistant you just set up, and what it may do.",
+              "Choose Allow. Back in the chat, ask for something, for example \"find calm instrumental music on Resonate\".",
+              "To play music, keep Resonate open on the device you listen on, and confirm the play there.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "tip",
+            title: "Nothing happens?",
+            text: "Check that the address ends in /mcp, sign in again from the assistant's connector settings, and make sure you are signed in to Resonate in the same browser.",
           },
         ],
       },
@@ -7467,7 +7502,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     appLinks: [
-      { label: "Connected assistants", href: "/settings?section=assistants", description: "See and disconnect the assistants you allowed." },
+      { label: "Connected assistants", href: "/settings?section=assistants", description: "Copy the address for assistants, and see or disconnect the ones you allowed." },
       { label: "Rules our agents follow", href: "/agent-rules", description: "The public rules the AI DJ and connected assistants follow." },
     ],
     related: ["settings-privacy"],

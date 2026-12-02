@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TastePreview, tasteSharingLabel } from "./ConnectedAssistantsPanel";
+import { TastePreview, assistantServerAddress, tasteSharingLabel } from "./ConnectedAssistantsPanel";
 
 describe("Connected assistants taste sharing (#2810)", () => {
   it("shows the summary exactly as the assistant receives it", () => {
@@ -47,5 +47,12 @@ describe("Connected assistants taste sharing (#2810)", () => {
     );
     expect(html).toContain("None yet");
     expect(html).toContain("Not known yet");
+  });
+});
+
+describe("Connect an assistant address", () => {
+  it("is this server's MCP endpoint, whatever the trailing slash", () => {
+    expect(assistantServerAddress("https://api.example.test")).toBe("https://api.example.test/mcp");
+    expect(assistantServerAddress("https://api.example.test/")).toBe("https://api.example.test/mcp");
   });
 });

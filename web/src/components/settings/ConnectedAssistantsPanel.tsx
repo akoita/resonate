@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  API_BASE,
   disconnectAssistant,
   getAssistantTastePreview,
   listConnectedAssistants,
@@ -13,6 +14,11 @@ import {
 import { lastUsedLabel } from "../assistants/assistantConsent";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+
+/** The address an assistant connects to: this server's MCP endpoint. */
+export function assistantServerAddress(apiBase: string = API_BASE) {
+  return `${apiBase.replace(/\/+$/, "")}/mcp`;
+}
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -121,6 +127,8 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
         </div>
       </div>
 
+      {available ? <ConnectAddress addToast={addToast} /> : null}
+
       {failed ? <p className="settings-copy">Your connected assistants could not be loaded right now.</p> : null}
       {!failed && connections === null ? <p className="settings-copy">Loading…</p> : null}
       {!failed && connections && connections.length === 0 ? (
@@ -223,6 +231,34 @@ export function TastePreview({ preview }: { preview: AssistantTasteSummary | "lo
         <dd>{preview.recentDiscoveries}</dd>
       </dl>
       <p className="settings-copy">Never shared: what you played and when, tracks, playlists, notes you wrote, or anyone else.</p>
+    </div>
+  );
+}
+
+/** The address to paste into an assistant, with Copy and a link to the steps. */
+function ConnectAddress({ addToast }: { addToast: ToastFn }) {
+  const address = assistantServerAddress();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      addToast({ type: "success", title: "Address copied", message: "Paste it where your assistant adds a connector or MCP server." });
+    } catch {
+      addToast({ type: "error", title: "Could not copy", message: "Select the address and copy it yourself." });
+    }
+  };
+  return (
+    <div className="connect-assistant" data-testid="assistant-server-address">
+      <span className="settings-kicker">Connect an assistant</span>
+      <p className="settings-copy">
+        Add this address to Claude, Codex or another assistant that supports MCP, then sign in to Resonate when it asks.{" "}
+        <Link href="/help/connected-assistants#connect">Step-by-step guide</Link>
+      </p>
+      <div className="connect-assistant__row">
+        <code className="connect-assistant__address">{address}</code>
+        <Button variant="ghost" onClick={copy}>
+          Copy
+        </Button>
+      </div>
     </div>
   );
 }
