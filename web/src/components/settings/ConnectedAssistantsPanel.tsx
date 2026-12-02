@@ -12,6 +12,7 @@ import {
   type ConnectedAssistant,
 } from "../../lib/api";
 import { lastUsedLabel } from "../assistants/assistantConsent";
+import { assistantApps } from "../../lib/assistantConnect";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
@@ -235,30 +236,60 @@ export function TastePreview({ preview }: { preview: AssistantTasteSummary | "lo
   );
 }
 
-/** The address to paste into an assistant, with Copy and a link to the steps. */
+/** The address to paste into an assistant, with steps for each main app. */
 function ConnectAddress({ addToast }: { addToast: ToastFn }) {
   const address = assistantServerAddress();
-  const copy = async () => {
+  const apps = assistantApps(address);
+  const [appId, setAppId] = useState(apps[0].id);
+  const app = apps.find((candidate) => candidate.id === appId) ?? apps[0];
+  const copy = async (value: string) => {
     try {
-      await navigator.clipboard.writeText(address);
-      addToast({ type: "success", title: "Address copied", message: "Paste it where your assistant adds a connector or MCP server." });
+      await navigator.clipboard.writeText(value);
+      addToast({ type: "success", title: "Copied", message: `Paste it into ${app.name}.` });
     } catch {
-      addToast({ type: "error", title: "Could not copy", message: "Select the address and copy it yourself." });
+      addToast({ type: "error", title: "Could not copy", message: "Select the text and copy it yourself." });
     }
   };
   return (
     <div className="connect-assistant" data-testid="assistant-server-address">
       <span className="settings-kicker">Connect an assistant</span>
       <p className="settings-copy">
-        Add this address to Claude, Codex or another assistant that supports MCP, then sign in to Resonate when it asks.{" "}
-        <Link href="/help/connected-assistants#connect">Step-by-step guide</Link>
+        Pick your app for the exact steps. Each one signs you in to Resonate and asks you to Allow; nobody pastes a
+        password or key. <Link href="/help/connected-assistants#connect">Full guide</Link>
       </p>
-      <div className="connect-assistant__row">
-        <code className="connect-assistant__address">{address}</code>
-        <Button variant="ghost" onClick={copy}>
-          Copy
-        </Button>
+      <div className="connect-assistant__apps" role="group" aria-label="Assistant app">
+        {apps.map((candidate) => (
+          <button
+            key={candidate.id}
+            type="button"
+            className="connect-assistant__app"
+            aria-pressed={candidate.id === app.id}
+            onClick={() => setAppId(candidate.id)}
+          >
+            {candidate.name}
+          </button>
+        ))}
       </div>
+      <ol className="connect-assistant__steps">
+        {app.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      {app.open ? (
+        <a className="connect-assistant__open" href={app.open.href}>
+          {app.open.label}
+        </a>
+      ) : null}
+      {app.copy ? (
+        <div className="connect-assistant__row">
+          <code className="connect-assistant__address" aria-label={app.copy.label}>
+            {app.copy.value}
+          </code>
+          <Button variant="ghost" onClick={() => copy(app.copy!.value)}>
+            Copy
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
