@@ -36,9 +36,28 @@ capability metadata for external agents:
 | Tool | Payment | Purpose |
 | --- | --- | --- |
 | `catalog.search(query, limit)` | Free | Search public release cards |
-| `stem.quote(stemId, licenseType)` | Free | Return a USDC quote and x402 challenge |
-| `stem.download(stemId, licenseType, paymentProof)` | x402 | Validate proof and return the purchased stem resource |
+| `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
+| `stem.quote(stemId, licenseType)` | Free | For producers: a USDC quote and x402 challenge |
+| `stem.download(stemId, licenseType, paymentProof)` | x402 | For producers: validate proof and return the purchased stem resource |
 | `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
+| `library.save_track(trackId)` | Free, `library:write` | Save a public track to the listener's library |
+| `artist.follow(artistId)` | Free, `library:write` | Follow an artist |
+| `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |
+| `playlist.add_tracks(playlistId, trackIds)` | Free, `library:write` | Add public tracks to the listener's playlist |
+| `playback.play(trackIds)` | Free, `playback` | Ask the listener's open Resonate player to play; the listener confirms there |
+
+Listener tools (#2808) call the same services as the web app, accept only
+publicly playable catalog tracks, and answer with a plain `summary` line the
+assistant can read back. Errors use stable codes (`SIGN_IN_REQUIRED`,
+`RESOURCE_NOT_FOUND`, `RESOURCE_UNAVAILABLE`, `INVALID_REQUEST`, `NOT_ALLOWED`,
+`NO_ACTIVE_DEVICE`). `playback.play` goes through playback intents: with no
+open Resonate player it answers `NO_ACTIVE_DEVICE` and plays nothing;
+otherwise the web player asks the listener to confirm, and the command carries
+the agent markers (`initiator: external_agent`, `agentOriginated: true`).
+Listener tool calls are never sent to external tracing; each is counted per
+day, tool and assistant (`AssistantToolCallCount`) without listener content.
+The stem tools are listed for producers licensing stems (ADR-TE-3), not for
+listening.
 
 Tool responses include planner-friendly fields for external agents:
 

@@ -1,0 +1,482 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from "@nestjs/common";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { prisma } from "../../db/prisma";
+import { CatalogService } from "../catalog/catalog.service";
+import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
+import { LibraryService } from "../library/library.service";
+import { ArtistFollowService } from "../artist_follows/artist_follow.service";
+import { PlaylistService } from "../playlist/playlist.service";
+import { PlaybackIntentsService } from "../sessions/playback_intents.service";
+import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
+import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
+
+/** Input bounds for the listener tools. */
+const ID_MAX_LENGTH = 100;
+const PLAYLIST_NAME_MAX_LENGTH = 100;
+const TRACKS_PER_CALL_MAX = 50;
+const PLAYLIST_TRACKS_MAX = 500;
+const PLAY_TRACKS_MAX = 25;
+
+const idSchema = z.string().trim().min(1).max(ID_MAX_LENGTH);
+const trackIdsSchema = (max: number) => z.array(idSchema).min(1).max(max);
+
+type ToolExtra = { authInfo?: { clientId?: string; scopes?: string[]; extra?: Record<string, unknown> } };
+type ToolResult = {
+  structuredContent: Record<string, unknown>;
+  content: Array<{ type: "text"; text: string }>;
+  isError?: boolean;
+};
+
+/** A listener tool's failure, answered as an MCP tool error. */
+class ListenerToolError extends Error {
+  constructor(
+    readonly code: McpErrorCode,
+    message: string,
+    readonly context?: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
+type PlayableTrack = {
+  id: string;
+  title: string;
+  artist: string | null;
+  releaseId: string;
+  release: { title: string; genre: string | null; artist: { displayName: string } | null };
+};
+
+/**
+ * Tools an assistant uses for a signed-in listener (#2807, #2808): About this
+ * track, save, follow, playlists and play on the listener's open Resonate.
+ *
+ * Every action goes through the service the web app's route uses, so it keeps
+ * the same rules and errors. Nothing here can buy, pay, sign or move funds.
+ * Listener content (ids, names, typed text) is never sent to external
+ * tracing: a call is only counted, per day, per tool and per assistant.
+ */
+@Injectable()
+export class McpListenerToolsService {
+  private readonly logger = new Logger(McpListenerToolsService.name);
+
+  constructor(
+    private readonly catalogService: CatalogService,
+    @Optional() private readonly libraryService?: LibraryService,
+    @Optional() private readonly artistFollowService?: ArtistFollowService,
+    @Optional() private readonly playlistService?: PlaylistService,
+    @Optional() private readonly playbackIntents?: PlaybackIntentsService,
+  ) {}
+
+  /** Public About this track; registered for everyone, signed in or not. */
+  registerPublicTools(server: McpServer) {
+    server.registerTool(
+      "track.about",
+      {
+        title: "About This Track",
+        description:
+          "Sourced facts about a public Resonate track: credits, release, measured tempo, key and energy, the artist's AI-use declaration, and the artist's own note when they wrote one. Each fact names its source. No sign-in needed.",
+        inputSchema: { trackId: idSchema.describe("Catalog track id, from catalog.search or a Resonate link.") },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ trackId }, extra) =>
+        this.run("track.about", extra as ToolExtra, { signIn: false }, async () => {
+          // Never the listener's DJ pick note: it is theirs, and this tool is public.
+          const about = await this.catalogService.getTrackAbout(trackId);
+          if (!about) {
+            throw new ListenerToolError("RESOURCE_NOT_FOUND", "No public track has that id.");
+          }
+          const title = about.title.value ?? "This track";
+          const artists = (about.artists.value ?? []).map((artist) => artist.name).join(", ");
+          const note = about.trackNote.value ? " The artist wrote a note about it." : "";
+          return {
+            summary: `${title}${artists ? ` by ${artists}` : ""}.${note}`,
+            about,
+            deeplink: about.release.value ? this.catalogService.buildMcpReleaseDeeplink(about.release.value.id) : null,
+          };
+        }),
+    );
+  }
+
+  /** Tools that act for a signed-in listener; each needs its scope. */
+  registerSignedInTools(server: McpServer) {
+    const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+    server.registerTool(
+      "library.playlists",
+      {
+        title: "List My Playlists",
+        description:
+          "List the signed-in listener's own playlists with their track counts. Needs assistant sign-in with the library:read scope.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async (_args, extra) =>
+        this.run("library.playlists", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const playlists = await prisma.playlist.findMany({
+            where: { userId },
+            orderBy: { updatedAt: "desc" },
+            take: 50,
+            select: { id: true, name: true, trackIds: true, visibility: true, updatedAt: true },
+          });
+          const items = playlists.map((playlist) => ({
+            id: playlist.id,
+            name: playlist.name,
+            trackCount: playlist.trackIds.length,
+            visibility: playlist.visibility,
+            updatedAt: playlist.updatedAt.toISOString(),
+          }));
+          return {
+            summary:
+              items.length === 0
+                ? "You have no playlists yet."
+                : `You have ${items.length} playlist${items.length === 1 ? "" : "s"}.`,
+            items,
+          };
+        }),
+    );
+
+    server.registerTool(
+      "library.save_track",
+      {
+        title: "Save Track To My Library",
+        description:
+          "Save a public Resonate track to the signed-in listener's library, as the Save button does. Needs the library:write scope.",
+        inputSchema: { trackId: idSchema.describe("Catalog track id.") },
+        annotations: { ...writeHints, idempotentHint: true },
+      },
+      async ({ trackId }, extra) =>
+        this.run("library.save_track", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const [track] = await this.playableTracks([trackId]);
+          await this.saveToLibrary(userId, track);
+          return {
+            summary: `Saved ${describeTrack(track)} to your library.`,
+            track: trackSummary(track),
+          };
+        }),
+    );
+
+    server.registerTool(
+      "artist.follow",
+      {
+        title: "Follow Artist",
+        description:
+          "Follow a Resonate artist for the signed-in listener, as the Follow button does. Needs the library:write scope.",
+        inputSchema: { artistId: idSchema.describe("Resonate artist id, from track.about or a release.") },
+        annotations: { ...writeHints, idempotentHint: true },
+      },
+      async ({ artistId }, extra) =>
+        this.run("artist.follow", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const follows = this.require(this.artistFollowService);
+          const artist = await prisma.artist.findUnique({ where: { id: artistId }, select: { displayName: true } });
+          const status = await follows.follow(userId, artistId, { source: "assistant" });
+          return {
+            summary: `You now follow ${artist?.displayName ?? "this artist"}.`,
+            artistId,
+            following: status.following,
+          };
+        }),
+    );
+
+    server.registerTool(
+      "playlist.create",
+      {
+        title: "Create Playlist",
+        description:
+          "Create a private playlist for the signed-in listener, optionally with public Resonate tracks. Needs the library:write scope.",
+        inputSchema: {
+          name: z.string().trim().min(1).max(PLAYLIST_NAME_MAX_LENGTH).describe("Playlist name."),
+          trackIds: trackIdsSchema(TRACKS_PER_CALL_MAX).optional().describe("Catalog track ids to add, in order."),
+        },
+        annotations: { ...writeHints, idempotentHint: false },
+      },
+      async ({ name, trackIds }, extra) =>
+        this.run("playlist.create", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const playlists = this.require(this.playlistService);
+          const tracks = trackIds?.length ? await this.playableTracks(unique(trackIds)) : [];
+          for (const track of tracks) await this.saveToLibrary(userId, track);
+          const playlist = await playlists.createPlaylist(userId, { name, trackIds: tracks.map((t) => t.id) });
+          return {
+            summary: `Created the playlist "${playlist.name}" with ${countLabel(tracks.length, "track")}.`,
+            playlist: { id: playlist.id, name: playlist.name, trackCount: playlist.trackIds.length },
+          };
+        }),
+    );
+
+    server.registerTool(
+      "playlist.add_tracks",
+      {
+        title: "Add Tracks To Playlist",
+        description:
+          "Add public Resonate tracks to the end of one of the signed-in listener's playlists. Tracks already in it are skipped. Needs the library:write scope.",
+        inputSchema: {
+          playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists or playlist.create."),
+          trackIds: trackIdsSchema(TRACKS_PER_CALL_MAX).describe("Catalog track ids to add, in order."),
+        },
+        annotations: { ...writeHints, idempotentHint: true },
+      },
+      async ({ playlistId, trackIds }, extra) =>
+        this.run("playlist.add_tracks", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const playlists = this.require(this.playlistService);
+          const existing = await prisma.playlist.findUnique({
+            where: { id: playlistId },
+            select: { userId: true, trackIds: true },
+          });
+          if (!existing || existing.userId !== userId) {
+            throw new ListenerToolError("RESOURCE_NOT_FOUND", "You have no playlist with that id.");
+          }
+          const already = new Set(existing.trackIds);
+          const fresh = unique(trackIds).filter((id) => !already.has(id));
+          if (existing.trackIds.length + fresh.length > PLAYLIST_TRACKS_MAX) {
+            throw new ListenerToolError(
+              "INVALID_REQUEST",
+              `A playlist holds at most ${PLAYLIST_TRACKS_MAX} tracks through an assistant.`,
+            );
+          }
+          const tracks = fresh.length ? await this.playableTracks(fresh) : [];
+          for (const track of tracks) await this.saveToLibrary(userId, track);
+          const updated = tracks.length
+            ? await playlists.updatePlaylist(userId, playlistId, {
+                trackIds: [...existing.trackIds, ...tracks.map((t) => t.id)],
+              })
+            : null;
+          const skipped = trackIds.length - tracks.length;
+          return {
+            summary:
+              `Added ${countLabel(tracks.length, "track")} to your playlist.`
+              + (skipped > 0 ? ` ${countLabel(skipped, "track")} ${skipped === 1 ? "was" : "were"} already in it.` : ""),
+            playlist: {
+              id: playlistId,
+              name: updated?.name ?? null,
+              trackCount: updated?.trackIds.length ?? existing.trackIds.length,
+            },
+            addedCount: tracks.length,
+          };
+        }),
+    );
+
+    server.registerTool(
+      "playback.play",
+      {
+        title: "Play On My Resonate",
+        description:
+          "Ask the listener's open Resonate player to play public tracks. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+        inputSchema: {
+          trackIds: trackIdsSchema(PLAY_TRACKS_MAX).describe("Catalog track ids to play, in order."),
+        },
+        annotations: { ...writeHints, idempotentHint: false },
+      },
+      async ({ trackIds }, extra) =>
+        this.run("playback.play", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const intents = this.require(this.playbackIntents);
+          const tracks = await this.playableTracks(unique(trackIds));
+          const command = intents.requestPlay(userId, {
+            trackIds: tracks.map((t) => t.id),
+            source: "resonate_catalog",
+            // Plays an assistant starts carry the agent-intent markers.
+            initiator: "external_agent",
+            agentOriginated: true,
+          });
+          if (command.outcome === "no_active_device") {
+            throw new ListenerToolError(
+              "NO_ACTIVE_DEVICE",
+              "No active device: open Resonate and sign in on the device you want to listen on, then ask again. Nothing was played.",
+            );
+          }
+          if (command.outcome === "blocked_by_policy" || command.outcome === "unavailable") {
+            throw new ListenerToolError("NOT_ALLOWED", "Resonate did not allow this play request.", {
+              reason: command.reason ?? command.outcome,
+            });
+          }
+          return {
+            summary: command.requiresConfirmation
+              ? `Asked you to confirm on your open Resonate before it plays ${countLabel(tracks.length, "track")}.`
+              : `Sent ${countLabel(tracks.length, "track")} to your open Resonate.`,
+            commandId: command.commandId,
+            outcome: command.outcome,
+            requiresConfirmation: command.requiresConfirmation,
+            trackCount: tracks.length,
+          };
+        }),
+    );
+  }
+
+  /**
+   * Runs one tool call: checks the listener and scope, maps service errors to
+   * MCP tool errors, and counts the call. Never traces inputs or outputs.
+   */
+  private async run(
+    tool: string,
+    extra: ToolExtra,
+    options: { signIn: boolean },
+    body: (userId: string) => Promise<Record<string, unknown>>,
+  ): Promise<ToolResult> {
+    let result: ToolResult;
+    try {
+      const userId = options.signIn ? this.listenerFor(extra, tool) : "";
+      if (options.signIn && !userId) {
+        throw new ListenerToolError(
+          "SIGN_IN_REQUIRED",
+          `${tool} needs the listener to sign in with the ${MCP_TOOL_SCOPES[tool]} scope.`,
+        );
+      }
+      const structuredContent = await body(userId ?? "");
+      result = {
+        structuredContent,
+        content: [{ type: "text", text: JSON.stringify(structuredContent, null, 2) }],
+      };
+    } catch (error) {
+      result = toolError(toListenerToolError(error, this.logger, tool));
+    }
+    await this.count(tool, extra.authInfo?.clientId, Boolean(result.isError));
+    return result;
+  }
+
+  /** The listener of a signed-in call, or null when the call lacks the scope. */
+  private listenerFor(extra: ToolExtra, tool: string): string | null {
+    const scope = MCP_TOOL_SCOPES[tool];
+    const userId = extra.authInfo?.extra?.userId;
+    if (!scope || typeof userId !== "string" || !extra.authInfo?.scopes?.includes(scope)) {
+      return null;
+    }
+    return userId;
+  }
+
+  /** One row per day, tool and assistant; no listener, track or text. */
+  private async count(tool: string, clientId: string | undefined, failed: boolean) {
+    const day = new Date();
+    day.setUTCHours(0, 0, 0, 0);
+    const client = (clientId ?? "public").slice(0, 200);
+    try {
+      await prisma.assistantToolCallCount.upsert({
+        where: { day_clientId_tool: { day, clientId: client, tool } },
+        create: { day, clientId: client, tool, calls: 1, errors: failed ? 1 : 0 },
+        update: { calls: { increment: 1 }, ...(failed ? { errors: { increment: 1 } } : {}) },
+      });
+    } catch (error) {
+      // Counting never fails the call.
+      this.logger.warn(`Could not count ${tool} call: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
+   * The requested catalog tracks, in order, when every one is publicly
+   * playable; otherwise nothing is changed and the call names the others.
+   */
+  private async playableTracks(trackIds: string[]): Promise<PlayableTrack[]> {
+    const rows = await prisma.track.findMany({
+      where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: trackIds } }] },
+      select: {
+        id: true,
+        title: true,
+        artist: true,
+        releaseId: true,
+        release: { select: { title: true, genre: true, artist: { select: { displayName: true } } } },
+      },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const missing = trackIds.filter((id) => !byId.has(id));
+    if (missing.length > 0) {
+      throw new ListenerToolError(
+        "RESOURCE_UNAVAILABLE",
+        `${countLabel(missing.length, "track")} ${missing.length === 1 ? "is" : "are"} not available to play on Resonate, so nothing was changed.`,
+        { unavailableTrackIds: missing },
+      );
+    }
+    return trackIds.map((id) => byId.get(id)!);
+  }
+
+  /** Same library row the web app's Save button writes for a catalog track. */
+  private async saveToLibrary(userId: string, track: PlayableTrack) {
+    const library = this.require(this.libraryService);
+    const releaseId = encodeURIComponent(track.releaseId);
+    await library.saveTrack(userId, {
+      id: track.id,
+      source: "remote",
+      catalogTrackId: track.id,
+      title: track.title,
+      artist: track.artist ?? track.release.artist?.displayName ?? null,
+      album: track.release.title,
+      genre: track.release.genre,
+      remoteUrl: `/catalog/releases/${releaseId}/tracks/${encodeURIComponent(track.id)}/stream`,
+      remoteArtworkUrl: `/catalog/releases/${releaseId}/artwork`,
+    });
+  }
+
+  private require<T>(service: T | undefined): T {
+    if (!service) throw new ListenerToolError("INTERNAL_ERROR", "This tool is not available on this server.");
+    return service;
+  }
+}
+
+function toListenerToolError(error: unknown, logger: Logger, tool: string): ListenerToolError {
+  if (error instanceof ListenerToolError) return error;
+  if (error instanceof NotFoundException) {
+    return new ListenerToolError("RESOURCE_NOT_FOUND", httpMessage(error));
+  }
+  if (error instanceof ForbiddenException) {
+    return new ListenerToolError("NOT_ALLOWED", httpMessage(error));
+  }
+  if (error instanceof BadRequestException) {
+    return new ListenerToolError("INVALID_REQUEST", httpMessage(error));
+  }
+  if (error instanceof HttpException && error.getStatus() < 500) {
+    return new ListenerToolError("INVALID_REQUEST", httpMessage(error));
+  }
+  logger.error(`${tool} failed: ${error instanceof Error ? error.message : String(error)}`);
+  return new ListenerToolError("INTERNAL_ERROR", "Something went wrong on Resonate's side.");
+}
+
+function httpMessage(error: HttpException): string {
+  const response = error.getResponse();
+  if (typeof response === "string") return response;
+  const message = (response as { message?: unknown }).message;
+  if (typeof message === "string") return message;
+  if (Array.isArray(message)) return message.filter((m) => typeof m === "string").join("; ");
+  return error.message;
+}
+
+function toolError(error: ListenerToolError): ToolResult {
+  const structuredContent = {
+    code: error.code,
+    message: error.message,
+    recovery: MCP_ERROR_RECOVERY[error.code],
+    ...(error.context ? { context: error.context } : {}),
+  };
+  return {
+    structuredContent,
+    content: [{ type: "text", text: JSON.stringify(structuredContent, null, 2) }],
+    isError: true,
+  };
+}
+
+function unique(ids: string[]) {
+  return Array.from(new Set(ids));
+}
+
+function countLabel(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+function describeTrack(track: PlayableTrack) {
+  const artist = track.artist ?? track.release.artist?.displayName;
+  return `"${track.title}"${artist ? ` by ${artist}` : ""}`;
+}
+
+function trackSummary(track: PlayableTrack) {
+  return {
+    id: track.id,
+    title: track.title,
+    artist: track.artist ?? track.release.artist?.displayName ?? null,
+    releaseId: track.releaseId,
+    releaseTitle: track.release.title,
+  };
+}

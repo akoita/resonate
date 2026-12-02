@@ -8,10 +8,26 @@ import { AssistantAuthModule } from "../assistant_auth/assistant_auth.module";
 import { McpController } from "./mcp.controller";
 import { McpService } from "./mcp.service";
 import { McpStemService } from "./mcp-stem.service";
+import { McpListenerToolsService } from "./mcp-listener-tools.service";
+import { LibraryModule } from "../library/library.module";
+import { ArtistFollowModule } from "../artist_follows/artist_follow.module";
+import { PlaylistModule } from "../playlist/playlist.module";
+import { SessionsModule } from "../sessions/sessions.module";
 
 @Module({
-  imports: [AssistantAuthModule, CatalogModule, EncryptionModule, X402Module, PaymentsModule],
+  imports: [
+    AssistantAuthModule,
+    CatalogModule,
+    EncryptionModule,
+    X402Module,
+    PaymentsModule,
+    // Listener tools (#2808) reuse the web routes' services.
+    LibraryModule,
+    ArtistFollowModule,
+    PlaylistModule,
+    SessionsModule,
+  ],
   controllers: [McpController],
-  providers: [McpService, McpStemService, AgentObservabilityService],
+  providers: [McpService, McpStemService, McpListenerToolsService, AgentObservabilityService],
 })
 export class McpModule {}

@@ -5611,6 +5611,25 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "what-it-can-do",
+        heading: "What a connected assistant can do",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Find music and tell you about a track: who made it, its tempo and key, the artist's note, and how the artist says AI was used. Anyone can ask this, connected or not.",
+              "With See your library: list your playlists.",
+              "With Edit your library: save a track, follow an artist, create a playlist and add tracks to one. Only music that is public on Resonate can be added.",
+              "With Play on your devices: ask Resonate to play tracks on a Resonate tab or app you have open. Resonate asks you to confirm there first. If nothing is open, nothing plays and the assistant is told so.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Resonate counts how often each assistant uses each action, without recording what you asked or which music it was.",
+          },
+        ],
+      },
+      {
         id: "disconnect",
         heading: "See and disconnect assistants",
         blocks: [
@@ -5620,7 +5639,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "This is new: today a connected assistant can see your playlists, and more everyday actions are being added.",
+            text: "This is new: the card that shows Resonate inside the assistant and the taste summary are still being added.",
           },
         ],
       },

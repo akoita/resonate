@@ -4441,3 +4441,17 @@ model AssistantAuditEvent {
   @@index([userId, createdAt])
   @@index([clientId, createdAt])
 }
+
+/// Daily count of assistant tool calls per tool and per assistant (#2808).
+/// Holds no listener, track, playlist or typed text: only which tool an
+/// assistant called, how often, and how many calls failed.
+model AssistantToolCallCount {
+  day      DateTime @db.Date
+  clientId String
+  tool     String
+  calls    Int      @default(0)
+  errors   Int      @default(0)
+
+  @@id([day, clientId, tool])
+  @@index([tool, day])
+}

@@ -833,6 +833,12 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "Security audit trail of assistant grants and revocations (#2807); it holds ids and scope names only and stays pseudonymous under the rotated user id.",
   },
   {
+    model: "AssistantToolCallCount",
+    disposition: "untouched",
+    reason:
+      "Daily count of assistant tool calls per tool and per assistant client (#2808); no column names a listener, track, playlist or typed text.",
+  },
+  {
     model: "ArtistFollow",
     disposition: "delete",
     reason:

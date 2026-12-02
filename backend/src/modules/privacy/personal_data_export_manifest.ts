@@ -963,6 +963,9 @@ export const NOT_EXPORTED_MODELS: Readonly<Record<string, string>> = {
   // audit trail are exported as AssistantConnection and AssistantAuditEvent.
   AssistantOAuthRecord:
     "OAuth server storage (clients, codes, tokens, sessions); secrets with minutes-to-weeks lifetimes, deleted at erasure. The person's connections and their audit are exported through AssistantConnection and AssistantAuditEvent.",
+  // #2808: which tool an assistant called and how often, per day; names no person.
+  AssistantToolCallCount:
+    "Daily count of assistant tool calls per tool and per assistant client; it names no listener and holds no track, playlist or typed text.",
   // Catalogue and content records, keyed to a work rather than to a person.
   Track: "Catalogue record keyed by releaseId; the person's authorship is exported through Release and ReleaseArtistCredit.",
   TrackEmbedding: "Machine-generated similarity vector keyed by trackId, with no column naming a person.",

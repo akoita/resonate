@@ -13,10 +13,24 @@ Current surface:
   is a protocol change, not an SDK bump — see
   [issue #1536](https://github.com/akoita/resonate/issues/1536).
 - Tools:
-  - `catalog.search(query, limit)`
-  - `stem.quote(stemId, licenseType)`
-  - `stem.download(stemId, licenseType, paymentProof)`
+  - `catalog.search(query, limit)`: public
+  - `track.about(trackId)`: public; sourced facts and the artist's note (#2808)
+  - `stem.quote(stemId, licenseType)`: listed for producers (ADR-TE-3)
+  - `stem.download(stemId, licenseType, paymentProof)`: listed for producers
   - `library.playlists()`: needs assistant sign-in with `library:read` (#2807)
+  - `library.save_track(trackId)`, `artist.follow(artistId)`,
+    `playlist.create(name, trackIds?)`, `playlist.add_tracks(playlistId, trackIds)`:
+    need `library:write` (#2808)
+  - `playback.play(trackIds)`: needs `playback`; goes through playback intents,
+    so it needs an open Resonate player, the listener confirms there, and the
+    command carries `initiator: external_agent`, `agentOriginated: true`.
+    With no player open it answers `NO_ACTIVE_DEVICE` and plays nothing.
+- Listener tools live in `mcp-listener-tools.service.ts`. They call the same
+  services as the web routes (library, follows, playlists, playback intents),
+  return a plain `summary` line, and accept only publicly playable catalog
+  tracks. They are never sent to external tracing; each call is counted per
+  day, tool and assistant in `AssistantToolCallCount`, with no listener, track
+  or text. `catalog.search` traces only the length of its query.
 - Auth: no user JWT required for the public tools. Listener tools need an
   assistant access token (OAuth 2.1 with PKCE, see
   `docs/architecture/mcp_server.md#assistant-sign-in`); their scopes are in

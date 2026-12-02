@@ -1,8 +1,11 @@
 # Assistant sign-in
 
-**Status:** `in-progress` (sign-in, consent, Connected assistants and one
-listener tool shipped in [#2807](https://github.com/akoita/resonate/issues/2807);
-more listener tools follow in [#2808](https://github.com/akoita/resonate/issues/2808)).
+**Status:** `in-progress` (sign-in, consent and Connected assistants shipped in
+[#2807](https://github.com/akoita/resonate/issues/2807); listener tools for About
+this track, save, follow, playlists and play shipped in
+[#2808](https://github.com/akoita/resonate/issues/2808); the in-assistant card
+([#2809](https://github.com/akoita/resonate/issues/2809)) and taste summary
+([#2810](https://github.com/akoita/resonate/issues/2810)) follow).
 
 **Who it is for:** listeners who use an AI assistant, and developers of MCP
 clients.
@@ -24,10 +27,11 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
 
 | Scope | Shown as | Used by |
 | --- | --- | --- |
-| `catalog:read` | Browse the catalog | (#2808) |
+| (none) | | `catalog.search`, `track.about` (public, never the listener's DJ pick note) |
+| `catalog:read` | Browse the catalog | reserved; the catalog tools are public |
 | `library:read` | See your library | `library.playlists` |
-| `library:write` | Edit your library | (#2808) |
-| `playback` | Play on your devices | (#2808) |
+| `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |
+| `playback` | Play on your devices | `playback.play` (the listener confirms on their open Resonate player) |
 | `taste:read` | Read your taste summary | (#2810) |
 
 ## Entry points
@@ -39,8 +43,13 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   `GET /assistant-auth/consent/:uid[/finish]` (browser-bound entry and finish),
   `GET|POST /assistant-auth/interactions/:uid[/allow|/cancel]`,
   `GET /assistant-auth/connections`, `DELETE /assistant-auth/connections/:id`.
-- MCP: `library.playlists` (needs `library:read`).
+- MCP: `track.about` (public), `library.playlists` (`library:read`),
+  `library.save_track`, `artist.follow`, `playlist.create`,
+  `playlist.add_tracks` (`library:write`), `playback.play` (`playback`).
+  Tool calls are counted per day, tool and assistant (`AssistantToolCallCount`)
+  without listener content, and never sent to external tracing.
 - Code: `backend/src/modules/assistant_auth/`, `backend/src/modules/mcp/mcp_tool_scopes.ts`,
+  `backend/src/modules/mcp/mcp-listener-tools.service.ts`,
   `web/src/components/assistants/`, `web/src/components/settings/ConnectedAssistantsPanel.tsx`.
 - Help: `/help` article `connected-assistants`.
 
@@ -50,12 +59,18 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   against the real authorization server and database: registration, PKCE,
   consent, token, scoped call, a forwarded consent link that grants nothing, `403` without the scope, refresh rotation and
   reuse detection, Disconnect then `401`, Cancel then `access_denied`, audit.
+  It also drives every listener tool: save, follow, create a playlist, add
+  tracks (a non-public track or someone else's playlist changes nothing),
+  `playback.play` with no player (`NO_ACTIVE_DEVICE`) and with one (confirmation
+  required, agent markers set), `403` for a write tool on a read-only token, and
+  the per-tool counts.
 - `assistant_scopes.spec.ts` pins the scope list; `assistant_oauth_config.spec.ts`
   covers configuration; `assistantConsent.test.ts` covers the consent page's
   redirect check.
 - By hand: run the backend and web locally, point an MCP client that supports
   OAuth at `http://localhost:3000/mcp`, call `library.playlists`, and follow
-  the browser prompt.
+  the browser prompt. Keep a Resonate tab open and signed in, then ask the
+  assistant to play a track: the tab asks you to confirm.
 
 ## Related
 

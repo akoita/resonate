@@ -3815,7 +3815,7 @@ export class CatalogService implements OnModuleInit {
     );
   }
 
-  private buildMcpReleaseDeeplink(releaseId: string): string {
+  buildMcpReleaseDeeplink(releaseId: string): string {
     return this.toAbsoluteUrl(
       `/release/${encodeURIComponent(releaseId)}`,
       process.env.FRONTEND_URL || "http://localhost:3001",
