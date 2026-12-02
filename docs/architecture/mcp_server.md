@@ -63,7 +63,7 @@ capability metadata for external agents:
 | `artist.follow(artistId)` | Free, `library:write` | Follow an artist |
 | `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |
 | `playlist.add_tracks(playlistId, trackIds)` | Free, `library:write` | Add public tracks to the listener's playlist |
-| `playback.play(trackIds)` | Free, `playback` | Ask the listener's open Resonate player to play; the listener confirms there |
+| `playback.play(trackIds \| releaseId)` | Free, `playback` | Ask the listener's open Resonate player to play tracks, or a whole release in order; the listener confirms there, in a prompt that names the assistant and the first track |
 | `taste.summary()` | Free, `taste:read` | A short taste digest (top genres and moods, energy, discoveries count); the listener can switch it off per assistant |
 | `focus.start(minutes, energy?, vocals?, seedTrackId?)` | Free, `playback` | Builds a focus set of public tracks (measured energy and vocals, seed families first, at most two per artist, each pick with a reason) and asks the open player to play it after the listener confirms; replaces a running session |
 | `focus.status()` | Free, `playback` | The latest focus session: waiting, playing, declined or ended, minutes left, artists in the set |

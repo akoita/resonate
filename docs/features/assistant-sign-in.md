@@ -37,7 +37,7 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 | `catalog:read` | Browse the catalog | reserved; the catalog tools are public |
 | `library:read` | See your library | `library.playlists` |
 | `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |
-| `playback` | Play on your devices | `playback.play` (the listener confirms on their open Resonate player), `focus.start`, `focus.status`, `focus.end` |
+| `playback` | Play on your devices | `playback.play` with track ids or a release id (the listener confirms on their open Resonate player, in a prompt naming the assistant and the track), `focus.start`, `focus.status`, `focus.end` |
 | `taste:read` | Read your taste summary | `taste.summary` (switchable per assistant in Settings) |
 
 ## Entry points

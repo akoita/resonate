@@ -113,6 +113,8 @@ export interface PlaybackIntentCommand {
   requiresConfirmation: boolean;
   initiator: "listener" | "external_agent" | "ai_dj";
   agentOriginated: boolean;
+  /** The outside assistant's registered name, shown when the listener confirms. */
+  requesterName?: string;
   createdAt: string;
   updatedAt: string;
   confirmedAt?: string;
@@ -396,6 +398,7 @@ export class PlaybackIntentsService {
       requiresConfirmation,
       initiator: input.initiator ?? "external_agent",
       agentOriginated: input.agentOriginated ?? true,
+      requesterName: input.requesterName?.trim().slice(0, 80) || undefined,
     });
     this.publishCommand(command);
     return command;
@@ -630,6 +633,7 @@ export class PlaybackIntentsService {
     requiresConfirmation: boolean;
     initiator: "listener" | "external_agent" | "ai_dj";
     agentOriginated: boolean;
+    requesterName?: string;
     reason?: string;
   }) {
     const now = new Date().toISOString();
@@ -646,6 +650,7 @@ export class PlaybackIntentsService {
       requiresConfirmation: input.requiresConfirmation,
       initiator: input.initiator,
       agentOriginated: input.agentOriginated,
+      ...(input.requesterName ? { requesterName: input.requesterName } : {}),
       createdAt: now,
       updatedAt: now,
       reason: input.reason,
@@ -717,6 +722,7 @@ type CommandRequestInput = {
   source?: PlaybackSource;
   initiator?: "listener" | "external_agent" | "ai_dj";
   agentOriginated?: boolean;
+  requesterName?: string;
 };
 
 function normalizeScopes(
