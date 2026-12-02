@@ -272,7 +272,7 @@ export function ResonanceStory({
   const outroActions = sharing ? (
     <div className="rz-outro-actions">
       <ResonanceSharePanel recap={recap} archetype={archetype} seed={seed} />
-      <button type="button" className="rz-button" onClick={() => setSharing(false)}>
+      <button type="button" className="rz-button rz-back" onClick={() => setSharing(false)}>
         Back
       </button>
     </div>

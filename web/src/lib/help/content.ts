@@ -2856,7 +2856,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "On the last card, choose Share your year.",
               "Pick a shape: Story for stories and status, Square for feeds, Wide for messages and link posts.",
               "Choose Share, Download, or Copy caption.",
+              "Or pick a network under Post on: X, Bluesky, Threads, LinkedIn, Facebook, WhatsApp or Telegram.",
             ],
+          },
+          {
+            kind: "paragraph",
+            text: "Post on opens that network with your caption and link filled in. Networks don't let another site attach a picture, so Resonate copies your image first: paste it into the post. Where pasting isn't possible, the image is saved so you can attach it.",
           },
           {
             kind: "callout",

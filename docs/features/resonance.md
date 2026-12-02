@@ -83,7 +83,17 @@ restates the at-least-85%-to-the-artist rule.
   apart. Only an autoplay refusal is reported to the listener.
 - `web/src/lib/resonanceShareImage.ts`: canvas share images from numbers and
   names only (no cover artwork). The shared link is `/resonance`, which opens
-  the viewer's own year.
+  the viewer's own year. The share screen also links to X, Bluesky, Threads,
+  LinkedIn, Facebook, WhatsApp and Telegram compose pages
+  (`web/src/lib/resonanceSocial.ts`); the click copies the image to the
+  clipboard, or saves it, since those pages can't take an image by link.
+- Art direction (`ResonanceCards.tsx`, `resonance.css`): each card is a poster
+  with its own colour world, an outlined backdrop word and one drawn object:
+  the year as a bloom of monthly petals, the top artist's cover as a blurred
+  aura with a record that turns while sound plays, the artists as a small sky
+  (top five as planets sized by share, one star per other artist), genres and
+  moods set as poster type, and a starfield of new artists. Printed grain sits
+  over every card. Loops move transform or opacity only.
 - Accessibility: a live region announces each card, a caption names what is
   playing (and each stem as it joins), keyboard controls, a pause button, no
   auto-advance under reduced motion, tap zones sit under the card's own
