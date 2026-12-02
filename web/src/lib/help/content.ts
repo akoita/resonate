@@ -7434,8 +7434,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Find music and tell you about a track: who made it, its tempo and key, the artist's note, and how the artist says AI was used. Anyone can ask this, connected or not.",
-              "Show a track or album as a small Resonate card in the chat, where the assistant supports it, with Play here, Play on my open Resonate, Save and Support this artist. The card never asks for money.",
-              "On the card, Play here opens Resonate on the device you are chatting from and starts the music. Support this artist opens the artist's page.",
+              "Show a track or album as a small Resonate card in the chat, where the assistant supports it, with Play, Save and Support this artist. The card never asks for money.",
+              "Play on the card plays the music right in the chat, with pause, next, a progress bar and the album's tracks. No Resonate app needs to be open.",
+              "Under More ways to listen: Play here opens Resonate on the device you are chatting from, and Play on my open Resonate sends it to a Resonate app you have open. Support this artist opens the artist's page.",
               "With See your library: list your playlists.",
               "With Edit your library: save a track, follow an artist, create a playlist and add tracks to one. Only music that is public on Resonate can be added.",
               "With Play on your devices: ask Resonate to play tracks or a whole album on a Resonate tab or app you have open. Resonate asks you to confirm there first, naming the assistant and the track.",

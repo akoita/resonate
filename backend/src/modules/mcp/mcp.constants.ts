@@ -53,6 +53,8 @@ export const MCP_TOOL_NAMES = [
   "playlist.add_tracks",
   "playback.play",
   "playback.devices",
+  "player.load",
+  "player.report",
   "taste.summary",
   "focus.start",
   "focus.status",
@@ -193,6 +195,26 @@ const MCP_ALL_TOOL_DETAILS = [
     summary:
       "List the listener's open Resonate players (a label such as \"Chrome on Windows\" and whether it is playing), so the listener can choose where playback.play sends music.",
     nextActions: ["call_playback.play"],
+  },
+  {
+    name: "player.load",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "For the Resonate card's in-chat player: the public tracks of a release (or given tracks) with their stream addresses, so music plays inside the chat without a Resonate app open.",
+    nextActions: ["call_player.report"],
+  },
+  {
+    name: "player.report",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "For the Resonate card's in-chat player: record that the listener started, skipped or finished a track, as the web player does, so their stats and the artist's plays count.",
+    nextActions: [],
   },
   {
     name: "taste.summary",

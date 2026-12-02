@@ -108,6 +108,27 @@ export const PLAYBACK_DEVICES_OUTPUT = {
   ),
 };
 
+export const PLAYER_LOAD_OUTPUT = {
+  summary: z.string(),
+  tracks: z.array(
+    z.object({
+      trackId: z.string(),
+      releaseId: z.string(),
+      artistId: z.string().nullable(),
+      title: z.string(),
+      artist: z.string().nullable(),
+      release: z.string(),
+      artworkUrl: z.string().nullable(),
+      streamUrl: z.string(),
+    }),
+  ),
+};
+
+export const PLAYER_REPORT_OUTPUT = {
+  summary: z.string(),
+  recorded: z.boolean(),
+};
+
 export const TASTE_SUMMARY_OUTPUT = {
   schemaVersion: z.literal("assistant-taste-summary/v1"),
   summary: z.string(),

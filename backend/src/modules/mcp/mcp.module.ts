@@ -16,6 +16,7 @@ import { ArtistFollowModule } from "../artist_follows/artist_follow.module";
 import { PlaylistModule } from "../playlist/playlist.module";
 import { SessionsModule } from "../sessions/sessions.module";
 import { CatalogAccessModule } from "../catalog_access/catalog_access.module";
+import { AnalyticsModule } from "../analytics/analytics.module";
 
 @Module({
   imports: [
@@ -30,6 +31,8 @@ import { CatalogAccessModule } from "../catalog_access/catalog_access.module";
     ArtistFollowModule,
     PlaylistModule,
     SessionsModule,
+    // The in-chat player reports plays as the web player does.
+    AnalyticsModule,
   ],
   controllers: [McpController, FocusSessionsController],
   providers: [McpService, McpStemService, McpListenerToolsService, FocusSessionsService, AgentObservabilityService],

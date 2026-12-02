@@ -612,6 +612,18 @@ describe("assistant sign-in (integration)", () => {
       // Close it again: later tests expect only the web player this test opened.
       intents.registerDevice(USER_ID, { deviceId: "phone-test", label: "Safari on iPhone", active: false });
 
+      // The in-chat player: the card loads the public tracks and plays them itself.
+      const loaded = await call("player.load", { releaseId: RELEASE_ID });
+      expect(loaded.structuredContent.tracks.map((t: { trackId: string }) => t.trackId)).toEqual([TRACK_ID, SECOND_TRACK_ID]);
+      expect(loaded.structuredContent.tracks[0].streamUrl).toMatch(
+        new RegExp(`/catalog/releases/${RELEASE_ID}/tracks/${TRACK_ID}/stream$`),
+      );
+      const hidden = await call("player.load", { trackIds: [HIDDEN_TRACK_ID] });
+      expect(hidden).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_UNAVAILABLE" } });
+      const reported = await call("player.report", { trackId: TRACK_ID, action: "started", positionMs: 0 });
+      expect(reported.isError).toBeFalsy();
+      expect(typeof reported.structuredContent.recorded).toBe("boolean");
+
       const day = new Date();
       day.setUTCHours(0, 0, 0, 0);
       const counts = await prisma.assistantToolCallCount.findMany({ where: { clientId, day }, orderBy: { tool: "asc" } });
@@ -620,6 +632,8 @@ describe("assistant sign-in (integration)", () => {
         ["library.save_track", 1, 0],
         ["playback.devices", 1, 0],
         ["playback.play", 6, 3],
+        ["player.load", 2, 1],
+        ["player.report", 1, 0],
         ["playlist.add_tracks", 3, 2],
         ["playlist.create", 1, 0],
       ]);

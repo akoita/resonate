@@ -47,9 +47,15 @@ describe("MCP card", () => {
     expect(html).toContain('"ui/initialize"');
   });
 
-  it("offers Play here first, opening Resonate on this device through the host", () => {
-    expect(html.indexOf('id="here"')).toBeLessThan(html.indexOf('id="play"'));
+  it("plays in the chat first, and offers the other ways to listen", () => {
+    expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="here"'));
     expect(html).toMatch(/openLink\(card\.playHereUrl\)/);
+    // The in-chat player loads and reports through the host, and plays only after a click.
+    expect(html).toContain('name: "player.load"');
+    expect(html).toContain('name: "player.report"');
+    expect(html).toContain('<audio id="audio" preload="none">');
+    expect(html).not.toMatch(/autoplay/i);
+    expect(html).toContain('$("play").addEventListener("click", loadAndPlay)');
   });
 
   it("reads well as text without MCP Apps", () => {
