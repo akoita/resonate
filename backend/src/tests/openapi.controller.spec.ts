@@ -168,6 +168,7 @@ describe('OpenApiService', () => {
       'playlist.create',
       'playlist.add_tracks',
       'playback.play',
+      'taste.summary',
     ]);
     expect(doc.toolDetails).toEqual(
       expect.arrayContaining([
@@ -271,7 +272,7 @@ describe('OpenApiController', () => {
           mcp: 'http://public.example.test/mcp',
           openapi: 'http://public.example.test/openapi.json',
         }),
-        tools: ['catalog.search', 'stem.quote', 'stem.download', 'track.about', 'catalog.card', 'library.playlists', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play'],
+        tools: ['catalog.search', 'stem.quote', 'stem.download', 'track.about', 'catalog.card', 'library.playlists', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'taste.summary'],
         capabilitySchemaVersion: 'resonate-mcp-capabilities/v1',
         licenseTiers: ['personal', 'remix', 'commercial'],
         payment: expect.objectContaining({

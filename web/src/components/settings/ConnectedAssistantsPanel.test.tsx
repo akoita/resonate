@@ -1,0 +1,51 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { TastePreview, tasteSharingLabel } from "./ConnectedAssistantsPanel";
+
+describe("Connected assistants taste sharing (#2810)", () => {
+  it("shows the summary exactly as the assistant receives it", () => {
+    const html = renderToStaticMarkup(
+      <TastePreview
+        preview={{
+          schemaVersion: "assistant-taste-summary/v1",
+          summary: "This listener mostly listens to house and ambient.",
+          genres: ["house", "ambient"],
+          moods: ["warm"],
+          energy: "medium",
+          recentDiscoveries: 2,
+          tasteMemory: "on",
+        }}
+      />,
+    );
+    expect(html).toContain("This listener mostly listens to house and ambient.");
+    expect(html).toContain("house, ambient");
+    expect(html).toContain("warm");
+    expect(html).toContain("medium");
+    expect(html).toContain("Never shared");
+  });
+
+  it("says when sharing is off, never read, or when it was last read", () => {
+    expect(tasteSharingLabel({ sharing: false, lastReadAt: null })).toMatch(/^Off · /);
+    expect(tasteSharingLabel({ sharing: true, lastReadAt: null })).toBe("On · Not read yet");
+    expect(tasteSharingLabel({ sharing: true, lastReadAt: "2026-12-02T08:00:00.000Z" })).toMatch(/^On · Last read /);
+  });
+
+  it("renders empty fields plainly when taste memory is off", () => {
+    const html = renderToStaticMarkup(
+      <TastePreview
+        preview={{
+          schemaVersion: "assistant-taste-summary/v1",
+          summary: "This listener has turned taste memory off, so there is no taste summary to share.",
+          genres: [],
+          moods: [],
+          energy: null,
+          recentDiscoveries: 0,
+          tasteMemory: "off",
+        }}
+      />,
+    );
+    expect(html).toContain("None yet");
+    expect(html).toContain("Not known yet");
+  });
+});

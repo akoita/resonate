@@ -25,6 +25,9 @@ import { PlaylistService } from "../modules/playlist/playlist.service";
 import { ArtistFollowService } from "../modules/artist_follows/artist_follow.service";
 import { PlaybackIntentsService } from "../modules/sessions/playback_intents.service";
 import { EventBus } from "../modules/shared/event_bus";
+import { AssistantTasteService } from "../modules/assistant_auth/assistant_taste.service";
+import { TasteMemoryService } from "../modules/recommendations/taste_memory.service";
+import { DiscoveryJournalService } from "../modules/discovery_journal/discovery_journal.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
 
 const TEST_PREFIX = `assistant_oauth_${Date.now()}_`;
@@ -82,6 +85,25 @@ describe("assistant sign-in (integration)", () => {
         ArtistFollowService,
         PlaybackIntentsService,
         EventBus,
+        AssistantTasteService,
+        {
+          provide: TasteMemoryService,
+          useValue: {
+            // Labels mixed with things that must never reach an assistant.
+            getTasteMemory: jest.fn(async () => ({
+              summary: {
+                favoredGenres: ["house", TRACK_ID, "deep_techno", "https://x.test", "ambient", "jazz"],
+                favoredMoods: ["warm", "2024-11-02T10:00:00Z"],
+                favoredArtists: ["Night Signals"],
+                favoredEnergyBands: ["medium"],
+              },
+            })),
+          },
+        },
+        {
+          provide: DiscoveryJournalService,
+          useValue: { getJournal: jest.fn(async () => ({ headline: { resonantDiscoveriesThisWeek: 2 } })) },
+        },
         {
           provide: CatalogService,
           useValue: {
@@ -127,6 +149,7 @@ describe("assistant sign-in (integration)", () => {
         where: { kind: "RegistrationAccessToken", payload: { path: ["clientId"], equals: clientId } },
       });
     }
+    await prisma.listenerTasteMemorySettings.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { clientId: { in: clientIds } } });
     await prisma.assistantConnection.deleteMany({ where: { userId: USER_ID } });
@@ -610,6 +633,82 @@ describe("assistant sign-in (integration)", () => {
       expect(hidden.body.result).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
       const both = await callTool(sessionId, "catalog.card", undefined, { trackId: TRACK_ID, releaseId: RELEASE_ID }).expect(200);
       expect(both.body.result).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
+    });
+  });
+
+  describe("taste summary (#2810)", () => {
+    it("shares a short summary, matches the Settings preview, records the read, and stops when switched off", async () => {
+      const clientId = await registerClient("Taste Assistant");
+      const { token } = await signIn(clientId, "taste:read");
+      const sessionId = await mcpSession(token.access_token);
+
+      const res = await callTool(sessionId, "taste.summary", token.access_token).expect(200);
+      const summary = res.body.result.structuredContent;
+      expect(summary).toEqual({
+        schemaVersion: "assistant-taste-summary/v1",
+        summary:
+          "This listener mostly listens to house, deep techno and ambient, likes warm moods and leans towards medium-energy music. They came back to 2 new discoveries this week.",
+        genres: ["house", "deep techno", "ambient"],
+        moods: ["warm"],
+        energy: "medium",
+        recentDiscoveries: 2,
+        tasteMemory: "on",
+      });
+      const text = JSON.stringify(res.body.result);
+      expect(text).not.toContain(TRACK_ID);
+      expect(text).not.toContain("Night Signals");
+      expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+
+      const preview = await request(app.getHttpServer())
+        .get("/assistant-auth/taste-preview")
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .expect(200);
+      expect(preview.body).toEqual(summary);
+
+      const listed = await request(app.getHttpServer())
+        .get("/assistant-auth/connections")
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .expect(200);
+      const connection = listed.body.connections.find((c: { clientName: string }) => c.clientName === "Taste Assistant");
+      expect(connection.taste.sharing).toBe(true);
+      expect(connection.taste.lastReadAt).toEqual(expect.any(String));
+      expect(await prisma.assistantAuditEvent.count({ where: { clientId, action: "taste_read" } })).toBe(1);
+
+      await request(app.getHttpServer())
+        .patch(`/assistant-auth/connections/${connection.id}/taste`)
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .send({ enabled: "no" })
+        .expect(400);
+      await request(app.getHttpServer())
+        .patch(`/assistant-auth/connections/${connection.id}/taste`)
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .send({ enabled: false })
+        .expect(200);
+      const off = await callTool(sessionId, "taste.summary", token.access_token).expect(403);
+      expect(off.headers["www-authenticate"]).toContain('scope="taste:read"');
+      // Still connected: switching taste off is not a disconnect.
+      expect((await prisma.assistantConnection.findUnique({ where: { id: connection.id } }))?.revokedAt).toBeNull();
+
+      await request(app.getHttpServer())
+        .patch(`/assistant-auth/connections/${connection.id}/taste`)
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .send({ enabled: true })
+        .expect(200);
+      await callTool(sessionId, "taste.summary", token.access_token).expect(200);
+    });
+
+    it("is empty when the listener turned taste memory off", async () => {
+      await prisma.listenerTasteMemorySettings.upsert({
+        where: { userId: USER_ID },
+        create: { userId: USER_ID, agentPlaybackTrainingEnabled: false },
+        update: { agentPlaybackTrainingEnabled: false },
+      });
+      const preview = await request(app.getHttpServer())
+        .get("/assistant-auth/taste-preview")
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .expect(200);
+      expect(preview.body).toMatchObject({ tasteMemory: "off", genres: [], moods: [], energy: null, recentDiscoveries: 0 });
+      await prisma.listenerTasteMemorySettings.delete({ where: { userId: USER_ID } });
     });
   });
 });
