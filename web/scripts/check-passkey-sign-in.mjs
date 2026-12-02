@@ -21,7 +21,8 @@ const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256
 const jwk = publicKey.export({ format: "jwk" });
 const pubX = BigInt("0x" + Buffer.from(jwk.x, "base64url").toString("hex"));
 const pubY = BigInt("0x" + Buffer.from(jwk.y, "base64url").toString("hex"));
-const credentialId = "check-passkey-sign-in";
+// A credential id is base64url, as the WebAuthn helpers expect.
+const credentialId = Buffer.from("check-passkey-sign-in").toString("base64url");
 const webAuthnKey = {
   pubX,
   pubY,
@@ -57,7 +58,7 @@ Object.defineProperty(globalThis, "navigator", {
         const buf = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
         return {
           id: credentialId,
-          rawId: buf(Buffer.from(credentialId)),
+          rawId: buf(Buffer.from(credentialId, "base64url")),
           type: "public-key",
           response: { authenticatorData: buf(authenticatorData), clientDataJSON: buf(clientDataJSON), signature: buf(signature) },
           getClientExtensionResults: () => ({}),
