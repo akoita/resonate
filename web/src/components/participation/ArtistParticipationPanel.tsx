@@ -14,7 +14,9 @@ import {
   type ParticipationConsentChoices,
 } from "../../lib/api";
 import {
+  CHOICE_GROUP_LEGENDS,
   PARTICIPATION_CHOICES,
+  type ChoiceGroup,
   changedChoices,
   choiceIsOn,
   describeChange,
@@ -125,10 +127,10 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
     }
   };
 
-  const choiceList = (
-    <fieldset className={styles.choices} disabled={busy || (needsAcceptance && unavailable)}>
-      <legend className={styles.legend}>How your music may be used</legend>
-      {PARTICIPATION_CHOICES.map((choice) => (
+  const choiceGroup = (group: ChoiceGroup) => (
+    <fieldset key={group} className={styles.choices} disabled={busy || (needsAcceptance && unavailable)}>
+      <legend className={styles.legend}>{CHOICE_GROUP_LEGENDS[group]}</legend>
+      {PARTICIPATION_CHOICES.filter((choice) => choice.group === group).map((choice) => (
         <label key={choice.setting} className={styles.choice}>
           <input
             type="checkbox"
@@ -141,12 +143,24 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
           </span>
         </label>
       ))}
-      {choiceIsOn(draft, "aiRemixApproval") ? (
+      {group === "music" && choiceIsOn(draft, "aiRemixApproval") ? (
         <p className={styles.notice}>
           <Link href="/artist/remix-approvals">See remixes waiting for your approval</Link>
         </p>
       ) : null}
+      {group === "agents" ? (
+        <p className={styles.notice}>
+          <Link href="/agent-rules">Rules every agent on Resonate follows</Link>
+        </p>
+      ) : null}
     </fieldset>
+  );
+
+  const choiceList = (
+    <>
+      {choiceGroup("music")}
+      {choiceGroup("agents")}
+    </>
   );
 
   return (

@@ -309,6 +309,13 @@ These decisions sit under the accepted business-model decisions
      quote, no spending without an approved quote, listener text not stored).
   4. Plays started by an outside assistant are flagged and count toward no
      payout until they pass a check.
+  5. Each artist chooses what agents may do with their music: appear in
+     assistant focus sessions (default on), be found by creator agents for
+     licensing, only ever as a request the artist answers (default on
+     request), and AI use or training (default never). Agents follow those
+     choices, and an artist who chose never is never asked. (Added
+     2026-12-02 with the defaults the owner approved for Vision Sprint 66,
+     #2826.)
 - **Why:** meeting listeners in their own assistant should not cost them
   control of their account or their taste (ADR-TE-5), and must not open a new
   way to game payouts (ADR-BM-4). Keeping money out until the wallet layer is

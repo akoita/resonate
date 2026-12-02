@@ -18,6 +18,21 @@ export class ConsentChoicesDto {
   @IsOptional()
   @IsIn(["allowed", "disabled"])
   stemListing?: "allowed" | "disabled";
+
+  /** #2826: the artist's music may be picked for assistant focus sessions. */
+  @IsOptional()
+  @IsIn(["allowed", "disabled"])
+  assistantFocusUse?: "allowed" | "disabled";
+
+  /** #2826: creator agents may find the music for licensing, on request only. */
+  @IsOptional()
+  @IsIn(["ask", "disabled"])
+  agentLicensing?: "ask" | "disabled";
+
+  /** #2826: agents may ask to use the music with AI or for training. */
+  @IsOptional()
+  @IsIn(["ask", "never"])
+  agentAiUse?: "ask" | "never";
 }
 
 /** Body of `POST /artists/:id/participation/accept` (#2666). */

@@ -2,12 +2,21 @@ import type { ParticipationConsentChoices } from "./api";
 
 export type ChoiceSetting = keyof ParticipationConsentChoices;
 
+export type ChoiceGroup = "music" | "agents";
+
+/** The heading of each group of choices. */
+export const CHOICE_GROUP_LEGENDS: Record<ChoiceGroup, string> = {
+  music: "How your music may be used",
+  agents: "Agents and my music",
+};
+
 /**
- * How each participation choice reads to the artist (#2666). Ordered so the
- * non-generative choices come first; AI-related choices come last.
+ * How each participation choice reads to the artist (#2666, #2826). Within
+ * each group the non-generative choices come first; AI-related choices last.
  */
 export const PARTICIPATION_CHOICES: ReadonlyArray<{
   setting: ChoiceSetting;
+  group: ChoiceGroup;
   /** The value the box stands for when it is ticked. */
   on: string;
   off: string;
@@ -16,6 +25,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
 }> = [
   {
     setting: "remixConsent",
+    group: "music",
     on: "allowed",
     off: "disabled",
     label: "Let listeners remix my music in Remix Studio",
@@ -23,6 +33,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
   },
   {
     setting: "stemListing",
+    group: "music",
     on: "allowed",
     off: "disabled",
     label: "Offer my stems as collectibles",
@@ -30,6 +41,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
   },
   {
     setting: "aiRemixApproval",
+    group: "music",
     on: "required",
     off: "not_required",
     label: "Ask me before AI-assisted remixes of my music are shared",
@@ -37,10 +49,35 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
   },
   {
     setting: "aiSourceUse",
+    group: "music",
     on: "allowed",
     off: "disabled",
     label: "Allow AI-assisted tools to use my music",
     help: "Remix Studio is AI-assisted. Off means nobody else can start a remix of your music.",
+  },
+  {
+    setting: "assistantFocusUse",
+    group: "agents",
+    on: "allowed",
+    off: "disabled",
+    label: "Allow my music in assistant focus sessions",
+    help: "A listener's AI assistant can include your tracks in a set they play on Resonate while they work. Plays count like any other once the listener confirms.",
+  },
+  {
+    setting: "agentLicensing",
+    group: "agents",
+    on: "ask",
+    off: "disabled",
+    label: "Let creator agents find my music for licensing",
+    help: "Agents helping with videos or podcasts can find your music and send you a licensing request. Nothing is licensed until you accept.",
+  },
+  {
+    setting: "agentAiUse",
+    group: "agents",
+    on: "ask",
+    off: "never",
+    label: "Let agents ask to use my music with AI or for training",
+    help: "Off means never: no agent may use your music with AI tools or to train a model. On, they can only ask you first.",
   },
 ];
 

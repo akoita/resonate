@@ -344,7 +344,12 @@ export class FocusSessionsService {
     if (choices.energy) descriptor.energyBand = choices.energy;
     const rows = await prisma.track.findMany({
       where: {
-        AND: [PLAYABLE_TRACK_WHERE, ...(Object.keys(descriptor).length ? [{ descriptor: { is: descriptor } }] : [])],
+        AND: [
+          PLAYABLE_TRACK_WHERE,
+          // Artists who turned off "Allow my music in assistant focus sessions" (#2826).
+          { release: { is: { artist: { is: { assistantFocusUse: { not: "disabled" } } } } } },
+          ...(Object.keys(descriptor).length ? [{ descriptor: { is: descriptor } }] : []),
+        ],
       },
       orderBy: { createdAt: "desc" },
       take: CANDIDATES_MAX,

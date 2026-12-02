@@ -502,6 +502,13 @@ describe("assistant sign-in (integration)", () => {
       expect(out.structuredContent.summary).toBe("First Light by Night Signals. The artist wrote a note about it.");
       expect(out.structuredContent.about.options).toBeUndefined();
       expect(out.structuredContent.deeplink).toBe(`http://localhost:3001/release/${RELEASE_ID}`);
+      // The artist's own choices for agents, with their safe defaults (#2826).
+      expect(out.structuredContent.artistChoices).toEqual({
+        focusSessions: "allowed",
+        licensing: "ask",
+        aiUse: "never",
+        source: "artist_settings",
+      });
 
       const missing = await callTool(sessionId, "track.about", undefined, { trackId: "nope" }).expect(200);
       expect(result(missing)).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
@@ -818,6 +825,25 @@ describe("assistant sign-in (integration)", () => {
       expect(ended.structuredContent.playlist).toMatchObject({ name: "Deep work", trackCount: ids.length });
       const playlist = await prisma.playlist.findUnique({ where: { id: ended.structuredContent.playlist.id } });
       expect(playlist).toMatchObject({ userId: USER_ID, trackIds: ids });
+    });
+
+    it("never picks an artist who turned focus sessions off", async () => {
+      await prisma.artist.update({ where: { id: ARTIST_ID }, data: { assistantFocusUse: "disabled" } });
+      try {
+        const clientId = await registerClient("Focus Assistant Opt Out");
+        const { token } = await signIn(clientId, "playback");
+        const sessionId = await mcpSession(token.access_token);
+        app.get(PlaybackIntentsService).registerDevice(USER_ID, { deviceId: "web-player-focus", label: "Web player" });
+        const res = await callTool(sessionId, "focus.start", token.access_token, { minutes: 30, vocals: false, seedTrackId: TRACK_ID }).expect(200);
+        const out = result(res);
+        const ids: string[] = out.isError ? [] : out.structuredContent.picks.map((p: { trackId: string }) => p.trackId);
+        expect(ids).not.toContain(TRACK_ID);
+        expect(ids).not.toContain(CALM_TRACK_ID);
+        const about = result(await callTool(sessionId, "track.about", undefined, { trackId: TRACK_ID }).expect(200));
+        expect(about.structuredContent.artistChoices).toMatchObject({ focusSessions: "disabled" });
+      } finally {
+        await prisma.artist.update({ where: { id: ARTIST_ID }, data: { assistantFocusUse: "allowed" } });
+      }
     });
 
     it("ends a declined session, lets the player stop one, and keeps other listeners out", async () => {

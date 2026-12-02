@@ -1012,6 +1012,10 @@ export type ParticipationConsentChoices = {
   aiRemixApproval: "required" | "not_required";
   aiSourceUse: "allowed" | "disabled";
   stemListing: "allowed" | "disabled";
+  /** #2826 "Agents and my music". */
+  assistantFocusUse: "allowed" | "disabled";
+  agentLicensing: "ask" | "disabled";
+  agentAiUse: "ask" | "never";
 };
 
 export type ParticipationAgreementText = {

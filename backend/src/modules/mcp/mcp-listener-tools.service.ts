@@ -108,7 +108,7 @@ export class McpListenerToolsService {
       {
         title: "About This Track",
         description:
-          "Sourced facts about a public Resonate track: credits, release, measured tempo, key and energy, the artist's AI-use declaration, and the artist's own note when they wrote one. Each fact names its source. No sign-in needed.",
+          "Sourced facts about a public Resonate track: credits, release, measured tempo, key and energy, the artist's AI-use declaration, the artist's own note when they wrote one, and what the artist allows agents to do with the music (focus sessions, licensing requests, AI use). Each fact names its source. No sign-in needed.",
         inputSchema: { trackId: idSchema.describe("Catalog track id, from catalog.search or a Resonate link.") },
         outputSchema: TRACK_ABOUT_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -127,6 +127,7 @@ export class McpListenerToolsService {
             summary: `${title}${artists ? ` by ${artists}` : ""}.${note}`,
             about,
             deeplink: about.release.value ? this.catalogService.buildMcpReleaseDeeplink(about.release.value.id) : null,
+            artistChoices: await artistAgentChoices(trackId),
           };
         }),
     );
@@ -766,6 +767,25 @@ function toolError(error: ListenerToolError): ToolResult {
     structuredContent,
     content: [{ type: "text", text: JSON.stringify(structuredContent, null, 2) }],
     isError: true,
+  };
+}
+
+/**
+ * What the track's artist allows agents to do (#2826), from their own
+ * settings. Unknown values read as the more protective choice.
+ */
+async function artistAgentChoices(trackId: string) {
+  const track = await prisma.track.findUnique({
+    where: { id: trackId },
+    select: { release: { select: { artist: { select: { assistantFocusUse: true, agentLicensing: true, agentAiUse: true } } } } },
+  });
+  const artist = track?.release.artist;
+  if (!artist) return null;
+  return {
+    focusSessions: artist.assistantFocusUse === "disabled" ? ("disabled" as const) : ("allowed" as const),
+    licensing: artist.agentLicensing === "ask" ? ("ask" as const) : ("disabled" as const),
+    aiUse: artist.agentAiUse === "ask" ? ("ask" as const) : ("never" as const),
+    source: "artist_settings" as const,
   };
 }
 

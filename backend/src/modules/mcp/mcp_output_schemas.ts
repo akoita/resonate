@@ -22,6 +22,15 @@ export const TRACK_ABOUT_OUTPUT = {
   summary: z.string(),
   about: z.record(z.string(), z.unknown()).describe("Sourced facts; each fact carries its value and source."),
   deeplink: z.string().nullable(),
+  artistChoices: z
+    .object({
+      focusSessions: z.enum(["allowed", "disabled"]),
+      licensing: z.enum(["ask", "disabled"]),
+      aiUse: z.enum(["ask", "never"]),
+      source: z.literal("artist_settings"),
+    })
+    .nullable()
+    .describe("What the artist allows agents to do with this music (#2826)."),
 };
 
 export const CATALOG_CARD_OUTPUT = {

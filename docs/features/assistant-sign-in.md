@@ -67,6 +67,9 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   the bar with the time left and Stop (`FocusSessionBanner`). Sessions are
   `AssistantFocusSession` rows (track ids and choices, never the listener's
   words).
+- Artist choices (#2826): focus sets skip artists who turned off "Allow my
+  music in assistant focus sessions", and `track.about` returns the artist's
+  choices for agents (`artistChoices`).
 - Refused calls (#2824): a scoped call without sign-in or without the scope is
   counted as `refused` per day, tool and assistant, shown on the admin
   assistant numbers next to calls and errors.

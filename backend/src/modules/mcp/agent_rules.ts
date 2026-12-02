@@ -59,6 +59,12 @@ export const AGENT_RULES: readonly AgentRule[] = [
     title: "Assistant plays are checked before they count",
     text: "Plays started by an outside assistant are flagged and count toward no payout until they pass a check.",
   },
+  {
+    id: "artist-choices",
+    source: "ADR-TE-9",
+    title: "Agents follow each artist's choices",
+    text: "Each artist chooses whether agents may play their music in focus sessions, find it for licensing on request, or ask to use it with AI. An artist who chose never is never asked.",
+  },
 ] as const;
 
 /** Public page with the same rules, relative to the web app. */
