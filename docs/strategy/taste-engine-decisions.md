@@ -290,6 +290,34 @@ These decisions sit under the accepted business-model decisions
   notes and recorded intros are a later artist-side feature; no text-to-speech
   host is built.
 
+## ADR-TE-9 — Outside assistants act only with the listener's permission, and for free
+
+> **Status: ACCEPTED — 2026-12-01, confirmed by @akoita** (agentic plan, Phase 3; [Vision Sprint 65 plan](../sprints/2026-12-02-vision-sprint-65-resonate-inside-your-assistant.md)).
+
+- **Decision:**
+  1. An outside assistant acts for a listener only after the listener signs
+     in through Resonate and approves named permissions. Permissions are
+     scoped, short-lived and revocable at any time from Settings; every grant
+     and revocation is recorded.
+  2. Permissions cover free actions only: reading the catalog, saving,
+     following, playlists, playback on the listener's own devices, and a
+     taste summary the listener can preview and withdraw. No permission can
+     buy, pay, sign or move funds. Any future spending follows ADR-TE-1 and
+     needs its own decision.
+  3. Resonate publishes the rules its agent tools follow where assistants
+     connect (no paid placement, explainable picks, artist share on any
+     quote, no spending without an approved quote, listener text not stored).
+  4. Plays started by an outside assistant are flagged and count toward no
+     payout until they pass a check.
+- **Why:** meeting listeners in their own assistant should not cost them
+  control of their account or their taste (ADR-TE-5), and must not open a new
+  way to game payouts (ADR-BM-4). Keeping money out until the wallet layer is
+  audited follows the owner's security rule.
+- **Consequences:** the MCP server gains an authorization layer built on a
+  certified OAuth library, listener tools behind scopes, a card for MCP Apps
+  hosts and a published rules section; stem tools stay for producers
+  (ADR-TE-3).
+
 ---
 
 ## Decision tracking
@@ -300,6 +328,7 @@ These decisions sit under the accepted business-model decisions
 | ADR-TE-1…6 | [#1953](https://github.com/akoita/resonate/issues/1953) | accepted 2026-09-30 |
 | ADR-TE-7 | [#1976](https://github.com/akoita/resonate/issues/1976) | accepted 2026-10-24 |
 | ADR-TE-8 | [Vision Sprint 63 plan](../sprints/2026-12-01-vision-sprint-63-a-dj-you-can-talk-to.md) | accepted 2026-12-01 |
+| ADR-TE-9 | [Vision Sprint 65 plan](../sprints/2026-12-02-vision-sprint-65-resonate-inside-your-assistant.md) | accepted 2026-12-01 |
 
 Implementation issues per decision:
 
@@ -313,6 +342,7 @@ Implementation issues per decision:
 | ADR-TE-6 — Freeze showcase work | [#1958](https://github.com/akoita/resonate/issues/1958) |
 | ADR-TE-7 — Sell the license, official stems | [#1976](https://github.com/akoita/resonate/issues/1976) |
 | ADR-TE-8 — Artists' own words, no synthetic voice | [#2771](https://github.com/akoita/resonate/issues/2771), [#2773](https://github.com/akoita/resonate/issues/2773), [#2775](https://github.com/akoita/resonate/issues/2775) |
+| ADR-TE-9 — Outside assistants: permission, free actions | [#2807](https://github.com/akoita/resonate/issues/2807), [#2808](https://github.com/akoita/resonate/issues/2808), [#2810](https://github.com/akoita/resonate/issues/2810), [#2811](https://github.com/akoita/resonate/issues/2811), [#2812](https://github.com/akoita/resonate/issues/2812) |
 
 Accepting a decision: the owner comments on the decision issue with the
 decisions accepted (all, or a subset with changes), and the status lines above
