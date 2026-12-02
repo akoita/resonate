@@ -5618,6 +5618,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Find music and tell you about a track: who made it, its tempo and key, the artist's note, and how the artist says AI was used. Anyone can ask this, connected or not.",
+              "Show a track or album as a small Resonate card in the chat, where the assistant supports it, with Play, Save and Support this artist. Support this artist opens the artist's page; the card never asks for money.",
               "With See your library: list your playlists.",
               "With Edit your library: save a track, follow an artist, create a playlist and add tracks to one. Only music that is public on Resonate can be added.",
               "With Play on your devices: ask Resonate to play tracks on a Resonate tab or app you have open. Resonate asks you to confirm there first. If nothing is open, nothing plays and the assistant is told so.",
@@ -5639,7 +5640,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "This is new: the card that shows Resonate inside the assistant and the taste summary are still being added.",
+            text: "This is new: sharing a taste summary with an assistant is still being added.",
           },
         ],
       },

@@ -33,6 +33,7 @@ export const MCP_TOOL_NAMES = [
   "stem.quote",
   "stem.download",
   "track.about",
+  "catalog.card",
   "library.playlists",
   "library.save_track",
   "artist.follow",
@@ -90,6 +91,15 @@ export const MCP_TOOL_DETAILS = [
     summary:
       "Sourced facts about a public track (credits, release, measured tempo/key/energy, AI-use declaration, the artist's note).",
     nextActions: ["open_release", "call_library.save_track"],
+  },
+  {
+    name: "catalog.card",
+    version: "1.0.0",
+    authMode: "none",
+    payment: "free",
+    summary:
+      "Show a public track or release as an MCP Apps card (Play, Save, Support this artist link); plain text with links elsewhere.",
+    nextActions: ["call_playback.play", "call_library.save_track", "open_artist_page"],
   },
   {
     name: "library.playlists",

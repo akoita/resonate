@@ -98,6 +98,10 @@ describe("assistant sign-in (integration)", () => {
                   }
                 : null),
             buildMcpReleaseDeeplink: (id: string) => `http://localhost:3001/release/${id}`,
+            buildMcpArtistDeeplink: (id: string) => `http://localhost:3001/artist/${id}`,
+            buildMcpStoredArtworkUrl: (release: { id: string; artworkMimeType: string | null }) =>
+              release.artworkMimeType ? `http://localhost:3000/catalog/releases/${release.id}/artwork` : null,
+            mcpApiOrigin: () => "http://localhost:3000",
           },
         },
         { provide: McpStemService, useValue: { quote: jest.fn(), download: jest.fn() } },
@@ -129,7 +133,9 @@ describe("assistant sign-in (integration)", () => {
     await prisma.playlist.deleteMany({ where: { userId: USER_ID } });
     await prisma.libraryTrack.deleteMany({ where: { userId: USER_ID } });
     await prisma.artistFollow.deleteMany({ where: { artistId: ARTIST_ID } });
-    await prisma.assistantToolCallCount.deleteMany({ where: { clientId: { in: [...clientIds, "public"] }, tool: "track.about" } });
+    await prisma.assistantToolCallCount.deleteMany({
+      where: { clientId: { in: [...clientIds, "public"] }, tool: { in: ["track.about", "catalog.card"] } },
+    });
     await prisma.assistantToolCallCount.deleteMany({ where: { clientId: { in: clientIds } } });
     await prisma.track.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
     await prisma.release.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
@@ -546,6 +552,64 @@ describe("assistant sign-in (integration)", () => {
       expect(res.headers["www-authenticate"]).toContain('scope="library:write"');
       const play = await callTool(sessionId, "playback.play", token.access_token, { trackIds: [TRACK_ID] }).expect(403);
       expect(play.headers["www-authenticate"]).toContain('scope="playback"');
+    });
+  });
+
+  describe("Resonate card (#2809)", () => {
+    function rpc(sessionId: string, method: string, params: Record<string, unknown>) {
+      return request(app.getHttpServer())
+        .post("/mcp")
+        .set("Accept", "application/json, text/event-stream")
+        .set("Content-Type", "application/json")
+        .set("mcp-session-id", sessionId)
+        .set("mcp-protocol-version", MCP_PROTOCOL_VERSION)
+        .send({ jsonrpc: "2.0", id: 3, method, params })
+        .expect(200);
+    }
+
+    it("links the card tool to its MCP Apps resource and serves the card with a strict CSP", async () => {
+      const sessionId = await mcpSession();
+      const tools = await rpc(sessionId, "tools/list", {});
+      const card = tools.body.result.tools.find((tool: { name: string }) => tool.name === "catalog.card");
+      expect(card._meta).toEqual({ ui: { resourceUri: "ui://resonate/card.html" }, "ui/resourceUri": "ui://resonate/card.html" });
+
+      const read = await rpc(sessionId, "resources/read", { uri: "ui://resonate/card.html" });
+      const [content] = read.body.result.contents;
+      expect(content.mimeType).toBe("text/html;profile=mcp-app");
+      expect(content.text).toContain("Support this artist");
+      expect(content._meta.ui.csp).toEqual({ resourceDomains: ["http://localhost:3000"] });
+    });
+
+    it("returns a track card and a release card, with plain text for other hosts", async () => {
+      await prisma.release.update({ where: { id: RELEASE_ID }, data: { artworkMimeType: "image/png" } });
+      const sessionId = await mcpSession();
+      const trackRes = await callTool(sessionId, "catalog.card", undefined, { trackId: TRACK_ID }).expect(200);
+      const track = trackRes.body.result;
+      expect(track.isError).toBeFalsy();
+      expect(track.structuredContent).toMatchObject({
+        kind: "track",
+        title: "First Light",
+        subtitle: "Northern Lights",
+        artist: { name: "Night Signals", url: `http://localhost:3001/artist/${ARTIST_ID}` },
+        artworkUrl: `http://localhost:3000/catalog/releases/${RELEASE_ID}/artwork`,
+        playTrackIds: [TRACK_ID],
+        saveTrackId: TRACK_ID,
+        aiDisclosure: "UNDECLARED",
+      });
+      expect(track.content[0].text).toContain(`Open in Resonate: http://localhost:3001/release/${RELEASE_ID}`);
+
+      const releaseRes = await callTool(sessionId, "catalog.card", undefined, { releaseId: RELEASE_ID }).expect(200);
+      expect(releaseRes.body.result.structuredContent).toMatchObject({
+        kind: "release",
+        subtitle: "2 tracks",
+        playTrackIds: [TRACK_ID, SECOND_TRACK_ID],
+        saveTrackId: null,
+      });
+
+      const hidden = await callTool(sessionId, "catalog.card", undefined, { trackId: HIDDEN_TRACK_ID }).expect(200);
+      expect(hidden.body.result).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
+      const both = await callTool(sessionId, "catalog.card", undefined, { trackId: TRACK_ID, releaseId: RELEASE_ID }).expect(200);
+      expect(both.body.result).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
     });
   });
 });

@@ -15,6 +15,14 @@ Current surface:
 - Tools:
   - `catalog.search(query, limit)`: public
   - `track.about(trackId)`: public; sourced facts and the artist's note (#2808)
+  - `catalog.card(trackId | releaseId)`: public; an MCP Apps card (#2809),
+    `_meta.ui.resourceUri = ui://resonate/card.html`. The card
+    (`mcp-card.ts`) is one static HTML document with no third-party scripts;
+    its CSP allows images from the API origin only; catalog text is set with
+    `textContent`; Play and Save call `playback.play` and `library.save_track`
+    through the host, and "Support this artist" opens the artist page. No price
+    or payment action. Hosts without MCP Apps read the text content (summary
+    plus links).
   - `stem.quote(stemId, licenseType)`: listed for producers (ADR-TE-3)
   - `stem.download(stemId, licenseType, paymentProof)`: listed for producers
   - `library.playlists()`: needs assistant sign-in with `library:read` (#2807)

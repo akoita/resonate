@@ -3815,6 +3815,33 @@ export class CatalogService implements OnModuleInit {
     );
   }
 
+  /** Absolute URL of the artist's public page, for MCP cards (#2809). */
+  buildMcpArtistDeeplink(artistId: string): string {
+    return this.toAbsoluteUrl(
+      `/artist/${encodeURIComponent(artistId)}`,
+      process.env.FRONTEND_URL || "http://localhost:3001",
+    );
+  }
+
+  /**
+   * Artwork served by this API from stored bytes, as an absolute URL, or null
+   * when the release has none. MCP cards load images only from this origin.
+   */
+  buildMcpStoredArtworkUrl(release: { id: string; artworkMimeType: string | null }): string | null {
+    if (!release.artworkMimeType) return null;
+    return this.toAbsoluteUrl(`/catalog/releases/${encodeURIComponent(release.id)}/artwork`, this.mcpApiOrigin());
+  }
+
+  /** Origin MCP card artwork is served from. */
+  mcpApiOrigin(): string {
+    const base = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 3000}`;
+    try {
+      return new URL(base).origin;
+    } catch {
+      return base;
+    }
+  }
+
   buildMcpReleaseDeeplink(releaseId: string): string {
     return this.toAbsoluteUrl(
       `/release/${encodeURIComponent(releaseId)}`,
