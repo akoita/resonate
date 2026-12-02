@@ -4419,6 +4419,11 @@ model AssistantConnection {
   createdAt    DateTime  @default(now())
   lastUsedAt   DateTime?
   revokedAt    DateTime?
+  /// #2810: the listener can stop sharing the taste summary with this
+  /// assistant without disconnecting it. Off removes `taste:read` from its calls.
+  tasteSharing    Boolean   @default(true)
+  /// #2810: when the assistant last read the taste summary.
+  tasteLastReadAt DateTime?
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([userId, revokedAt])
@@ -4432,7 +4437,8 @@ model AssistantAuditEvent {
   userId       String?
   clientId     String
   connectionId String?
-  // granted | denied | token_issued | token_refreshed | revoked
+  // granted | denied | token_issued | token_refreshed | revoked | taste_read
+  // | taste_sharing_on | taste_sharing_off
   action       String
   scopes       String[]
   createdAt    DateTime @default(now())

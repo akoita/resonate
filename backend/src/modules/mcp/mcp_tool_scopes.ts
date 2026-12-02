@@ -12,6 +12,7 @@ export const MCP_TOOL_SCOPES: Readonly<Record<string, AssistantScope>> = {
   "playlist.create": "library:write",
   "playlist.add_tracks": "library:write",
   "playback.play": "playback",
+  "taste.summary": "taste:read",
 };
 
 type JsonRpcMessage = { method?: unknown; params?: { name?: unknown } };

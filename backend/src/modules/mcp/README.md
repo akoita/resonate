@@ -29,6 +29,9 @@ Current surface:
   - `library.save_track(trackId)`, `artist.follow(artistId)`,
     `playlist.create(name, trackIds?)`, `playlist.add_tracks(playlistId, trackIds)`:
     need `library:write` (#2808)
+  - `taste.summary()`: needs `taste:read` (#2810); labels and one count only,
+    built by `AssistantTasteService` (also behind the Settings preview). The
+    listener's per-assistant switch removes `taste:read` in `checkBearer`.
   - `playback.play(trackIds)`: needs `playback`; goes through playback intents,
     so it needs an open Resonate player, the listener confirms there, and the
     command carries `initiator: external_agent`, `agentOriginated: true`.

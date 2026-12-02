@@ -4674,7 +4674,32 @@ export type ConnectedAssistant = {
   scopes: AssistantScopeDetail[];
   connectedAt: string;
   lastUsedAt: string | null;
+  /** #2810: present when the assistant may read the taste summary. */
+  taste?: { sharing: boolean; lastReadAt: string | null } | null;
 };
+
+/** #2810: exactly what an assistant with taste summary access receives. */
+export type AssistantTasteSummary = {
+  schemaVersion: string;
+  summary: string;
+  genres: string[];
+  moods: string[];
+  energy: "low" | "medium" | "high" | null;
+  recentDiscoveries: number;
+  tasteMemory: "on" | "off";
+};
+
+export async function getAssistantTastePreview(token: string): Promise<AssistantTasteSummary> {
+  return apiRequest<AssistantTasteSummary>("/assistant-auth/taste-preview", {}, token);
+}
+
+export async function setAssistantTasteSharing(token: string, id: string, enabled: boolean): Promise<{ sharing: boolean }> {
+  return apiRequest<{ sharing: boolean }>(
+    `/assistant-auth/connections/${encodeURIComponent(id)}/taste`,
+    { method: "PATCH", body: JSON.stringify({ enabled }) },
+    token,
+  );
+}
 
 export async function getAssistantSignInRequest(token: string, uid: string): Promise<AssistantSignInRequest> {
   return apiRequest<AssistantSignInRequest>(`/assistant-auth/interactions/${encodeURIComponent(uid)}`, {}, token);

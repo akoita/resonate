@@ -5622,6 +5622,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "With See your library: list your playlists.",
               "With Edit your library: save a track, follow an artist, create a playlist and add tracks to one. Only music that is public on Resonate can be added.",
               "With Play on your devices: ask Resonate to play tracks on a Resonate tab or app you have open. Resonate asks you to confirm there first. If nothing is open, nothing plays and the assistant is told so.",
+              "With Read your taste summary: read a short summary of your taste, such as your top genres and moods, how energetic you like it and how many new finds you came back to this week. Never what you played or when, your playlists, notes you wrote or anyone else.",
             ],
           },
           {
@@ -5640,7 +5641,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "This is new: sharing a taste summary with an assistant is still being added.",
+            text: "For an assistant that may read your taste summary, Share my taste summary switches it off or on without disconnecting the assistant, shows when it last read it, and Preview what it sees shows exactly what it gets. If you turn off AI DJ playback trains taste, the summary is empty.",
           },
         ],
       },

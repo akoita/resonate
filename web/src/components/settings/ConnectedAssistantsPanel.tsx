@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { disconnectAssistant, listConnectedAssistants, type ConnectedAssistant } from "../../lib/api";
+import {
+  disconnectAssistant,
+  getAssistantTastePreview,
+  listConnectedAssistants,
+  setAssistantTasteSharing,
+  type AssistantTasteSummary,
+  type ConnectedAssistant,
+} from "../../lib/api";
 import { lastUsedLabel } from "../assistants/assistantConsent";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -23,6 +30,8 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
   const [available, setAvailable] = useState(true);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState<ConnectedAssistant | null>(null);
+  const [preview, setPreview] = useState<AssistantTasteSummary | "loading" | "failed" | null>(null);
+  const [savingTaste, setSavingTaste] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -70,6 +79,33 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
     }
   };
 
+  const loadPreview = async () => {
+    if (!token || (preview && preview !== "failed")) return;
+    setPreview("loading");
+    try {
+      setPreview(await getAssistantTastePreview(token));
+    } catch {
+      setPreview("failed");
+    }
+  };
+
+  const toggleTaste = async (connection: ConnectedAssistant, enabled: boolean) => {
+    if (!token) return;
+    setSavingTaste(connection.id);
+    try {
+      await setAssistantTasteSharing(token, connection.id, enabled);
+      setConnections((current) =>
+        current?.map((item) =>
+          item.id === connection.id && item.taste ? { ...item, taste: { ...item.taste, sharing: enabled } } : item,
+        ) ?? current,
+      );
+    } catch {
+      addToast({ type: "error", title: "Could not change taste sharing", message: "Please try again." });
+    } finally {
+      setSavingTaste(null);
+    }
+  };
+
   return (
     <div className="settings-section" data-testid="connected-assistants">
       <div className="settings-section-header">
@@ -114,6 +150,31 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
                   <li key={scope.scope}>{scope.label}</li>
                 ))}
               </ul>
+              {connection.taste ? (
+                <div className="connected-assistant__taste">
+                  <label className="taste-memory-toggle">
+                    <input
+                      type="checkbox"
+                      checked={connection.taste.sharing}
+                      disabled={savingTaste === connection.id}
+                      onChange={(event) => toggleTaste(connection, event.target.checked)}
+                    />
+                    <span>
+                      <strong>Share my taste summary</strong>
+                      <small>{tasteSharingLabel(connection.taste)}</small>
+                    </span>
+                  </label>
+                  <details
+                    className="connected-assistant__preview"
+                    onToggle={(event) => {
+                      if ((event.currentTarget as HTMLDetailsElement).open) void loadPreview();
+                    }}
+                  >
+                    <summary>Preview what it sees</summary>
+                    <TastePreview preview={preview} />
+                  </details>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -132,6 +193,34 @@ export default function ConnectedAssistantsPanel({ token, addToast }: Props) {
         onConfirm={disconnect}
         onCancel={() => setPending(null)}
       />
+    </div>
+  );
+}
+
+/** The line under "Share my taste summary". */
+export function tasteSharingLabel(taste: { sharing: boolean; lastReadAt: string | null }): string {
+  if (!taste.sharing) return "Off · this assistant stays connected but cannot read your taste";
+  return taste.lastReadAt ? `On · Last read ${new Date(taste.lastReadAt).toLocaleString()}` : "On · Not read yet";
+}
+
+/** The summary exactly as an assistant receives it, in plain words and fields. */
+export function TastePreview({ preview }: { preview: AssistantTasteSummary | "loading" | "failed" | null }) {
+  if (preview === null || preview === "loading") return <p className="settings-copy">Loading…</p>;
+  if (preview === "failed") return <p className="settings-copy">The preview could not be loaded right now.</p>;
+  return (
+    <div className="connected-assistant__preview-body" data-testid="assistant-taste-preview">
+      <p>{preview.summary}</p>
+      <dl>
+        <dt>Genres</dt>
+        <dd>{preview.genres.length ? preview.genres.join(", ") : "None yet"}</dd>
+        <dt>Moods</dt>
+        <dd>{preview.moods.length ? preview.moods.join(", ") : "None yet"}</dd>
+        <dt>Energy</dt>
+        <dd>{preview.energy ?? "Not known yet"}</dd>
+        <dt>New discoveries this week</dt>
+        <dd>{preview.recentDiscoveries}</dd>
+      </dl>
+      <p className="settings-copy">Never shared: what you played and when, tracks, playlists, notes you wrote, or anyone else.</p>
     </div>
   );
 }

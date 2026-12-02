@@ -610,7 +610,35 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
       scopes: describeAssistantScopes(row.scopes),
       connectedAt: row.createdAt.toISOString(),
       lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+      // #2810: only meaningful when the listener granted taste:read.
+      taste: row.scopes.includes("taste:read")
+        ? { sharing: row.tasteSharing, lastReadAt: row.tasteLastReadAt?.toISOString() ?? null }
+        : null,
     }));
+  }
+
+  /**
+   * Turns sharing the taste summary with one assistant on or off without
+   * disconnecting it (#2810). Off takes effect on the assistant's next call.
+   */
+  async setTasteSharing(userId: string, connectionId: string, enabled: boolean) {
+    const connection = await prisma.assistantConnection.findFirst({
+      where: { id: connectionId, userId, revokedAt: null },
+    });
+    if (!connection || !connection.scopes.includes("taste:read")) {
+      throw new NotFoundException("No connected assistant with taste summary access");
+    }
+    if (connection.tasteSharing !== enabled) {
+      await prisma.assistantConnection.update({ where: { id: connection.id }, data: { tasteSharing: enabled } });
+      await this.audit({
+        userId,
+        clientId: connection.clientId,
+        connectionId: connection.id,
+        action: enabled ? "taste_sharing_on" : "taste_sharing_off",
+        scopes: ["taste:read"],
+      });
+    }
+    return { sharing: enabled };
   }
 
   async disconnect(userId: string, connectionId: string) {
@@ -661,7 +689,14 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     userId: string | null;
     clientId: string;
     connectionId?: string;
-    action: "granted" | "denied" | "token_issued" | "token_refreshed" | "revoked";
+    action:
+      | "granted"
+      | "denied"
+      | "token_issued"
+      | "token_refreshed"
+      | "revoked"
+      | "taste_sharing_on"
+      | "taste_sharing_off";
     scopes: string[];
   }) {
     await prisma.assistantAuditEvent.create({
@@ -744,7 +779,10 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
 
     // A token never carries more than the connection holds.
     const tokenScopes = parseAssistantScopes(typeof claims.scope === "string" ? claims.scope : "");
-    const scopes = tokenScopes.filter((scope) => connection.scopes.includes(scope));
+    // Sharing the taste summary can be switched off per assistant (#2810).
+    const scopes = tokenScopes.filter(
+      (scope) => connection.scopes.includes(scope) && (scope !== "taste:read" || connection.tasteSharing),
+    );
     return {
       status: "ok",
       principal: {

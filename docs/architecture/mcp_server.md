@@ -46,6 +46,7 @@ capability metadata for external agents:
 | `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |
 | `playlist.add_tracks(playlistId, trackIds)` | Free, `library:write` | Add public tracks to the listener's playlist |
 | `playback.play(trackIds)` | Free, `playback` | Ask the listener's open Resonate player to play; the listener confirms there |
+| `taste.summary()` | Free, `taste:read` | A short taste digest (top genres and moods, energy, discoveries count); the listener can switch it off per assistant |
 
 Listener tools (#2808) call the same services as the web app, accept only
 publicly playable catalog tracks, and answer with a plain `summary` line the

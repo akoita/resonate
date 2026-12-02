@@ -5,7 +5,9 @@
 this track, save, follow, playlists and play shipped in
 [#2808](https://github.com/akoita/resonate/issues/2808); the Resonate card for
 MCP Apps hosts shipped in [#2809](https://github.com/akoita/resonate/issues/2809);
-the taste summary ([#2810](https://github.com/akoita/resonate/issues/2810)) follows).
+the taste summary shipped in [#2810](https://github.com/akoita/resonate/issues/2810);
+published rules ([#2811](https://github.com/akoita/resonate/issues/2811)) and the
+payout hold on assistant-started plays ([#2812](https://github.com/akoita/resonate/issues/2812)) follow).
 
 **Who it is for:** listeners who use an AI assistant, and developers of MCP
 clients.
@@ -32,7 +34,7 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
 | `library:read` | See your library | `library.playlists` |
 | `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |
 | `playback` | Play on your devices | `playback.play` (the listener confirms on their open Resonate player) |
-| `taste:read` | Read your taste summary | (#2810) |
+| `taste:read` | Read your taste summary | `taste.summary` (switchable per assistant in Settings) |
 
 ## Entry points
 
@@ -42,11 +44,23 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   `/.well-known/oauth-authorization-server/oauth`,
   `GET /assistant-auth/consent/:uid[/finish]` (browser-bound entry and finish),
   `GET|POST /assistant-auth/interactions/:uid[/allow|/cancel]`,
-  `GET /assistant-auth/connections`, `DELETE /assistant-auth/connections/:id`.
+  `GET /assistant-auth/connections`, `DELETE /assistant-auth/connections/:id`,
+  `GET /assistant-auth/taste-preview`, `PATCH /assistant-auth/connections/:id/taste`.
+- Taste summary (#2810): `taste.summary` returns top genres and moods (3 each,
+  short labels only), an energy band and the count of discoveries the listener
+  came back to this week, plus one plain sentence. Never tracks, artists,
+  playlists, timestamps, written notes or other listeners. Empty when the
+  listener turned off "AI DJ playback trains taste". Settings → Connected
+  assistants shows "Share my taste summary" per assistant (off removes
+  `taste:read` from that assistant's next call, which then gets `403`, without
+  disconnecting it), when it was last read, and "Preview what it sees", built by
+  the same code (`GET /assistant-auth/taste-preview`). Each read is audited
+  (`taste_read`) and switches are audited (`taste_sharing_on|off`).
 - MCP: `track.about`, `catalog.card` (public; MCP Apps card at
   `ui://resonate/card.html`), `library.playlists` (`library:read`),
   `library.save_track`, `artist.follow`, `playlist.create`,
-  `playlist.add_tracks` (`library:write`), `playback.play` (`playback`).
+  `playlist.add_tracks` (`library:write`), `playback.play` (`playback`),
+  `taste.summary` (`taste:read`).
   Tool calls are counted per day, tool and assistant (`AssistantToolCallCount`)
   without listener content, and never sent to external tracing.
 - Code: `backend/src/modules/assistant_auth/`, `backend/src/modules/mcp/mcp_tool_scopes.ts`,
@@ -69,6 +83,11 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   release cards; `mcp_card.spec.ts` checks the card loads no external code,
   parses no catalog text as HTML, has no payment action, calls only
   `playback.play` and `library.save_track`, and reads well as text.
+- The same spec reads `taste.summary` (no track id, artist or date leaks
+  through), matches it against the Settings preview, checks "last read" and the
+  audit, switches sharing off (`403`, still connected) and on again, and checks
+  the empty summary when taste memory is off. `assistant_taste_summary.spec.ts`
+  covers the label filter; `ConnectedAssistantsPanel.test.tsx` the preview.
 - `assistant_scopes.spec.ts` pins the scope list; `assistant_oauth_config.spec.ts`
   covers configuration; `assistantConsent.test.ts` covers the consent page's
   redirect check.

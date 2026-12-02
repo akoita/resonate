@@ -40,6 +40,7 @@ export const MCP_TOOL_NAMES = [
   "playlist.create",
   "playlist.add_tracks",
   "playback.play",
+  "taste.summary",
 ] as const;
 
 export const MCP_CAPABILITY_SCHEMA_VERSION =
@@ -156,6 +157,16 @@ export const MCP_TOOL_DETAILS = [
     summary:
       "Ask the listener's open Resonate player to play public tracks; the listener confirms on that device first.",
     nextActions: ["wait_for_listener_confirmation"],
+  },
+  {
+    name: "taste.summary",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "taste:read",
+    payment: "free",
+    summary:
+      "A short taste summary (top genres and moods, energy, recent discoveries count); never history, tracks or other listeners.",
+    nextActions: ["call_catalog.search"],
   },
 ] as const;
 

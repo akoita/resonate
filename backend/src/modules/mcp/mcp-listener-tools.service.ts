@@ -16,6 +16,7 @@ import { LibraryService } from "../library/library.service";
 import { ArtistFollowService } from "../artist_follows/artist_follow.service";
 import { PlaylistService } from "../playlist/playlist.service";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
+import { AssistantTasteService } from "../assistant_auth/assistant_taste.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
 import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard } from "./mcp-card";
@@ -75,6 +76,7 @@ export class McpListenerToolsService {
     @Optional() private readonly artistFollowService?: ArtistFollowService,
     @Optional() private readonly playlistService?: PlaylistService,
     @Optional() private readonly playbackIntents?: PlaybackIntentsService,
+    @Optional() private readonly tasteService?: AssistantTasteService,
   ) {}
 
   /** Public About this track; registered for everyone, signed in or not. */
@@ -248,6 +250,7 @@ export class McpListenerToolsService {
 
   /** Tools that act for a signed-in listener; each needs its scope. */
   registerSignedInTools(server: McpServer) {
+    this.registerTasteTool(server);
     const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
     server.registerTool(
@@ -445,6 +448,28 @@ export class McpListenerToolsService {
             requiresConfirmation: command.requiresConfirmation,
             trackCount: tracks.length,
           };
+        }),
+    );
+  }
+
+  /** The listener's taste summary (#2810), only while they share it with this assistant. */
+  private registerTasteTool(server: McpServer) {
+    server.registerTool(
+      "taste.summary",
+      {
+        title: "Read My Taste Summary",
+        description:
+          "A short summary of the signed-in listener's taste: top genres and moods, energy, and how many new discoveries they came back to this week. No listening history, tracks or other listeners. Needs the taste:read scope, which the listener can switch off per assistant.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async (_args, extra) =>
+        this.run("taste.summary", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const taste = this.require(this.tasteService);
+          const summary = await taste.summaryFor(userId);
+          const connectionId = (extra as ToolExtra).authInfo?.extra?.connectionId;
+          if (typeof connectionId === "string") await taste.recordRead(connectionId);
+          return summary;
         }),
     );
   }

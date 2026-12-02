@@ -1,8 +1,16 @@
-import { BadRequestException, Controller, Delete, Get, Param, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { IsBoolean } from "class-validator";
 import type { Request, Response } from "express";
 import { AuthGuard } from "@nestjs/passport";
 import { SkipThrottle } from "@nestjs/throttler";
 import { AssistantOAuthService } from "./assistant_oauth.service";
+import { AssistantTasteService } from "./assistant_taste.service";
+
+/** Body of `PATCH /assistant-auth/connections/:id/taste` (#2810). */
+export class TasteSharingDto {
+  @IsBoolean()
+  enabled!: boolean;
+}
 
 type AuthedRequest = { user: { userId: string } };
 
@@ -21,7 +29,10 @@ function checkedUid(uid: string): string {
  */
 @Controller("assistant-auth")
 export class AssistantAuthController {
-  constructor(private readonly oauth: AssistantOAuthService) {}
+  constructor(
+    private readonly oauth: AssistantOAuthService,
+    private readonly taste: AssistantTasteService,
+  ) {}
 
   /** Where the authorization server sends the browser that started a sign-in. */
   @Get("consent/:uid")
@@ -61,6 +72,20 @@ export class AssistantAuthController {
       available: this.oauth.enabled,
       connections: await this.oauth.listConnections(req.user.userId),
     };
+  }
+
+  /** Exactly what a connected assistant with taste summary access receives (#2810). */
+  @Get("taste-preview")
+  @UseGuards(AuthGuard("jwt"))
+  tastePreview(@Req() req: AuthedRequest) {
+    return this.taste.summaryFor(req.user.userId);
+  }
+
+  @Patch("connections/:id/taste")
+  @UseGuards(AuthGuard("jwt"))
+  setTasteSharing(@Param("id") id: string, @Body() body: TasteSharingDto, @Req() req: AuthedRequest) {
+    if (!ID_PATTERN.test(id)) throw new BadRequestException("Invalid connection id");
+    return this.oauth.setTasteSharing(req.user.userId, id, body.enabled);
   }
 
   @Delete("connections/:id")
