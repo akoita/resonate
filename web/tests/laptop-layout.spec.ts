@@ -151,8 +151,12 @@ function measureLayout(): LayoutReport {
 
 async function dismissPrompts(page: Page) {
   for (const label of ["No, do not measure", "Got it", "Not now"]) {
-    const button = page.getByRole("button", { name: label, exact: true });
-    if (await button.count()) await button.first().click().catch(() => undefined);
+    // Several prompts can share a label (a page banner and a dialog over it),
+    // so try each, last first: a dialog mounts after the page it covers.
+    const buttons = await page.getByRole("button", { name: label, exact: true }).all();
+    for (const button of buttons.reverse()) {
+      await button.click({ timeout: 3_000 }).catch(() => undefined);
+    }
   }
 }
 

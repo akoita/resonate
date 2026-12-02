@@ -162,7 +162,7 @@ test.describe("Wallet for newcomers", () => {
 
     const menu = page.getByRole("menu", { name: "Account" });
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Your listening", "Wallet", "Settings", "Sign out"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Your listening", "Your year in Resonance", "Wallet", "Settings", "Sign out"]);
     await expect(accountButton).toHaveAttribute("aria-expanded", "true");
     await expect(menu.getByRole("menuitem", { name: "Profile" })).toBeFocused();
 
@@ -184,6 +184,7 @@ test.describe("Wallet for newcomers", () => {
     await expect(page.getByRole("menu", { name: "Account" }).getByRole("menuitem")).toHaveText([
       "Profile",
       "Your listening",
+      "Your year in Resonance",
       "Settings",
       "Sign out",
     ]);

@@ -258,7 +258,7 @@ export function accountMenuDestinations(input: { artistProfileId: string | null;
   ];
 }
 
-type NavItem = { name: string; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "NEW" };
+type NavItem = { name: string; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "NEW" | "dot" };
 
 /**
  * The destinations the sidebar offers (#2663): the listening ones and the
@@ -287,9 +287,12 @@ export function sidebarDestinations(
   if (input.resonanceYear) {
     const at = primary.findIndex((item) => item.href === "/library");
     primary.splice(at < 0 ? primary.length : at + 1, 0, {
-      name: `Resonance ${input.resonanceYear}`,
+      // Short on purpose: the sidebar sizes to its longest label, and a year
+      // plus the NEW badge widened it enough to squeeze laptop pages.
+      name: "Resonance",
       href: RESONANCE_HREF,
-      ...(input.resonanceSeen ? {} : { badge: "NEW" as const }),
+      // A dot, not the NEW pill: the pill would widen the sidebar too.
+      ...(input.resonanceSeen ? {} : { badge: "dot" as const }),
       icon: RESONANCE_ICON,
     });
   }
@@ -444,7 +447,13 @@ export default function Sidebar() {
             >
               <span className="link-icon">{item.icon}</span>
               <span className="link-text">{item.name}</span>
-              {badge ? <span className="sidebar-link__new">{badge}</span> : null}
+              {badge === "dot" ? (
+                <span className="sidebar-link__dot">
+                  <span className="visually-hidden">New</span>
+                </span>
+              ) : badge ? (
+                <span className="sidebar-link__new">{badge}</span>
+              ) : null}
               {isActive && <div className="active-pill" />}
             </Link>
           );
