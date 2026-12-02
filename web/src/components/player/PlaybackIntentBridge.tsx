@@ -18,6 +18,7 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { usePlayer } from "../../lib/playerContext";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
+import { markAssistantPlay } from "../../lib/assistantPlayAttribution";
 
 const DEVICE_STORAGE_KEY = "resonate.playback.deviceId";
 // The heartbeat keeps running in a hidden tab: the backend drops a device that
@@ -292,6 +293,10 @@ export default function PlaybackIntentBridge() {
         await confirmCommand(command, "unavailable", { reason: "track_not_found" });
         addToast({ type: "warning", title: "Playback unavailable", message: "The requested track is no longer available." });
         return;
+      }
+      // Their playback events carry the agent markers (#2812).
+      if (command.initiator === "external_agent") {
+        markAssistantPlay(command.commandId, tracks.map((track) => track.catalogTrackId || track.id));
       }
       await playQueue(tracks, 0);
       await confirmCommand(command, "playing", { currentTrackId: tracks[0].catalogTrackId || tracks[0].id });

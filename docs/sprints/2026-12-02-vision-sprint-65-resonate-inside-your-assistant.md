@@ -1,6 +1,6 @@
 # Vision Sprint 65: Resonate inside your assistant
 
-**Status:** 🟡 Planned 2026-12-02, approved by the owner.
+**Status:** ✅ Closed 2026-12-02: all six items merged ([release notes](releases/milestone-64.md)). Deployment wiring: [resonate-iac#355](https://github.com/akoita/resonate-iac/issues/355).
 **Milestone:** [64](https://github.com/akoita/resonate/milestone/64), due
 2027-01-25.
 **Goal:** A listener connects Resonate to the AI assistant they already use,

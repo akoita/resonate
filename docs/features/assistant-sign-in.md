@@ -1,13 +1,15 @@
 # Assistant sign-in
 
-**Status:** `in-progress` (sign-in, consent and Connected assistants shipped in
+**Status:** `implemented` for free actions (sign-in, consent and Connected assistants shipped in
 [#2807](https://github.com/akoita/resonate/issues/2807); listener tools for About
 this track, save, follow, playlists and play shipped in
 [#2808](https://github.com/akoita/resonate/issues/2808); the Resonate card for
 MCP Apps hosts shipped in [#2809](https://github.com/akoita/resonate/issues/2809);
 the taste summary shipped in [#2810](https://github.com/akoita/resonate/issues/2810);
 published agent rules shipped in [#2811](https://github.com/akoita/resonate/issues/2811); the
-payout hold on assistant-started plays ([#2812](https://github.com/akoita/resonate/issues/2812)) follows).
+payout hold on assistant-started plays and the admin numbers shipped in
+[#2812](https://github.com/akoita/resonate/issues/2812)). Paid actions are out of
+scope by decision (ADR-TE-9).
 
 **Who it is for:** listeners who use an AI assistant, and developers of MCP
 clients.
@@ -67,6 +69,20 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   `taste.summary` (`taste:read`).
   Tool calls are counted per day, tool and assistant (`AssistantToolCallCount`)
   without listener content, and never sent to external tracing.
+- Assistant plays and payouts (#2812, ADR-TE-9.4): `playback.play` records an
+  `AssistantPlayCheck` (pending). It passes only when the listener confirms the
+  play on their own Resonate; declining or any other outcome fails it. The web
+  player tags the events of the tracks it started with `initiator:
+  external_agent`, `agentOriginated` and `playbackCommandId` (in memory, six
+  hours). `PlayPayoutTotalsService` (`backend/src/modules/analytics/play_payout_totals.ts`)
+  is the one place a payout total of plays is computed: an assistant play
+  counts only once its check passed. Resonate pays no per-play payouts yet, so
+  this policy is in place before the first one.
+- Admin numbers (#2812): the AI DJ quality dashboard (`/analytics/agent-quality`,
+  admin only) has a "Resonate inside assistants" section: connected assistants,
+  listeners with one, tool calls by tool, plays asked for and their checks,
+  saves, follows, playlists, and plays held from payouts. Counts only.
+- Demo: [assistant demo script](assistant-demo-script.md).
 - Code: `backend/src/modules/assistant_auth/`, `backend/src/modules/mcp/mcp_tool_scopes.ts`,
   `backend/src/modules/mcp/mcp-listener-tools.service.ts`, `backend/src/modules/mcp/mcp-card.ts`,
   `web/src/components/assistants/`, `web/src/components/settings/ConnectedAssistantsPanel.tsx`.
@@ -92,6 +108,12 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   audit, switches sharing off (`403`, still connected) and on again, and checks
   the empty summary when taste memory is off. `assistant_taste_summary.spec.ts`
   covers the label filter; `ConnectedAssistantsPanel.test.tsx` the preview.
+- `assistant_play_checks.integration.spec.ts` checks that an assistant play is
+  held out of payout totals until its check passes (and that a check is settled
+  once, by its own listener), and that the dashboard section returns counts
+  only. The OAuth spec checks that `playback.play` records a pending check that
+  passes on confirmation. Web: `assistantPlayAttribution.test.ts`,
+  `playbackAnalytics.test.ts`, `AgentQualityDashboard.test.tsx`.
 - `assistant_scopes.spec.ts` pins the scope list; `assistant_oauth_config.spec.ts`
   covers configuration; `assistantConsent.test.ts` covers the consent page's
   redirect check.

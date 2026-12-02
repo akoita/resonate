@@ -56,6 +56,11 @@ assistant can read back. Errors use stable codes (`SIGN_IN_REQUIRED`,
 open Resonate player it answers `NO_ACTIVE_DEVICE` and plays nothing;
 otherwise the web player asks the listener to confirm, and the command carries
 the agent markers (`initiator: external_agent`, `agentOriginated: true`).
+Each assistant play also records an `AssistantPlayCheck`, pending until the
+listener confirms on their device (passed) or declines (failed). The web player
+puts the markers and the `playbackCommandId` on the playback events of the
+tracks it started, and `PlayPayoutTotalsService` counts an assistant play
+toward payouts only once its check passed (#2812, ADR-TE-9.4).
 Listener tool calls are never sent to external tracing; each is counted per
 day, tool and assistant (`AssistantToolCallCount`) without listener content.
 The stem tools are listed for producers licensing stems (ADR-TE-3), not for

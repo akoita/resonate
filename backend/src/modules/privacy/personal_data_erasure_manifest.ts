@@ -833,6 +833,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "Security audit trail of assistant grants and revocations (#2807); it holds ids and scope names only and stays pseudonymous under the rotated user id.",
   },
   {
+    model: "AssistantPlayCheck",
+    disposition: "delete",
+    reason:
+      "Whether this person confirmed an assistant's play request (#2812) is private and needed only to count plays toward payouts; the play events themselves follow their own disposition.",
+    note: "The user foreign key cascades, so deleting the user row also removes these.",
+  },
+  {
     model: "AssistantToolCallCount",
     disposition: "untouched",
     reason:

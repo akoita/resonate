@@ -4,6 +4,7 @@ import type {
   AgentQualityDashboard as AgentQualityDashboardData,
   AgentQualityBreakdown,
   AgentArtistVoiceQuality,
+  AgentAssistantQuality,
   AgentDjConversationQuality,
   AgentSessionQuality,
   DescriptorCoverageReport,
@@ -94,6 +95,7 @@ function ReadyDashboard({ data }: { data: AgentQualityDashboardData }) {
       {data.sessionQuality ? <SessionQualitySection quality={data.sessionQuality} /> : null}
       {data.djConversation ? <DjConversationSection quality={data.djConversation} /> : null}
       {data.artistVoice ? <ArtistVoiceSection quality={data.artistVoice} /> : null}
+      {data.assistants ? <AssistantsSection quality={data.assistants} /> : null}
 
       <div className="analytics-dashboard-grid">
         <BreakdownCard title="Session Intent Outcomes" rows={data.intentBreakdown} />
@@ -300,6 +302,68 @@ export function ArtistVoiceSection({ quality }: { quality: AgentArtistVoiceQuali
       {quality.status === "no_data" ? (
         <p className="analytics-muted">No artist notes, intros or intro plays yet.</p>
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * #2812: Resonate inside outside assistants. How many listeners connected one,
+ * what the assistants did, and how many of their plays are held out of payout
+ * totals until the listener confirmed them. Counts only.
+ */
+export function AssistantsSection({ quality }: { quality: AgentAssistantQuality }) {
+  const { plays, payout } = quality;
+  const topTools = quality.toolCalls.slice(0, 6);
+  return (
+    <section className="premium-table-wrapper" aria-labelledby="agent-assistants-title" data-testid="agent-assistants">
+      <div className="chart-card-header">
+        <h2 id="agent-assistants-title">Resonate inside assistants</h2>
+        <div className="chart-card-header-badge">
+          {formatNumber(quality.connectedAssistants)} connected · {formatNumber(quality.listenersWithAssistant)} listeners
+        </div>
+      </div>
+      {quality.status === "unavailable" ? (
+        <p className="analytics-muted">Assistant numbers could not be loaded.</p>
+      ) : quality.status === "no_data" ? (
+        <p className="analytics-muted">No listener has connected an assistant yet.</p>
+      ) : (
+        <>
+          <div className="kpi-row" style={{ marginBottom: "16px" }}>
+            <Kpi
+              label="Plays asked for"
+              value={formatNumber(plays.requested)}
+              detail={`${formatNumber(plays.passed)} confirmed by the listener, ${formatNumber(plays.pending)} waiting, ${formatNumber(plays.failed)} declined or not played`}
+            />
+            <Kpi
+              label="Held from payouts"
+              value={formatNumber(payout.heldAssistantPlays)}
+              detail={`Completed assistant plays without a passed check. ${formatNumber(payout.checkedAssistantPlays)} checked plays count among ${formatNumber(payout.countable)} countable plays.`}
+            />
+            <Kpi
+              label="Saved and followed"
+              value={formatNumber(quality.saves + quality.follows)}
+              detail={`${formatNumber(quality.saves)} tracks saved, ${formatNumber(quality.follows)} artists followed, ${formatNumber(quality.playlistsCreated)} playlists made`}
+            />
+          </div>
+          {topTools.length ? (
+            <table className="premium-table">
+              <caption className="analytics-muted">Tool calls in this window</caption>
+              <thead>
+                <tr><th scope="col">Tool</th><th scope="col">Calls</th><th scope="col">Errors</th></tr>
+              </thead>
+              <tbody>
+                {topTools.map((row) => (
+                  <tr key={row.tool}>
+                    <td>{row.tool}</td>
+                    <td>{formatNumber(row.calls)}</td>
+                    <td>{formatNumber(row.errors)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

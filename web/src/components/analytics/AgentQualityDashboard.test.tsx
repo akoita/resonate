@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AgentQualityDashboard, { ArtistVoiceSection, CatalogGenreCoverageSection, DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
+import AgentQualityDashboard, { ArtistVoiceSection, AssistantsSection, CatalogGenreCoverageSection, DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
 import type { AgentQualityDashboard as AgentQualityDashboardData } from "../../lib/api";
 
 describe("AgentQualityDashboard", () => {
@@ -346,6 +346,39 @@ describe("CatalogGenreCoverageSection (#2777)", () => {
       expect(empty).toContain("\u2013");
       const unavailable = renderToStaticMarkup(<ArtistVoiceSection quality={{ ...quality, status: "unavailable" }} />);
       expect(unavailable).toContain("Catalog counts could not be loaded");
+    });
+  });
+  describe("AssistantsSection (#2812)", () => {
+    const base = {
+      connectedAssistants: 3,
+      listenersWithAssistant: 2,
+      toolCalls: [
+        { tool: "catalog.search", calls: 12, errors: 0 },
+        { tool: "playback.play", calls: 4, errors: 1 },
+      ],
+      plays: { requested: 3, passed: 1, pending: 1, failed: 1 },
+      saves: 2,
+      follows: 1,
+      playlistsCreated: 1,
+      payout: { countable: 20, heldAssistantPlays: 2, checkedAssistantPlays: 1 },
+    };
+
+    it("shows plays, the payout hold and tool calls as counts", () => {
+      const html = renderToStaticMarkup(<AssistantsSection quality={{ status: "ok", ...base }} />);
+      expect(html).toContain("Resonate inside assistants");
+      expect(html).toContain("3 connected · 2 listeners");
+      expect(html).toContain("1 confirmed by the listener, 1 waiting, 1 declined or not played");
+      expect(html).toContain("1 checked plays count among 20 countable plays");
+      expect(html).toContain("2 tracks saved, 1 artists followed, 1 playlists made");
+      expect(html).toContain("catalog.search");
+    });
+
+    it("shows empty and unavailable states", () => {
+      const empty = renderToStaticMarkup(<AssistantsSection quality={{ status: "no_data", ...base, toolCalls: [] }} />);
+      expect(empty).toContain("No listener has connected an assistant yet.");
+      const down = renderToStaticMarkup(<AssistantsSection quality={{ status: "unavailable", ...base }} />);
+      expect(down).toContain("Assistant numbers could not be loaded.");
+      expect(down).not.toContain("Plays asked for");
     });
   });
 });

@@ -1,3 +1,4 @@
+import { getAssistantPlayAttribution } from "./assistantPlayAttribution";
 import type { LocalTrack } from "./localLibrary";
 import { catalogTrackIdOf } from "./trackIdentity";
 import { getDiscoveryAttribution } from "./discoveryAttribution";
@@ -38,6 +39,10 @@ export type PlaybackCompletedPayload = {
   /** #2005: "dj" when the track came from an AI DJ pick. */
   surface?: "dj";
   experimentKey?: string;
+  /** #2812: set when an outside assistant started this play. */
+  initiator?: "external_agent";
+  agentOriginated?: boolean;
+  playbackCommandId?: string;
 };
 
 export type PlaybackLifecyclePayload = {
@@ -68,6 +73,10 @@ export type PlaybackLifecyclePayload = {
   /** #2005: "dj" when the track came from an AI DJ pick. */
   surface?: "dj";
   experimentKey?: string;
+  /** #2812: set when an outside assistant started this play. */
+  initiator?: "external_agent";
+  agentOriginated?: boolean;
+  playbackCommandId?: string;
 };
 
 export function getPlaybackAnalyticsSessionId() {
@@ -218,6 +227,8 @@ export function buildPlaybackCompletedPayload(input: {
     ...getPlaybackLocalContext(input.now),
     ...getDiscoveryAttribution(trackId),
     ...(input.agentSessionId ? { agentSessionId: input.agentSessionId } : {}),
+    // #2812: plays an outside assistant started carry the agent markers.
+    ...getAssistantPlayAttribution(trackId),
   };
 }
 
@@ -276,6 +287,8 @@ export function buildPlaybackLifecyclePayload(input: {
     ...getPlaybackLocalContext(input.now),
     ...getDiscoveryAttribution(trackId),
     ...(input.agentSessionId ? { agentSessionId: input.agentSessionId } : {}),
+    // #2812: plays an outside assistant started carry the agent markers.
+    ...getAssistantPlayAttribution(trackId),
   };
 }
 
