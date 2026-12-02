@@ -5580,4 +5580,54 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
     related: ["getting-started"],
   },
+  {
+    slug: "connected-assistants",
+    title: "Connect an AI assistant",
+    summary:
+      "Let an AI assistant you trust search Resonate, edit your library or play music for you, and disconnect it whenever you like. It can never buy or pay.",
+    category: "account",
+    audiences: ["everyone", "listener"],
+    status: "partial",
+    keywords: ["assistant", "ai assistant", "connect", "permission", "consent", "disconnect", "mcp", "chat", "agent"],
+    sections: [
+      {
+        id: "what-it-is",
+        heading: "What connecting does",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Some AI assistants can work with Resonate for you. When one asks to connect, Resonate opens a page that names the assistant and lists, in plain words, what it wants to do: browse the catalog, see or edit your library, play on a Resonate app you have open, or read your taste summary. You choose Allow or Cancel. Nothing is shared before you allow it.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Free actions only",
+            text: "A connected assistant can never buy anything, pay, sign with your wallet or move money. Those permissions do not exist.",
+          },
+          {
+            kind: "paragraph",
+            text: "Resonate does not review the assistants that ask. Only allow one when you started the request yourself, from an assistant you trust, and check the name and the address it returns to.",
+          },
+        ],
+      },
+      {
+        id: "disconnect",
+        heading: "See and disconnect assistants",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Settings, under Connected assistants, lists every assistant you allowed, what it may do and when it was last used. Choose Disconnect and it stops working with your account straight away. You can connect it again later.",
+          },
+          {
+            kind: "paragraph",
+            text: "This is new: today a connected assistant can see your playlists, and more everyday actions are being added.",
+          },
+        ],
+      },
+    ],
+    appLinks: [
+      { label: "Connected assistants", href: "/settings?section=assistants", description: "See and disconnect the assistants you allowed." },
+    ],
+    related: ["settings-privacy"],
+  },
 ];

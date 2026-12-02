@@ -1,0 +1,689 @@
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ConflictException,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from "@nestjs/common";
+import { HttpAdapterHost } from "@nestjs/core";
+import { JwtService } from "@nestjs/jwt";
+import { InjectThrottlerStorage, ThrottlerStorage } from "@nestjs/throttler";
+import { createPublicKey, KeyObject } from "crypto";
+import type { NextFunction, Request, Response } from "express";
+import { prisma } from "../../db/prisma";
+import { AssistantOAuthAdapter } from "./assistant_oauth.adapter";
+import { AssistantOAuthConfig, loadAssistantOAuthConfig } from "./assistant_oauth.config";
+import {
+  ASSISTANT_REFRESH_SCOPE,
+  ASSISTANT_SCOPES,
+  AssistantScope,
+  describeAssistantScopes,
+  parseAssistantScopes,
+} from "./assistant_scopes";
+
+/** Lifetimes, in seconds. Access tokens are short; refresh tokens rotate on use. */
+export const ASSISTANT_TOKEN_TTL = {
+  accessToken: 15 * 60,
+  authorizationCode: 60,
+  refreshToken: 30 * 24 * 60 * 60,
+  interaction: 10 * 60,
+  session: 60 * 60,
+  grant: 90 * 24 * 60 * 60,
+} as const;
+
+/** Rate limits for the OAuth endpoints and for calls made with an assistant token. */
+export const ASSISTANT_RATE_LIMITS = {
+  oauthPerAddress: { limit: 60, ttlMs: 60_000 },
+  registrationPerAddress: { limit: 10, ttlMs: 60 * 60_000 },
+  callsPerClient: { limit: 300, ttlMs: 60_000 },
+  callsPerListener: { limit: 120, ttlMs: 60_000 },
+} as const;
+
+const LAST_USED_WRITE_INTERVAL_MS = 5 * 60_000;
+
+/** What a verified assistant token allows. */
+export type AssistantPrincipal = {
+  userId: string;
+  clientId: string;
+  connectionId: string;
+  scopes: AssistantScope[];
+  token: string;
+  expiresAt: number;
+};
+
+export type AssistantTokenCheck =
+  | { status: "none" }
+  | { status: "invalid"; reason: string }
+  | { status: "rate_limited"; retryAfterSeconds: number }
+  | { status: "ok"; principal: AssistantPrincipal };
+
+type ProviderModule = {
+  default?: new (issuer: string, config: Record<string, unknown>) => OidcProvider;
+  Provider?: new (issuer: string, config: Record<string, unknown>) => OidcProvider;
+  errors: Record<string, new (...args: any[]) => Error>;
+};
+
+/** The parts of oidc-provider this service uses. */
+type OidcProvider = {
+  proxy: boolean;
+  callback(): (req: Request, res: Response) => void;
+  on(event: string, listener: (...args: any[]) => void): void;
+  Interaction: { find(uid: string): Promise<OidcInteraction | undefined> };
+  Client: { find(id: string): Promise<OidcClient | undefined> };
+  Grant: new (input: { accountId: string; clientId: string }) => OidcGrant;
+};
+
+type OidcInteraction = {
+  uid: string;
+  exp: number;
+  returnTo: string;
+  result?: unknown;
+  prompt: { name: string };
+  params: Record<string, unknown>;
+  session?: { accountId?: string };
+  save(ttl: number): Promise<string>;
+};
+
+type OidcClient = {
+  clientId: string;
+  clientName?: string;
+  redirectUris?: string[];
+};
+
+type OidcGrant = {
+  addOIDCScope(scope: string): void;
+  addResourceScope(resource: string, scope: string): void;
+  save(): Promise<string>;
+};
+
+type NodeModuleApi = typeof import("module");
+
+function nodeModuleApi(): NodeModuleApi {
+  return (process as unknown as { getBuiltinModule(id: string): NodeModuleApi }).getBuiltinModule("module");
+}
+
+/**
+ * oidc-provider checks its options with `value.constructor === Object`. Under
+ * Jest, objects built here come from another realm and fail that check, so the
+ * options (and what option functions return) are copied into Node's own realm.
+ * Outside Jest the realms are the same and this is a plain copy.
+ */
+function toNativeRealm<T>(value: T): T {
+  const api = nodeModuleApi();
+  const NativeObject = Object.getPrototypeOf(Object.getPrototypeOf(api)).constructor as ObjectConstructor;
+  const NativeArray = (api.builtinModules as unknown as { constructor: ArrayConstructor }).constructor;
+  const convert = (input: unknown): unknown => {
+    if (Array.isArray(input)) return NativeArray.from(input, convert);
+    if (typeof input === "function" && /^class[\s{]/.test(Function.prototype.toString.call(input))) {
+      // A class (the storage adapter): build instances whose methods return native values.
+      const Cls = input as new (...args: unknown[]) => Record<string, unknown>;
+      return function (...args: unknown[]) {
+        const instance = new Cls(...args);
+        const out = new NativeObject() as Record<string, unknown>;
+        for (const key of Object.getOwnPropertyNames(Cls.prototype)) {
+          if (key === "constructor" || typeof instance[key] !== "function") continue;
+          out[key] = convert((instance[key] as (...a: unknown[]) => unknown).bind(instance));
+        }
+        return out;
+      };
+    }
+    if (typeof input === "function") {
+      const fn = input as (...args: unknown[]) => unknown;
+      const wrapped = function (this: unknown, ...args: unknown[]) {
+        const out = fn.apply(this, args);
+        return out instanceof Promise || (out && typeof (out as Promise<unknown>).then === "function")
+          ? (out as Promise<unknown>).then(convert)
+          : convert(out);
+      };
+      return wrapped;
+    }
+    if (input && typeof input === "object" && Object.getPrototypeOf(input)?.constructor?.name === "Object") {
+      const out = new NativeObject() as Record<string, unknown>;
+      for (const [key, inner] of Object.entries(input)) out[key] = convert(inner);
+      return out;
+    }
+    return input;
+  };
+  return convert(value) as T;
+}
+
+/**
+ * Loads oidc-provider, an ES module, with Node's own `require`. Node 22 can
+ * require an ES module that has no top-level await; asking the built-in module
+ * system directly also works under the Jest runtime, which cannot.
+ */
+function loadOidcProvider(): ProviderModule {
+  return nodeModuleApi().createRequire(__filename)("oidc-provider") as ProviderModule;
+}
+
+/**
+ * Assistant sign-in (#2807, ADR-TE-9): the OAuth 2.1 authorization server an
+ * MCP client uses to act for a listener, built on oidc-provider (an OpenID
+ * Certified implementation). This service owns the provider, the consent
+ * steps the web app drives, token checks for the MCP endpoint, and the
+ * Connected assistants list.
+ *
+ * Only free-action scopes exist (`assistant_scopes.ts`). Every grant, refusal,
+ * token and disconnect writes an `AssistantAuditEvent`.
+ */
+@Injectable()
+export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(AssistantOAuthService.name);
+  readonly config: AssistantOAuthConfig;
+  private provider?: OidcProvider;
+  private providerErrors?: ProviderModule["errors"];
+  private publicKeys = new Map<string, KeyObject>();
+  private readonly jwt = new JwtService({});
+  private loadError?: string;
+
+  constructor(
+    @Optional() private readonly httpAdapterHost?: HttpAdapterHost,
+    @Optional() @InjectThrottlerStorage() private readonly rateLimits?: ThrottlerStorage,
+  ) {
+    this.config = loadAssistantOAuthConfig();
+  }
+
+  get enabled(): boolean {
+    return this.config.enabled && Boolean(this.provider);
+  }
+
+  get disabledReason(): string | undefined {
+    return this.config.disabledReason ?? this.loadError;
+  }
+
+  onModuleInit() {
+    if (!this.config.enabled) {
+      this.logger.log(`Assistant sign-in is off: ${this.config.disabledReason}`);
+      return;
+    }
+    try {
+      this.provider = this.createProvider();
+      for (const key of this.config.signingJwks.keys) {
+        const { d: _private, ...publicJwk } = key;
+        this.publicKeys.set(String(key.kid ?? ""), createPublicKey({ key: publicJwk as any, format: "jwk" }));
+      }
+      this.mount();
+      if (this.config.ephemeralKeys) {
+        this.logger.warn(
+          "Assistant sign-in is using keys generated at start-up; tokens end when the process restarts (local development only).",
+        );
+      }
+      this.logger.log(`Assistant sign-in is on: issuer ${this.config.issuer}, resource ${this.config.resource}`);
+    } catch (error) {
+      this.provider = undefined;
+      this.loadError = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Assistant sign-in failed to start: ${this.loadError}`);
+    }
+  }
+
+  onModuleDestroy() {
+    this.provider = undefined;
+  }
+
+  // ---------------------------------------------------------------------------
+  // The authorization server
+
+  private createProvider(): OidcProvider {
+    const mod = loadOidcProvider();
+    const ProviderClass = mod.default ?? mod.Provider;
+    if (!ProviderClass) throw new Error("oidc-provider did not export a Provider");
+    this.providerErrors = mod.errors;
+    const config = this.config;
+    const secureCookies = config.issuer.startsWith("https://");
+
+    const provider = new ProviderClass(config.issuer, toNativeRealm({
+      adapter: AssistantOAuthAdapter,
+      jwks: config.signingJwks,
+      cookies: {
+        keys: config.cookieKeys,
+        long: { secure: secureCookies, sameSite: "lax", httpOnly: true },
+        short: { secure: secureCookies, sameSite: "lax", httpOnly: true },
+      },
+      // Only these two OpenID scopes exist; listener permissions are resource scopes.
+      scopes: ["openid", ASSISTANT_REFRESH_SCOPE],
+      claims: { openid: ["sub"] },
+      clientDefaults: {
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+        id_token_signed_response_alg: "ES256",
+      },
+      enabledJWA: {
+        idTokenSigningAlgValues: ["ES256"],
+        requestObjectSigningAlgValues: ["ES256"],
+      },
+      responseTypes: ["code"],
+      pkce: { required: () => true },
+      features: {
+        devInteractions: { enabled: false },
+        registration: { enabled: true },
+        revocation: { enabled: true },
+        rpInitiatedLogout: { enabled: false },
+        introspection: { enabled: false },
+        resourceIndicators: {
+          enabled: true,
+          defaultResource: () => config.resource,
+          useGrantedResource: () => true,
+          getResourceServerInfo: (_ctx: unknown, resourceIndicator: string) => {
+            if (resourceIndicator !== config.resource) {
+              throw new (this.providerErrors!.InvalidTarget)();
+            }
+            return {
+              scope: ASSISTANT_SCOPES.join(" "),
+              audience: config.resource,
+              accessTokenTTL: ASSISTANT_TOKEN_TTL.accessToken,
+              accessTokenFormat: "jwt",
+              jwt: { sign: { alg: "ES256" } },
+            };
+          },
+        },
+      },
+      extraTokenClaims: (_ctx: unknown, token: { grantId?: string }) =>
+        token.grantId ? { gid: token.grantId } : undefined,
+      issueRefreshToken: (_ctx: unknown, client: { grantTypeAllowed(type: string): boolean }) =>
+        client.grantTypeAllowed("refresh_token"),
+      rotateRefreshToken: true,
+      ttl: {
+        AccessToken: ASSISTANT_TOKEN_TTL.accessToken,
+        AuthorizationCode: ASSISTANT_TOKEN_TTL.authorizationCode,
+        RefreshToken: ASSISTANT_TOKEN_TTL.refreshToken,
+        Interaction: ASSISTANT_TOKEN_TTL.interaction,
+        Session: ASSISTANT_TOKEN_TTL.session,
+        Grant: ASSISTANT_TOKEN_TTL.grant,
+      },
+      interactions: {
+        url: (_ctx: unknown, interaction: { uid: string }) =>
+          `${config.consentUrl}?uid=${encodeURIComponent(interaction.uid)}`,
+      },
+      findAccount: async (_ctx: unknown, sub: string) => {
+        const user = await prisma.user.findUnique({
+          where: { id: sub },
+          select: { id: true, closedAt: true, accountStatus: true },
+        });
+        if (!user || user.closedAt || user.accountStatus !== "active") return undefined;
+        return { accountId: user.id, claims: async () => ({ sub: user.id }) };
+      },
+      // Public clients call the token and registration endpoints from anywhere.
+      clientBasedCORS: () => true,
+      renderError: (ctx: { type: string; body: unknown }, out: Record<string, unknown>) => {
+        ctx.type = "application/json";
+        ctx.body = { error: out.error, error_description: out.error_description };
+      },
+    }));
+    provider.proxy = true;
+
+    provider.on("grant.success", (ctx: any) => {
+      void this.recordTokenGrant(ctx).catch((error) =>
+        this.logger.warn(`Could not audit a token grant: ${error instanceof Error ? error.message : error}`),
+      );
+    });
+    provider.on("grant.revoked", (_ctx: unknown, grantId: string) => {
+      void this.markRevoked(grantId, "client").catch((error) =>
+        this.logger.warn(`Could not record a revoked grant: ${error instanceof Error ? error.message : error}`),
+      );
+    });
+    provider.on("server_error", (_ctx: unknown, error: Error) => {
+      this.logger.error(`Assistant sign-in server error: ${error.message}`);
+    });
+    return provider;
+  }
+
+  /** Mounts the OAuth endpoints under the issuer's path, plus the RFC 8414 metadata URLs. */
+  private mount() {
+    const app = this.httpAdapterHost?.httpAdapter?.getInstance?.();
+    if (!app || typeof app.use !== "function" || !this.provider) {
+      throw new Error("no Express instance to mount the OAuth endpoints on");
+    }
+    const handler = this.provider.callback();
+    const mountPath = new URL(this.config.issuer).pathname.replace(/\/+$/, "") || "/oauth";
+
+    app.use(mountPath, (req: Request, res: Response, next: NextFunction) => {
+      void this.limitOAuthRequest(req, res)
+        .then((allowed) => (allowed ? handler(req, res) : undefined))
+        .catch(next);
+    });
+
+    // RFC 8414 metadata at the path-inserted and root URLs MCP clients try first.
+    const discovery = (req: Request, res: Response) => {
+      req.originalUrl = `${mountPath}/.well-known/openid-configuration`;
+      req.url = "/.well-known/openid-configuration";
+      handler(req, res);
+    };
+    app.get(`/.well-known/oauth-authorization-server${mountPath}`, discovery);
+    app.get("/.well-known/oauth-authorization-server", discovery);
+    app.get(`/.well-known/openid-configuration${mountPath}`, discovery);
+  }
+
+  private async limitOAuthRequest(req: Request, res: Response): Promise<boolean> {
+    const address = req.ip || req.socket?.remoteAddress || "unknown";
+    const isRegistration = req.method === "POST" && /\/reg\/?$/.test(req.path);
+    const rule = isRegistration
+      ? ASSISTANT_RATE_LIMITS.registrationPerAddress
+      : ASSISTANT_RATE_LIMITS.oauthPerAddress;
+    const key = `assistant-oauth:${isRegistration ? "reg" : "all"}:${address}`;
+    const blocked = await this.hit(key, rule);
+    if (blocked === null) return true;
+    res.setHeader("Retry-After", String(blocked));
+    res.status(429).json({ error: "rate_limited", error_description: "Too many requests; try again shortly." });
+    return false;
+  }
+
+  /** Counts a hit; returns null when allowed, or the seconds until the key unblocks. */
+  private async hit(key: string, rule: { limit: number; ttlMs: number }): Promise<number | null> {
+    if (!this.rateLimits) return null;
+    const record = await this.rateLimits.increment(key, rule.ttlMs, rule.limit, rule.ttlMs, "assistant");
+    if (!record.isBlocked) return null;
+    return Math.max(1, Math.ceil(record.timeToBlockExpire || record.timeToExpire || 1));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Consent, driven by the web app
+
+  private requireProvider(): OidcProvider {
+    if (!this.provider) throw new NotFoundException("Assistant sign-in is not available");
+    return this.provider;
+  }
+
+  private async pendingInteraction(uid: string) {
+    const provider = this.requireProvider();
+    const interaction = await provider.Interaction.find(uid);
+    if (!interaction) throw new NotFoundException("This sign-in request has expired. Start again from your assistant.");
+    if (interaction.result) throw new ConflictException("This sign-in request was already answered.");
+    const clientId = String(interaction.params.client_id ?? "");
+    const client = await provider.Client.find(clientId);
+    if (!client) throw new NotFoundException("The assistant that asked is no longer registered.");
+    return { interaction, client };
+  }
+
+  private requestedScopes(interaction: OidcInteraction): AssistantScope[] {
+    const requested = parseAssistantScopes(String(interaction.params.scope ?? ""));
+    // An assistant that names no listener scope asks for the full free set,
+    // which the consent screen lists in full before anything is granted.
+    return requested.length > 0 ? requested : [...ASSISTANT_SCOPES];
+  }
+
+  private redirectHost(interaction: OidcInteraction, client: OidcClient): string | null {
+    const uri = String(interaction.params.redirect_uri ?? client.redirectUris?.[0] ?? "");
+    try {
+      return new URL(uri).host || new URL(uri).protocol.replace(/:$/, "");
+    } catch {
+      return null;
+    }
+  }
+
+  private clientName(client: OidcClient): string {
+    const name = (client.clientName ?? "").trim().slice(0, 80);
+    return name || "An unnamed assistant";
+  }
+
+  /** What the consent screen shows. */
+  async describeInteraction(uid: string) {
+    const { interaction, client } = await this.pendingInteraction(uid);
+    const scopes = this.requestedScopes(interaction);
+    return {
+      uid: interaction.uid,
+      client: {
+        id: client.clientId,
+        name: this.clientName(client),
+        redirectHost: this.redirectHost(interaction, client),
+        // Clients register themselves; Resonate has not reviewed any of them.
+        verified: false,
+      },
+      scopes: describeAssistantScopes(scopes),
+      staysConnected: true,
+      expiresAt: new Date(interaction.exp * 1000).toISOString(),
+    };
+  }
+
+  /** The listener allowed the assistant: grant the requested scopes and hand back the resume URL. */
+  async approveInteraction(uid: string, userId: string) {
+    const provider = this.requireProvider();
+    const { interaction, client } = await this.pendingInteraction(uid);
+    const scopes = this.requestedScopes(interaction);
+
+    const grant = new provider.Grant({ accountId: userId, clientId: client.clientId });
+    const requestedOidc = String(interaction.params.scope ?? "").split(/\s+/);
+    const oidcScopes = ["openid", ASSISTANT_REFRESH_SCOPE].filter((scope) => requestedOidc.includes(scope));
+    if (oidcScopes.length > 0) grant.addOIDCScope(oidcScopes.join(" "));
+    grant.addResourceScope(this.config.resource, scopes.join(" "));
+    const grantId = await grant.save();
+
+    // One live connection per assistant: a new consent replaces the old one.
+    const previous = await prisma.assistantConnection.findMany({
+      where: { userId, clientId: client.clientId, revokedAt: null },
+      select: { grantId: true },
+    });
+    for (const old of previous) await this.revokeGrant(old.grantId, userId, "replaced");
+
+    const connection = await prisma.assistantConnection.create({
+      data: {
+        userId,
+        clientId: client.clientId,
+        clientName: this.clientName(client),
+        redirectHost: this.redirectHost(interaction, client),
+        grantId,
+        scopes,
+      },
+    });
+    await this.audit({ userId, clientId: client.clientId, connectionId: connection.id, action: "granted", scopes });
+
+    // Housekeeping: drop expired codes, tokens and sessions (indexed delete).
+    await AssistantOAuthAdapter.pruneExpired().catch(() => undefined);
+
+    interaction.result = { login: { accountId: userId }, consent: { grantId } };
+    await interaction.save(Math.max(1, interaction.exp - Math.floor(Date.now() / 1000)));
+    return { redirectTo: interaction.returnTo };
+  }
+
+  /** The listener said no: the assistant gets `access_denied`. */
+  async denyInteraction(uid: string, userId: string | null) {
+    const { interaction, client } = await this.pendingInteraction(uid);
+    await this.audit({ userId, clientId: client.clientId, action: "denied", scopes: this.requestedScopes(interaction) });
+    interaction.result = { error: "access_denied", error_description: "The listener did not allow access." };
+    await interaction.save(Math.max(1, interaction.exp - Math.floor(Date.now() / 1000)));
+    return { redirectTo: interaction.returnTo };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Connected assistants
+
+  private async grantExists(grantId: string): Promise<boolean> {
+    const grant = await prisma.assistantOAuthRecord.findUnique({
+      where: { kind_id: { kind: "Grant", id: grantId } },
+      select: { expiresAt: true },
+    });
+    return Boolean(grant && (!grant.expiresAt || grant.expiresAt.getTime() > Date.now()));
+  }
+
+  async listConnections(userId: string) {
+    const candidates = await prisma.assistantConnection.findMany({
+      where: { userId, revokedAt: null },
+      orderBy: { createdAt: "desc" },
+    });
+    // A connection whose grant the library revoked or let expire is gone.
+    const rows = [];
+    for (const row of candidates) {
+      if (await this.grantExists(row.grantId)) {
+        rows.push(row);
+      } else {
+        await this.markRevoked(row.grantId, "client").catch(() => undefined);
+      }
+    }
+    return rows.map((row) => ({
+      id: row.id,
+      clientName: row.clientName,
+      redirectHost: row.redirectHost,
+      scopes: describeAssistantScopes(row.scopes),
+      connectedAt: row.createdAt.toISOString(),
+      lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+    }));
+  }
+
+  async disconnect(userId: string, connectionId: string) {
+    const connection = await prisma.assistantConnection.findFirst({
+      where: { id: connectionId, userId, revokedAt: null },
+    });
+    if (!connection) throw new NotFoundException("No such connected assistant");
+    await this.revokeGrant(connection.grantId, userId, "listener");
+    return { disconnected: true };
+  }
+
+  /** Deletes every token the grant issued and marks the connection revoked. */
+  private async revokeGrant(grantId: string, userId: string | null, by: "listener" | "replaced" | "client") {
+    await AssistantOAuthAdapter.revokeEverythingForGrant(grantId);
+    await this.markRevoked(grantId, by, userId);
+  }
+
+  private async markRevoked(grantId: string, by: "listener" | "replaced" | "client", userId?: string | null) {
+    const connection = await prisma.assistantConnection.findUnique({ where: { grantId } });
+    if (!connection || connection.revokedAt) return;
+    await prisma.assistantConnection.update({ where: { id: connection.id }, data: { revokedAt: new Date() } });
+    await this.audit({
+      userId: userId ?? connection.userId,
+      clientId: connection.clientId,
+      connectionId: connection.id,
+      action: "revoked",
+      scopes: connection.scopes,
+    });
+    this.logger.log(`Assistant connection ${connection.id} revoked (${by})`);
+  }
+
+  private async recordTokenGrant(ctx: any) {
+    const grantType = String(ctx?.oidc?.params?.grant_type ?? "");
+    const grantId = ctx?.oidc?.entities?.AccessToken?.grantId ?? ctx?.oidc?.entities?.RefreshToken?.grantId;
+    if (!grantId) return;
+    const connection = await prisma.assistantConnection.findUnique({ where: { grantId } });
+    if (!connection) return;
+    await this.audit({
+      userId: connection.userId,
+      clientId: connection.clientId,
+      connectionId: connection.id,
+      action: grantType === "refresh_token" ? "token_refreshed" : "token_issued",
+      scopes: connection.scopes,
+    });
+  }
+
+  private async audit(event: {
+    userId: string | null;
+    clientId: string;
+    connectionId?: string;
+    action: "granted" | "denied" | "token_issued" | "token_refreshed" | "revoked";
+    scopes: string[];
+  }) {
+    await prisma.assistantAuditEvent.create({
+      data: {
+        userId: event.userId,
+        clientId: event.clientId,
+        connectionId: event.connectionId ?? null,
+        action: event.action,
+        scopes: event.scopes,
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Token checks for the MCP endpoint
+
+  /**
+   * Checks the `Authorization: Bearer` header of an MCP request. No header is
+   * `none` (the public tools still work); a bad, expired or disconnected token
+   * is `invalid`.
+   */
+  async checkBearer(authorization: string | string[] | undefined): Promise<AssistantTokenCheck> {
+    const header = Array.isArray(authorization) ? authorization[0] : authorization;
+    if (!header) return { status: "none" };
+    const match = /^Bearer\s+(\S+)\s*$/i.exec(header);
+    if (!match) return { status: "invalid", reason: "malformed authorization header" };
+    if (!this.enabled) return { status: "invalid", reason: "assistant sign-in is not available" };
+    const token = match[1];
+
+    let claims: Record<string, unknown>;
+    try {
+      const decoded = this.jwt.decode(token, { complete: true }) as { header?: { kid?: string } } | null;
+      const key = this.publicKeys.get(String(decoded?.header?.kid ?? ""));
+      if (!key) return { status: "invalid", reason: "unknown signing key" };
+      claims = await this.jwt.verifyAsync(token, {
+        publicKey: key.export({ format: "pem", type: "spki" }) as string,
+        algorithms: ["ES256"],
+        issuer: this.config.issuer,
+        audience: this.config.resource,
+      });
+    } catch {
+      return { status: "invalid", reason: "token is invalid or expired" };
+    }
+
+    const userId = typeof claims.sub === "string" ? claims.sub : "";
+    const clientId = typeof claims.client_id === "string" ? claims.client_id : "";
+    const grantId = typeof claims.gid === "string" ? claims.gid : "";
+    if (!userId || !clientId || !grantId) return { status: "invalid", reason: "token is missing claims" };
+
+    const connection = await prisma.assistantConnection.findUnique({ where: { grantId } });
+    if (!connection || connection.revokedAt || connection.userId !== userId || connection.clientId !== clientId) {
+      return { status: "invalid", reason: "the listener disconnected this assistant" };
+    }
+    // A closed or suspended account acts through no assistant, even before its
+    // short-lived access token expires.
+    const account = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { closedAt: true, accountStatus: true },
+    });
+    if (!account || account.closedAt || account.accountStatus !== "active") {
+      return { status: "invalid", reason: "this account cannot use assistants right now" };
+    }
+    // The grant is the authority: the library deletes it when it revokes (for
+    // example on refresh token reuse) before our own record catches up.
+    if (!(await this.grantExists(grantId))) {
+      await this.markRevoked(grantId, "client").catch(() => undefined);
+      return { status: "invalid", reason: "this assistant's access was revoked" };
+    }
+
+    const clientBlock = await this.hit(`assistant-call:client:${clientId}`, ASSISTANT_RATE_LIMITS.callsPerClient);
+    const listenerBlock = await this.hit(`assistant-call:listener:${userId}`, ASSISTANT_RATE_LIMITS.callsPerListener);
+    const retry = Math.max(clientBlock ?? 0, listenerBlock ?? 0);
+    if (retry > 0) return { status: "rate_limited", retryAfterSeconds: retry };
+
+    if (!connection.lastUsedAt || Date.now() - connection.lastUsedAt.getTime() > LAST_USED_WRITE_INTERVAL_MS) {
+      await prisma.assistantConnection
+        .update({ where: { id: connection.id }, data: { lastUsedAt: new Date() } })
+        .catch(() => undefined);
+    }
+
+    // A token never carries more than the connection holds.
+    const tokenScopes = parseAssistantScopes(typeof claims.scope === "string" ? claims.scope : "");
+    const scopes = tokenScopes.filter((scope) => connection.scopes.includes(scope));
+    return {
+      status: "ok",
+      principal: {
+        userId,
+        clientId,
+        connectionId: connection.id,
+        scopes,
+        token,
+        expiresAt: typeof claims.exp === "number" ? claims.exp : 0,
+      },
+    };
+  }
+
+  /** RFC 9728 protected resource metadata for the MCP endpoint. */
+  protectedResourceMetadata() {
+    return {
+      resource: this.config.resource,
+      authorization_servers: this.enabled ? [this.config.issuer] : [],
+      scopes_supported: [...ASSISTANT_SCOPES],
+      bearer_methods_supported: ["header"],
+      resource_name: "Resonate",
+      resource_documentation: "https://github.com/akoita/resonate/blob/main/docs/features/assistant-sign-in.md",
+    };
+  }
+
+  /** The `WWW-Authenticate` header for a 401 or 403 from the MCP endpoint. */
+  wwwAuthenticate(options: { error?: "invalid_token" | "insufficient_scope"; scope?: string } = {}) {
+    const parts = [];
+    if (options.error) parts.push(`error="${options.error}"`);
+    if (options.scope) parts.push(`scope="${options.scope}"`);
+    parts.push(`resource_metadata="${this.config.resourceMetadataUrl}"`);
+    return `Bearer ${parts.join(", ")}`;
+  }
+}

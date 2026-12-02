@@ -326,6 +326,18 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       + "from the shared explanation vocabulary, the reason code, who curated it and whether it matched the described session.",
   },
   {
+    model: "AssistantConnection",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "Assistants this person allowed to act for them (#2807), with the permissions and last use.",
+  },
+  {
+    model: "AssistantAuditEvent",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "This person's record of assistant grants, refusals, token refreshes and disconnects (#2807): ids and scope names only.",
+  },
+  {
     model: "ArtistFollow",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -947,6 +959,10 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
  * is visible in the export even though the leaf row is not.
  */
 export const NOT_EXPORTED_MODELS: Readonly<Record<string, string>> = {
+  // #2807: the OAuth library's own storage. The person's connections and their
+  // audit trail are exported as AssistantConnection and AssistantAuditEvent.
+  AssistantOAuthRecord:
+    "OAuth server storage (clients, codes, tokens, sessions); secrets with minutes-to-weeks lifetimes, deleted at erasure. The person's connections and their audit are exported through AssistantConnection and AssistantAuditEvent.",
   // Catalogue and content records, keyed to a work rather than to a person.
   Track: "Catalogue record keyed by releaseId; the person's authorship is exported through Release and ReleaseArtistCredit.",
   TrackEmbedding: "Machine-generated similarity vector keyed by trackId, with no column naming a person.",

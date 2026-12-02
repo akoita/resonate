@@ -149,6 +149,12 @@ When adding a new environment variable:
 | `PIMLICO_API_KEY` | Frontend server runtime | Optional server-side Pimlico key used by `/api/bundler` without exposing it to the browser |
 | `FRONTEND_URL` | Backend | Public frontend origin used for generated metadata links, self-hosted WebAuthn fallback, CORS allowlisting and (first entry) the Stripe Checkout and Customer Portal return pages (#2407; required for billing in production, `http://localhost:3001` in development) |
 | `PUBLIC_API_URL` | Backend / email job | Public base URL of this API, used for absolute links that must reach the API directly (the RFC 8058 one-click unsubscribe URL in notice emails). Required when `EMAIL_TRANSPORT=smtp`; the development `log` transport falls back to `http://localhost:3000` |
+| `ASSISTANT_OAUTH_ISSUER` | Backend | Issuer URL of assistant sign-in, the OAuth 2.1 server MCP clients use to act for a listener (#2807). Defaults to `<PUBLIC_API_URL>/oauth`; must be `https` in a deployed environment, otherwise assistant sign-in stays off |
+| `ASSISTANT_OAUTH_RESOURCE` | Backend | The protected resource assistant tokens are minted for. Defaults to `<issuer origin>/mcp` |
+| `ASSISTANT_OAUTH_CONSENT_URL` | Backend | The web app's consent page. Defaults to `<FRONTEND_URL>/connect/assistant` |
+| `ASSISTANT_OAUTH_SIGNING_JWKS` | Backend secret | JSON Web Key Set holding the private ES256 (P-256) key that signs assistant access tokens; several keys allow rotation (the first signs). Required in a deployed environment; locally a key is generated at start-up and tokens end at restart |
+| `ASSISTANT_OAUTH_COOKIE_KEYS` | Backend secret | Comma-separated keys (32+ characters each) that sign the sign-in flow's cookies; the first signs, all verify. Required in a deployed environment |
+| `ASSISTANT_OAUTH_ENABLED` | Backend | `false` turns assistant sign-in off. Otherwise it is on whenever its keys are set (or always, locally) |
 | `EMAIL_TRANSPORT` | Backend / email job | `log` or `smtp`. Unset means `log` outside production and email **disabled** in production; `log` is refused in production. `log` sends nothing (it logs only that a message was accepted). The API's `available` flag and the job both follow this setting (#2169) |
 | `EMAIL_FROM` | Backend / email job | Sender address and display name for notice emails, e.g. `Name <address@domain>`. Required for `smtp` |
 | `EMAIL_SMTP_URL` | Backend / email job secret | SMTP connection URL including credentials. Required for `smtp`; never logged |

@@ -32,6 +32,7 @@ export const MCP_TOOL_NAMES = [
   "catalog.search",
   "stem.quote",
   "stem.download",
+  "library.playlists",
 ] as const;
 
 export const MCP_CAPABILITY_SCHEMA_VERSION =
@@ -70,6 +71,16 @@ export const MCP_TOOL_DETAILS = [
     summary:
       "Validate an x402 proof and return the purchased stem resource plus receipt metadata.",
     nextActions: ["store_receipt", "retry_idempotently_on_network_failure"],
+  },
+  {
+    name: "library.playlists",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "library:read",
+    payment: "free",
+    summary:
+      "List the signed-in listener's own playlists. Needs assistant sign-in with the library:read scope.",
+    nextActions: ["open_playlist"],
   },
 ] as const;
 
@@ -125,6 +136,11 @@ export const MCP_ERROR_DETAILS = [
     code: "SETTLEMENT_FAILED",
     recovery:
       "Do not serve the stem; inspect settlement status and retry only if idempotency permits.",
+  },
+  {
+    code: "SIGN_IN_REQUIRED",
+    recovery:
+      "Ask the listener to connect this assistant to Resonate (OAuth sign-in) with the scope the tool names, then retry.",
   },
   {
     code: "INTERNAL_ERROR",

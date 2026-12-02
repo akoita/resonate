@@ -141,7 +141,7 @@ describe("McpController (HTTP)", () => {
         name: "resonate-mcp",
         version: "0.1.0",
       },
-      tools: ["catalog.search", "stem.quote", "stem.download"],
+      tools: ["catalog.search", "stem.quote", "stem.download", "library.playlists"],
       toolDetails: expect.arrayContaining([
         expect.objectContaining({
           name: "catalog.search",

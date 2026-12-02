@@ -1,0 +1,102 @@
+.page {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px 96px;
+  min-height: 70vh;
+}
+
+.card {
+  width: 100%;
+  max-width: 560px;
+  padding: 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent, #7c5cff);
+}
+
+.title {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.client {
+  color: var(--accent, #7c5cff);
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  font-size: 0.95rem;
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.copy,
+.fine {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  line-height: 1.5;
+}
+
+.fine {
+  font-size: 0.85rem;
+}
+
+.scopes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.scope span {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.9rem;
+}
+
+.never {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 107, 74, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 22px 18px;
+  }
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}

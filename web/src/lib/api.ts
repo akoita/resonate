@@ -4653,3 +4653,55 @@ export async function getRecentListening(token: string, options: { limit?: numbe
   const query = options.limit ? `?limit=${options.limit}` : "";
   return apiRequest<ListeningRecent>(`/listening/recent${query}`, { cache: "no-store" }, token);
 }
+
+// ---------------------------------------------------------------------------
+// Assistant sign-in (#2807, ADR-TE-9): consent and Connected assistants.
+
+export type AssistantScopeDetail = { scope: string; label: string; description: string };
+
+export type AssistantSignInRequest = {
+  uid: string;
+  client: { id: string; name: string; redirectHost: string | null; verified: boolean };
+  scopes: AssistantScopeDetail[];
+  staysConnected: boolean;
+  expiresAt: string;
+};
+
+export type ConnectedAssistant = {
+  id: string;
+  clientName: string;
+  redirectHost: string | null;
+  scopes: AssistantScopeDetail[];
+  connectedAt: string;
+  lastUsedAt: string | null;
+};
+
+export async function getAssistantSignInRequest(token: string, uid: string): Promise<AssistantSignInRequest> {
+  return apiRequest<AssistantSignInRequest>(`/assistant-auth/interactions/${encodeURIComponent(uid)}`, {}, token);
+}
+
+export async function answerAssistantSignInRequest(
+  token: string,
+  uid: string,
+  answer: "allow" | "cancel",
+): Promise<{ redirectTo: string }> {
+  return apiRequest<{ redirectTo: string }>(
+    `/assistant-auth/interactions/${encodeURIComponent(uid)}/${answer}`,
+    { method: "POST" },
+    token,
+  );
+}
+
+export async function listConnectedAssistants(
+  token: string,
+): Promise<{ available: boolean; connections: ConnectedAssistant[] }> {
+  return apiRequest<{ available: boolean; connections: ConnectedAssistant[] }>("/assistant-auth/connections", {}, token);
+}
+
+export async function disconnectAssistant(token: string, id: string): Promise<{ disconnected: boolean }> {
+  return apiRequest<{ disconnected: boolean }>(
+    `/assistant-auth/connections/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+    token,
+  );
+}

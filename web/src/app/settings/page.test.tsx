@@ -25,4 +25,9 @@ describe("/settings navigation", () => {
     expect(html).toContain("Never marketing");
     expect(html.indexOf("<strong>Notifications</strong>")).toBeLessThan(html.indexOf("<strong>Email notices</strong>"));
   });
+
+  it("lists Connected assistants (#2807)", () => {
+    const html = renderToStaticMarkup(<SettingsPage />);
+    expect(html).toContain("<strong>Connected assistants</strong>");
+  });
 });
