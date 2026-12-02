@@ -364,6 +364,7 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     const mountPath = new URL(this.config.issuer).pathname.replace(/\/+$/, "") || "/oauth";
 
     app.use(mountPath, (req: Request, res: Response, next: NextFunction) => {
+      normalizeRegistrationScope(req);
       void this.limitOAuthRequest(req, res)
         .then((allowed) => (allowed ? handler(req, res) : undefined))
         .catch(next);
@@ -817,3 +818,23 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     return `Bearer ${parts.join(", ")}`;
   }
 }
+
+/**
+ * MCP clients (Claude among them) copy the resource's `scopes_supported`
+ * into the `scope` of their registration request. Listener permissions are
+ * resource scopes granted through resource indicators, not client metadata,
+ * and oidc-provider refuses a registration naming a scope it does not issue as
+ * an OpenID scope. Keep only the OpenID scopes, so registration succeeds and
+ * the listener still chooses the permissions on the consent page.
+ */
+export function normalizeRegistrationScope(req: { method?: string; path?: string; body?: unknown }) {
+  if (req.method !== "POST" || !/\/reg\/?$/.test(req.path ?? "")) return;
+  const body = req.body as { scope?: unknown } | undefined;
+  if (!body || typeof body !== "object" || typeof body.scope !== "string") return;
+  const kept = body.scope
+    .split(/\s+/)
+    .filter((scope) => scope === "openid" || scope === ASSISTANT_REFRESH_SCOPE);
+  if (kept.length > 0) body.scope = [...new Set(kept)].join(" ");
+  else delete body.scope;
+}
+
