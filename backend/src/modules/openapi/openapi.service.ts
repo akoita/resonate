@@ -965,6 +965,9 @@ export class OpenApiService {
       documentation: {
         mcp:
           'https://github.com/akoita/resonate/blob/main/docs/architecture/mcp_server.md',
+        // Setup, permissions, privacy and test cases for assistant directories (#2822).
+        assistants:
+          'https://github.com/akoita/resonate/blob/main/docs/architecture/mcp_directory_review.md',
         x402:
           'https://github.com/akoita/resonate/blob/main/docs/architecture/x402_payments.md',
         externalAgentUx:

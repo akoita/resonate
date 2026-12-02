@@ -19,6 +19,17 @@ import { PlaybackIntentsService } from "../sessions/playback_intents.service";
 import { AssistantTasteService } from "../assistant_auth/assistant_taste.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
+import {
+  ARTIST_FOLLOW_OUTPUT,
+  CATALOG_CARD_OUTPUT,
+  LIBRARY_PLAYLISTS_OUTPUT,
+  PLAYBACK_PLAY_OUTPUT,
+  PLAYLIST_ADD_TRACKS_OUTPUT,
+  PLAYLIST_CREATE_OUTPUT,
+  SAVE_TRACK_OUTPUT,
+  TASTE_SUMMARY_OUTPUT,
+  TRACK_ABOUT_OUTPUT,
+} from "./mcp_output_schemas";
 import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard } from "./mcp-card";
 
 /** Input bounds for the listener tools. */
@@ -88,6 +99,7 @@ export class McpListenerToolsService {
         description:
           "Sourced facts about a public Resonate track: credits, release, measured tempo, key and energy, the artist's AI-use declaration, and the artist's own note when they wrote one. Each fact names its source. No sign-in needed.",
         inputSchema: { trackId: idSchema.describe("Catalog track id, from catalog.search or a Resonate link.") },
+        outputSchema: TRACK_ABOUT_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async ({ trackId }, extra) =>
@@ -151,6 +163,7 @@ export class McpListenerToolsService {
           trackId: idSchema.optional().describe("Catalog track id."),
           releaseId: idSchema.optional().describe("Catalog release id."),
         },
+        outputSchema: CATALOG_CARD_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         _meta: {
           ui: { resourceUri: MCP_CARD_RESOURCE_URI },
@@ -260,6 +273,7 @@ export class McpListenerToolsService {
         description:
           "List the signed-in listener's own playlists with their track counts. Needs assistant sign-in with the library:read scope.",
         inputSchema: {},
+        outputSchema: LIBRARY_PLAYLISTS_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async (_args, extra) =>
@@ -294,6 +308,7 @@ export class McpListenerToolsService {
         description:
           "Save a public Resonate track to the signed-in listener's library, as the Save button does. Needs the library:write scope.",
         inputSchema: { trackId: idSchema.describe("Catalog track id.") },
+        outputSchema: SAVE_TRACK_OUTPUT,
         annotations: { ...writeHints, idempotentHint: true },
       },
       async ({ trackId }, extra) =>
@@ -314,6 +329,7 @@ export class McpListenerToolsService {
         description:
           "Follow a Resonate artist for the signed-in listener, as the Follow button does. Needs the library:write scope.",
         inputSchema: { artistId: idSchema.describe("Resonate artist id, from track.about or a release.") },
+        outputSchema: ARTIST_FOLLOW_OUTPUT,
         annotations: { ...writeHints, idempotentHint: true },
       },
       async ({ artistId }, extra) =>
@@ -339,6 +355,7 @@ export class McpListenerToolsService {
           name: z.string().trim().min(1).max(PLAYLIST_NAME_MAX_LENGTH).describe("Playlist name."),
           trackIds: trackIdsSchema(TRACKS_PER_CALL_MAX).optional().describe("Catalog track ids to add, in order."),
         },
+        outputSchema: PLAYLIST_CREATE_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
       async ({ name, trackIds }, extra) =>
@@ -364,6 +381,7 @@ export class McpListenerToolsService {
           playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists or playlist.create."),
           trackIds: trackIdsSchema(TRACKS_PER_CALL_MAX).describe("Catalog track ids to add, in order."),
         },
+        outputSchema: PLAYLIST_ADD_TRACKS_OUTPUT,
         annotations: { ...writeHints, idempotentHint: true },
       },
       async ({ playlistId, trackIds }, extra) =>
@@ -415,6 +433,7 @@ export class McpListenerToolsService {
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).describe("Catalog track ids to play, in order."),
         },
+        outputSchema: PLAYBACK_PLAY_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
       async ({ trackIds }, extra) =>
@@ -470,6 +489,7 @@ export class McpListenerToolsService {
         description:
           "A short summary of the signed-in listener's taste: top genres and moods, energy, and how many new discoveries they came back to this week. No listening history, tracks or other listeners. Needs the taste:read scope, which the listener can switch off per assistant.",
         inputSchema: {},
+        outputSchema: TASTE_SUMMARY_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async (_args, extra) =>

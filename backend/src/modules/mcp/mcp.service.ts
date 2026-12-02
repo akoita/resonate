@@ -238,7 +238,7 @@ export class McpService implements OnModuleDestroy {
       if (sessionId) {
         const session = this.sessions.get(sessionId);
         if (!session || session.surface !== surface) {
-          res.status(404).json(this.jsonRpcError("Unknown MCP session", null));
+          res.status(404).json(this.jsonRpcError("Unknown or expired MCP session for this endpoint: send a new initialize request and use the mcp-session-id it returns.", null));
           return;
         }
 
@@ -250,7 +250,7 @@ export class McpService implements OnModuleDestroy {
       if (!isInitializeRequest(req.body)) {
         res
           .status(400)
-          .json(this.jsonRpcError("Bad Request: initialize required", null));
+          .json(this.jsonRpcError("Bad Request: no MCP session yet. Send an initialize request first, then send the mcp-session-id header it returns with every call.", null));
         return;
       }
 
@@ -288,7 +288,7 @@ export class McpService implements OnModuleDestroy {
         `MCP POST failed: ${error instanceof Error ? error.message : String(error)}`,
       );
       if (!res.headersSent) {
-        res.status(500).json(this.jsonRpcError("Internal server error", null));
+        res.status(500).json(this.jsonRpcError("Internal server error on Resonate's side; retry with backoff.", null));
       }
     }
   }
@@ -297,13 +297,13 @@ export class McpService implements OnModuleDestroy {
     const sessionId = this.getSessionId(req);
     await this.pruneExpiredSessions(Date.now());
     if (!sessionId) {
-      res.status(400).send("Missing MCP session ID");
+      res.status(400).send("Missing mcp-session-id header: send an initialize request first and reuse the session id it returns.");
       return;
     }
 
     const session = this.sessions.get(sessionId);
     if (!session || session.surface !== surface) {
-      res.status(404).send("Unknown MCP session");
+      res.status(404).send("Unknown or expired MCP session for this endpoint: send a new initialize request.");
       return;
     }
 
