@@ -8,7 +8,7 @@
 // Usage: RPC_URL=https://sepolia.base.org node scripts/check-passkey-sign-in.mjs [out.json]
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { concatHex, createPublicClient, decodeAbiParameters, encodeFunctionData, hashMessage, http, keccak256, serializeErc6492Signature, sha256, size, slice, toHex } from "viem";
+import { concatHex, isErc6492Signature, parseErc6492Signature, createPublicClient, decodeAbiParameters, encodeFunctionData, hashMessage, http, keccak256, serializeErc6492Signature, sha256, size, slice, toHex } from "viem";
 import { simulateCalls } from "viem/actions";
 import { baseSepolia } from "viem/chains";
 import { createKernelAccount } from "@zerodev/sdk";
@@ -91,11 +91,13 @@ async function check(validatorContractVersion) {
   const raw = await account.signMessage({ message });
   const deployed = await account.isDeployed();
   const { factory, factoryData } = await account.getFactoryArgs();
-  const signature = deployed ? raw : serializeErc6492Signature({ address: factory, data: factoryData, signature: raw });
+  const alreadyWrapped = isErc6492Signature(raw);
+  const signature = deployed || alreadyWrapped ? raw : serializeErc6492Signature({ address: factory, data: factoryData, signature: raw });
+  const inner = alreadyWrapped ? parseErc6492Signature(raw).signature : raw;
   const verify = (m, sig) => publicClient.verifyMessage({ address: account.address, message: m, signature: sig }).catch((e) => `error: ${e.shortMessage ?? e.message}`);
   // Diagnostics: the P-256 precompile on the assertion itself, and the
   // account's own ERC-1271 answer once the factory has run.
-  const body = slice(raw, 21);
+  const body = slice(inner, 21);
   const [authenticatorData, clientDataJSON, , r, s, usePrecompiled] = decodeAbiParameters(
     [{ type: "bytes" }, { type: "string" }, { type: "uint256" }, { type: "uint256" }, { type: "uint256" }, { type: "bool" }],
     body,
@@ -116,7 +118,7 @@ async function check(validatorContractVersion) {
           data: encodeFunctionData({
             abi: [{ type: "function", name: "isValidSignature", stateMutability: "view", inputs: [{ type: "bytes32" }, { type: "bytes" }], outputs: [{ type: "bytes4" }] }],
             functionName: "isValidSignature",
-            args: [hashMessage(message), raw],
+            args: [hashMessage(message), inner],
           }),
         },
       ],
@@ -126,6 +128,7 @@ async function check(validatorContractVersion) {
     simulated = `error: ${e.shortMessage ?? e.message}`;
   }
   return {
+    alreadyWrapped,
     clientDataJSON,
     usePrecompiled,
     rawSize: size(raw),
