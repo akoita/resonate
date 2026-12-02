@@ -1167,85 +1167,153 @@ export const HELP_ARTICLES: HelpArticle[] = [
     sections: [
       {
         id: "sessions",
-        heading: "AI DJ sessions",
+        heading: "Start a session",
         blocks: [
           {
             kind: "paragraph",
-            text: "The AI DJ plays a continuous set tailored to you. Pick a session intent — for example a focused flow for deep work or a high-energy set — and the DJ keeps choosing what comes next, explaining why each pick fits.",
+            text: "Your AI DJ plays a continuous set from the catalog, chosen for you, and says why each track fits. You steer it while it plays.",
           },
           {
             kind: "steps",
             items: [
-              "Open AI DJ in the sidebar, right under Catalog. Home also has a Your AI DJ card: Open AI DJ goes to the same page, and a moment on the card (Focus, Chill, Late night and more) opens it and starts a session with that starter. Sign in if you haven't already.",
-              "The first time, set up your DJ from there or in Settings → AI DJ, where you give it a name and choose your vibes. You can change them later in the same place.",
-              "Under What's this session for?, type a sentence about the session, then press Start session, or tap a starter: when no session is live, a starter writes its sentence into the box and starts the session right away (My Mix is the exception: you can shape its lanes first, then press Start session). Starters show one row at a time; use the Moments and Sounds buttons above them to switch. Starting a session from the Home tuner or a feed prompt begins it and takes you to the AI DJ page. What you type or choose only steers that session: the vibes you saved in Settings → AI DJ are kept as they are. The Start session button next to the box starts a typed sentence (pressing Enter in the box does the same; Shift+Enter adds a line); once a session is live it becomes Update session, and a Stop Session button appears next to your DJ's name at the top. The first tracks start playing within moments, and more join the queue as your DJ chooses them. If your DJ couldn't choose tracks, a short note says so with Try again; anything already playing keeps playing.",
-              "When you start a session on the AI DJ page, the DJ takes a few seconds to choose its first picks and then plays them in the player. If it finds nothing to play, you'll see a message; try other filters or another quick start.",
-              "On a wide screen the page has two columns: what the session is for on the left, and your DJ's status with the Now & Up next card on the right, which stays in view while you scroll. On a phone they stack. Session History is below both; History also shows how many sessions and tracks your DJ has picked in total. Now & Up next shows the DJ track that is playing and the next few picks queued after it. Each one leads with the artist, linked to their page with a Follow button, then the track and one plain reason it fits. While a session starts it says it is picking your first tracks until the first one plays. Before a session starts it offers Resume, which starts again from your last session's starter or filters in one tap (not for a session started from a track, artist or playlist, or for My Mix); with no past session it asks you to describe what you want in the prompt instead. Three buttons steer the set. Skip moves on to the next pick. Not this tells your DJ the track was wrong for you, takes it out of the queue, and asks the DJ for a replacement; it will not offer that track again in the same session. More like this asks the DJ for tracks close in sound to that one and swaps them in for the picks that haven't played yet; the track you chose stays queued. Below the picks, Ask the DJ takes one sentence. Ask about what is playing (who is this, what key is it in, why did you pick this) and the DJ answers from what Resonate knows, saying where each fact comes from and \"not known yet\" when it doesn't know. Steer it with a sentence about what is playing, such as a bit slower, calmer, more energy, more like this artist, no more drill or no more of this artist. Say make a playlist from this session and it asks before saving one; say remember that I don't like drill and it shows the taste edit it would make, which changes nothing until you apply it; describe something new and it puts it in the session box for you to start. Where your browser can turn speech into text, the microphone button next to the box lets you say the sentence instead; the words appear in the box for you to check before you press Ask (see Now Playing for how it works). The DJ swaps the upcoming picks for ones that follow it and says how many changed; if nothing in the catalog fits, it says so and leaves Up next as it was. What you asked for stays as a chip that keeps steering the next picks until you remove it, and Undo puts back the picks the last steer replaced. Your sentence is read once and never saved. The DJ can't tell vocals from instrumentals yet, so it says so when you ask for fewer vocals. The buttons are unavailable for a moment while the DJ answers, and if you press them too fast you'll see a short note and your music keeps playing. Your feedback shapes future picks, starting right away: within the same session, the tracks you skip or say Not this to, and the ones you save or play to the end, nudge the next picks. The DJ leans away from the genres and artists you skipped and toward what you saved or finished, a little less with every pick that follows, and the pick says so (Less like the tracks you skipped, or More like what you saved). It never brings in tracks that do not fit what you asked for. When you name a genre, an artist or a starting point, the DJ plays only what matches it (see Only what you asked for, below). On a small catalog it keeps going after it has played everything that fits by first allowing more tracks by the same artists. It never repeats a track in the same session. If nothing in the catalog matches your request, or you have already heard every match, it says so instead of playing something unrelated. If the AI curator is unavailable for a moment, the DJ still picks from your taste and filters with its built-in rules, and the card says the picks were made from your filters rather than by the AI curator. When the AI curator returns fewer tracks than a full set, the DJ fills the rest with its built-in picks for the same filters, so a session never comes up short while matching tracks remain.",
-              "Keep listening wherever you are in the app. As the queue runs low, the DJ adds more picks, for as long as the session is live. Stop the session whenever you like; stopping it means no new picks are added (what is already in your queue stays).",
+              "Open AI DJ in the sidebar, right under Catalog, and sign in if asked.",
+              "The first time, give your DJ a name and choose your vibes. You can change both later in Settings → AI DJ.",
+              "Tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
+              "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
+              "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
+            ],
+          },
+          { kind: "subheading", text: "Good to know" },
+          {
+            kind: "list",
+            items: [
+              "Home's Your AI DJ card opens the same page. A moment on the card, such as Focus, Chill or Late night, starts that session right away. So do the Home tuner and feed prompts.",
+              "Start without choosing anything and your DJ starts from Right now, or from your saved vibes. The page shows those vibes with an Edit link.",
+              "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
+              "Once a session is live, Start session becomes Update session.",
+              "Before a session starts, Resume restarts your last session's starter or filters in one tap. It is not offered for My Mix or a session started from a track, artist or playlist.",
+              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session History shows it as ended. A session left open in a closed tab never blocks you.",
+              "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
+            ],
+          },
+          { kind: "subheading", text: "If something goes wrong" },
+          {
+            kind: "table",
+            columns: ["You see", "What it means"],
+            rows: [
+              ["A note with Try again", "Your DJ couldn't choose tracks. Anything already playing keeps playing."],
+              ["A message that nothing was found", "Nothing fits these filters. Try other filters or another starter."],
+              ["Picks made from your filters", "The AI curator is briefly unavailable. Your DJ picks from your taste and filters with its built-in rules."],
             ],
           },
           {
             kind: "paragraph",
-            text: "You can also just start a session without typing or choosing anything; the DJ then starts from your saved vibes and ranks its picks with your taste. The AI DJ page shows which vibes it will start from, with an Edit link to change them.",
+            text: "When the AI curator returns fewer tracks than a full set, built-in picks for the same filters fill the rest, so a session never comes up short while matching tracks remain.",
           },
+        ],
+      },
+      {
+        id: "page-layout",
+        heading: "Find your way around the page",
+        blocks: [
           {
-            kind: "paragraph",
-            text: "You can also start from something you already like. Choose Start a DJ session from this in a track's menu on its release page, on an artist's page, or on one of your own playlists (a playlist saved on this device only is not offered). You land on the AI DJ page with a From chip, for example From: Late night, in the box's filters, and the session starts on its own: the DJ plays music close in sound to that track, that artist (their own tracks first) or that playlist (each style that makes up a good part of it, at least one track in ten, gets its share of the session, matched on genre, energy and mood to the playlist's own tracks of that style, with at most three of the playlist's own tracks in a batch so the session is not a replay). If a session is already playing, it keeps going and its upcoming picks follow the new seed instead. If you have not set up your DJ yet, the chip waits for you to set it up and press Start session. The seed stays for the whole session; remove the chip to drop it, and the upcoming picks follow. Your explicit-tracks choice, your hidden taste and the usual variety limits still apply. Only your own playlists, or public ones, can be used, and Session History shows what a session started from by its kind and name.",
+            kind: "table",
+            columns: ["Part", "Where", "What it holds"],
+            rows: [
+              ["How your DJ picks", "Under the title", "The rules your DJ follows."],
+              ["What's this session for?", "Left column", "Starters, the session box, filter chips and Fine-tune."],
+              ["Now & Up next", "Right column, stays in view as you scroll", "Your DJ's status, the track playing, the next picks, Ask the DJ and About this track."],
+              ["Session History", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
+            ],
           },
-          {
-            kind: "paragraph",
-            text: "About this track, under the picks in Now & Up next, shows what Resonate knows about the track playing now: the credited artists, release details, measured tempo, key and energy, the AI-use declaration, the artist's own note about the track, a note from the artist's profile and why your DJ picked it. Every fact names where it comes from, unknown facts read Not known yet, and nothing in it is generated. A link takes you to Now Playing to save the track or add it to a playlist, and a live show campaign is linked when there is one.",
-          },
-          {
-            kind: "paragraph",
-            text: "Some artists record a few words before a track, in their own voice. When your DJ plays one of those tracks, the intro can play just before it: the player bar shows Intro by and the artist's name, with Skip intro (Next, or the next button on your headset or lock screen, skips the intro too). Your DJ plays at most one intro every three tracks and never the same intro twice in a session, so the music stays the point. Intros never count as plays: they add nothing to play counts, your listening stats or artist payouts. Intros are recorded by the artists themselves, never synthetic or cloned voices. Turn them off with Play artist intros in Settings → AI DJ; the choice is kept on this device. If you share product analytics, Resonate counts how intros end (played through, skipped or failed) and how often they are turned off, never who listened.",
-          },
-          {
-            kind: "paragraph",
-            text: "If you allowed usage measurement, a steer or a request you make to the DJ is also counted for artists, as fixed choices only (genre family, mood, energy, tempo and vocals) and whether anything fit. What you typed is never kept, artists see only totals that at least three listeners share, and the count is forgotten after 28 days. Turning off usage measurement, or turning off AI DJ playback trains taste in Taste memory, stops it.",
-          },
-          {
-            kind: "paragraph",
-            text: "The AI DJ can also slip in a few tracks that are trending this week in the genre families you listen to, or in the family you asked for. They are labelled, for example Trending in World this week, and they only fill a small share of what the DJ considers (about a fifth at most). When you asked for something specific, the DJ only considers trending tracks that match your request, so a popular track from another genre never replaces a match. Trending reflects what listeners are playing, not what anyone paid for, and when there is not enough listening data to say, the DJ shows nothing as trending.",
-          },
-          {
-            kind: "paragraph",
-            text: "The player shows when its queue is your AI DJ set: a strip above the queue with a Steer link back here, a small AI DJ mark next to the artist in the player bar that opens the AI DJ page, and a mark on each pick with the reason it was chosen. See Playing music & the Now Playing console, under When your queue is an AI DJ set.",
-          },
-          {
-            kind: "paragraph",
-            text: "You have one AI DJ session at a time. Starting a new one, on this device or another, ends the one that was running, and it shows as ended in Session History. You are never blocked from starting, even if an earlier session was left open by a closed tab.",
-          },
-          {
-            kind: "paragraph",
-            text: "By default the AI DJ leaves out tracks marked explicit. Turn on Include explicit tracks under Fine-tune, below What's this session for? to let them in; the setting is saved to your DJ and applies from the next pick, including in a session that is already running.",
-          },
-          {
-            kind: "paragraph",
-            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. Each session shows the covers of its first tracks, a title from its starter or filters, the date, how many tracks it picked and how long you listened. Listening time comes from your plays in that session, so it only shows when your listening is recorded; otherwise it is left out. Play again starts a new session with the same starter or filters (not for a session started from a track, artist or playlist, or for My Mix, and not while a session is playing). Save as playlist saves that session's tracks, in order, as a new private playlist and links to it. Open Tracks and filters to see what the session asked for: the starter, genres, moods, energy, tempo, My Mix, and Explicit on when you allowed explicit tracks, or Saved taste when you picked no filters, then the tracks it picked and why. After Update session it shows the latest filters. Sessions started before the starters were renamed show today's plain name. The sentence you typed is never shown or saved. The session and track counts include every session you have had, not only the ones in the list.",
-          },
-          {
-            kind: "callout",
-            tone: "note",
-            title: "What the AI DJ promotes",
-            text: "The AI DJ can recommend human-made and AI-assisted tracks. Tracks declared fully AI-generated stay available for direct listening but are not selected as promoted AI DJ picks.",
-          },
-          {
-            kind: "callout",
-            tone: "note",
-            title: "The AI DJ never buys for you",
-            text: "The AI DJ picks and plays music. Its sessions show no prices and no spending, and it never buys anything on your behalf. A purchase only happens when you choose to buy something yourself, for example from Browse stems in Crates & Stems.",
-          },
+          { kind: "paragraph", text: "On a phone the columns stack." },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/ai-dj.png`,
               alt: "The AI DJ page: a closed How your DJ picks section under the title, then the session panel with My Mix selected, two listening lanes labelled Soul · Warm and Ambient · Zen, and controls to boost, remove or add music preferences for the session.",
-              caption: "My Mix blends your listening lanes. Edit them for this session before starting.",
+              caption: "Before a session: the session box and starters on the left, your DJ and Now & Up next on the right. Here My Mix is selected, with its lanes open for editing.",
               width: 1440,
               height: 1200,
               source: LOCAL,
             },
+          },
+        ],
+      },
+      {
+        id: "describe-session",
+        heading: "Describe the session in your own words",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Type what the session is for, for example \"Warm deep house around 122 BPM\". Your DJ shows what it understood as filter chips: genres, moods, energy and a tempo range. While the box is empty, it suggests real examples.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Everyday words and French work: \"something calm to read\", \"pump me up for the gym\", \"musique classique calme\".",
+              "A one-letter typo in a genre, such as \"techo\", is forgiven.",
+              "Name an artist on Resonate: \"like Nadia Okoro\", \"more from Hana Mori\", \"Kofi Amarteifio-style\". Spelling, capitals and accents don't matter. A Like: chip appears, and your DJ plays some of their tracks and music close to them.",
+              "The rest of your sentence, such as \"for cooking\" or \"for a long run\", still guides this session without becoming a chip. Removing a chip stops this.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Your sentence isn't saved",
+            text: "Your sentence sets the filters and finds music for this session. It is held in memory only while the session runs: never stored, logged, used for analytics or shared with listeners or artists. Removing a chip stops your DJ using its wording.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Optional AI reading",
+            text: "Where it is switched on, a sentence the simple reader couldn't fully understand may be sent once, when you start, to an AI model provider. Nothing else about you is sent. If your DJ can't read it, your current filters stay and you can start with them or try again.",
+          },
+        ],
+      },
+      {
+        id: "starters",
+        heading: "Starters",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Not sure what to type? Tap a starter. It writes its sentence into the box, shows the chips and starts the session, so you learn how to ask. Edit either and press Update session. My Mix is the exception: shape its lanes first, then press Start session.",
+          },
+          {
+            kind: "table",
+            columns: ["Row", "Starters"],
+            rows: [
+              ["For you", "Right now, More like your last find, New artists in your style and My Mix, each once your DJ has what it needs."],
+              ["Moments", "Moods and moments: Focus, High energy, Chill, Dark, Calm, Club, Late night and Warm."],
+              ["Sounds", "Genre families the catalog can fill, such as Hip-Hop & Rap, R&B & Soul, Pop Hits, Afrobeats & Amapiano, Reggae & Dancehall, Latin & Reggaeton, World Music, Electronic, Jazz, Rock & Indie, Ambient & Lo-fi and Classical."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Moments and Sounds show one row at a time. Switch with the buttons above them.",
+              "Each starter shows how many tracks you can hear, such as World Music · 40+: the exact number under 10, then 10+, 20+ or 40+. The ones you play most come first.",
+              "A sound appears only when the catalog has enough playable tracks for it, so sounds come and go. Explicit tracks you haven't allowed and fully AI-generated tracks are not counted.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "fine-tune",
+        heading: "Chips and Fine-tune",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "The genres, moods, energy and tempo you choose decide which tracks play. Your usual taste only orders them, and your hidden and downranked preferences still apply.",
+              "Remove a chip with its × to drop that filter. Typing or removing a chip makes the filters yours, so they no longer count as a starter.",
+              "Fine-tune, under the chips, is closed until you open it. Its title lists what is set, such as High energy or 120–128 BPM. Its filters combine with any starter or sentence.",
+              "Energy is Low, Medium or High, or Any to leave it to your DJ. For example, tap Afrobeats & Amapiano, then set Energy to Low.",
+              "Fine-tune also holds Tempo, Discovery, Include explicit tracks and Fill with similar sounds (see below).",
+              "While a session is live, editing a chip re-plans your DJ's unplayed picks. Tracks you heard, the one playing and anything you queued yourself stay. Rapid edits re-plan once; Update session applies what you typed straight away.",
+              "Didn't catch lists words your DJ couldn't turn into a filter, including artists who aren't on Resonate. Rephrase them, or name a genre.",
+              "Not used for listening lists things that don't apply to a session, such as a key, stems, a license, a price or verified human artists only. They have no effect.",
+            ],
           },
         ],
       },
@@ -1255,14 +1323,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Right now is the first starter in the For you row. It sets no filters: your DJ goes by what you usually listen to at this broad time of day, such as a weekday evening or a weekend morning, and says so under the button, for example \"Your usual weekday-evening mix: Deep House, Jazz.\" It works the same way when you start a session without choosing anything.",
+            text: "Right now is the first starter in the For you row, and what your DJ uses when you start without choosing anything. It sets no filters: it plays what you usually listen to at this time of day, and says so, for example \"Your usual weekday-evening mix: Deep House, Jazz.\"",
           },
           {
             kind: "list",
             items: [
-              "If you have not listened enough yet, or never at this time of day, Right now says so and your DJ starts from your saved vibes instead.",
-              "Only the broad time of day (night, morning, afternoon or evening, on a weekday or a weekend) is sent from your device. Your exact time, time zone and location are not sent or saved.",
-              "Choosing a starter, typing a sentence, starting from a track, artist or playlist, or using My Mix replaces Right now: what you ask for always comes before the clock.",
+              "Not enough listening yet, or none at this time of day? Right now says so and starts from your saved vibes.",
+              "Only the broad time of day leaves your device: night, morning, afternoon or evening, on a weekday or a weekend. Your exact time, time zone and location are never sent or saved.",
+              "What you ask for comes before the clock: a starter, a sentence, a starting point or My Mix replaces Right now.",
             ],
           },
         ],
@@ -1273,13 +1341,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The For you row also offers two starters that appear only when your DJ has what they need. More like and the title of the last track that resonated with you starts a session from that track, shown as a From chip you can remove. It needs a track you played through and then replayed or saved; until then it is not shown. New artists in your favourite style, for example New artists in Jazz, starts that style's session and plays only artists you have never listened to, skipped or saved before. A New artists only chip shows the limit; remove it to hear artists you already know as well.",
+            text: "The For you row offers two more starters, each shown only once your DJ has what it needs.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              {
+                term: "More like (your last find)",
+                description: "Starts from the last track that resonated with you, shown as a From chip you can remove. It appears once you have played a track through and then replayed or saved it.",
+              },
+              {
+                term: "New artists in (your style)",
+                description: "For example New artists in Jazz. Plays that style, only from artists you have never played, skipped or saved. A New artists only chip shows the limit; remove it to include artists you know.",
+              },
+            ],
           },
           {
             kind: "list",
             items: [
-              "New artists in shows once your listening points to a style the catalog has enough music for. It is based on your listening, not on the saved vibes in Settings.",
-              "If the catalog has few new artists in that style, the session can be shorter, and the DJ says so instead of filling it with artists you know.",
+              "New artists in appears once your listening, not your saved vibes, points to a style the catalog has enough music for.",
+              "With few new artists in that style, the session can be shorter. Your DJ says so instead of filling it with artists you know.",
               "Choosing another starter, or removing the chip, ends the limit.",
             ],
           },
@@ -1291,47 +1372,139 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Once repeated listening has revealed different sides of your taste, My Mix appears in a For you row above the other starters. It blends your visible listening lanes, giving more room to stronger habits and the ones that fit the broad time of day. If it is not there yet, the For you row tells you why in one sentence, for example to play and keep a few more sessions, or that your listening has gone quiet lately. If My Mix could not load at all, it says so instead, and you can reload the page. Meanwhile choose any of the other starters. The same sentence shows under Your listening lanes in Settings, Taste Memory.",
+            text: "Once repeated listening reveals different sides of your taste, My Mix appears in the For you row. It blends your listening lanes, giving more room to your strongest habits and the ones that fit this time of day.",
           },
           {
             kind: "list",
             items: [
               "Choose My Mix, then remove a lane, boost its share, or add a genre or mood from the catalog. You can make the same edits while listening to change the upcoming picks.",
-              "Edits stay in this session. Choose Save to Taste Memory only when you want to keep a preference for future recommendations.",
-              "The DJ still leaves room for new human artists and keeps variety across artists. Each pick explains which lane it fits.",
-              "If there is not enough new music for a lane, the DJ tells you. Other lanes may fill the space, but those picks never count as matching the missing lane.",
+              "Edits stay in this session. Choose Save to Taste Memory only to keep a preference for future recommendations.",
+              "Your DJ still leaves room for new human artists and keeps variety across artists. Each pick says which lane it fits.",
+              "If there isn't enough new music for a lane, your DJ tells you. Other lanes may fill the space, but those picks never count as matching the missing lane.",
+              "My Mix stays in a style for a few tracks, then follows your habits to choose where to go next. With little history, it starts with your strongest styles and eases between tracks when energy has been measured.",
             ],
           },
           {
             kind: "paragraph",
-            text: "My Mix keeps you in a style for a few tracks, then uses your listening habits to choose where to go next. With little listening history, it starts with your strongest styles and eases between tracks when energy has been measured. Basic My Mix is free. Saved named mixes, energy changes within a lane, and advanced length or ordering controls are not available yet.",
-          },
-        ],
-      },
-      {
-        id: "describe-session",
-        heading: "Describe the session in your own words",
-        blocks: [
-          {
-            kind: "paragraph",
-            text: "Type what the session is for, for example \"Warm deep house around 122 BPM\". The DJ reads it and shows what it understood as filter chips: genres, moods, energy, and a tempo range. Everyday words and French work too, for example \"something calm to read\", \"pump me up for the gym\" or \"musique classique calme\", and a one-letter typo in a genre name such as \"techo\" is forgiven. The box suggests real examples while it is empty. Not sure what to type? Tap a starter: it writes its sentence into the box, shows the chips and starts the session, so you learn how to ask, and you can edit either and press Update session. Starters come in two rows, shown one at a time. A sound only appears when the catalog has enough playable tracks for it, so it can come and go as music is added; if you have not allowed explicit tracks, those are not counted either, and tracks that are fully AI-generated are not counted. Sounds are genre families the catalog can fill: for example Hip-Hop & Rap, R&B & Soul, Pop Hits, Afrobeats & Amapiano, Reggae & Dancehall, Latin & Reggaeton, World Music, Electronic, Jazz, Rock & Indie, Ambient & Lo-fi and Classical. When they are available, a For you row above them holds Right now, More like your last find, New artists in your style and My Mix. Each shows a light count of the tracks available to you, such as \"World Music · 40+\" (the exact number under 10, then 10+, 20+ or 40+), and the ones you listen to most come first. The genres, moods, energy and tempo you choose for this session decide which tracks the DJ plays; your usual listening taste only orders them, and your hidden and downranked preferences still apply. You can name an artist who is on Resonate, for example \"like Nadia Okoro\", \"more from Hana Mori\" or \"Kofi Amarteifio-style\". Spelling, capital letters and accents do not matter, and a small typo is forgiven. The artist appears as a \"Like: Nadia Okoro\" chip; the DJ plays some of their tracks and music that sounds close to them, and you can remove the chip with its x. A name that is not on Resonate stays under Didn't catch; name a genre instead. The DJ also uses the rest of your sentence to find music for this session only, so \"for cooking\" or \"for a long run\" can still matter even when it is not turned into a chip. Removing a chip makes the DJ stop using your sentence's wording for that session. Your sentence is not saved. Where the optional AI reading is switched on, a sentence that the simple reader could not fully understand may also be sent to an AI model provider to be read, and nothing else about you is sent.",
-          },
-          {
-            kind: "list",
-            items: [
-              "Remove a chip with its × to drop only that filter. Typing in the box or removing a chip makes the filters yours, so they no longer count as a starter.",
-              "Fine-tune, under the chips, is closed until you open it; its title line lists what is set, such as High energy or 120–128 BPM, including what a starter or your sentence set. It holds optional filters that combine with any starter or sentence. Energy lets you choose low, medium or high, or leave it to the DJ (Any); for example tap Afrobeats & Amapiano, then set Energy to Low. Tempo sets a BPM range (see Familiar, mixed or new, and a tempo range, below). Discovery chooses how many picks go to artists you haven't played. Include explicit tracks sits there too.",
-              "While a session is live, editing a chip re-plans the upcoming picks. The tracks you've already heard, the one playing now, and anything you queued yourself stay as they are; the DJ's not-yet-played picks are replaced with ones that follow your filters. Rapid edits re-plan once. Use Update session to apply what you typed straight away.",
-              "Didn't catch lists parts of your sentence the DJ couldn't turn into a filter. Rephrase them or add a filter by typing again.",
-              "Not used for listening lists things you mentioned, such as a key, stems, a license, a price, or verified human artists only, that don't apply to a listening session. They are shown so you know they were left out; they have no effect on the DJ's picks.",
-              "While a session is live, one line under your filter chips says how well the picks matched your request: All picks matched your request; Only 1 of 5 picks matched 120–125 BPM when some fell short; or Nothing in the catalog matched World yet, playing the closest picks when nothing fit. In that last case the DJ plays the nearest music it has rather than pretending it matched. A tempo only counts for tracks whose tempo has been measured, so some good picks may not count toward it. The same line can end with 2 more held back: 1 for variety, 1 explicit, meaning good matches the DJ left out of this batch: variety is the rule of at most two tracks per artist at a time, and explicit means tracks you've chosen not to include. The explicit choice is never bypassed. When the catalog has no other matches left, the DJ lets one artist repeat rather than play something unrelated, and the line says so, for example 3 from Fabolous: the catalog has few matches. When it could not fill the set, the line says how many tracks match, for example 8 new tracks match your request. The line ends with How your DJ picks, which opens the rules your DJ follows.",
-            ],
+            text: "Not there yet? The For you row says why in one sentence, for example to play and keep a few more sessions. The same sentence shows under Your listening lanes in Settings → Taste Memory. If My Mix couldn't load, it says so; reload the page.",
           },
           {
             kind: "callout",
             tone: "note",
-            title: "Your sentence isn't saved",
-            text: "The sentence is read to set the filters and to find music for this session. It is not stored, not logged and not used for analytics; it is never shared with other listeners or artists. It is held in memory only while the session runs. If the optional AI reading is on, a sentence that the simple reader could not fully understand may be sent to an AI model provider, at most once when you start. If the DJ can't read it right now, your current filters stay as they are and you can start with them or try again.",
+            title: "Not available yet",
+            text: "Basic My Mix is free. Saved named mixes, energy changes within a lane, and advanced length or ordering controls are not available yet.",
+          },
+        ],
+      },
+      {
+        id: "start-from",
+        heading: "Start from a track, artist or playlist",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Choose Start a DJ session from this in a track's menu on its release page, on an artist's page, or on one of your playlists. The AI DJ page opens with a From chip, such as From: Late night, and the session starts.",
+          },
+          {
+            kind: "table",
+            columns: ["Start from", "Your DJ plays"],
+            rows: [
+              ["A track", "Music close in sound to it."],
+              ["An artist", "Their own tracks first, then music close to them."],
+              ["A playlist", "Each style that makes up at least one track in ten gets its share, matched on genre, energy and mood. At most three of the playlist's own tracks per batch, so it isn't a replay."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "If a session is playing, it keeps going and its upcoming picks follow the new starting point.",
+              "Not set up yet? The chip waits until you set up your DJ and press Start session.",
+              "The starting point lasts the whole session. Remove the chip to drop it.",
+              "Your explicit-tracks choice, hidden taste and variety limits still apply.",
+              "Only your own playlists or public ones can be used. A playlist saved on this device only is not offered.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "now-up-next",
+        heading: "Steer the set from Now & Up next",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Now & Up next shows the track playing and the next few picks. Each leads with the artist, linked to their page with a Follow button, then the track and one plain reason it fits. While a session starts, it says it is picking your first tracks.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Skip", description: "Plays the next pick." },
+              { term: "Not this", description: "Removes the track and asks your DJ for a replacement. That track won't come back this session." },
+              { term: "More like this", description: "Swaps the unplayed picks for tracks close in sound to this one. The track you chose stays queued." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Your reactions count from the next pick. Your DJ leans away from the genres and artists you skip or reject, and toward what you save or play to the end. The pull fades a little with each pick.",
+              "A pick shaped this way says so: Less like the tracks you skipped, or More like what you saved.",
+              "The buttons pause briefly while your DJ answers. Press too fast and a short note appears; your music keeps playing.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "The player marks a DJ queue too: a strip with a Steer link back here, an AI DJ mark next to the artist, and a reason on each pick. See Playing music & the Now Playing console → When your queue is an AI DJ set.",
+          },
+        ],
+      },
+      {
+        id: "ask-the-dj",
+        heading: "Ask the DJ",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Below the picks, Ask the DJ takes one sentence. Where your browser turns speech into text, use the microphone instead; the words appear in the box for you to check before you press Ask (see Now Playing).",
+          },
+          {
+            kind: "table",
+            columns: ["You say", "Your DJ"],
+            rows: [
+              ["A question: who is this, what key is it in, why did you pick this", "Answers from what Resonate knows, names the source of each fact, and says not known yet when it doesn't know."],
+              ["A steer: a bit slower, calmer, more energy, more like this artist, no more drill, no more of this artist", "Replaces the upcoming picks and says how many changed. If nothing fits, it says so and leaves Up next as it was."],
+              ["Make a playlist from this session", "Asks before saving one."],
+              ["Remember that I don't like drill", "Shows the taste edit it would make. Nothing changes until you apply it."],
+              ["Something new", "Puts it in the session box for you to start."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "A steer stays as a chip and keeps shaping the next picks until you remove it. Undo puts back the picks the last steer replaced.",
+              "Your DJ can't tell vocals from instrumentals yet, and says so if you ask for fewer vocals.",
+              "Your sentence is read once and never saved.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "about-this-track",
+        heading: "About this track",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Under the picks, About this track shows what Resonate knows about the track playing now:",
+          },
+          {
+            kind: "list",
+            items: [
+              "The credited artists and release details.",
+              "Measured tempo, key and energy.",
+              "The AI-use declaration.",
+              "The artist's own note about the track, and a note from their profile.",
+              "Why your DJ picked it.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Every fact names its source, unknown facts read Not known yet, and nothing is generated. A link opens Now Playing to save the track or add it to a playlist, and the artist's live show campaign is linked when there is one.",
           },
         ],
       },
@@ -1341,15 +1514,43 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When you ask for a genre (a starter, the picker or a sentence), an artist, or a track or playlist to start from, the DJ plays only music that matches it. Your usual taste decides the order inside what matches; it never brings in music you did not ask for. Tracks Home has shown you but you have not played do not count against a match, and a track you played recently only moves a little further down. A request that names just a mood, energy or tempo searches every genre, and plays only tracks that fit it: a track whose energy or tempo is clearly the opposite of what you asked for, such as a high-energy track for a calm session, is left out even when it matches your usual taste. A track the DJ has no mood, energy or tempo information for is left out too.",
+            text: "Ask for a genre, an artist, or a track or playlist to start from, and your DJ plays only music that matches. Your usual taste orders what matches; it never brings in music you didn't ask for.",
           },
           {
             kind: "list",
             items: [
-              "If the catalog has fewer matches than a full set, you get a shorter set and the line under your filters says so, for example 8 new tracks match your request. Nothing unrelated is added.",
-              "Fill with similar sounds, under Fine-tune, is off until you turn it on. Turn it on and, when the matches run out, the DJ adds similar tracks after them and marks each one Outside your request in the player queue. It shows only when your request names a genre, a mood, an energy, a tempo, an artist or a starting point, and not for My Mix.",
-              "Only a few tracks match? The DJ may play a third track by the same artist before it gives up on the set, and says so: the catalog has few matches.",
-              "Variety rules still hold when there is enough to choose from: at most two tracks per artist at a time.",
+              "Only a mood, energy or tempo? Your DJ searches every genre for tracks that fit. A clear opposite, such as a high-energy track for a calm session, is left out even if it suits your taste, as is a track with no such information.",
+              "Tracks Home showed you but you didn't play don't count against a match. A track you played recently only moves a little down.",
+              "It never repeats a track in the same session.",
+              "Fewer matches than a full set means a shorter set, and the line under your filters says so. Nothing unrelated is added.",
+              "Variety: at most two tracks per artist at a time. When only a few tracks match, your DJ may play a third by the same artist, and says the catalog has few matches.",
+              "If nothing matches, or you have heard every match, your DJ says so instead of playing something unrelated.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              {
+                term: "Fill with similar sounds",
+                description: "Under Fine-tune, off until you turn it on. When the matches run out, your DJ adds similar tracks after them, each marked Outside your request in the player queue. Offered when you name a genre, mood, energy, tempo, artist or starting point, but not for My Mix.",
+              },
+            ],
+          },
+          { kind: "subheading", text: "The match line" },
+          {
+            kind: "paragraph",
+            text: "While a session is live, one line under your chips says how well the picks match your request. It ends with How your DJ picks, which opens the rules below.",
+          },
+          {
+            kind: "table",
+            columns: ["The line says", "What it means"],
+            rows: [
+              ["All picks matched your request", "Every pick fits."],
+              ["Only 1 of 5 picks matched 120–125 BPM", "Some picks fall short. A tempo only counts for tracks whose tempo was measured, so some good picks may not count."],
+              ["Nothing in the catalog matched World yet, playing the closest picks", "Nothing fit. You hear the nearest music, and it isn't counted as a match."],
+              ["…2 more held back: 1 for variety, 1 explicit", "Good matches left out of this batch, by the two-per-artist rule or because you excluded explicit tracks. The explicit choice is never bypassed."],
+              ["3 from Fabolous: the catalog has few matches", "No other matches were left, so one artist repeats rather than something unrelated playing."],
+              ["8 new tracks match your request", "The set couldn't be filled; this many tracks match."],
             ],
           },
         ],
@@ -1374,24 +1575,43 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Two optional controls under Fine-tune, below What's this session for?, change how the DJ builds a set. Like Energy, they combine with any starter or sentence, and each one starts on its default, which leaves the choice to the DJ.",
+            text: "Two more controls under Fine-tune. Each starts on its default, which leaves the choice to your DJ, and combines with any starter or sentence.",
+          },
+          {
+            kind: "table",
+            columns: ["Discovery", "Picks from verified artists you haven't played"],
+            rows: [
+              ["Familiar", "None: what fits your request and taste best."],
+              ["Mixed (default)", "About one in five. The same for everyone; it isn't based on your history yet."],
+              ["New", "About two in five."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "New artists are chosen only among tracks that fit your request, so a Jazz session stays Jazz. A set can hold fewer when the catalog has few that fit.",
+              "A pick from a new artist says so in its reason.",
+              "For a session of only artists you have never played, use New artists in your style.",
+            ],
           },
           {
             kind: "definitions",
             items: [
               {
-                term: "Discovery: Familiar, Mixed, New",
-                description: "How much of the set goes to verified artists you have not played yet. Mixed is the default: a few picks, about one in five, are such artists. Familiar keeps none: the DJ plays what fits your request and your taste best. New raises it to about two picks in five. The control does not change what counts as a match: new artists are chosen only among tracks that fit your request, so a Jazz session stays Jazz, and a set can include fewer new artists when the catalog has few that fit. A pick from a new artist says so in its reason. It is not based on your history yet: Mixed is the same for everyone. For a session that plays only artists you have never listened to, use New artists in your favourite style.",
-              },
-              {
                 term: "Tempo",
-                description: "A range in beats per minute: type the lowest and the highest tempo, or only one of them for over or under. Only tracks with a measured tempo can match: a track whose tempo has not been measured never counts as a match, and it comes after the matches. The range also appears as a BPM chip in the filters; remove the chip or choose Clear tempo to drop it. A sentence such as around 122 BPM sets the same range.",
+                description: "A range in beats per minute. Type the lowest and highest, or one of them for over or under. A sentence such as around 122 BPM sets the same range. It shows as a BPM chip; remove the chip or choose Clear tempo to drop it.",
               },
             ],
           },
           {
             kind: "paragraph",
-            text: "After your first finished session, the AI DJ page shows one tip: you can combine filters, for example Afrobeats, chill. Tap the example to try it, or dismiss the tip. Once you dismiss it, tried it or started another session, it does not come back on this browser. Dismissing it is remembered on this device only.",
+            text: "Only tracks with a measured tempo can match a tempo range. Unmeasured tracks never count as matches and come after them.",
+          },
+          {
+            kind: "callout",
+            tone: "tip",
+            title: "Combine filters",
+            text: "After your first finished session, the page suggests combining filters, for example Afrobeats, chill. Tap the example to try it, or dismiss it. It doesn't come back on this browser once you dismiss it, try it or start another session.",
           },
         ],
       },
@@ -1401,28 +1621,116 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Three things shape what the DJ plays, and they do different jobs. Saved vibes are the only one that stands in when you give no filters.",
+            text: "Three things shape what your DJ plays, each with a different job.",
           },
           {
             kind: "definitions",
             items: [
               {
                 term: "Saved vibes",
-                description: "The vibes you choose under Settings → AI DJ. They are your DJ's starting point when you give it no filters.",
+                description: "The vibes you choose in Settings → AI DJ. Your DJ's starting point when you give it no filters, and the only one of the three that stands in for them.",
               },
               {
                 term: "Taste memory",
-                description: "What Resonate learned from your listening and what you told it, kept under Settings → Taste memory. It helps rank the picks of every session.",
+                description: "What Resonate learned from your listening and what you told it, in Settings → Taste memory. It helps rank the picks of every session.",
               },
               {
                 term: "My Mix",
-                description: "Sessions built from your listening habits, grouped into lanes. It only applies when you choose My Mix as a starter.",
+                description: "Sessions built from your listening habits, grouped into lanes. Used only when you choose the My Mix starter.",
               },
             ],
           },
           {
             kind: "paragraph",
-            text: "When you name a mood or an energy but no genre, for example \"calm\", your saved vibes do not narrow the session. The DJ looks across all genres and favors what fits the mood and your learned taste.",
+            text: "Name a mood or energy but no genre, such as \"calm\", and your saved vibes don't narrow the session: your DJ looks across all genres for what fits the mood and your learned taste.",
+          },
+        ],
+      },
+      {
+        id: "trending",
+        heading: "Trending picks",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Your DJ can slip in a few tracks trending this week in the genre families you play, or the one you asked for. They are labelled, for example Trending in World this week.",
+              "They fill a small share of what your DJ considers: about a fifth at most.",
+              "When you ask for something specific, only trending tracks that match it count, so a popular track never replaces a match.",
+              "Trending reflects what listeners play, never what anyone paid. Without enough listening data, nothing is shown as trending.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "artist-intros",
+        heading: "Artist intros",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Some artists record a few words before a track, in their own voice. Your DJ can play one just before that track, and the player bar shows Intro by and the artist's name.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Skip it with Skip intro, Next, or the next button on your headset or lock screen.",
+              "At most one intro every three tracks, and never the same one twice in a session, so the music stays the point.",
+              "Intros never count as plays: they add nothing to play counts, your listening stats or artist payouts.",
+              "Always the artist's own voice, never synthetic or cloned.",
+              "Turn them off with Play artist intros in Settings → AI DJ. The choice is kept on this device.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "session-history",
+        heading: "Session History",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Each session shows the covers of its first tracks, a title from its starter or filters, the date, how many tracks it picked and what it started from.",
+              "Listening time comes from your plays in that session, so it shows only when your listening is recorded.",
+              "Open Tracks and filters to see what the session asked for (or Saved taste, with no filters), then each track and why it was picked. After Update session it shows the latest filters.",
+              "Older sessions show today's starter names. The sentence you typed is never shown or saved.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play again", description: "Starts a new session with the same starter or filters. Not offered while a session is playing, for My Mix, or for a session started from a track, artist or playlist." },
+              { term: "Save as playlist", description: "Saves the session's tracks, in order, as a new private playlist and links to it." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "dj-promises",
+        heading: "What your DJ promotes, counts and never does",
+        blocks: [
+          {
+            kind: "callout",
+            tone: "note",
+            title: "What the AI DJ promotes",
+            text: "The AI DJ can recommend human-made and AI-assisted tracks. Tracks declared fully AI-generated stay available for direct listening but are not selected as promoted AI DJ picks.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "The AI DJ never buys for you",
+            text: "The AI DJ picks and plays music. Its sessions show no prices and no spending, and it never buys anything on your behalf. A purchase only happens when you choose to buy something yourself, for example from Browse stems in Crates & Stems.",
+          },
+          {
+            kind: "list",
+            items: [
+              "If you allowed usage measurement, your steers and requests are counted for artists as fixed choices only: genre family, mood, energy, tempo and vocals, and whether anything fit.",
+              "What you typed is never kept. Artists see only totals that at least three listeners share, and counts are forgotten after 28 days.",
+              "Turning off usage measurement, or AI DJ playback trains taste in Taste memory, stops this counting.",
+              "If you share product analytics, Resonate counts how intros end (played through, skipped or failed) and how often they are turned off, never who listened.",
+            ],
           },
         ],
       },
@@ -1432,7 +1740,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Sonic Radar is your discovery journal — the tracks that resonated with you. A track resonates when you play it through to at least 90% and then replay it or save it within seven days. Sonic Radar only lists music you have actually listened to, and it never shows prices. Sonic Radar appears in the sidebar, under Library, once it has something to show you; until then, open it from the AI DJ page.",
+            text: "Sonic Radar is your discovery journal: the tracks that resonated with you. A track resonates when you play at least 90% of it, then replay or save it within seven days. It lists only music you have actually heard, and never shows prices.",
+          },
+          {
+            kind: "paragraph",
+            text: "It appears in the sidebar under Library once it has something to show. Until then, open it from the AI DJ page.",
           },
           {
             kind: "figure",
@@ -1446,29 +1758,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
             },
           },
           {
-            kind: "list",
-            items: [
-              "At the top, two weekly numbers: resonant discoveries this week, and new artists this week. A discovery is a resonant track by an artist you had not listened to before.",
-              "Below, your resonant tracks are grouped by AI DJ session, or by day when you listened on your own. Each track shows a short, general reason it fits you, whether you replayed or saved it, and a New to you label for a first-time artist.",
-              "Each artist gets one suggested next step on their first track: visit their artist page, or see their open show campaign when they have one. Open the page or campaign only if you want to; nothing happens automatically.",
-              "Use Add to Playlist on a track or a whole group to keep the music.",
+            kind: "table",
+            columns: ["Part", "What it shows"],
+            rows: [
+              ["Weekly numbers", "Resonant discoveries and new artists this week. A discovery is a resonant track by an artist you hadn't heard before."],
+              ["New from artists you discovered", "Recent releases from artists who resonated with you, up to two per artist, minus anything you already played or saved. Play or save from the card."],
+              ["Almost there", "Tracks you played through in the last seven days that haven't resonated yet, with the time left. Save or play one again in time and it joins your journal. Saving also adds it to your library."],
+              ["Your journal", "Resonant tracks grouped by AI DJ session, or by day when you listened on your own. Each has a short reason it fits you, whether you replayed or saved it, and New to you for a first-time artist."],
             ],
           },
           {
-            kind: "paragraph",
-            text: "At the top, New from artists you discovered lists recent releases from artists whose music resonated with you, up to two tracks per artist, leaving out anything you have already played or saved. Play a track or save it straight from the card.",
-          },
-          {
-            kind: "paragraph",
-            text: "Above your journal, an Almost there section lists tracks you played through in the last seven days that have not resonated yet. Each one shows how long you have left to act on it, and a New to you label for a first-time artist. Press Save on a track you liked, or press Play to hear it again, within seven days of finishing it, and it joins your journal. Saving also adds the track to your library.",
-          },
-          {
-            kind: "paragraph",
-            text: "While an AI DJ session is playing, a line on the AI DJ page tells you how many of that session's tracks you saved or replayed (for example, From this session: 2 saved, 1 replayed), or how many tracks from the session you played through are one save away. It only counts the session's own tracks, and it stays hidden when there is nothing to report. Open Sonic Radar from it to see them.",
-          },
-          {
-            kind: "paragraph",
-            text: "If nothing has resonated yet, Sonic Radar says so and offers a way to start a session. Play a track all the way through, then save or replay it, and it will show up here.",
+            kind: "list",
+            items: [
+              "Each artist gets one suggested next step on their first track: their artist page, or their open show campaign. Nothing happens unless you open it.",
+              "Use Add to Playlist on a track or a whole group to keep the music.",
+              "During a session, a line on the AI DJ page counts that session's saves and replays, for example From this session: 2 saved, 1 replayed, or how many of its tracks are one save away. It is hidden when there is nothing to report.",
+              "Nothing yet? Sonic Radar says so and offers to start a session. Play a track all the way through, then save or replay it.",
+            ],
           },
           {
             kind: "callout",

@@ -45,6 +45,15 @@ from the developer-facing `docs/` (RFCs, architecture, feature specs).
 
 - Content is authored as **type-safe structured data**, not free-form MDX, so
   rendering is consistently accessible and search needs no runtime parser.
+- **Write in the guide's house style**:
+  [`.agents/skills/writing-resonate-user-guide/SKILL.md`](../../.agents/skills/writing-resonate-user-guide/SKILL.md)
+  (useful, concise, structured, illustrated). `web/src/lib/help/style.test.ts`
+  enforces its length limits (60 words a paragraph, 45 a list item, 400 a
+  section); articles written before it have a legacy allowance that may only
+  shrink.
+- Blocks: `paragraph`, `steps`, `list`, `definitions`, `table` (a small
+  comparison grid, first column as row headers), `subheading` (an h3 inside a
+  section), `callout`, `figure` and `audio`.
 - Add or edit an article in `web/src/lib/help/content.ts`. The shape is in
   `web/src/lib/help/types.ts`; categories/personas are in
   `web/src/lib/help/taxonomy.ts`.

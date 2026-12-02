@@ -107,6 +107,15 @@ prompts, they drifted from upstream, and they are now covered by maintained
 shared skills. See [AI Skills Marketplace](../ai-skills-marketplace.md) for the
 migration mapping.
 
+## User Guide writing style
+
+`writing-resonate-user-guide` is a Resonate-only style skill, not a router: it
+holds the house style for the in-app User Guide (`/help`), so every agent that
+touches `web/src/lib/help/content.ts` writes useful, concise, structured,
+illustrated articles instead of appending sentences to the nearest paragraph.
+`web/src/lib/help/style.test.ts` enforces its length limits, with a legacy
+allowance per article that may only shrink.
+
 ## Web platform guidance
 
 `building-resonate-web-ui` applies the same router-plus-context pattern to

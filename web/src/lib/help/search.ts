@@ -28,6 +28,10 @@ function blockText(block: HelpBlock): string {
       return block.items.join(" ");
     case "definitions":
       return block.items.map((d) => `${d.term} ${d.description}`).join(" ");
+    case "table":
+      return `${block.caption ?? ""} ${block.columns.join(" ")} ${block.rows.map((row) => row.join(" ")).join(" ")}`;
+    case "subheading":
+      return block.text;
     case "figure":
       return `${block.figure.alt} ${block.figure.caption}`;
     case "audio":

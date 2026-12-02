@@ -15,6 +15,10 @@ When a change materially adds, changes, exposes, hides, or removes something a
 listener, artist, producer, curator, or operator can see or do, update the
 matching `/help` article in `src/lib/help/content.ts` in the same branch.
 
+- Follow the guide's house style in
+  `.agents/skills/writing-resonate-user-guide/SKILL.md` (useful, concise,
+  structured, illustrated). `src/lib/help/style.test.ts` fails on walls of
+  text: restructure into steps, lists, definitions, tables or subsections.
 - Write plain-language user guidance without contract names, API routes, or
   database details.
 - Keep `keywords`, `appLinks`, `related`, and `status` accurate. Mark partial or
