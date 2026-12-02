@@ -31,6 +31,15 @@ restates the at-least-85%-to-the-artist rule.
   (story 9:16, square, wide images; Share, Download, Copy caption), **Play your
   year** (queues the top songs), **Watch again**, a year switch and, for
   accounts that run an artist profile, the artist recap.
+- **Public link** (opt-in, on the share screen): **Make a public link** gives
+  one link per year, `/resonance/s/<token>`, that anyone can open without
+  signing in. **Stop sharing** deletes it and the link stops working. Once it
+  exists, Post on and the caption use it, and its preview is the listener's
+  own closing card.
+- **Share one story**: the share button on every card opens a dialog to
+  download that story as an image (story, square or wide) and, with a public
+  link, copy or post a link that opens on that story
+  (`/resonance/s/<token>/<story>`) with that story as its preview.
 - Artists: `/resonance/artist`, with a profile and year switch.
 - User Guide article: `/help/resonance`.
 
@@ -71,6 +80,32 @@ restates the at-least-85%-to-the-artist rule.
   last card can link the artist recap without a second request.
 - Code: `backend/src/modules/listening_stats/year_recap.{aggregate,service,controller}.ts`.
 
+### Public links
+
+- Table `ResonanceShare` (token, userId, year; unique per user and year,
+  cascades on account deletion). Tokens are 16 random bytes, base64url.
+- `POST|GET|DELETE /listening/recap/share?year=` (JWT, the caller's own link
+  only) and public `GET /listening/recap/shared/:token` (throttled 60/min per
+  IP, 404 for a malformed, unknown or revoked token, cached 2 minutes per
+  instance; revoking clears that instance's cache at once).
+- The public year is `toPublicRecap` (`year_recap.aggregate.ts`): activity
+  folded to one slot per month, first play to its day, release artwork,
+  soundtrack, followed and remixed artist names, early-ear picks and the
+  artist-profile flag removed. Nothing names the listener. The page drops the
+  days and streak line for it.
+- Web: `web/src/app/resonance/s/[token]/` (and `[story]/`) render the same
+  story with no sound and no sharing, opening on the linked story, plus a
+  quiet "shared from Resonate" line that links to `NEXT_PUBLIC_SHOWCASE_URL`
+  (Home when unset). Pages are `noindex`.
+- Story images (`resonanceStory.ts` facts, `resonanceStoryImage.tsx` drawing,
+  `resonanceStoryRender.tsx`): Satori via `next/og`, first person, numbers and
+  names only, in Be Vietnam Pro (OFL, `web/public/fonts/og/`). They serve as
+  each link's `opengraph-image` and as downloads from `/resonance/image`
+  (`?token=` for a public link, or the listener's own `Authorization` header
+  and `?year=`).
+- Post text ends with one line on what Resonate is, since most people who see
+  a post have never heard of it.
+
 ### Story and sound
 
 - `web/src/lib/resonance.ts`: season window, card list (cards without data are
@@ -82,8 +117,8 @@ restates the at-least-85%-to-the-artist rule.
   crossfade; on the stems card every stem starts silent and fades in 2.2 s
   apart. Only an autoplay refusal is reported to the listener.
 - `web/src/lib/resonanceShareImage.ts`: canvas share images from numbers and
-  names only (no cover artwork). The shared link is `/resonance`, which opens
-  the viewer's own year. The share screen also links to X, Bluesky, Threads,
+  names only (no cover artwork). Without a public link the shared link is
+  `/resonance`, which opens the viewer's own year. The share screen also links to X, Bluesky, Threads,
   LinkedIn, Facebook, WhatsApp and Telegram compose pages
   (`web/src/lib/resonanceSocial.ts`); the click copies the image to the
   clipboard, or saves it, since those pages can't take an image by link.
@@ -103,13 +138,16 @@ restates the at-least-85%-to-the-artist rule.
 
 - `backend/src/tests/year_recap_aggregate.spec.ts`,
   `year_recap.controller.http.spec.ts`, `year_recap.integration.spec.ts`.
-- `web/src/lib/resonance.test.ts`, `web/src/components/layout/sidebarDestinations.test.ts`.
+- `web/src/lib/resonance.test.ts`, `web/src/lib/resonanceStory.test.ts`,
+  `web/src/components/layout/sidebarDestinations.test.ts`.
 - Fixture for screenshots and visual checks: `web/tests/fixtures/resonance-mock.mjs`.
 
 ## Limits and follow-ups
 
-- No public per-listener share page: the image carries the year, the link
-  stays generic. A public page would need an explicit opt-in.
+- Video: a short animated clip of a story is a follow-up; images and links
+  ship first.
+- The public link's signature is seeded by the link, so it differs from the
+  one the listener sees on their own screen.
 - No in-app notification when the season opens; the Home banner and sidebar
   item carry it.
 - Artist recap has no share image yet (copy message only).

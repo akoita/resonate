@@ -80,6 +80,7 @@ describe("YearRecapService (integration)", () => {
   });
 
   afterAll(async () => {
+    await prisma.resonanceShare.deleteMany({ where: { userId: { in: USERS } } });
     await prisma.firstListenerExposure.deleteMany({ where: { userId: { in: USERS } } });
     await prisma.remixProject.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
     await prisma.artistFollow.deleteMany({ where: { userId: { in: USERS } } });
@@ -154,5 +155,34 @@ describe("YearRecapService (integration)", () => {
     await expect(service.getArtistRecap(ARTIST_USER, { year: 2026, artistId: SECOND, now: NOW })).rejects.toThrow(
       "No artist profile",
     );
+  });
+
+  it("makes one public link per year, shows a reduced year, and stops when revoked", async () => {
+    const link = await service.createShare(LISTENER, 2026);
+    expect(link.token).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(await service.createShare(LISTENER, 2026)).toEqual(link);
+    expect(await service.getShare(LISTENER, 2026)).toEqual(link);
+    expect(await service.getShare(OTHER, 2026)).toBeNull();
+
+    const shared = await service.getPublicShare(link.token, NOW);
+    expect(shared.listening.plays).toBe(4);
+    expect(shared.listening.topArtists[0]).toMatchObject({ name: "Nia Sol", artworkUrl: null });
+    expect(shared.soundtrack).toBeNull();
+    expect(shared.support.followedArtists).toEqual([]);
+    expect(shared.making.remixedArtists).toEqual([]);
+    expect(shared.earlyEar).toEqual({ releases: 1, picks: [] });
+    expect(shared.years).toEqual([2026]);
+    expect(JSON.stringify(shared)).not.toContain(LISTENER);
+
+    expect(await service.revokeShare(LISTENER, 2026)).toEqual({ revoked: true });
+    await expect(service.getPublicShare(link.token, NOW)).rejects.toThrow("doesn't exist");
+    expect(await service.revokeShare(LISTENER, 2026)).toEqual({ revoked: false });
+    const fresh = await service.createShare(LISTENER, 2026);
+    expect(fresh.token).not.toBe(link.token);
+  });
+
+  it("refuses a malformed or unknown token", async () => {
+    await expect(service.getPublicShare("short", NOW)).rejects.toThrow("doesn't exist");
+    await expect(service.getPublicShare("A".repeat(22), NOW)).rejects.toThrow("doesn't exist");
   });
 });

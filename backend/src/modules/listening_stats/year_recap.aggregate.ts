@@ -10,6 +10,7 @@
  * allowed Resonate to remember their listening).
  */
 import {
+  ACTIVITY_SLOT_MINUTES,
   type ListeningStatsArtist,
   type ListeningStatsTag,
   type ListeningStatsTrack,
@@ -273,3 +274,58 @@ export function aggregateArtistPlays(rows: ArtistPlayRow[], tracks: Map<string, 
     moments: fewListeners ? { morning: 0, afternoon: 0, evening: 0, night: 0 } : moments,
   };
 }
+
+/** Activity in a public recap: one slot per UTC month, placed mid-month. */
+const SLOT_MS = ACTIVITY_SLOT_MINUTES * 60_000;
+const MID_MONTH_DAY = 15;
+
+/**
+ * Folds the 15-minute activity slots into one slot per month, so a public
+ * link shows the shape of the year without saying when, day by day, the
+ * listener was listening.
+ */
+export function monthlyActivity(activity: ActivitySlot[]): ActivitySlot[] {
+  const byMonth = new Map<number, ActivitySlot>();
+  for (const [slot, plays, seconds] of activity) {
+    const at = new Date(slot * SLOT_MS);
+    const mid = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), MID_MONTH_DAY, 12);
+    const key = Math.floor(mid / SLOT_MS);
+    const current = byMonth.get(key);
+    byMonth.set(key, current ? [key, current[1] + plays, current[2] + seconds] : [key, plays, seconds]);
+  }
+  return [...byMonth.values()].sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * The version of a listener's year that a public link shows. It keeps what the
+ * story cards say about the music (counts, top artists and songs, genres,
+ * moods, moments) and drops what says more about the person than the music:
+ * day-level activity, the exact moment of the first play, who they follow or
+ * remixed, their early picks, the stems soundtrack and the artist-profile flag.
+ * Release artwork is dropped too: catalog covers are not ours to republish.
+ */
+export function toPublicRecap(recap: YearRecap): YearRecap {
+  const noArtwork = { artworkUrl: null, hasUploadedArtwork: false, artworkRevision: 0 };
+  return {
+    ...recap,
+    years: [recap.year],
+    recording: false,
+    hasArtistProfile: false,
+    listening: {
+      ...recap.listening,
+      activity: monthlyActivity(recap.listening.activity),
+      topArtists: recap.listening.topArtists.map((artist) => ({ ...artist, ...noArtwork })),
+      topTracks: recap.listening.topTracks.map((track) => ({ ...track, ...noArtwork })),
+    },
+    firstPlay: recap.firstPlay
+      ? { ...recap.firstPlay, playedAt: `${recap.firstPlay.playedAt.slice(0, 10)}T12:00:00.000Z` }
+      : null,
+    soundtrack: null,
+    support: { ...recap.support, followedArtists: [] },
+    making: { ...recap.making, remixedArtists: [] },
+    earlyEar: { releases: recap.earlyEar.releases, picks: [] },
+  };
+}
+
+/** Share tokens: 16 random bytes, base64url, 22 characters. */
+export const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;

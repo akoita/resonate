@@ -6,6 +6,7 @@ import { RESONANCE_HREF, type ResonanceArchetype, shareText } from "../../lib/re
 import { canvasToBlob, drawShareCard, SHARE_FORMATS, type ShareFormat } from "../../lib/resonanceShareImage";
 import { type SocialTarget, socialShareTargets } from "../../lib/resonanceSocial";
 import { useToast } from "../ui/Toast";
+import { useResonanceShareLink } from "./useResonanceShareLink";
 
 const FORMAT_ORDER: ShareFormat[] = ["story", "square", "wide"];
 
@@ -16,8 +17,9 @@ function pageFont(): string {
 
 /**
  * Share the year as an image in the shape each channel wants. The image holds
- * numbers and names only, and the link opens the visitor's own Resonance, never
- * the sharer's: nothing about this listener is published by sharing it.
+ * numbers and names only. Without a public link, a shared link opens the
+ * visitor's own Resonance; once the listener makes one (opt-in, revocable),
+ * posts carry that link and its preview shows this year's card.
  */
 export function ResonanceSharePanel({
   recap,
@@ -53,12 +55,15 @@ export function ResonanceSharePanel({
     };
   }, [recap, archetype, seed, format]);
 
-  const link = () => `${window.location.origin}${RESONANCE_HREF}`;
+  const publicLink = useResonanceShareLink(recap.year);
+  const publicUrl = publicLink.urlFor(null);
+  const link = () => publicUrl ?? `${window.location.origin}${RESONANCE_HREF}`;
   // Known only in the browser; the post links render after the panel opens.
-  const [shareUrl, setShareUrl] = useState(RESONANCE_HREF);
+  const [origin, setOrigin] = useState("");
   useEffect(() => {
-    setShareUrl(link());
+    setOrigin(window.location.origin);
   }, []);
+  const shareUrl = publicUrl ?? `${origin}${RESONANCE_HREF}`;
 
   const download = async () => {
     const blob = canvasRef.current ? await canvasToBlob(canvasRef.current) : null;
@@ -101,6 +106,8 @@ export function ResonanceSharePanel({
    * network takes no pasted image, the image is saved instead.
    */
   const postOn = (target: SocialTarget) => {
+    // A public link brings its own preview image: nothing to paste.
+    if (publicUrl) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const name = target.label;
@@ -164,6 +171,63 @@ export function ResonanceSharePanel({
           Copy caption
         </button>
       </div>
+      <div className="rz-share-public">
+        <p className="rz-share-social-label">Public link</p>
+        {publicLink.link && publicUrl ? (
+          <>
+            <div className="rz-link-row">
+              <input readOnly value={publicUrl} aria-label="Public link to your year" onFocus={(event) => event.currentTarget.select()} />
+              <button
+                type="button"
+                className="rz-button"
+                onClick={() =>
+                  void navigator.clipboard.writeText(publicUrl).then(
+                    () => addToast({ type: "success", title: "Link copied", message: "Anyone with it can watch your year." }),
+                    () => addToast({ type: "error", title: "Couldn't copy", message: "Your browser blocked the clipboard." }),
+                  )
+                }
+              >
+                Copy
+              </button>
+            </div>
+            <p className="rz-note">
+              Anyone with the link can watch this year, never your name or account.{" "}
+              <button
+                type="button"
+                className="rz-inline-link"
+                disabled={publicLink.busy}
+                onClick={() =>
+                  void publicLink.revoke().then(
+                    () => addToast({ type: "success", title: "Stopped sharing", message: "The link no longer works." }),
+                    () => addToast({ type: "error", title: "Couldn't stop sharing", message: "Please try again." }),
+                  )
+                }
+              >
+                Stop sharing
+              </button>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="rz-note">
+              A link anyone can open to watch your {recap.year}, with your card as its preview. It never shows your name
+              or account, and you can stop sharing at any time.
+            </p>
+            <button
+              type="button"
+              className="rz-button"
+              disabled={publicLink.busy || !publicLink.loaded}
+              onClick={() =>
+                void publicLink.create().catch(() =>
+                  addToast({ type: "error", title: "Couldn't make a link", message: "Please try again in a moment." }),
+                )
+              }
+            >
+              Make a public link
+            </button>
+          </>
+        )}
+      </div>
       <div className="rz-share-social">
         <p className="rz-share-social-label" id="rz-post-on">
           Post on
@@ -179,7 +243,9 @@ export function ResonanceSharePanel({
                 onClick={() => postOn(target)}
               >
                 {target.label}
-                <span className="visually-hidden"> (opens in a new tab, with your image copied or saved)</span>
+                <span className="visually-hidden">
+                  {publicUrl ? " (opens in a new tab)" : " (opens in a new tab, with your image copied or saved)"}
+                </span>
               </a>
             </li>
           ))}

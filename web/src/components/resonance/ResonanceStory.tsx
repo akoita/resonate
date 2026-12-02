@@ -8,6 +8,7 @@ import {
   buildResonanceCards,
   monthlyMinutes,
   type ResonanceCard,
+  type ResonanceCardKind,
   type ResonanceCardSound,
   resonanceArchetype,
   stemLabel,
@@ -18,6 +19,7 @@ import { catalogItemToPlayableTrack } from "../../lib/sonicRadarSummary";
 import { useToast } from "../ui/Toast";
 import { ResonanceCardContent, type ResonanceCardContext } from "./ResonanceCards";
 import { ResonanceSharePanel } from "./ResonanceSharePanel";
+import { ResonanceStoryShare } from "./ResonanceStoryShare";
 
 /** How long a card stays before the story moves on, in seconds. */
 const CARD_SECONDS = 7;
@@ -68,6 +70,13 @@ const ICON = {
       <path d="m22 9-5 6" />
     </>
   ),
+  share: (
+    <>
+      <path d="M12 15V4" />
+      <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+      <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+    </>
+  ),
   close: (
     <>
       <path d="m6 6 12 12" />
@@ -89,12 +98,18 @@ export function ResonanceStory({
   seed,
   artistRecapAvailable,
   onYear,
+  shared,
 }: {
   recap: YearRecap;
   /** Seeds the signature: stable per listener and year. */
   seed: string;
   artistRecapAvailable: boolean;
   onYear: (year: number) => void;
+  /**
+   * Someone else's year, opened from a public link: no sound, no sharing,
+   * and the story can open on one card (`start`).
+   */
+  shared?: { start: ResonanceCardKind | null };
 }) {
   const cards = useMemo(() => buildResonanceCards(recap), [recap]);
   const months = useMemo(() => monthlyMinutes(recap), [recap]);
@@ -104,10 +119,13 @@ export function ResonanceStory({
   const { isPlaying, togglePlay, playQueue } = usePlayer();
   const { addToast } = useToast();
 
-  const [started, setStarted] = useState(false);
-  const [index, setIndex] = useState(0);
+  const startIndex = shared?.start ? Math.max(0, cards.findIndex((item) => item.kind === shared.start)) : -1;
+  const [started, setStarted] = useState(startIndex >= 0);
+  const [index, setIndex] = useState(Math.max(0, startIndex));
   const [direction, setDirection] = useState<"forward" | "back">("forward");
-  const [paused, setPaused] = useState(false);
+  // A link to one story opens on it, held still, so it can be read first.
+  const [paused, setPaused] = useState(startIndex >= 0);
+  const [storySharing, setStorySharing] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [stemsIn, setStemsIn] = useState(0);
@@ -231,7 +249,7 @@ export function ResonanceStory({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!started) return;
     const target = event.target as HTMLElement;
-    if (target.closest("input, select, textarea")) return;
+    if (target.closest("input, select, textarea, dialog")) return;
     if (event.key === "ArrowRight") {
       event.preventDefault();
       go(index + 1);
@@ -257,7 +275,14 @@ export function ResonanceStory({
     return null;
   })();
 
-  const startActions = !started ? (
+  const startActions = !started && shared ? (
+    <div className="rz-start">
+      <button type="button" className="rz-button rz-button-primary" onClick={() => begin(false)}>
+        <Icon name="play" /> Watch the story
+      </button>
+      <p className="rz-hint">Use the arrow keys or tap the sides to move between cards.</p>
+    </div>
+  ) : !started ? (
     <div className="rz-start">
       <button type="button" className="rz-button rz-button-primary" onClick={() => begin(true)}>
         <Icon name="soundOn" /> Play with sound
@@ -269,7 +294,18 @@ export function ResonanceStory({
     </div>
   ) : null;
 
-  const outroActions = sharing ? (
+  const outroActions = shared ? (
+    <div className="rz-outro-actions">
+      <div className="rz-outro-links">
+        <Link className="rz-button rz-button-primary" href="/resonance">
+          See your own year
+        </Link>
+        <button type="button" className="rz-button" onClick={replay}>
+          Watch again
+        </button>
+      </div>
+    </div>
+  ) : sharing ? (
     <div className="rz-outro-actions">
       <ResonanceSharePanel recap={recap} archetype={archetype} seed={seed} />
       <button type="button" className="rz-button rz-back" onClick={() => setSharing(false)}>
@@ -328,6 +364,7 @@ export function ResonanceStory({
     outroActions,
     startActions,
     sharing,
+    shared: Boolean(shared),
   };
   const seconds = card.kind === "stems" ? STEMS_CARD_SECONDS : CARD_SECONDS;
 
@@ -347,7 +384,7 @@ export function ResonanceStory({
         className={`rz-stage is-${card.kind}`}
         role="region"
         aria-roledescription="story"
-        aria-label={`Your ${recap.year} in Resonance`}
+        aria-label={shared ? `A ${recap.year} in Resonance, shared with you` : `Your ${recap.year} in Resonance`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
@@ -371,8 +408,24 @@ export function ResonanceStory({
           <span className="rz-brand">
             Resonance <strong>{recap.year}</strong>
           </span>
+          {started && !shared && (
+            <button
+              type="button"
+              className="rz-icon-button"
+              onClick={() => {
+                setPaused(true);
+                setStorySharing(true);
+              }}
+              aria-label="Share this story"
+              aria-haspopup="dialog"
+              title="Share this story"
+            >
+              <Icon name="share" />
+            </button>
+          )}
           {started && (
             <>
+              {!shared && (
               <button
                 type="button"
                 className="rz-icon-button"
@@ -383,6 +436,7 @@ export function ResonanceStory({
               >
                 <Icon name={soundOn ? "soundOn" : "soundOff"} />
               </button>
+              )}
               {!last && !reducedMotion && (
                 <button
                   type="button"
@@ -396,7 +450,7 @@ export function ResonanceStory({
               )}
             </>
           )}
-          <Link className="rz-icon-button" href="/listening" aria-label="Close Resonance">
+          <Link className="rz-icon-button" href={shared ? "/" : "/listening"} aria-label={shared ? "Open Resonate" : "Close Resonance"}>
             <Icon name="close" />
           </Link>
         </div>
@@ -415,6 +469,20 @@ export function ResonanceStory({
         )}
         {started && !last && (
           <button type="button" className="rz-tap rz-tap-next" onClick={() => go(index + 1)} aria-label="Next card" tabIndex={-1} />
+        )}
+
+        {storySharing && (
+          <ResonanceStoryShare
+            recap={recap}
+            kind={card.kind}
+            label={card.label}
+            seed={seed}
+            onClose={() => {
+              setStorySharing(false);
+              // After the dialog has gone, so its own focus return can't take it back.
+              requestAnimationFrame(() => stageRef.current?.focus());
+            }}
+          />
         )}
 
         <p className="visually-hidden" aria-live="polite">

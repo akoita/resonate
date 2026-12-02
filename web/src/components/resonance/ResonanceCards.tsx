@@ -32,6 +32,8 @@ export interface ResonanceCardContext {
   startActions: ReactNode;
   /** The closing card shows the share panel instead of the summary. */
   sharing: boolean;
+  /** Someone else's year from a public link: only month-level activity, nothing to play. */
+  shared?: boolean;
 }
 
 function initials(name: string) {
@@ -307,9 +309,13 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
             </p>
             <h2 className="rz-title">of music in {recap.year}</h2>
             <p className="rz-prose">
-              <strong>{pluralize(listening.plays, "play")}</strong> across{" "}
-              <strong>{pluralize(days.activeDays, "day")}</strong>
-              {days.longestStreakDays > 1 ? (
+              <strong>{pluralize(listening.plays, "play")}</strong>
+              {ctx.shared ? null : (
+                <>
+                  {" "}across <strong>{pluralize(days.activeDays, "day")}</strong>
+                </>
+              )}
+              {!ctx.shared && days.longestStreakDays > 1 ? (
                 <>
                   , with a run of <strong>{days.longestStreakDays} days in a row</strong>
                 </>
@@ -413,7 +419,7 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
                 </li>
               ))}
             </ol>
-            {listening.topTracks.some((track) => track.available) && (
+            {!ctx.shared && listening.topTracks.some((track) => track.available) && (
               <button type="button" className="rz-button rz-button-primary" onClick={ctx.onPlayYear}>
                 Play your year
               </button>

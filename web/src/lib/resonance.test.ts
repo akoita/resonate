@@ -110,8 +110,9 @@ describe("Resonance numbers", () => {
   it("writes share text and card lines from numbers and names only", () => {
     const recap = full();
     const text = shareText(recap, resonanceArchetype(recap));
-    expect(text).toContain("My 2026 in Resonance: The Studio Hand.");
-    expect(text).toContain("38 artists in my year");
+    expect(text).toContain("My 2026 in music: The Studio Hand.");
+    expect(text).toContain("Made on Resonate");
+    expect(text).toContain("38 artists,");
     expect(shareCardLines(recap).map((line) => line.label)).toEqual(["Listened", "Top artist", "Top song", "Artists I listened to"]);
     expect(shareCardLines(empty())).toEqual([]);
     expect(stemLabel("other")).toBe("Melody");
