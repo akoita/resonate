@@ -1,6 +1,7 @@
 import { recoverMessageAddress, type PublicClient } from "viem";
 import { LOCAL_CHAIN_ID, LOCAL_UNIVERSAL_SIG_VALIDATOR } from "../shared/local_signature_validator";
 import type { AuthService } from "./auth.service";
+import { verifyKernelPasskeySignature } from "./kernel_passkey_signature";
 
 /** What actually convinced us the signature was real. */
 export type WalletSignatureMode =
@@ -8,6 +9,8 @@ export type WalletSignatureMode =
   | "eoa"
   /** ERC-1271/ERC-6492 said yes: a deployed (or counterfactual) smart account. */
   | "erc1271"
+  /** A Kernel passkey account's own key, checked against the chain (see kernel_passkey_signature). */
+  | "passkey"
   /** The signature recovered to another address this same person owns. */
   | "recovered_eoa";
 
@@ -64,6 +67,10 @@ export async function checkWalletSignature(
     }
   } catch {
     // A validator that reverts is a "no", not an outage: fall through.
+  }
+
+  if (await verifyKernelPasskeySignature(deps.publicClient, input)) {
+    return "passkey";
   }
 
   // A smart account whose owner EOA signed on its behalf. Accepted only when
@@ -129,6 +136,11 @@ export async function provenSignInAddress(
     }
   } catch {
     // A validator that reverts is a "no", not an outage.
+  }
+
+  // Passkey accounts whose validator does not answer ERC-1271 correctly.
+  if (await verifyKernelPasskeySignature(publicClient, input)) {
+    return input.address.toLowerCase();
   }
 
   return recovered ? recovered.toLowerCase() : null;

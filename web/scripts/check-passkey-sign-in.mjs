@@ -135,6 +135,21 @@ async function check(validatorContractVersion) {
     precompile,
     simulated,
     validatorContractVersion,
+    message,
+    storage: await simulateCalls(publicClient, {
+      calls: [
+        { to: factory, data: factoryData },
+        {
+          to: validator.address,
+          data: encodeFunctionData({
+            abi: [{ type: "function", name: "webAuthnValidatorStorage", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }, { type: "uint256" }] }],
+            functionName: "webAuthnValidatorStorage",
+            args: [account.address],
+          }),
+        },
+      ],
+    }).then((sim) => sim.results[1].data === concatHex([toHex(pubX, { size: 32 }), toHex(pubY, { size: 32 })]) ? "matches key" : sim.results[1].data)
+      .catch((e) => `error: ${e.shortMessage ?? e.message}`),
     validator: validator.address,
     address: account.address,
     deployed,
@@ -151,10 +166,17 @@ for (const version of Object.values(PasskeyValidatorContractVersion)) {
 console.log(JSON.stringify(results.map(({ signature, ...rest }) => rest), null, 2));
 const current = results.find((r) => r.validatorContractVersion === PasskeyValidatorContractVersion.V0_0_1_UNPATCHED);
 if (process.argv[2]) {
-  writeFileSync(process.argv[2], JSON.stringify({
-    signature: current.signature,
+  writeFileSync(process.argv[2], JSON.stringify(results.map((r) => ({
+    validatorContractVersion: r.validatorContractVersion,
+    address: r.address,
+    message: r.message,
+    signature: r.signature,
     pubKeyX: pubX.toString(16).padStart(64, "0"),
     pubKeyY: pubY.toString(16).padStart(64, "0"),
-  }));
+  }))));
 }
-if (current.wrappedVerifies !== true || current.changedMessageVerifies === true) process.exitCode = 1;
+// The validator Resonate accounts use (0.0.1) does not answer ERC-1271 for
+// its own key; the server checks those signatures with its own passkey
+// verifier instead (next workflow step). The patched versions must pass here.
+if (results.some((r) => r.changedMessageVerifies === true)) process.exitCode = 1;
+if (results.filter((r) => r.validatorContractVersion !== PasskeyValidatorContractVersion.V0_0_1_UNPATCHED).some((r) => r.wrappedVerifies !== true)) process.exitCode = 1;

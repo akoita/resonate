@@ -37,9 +37,9 @@ export function passkeySignedWith(signature: string, pubKeyX?: string | null, pu
   return false;
 }
 
-type Assertion = { authenticatorData: Hex; clientDataJSON: string; r: bigint; s: bigint };
+export type Assertion = { authenticatorData: Hex; clientDataJSON: string; r: bigint; s: bigint };
 
-function decodeAssertion(encoded: Hex): Assertion | null {
+export function decodeAssertion(encoded: Hex): Assertion | null {
   try {
     const [authenticatorData, clientDataJSON, , r, s] = decodeAbiParameters(
       [
@@ -58,7 +58,7 @@ function decodeAssertion(encoded: Hex): Assertion | null {
   }
 }
 
-function assertionVerifies(assertion: Assertion, publicKey: ReturnType<typeof createPublicKey>): boolean {
+export function assertionVerifies(assertion: Assertion, publicKey: ReturnType<typeof createPublicKey>): boolean {
   const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
   if (assertion.r <= 0n || assertion.r >= P256_ORDER || assertion.s <= 0n || assertion.s >= P256_ORDER) return false;
   const clientDataHash = createHash("sha256").update(assertion.clientDataJSON, "utf8").digest();
@@ -71,7 +71,7 @@ function assertionVerifies(assertion: Assertion, publicKey: ReturnType<typeof cr
   }
 }
 
-function toPublicKey(pubKeyX?: string | null, pubKeyY?: string | null) {
+export function toPublicKey(pubKeyX?: string | null, pubKeyY?: string | null) {
   const x = pubKeyX?.trim().toLowerCase();
   const y = pubKeyY?.trim().toLowerCase();
   if (!x || !y || !/^[0-9a-f]{64}$/.test(x) || !/^[0-9a-f]{64}$/.test(y)) return null;
