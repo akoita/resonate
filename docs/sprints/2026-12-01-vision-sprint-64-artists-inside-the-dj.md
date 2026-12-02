@@ -1,6 +1,6 @@
 # Vision Sprint 64: Artists inside the DJ
 
-**Status:** 🟡 Planned 2026-12-01, approved by the owner.
+**Status:** ✅ Closed 2026-12-02: all six items merged ([release notes](releases/milestone-63.md)).
 **Milestone:** [63](https://github.com/akoita/resonate/milestone/63), due
 2027-01-04.
 **Goal:** Artists speak inside the AI DJ in their own words: a written note
