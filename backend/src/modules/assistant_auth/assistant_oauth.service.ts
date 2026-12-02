@@ -491,6 +491,10 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
   async approveInteraction(uid: string, userId: string) {
     const { interaction, client } = await this.pendingInteraction(uid);
     const scopes = this.requestedScopes(interaction);
+    // First answer wins: a later Allow cannot replace a pending approval.
+    if (await new AssistantOAuthAdapter(APPROVAL_KIND).find(uid)) {
+      throw new ConflictException("This sign-in request was already answered.");
+    }
     const secret = randomBytes(32).toString("base64url");
     const approval: PendingApproval = { accountId: userId, userId, clientId: client.clientId, scopes, secretHash: sha256(secret) };
     await new AssistantOAuthAdapter(APPROVAL_KIND).upsert(
