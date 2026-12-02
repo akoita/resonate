@@ -1244,6 +1244,26 @@ function ReleaseDetailsContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [release?.id, canUseMixerPreview]);
 
+  // "Play here" on an assistant's card (?play=1, optionally &track=<id>): the
+  // listener's own click there is the go-ahead, so play once on this device.
+  const playHereHandledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (searchParams.get("play") !== "1" || !release?.id || !release.tracks?.length) return;
+    if (playHereHandledRef.current === release.id) return;
+    playHereHandledRef.current = release.id;
+    const wanted = searchParams.get("track");
+    const index = wanted ? release.tracks.findIndex((track) => track.id === wanted) : 0;
+    void handlePlayTrack(Math.max(0, index));
+    // Drop the request from the address so a reload does not play again.
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("play");
+    next.delete("track");
+    const query = next.toString();
+    router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    // Only when the release (and its tracks) first arrive.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [release?.id, release?.tracks?.length]);
+
   useEffect(() => {
     return () => {
       Object.values(ownerScopedTrackUrlsRef.current).forEach(({ url }) => {

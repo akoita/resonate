@@ -33,7 +33,7 @@ type ListedTool = {
 /** Scopes that change the listener's account or devices. */
 const WRITE_SCOPES = new Set(["library:write", "playback"]);
 /** Tools under a write scope that only read. */
-const READ_TOOLS_IN_WRITE_SCOPES = new Set(["focus.status"]);
+const READ_TOOLS_IN_WRITE_SCOPES = new Set(["focus.status", "playback.devices"]);
 
 /**
  * Phrases a description must not contain: it says what the tool does, never

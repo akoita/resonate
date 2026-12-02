@@ -42,6 +42,7 @@ export const CATALOG_CARD_OUTPUT = {
   artworkUrl: z.string().nullable(),
   deeplink: z.string(),
   playTrackIds: z.array(z.string()),
+  playHereUrl: z.string().nullable(),
   saveTrackId: z.string().nullable(),
   aiDisclosure: z.enum(["NONE", "PARTLY", "ALL", "UNDECLARED"]).nullable(),
 };
@@ -93,6 +94,18 @@ export const PLAYBACK_PLAY_OUTPUT = {
   outcome: z.string(),
   requiresConfirmation: z.boolean(),
   trackCount: z.number().int(),
+};
+
+export const PLAYBACK_DEVICES_OUTPUT = {
+  summary: z.string(),
+  devices: z.array(
+    z.object({
+      deviceId: z.string(),
+      label: z.string(),
+      state: z.enum(["idle", "playing", "paused"]),
+      lastSeenAt: z.string(),
+    }),
+  ),
 };
 
 export const TASTE_SUMMARY_OUTPUT = {

@@ -33,6 +33,7 @@ import {
   FOCUS_START_OUTPUT,
   FOCUS_STATUS_OUTPUT,
   LIBRARY_PLAYLISTS_OUTPUT,
+  PLAYBACK_DEVICES_OUTPUT,
   PLAYBACK_PLAY_OUTPUT,
   PLAYLIST_ADD_TRACKS_OUTPUT,
   PLAYLIST_CREATE_OUTPUT,
@@ -230,6 +231,7 @@ export class McpListenerToolsService {
       artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(track.release),
       deeplink: this.catalogService.buildMcpReleaseDeeplink(track.release.id),
       playTrackIds: [track.id],
+      playHereUrl: playHereUrl(this.catalogService.buildMcpReleaseDeeplink(track.release.id), track.id),
       saveTrackId: track.id,
       aiDisclosure: aiDisclosureOf(track.aiDisclosureLevel),
     };
@@ -268,6 +270,7 @@ export class McpListenerToolsService {
       artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(release),
       deeplink: this.catalogService.buildMcpReleaseDeeplink(release.id),
       playTrackIds: tracks.map((t) => t.id),
+      playHereUrl: playHereUrl(this.catalogService.buildMcpReleaseDeeplink(release.id)),
       saveTrackId: null,
       aiDisclosure: null,
     };
@@ -438,21 +441,45 @@ export class McpListenerToolsService {
     );
 
     server.registerTool(
+      "playback.devices",
+      {
+        title: "List My Resonate Players",
+        description:
+          "List the listener's open Resonate players, so they can choose where music plays (for example the computer they are chatting from, or their phone). Returns a label, whether it is playing, and a deviceId for playback.play. Needs the playback scope.",
+        inputSchema: {},
+        outputSchema: PLAYBACK_DEVICES_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async (_args, extra) =>
+        this.run("playback.devices", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const devices = this.require(this.playbackIntents).playableDevices(userId);
+          const summary =
+            devices.length === 0
+              ? "No Resonate player is open. Ask the listener to open Resonate on the device they want to listen on, or to use Play here on the card."
+              : `${countLabel(devices.length, "open Resonate player")}: ${devices.map((d) => `${d.label}${d.state === "playing" ? " (playing)" : ""}`).join(", ")}.`;
+          return { summary, devices };
+        }),
+    );
+
+    server.registerTool(
       "playback.play",
       {
         title: "Play On My Resonate",
         description:
-          "Ask the listener's open Resonate player to play public tracks, or a whole release. Pass trackIds, or the releaseId that catalog.search returns. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+          "Ask the listener's open Resonate player to play public tracks, or a whole release. Pass trackIds, or the releaseId that catalog.search returns. With several players open, call playback.devices and pass the deviceId the listener chose. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids to play, in order."),
           releaseId: idSchema
             .optional()
             .describe("Catalog release id from catalog.search: plays the release's tracks in order."),
+          deviceId: idSchema
+            .optional()
+            .describe("A player from playback.devices. Leave out to use the listener's open player."),
         },
         outputSchema: PLAYBACK_PLAY_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
-      async ({ trackIds, releaseId }, extra) =>
+      async ({ trackIds, releaseId, deviceId }, extra) =>
         this.run("playback.play", extra as ToolExtra, { signIn: true }, async (userId) => {
           if (Boolean(trackIds?.length) === Boolean(releaseId)) {
             throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackIds or releaseId.");
@@ -463,6 +490,7 @@ export class McpListenerToolsService {
           );
           const command = intents.requestPlay(userId, {
             trackIds: tracks.map((t) => t.id),
+            deviceId,
             source: "resonate_catalog",
             // Plays an assistant starts carry the agent-intent markers.
             initiator: "external_agent",
@@ -470,6 +498,12 @@ export class McpListenerToolsService {
             // The listener's player names who is asking.
             requesterName: await this.assistantName(extra as ToolExtra),
           });
+          if (command.outcome === "no_active_device" && deviceId) {
+            throw new ListenerToolError(
+              "NO_ACTIVE_DEVICE",
+              "That Resonate player is no longer open. Call playback.devices to see the open ones. Nothing was played.",
+            );
+          }
           if (command.outcome === "no_active_device") {
             throw new ListenerToolError(
               "NO_ACTIVE_DEVICE",
@@ -844,6 +878,21 @@ function aiDisclosureOf(level: string | null | undefined): McpCard["aiDisclosure
 
 function unique(ids: string[]) {
   return Array.from(new Set(ids));
+}
+
+/**
+ * The release page, asked to start playing on the device that opens it: the
+ * listener's own click on "Play here" is the go-ahead (no remote command).
+ */
+export function playHereUrl(releaseDeeplink: string, trackId?: string): string | null {
+  try {
+    const url = new URL(releaseDeeplink);
+    url.searchParams.set("play", "1");
+    if (trackId) url.searchParams.set("track", trackId);
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function countLabel(count: number, noun: string) {

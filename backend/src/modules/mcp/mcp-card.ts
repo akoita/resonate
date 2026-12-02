@@ -28,6 +28,8 @@ export type McpCard = {
   deeplink: string;
   /** Tracks Play sends to the listener's open Resonate, in order. */
   playTrackIds: string[];
+  /** Opens Resonate on the device showing the card and starts playing there. */
+  playHereUrl: string | null;
   /** The track Save adds to the library; null for a release. */
   saveTrackId: string | null;
   aiDisclosure: "NONE" | "PARTLY" | "ALL" | "UNDECLARED" | null;
@@ -37,6 +39,7 @@ export type McpCard = {
 export function cardText(card: McpCard): string {
   const lines = [card.summary];
   if (card.artist?.url) lines.push(`Artist: ${card.artist.url}`);
+  if (card.playHereUrl) lines.push(`Play here: ${card.playHereUrl}`);
   lines.push(`Open in Resonate: ${card.deeplink}`);
   if (card.playTrackIds.length > 0) {
     lines.push("Ask me to play it on your open Resonate, or to save it to your library.");
@@ -114,7 +117,9 @@ const CARD_SCRIPT = `
     art.alt = "";
     $("ai").textContent = AI_LABELS[next.aiDisclosure] || "";
     var canPlay = Array.isArray(next.playTrackIds) && next.playTrackIds.length > 0;
+    $("here").hidden = !isWebUrl(next.playHereUrl);
     $("play").hidden = !canPlay;
+    $("play").className = $("here").hidden ? "action primary" : "action";
     $("save").hidden = typeof next.saveTrackId !== "string";
     $("support").hidden = !(next.artist && isWebUrl(next.artist.url));
     $("open").hidden = !isWebUrl(next.deeplink);
@@ -146,6 +151,12 @@ const CARD_SCRIPT = `
   }
 
   $("art").addEventListener("error", function () { $("art").removeAttribute("src"); });
+  $("here").addEventListener("click", function () {
+    if (card && isWebUrl(card.playHereUrl)) {
+      openLink(card.playHereUrl);
+      setStatus("Opening Resonate here. It starts playing when the page loads.");
+    }
+  });
   $("play").addEventListener("click", function () {
     if (card) callTool($("play"), "playback.play", { trackIds: card.playTrackIds }, "Asking your Resonate to play\\u2026");
   });
@@ -205,7 +216,8 @@ export function cardHtml(): string {
     <p class="meta"><button class="artist" id="artist" type="button" hidden></button><span id="sep" aria-hidden="true"> · </span><span id="subtitle"></span></p>
     <p class="ai" id="ai"></p>
     <div class="actions">
-      <button class="action primary" id="play" type="button" hidden>Play on my Resonate</button>
+      <button class="action primary" id="here" type="button" hidden>Play here</button>
+      <button class="action" id="play" type="button" hidden>Play on my open Resonate</button>
       <button class="action" id="save" type="button" hidden>Save</button>
       <button class="action" id="support" type="button" hidden>Support this artist</button>
       <button class="action" id="open" type="button" hidden>Open in Resonate</button>

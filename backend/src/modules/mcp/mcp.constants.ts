@@ -52,6 +52,7 @@ export const MCP_TOOL_NAMES = [
   "playlist.create",
   "playlist.add_tracks",
   "playback.play",
+  "playback.devices",
   "taste.summary",
   "focus.start",
   "focus.status",
@@ -182,6 +183,16 @@ const MCP_ALL_TOOL_DETAILS = [
     summary:
       "Ask the listener's open Resonate player to play public tracks; the listener confirms on that device first.",
     nextActions: ["wait_for_listener_confirmation"],
+  },
+  {
+    name: "playback.devices",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "List the listener's open Resonate players (a label such as \"Chrome on Windows\" and whether it is playing), so the listener can choose where playback.play sends music.",
+    nextActions: ["call_playback.play"],
   },
   {
     name: "taste.summary",

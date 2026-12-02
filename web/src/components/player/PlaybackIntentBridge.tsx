@@ -53,6 +53,40 @@ export function getOrCreatePlaybackDeviceId() {
 }
 
 /**
+ * How this player appears when an assistant lists the listener's open players:
+ * the browser and the kind of device, never anything more identifying.
+ */
+export function playbackDeviceLabel(userAgent: string) {
+  const ua = userAgent || "";
+  const browser = /Edg\//.test(ua)
+    ? "Edge"
+    : /OPR\//.test(ua)
+      ? "Opera"
+      : /Firefox\//.test(ua)
+        ? "Firefox"
+        : /Chrome\//.test(ua)
+          ? "Chrome"
+          : /Safari\//.test(ua)
+            ? "Safari"
+            : "Browser";
+  const device = /iPhone/.test(ua)
+    ? "iPhone"
+    : /iPad/.test(ua)
+      ? "iPad"
+      : /Android/.test(ua)
+        ? "Android"
+        : /Windows/.test(ua)
+          ? "Windows"
+          : /Mac OS X|Macintosh/.test(ua)
+            ? "Mac"
+            : /Linux/.test(ua)
+              ? "Linux"
+              : "";
+  if (/Electron\//.test(ua)) return device ? `Resonate desktop on ${device}` : "Resonate desktop";
+  return device ? `${browser} on ${device}` : browser;
+}
+
+/**
  * What the listener is asked to confirm: who is asking, and what will play.
  * Only names the listener approved (the assistant) and public catalog titles.
  */
@@ -165,7 +199,7 @@ export default function PlaybackIntentBridge() {
       try {
         await registerPlaybackDevice(token, {
           deviceId,
-          label: "Web player",
+          label: playbackDeviceLabel(typeof navigator === "undefined" ? "" : navigator.userAgent),
           active: true,
           state: isPlaying ? "playing" : "idle",
           supports: [
