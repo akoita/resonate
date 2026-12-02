@@ -8,7 +8,8 @@
 // Usage: RPC_URL=https://sepolia.base.org node scripts/check-passkey-sign-in.mjs [out.json]
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { createPublicClient, http, keccak256, serializeErc6492Signature, toHex } from "viem";
+import { concatHex, createPublicClient, decodeAbiParameters, encodeFunctionData, hashMessage, http, keccak256, serializeErc6492Signature, sha256, size, slice, toHex } from "viem";
+import { simulateCalls } from "viem/actions";
 import { baseSepolia } from "viem/chains";
 import { createKernelAccount } from "@zerodev/sdk";
 import { toPasskeyValidator, PasskeyValidatorContractVersion } from "@zerodev/passkey-validator";
@@ -92,7 +93,44 @@ async function check(validatorContractVersion) {
   const { factory, factoryData } = await account.getFactoryArgs();
   const signature = deployed ? raw : serializeErc6492Signature({ address: factory, data: factoryData, signature: raw });
   const verify = (m, sig) => publicClient.verifyMessage({ address: account.address, message: m, signature: sig }).catch((e) => `error: ${e.shortMessage ?? e.message}`);
+  // Diagnostics: the P-256 precompile on the assertion itself, and the
+  // account's own ERC-1271 answer once the factory has run.
+  const body = slice(raw, 21);
+  const [authenticatorData, clientDataJSON, , r, s, usePrecompiled] = decodeAbiParameters(
+    [{ type: "bytes" }, { type: "string" }, { type: "uint256" }, { type: "uint256" }, { type: "uint256" }, { type: "bool" }],
+    body,
+  );
+  const digest = sha256(concatHex([authenticatorData, sha256(toHex(clientDataJSON))]));
+  const word = (v) => toHex(v, { size: 32 });
+  const precompile = await publicClient
+    .call({ to: "0x0000000000000000000000000000000000000100", data: concatHex([digest, word(r), word(s), word(pubX), word(pubY)]) })
+    .then((res) => res.data ?? "0x")
+    .catch((e) => `error: ${e.shortMessage ?? e.message}`);
+  let simulated;
+  try {
+    const sim = await simulateCalls(publicClient, {
+      calls: [
+        { to: factory, data: factoryData },
+        {
+          to: account.address,
+          data: encodeFunctionData({
+            abi: [{ type: "function", name: "isValidSignature", stateMutability: "view", inputs: [{ type: "bytes32" }, { type: "bytes" }], outputs: [{ type: "bytes4" }] }],
+            functionName: "isValidSignature",
+            args: [hashMessage(message), raw],
+          }),
+        },
+      ],
+    });
+    simulated = sim.results.map((x) => ({ status: x.status, data: x.data, error: x.error?.shortMessage }));
+  } catch (e) {
+    simulated = `error: ${e.shortMessage ?? e.message}`;
+  }
   return {
+    clientDataJSON,
+    usePrecompiled,
+    rawSize: size(raw),
+    precompile,
+    simulated,
     validatorContractVersion,
     validator: validator.address,
     address: account.address,
