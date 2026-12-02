@@ -244,6 +244,8 @@ import type {
   ListeningStats,
   ListeningStatsArtwork,
   ListeningStatsWindow,
+  ArtistYearRecap,
+  YearRecap,
   OfficialStemType,
   ReleaseContentProtectionData,
   ReleaseRightsUpgradeRequestRecord,
@@ -4640,6 +4642,35 @@ export async function getListeningStats(
     topArtists: stats.topArtists.map(resolveStatsArtwork),
     topTracks: stats.topTracks.map(resolveStatsArtwork),
   };
+}
+
+/** Resonance: the signed-in listener's year in review. */
+export async function getYearRecap(token: string, options: { year?: number } = {}): Promise<YearRecap> {
+  const query = options.year ? `?year=${options.year}` : "";
+  const recap = await apiRequest<YearRecap>(`/listening/recap${query}`, { cache: "no-store" }, token);
+  return {
+    ...recap,
+    listening: {
+      ...recap.listening,
+      topArtists: recap.listening.topArtists.map(resolveStatsArtwork),
+      topTracks: recap.listening.topTracks.map(resolveStatsArtwork),
+    },
+    soundtrack: recap.soundtrack ? resolveStatsArtwork(recap.soundtrack) : null,
+    earlyEar: { ...recap.earlyEar, picks: recap.earlyEar.picks.map(resolveStatsArtwork) },
+  };
+}
+
+/** Resonance for artists: how listeners met an artist profile this account runs. */
+export async function getArtistYearRecap(
+  token: string,
+  options: { year?: number; artistId?: string } = {},
+): Promise<ArtistYearRecap> {
+  const params = new URLSearchParams();
+  if (options.year) params.set("year", String(options.year));
+  if (options.artistId) params.set("artistId", options.artistId);
+  const query = params.toString() ? `?${params}` : "";
+  const recap = await apiRequest<ArtistYearRecap>(`/listening/recap/artist${query}`, { cache: "no-store", silentErrorCodes: [404] }, token);
+  return { ...recap, topTracks: recap.topTracks.map(resolveStatsArtwork) };
 }
 
 /** A recent item's cover URL: the explicit artwork, else the canonical artwork endpoint. */

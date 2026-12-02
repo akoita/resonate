@@ -54,6 +54,7 @@ import { HomeTuner } from "../components/home/HomeTuner";
 import HomeAiDjCard from "../components/home/HomeAiDjCard";
 import { AI_DJ_HREF } from "../lib/aiDjRoute";
 import { JumpBackIn } from "../components/home/JumpBackIn";
+import { ResonanceHomeBanner } from "../components/resonance/ResonanceHomeBanner";
 import { LiveEventRail } from "../components/home/LiveEventRail";
 import { StemLab, selectStemLabEntries } from "../components/home/StemLab";
 import { HomeHeroEmpty, HomeHeroMotif, HomeHeroSkeleton } from "../components/home/HomeHeroEmpty";
@@ -1058,6 +1059,11 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* 2b. RESONANCE — the year in review, in season only (December and
+            January), for signed-in listeners. After the catalog, which stays
+            the first way into music. */}
+        <ResonanceHomeBanner />
 
         {/* 3. TUNER — genre/mood filter + vibe session ——————————— */}
         <HomeTuner

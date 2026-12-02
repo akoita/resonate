@@ -1,0 +1,409 @@
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
+import { aggregateListeningStats, PLAY_ACTIONS, type ListeningStatsWindow } from "./listening_stats.aggregate";
+import { PLAY_READ_CAP, EARLIER_TRACKS_CAP, readListeningMemory, toTrackInfo, trackSelect } from "./listening_stats.service";
+import {
+  aggregateArtistPlays,
+  ARTIST_YEAR_RECAP_SCHEMA_VERSION,
+  type ArtistRecapTrack,
+  type ArtistYearRecap,
+  distinctNames,
+  EARLY_EAR_PICKS,
+  hideSmallCount,
+  pickSoundtrackStems,
+  recapYearBounds,
+  recapYears,
+  type RecapSoundtrack,
+  withShares,
+  YEAR_RECAP_SCHEMA_VERSION,
+  type YearRecap,
+} from "./year_recap.aggregate";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Show pledges that went through (or are on their way); intents and failures are left out. */
+const BACKED_PLEDGE_STATUSES = ["submitted", "confirmed", "released"] as const;
+/** Hard cap on play rows read for one artist recap. */
+export const ARTIST_PLAY_READ_CAP = 50_000;
+
+const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+
+const releaseNameSelect = {
+  primaryArtist: true,
+  artist: { select: { displayName: true } },
+} as const;
+
+function releaseArtistName(release: { primaryArtist: string | null; artist: { displayName: string } | null }, trackArtist?: string | null) {
+  return (
+    resolveCreditedArtistName({
+      trackArtist: trackArtist ?? null,
+      credits: [],
+      primaryArtist: release.primaryArtist,
+      accountDisplayName: release.artist?.displayName,
+    }) ?? "Unknown Artist"
+  );
+}
+
+/**
+ * Resonance, the year in review. The listener recap reads only the signed-in
+ * listener's own rows; the artist recap returns counts across listeners for
+ * an artist profile the signed-in account runs, never who those listeners are.
+ */
+@Injectable()
+export class YearRecapService {
+  async getRecap(userId: string, options: { year: number; now?: Date }): Promise<YearRecap> {
+    const realNow = options.now ?? new Date();
+    const { from, to } = recapYearBounds(options.year, realNow);
+    const { recording, resetAt } = await readListeningMemory(userId);
+    // Inside the year and never at or before a taste reset.
+    const inYear: Prisma.DateTimeFilter =
+      resetAt && resetAt >= from ? { gt: resetAt, lt: to } : { gte: from, lt: to };
+
+    const [plays, saves, firstRow, artistProfiles] = await Promise.all([
+      prisma.agentSignal.findMany({
+        where: { userId, action: { in: [...PLAY_ACTIONS] }, createdAt: inYear },
+        orderBy: { createdAt: "desc" },
+        take: PLAY_READ_CAP,
+        select: { trackId: true, action: true, createdAt: true, metadata: true, sessionId: true },
+      }),
+      prisma.agentSignal.count({ where: { userId, action: "save", createdAt: inYear } }),
+      prisma.agentSignal.findFirst({
+        where: { userId, action: { in: [...PLAY_ACTIONS] }, createdAt: inYear },
+        orderBy: { createdAt: "asc" },
+        select: { trackId: true, createdAt: true },
+      }),
+      prisma.artist.count({ where: { OR: [{ userId }, { managementOwnerUserId: userId }] } }),
+    ]);
+
+    const yearTrackIds = [...new Set(plays.map((row) => row.trackId))];
+    const before: Prisma.DateTimeFilter = { lt: from, ...(resetAt ? { gt: resetAt } : {}) };
+    const [earlier, playedBeforeInYear] = await Promise.all([
+      // Other tracks from before the year, capped: enough to tell old artists from new.
+      prisma.agentSignal.findMany({
+        where: { userId, trackId: { notIn: yearTrackIds }, createdAt: before },
+        distinct: ["trackId"],
+        orderBy: { trackId: "asc" },
+        take: EARLIER_TRACKS_CAP,
+        select: { trackId: true },
+      }),
+      // This year's tracks that were also played before it, uncapped, so the
+      // cap can never make a long-loved artist look new.
+      yearTrackIds.length === 0
+        ? Promise.resolve([])
+        : prisma.agentSignal.findMany({
+            where: { userId, trackId: { in: yearTrackIds }, createdAt: before },
+            distinct: ["trackId"],
+            select: { trackId: true },
+          }),
+    ]);
+    const earlierIds = [...new Set([...earlier, ...playedBeforeInYear].map((row) => row.trackId))];
+    const trackRows = await prisma.track.findMany({
+      where: { id: { in: [...new Set([...yearTrackIds, ...earlierIds, ...(firstRow ? [firstRow.trackId] : [])])] } },
+      select: trackSelect,
+    });
+    const infoById = new Map(trackRows.map((row) => [row.id, toTrackInfo(row)]));
+    const yearTracks = new Map(
+      yearTrackIds.filter((id) => infoById.has(id)).map((id) => [id, infoById.get(id)!]),
+    );
+    const artistKeysBefore = new Set(
+      earlierIds.map((id) => infoById.get(id)?.artistKey).filter((key): key is string => Boolean(key)),
+    );
+
+    // The aggregation counts a window ending at `to`; sized to reach back past
+    // 1 January, every play read (all inside the year) lands in it.
+    const windowDays = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / DAY_MS));
+    const stats = aggregateListeningStats({
+      windowDays: windowDays as ListeningStatsWindow,
+      now: to,
+      recording,
+      truncated: plays.length >= PLAY_READ_CAP,
+      plays,
+      saves,
+      tracks: yearTracks,
+      artistKeysBefore,
+    });
+
+    const firstInfo = firstRow ? infoById.get(firstRow.trackId) : undefined;
+    const [soundtrack, support, making, earlyEar, djSessions] = await Promise.all([
+      this.soundtrack(stats.topTracks),
+      this.support(userId, inYear),
+      this.making(userId, inYear),
+      this.earlyEar(userId, inYear, new Set([...yearTracks.values()].map((track) => track.releaseId))),
+      prisma.session.count({ where: { userId, startedAt: inYear } }),
+    ]);
+
+    return {
+      schemaVersion: YEAR_RECAP_SCHEMA_VERSION,
+      year: options.year,
+      years: recapYears(realNow),
+      from: from.toISOString(),
+      to: to.toISOString(),
+      recording,
+      truncated: stats.truncated,
+      hasArtistProfile: artistProfiles > 0,
+      listening: {
+        plays: stats.summary.plays,
+        minutes: stats.summary.minutes,
+        tracks: stats.summary.tracks,
+        artists: stats.summary.artists,
+        newArtists: stats.summary.newArtists,
+        playedThroughRate: stats.summary.playedThroughRate,
+        saves: stats.summary.saves,
+        activity: stats.activity,
+        topArtists: withShares(stats.topArtists, stats.summary.minutes),
+        topTracks: stats.topTracks,
+        genres: stats.genres,
+        moods: stats.moods,
+        moments: stats.moments,
+      },
+      firstPlay:
+        firstRow && firstInfo
+          ? {
+              trackId: firstInfo.trackId,
+              title: firstInfo.title,
+              artistName: firstInfo.artistName,
+              releaseId: firstInfo.releaseId,
+              playedAt: firstRow.createdAt.toISOString(),
+            }
+          : null,
+      soundtrack,
+      support,
+      making,
+      earlyEar,
+      dj: { sessions: djSessions, plays: plays.filter((row) => row.sessionId).length },
+    };
+  }
+
+  /** The most played track that can still be streamed, with up to four of its stems. */
+  private async soundtrack(topTracks: YearRecap["listening"]["topTracks"]): Promise<RecapSoundtrack | null> {
+    const top = topTracks.find((track) => track.available);
+    if (!top) return null;
+    const stems = await prisma.stem.findMany({
+      where: { trackId: top.trackId, isCurrent: true },
+      select: { id: true, type: true },
+      orderBy: { id: "asc" },
+    });
+    return {
+      trackId: top.trackId,
+      title: top.title,
+      artistName: top.artistName,
+      releaseId: top.releaseId,
+      artworkUrl: top.artworkUrl,
+      hasUploadedArtwork: top.hasUploadedArtwork,
+      artworkRevision: top.artworkRevision,
+      stems: pickSoundtrackStems(stems),
+    };
+  }
+
+  private async support(userId: string, range: Prisma.DateTimeFilter): Promise<YearRecap["support"]> {
+    const wallet = await prisma.wallet.findUnique({
+      where: { userId },
+      select: { address: true, ownerAddress: true },
+    });
+    const addresses = [...new Set(
+      [wallet?.address, wallet?.ownerAddress, userId]
+        .filter((value): value is string => typeof value === "string" && ADDRESS_PATTERN.test(value))
+        .map((value) => value.toLowerCase()),
+    )];
+    const [follows, purchases, showsBacked] = await Promise.all([
+      prisma.artistFollow.findMany({
+        where: { userId, createdAt: range },
+        orderBy: { createdAt: "asc" },
+        select: { artist: { select: { displayName: true } } },
+      }),
+      addresses.length === 0
+        ? Promise.resolve([])
+        : prisma.stemPurchase.findMany({
+            where: {
+              purchasedAt: range,
+              OR: addresses.map((address) => ({
+                buyerAddress: { equals: address, mode: Prisma.QueryMode.insensitive },
+              })),
+            },
+            select: { listing: { select: { stem: { select: { track: { select: { release: { select: { artistId: true } } } } } } } } },
+          }),
+      prisma.showPledge.count({
+        where: { userId, createdAt: range, status: { in: [...BACKED_PLEDGE_STATUSES] } },
+      }),
+    ]);
+    const stemArtists = new Set(
+      purchases
+        .map((purchase) => purchase.listing.stem?.track.release.artistId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    return {
+      followed: follows.length,
+      followedArtists: distinctNames(follows.map((follow) => follow.artist.displayName)),
+      stemsBought: purchases.length,
+      stemArtists: stemArtists.size,
+      showsBacked,
+    };
+  }
+
+  private async making(userId: string, range: Prisma.DateTimeFilter): Promise<YearRecap["making"]> {
+    const remixes = await prisma.remixProject.findMany({
+      where: { creatorUserId: userId, createdAt: range },
+      orderBy: { createdAt: "asc" },
+      select: {
+        status: true,
+        publishedReleaseId: true,
+        sourceTrack: { select: { artist: true, release: { select: releaseNameSelect } } },
+      },
+    });
+    return {
+      remixesStarted: remixes.length,
+      remixesPublished: remixes.filter((remix) => remix.status === "published" || remix.publishedReleaseId).length,
+      remixedArtists: distinctNames(
+        remixes.map((remix) => releaseArtistName(remix.sourceTrack.release, remix.sourceTrack.artist)),
+      ),
+    };
+  }
+
+  /** New releases Resonate placed in front of this listener early, and that they then played. */
+  private async earlyEar(
+    userId: string,
+    range: Prisma.DateTimeFilter,
+    playedReleaseIds: Set<string>,
+  ): Promise<YearRecap["earlyEar"]> {
+    const exposures = await prisma.firstListenerExposure.findMany({
+      where: { userId, placedAt: range },
+      orderBy: { placedAt: "asc" },
+      select: { releaseId: true },
+    });
+    const heard = exposures.map((row) => row.releaseId).filter((id) => playedReleaseIds.has(id));
+    if (heard.length === 0) return { releases: 0, picks: [] };
+    const releases = await prisma.release.findMany({
+      where: { id: { in: heard.slice(0, EARLY_EAR_PICKS) } },
+      select: {
+        id: true,
+        title: true,
+        artworkUrl: true,
+        artworkMimeType: true,
+        artworkRevision: true,
+        ...releaseNameSelect,
+      },
+    });
+    const byId = new Map(releases.map((release) => [release.id, release]));
+    return {
+      releases: heard.length,
+      picks: heard
+        .slice(0, EARLY_EAR_PICKS)
+        .map((id) => byId.get(id))
+        .filter((release): release is NonNullable<typeof release> => Boolean(release))
+        .map((release) => ({
+          releaseId: release.id,
+          releaseTitle: release.title,
+          artistName: releaseArtistName(release),
+          artworkUrl: release.artworkUrl,
+          hasUploadedArtwork: Boolean(release.artworkMimeType),
+          artworkRevision: release.artworkRevision,
+        })),
+    };
+  }
+
+  async getArtistRecap(
+    userId: string,
+    options: { year: number; artistId?: string; now?: Date },
+  ): Promise<ArtistYearRecap> {
+    const realNow = options.now ?? new Date();
+    const artists = await prisma.artist.findMany({
+      where: { OR: [{ userId }, { managementOwnerUserId: userId }] },
+      orderBy: { displayName: "asc" },
+      select: { id: true, displayName: true, imageUrl: true, userId: true },
+    });
+    const artist = options.artistId ? artists.find((row) => row.id === options.artistId) : artists[0];
+    if (!artist) throw new NotFoundException("No artist profile on this account");
+
+    const { from, to } = recapYearBounds(options.year, realNow);
+    const range: Prisma.DateTimeFilter = { gte: from, lt: to };
+    const tracks = await prisma.track.findMany({
+      where: { release: { artistId: artist.id } },
+      select: {
+        id: true,
+        title: true,
+        release: {
+          select: { id: true, title: true, artworkUrl: true, artworkMimeType: true, artworkRevision: true },
+        },
+      },
+    });
+    const trackIds = tracks.map((track) => track.id);
+    const trackInfo = new Map<string, ArtistRecapTrack>(
+      tracks.map((track) => [
+        track.id,
+        {
+          trackId: track.id,
+          title: track.title,
+          releaseId: track.release.id,
+          releaseTitle: track.release.title,
+          artworkUrl: track.release.artworkUrl,
+          hasUploadedArtwork: Boolean(track.release.artworkMimeType),
+          artworkRevision: track.release.artworkRevision,
+        },
+      ]),
+    );
+    // The artist's own plays (and their manager's) are not listeners.
+    const self = [...new Set([userId, artist.userId].filter((id): id is string => Boolean(id)))];
+    const listenerWhere: Prisma.AgentSignalWhereInput = {
+      trackId: { in: trackIds },
+      userId: { notIn: self },
+      createdAt: range,
+    };
+
+    const [rows, saves, releases, gained, total, stemsSold, remixes, firstListeners] = await Promise.all([
+      trackIds.length === 0
+        ? Promise.resolve([])
+        : prisma.agentSignal.findMany({
+            where: { ...listenerWhere, action: { in: [...PLAY_ACTIONS] } },
+            orderBy: { createdAt: "desc" },
+            take: ARTIST_PLAY_READ_CAP,
+            select: { trackId: true, userId: true, action: true, metadata: true },
+          }),
+      trackIds.length === 0 ? Promise.resolve(0) : prisma.agentSignal.count({ where: { ...listenerWhere, action: "save" } }),
+      prisma.release.count({ where: { artistId: artist.id, createdAt: range } }),
+      prisma.artistFollow.count({ where: { artistId: artist.id, createdAt: range } }),
+      prisma.artistFollow.count({ where: { artistId: artist.id, createdAt: { lt: to } } }),
+      prisma.stemPurchase.count({
+        where: { purchasedAt: range, listing: { stem: { track: { release: { artistId: artist.id } } } } },
+      }),
+      prisma.remixProject.findMany({
+        where: {
+          createdAt: range,
+          creatorUserId: { notIn: self },
+          OR: [
+            { sourceTrack: { release: { artistId: artist.id } } },
+            { secondarySourceTrack: { release: { artistId: artist.id } } },
+          ],
+        },
+        select: { status: true, publishedReleaseId: true },
+      }),
+      prisma.firstListenerExposure.findMany({
+        where: { placedAt: range, release: { artistId: artist.id }, userId: { notIn: self } },
+        distinct: ["userId"],
+        select: { userId: true },
+      }),
+    ]);
+
+    const played = aggregateArtistPlays(rows, trackInfo);
+    return {
+      schemaVersion: ARTIST_YEAR_RECAP_SCHEMA_VERSION,
+      year: options.year,
+      years: recapYears(realNow),
+      from: from.toISOString(),
+      to: to.toISOString(),
+      truncated: rows.length >= ARTIST_PLAY_READ_CAP,
+      artist: { id: artist.id, name: artist.displayName, imageUrl: artist.imageUrl },
+      artists: artists.map((row) => ({ id: row.id, name: row.displayName })),
+      ...played,
+      saves,
+      releases,
+      followers: { gained, total },
+      stemsSold,
+      remixes: {
+        started: remixes.length,
+        published: remixes.filter((remix) => remix.status === "published" || remix.publishedReleaseId).length,
+      },
+      firstListeners: hideSmallCount(firstListeners.length),
+    };
+  }
+}

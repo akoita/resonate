@@ -5995,4 +5995,95 @@ export interface ListeningStats {
   weekendPlays: number;
 }
 
+/** Resonance, the year in review (#year-recap/v1). */
+export interface YearRecapArtist extends ListeningStatsArtist {
+  /** Share of the year's listened minutes, 0..1. */
+  share: number;
+}
+
+export interface YearRecapSoundtrack extends ListeningStatsArtwork {
+  trackId: string;
+  title: string;
+  artistName: string;
+  stems: Array<{ id: string; type: string }>;
+}
+
+export interface YearRecapEarlyEarPick extends ListeningStatsArtwork {
+  releaseTitle: string;
+  artistName: string;
+}
+
+export interface YearRecap {
+  schemaVersion: "year-recap/v1";
+  year: number;
+  years: number[];
+  from: string;
+  to: string;
+  recording: boolean;
+  truncated: boolean;
+  listening: {
+    plays: number;
+    minutes: number;
+    tracks: number;
+    artists: number;
+    newArtists: number;
+    playedThroughRate: number | null;
+    saves: number;
+    activity: Array<[slot: number, plays: number, seconds: number]>;
+    topArtists: YearRecapArtist[];
+    topTracks: ListeningStatsTrack[];
+    genres: ListeningStatsTag[];
+    moods: ListeningStatsTag[];
+    moments: Record<ListeningMoment, number>;
+  };
+  firstPlay: { trackId: string; title: string; artistName: string; releaseId: string; playedAt: string } | null;
+  soundtrack: YearRecapSoundtrack | null;
+  support: {
+    followed: number;
+    followedArtists: string[];
+    stemsBought: number;
+    stemArtists: number;
+    showsBacked: number;
+  };
+  making: { remixesStarted: number; remixesPublished: number; remixedArtists: string[] };
+  earlyEar: { releases: number; picks: YearRecapEarlyEarPick[] };
+  dj: { sessions: number; plays: number };
+  /** Whether this account runs an artist profile (it has an artist recap too). */
+  hasArtistProfile: boolean;
+}
+
+export interface ArtistYearRecapTrack extends ListeningStatsArtwork {
+  trackId: string;
+  title: string;
+  releaseTitle: string;
+  plays: number;
+  /** Null when fewer than 5 listeners: small counts are not shown. */
+  listeners: number | null;
+}
+
+export interface ArtistYearRecap {
+  schemaVersion: "artist-year-recap/v1";
+  year: number;
+  years: number[];
+  from: string;
+  to: string;
+  truncated: boolean;
+  artist: { id: string; name: string; imageUrl: string | null };
+  artists: Array<{ id: string; name: string }>;
+  plays: number;
+  minutes: number;
+  /** Null when fewer than 5 listeners: small counts are not shown. */
+  listeners: number | null;
+  playedThroughRate: number | null;
+  saves: number;
+  topTracks: ArtistYearRecapTrack[];
+  moments: Record<ListeningMoment, number>;
+  releases: number;
+  followers: { gained: number; total: number };
+  stemsSold: number;
+  remixes: { started: number; published: number };
+  /** Null when fewer than 5. */
+  firstListeners: number | null;
+}
+
 export type { BillingCurrency };

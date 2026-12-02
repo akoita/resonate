@@ -1,5 +1,7 @@
 "use client";
 
+import { isResonanceSeason, RESONANCE_HREF, seasonYear } from "../../lib/resonance";
+import { resonanceSeen, subscribeResonanceSeen } from "../../lib/resonanceSeen";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -202,6 +204,16 @@ const ARTIST_ITEMS = [
   },
 ];
 
+const RESONANCE_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="2" />
+    <path d="M7.8 7.8a6 6 0 0 0 0 8.4" />
+    <path d="M16.2 7.8a6 6 0 0 1 0 8.4" />
+    <path d="M4.9 4.9a10 10 0 0 0 0 14.2" />
+    <path d="M19.1 4.9a10 10 0 0 1 0 14.2" />
+  </svg>
+);
+
 /** #2663: account destinations every listener sees, after the listening ones. */
 const ACCOUNT_ITEMS = [
   {
@@ -240,6 +252,7 @@ export function accountMenuDestinations(input: { artistProfileId: string | null;
       href: input.artistProfileId ? `/artist/${input.artistProfileId}` : "/settings?section=community",
     },
     { label: "Your listening", href: "/listening" },
+    { label: "Your year in Resonance", href: RESONANCE_HREF },
     ...(input.walletOn ? [{ label: "Wallet", href: "/wallet" }] : []),
     { label: "Settings", href: "/settings" },
   ];
@@ -255,14 +268,33 @@ type NavItem = { name: string; href: string; surface?: ProductSurface; icon: Rea
  * are added separately.
  */
 export function sidebarDestinations(
-  input: { isArtist: boolean; surfaces: Partial<Record<ProductSurface, boolean>>; hasDiscoveries?: boolean },
+  input: {
+    isArtist: boolean;
+    surfaces: Partial<Record<ProductSurface, boolean>>;
+    hasDiscoveries?: boolean;
+    /** During the Resonance season (December and January), the year it celebrates. */
+    resonanceYear?: number | null;
+    /** Whether this device has already opened that year's Resonance (drops the NEW badge). */
+    resonanceSeen?: boolean;
+  },
 ): { primary: NavItem[]; artist: NavItem[]; account: NavItem[] } {
   const offered = (item: NavItem) => !item.surface || input.surfaces[item.surface] === true;
   // Sonic Radar joins once it has something to show, so a newcomer is never
   // sent to an empty page.
   const listed = (item: NavItem) => offered(item) && (item.href !== "/sonic-radar" || input.hasDiscoveries === true);
+  const primary: NavItem[] = PRIMARY_ITEMS.filter(listed);
+  // Resonance, the year in review, joins after Library for the season only.
+  if (input.resonanceYear) {
+    const at = primary.findIndex((item) => item.href === "/library");
+    primary.splice(at < 0 ? primary.length : at + 1, 0, {
+      name: `Resonance ${input.resonanceYear}`,
+      href: RESONANCE_HREF,
+      ...(input.resonanceSeen ? {} : { badge: "NEW" as const }),
+      icon: RESONANCE_ICON,
+    });
+  }
   return {
-    primary: PRIMARY_ITEMS.filter(listed),
+    primary,
     artist: input.isArtist ? ARTIST_ITEMS.filter(offered) : [],
     account: ACCOUNT_ITEMS.filter(offered),
   };
@@ -323,7 +355,13 @@ export default function Sidebar() {
   const showAdminLink = mounted && role === "admin";
   const isArtist = mounted && status === "authenticated" && artistProfile !== null;
   const hasDiscoveries = useHasDiscoveries(mounted && surfaces.sonicRadar);
-  const destinations = sidebarDestinations({ isArtist, surfaces, hasDiscoveries });
+  const resonanceYear = mounted && status === "authenticated" && isResonanceSeason() ? seasonYear() : null;
+  const seenResonance = useSyncExternalStore(
+    subscribeResonanceSeen,
+    () => (resonanceYear ? resonanceSeen(resonanceYear) : false),
+    () => false,
+  );
+  const destinations = sidebarDestinations({ isArtist, surfaces, hasDiscoveries, resonanceYear, resonanceSeen: seenResonance });
   const showManagementRecoveryLink = mounted && (role === "admin" || role === "operator");
   const showUserChip = mounted && status === "authenticated" && !!(smartAccountAddress ?? address);
 

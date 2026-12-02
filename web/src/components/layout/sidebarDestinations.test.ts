@@ -36,4 +36,16 @@ describe("sidebar destinations (#2663)", () => {
     expect(primary.map((item) => item.name)).not.toContain("Community");
     expect(artist.map((item) => item.name)).toEqual(["Upload", "My catalog", "Listings", "Analytics"]);
   });
+
+  it("adds Resonance after Library during the season only", () => {
+    const inSeason = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, resonanceYear: 2026 });
+    const names = inSeason.primary.map((item) => item.name);
+    expect(names.slice(0, 3)).toEqual(["Home", "Catalog", "AI DJ"]);
+    expect(names[names.indexOf("Library") + 1]).toBe("Resonance 2026");
+    expect(inSeason.primary.find((item) => item.name === "Resonance 2026")).toMatchObject({ href: "/resonance", badge: "NEW" });
+    const offSeason = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, resonanceYear: null });
+    expect(offSeason.primary.map((item) => item.name)).not.toContain("Resonance 2026");
+    const seen = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, resonanceYear: 2026, resonanceSeen: true });
+    expect(seen.primary.find((item) => item.name === "Resonance 2026")?.badge).toBeUndefined();
+  });
 });

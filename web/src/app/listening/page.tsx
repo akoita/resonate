@@ -30,6 +30,7 @@ import {
   windowPhrase,
 } from "../../lib/listeningStats";
 import { usePlayer } from "../../lib/playerContext";
+import { RESONANCE_HREF } from "../../lib/resonance";
 import { catalogItemToPlayableTrack } from "../../lib/sonicRadarSummary";
 import "../../styles/listening-stats.css";
 
@@ -174,6 +175,9 @@ function Hero({
           <h1 id="ls-title" className="ls-title">
             Your sound, {windowPhrase(days)}
           </h1>
+          <Link href={RESONANCE_HREF} className="ls-resonance-link">
+            Hear your year in Resonance
+          </Link>
         </div>
         <WindowPicker value={days} onChange={onDays} />
       </div>
