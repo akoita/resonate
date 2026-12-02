@@ -7141,7 +7141,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener"],
     status: "available",
-    keywords: ["assistant", "ai assistant", "connect", "permission", "consent", "disconnect", "mcp", "chat", "agent"],
+    keywords: ["assistant", "ai assistant", "connect", "permission", "consent", "disconnect", "mcp", "chat", "agent", "focus", "focus session", "deep work", "work music"],
     sections: [
       {
         id: "what-it-is",
@@ -7188,6 +7188,38 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "Resonate counts how often each assistant uses each action, without recording what you asked or which music it was.",
+          },
+        ],
+      },
+      {
+        id: "focus-sessions",
+        heading: "Focus sessions",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "With Play on your devices, you can ask an assistant for music to work to, for example \"50 minutes, no vocals, low energy\". It builds a set from public Resonate tracks and plays it on your open Resonate.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Open Resonate on the device you want to listen on.",
+              "Ask your assistant for a focus session: a length (10 to 180 minutes), and optionally an energy, no vocals, or a track it should sound like.",
+              "Choose Play in the prompt on Resonate. Decline and nothing plays.",
+            ],
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Focus session banner", description: "Shown above the player while a session runs: the time left and your choices." },
+              { term: "Stop", description: "Ends the session and the music it started, and lists the artists in the set." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Picks are measured, not guessed: no vocals keeps only instrumental tracks. Each pick says why it is there, and one artist never fills the set.",
+              "When it ends, the assistant can list the artists you heard and, with Edit your library, save the set as a playlist.",
+            ],
           },
         ],
       },

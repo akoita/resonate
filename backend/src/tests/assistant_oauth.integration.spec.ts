@@ -20,6 +20,8 @@ import {
 import { AssistantOAuthService } from "../modules/assistant_auth/assistant_oauth.service";
 import { MCP_PROTOCOL_VERSION } from "../modules/mcp/mcp.constants";
 import { McpListenerToolsService } from "../modules/mcp/mcp-listener-tools.service";
+import { FocusSessionsService } from "../modules/mcp/focus_sessions.service";
+import { FocusSessionsController } from "../modules/mcp/focus_sessions.controller";
 import { LibraryService } from "../modules/library/library.service";
 import { PlaylistService } from "../modules/playlist/playlist.service";
 import { ArtistFollowService } from "../modules/artist_follows/artist_follow.service";
@@ -75,11 +77,12 @@ describe("assistant sign-in (integration)", () => {
     });
     await prisma.track.create({ data: { id: HIDDEN_TRACK_ID, releaseId: HIDDEN_RELEASE_ID, title: "Draft", position: 1 } });
     app = await createControllerTestApp(
-      [McpController, AssistantAuthController, AssistantResourceMetadataController],
+      [McpController, AssistantAuthController, AssistantResourceMetadataController, FocusSessionsController],
       [
         McpService,
         AssistantOAuthService,
         McpListenerToolsService,
+        FocusSessionsService,
         LibraryService,
         PlaylistService,
         ArtistFollowService,
@@ -151,6 +154,7 @@ describe("assistant sign-in (integration)", () => {
     }
     await prisma.listenerTasteMemorySettings.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { userId: USER_ID } });
+    await prisma.assistantFocusSession.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantPlayCheck.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { clientId: { in: clientIds } } });
     await prisma.assistantConnection.deleteMany({ where: { userId: USER_ID } });
@@ -583,6 +587,14 @@ describe("assistant sign-in (integration)", () => {
       expect(res.headers["www-authenticate"]).toContain('scope="library:write"');
       const play = await callTool(sessionId, "playback.play", token.access_token, { trackIds: [TRACK_ID] }).expect(403);
       expect(play.headers["www-authenticate"]).toContain('scope="playback"');
+      // Refusals are counted per assistant, with no listener (#2824).
+      const day = new Date();
+      day.setUTCHours(0, 0, 0, 0);
+      const counts = await prisma.assistantToolCallCount.findMany({ where: { clientId, day }, orderBy: { tool: "asc" } });
+      expect(counts.map((c) => [c.tool, c.calls, c.refused])).toEqual([
+        ["library.save_track", 0, 1],
+        ["playback.play", 0, 1],
+      ]);
     });
   });
 
@@ -717,6 +729,131 @@ describe("assistant sign-in (integration)", () => {
         .expect(200);
       expect(preview.body).toMatchObject({ tasteMemory: "off", genres: [], moods: [], energy: null, recentDiscoveries: 0 });
       await prisma.listenerTasteMemorySettings.delete({ where: { userId: USER_ID } });
+    });
+  });
+
+  describe("focus sessions (#2824)", () => {
+    const CALM_TRACK_ID = `${TEST_PREFIX}calm`;
+    const FAMILY = `${TEST_PREFIX}family`;
+
+    beforeAll(async () => {
+      await prisma.track.create({ data: { id: CALM_TRACK_ID, releaseId: RELEASE_ID, title: "Calm Light", position: 3 } });
+      const descriptor = { version: 1, source: "test", contentHash: TEST_PREFIX };
+      await prisma.trackDescriptor.createMany({
+        data: [
+          { ...descriptor, trackId: TRACK_ID, energyBand: "low", vocal: "instrumental", families: [FAMILY] },
+          { ...descriptor, trackId: SECOND_TRACK_ID, energyBand: "low", vocal: "vocal", families: [FAMILY] },
+          { ...descriptor, trackId: CALM_TRACK_ID, energyBand: "high", vocal: "instrumental", families: [FAMILY] },
+        ],
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.trackDescriptor.deleteMany({ where: { trackId: { in: [TRACK_ID, SECOND_TRACK_ID, CALM_TRACK_ID] } } });
+    });
+
+    function result(res: { body: { result: { structuredContent: Record<string, any>; isError?: boolean } } }) {
+      return res.body.result;
+    }
+
+    it("starts a set that respects the choices, waits for the listener, and ends with the artists and a playlist", async () => {
+      const clientId = await registerClient("Focus Assistant");
+      const { token } = await signIn(clientId, "library:write playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown> = {}) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+      const intents = app.get(PlaybackIntentsService);
+      // Close the player an earlier test opened.
+      intents.registerDevice(USER_ID, { deviceId: "web-player-test", label: "Web player", active: false });
+
+      expect((await call("focus.status")).structuredContent).toEqual({ summary: "No focus session yet.", session: null });
+
+      // No Resonate player open: nothing is recorded.
+      const idle = await call("focus.start", { minutes: 30, energy: "low", vocals: false, seedTrackId: TRACK_ID });
+      expect(idle).toMatchObject({ isError: true, structuredContent: { code: "NO_ACTIVE_DEVICE" } });
+      expect(await prisma.assistantFocusSession.count({ where: { userId: USER_ID } })).toBe(0);
+
+      intents.registerDevice(USER_ID, { deviceId: "web-player-focus", label: "Web player" });
+      const started = await call("focus.start", { minutes: 30, energy: "low", vocals: false, seedTrackId: TRACK_ID });
+      expect(started.isError).toBeFalsy();
+      const picks: Array<{ trackId: string; reason: string }> = started.structuredContent.picks;
+      // The seed's family comes first; vocals and other energies are left out.
+      expect(picks[0]).toMatchObject({ trackId: TRACK_ID, reason: `Instrumental, low energy, shares ${FAMILY} with your seed track.` });
+      const ids = picks.map((p) => p.trackId);
+      expect(ids).not.toContain(SECOND_TRACK_ID);
+      expect(ids).not.toContain(CALM_TRACK_ID);
+      const descriptors = await prisma.trackDescriptor.findMany({ where: { trackId: { in: ids } } });
+      expect(descriptors.every((d) => d.vocal === "instrumental" && d.energyBand === "low")).toBe(true);
+      expect(started.structuredContent.session).toMatchObject({
+        state: "waiting_for_listener",
+        minutes: 30,
+        energy: "low",
+        vocals: false,
+        trackCount: ids.length,
+      });
+      expect(started.structuredContent.session.trackIds).toBeUndefined();
+
+      // One confirmation on the listener's player, held out of payouts until then.
+      const row = await prisma.assistantFocusSession.findFirstOrThrow({ where: { userId: USER_ID, status: "active" } });
+      expect(intents.status(USER_ID, row.commandId!)).toMatchObject({ initiator: "external_agent", trackIds: ids });
+      expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: row.commandId! } })).toMatchObject({ status: "pending", clientId });
+      await intents.confirmCommand(USER_ID, { commandId: row.commandId!, outcome: "playing" });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const status = await call("focus.status");
+      expect(status.structuredContent.session).toMatchObject({ state: "playing", minutesLeft: 30 });
+      expect(status.structuredContent.session.artists).toEqual(
+        expect.arrayContaining([{ artistId: ARTIST_ID, name: "Night Signals", trackCount: expect.any(Number), url: `http://localhost:3001/artist/${ARTIST_ID}` }]),
+      );
+
+      // The web banner reads the same session.
+      const banner = await request(app.getHttpServer())
+        .get("/assistant-focus/current")
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .expect(200);
+      expect(banner.body.session).toMatchObject({ id: row.id, state: "playing" });
+
+      const ended = await call("focus.end", { playlistName: "Deep work" });
+      expect(ended.structuredContent.session).toMatchObject({ state: "ended", endReason: "ended_by_assistant", minutesLeft: 0 });
+      expect(ended.structuredContent.summary).toContain("Night Signals");
+      expect(ended.structuredContent.playlist).toMatchObject({ name: "Deep work", trackCount: ids.length });
+      const playlist = await prisma.playlist.findUnique({ where: { id: ended.structuredContent.playlist.id } });
+      expect(playlist).toMatchObject({ userId: USER_ID, trackIds: ids });
+    });
+
+    it("ends a declined session, lets the player stop one, and keeps other listeners out", async () => {
+      const clientId = await registerClient("Focus Assistant Two");
+      const { token } = await signIn(clientId, "playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown> = {}) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+      const intents = app.get(PlaybackIntentsService);
+      intents.registerDevice(USER_ID, { deviceId: "web-player-focus", label: "Web player" });
+
+      // Saving a playlist needs library:write; the session stays as it is.
+      const first = await call("focus.start", { minutes: 15, vocals: false });
+      expect(first.isError).toBeFalsy();
+      const noScope = await call("focus.end", { playlistName: "Nope" });
+      expect(noScope).toMatchObject({ isError: true, structuredContent: { code: "NOT_ALLOWED" } });
+
+      // A declined confirmation starts nothing and ends the session.
+      const declinedRow = await prisma.assistantFocusSession.findFirstOrThrow({ where: { userId: USER_ID, status: "active" } });
+      await intents.confirmCommand(USER_ID, { commandId: declinedRow.commandId!, outcome: "blocked_by_policy", reason: "listener_declined" });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect((await call("focus.status")).structuredContent.session).toMatchObject({ state: "declined", endReason: "declined" });
+
+      // A new session replaces nothing that is still running, and Stop on the player ends it.
+      const second = await call("focus.start", { minutes: 15, vocals: false });
+      const id = second.structuredContent.session.id;
+      await request(app.getHttpServer())
+        .post(`/assistant-focus/${id}/stop`)
+        .set("Authorization", `Bearer ${authToken((await otherUser()).id)}`)
+        .expect(404);
+      const stopped = await request(app.getHttpServer())
+        .post(`/assistant-focus/${id}/stop`)
+        .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+        .expect(200);
+      expect(stopped.body.session).toMatchObject({ id, state: "ended", endReason: "stopped_by_listener" });
+      expect((await call("focus.status")).structuredContent.session).toMatchObject({ id, state: "ended" });
     });
   });
 

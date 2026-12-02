@@ -168,6 +168,9 @@ describe('OpenApiService', () => {
       'playlist.add_tracks',
       'playback.play',
       'taste.summary',
+      'focus.start',
+      'focus.status',
+      'focus.end',
     ]);
     // #2811: the published agent rules travel with discovery.
     expect((doc.agentRules as { rules: Array<{ id: string }> }).rules.map((rule) => rule.id)).toEqual(
@@ -282,7 +285,7 @@ describe('OpenApiController', () => {
           mcp: 'http://public.example.test/mcp',
           openapi: 'http://public.example.test/openapi.json',
         }),
-        tools: ['catalog.search', 'track.about', 'catalog.card', 'library.playlists', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'taste.summary'],
+        tools: ['catalog.search', 'track.about', 'catalog.card', 'library.playlists', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'taste.summary', 'focus.start', 'focus.status', 'focus.end'],
         capabilitySchemaVersion: 'resonate-mcp-capabilities/v1',
         licenseTiers: ['personal', 'remix', 'commercial'],
         payment: { enabled: false, producerEndpoint: 'http://public.example.test/mcp/pro' },

@@ -37,7 +37,7 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 | `catalog:read` | Browse the catalog | reserved; the catalog tools are public |
 | `library:read` | See your library | `library.playlists` |
 | `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |
-| `playback` | Play on your devices | `playback.play` (the listener confirms on their open Resonate player) |
+| `playback` | Play on your devices | `playback.play` (the listener confirms on their open Resonate player), `focus.start`, `focus.status`, `focus.end` |
 | `taste:read` | Read your taste summary | `taste.summary` (switchable per assistant in Settings) |
 
 ## Entry points
@@ -53,7 +53,23 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   `GET /assistant-auth/consent/:uid[/finish]` (browser-bound entry and finish),
   `GET|POST /assistant-auth/interactions/:uid[/allow|/cancel]`,
   `GET /assistant-auth/connections`, `DELETE /assistant-auth/connections/:id`,
-  `GET /assistant-auth/taste-preview`, `PATCH /assistant-auth/connections/:id/taste`.
+  `GET /assistant-auth/taste-preview`, `PATCH /assistant-auth/connections/:id/taste`,
+  `GET /assistant-focus/current`, `POST /assistant-focus/:id/stop` (focus banner).
+- Focus sessions (#2824): `focus.start` builds a set of public, playable tracks
+  for a length (10 to 180 minutes), an optional energy band and vocals choice
+  (no vocals keeps only tracks measured instrumental) and an optional seed
+  track whose descriptor families come first; at most two tracks per artist,
+  never back to back, at most 25 tracks, each with a reason. It plays through
+  the same path as `playback.play` (one confirmation, `AssistantPlayCheck`).
+  `focus.status` and `focus.end` report waiting, playing, declined or ended,
+  minutes left and the artists in the set; `focus.end` can save the set as a
+  private playlist with `library:write`. The web player shows a banner above
+  the bar with the time left and Stop (`FocusSessionBanner`). Sessions are
+  `AssistantFocusSession` rows (track ids and choices, never the listener's
+  words).
+- Refused calls (#2824): a scoped call without sign-in or without the scope is
+  counted as `refused` per day, tool and assistant, shown on the admin
+  assistant numbers next to calls and errors.
 - Taste summary (#2810): `taste.summary` returns top genres and moods (3 each,
   short labels only), an energy band and the count of discoveries the listener
   came back to this week, plus one plain sentence. Never tracks, artists,
@@ -67,8 +83,8 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 - MCP: `track.about`, `catalog.card` (public; MCP Apps card at
   `ui://resonate/card.html`), `library.playlists` (`library:read`),
   `library.save_track`, `artist.follow`, `playlist.create`,
-  `playlist.add_tracks` (`library:write`), `playback.play` (`playback`),
-  `taste.summary` (`taste:read`).
+  `playlist.add_tracks` (`library:write`), `playback.play`, `focus.start`,
+  `focus.status`, `focus.end` (`playback`), `taste.summary` (`taste:read`).
   Tool calls are counted per day, tool and assistant (`AssistantToolCallCount`)
   without listener content, and never sent to external tracing.
 - Assistant plays and payouts (#2812, ADR-TE-9.4): `playback.play` records an

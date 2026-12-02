@@ -16,6 +16,7 @@ import PlatformNoticeBanner from "../notifications/PlatformNoticeBanner";
 import AccountStatusBanner from "../account/AccountStatusBanner";
 import { TrackRepeatsDialog } from "../player/TrackRepeatsDialog";
 import PlaybackIntentBridge from "../player/PlaybackIntentBridge";
+import FocusSessionBanner from "../player/FocusSessionBanner";
 import { LegalFooter } from "../legal/LegalFooter";
 import { SessionDock, SessionSheet } from "../player/SessionDock";
 import { useRef } from "react";
@@ -77,6 +78,8 @@ export default function AppShell({
           <SessionDock stageRef={stageRef} />
           </div>
           <PlayerBar />
+          {/* #2824: a focus session an assistant started, with Stop, just above the bar. */}
+          <FocusSessionBanner />
           <SessionSheet />
         </div>
         <GlobalPlaylistPanel isOpen={drawerOpen} onClose={closePlaylistPanel} autoOpenOnEdge={!isDockAvailable} />

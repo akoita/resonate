@@ -940,7 +940,8 @@ export type AgentAssistantQuality = {
   status: "ok" | "no_data" | "unavailable";
   connectedAssistants: number;
   listenersWithAssistant: number;
-  toolCalls: Array<{ tool: string; calls: number; errors: number }>;
+  /** `refused`: stopped before running (no sign-in, or a permission the listener did not allow). */
+  toolCalls: Array<{ tool: string; calls: number; errors: number; refused?: number }>;
   plays: { requested: number; passed: number; pending: number; failed: number };
   saves: number;
   follows: number;

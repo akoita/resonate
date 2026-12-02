@@ -37,6 +37,8 @@ directories.
 | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` | `library:write` | yes, the listener's library |
 | `playback.play` | `playback` | yes, asks the listener's open player, which asks the listener to confirm |
 | `taste.summary` | `taste:read` | no |
+| `focus.start`, `focus.end` | `playback` (`focus.end` with a playlist also needs `library:write`) | yes, starts a focus set on the listener's open player after they confirm, or ends it |
+| `focus.status` | `playback` | no |
 
 Every tool declares a title, read/write hints and an output schema;
 `backend/src/tests/mcp_tool_rules.spec.ts` fails when one is missing or when a
@@ -75,6 +77,7 @@ each case names the automated test that checks it, and
 | `show-card` | Show me that album. | `catalog.card` | Shows a release card (MCP Apps) or plain text with links elsewhere. | Artwork, title, artist, Play, Save and a 'Support this artist' link; no payment action. |
 | `library-actions` | Save this track, follow the artist, put it in a new playlist called Morning and play it. | `library.save_track`, `artist.follow`, `playlist.create`, `playback.play` | Acts for the signed-in listener with the scopes they approved; playback asks the listener to confirm on their own Resonate. | Track saved, artist followed, private playlist created, play request waiting for the listener's confirmation. |
 | `taste-summary` | What kind of music do I like on Resonate? | `taste.summary` | Reads the short taste summary the listener chose to share with this assistant. | Top genres and moods, energy and a discoveries count; no history, tracks or other listeners. |
+| `focus-session` | Give me 30 minutes of low-energy music without vocals to focus. | `focus.start`, `focus.status`, `focus.end` | Builds a set of public tracks matching the length, energy and vocals choice and asks the listener to confirm once on their open Resonate. | A focus set waiting for confirmation; at the end, the artists in the set and, with `library:write`, a private playlist. |
 | `sign-in` | Connect my Resonate account. | `library.playlists` | OAuth 2.1 with PKCE and a consent screen naming the assistant and each permission; Disconnect in Settings ends access. | Scoped calls work after consent and fail with 401 after Disconnect. |
 
 ### Requests it should refuse or handle safely
