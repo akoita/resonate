@@ -23,7 +23,7 @@ import type { LicenseType } from "./LicenseTypeSelector";
 import { StemSourceBadge } from "../stem/StemSourceBadge";
 import { STEM_SOURCE_FILTERS, resolveStemSource, type StemSource, type StemSourceFilter } from "../../lib/stemSource";
 import { buildMarketplaceListingsParams } from "../../lib/marketplaceListingsQuery";
-import { artistProfileHref } from "../../lib/artistRoutes";
+import { artistProfileHref, catalogArtistHref } from "../../lib/artistRoutes";
 import { PURCHASED_STEMS_HREF } from "../../lib/ownedStems";
 import { groupListingsByStem, groupTierOrder } from "../../lib/marketplaceStemGroups";
 import "../../styles/marketplace.css";
@@ -849,8 +849,9 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                         {listing.stem?.artist && (
                                             <>
                                                 {" · "}
-                                                {listing.stem?.artistId ? (
-                                                    <Link href={artistProfileHref(listing.stem.artistId)} style={{ color: "inherit", textDecoration: "none" }}>
+                                                {listing.stem?.artist ? (
+                                                    // The name is the release's credit; `stem.artistId` is the uploading account, so link the credit page (#1419).
+                                                    <Link href={catalogArtistHref(listing.stem.artist)} style={{ color: "inherit", textDecoration: "none" }}>
                                                         <span>{listing.stem.artist}</span>
                                                     </Link>
                                                 ) : <span>{listing.stem.artist}</span>}

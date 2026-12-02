@@ -13,6 +13,7 @@
  *
  * Uses localforage for cross-browser IndexedDB abstraction
  */
+import { creditedArtistForName } from "./artistRoutes";
 import localforage from "localforage";
 import {
     saveLibraryTrackAPI,
@@ -629,14 +630,20 @@ export async function withKnownDuration(track: LocalTrack): Promise<LocalTrack> 
 export function catalogTrackToLocal(catalogTrack: CatalogTrack): LocalTrack {
     const release = catalogTrack.release;
     const releaseId = release?.id || catalogTrack.releaseId || null;
+    const artist =
+        catalogTrack.artist?.trim() ||
+        release?.primaryArtist?.trim() ||
+        release?.artist?.displayName?.trim() ||
+        null;
+    // The shown name's own credit, so artist links and Follow open the artist,
+    // not the uploading account behind `artistId` (#1419).
+    const credited = creditedArtistForName(artist, release?.artistCredits);
     return {
         id: catalogTrack.id,
         title: catalogTrack.title,
-        artist:
-            catalogTrack.artist?.trim() ||
-            release?.primaryArtist?.trim() ||
-            release?.artist?.displayName?.trim() ||
-            null,
+        artist,
+        creditedArtistId: credited?.id ?? null,
+        creditedArtistName: credited?.name ?? null,
         albumArtist: release?.primaryArtist || release?.artist?.displayName || null,
         album: release?.title || null,
         year: release?.releaseDate ? new Date(release.releaseDate).getFullYear() : null,

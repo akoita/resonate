@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { classifyTrackAvailability } from "../catalog/track-availability";
 import { ANALYTICS_CONSENT_POLICY_VERSION } from "../analytics/analytics_consent.service";
-import { MAIN_ARTIST_CREDIT_ROLES, normalizeCreditName, resolveCreditedArtistName } from "../shared/artist_attribution";
+import { resolveCreditedArtistId, resolveCreditedArtistName } from "../shared/artist_attribution";
 import {
   aggregateListeningStats,
   type ListeningStats,
@@ -41,7 +41,7 @@ export const trackSelect = {
       artworkRevision: true,
       artist: { select: { displayName: true } },
       artistCredits: {
-        select: { role: true, displayName: true, artistId: true },
+        select: { role: true, displayName: true, artistId: true, identityStatus: true },
         orderBy: { sortOrder: "asc" as const },
       },
     },
@@ -59,18 +59,21 @@ export function toTrackInfo(track: StatsTrackRow): StatsTrackInfo {
       primaryArtist: release.primaryArtist,
       accountDisplayName: release.artist?.displayName,
     }) ?? "Unknown Artist";
-  const mainCredit = release.artistCredits.find((credit) =>
-    MAIN_ARTIST_CREDIT_ROLES.has(credit.role.toLowerCase()),
-  );
-  // Group by the credited artist's identity when the track names nobody else;
-  // otherwise by the credited name, so a track-level artist override is kept apart.
-  const overridden = normalizeCreditName(track.artist) !== "";
-  const artistKey = !overridden && mainCredit ? `id:${mainCredit.artistId}` : `name:${name.toLowerCase()}`;
+  // Link and group by the credited artist's own profile, never the release's
+  // uploading account (`release.artistId`); with no single credited identity
+  // the artist is grouped by name and has no profile link.
+  const artistId = resolveCreditedArtistId({
+    trackArtist: track.artist,
+    credits: release.artistCredits,
+    primaryArtist: release.primaryArtist,
+    accountDisplayName: release.artist?.displayName,
+  });
+  const artistKey = artistId ? `id:${artistId}` : `name:${name.toLowerCase()}`;
   return {
     trackId: track.id,
     title: track.title,
     artistKey,
-    artistId: !overridden && mainCredit ? mainCredit.artistId : release.artistId,
+    artistId,
     artistName: name,
     releaseId: release.id,
     releaseTitle: release.title,

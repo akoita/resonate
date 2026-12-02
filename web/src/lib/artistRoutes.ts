@@ -65,6 +65,23 @@ export function legacyArtistAliasSearchName(alias: string) {
 }
 
 /**
+ * The profile a played track's shown artist name may link to (and Follow): the
+ * resolved credit for that name, or null. Never the track's `artistId`, which
+ * is the release's uploading account, not the artist (#1419).
+ */
+export function creditedProfileId(track: {
+  artist?: string | null;
+  creditedArtistId?: string | null;
+  creditedArtistName?: string | null;
+}): string | null {
+  const artistName = track.artist?.trim().toLowerCase();
+  const creditedId = track.creditedArtistId?.trim();
+  const creditedName = track.creditedArtistName?.trim().toLowerCase();
+  if (!artistName || !creditedId) return null;
+  return !creditedName || creditedName === artistName ? creditedId : null;
+}
+
+/**
  * Where a played track's artist name leads. A resolved credit id opens that
  * artist's profile; otherwise a catalog track opens the catalog credit page
  * for the name and a local file opens the Library artist. Never the release's
@@ -80,11 +97,8 @@ export function playerArtistHref(track: {
 }) {
   const artistName = track.artist?.trim();
   if (!artistName) return null;
-  const creditedId = track.creditedArtistId?.trim();
-  const creditedName = track.creditedArtistName?.trim().toLowerCase();
-  if (creditedId && (!creditedName || creditedName === artistName.toLowerCase())) {
-    return artistProfileHref(creditedId);
-  }
+  const creditedId = creditedProfileId(track);
+  if (creditedId) return artistProfileHref(creditedId);
   return track.catalogTrackId || track.releaseId
     ? catalogArtistHref(artistName)
     : libraryArtistHref(artistName);
@@ -152,6 +166,23 @@ export function releaseArtistProfileHref(input: {
  * An uploader's matching display name and an ambiguous credit cannot prove
  * public artist identity; those use the catalog-credit route.
  */
+/**
+ * The one resolved credit behind a displayed artist name on a release, or null:
+ * the same rule as `artistCreditHref`, for code that keeps the id (a playable
+ * track's `creditedArtistId`) rather than a link.
+ */
+export function creditedArtistForName(
+  displayedName: string | null | undefined,
+  credits: Array<{ artistId: string; displayName: string; identityStatus?: string }> | null | undefined,
+): { id: string; name: string } | null {
+  const name = displayedName?.trim().toLowerCase();
+  if (!name || !credits?.length) return null;
+  const matching = credits.filter((credit) => credit.displayName?.trim().toLowerCase() === name);
+  if (matching.length === 0 || matching.some((credit) => credit.identityStatus === "ambiguous")) return null;
+  const ids = new Set(matching.map((credit) => credit.artistId).filter(Boolean));
+  return ids.size === 1 ? { id: [...ids][0], name: matching[0].displayName.trim() } : null;
+}
+
 export function artistCreditHref(
   displayedName: string | null | undefined,
   release: {

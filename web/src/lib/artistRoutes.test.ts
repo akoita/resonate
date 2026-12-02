@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  creditedArtistForName,
+  creditedProfileId,
   artistCreditHref,
   artistProfileHref,
   catalogArtistHref,
@@ -198,5 +200,24 @@ describe("artistCreditHref (#1419)", () => {
     expect(artistCreditHref("Anyone", { artistCredits: [] })).toBe(
       catalogArtistHref("Anyone"),
     );
+  });
+});
+
+describe("credited artist identity, never the uploader", () => {
+  it("keeps a played track's credit only when it names the artist shown", () => {
+    expect(creditedProfileId({ artist: "Leona Lewis", creditedArtistId: "leona", creditedArtistName: "Leona Lewis" })).toBe("leona");
+    expect(creditedProfileId({ artist: "Someone Else", creditedArtistId: "leona", creditedArtistName: "Leona Lewis" })).toBeNull();
+    expect(creditedProfileId({ artist: "Leona Lewis", creditedArtistId: null })).toBeNull();
+  });
+
+  it("finds the one resolved credit for a shown name on a release", () => {
+    const credits = [
+      { artistId: "leona", displayName: "Leona Lewis", identityStatus: "selected" },
+      { artistId: "guest", displayName: "Guest", identityStatus: "selected" },
+    ];
+    expect(creditedArtistForName("leona lewis", credits)).toEqual({ id: "leona", name: "Leona Lewis" });
+    expect(creditedArtistForName("Leona Lewis", [{ ...credits[0], identityStatus: "ambiguous" }])).toBeNull();
+    expect(creditedArtistForName("Leona Lewis", [])).toBeNull();
+    expect(creditedArtistForName("Beker", credits)).toBeNull();
   });
 });
