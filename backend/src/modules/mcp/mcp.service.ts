@@ -521,6 +521,7 @@ export class McpService implements OnModuleDestroy {
 
     if (this.listenerTools) {
       this.listenerTools.registerPublicTools(server);
+      this.listenerTools.registerCard(server);
       if (this.assistantAuth?.enabled) {
         this.listenerTools.registerSignedInTools(server);
       }

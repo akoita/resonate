@@ -18,6 +18,7 @@ import { PlaylistService } from "../playlist/playlist.service";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
+import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard } from "./mcp-card";
 
 /** Input bounds for the listener tools. */
 const ID_MAX_LENGTH = 100;
@@ -104,6 +105,145 @@ export class McpListenerToolsService {
           };
         }),
     );
+  }
+
+  /**
+   * The Resonate card (#2809): a track or release shown inside assistants
+   * that support MCP Apps, and as plain text with links everywhere else.
+   * Public; its Play and Save buttons call the signed-in tools.
+   */
+  registerCard(server: McpServer) {
+    server.registerResource(
+      "resonate-card",
+      MCP_CARD_RESOURCE_URI,
+      {
+        title: "Resonate card",
+        description: "A track or release card with Play, Save and Support this artist.",
+        mimeType: MCP_APP_MIME_TYPE,
+      },
+      async (uri) => ({
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: MCP_APP_MIME_TYPE,
+            text: cardHtml(),
+            _meta: {
+              ui: {
+                // Images only, from the Resonate API; no scripts, fetches or frames from anywhere else.
+                csp: { resourceDomains: [this.catalogService.mcpApiOrigin()] },
+                prefersBorder: true,
+              },
+            },
+          },
+        ],
+      }),
+    );
+
+    server.registerTool(
+      "catalog.card",
+      {
+        title: "Show Resonate Card",
+        description:
+          "Show a public Resonate track or release as a card the listener can play, save or open, with a link to support the artist. Pass trackId or releaseId. No sign-in needed to show it; Play and Save ask the listener to connect.",
+        inputSchema: {
+          trackId: idSchema.optional().describe("Catalog track id."),
+          releaseId: idSchema.optional().describe("Catalog release id."),
+        },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        _meta: {
+          ui: { resourceUri: MCP_CARD_RESOURCE_URI },
+          // Older MCP Apps hosts read the flat key.
+          "ui/resourceUri": MCP_CARD_RESOURCE_URI,
+        },
+      },
+      async ({ trackId, releaseId }, extra) => {
+        const result = await this.run("catalog.card", extra as ToolExtra, { signIn: false }, async () => {
+          if (Boolean(trackId) === Boolean(releaseId)) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackId or releaseId.");
+          }
+          return trackId ? this.trackCard(trackId) : this.releaseCard(releaseId!);
+        });
+        if (!result.isError) {
+          result.content = [{ type: "text", text: cardText(result.structuredContent as McpCard) }];
+        }
+        return result;
+      },
+    );
+  }
+
+  private async trackCard(trackId: string): Promise<McpCard> {
+    const track = await prisma.track.findFirst({
+      where: { AND: [PLAYABLE_TRACK_WHERE, { id: trackId }] },
+      select: {
+        id: true,
+        title: true,
+        artist: true,
+        aiDisclosureLevel: true,
+        release: {
+          select: {
+            id: true,
+            title: true,
+            artistId: true,
+            artworkMimeType: true,
+            artist: { select: { displayName: true } },
+          },
+        },
+      },
+    });
+    if (!track) throw new ListenerToolError("RESOURCE_NOT_FOUND", "No public track has that id.");
+    const artistName = track.artist ?? track.release.artist?.displayName ?? null;
+    return {
+      summary: `${track.title}${artistName ? ` by ${artistName}` : ""}, from ${track.release.title}.`,
+      kind: "track",
+      title: track.title,
+      subtitle: track.release.title,
+      artist: artistName
+        ? { name: artistName, url: track.release.artistId ? this.catalogService.buildMcpArtistDeeplink(track.release.artistId) : null }
+        : null,
+      artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(track.release),
+      deeplink: this.catalogService.buildMcpReleaseDeeplink(track.release.id),
+      playTrackIds: [track.id],
+      saveTrackId: track.id,
+      aiDisclosure: aiDisclosureOf(track.aiDisclosureLevel),
+    };
+  }
+
+  private async releaseCard(releaseId: string): Promise<McpCard> {
+    const tracks = await prisma.track.findMany({
+      where: { AND: [PLAYABLE_TRACK_WHERE, { releaseId }] },
+      orderBy: { position: "asc" },
+      take: PLAY_TRACKS_MAX,
+      select: {
+        id: true,
+        release: {
+          select: {
+            id: true,
+            title: true,
+            artistId: true,
+            primaryArtist: true,
+            artworkMimeType: true,
+            artist: { select: { displayName: true } },
+          },
+        },
+      },
+    });
+    const release = tracks[0]?.release;
+    if (!release) throw new ListenerToolError("RESOURCE_NOT_FOUND", "No public release has that id.");
+    const artistName = release.artist?.displayName ?? release.primaryArtist ?? null;
+    return {
+      summary: `${release.title}${artistName ? ` by ${artistName}` : ""}, ${countLabel(tracks.length, "track")}.`,
+      kind: "release",
+      title: release.title,
+      subtitle: countLabel(tracks.length, "track"),
+      artist: artistName
+        ? { name: artistName, url: release.artistId ? this.catalogService.buildMcpArtistDeeplink(release.artistId) : null }
+        : null,
+      artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(release),
+      deeplink: this.catalogService.buildMcpReleaseDeeplink(release.id),
+      playTrackIds: tracks.map((t) => t.id),
+      saveTrackId: null,
+      aiDisclosure: null,
+    };
   }
 
   /** Tools that act for a signed-in listener; each needs its scope. */
@@ -456,6 +596,10 @@ function toolError(error: ListenerToolError): ToolResult {
     content: [{ type: "text", text: JSON.stringify(structuredContent, null, 2) }],
     isError: true,
   };
+}
+
+function aiDisclosureOf(level: string | null | undefined): McpCard["aiDisclosure"] {
+  return level === "NONE" || level === "PARTLY" || level === "ALL" ? level : "UNDECLARED";
 }
 
 function unique(ids: string[]) {

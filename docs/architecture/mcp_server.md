@@ -37,6 +37,7 @@ capability metadata for external agents:
 | --- | --- | --- |
 | `catalog.search(query, limit)` | Free | Search public release cards |
 | `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
+| `catalog.card(trackId \| releaseId)` | Free | A track or release card for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere |
 | `stem.quote(stemId, licenseType)` | Free | For producers: a USDC quote and x402 challenge |
 | `stem.download(stemId, licenseType, paymentProof)` | x402 | For producers: validate proof and return the purchased stem resource |
 | `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
@@ -58,6 +59,21 @@ Listener tool calls are never sent to external tracing; each is counted per
 day, tool and assistant (`AssistantToolCallCount`) without listener content.
 The stem tools are listed for producers licensing stems (ADR-TE-3), not for
 listening.
+
+### Resonate card (MCP Apps)
+
+`catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card.html"`
+(and the older flat `ui/resourceUri`). The resource is served as
+`text/html;profile=mcp-app`: one static document with inline style and script
+only, and a resource CSP that allows images from the API origin and nothing
+else (no fetches, frames or remote scripts). The card speaks JSON-RPC to the
+host over `postMessage`: `ui/initialize`, then it renders the
+`ui/notifications/tool-result` structured content with `textContent`. Its
+buttons go back through the host: Play calls `playback.play` (the listener
+still confirms on their open Resonate), Save calls `library.save_track`, and
+"Support this artist" and "Open in Resonate" use `ui/open-link`. There is no
+price or payment action. A host without MCP Apps ignores the `_meta` and shows
+the text content: a summary line, the artist link and the release link.
 
 Tool responses include planner-friendly fields for external agents:
 
