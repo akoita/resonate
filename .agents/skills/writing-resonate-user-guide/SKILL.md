@@ -56,12 +56,12 @@ skill is only about how the words and blocks are shaped.
 | --- | --- |
 | Paragraph or callout | 60 words |
 | List item or step | 45 words |
-| Definition or table cell | 60 words |
+| Definition or table cell | 70 words |
 | Section body | 400 words |
 
 When text does not fit, **restructure, do not trim to the limit**: split the
 step into sub-steps, move control names into `definitions`, move a long aside
-into its own section. The test's legacy allowlist may only shrink.
+into its own section.
 
 ## Writing rules
 

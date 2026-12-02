@@ -113,8 +113,7 @@ migration mapping.
 holds the house style for the in-app User Guide (`/help`), so every agent that
 touches `web/src/lib/help/content.ts` writes useful, concise, structured,
 illustrated articles instead of appending sentences to the nearest paragraph.
-`web/src/lib/help/style.test.ts` enforces its length limits, with a legacy
-allowance per article that may only shrink.
+`web/src/lib/help/style.test.ts` enforces its length limits on every article.
 
 ## Web platform guidance
 

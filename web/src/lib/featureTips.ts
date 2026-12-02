@@ -69,7 +69,7 @@ export const FEATURE_TIPS: Record<FeatureTipId, FeatureTipDefinition> = {
         title: "Loop just one passage",
         body: () =>
             "Open Loop and Repeat to replay a section between two points, A and B, or to repeat a track or the whole queue a set number of times.",
-        learnMore: { href: "/help/playing-music#queue-controls" },
+        learnMore: { href: "/help/playing-music#loop-repeat" },
         needsFinePointer: false,
     },
 };

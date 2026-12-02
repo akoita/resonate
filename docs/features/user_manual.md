@@ -49,8 +49,7 @@ from the developer-facing `docs/` (RFCs, architecture, feature specs).
   [`.agents/skills/writing-resonate-user-guide/SKILL.md`](../../.agents/skills/writing-resonate-user-guide/SKILL.md)
   (useful, concise, structured, illustrated). `web/src/lib/help/style.test.ts`
   enforces its length limits (60 words a paragraph, 45 a list item, 400 a
-  section); articles written before it have a legacy allowance that may only
-  shrink.
+  section), with no exceptions.
 - Blocks: `paragraph`, `steps`, `list`, `definitions`, `table` (a small
   comparison grid, first column as row headers), `subheading` (an h3 inside a
   section), `callout`, `figure` and `audio`.
