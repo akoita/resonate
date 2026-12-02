@@ -4,7 +4,7 @@
 //
 //   operator  -> creates a one-use artist invite and a one-use listener invite
 //   artist    -> signs up with the invite, creates a profile, accepts the
-//                participation agreement, uploads a short generated tone
+//                participation agreement, uploads a short generated tune
 //                (rights-clean), waits for processing
 //   listener  -> signs up with the invite, streams the track
 //   visitor   -> signed out: reads the release, files a rights report and a
@@ -88,13 +88,23 @@ async function signIn(privateKey, { role, inviteCode } = {}, stepName) {
   return { token: result.accessToken, address: account.address };
 }
 
-/** A 6-second 440 Hz sine tone as 16-bit mono WAV: original, so rights-clean. */
-function toneWav(seconds = 6, hz = 440, rate = 44100) {
+/**
+ * A 6-second run of random notes as 16-bit mono WAV: original, so
+ * rights-clean, and different on every run, because the platform refuses an
+ * upload that matches audio it already holds (a withdrawn rehearsal included).
+ */
+function toneWav(seconds = 6, rate = 44100) {
   const samples = seconds * rate;
+  const noteLength = Math.floor(rate / 4);
+  const notes = Array.from({ length: Math.ceil(samples / noteLength) }, () =>
+    220 * 2 ** (Math.floor(Math.random() * 36) / 12),
+  );
   const data = Buffer.alloc(samples * 2);
+  let phase = 0;
   for (let i = 0; i < samples; i++) {
     const fade = Math.min(1, i / 2000, (samples - i) / 2000);
-    data.writeInt16LE(Math.round(Math.sin((2 * Math.PI * hz * i) / rate) * 12000 * fade), i * 2);
+    phase += (2 * Math.PI * notes[Math.floor(i / noteLength)]) / rate;
+    data.writeInt16LE(Math.round(Math.sin(phase) * 12000 * fade), i * 2);
   }
   const header = Buffer.alloc(44);
   header.write("RIFF", 0);
