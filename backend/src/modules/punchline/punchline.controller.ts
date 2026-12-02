@@ -32,6 +32,7 @@ import { minutes } from "../shared/rate_limits";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 import { PunchlineClipService } from "./punchline-clip.service";
 import { CLIP_CACHE_CONTROL } from "./punchline-clip-delivery";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 /** A paid collect: generous for a person retrying, tight for a script (each call may verify a signature on-chain). */
 const SMART_ACCOUNT_COLLECT_RATE_LIMIT = { limit: 10, ttl: minutes(1) } as const;
@@ -402,6 +403,7 @@ export class PunchlineController {
    * Every other case answers 404, so the response never reveals a draft.
    */
   @UseGuards(OptionalJwtAuthGuard)
+  @SkipCatalogScope()
   @Get("moments/:momentId/clip")
   async getMomentClip(
     @Req() req: any,

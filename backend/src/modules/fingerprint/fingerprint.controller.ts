@@ -1,5 +1,6 @@
 import { Controller, Post, Param, Body, Headers, InternalServerErrorException, Logger, UnauthorizedException } from "@nestjs/common";
 import { FingerprintService } from "./fingerprint.service";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 @Controller("ingestion")
 export class FingerprintController {
@@ -11,6 +12,7 @@ export class FingerprintController {
    * Receives fingerprint from the Demucs worker and checks for duplicates.
    * Called by the worker BEFORE stem separation begins.
    */
+  @SkipCatalogScope()
   @Post("fingerprint/:releaseId/:trackId")
   async receiveFingerprint(
     @Param("releaseId") releaseId: string,

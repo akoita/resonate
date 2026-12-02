@@ -47,6 +47,7 @@ import {
   type AgentSessionRequest,
   type AgentSessionTempoRange,
 } from "../agents/agent_session_request";
+import { catalogScopeCacheTag } from "../../db/catalog_scope";
 
 export interface AgentPreferences {
   mood?: string;
@@ -643,7 +644,7 @@ export class SessionsService {
 
   async getPlaylist(limit = 10) {
     const cappedLimit = Math.min(Math.max(limit, 1), 50);
-    const cacheKey = `playlist:${cappedLimit}`;
+    const cacheKey = `playlist:${cappedLimit}${catalogScopeCacheTag()}`;
     const cached = this.playlistCache.get(cacheKey);
     if (cached && Date.now() - cached.cachedAt < this.playlistTtlMs) {
       return { items: cached.items };

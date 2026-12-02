@@ -38,6 +38,7 @@ import {
   PopularityWindow,
 } from "./discovery-popularity.service";
 import { AdminAudit, auditBody, auditRef } from "../admin_audit/admin_audit.interceptor";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 function parsePopularityWindow(value?: string): PopularityWindow | undefined {
   if (value === undefined || value === "") return undefined;
@@ -160,6 +161,7 @@ export class CatalogController {
     res.end(stem.data);
   }
 
+  @SkipCatalogScope()
   @Get("releases/:releaseId/artwork")
   async getReleaseArtwork(@Param("releaseId") releaseId: string, @Res({ passthrough: true }) res: Response) {
     const artwork = await this.catalogService.getReleaseArtwork(releaseId);
@@ -174,6 +176,7 @@ export class CatalogController {
     return new StreamableFile(artwork.data);
   }
 
+  @SkipCatalogScope()
   @Get("releases/:releaseId/artwork/v:artworkRevision")
   async getVersionedReleaseArtwork(
     @Param("releaseId") releaseId: string,
@@ -192,6 +195,7 @@ export class CatalogController {
     return new StreamableFile(artwork.data);
   }
 
+  @SkipCatalogScope()
   @Get("stems/:stemId/blob")
   async getStemBlob(
     @Param("stemId") stemId: string,
@@ -211,6 +215,7 @@ export class CatalogController {
     this.sendAudioResponse(stem, range, res);
   }
 
+  @SkipCatalogScope()
   @Get("releases/:releaseId/tracks/:trackId/stream")
   async getTrackStream(
     @Param("trackId") trackId: string,
@@ -258,6 +263,7 @@ export class CatalogController {
     this.sendAudioResponse(streamData, range, res);
   }
 
+  @SkipCatalogScope()
   @Get("stems/:stemId/preview")
   async getStemPreview(
     @Param("stemId") stemId: string,

@@ -21,6 +21,7 @@ import { EmailTokenDto } from "./email.dto";
 import { MAX_SNS_BODY_BYTES, parseSnsEnvelope, snsTokenMatches } from "./email_sns";
 import { EmailSnsService } from "./email_sns.service";
 import { verifyWebhookSignature } from "./email_tokens";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 const MAX_WEBHOOK_EVENTS = 1000;
 
@@ -30,6 +31,7 @@ const MAX_WEBHOOK_EVENTS = 1000;
  * (confirmation, signed unsubscribe, SNS path token) or by the webhook's HMAC
  * signature. No route here checks `Origin`: providers' POSTs often send none.
  */
+@SkipCatalogScope()
 @Controller("email")
 export class EmailPublicController {
   constructor(

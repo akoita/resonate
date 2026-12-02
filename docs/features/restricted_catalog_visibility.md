@@ -1,0 +1,75 @@
+---
+title: "Restricted Catalog Visibility"
+status: implemented
+owner: "@akoita"
+---
+
+# Restricted Catalog Visibility
+
+**Status:** `implemented` (#2836) · **Who:** admins, listeners · **Vision:** vision-neutral infrastructure
+
+## What it is for
+
+An admin can mark an artist's catalog **restricted**. Its releases, tracks and
+stems are then shown only to accounts with full catalog access. Everyone else
+sees the open catalog, and a signed-in account can ask for access.
+
+Who sees restricted artists:
+
+| Viewer | Sees restricted artists |
+| --- | --- |
+| Signed out | No |
+| Signed in, no approved access | No, except an artist they own or manage |
+| Approved account | Yes |
+| Admin or operator | Yes |
+
+Nothing changes while no artist is restricted (the default).
+
+## How to use it
+
+1. Admin: open **Catalog access** in the sidebar (`/admin/catalog-access`).
+2. Choose **Restrict** on an artist, or **Restrict all current artists**
+   (artists created later stay open).
+3. Listeners see a banner on Home and Catalog with **Request access**.
+4. Admin: **Approve**, **Decline**, or later **Revoke** each request. A change
+   takes effect within 30 seconds on every backend instance.
+
+## How it works
+
+- `Artist.catalogVisibility` (`public` | `restricted`) and `CatalogAccess`
+  (one row per account: `requested` → `approved` / `declined` / `revoked`).
+- `CatalogScopeInterceptor` (global) resolves the viewer of each HTTP request,
+  from `req.user` or, on public routes, a verified bearer token, and runs the
+  handler in an `AsyncLocalStorage` scope.
+- The shared Prisma client (`backend/src/db/prisma.ts`) carries a query
+  extension (`backend/src/db/catalog_scope.ts`) that ANDs a visibility condition
+  into every read (`findUnique/First/Many`, `count`, `aggregate`, `groupBy`) of
+  `Artist`, `Release`, `Track`, `Stem`, `StemListing`, `PunchlineDrop`,
+  `ShowCampaign` and `CommunityRoom` while the scope is restricted. Writes are
+  never narrowed.
+- Not scoped: background workers and timers (no request), payment and email
+  webhooks, internal service callbacks (`x-internal-service-key`), and media
+  byte routes marked `@SkipCatalogScope()` that browsers fetch without a token
+  (`<audio>`, `<img>`); those are addressed by ids that only a scoped listing
+  hands out.
+- Shared caches of catalog results (popularity snapshots, catalog search, the
+  session playlist) add the scope to their keys.
+- The web client sends the stored session token on calls made without one, so
+  public catalog routes answer for the signed-in viewer.
+
+## Known limits
+
+- A nested `include` of a relation is not narrowed: a visible row that points at
+  a restricted one (a public remix of a restricted source) still shows that
+  source's title.
+- Raw SQL is not narrowed; raw catalog reads return ids that are then loaded
+  through the scoped models.
+- Media byte routes stay reachable by id.
+
+## Code
+
+- `backend/src/db/catalog_scope.ts`, `backend/src/modules/catalog_access/`
+- `web/src/components/catalog/CatalogAccessNotice.tsx`,
+  `web/src/app/admin/catalog-access/page.tsx`
+- Tests: `backend/src/tests/catalog_scope.integration.spec.ts`,
+  `backend/src/tests/catalog_access.controller.http.spec.ts`

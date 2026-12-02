@@ -15,10 +15,12 @@ import { LibraryModule } from "../library/library.module";
 import { ArtistFollowModule } from "../artist_follows/artist_follow.module";
 import { PlaylistModule } from "../playlist/playlist.module";
 import { SessionsModule } from "../sessions/sessions.module";
+import { CatalogAccessModule } from "../catalog_access/catalog_access.module";
 
 @Module({
   imports: [
     AssistantAuthModule,
+    CatalogAccessModule,
     CatalogModule,
     EncryptionModule,
     X402Module,

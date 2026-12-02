@@ -6,7 +6,7 @@ import {
 } from "../shared/api/request";
 import { createResonateApi } from "../shared/api/client";
 import { isClientTelemetryRefused } from "../shared/api/playback";
-import { invalidateStoredAuthSession } from "./authSession";
+import { invalidateStoredAuthSession, TOKEN_KEY } from "./authSession";
 import { rememberDjAttribution } from "./discoveryAttribution";
 import { withCurrentMyMixContext } from "./agentMyMix";
 import type { BillingCurrency } from "./billingCurrency";
@@ -342,6 +342,8 @@ const apiRequest = createApiRequest({
   baseUrl: API_BASE,
   // Late-bound so tests that mock the session module see their mock.
   onUnauthorized: () => invalidateStoredAuthSession(),
+  // #2836: public catalog calls answer for the signed-in viewer.
+  ambientToken: () => (typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY)),
 });
 
 // Endpoints shared with other clients (src/shared/api), bound to this app's origin and session.
@@ -4754,6 +4756,81 @@ export async function disconnectAssistant(token: string, id: string): Promise<{ 
   return apiRequest<{ disconnected: boolean }>(
     `/assistant-auth/connections/${encodeURIComponent(id)}`,
     { method: "DELETE" },
+    token,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Full catalog access (#2836)
+// ---------------------------------------------------------------------------
+
+export type CatalogAccessStatus = "none" | "requested" | "approved" | "declined" | "revoked";
+
+export interface CatalogAccessView {
+  /** Whether any artist is restricted right now; when false nothing is hidden. */
+  restrictedContent: boolean;
+  /** Whether this viewer sees restricted content. */
+  fullAccess: boolean;
+  status: CatalogAccessStatus;
+  requestedAt: string | null;
+  decidedAt: string | null;
+}
+
+export interface AdminCatalogAccessRequest {
+  userId: string;
+  status: CatalogAccessStatus;
+  requestedAt: string | null;
+  decidedAt: string | null;
+  displayName: string | null;
+  email: string | null;
+  accountCreatedAt: string;
+}
+
+export type CatalogVisibility = "public" | "restricted";
+
+export interface AdminCatalogArtist {
+  artistId: string;
+  displayName: string;
+  visibility: CatalogVisibility;
+  releases: number;
+}
+
+export function getCatalogAccess(token?: string | null) {
+  return apiRequest<CatalogAccessView>("/catalog-access/me", {}, token);
+}
+
+export function requestCatalogAccess(token: string) {
+  return apiRequest<CatalogAccessView>("/catalog-access/request", { method: "POST" }, token);
+}
+
+export function listCatalogAccessRequests(token: string) {
+  return apiRequest<AdminCatalogAccessRequest[]>("/admin/catalog-access/requests", {}, token);
+}
+
+export function decideCatalogAccess(token: string, userId: string, decision: "approve" | "decline" | "revoke") {
+  return apiRequest<{ userId: string; status: CatalogAccessStatus }>(
+    `/admin/catalog-access/requests/${encodeURIComponent(userId)}`,
+    { method: "POST", body: JSON.stringify({ decision }) },
+    token,
+  );
+}
+
+export function listCatalogVisibilityArtists(token: string) {
+  return apiRequest<AdminCatalogArtist[]>("/admin/catalog-access/artists", {}, token);
+}
+
+export function setArtistCatalogVisibility(token: string, artistId: string, visibility: CatalogVisibility) {
+  return apiRequest<{ artistId: string; visibility: CatalogVisibility }>(
+    `/admin/catalog-access/artists/${encodeURIComponent(artistId)}`,
+    { method: "PATCH", body: JSON.stringify({ visibility }) },
+    token,
+  );
+}
+
+export function setAllArtistsCatalogVisibility(token: string, visibility: CatalogVisibility) {
+  return apiRequest<{ visibility: CatalogVisibility; updated: number }>(
+    "/admin/catalog-access/artists/all",
+    { method: "POST", body: JSON.stringify({ visibility }) },
     token,
   );
 }

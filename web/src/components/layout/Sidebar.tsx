@@ -516,6 +516,22 @@ export default function Sidebar() {
               </span>
               <span className="link-text">Invitations</span>
             </Link>
+            {showAdminLink ? (
+              <Link
+                href="/admin/catalog-access"
+                prefetch={false}
+                className={`sidebar-link ${pathname === "/admin/catalog-access" ? 'active' : ''}`}
+                aria-current={pathname === "/admin/catalog-access" ? "page" : undefined}
+              >
+                <span className="link-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                </span>
+                <span className="link-text">Catalog access</span>
+              </Link>
+            ) : null}
             <Link
               href="/admin/audit"
               prefetch={false}

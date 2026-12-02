@@ -23,6 +23,7 @@ import {
   cleanupIngestionMultipartRequest,
   IngestionMultipartStorage,
 } from "./ingestion-multipart.storage";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 @Controller("ingestion")
 export class IngestionController {
@@ -96,6 +97,7 @@ export class IngestionController {
     }
   }
 
+  @SkipCatalogScope()
   @Post("progress/:releaseId/:trackId")
   handleProgress(
     @Param("releaseId") releaseId: string,
