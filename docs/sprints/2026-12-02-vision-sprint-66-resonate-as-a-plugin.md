@@ -1,6 +1,6 @@
 # Vision Sprint 66: Resonate as a plugin
 
-**Status:** 🟢 Active (started 2026-12-02).
+**Status:** ✅ Closed 2026-12-02 ([milestone-65 notes](releases/milestone-65.md)).
 **Milestone:** [65](https://github.com/akoita/resonate/milestone/65), due
 2027-02-14.
 **Goal:** A listener installs Resonate in Claude or Codex in one step, from a
