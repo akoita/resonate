@@ -3513,7 +3513,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached"],
+    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached"],
     sections: [
       {
         id: "upload",
@@ -3616,6 +3616,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "You can also add a note to each track, in your own words: how it was made, what it is about, who played on it. Choose \"Add a note\" under a track on your release page, write up to 280 characters (no links) and choose \"Save note\". Listeners see it in About this track, labelled as yours, and the AI DJ quotes it when someone asks about the track. Edit or remove it any time. If a note is reported and an operator removes it, your release page says so and you can write a new one. The release owner and managers who are allowed to edit track details can do this.",
+          },
+          {
+            kind: "paragraph",
+            text: "Not sure what to write? While editing a note, choose \"Suggest a draft\". Resonate drafts a line from what it already stores about the track: your release details, credits, the genre and vocal tags you confirmed, and the measured tempo, key and energy. It never adds anything that isn't stored, and it says so when there is little to go on. The draft goes into the box for you to edit; nothing is shown to listeners until you choose \"Save note\". It can also suggest mood tags for the release, which are added only if you choose \"Add these tags\".",
           },
           {
             kind: "paragraph",

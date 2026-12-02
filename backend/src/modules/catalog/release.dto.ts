@@ -1,10 +1,12 @@
 import { Type } from "class-transformer";
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   ValidateNested,
 } from "class-validator";
 import type { AiDisclosureInput } from "./ai-disclosure.policy";
@@ -123,4 +125,12 @@ export class UpdateReleaseDto {
   @ValidateNested({ each: true })
   @Type(() => UpdateReleaseTrackDto)
   tracks?: UpdateReleaseTrackDto[];
+
+  /** Mood tags (#2798): replaces the release's tags. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  moods?: string[];
 }

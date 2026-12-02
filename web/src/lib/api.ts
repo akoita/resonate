@@ -2620,7 +2620,7 @@ export async function cancelProcessing(
 export async function updateRelease(
   token: string,
   releaseId: string,
-  input: { title?: string; status?: string; primaryArtist?: string }
+  input: { title?: string; status?: string; primaryArtist?: string; moods?: string[] }
 ) {
   return apiRequest<Release>(
     `/catalog/releases/${releaseId}`,
@@ -2680,6 +2680,23 @@ export async function setTrackArtistNote(
   return apiRequest<TrackArtistNote>(
     `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/artist-note`,
     { method: "PUT", body: JSON.stringify(input) },
+    token,
+  );
+}
+
+/** A suggested note and mood tags from stored facts (#2798). Nothing is saved. */
+export type TrackNoteDraft = {
+  note: string;
+  moods: string[];
+  basis: Array<"release" | "credits" | "measurement" | "descriptor">;
+  thin: boolean;
+  draftedBy: "rules" | "model";
+};
+
+export async function draftTrackArtistNote(token: string, releaseId: string, trackId: string) {
+  return apiRequest<TrackNoteDraft>(
+    `/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/artist-note/draft`,
+    { method: "POST" },
     token,
   );
 }

@@ -605,6 +605,26 @@ the statement of reasons that the note was removed. Tests: `track_artist_note.sp
 `catalog.controller.http.spec.ts`, `ask_dj.spec.ts`,
 `web/src/components/content/TrackArtistNoteEditor.test.tsx`.
 
+#### Drafting assistant for notes (#2798)
+
+While editing a note, **Suggest a draft** calls
+`POST /catalog/releases/:releaseId/tracks/:trackId/artist-note/draft` (same
+authorization as the note). It returns `{note, moods, basis, thin, draftedBy}`
+and saves nothing. Rules draft from stored facts only
+(`track_note_assist.ts`): title, release and year, genre, label, featured
+credits, measured tempo, key and energy, descriptor families and vocal tag.
+`thin` says when there was little to go on. Suggested mood tags are catalog
+moods the release does not already have, derived from the measured energy,
+tempo and families; **Add these tags** writes them with
+`PATCH /catalog/releases/:releaseId` (`moods`), only on the artist's click.
+
+An optional model step (`TrackNoteAssistant`) rewrites the same facts into one
+note when `ARTIST_NOTE_ASSIST_STRATEGY=model` and a key is set (default
+`rules`, the off switch), within per-user and global daily limits. Its reply
+must pass the note rules and contain no number that is not a stored fact;
+otherwise the rules draft is used. A note saved from a suggestion is stored
+with `assisted: true`.
+
 #### Artist-recorded intros (#2795)
 
 The same people record or upload a spoken intro per track on the release page

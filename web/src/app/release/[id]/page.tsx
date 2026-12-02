@@ -21,6 +21,7 @@ import {
   updateTrackMetadata,
   updateTrackDescriptor,
   setTrackArtistNote,
+  draftTrackArtistNote,
   deleteTrackArtistNote,
   uploadTrackIntro,
   deleteTrackIntro,
@@ -1688,10 +1689,24 @@ function ReleaseDetailsContent() {
       tracks: previous.tracks?.map((track) => track.id === trackId ? { ...track, artistNote } : track),
     } : previous);
 
-  const handleSaveTrackNote = async (trackId: string, text: string) => {
+  const handleSaveTrackNote = async (trackId: string, text: string, assisted: boolean) => {
     if (!release || !token || !canEditTrackMetadata) return;
-    updateTrackNote(trackId, await setTrackArtistNote(token, release.id, trackId, { text }));
+    updateTrackNote(trackId, await setTrackArtistNote(token, release.id, trackId, { text, assisted }));
     addToast({ type: "success", title: "Note saved", message: "Listeners see it in About this track." });
+  };
+
+  // #2798: a suggested note and mood tags. Nothing is saved until the artist chooses.
+  const handleSuggestTrackNote = async (trackId: string) => {
+    if (!release || !token || !canEditTrackMetadata) throw new Error("Sign in to get a suggestion.");
+    return draftTrackArtistNote(token, release.id, trackId);
+  };
+
+  const handleAddReleaseMoods = async (moods: string[]) => {
+    if (!release || !token) return;
+    const merged = Array.from(new Set([...(release.moods ?? []), ...moods]));
+    const updated = await updateRelease(token, release.id, { moods: merged });
+    setRelease((previous) => previous ? { ...previous, moods: updated.moods ?? merged } : previous);
+    addToast({ type: "success", title: "Mood tags added", message: moods.join(", ") });
   };
 
   const handleRemoveTrackNote = async (trackId: string) => {
@@ -2780,8 +2795,10 @@ function ReleaseDetailsContent() {
                         trackTitle={track.title}
                         note={track.artistNote}
                         canEdit={Boolean(canEditTrackMetadata)}
-                        onSave={(text) => handleSaveTrackNote(track.id, text)}
+                        onSave={(text, assisted) => handleSaveTrackNote(track.id, text, assisted)}
                         onRemove={() => handleRemoveTrackNote(track.id)}
+                        onSuggest={() => handleSuggestTrackNote(track.id)}
+                        onAddMoods={handleAddReleaseMoods}
                       />
 
                       {/* #2795: the artist's own spoken intro, played before the track in AI DJ sessions. */}

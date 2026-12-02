@@ -142,3 +142,23 @@
   font-size: 11px;
   color: #f87171;
 }
+
+/* #2798: a suggestion from the drafting assistant, until the artist saves. */
+.track-note-editor__suggestion {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(124, 92, 255, 0.45);
+  background: rgba(124, 92, 255, 0.08);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.track-note-editor__suggestion p {
+  margin: 0;
+}
+
+.track-note-editor__moods button {
+  font-size: 12px;
+}

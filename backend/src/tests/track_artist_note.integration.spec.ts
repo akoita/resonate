@@ -58,6 +58,23 @@ afterAll(async () => {
   await prisma.user.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
 });
 
+describe("drafting assistant (#2798)", () => {
+  it("drafts from stored facts with the model off, and saves nothing", async () => {
+    await prisma.release.update({ where: { id: RELEASE }, data: { genre: "Ambient", releaseDate: new Date("2026-03-01T00:00:00Z") } });
+    const draft = await catalog.draftTrackArtistNote(RELEASE, TRACK, OWNER);
+    expect(draft).toMatchObject({ draftedBy: "rules" });
+    expect(draft.note).toContain("Night Swim, from Tides (2026)");
+    expect(draft.note).toContain("Ambient");
+    // A draft is only a suggestion: no note exists until the artist saves one.
+    expect(await prisma.trackArtistNote.count({ where: { trackId: TRACK } })).toBe(0);
+  });
+
+  it("refuses anyone who does not manage the release, and a track of another release", async () => {
+    await expect(catalog.draftTrackArtistNote(RELEASE, TRACK, OTHER)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(catalog.draftTrackArtistNote(RELEASE, OTHER_TRACK, OWNER)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
 describe("artist notes (#2794)", () => {
   it("refuses anyone who does not manage the release", async () => {
     await expect(catalog.setTrackArtistNote(RELEASE, TRACK, OTHER, { text: "Hi" })).rejects.toBeInstanceOf(ForbiddenException);
@@ -98,5 +115,14 @@ describe("artist notes (#2794)", () => {
     expect(await catalog.deleteTrackArtistNote(RELEASE, TRACK, OWNER)).toEqual({ removed: true });
     expect(await catalog.deleteTrackArtistNote(RELEASE, TRACK, OWNER)).toEqual({ removed: false });
     expect((await catalog.getTrackAbout(TRACK))!.trackNote.value).toBeNull();
+  });
+});
+
+describe("applying suggested mood tags (#2798)", () => {
+  it("lets the owner set the release's mood tags, and nobody else", async () => {
+    await expect(catalog.updateRelease(RELEASE, OTHER, { moods: ["Zen"] })).rejects.toBeInstanceOf(ForbiddenException);
+    const updated = await catalog.updateRelease(RELEASE, OWNER, { moods: [" Zen ", "Late Night", "Zen"] });
+    expect(updated.moods).toEqual(["Zen", "Late Night"]);
+    await expect(catalog.updateRelease(RELEASE, OWNER, { moods: "Zen" as never })).rejects.toBeInstanceOf(BadRequestException);
   });
 });

@@ -42,6 +42,7 @@ const mockCatalogService = {
   updateReleaseArtwork: jest.fn().mockResolvedValue({ id: 'rel-1' }),
   listByArtist: jest.fn().mockResolvedValue([]),
   search: jest.fn().mockResolvedValue([]),
+  draftTrackArtistNote: jest.fn().mockResolvedValue({ note: 'Night Swim.', moods: [], basis: ['release'], thin: true, draftedBy: 'rules' }),
   setTrackArtistNote: jest.fn().mockResolvedValue({ text: 'Recorded in one take.', status: 'active', updatedAt: '2026-12-01T00:00:00.000Z' }),
   deleteTrackArtistNote: jest.fn().mockResolvedValue({ removed: true }),
   removeTrackArtistNoteByOperator: jest.fn().mockResolvedValue({ removed: true }),
@@ -299,6 +300,14 @@ describe('CatalogController (e2e)', () => {
       mockCatalogService.setTrackArtistNote.mockRejectedValueOnce(new ForbiddenException('Not authorized to manage this release'));
       await request(app.getHttpServer())
         .put(url).set('Authorization', `Bearer ${token}`).send({ text: 'Hi' }).expect(403);
+    });
+
+    it('POST draft (#2798) requires a JWT, forwards the target and the caller, and answers 200', async () => {
+      await request(app.getHttpServer()).post(`${url}/draft`).expect(401);
+      const res = await request(app.getHttpServer())
+        .post(`${url}/draft`).set('Authorization', `Bearer ${token}`).expect(200);
+      expect(res.body).toMatchObject({ note: 'Night Swim.', draftedBy: 'rules' });
+      expect(mockCatalogService.draftTrackArtistNote).toHaveBeenCalledWith('rel-1', 'trk-1', 'user-1');
     });
 
     it('DELETE requires a JWT and forwards the target and the caller', async () => {
