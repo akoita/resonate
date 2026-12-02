@@ -932,7 +932,7 @@
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 
-.rz-share-preview.is-story canvas { width: 34%; }
+.rz-share-preview.is-story canvas { width: 28%; }
 .rz-share-preview.is-square canvas { width: 52%; }
 .rz-share-preview.is-wide canvas { width: 86%; }
 
@@ -1169,4 +1169,68 @@
   .rz-signature-pulse {
     animation: none !important;
   }
+}
+
+/* Post on X, Bluesky and the rest: the network's own compose page. */
+.rz-share-social {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.rz-share-social-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rz-muted);
+}
+
+.rz-share-social-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rz-social {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.rz-social:hover,
+.rz-social:focus-visible {
+  color: var(--rz-text);
+  border-color: var(--rz-text);
+}
+
+/* Inside the share panel everything sits a size smaller, so the panel, the
+   networks and Back fit one laptop-height card. Still 32px+ touch targets. */
+.rz-share .rz-share-actions .rz-button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+
+.rz-share .rz-chip {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+}
+
+.rz-share {
+  gap: 8px;
+  padding: 12px;
+}
+
+.rz-back {
+  min-height: 36px;
+  justify-self: center;
+  padding: 0 22px;
+  font-size: 0.85rem;
 }

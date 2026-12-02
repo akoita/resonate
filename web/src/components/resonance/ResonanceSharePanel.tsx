@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { YearRecap } from "../../lib/api";
 import { RESONANCE_HREF, type ResonanceArchetype, shareText } from "../../lib/resonance";
 import { canvasToBlob, drawShareCard, SHARE_FORMATS, type ShareFormat } from "../../lib/resonanceShareImage";
+import { type SocialTarget, socialShareTargets } from "../../lib/resonanceSocial";
 import { useToast } from "../ui/Toast";
 
 const FORMAT_ORDER: ShareFormat[] = ["story", "square", "wide"];
@@ -53,6 +54,11 @@ export function ResonanceSharePanel({
   }, [recap, archetype, seed, format]);
 
   const link = () => `${window.location.origin}${RESONANCE_HREF}`;
+  // Known only in the browser; the post links render after the panel opens.
+  const [shareUrl, setShareUrl] = useState(RESONANCE_HREF);
+  useEffect(() => {
+    setShareUrl(link());
+  }, []);
 
   const download = async () => {
     const blob = canvasRef.current ? await canvasToBlob(canvasRef.current) : null;
@@ -86,6 +92,37 @@ export function ResonanceSharePanel({
     } finally {
       setBusy(false);
     }
+  };
+
+  /**
+   * Runs as the post link opens the network's compose page in a new tab. The
+   * image goes to the clipboard (started inside the click, as browsers
+   * require) so it can be pasted into the post; where that is refused, or the
+   * network takes no pasted image, the image is saved instead.
+   */
+  const postOn = (target: SocialTarget) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const name = target.label;
+    const canPaste =
+      target.pasteImage && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function";
+    if (canPaste) {
+      const blob = canvasToBlob(canvas).then((value) => {
+        if (!value) throw new Error("No image");
+        return value;
+      });
+      navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(
+        () => addToast({ type: "success", title: "Image copied", message: `Paste it into your ${name} post.` }),
+        () =>
+          void download().then(() =>
+            addToast({ type: "success", title: "Image saved", message: `Attach it to your ${name} post.` }),
+          ),
+      );
+      return;
+    }
+    void download().then(() =>
+      addToast({ type: "success", title: "Image saved", message: `Attach it to your ${name} post.` }),
+    );
   };
 
   const copy = async () => {
@@ -126,6 +163,27 @@ export function ResonanceSharePanel({
         <button type="button" className="rz-button" onClick={() => void copy()}>
           Copy caption
         </button>
+      </div>
+      <div className="rz-share-social">
+        <p className="rz-share-social-label" id="rz-post-on">
+          Post on
+        </p>
+        <ul className="rz-share-social-list" aria-labelledby="rz-post-on">
+          {socialShareTargets(shareText(recap, archetype), shareUrl).map((target) => (
+            <li key={target.id}>
+              <a
+                className="rz-chip rz-social"
+                href={target.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => postOn(target)}
+              >
+                {target.label}
+                <span className="visually-hidden"> (opens in a new tab, with your image copied or saved)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
