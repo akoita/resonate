@@ -85,6 +85,9 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   listeners with one, tool calls by tool, plays asked for and their checks,
   saves, follows, playlists, and plays held from payouts. Counts only.
 - Demo: [assistant demo script](assistant-demo-script.md).
+- Directory review (#2822): [Use Resonate from an assistant](../architecture/mcp_directory_review.md)
+  (setup, permissions, privacy, test cases); `mcp_tool_rules.spec.ts` and
+  `directory_review_cases.spec.ts`.
 - Code: `backend/src/modules/assistant_auth/`, `backend/src/modules/mcp/mcp_tool_scopes.ts`,
   `backend/src/modules/mcp/mcp-listener-tools.service.ts`, `backend/src/modules/mcp/mcp-card.ts`,
   `web/src/components/assistants/`, `web/src/components/settings/ConnectedAssistantsPanel.tsx`.

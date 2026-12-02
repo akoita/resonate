@@ -14,6 +14,11 @@ Resonate exposes two Model Context Protocol endpoints (#2821):
 A session id belongs to the endpoint that opened it; the other endpoint
 answers `404` for it.
 
+Setup, permissions, privacy and the test cases for assistant directories are
+in [Use Resonate from an assistant](mcp_directory_review.md) (#2822). Every
+tool on both endpoints has a title, all four hints, an output schema and a
+description that says what it does; `mcp_tool_rules.spec.ts` enforces this.
+
 ## Endpoints
 
 | Route | Purpose |
