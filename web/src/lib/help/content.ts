@@ -7390,7 +7390,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             caption: "Where to add the address",
             columns: ["Assistant", "What to do"],
             rows: [
-              ["Claude (web, desktop, Cowork)", "Settings, Connectors, Add custom connector. Name it Resonate, paste the address, choose Add, then Connect."],
+              ["Claude (web, desktop, Cowork)", "Settings, Connectors, Add custom connector. Name it Resonate and paste the address. Under Authentication choose Sign in now, and under OAuth client choose Register automatically. Then choose Add and Connect."],
               ["Claude Code", "Run claude mcp add --transport http resonate followed by the address, then type /mcp and choose Resonate to sign in."],
               ["Codex", "Run codex mcp add resonate --url followed by the address, then codex mcp login resonate to sign in."],
               ["Other assistants", "Add a remote MCP server (HTTP) with the address. Sign-in uses OAuth, so no key or password is pasted anywhere."],
@@ -7403,6 +7403,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Choose Allow. Back in the chat, ask for something, for example \"find calm instrumental music on Resonate\".",
               "To play music, keep Resonate open on the device you listen on, and confirm the play there.",
             ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Why Claude says no sign-in was detected",
+            text: "Anyone can browse the catalog through Resonate without signing in, so Claude sees that first. Choose Sign in now anyway: your library, playlists and playback need you to sign in. Without it, the assistant can only look up music.",
           },
           {
             kind: "callout",
