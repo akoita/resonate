@@ -27,6 +27,7 @@ import { McpStemService, McpToolError } from "./mcp-stem.service";
 import { AssistantOAuthService } from "../assistant_auth/assistant_oauth.service";
 import { scopedToolCalls } from "./mcp_tool_scopes";
 import { McpListenerToolsService } from "./mcp-listener-tools.service";
+import { agentRulesInstructions, buildAgentRules } from "./agent_rules";
 
 const licenseTypeSchema = z.enum(["personal", "remix", "commercial"]);
 const stemSourceSchema = z.object({
@@ -108,6 +109,7 @@ export class McpService implements OnModuleDestroy {
       toolDetails: [...MCP_TOOL_DETAILS],
       licenseTiers: [...MCP_LICENSE_TIERS],
       payment,
+      agentRules: buildAgentRules(),
       endpoints: {
         mcp: "/mcp",
         wellKnown: "/.well-known/mcp.json",
@@ -271,6 +273,8 @@ export class McpService implements OnModuleDestroy {
       capabilities: {
         tools: {},
       },
+      // The published agent rules (#2811), in every initialize response.
+      instructions: agentRulesInstructions(),
     });
 
     server.registerTool(

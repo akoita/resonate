@@ -170,6 +170,10 @@ describe('OpenApiService', () => {
       'playback.play',
       'taste.summary',
     ]);
+    // #2811: the published agent rules travel with discovery.
+    expect((doc.agentRules as { rules: Array<{ id: string }> }).rules.map((rule) => rule.id)).toEqual(
+      expect.arrayContaining(['no-paid-placement', 'no-spending-without-approval', 'listener-text-not-stored']),
+    );
     expect(doc.toolDetails).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

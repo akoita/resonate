@@ -61,6 +61,16 @@ day, tool and assistant (`AssistantToolCallCount`) without listener content.
 The stem tools are listed for producers licensing stems (ADR-TE-3), not for
 listening.
 
+### Published agent rules
+
+The rules Resonate's agent tools follow (#2811, ADR-TE-9.3) live in
+`backend/src/modules/mcp/agent_rules.ts` and are published three ways: as
+`agentRules` in `/.well-known/mcp.json` and `GET /mcp`, and as the
+`instructions` of every MCP initialize response. The public page
+`/agent-rules` in the web app shows the same list (`web/src/lib/agentRules.ts`).
+`agent_rules.spec.ts` fails if the server list, the page list and the wording
+of ADR-TE-1, ADR-TE-2, ADR-TE-8 and ADR-TE-9 drift apart.
+
 ### Resonate card (MCP Apps)
 
 `catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card.html"`

@@ -711,4 +711,22 @@ describe("assistant sign-in (integration)", () => {
       await prisma.listenerTasteMemorySettings.delete({ where: { userId: USER_ID } });
     });
   });
+
+  it("tells every assistant the published agent rules when it connects (#2811)", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Content-Type", "application/json")
+      .send({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "rules-check", version: "1" } },
+      })
+      .expect(200);
+    expect(res.body.result.instructions).toContain("No spending without a quote a person approved");
+    expect(res.body.result.instructions).toContain("http://localhost:3001/agent-rules");
+    const capabilities = await request(app.getHttpServer()).get("/mcp").expect(200);
+    expect(capabilities.body.agentRules.rules.map((r: { id: string }) => r.id)).toContain("no-paid-placement");
+  });
 });

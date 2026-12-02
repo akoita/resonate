@@ -1,3 +1,4 @@
+import { buildAgentRules } from '../mcp/agent_rules';
 import { Injectable, Optional } from '@nestjs/common';
 import {
   buildMcpAgentUx,
@@ -921,16 +922,19 @@ export class OpenApiService {
       licenseTiers: [...MCP_LICENSE_TIERS],
       capabilities: {
         tools: true,
-        resources: false,
+        // The Resonate card for MCP Apps hosts (#2809).
+        resources: true,
         prompts: false,
       },
+      // The rules Resonate's agent tools follow (#2811, ADR-TE-9).
+      agentRules: buildAgentRules(),
       payment: buildMcpPaymentCapabilities(
         this.x402Config,
         this.paymentsService?.getPaymentAssets(this.x402Config.chainId).assets,
       ),
       authentication: {
         type: 'none',
-        note: 'Public MCP tools do not require a Resonate user JWT. Paid stem downloads require an x402 payment proof at the tool layer.',
+        note: 'Public MCP tools do not require a Resonate user JWT. Paid stem downloads require an x402 payment proof at the tool layer. Listener tools need the listener to connect the assistant with OAuth 2.1 (see /.well-known/oauth-protected-resource/mcp).',
       },
       errors: [...MCP_ERROR_DETAILS],
       agentUx: buildMcpAgentUx(),
