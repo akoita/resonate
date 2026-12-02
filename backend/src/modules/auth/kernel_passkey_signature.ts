@@ -171,10 +171,17 @@ function kernelInitialize(factoryData: Hex): { rootValidator: Hex; validatorData
   } catch {
     // Not the meta factory: the data goes straight to the Kernel factory.
   }
+  // The meta factory passes the account's `initialize` call straight on; the
+  // Kernel factory takes it wrapped in `createAccount`.
+  let initData = createData;
   try {
     const create = decodeFunctionData({ abi: KernelV3FactoryAbi, data: createData });
-    if (create.functionName !== "createAccount") return null;
-    const init = decodeFunctionData({ abi: KernelV3_1AccountAbi, data: create.args[0] as Hex });
+    if (create.functionName === "createAccount") initData = create.args[0] as Hex;
+  } catch {
+    // Already the `initialize` call.
+  }
+  try {
+    const init = decodeFunctionData({ abi: KernelV3_1AccountAbi, data: initData });
     if (init.functionName !== "initialize") return null;
     return { rootValidator: init.args[0] as Hex, validatorData: init.args[2] as Hex };
   } catch {
