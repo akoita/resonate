@@ -751,6 +751,8 @@ export class McpListenerToolsService {
         },
         outputSchema: PLAYER_LOAD_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        // Only the card calls this: hosts that follow MCP Apps hide it from the model.
+        _meta: { ui: { visibility: ["app"] } },
       },
       async ({ trackIds, releaseId }, extra) =>
         this.run("player.load", extra as ToolExtra, { signIn: true }, async () => {
@@ -817,6 +819,8 @@ export class McpListenerToolsService {
         },
         outputSchema: PLAYER_REPORT_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
+        // Only the card calls this: hosts that follow MCP Apps hide it from the model.
+        _meta: { ui: { visibility: ["app"] } },
       },
       async ({ trackId, action, positionMs, durationMs, playbackInstanceId }, extra) =>
         this.run("player.report", extra as ToolExtra, { signIn: true }, async (userId) => {
