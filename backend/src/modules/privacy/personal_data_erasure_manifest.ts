@@ -1057,6 +1057,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "invitation; it has no retention basis once the account is erased.",
   },
   {
+    model: "CatalogAccess",
+    disposition: "delete",
+    reason:
+      "The account's request for full catalog access and its answer (#2836). It only decides what the account "
+      + "sees and has no retention basis once the account is erased.",
+  },
+  {
     model: "EmailDelivery",
     disposition: "delete",
     reason:

@@ -29,6 +29,7 @@ import {
   scorePopularitySignals,
   DISCOVERY_POPULARITY_CACHE_TTL_SECONDS,
 } from "./discovery-popularity.math";
+import { catalogScopeCacheTag } from "../../db/catalog_scope";
 
 export type { PopularityWindow } from "./discovery-popularity.math";
 
@@ -377,7 +378,7 @@ export class DiscoveryPopularityService implements OnModuleInit, OnModuleDestroy
     snapshotMaxAgeMinutes: number,
     generation: string,
   ) {
-    return `discovery:${kind}:${window}:${genre || "all"}:${limit}:${minimumAudience}:${snapshotMaxAgeMinutes}:${generation}`;
+    return `discovery:${kind}:${window}:${genre || "all"}:${limit}:${minimumAudience}:${snapshotMaxAgeMinutes}:${generation}${catalogScopeCacheTag()}`;
   }
 
   /** Engagement-ranked trending tracks; empty = below-threshold everywhere. */

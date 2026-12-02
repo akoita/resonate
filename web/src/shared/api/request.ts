@@ -78,6 +78,13 @@ export interface ApiClientConfig {
   baseUrl: string;
   /** Called when a request made with a token is answered 401. */
   onUnauthorized?: () => void;
+  /**
+   * The signed-in session's token, sent on calls made without one (#2836) so
+   * public catalog routes answer for the viewer: an account with full catalog
+   * access sees content a visitor does not. The server treats an invalid or
+   * expired token there as signed out, so it never triggers `onUnauthorized`.
+   */
+  ambientToken?: () => string | null | undefined;
 }
 
 /**
@@ -102,6 +109,14 @@ export function createApiRequest(config: ApiClientConfig): ApiRequestFn {
 
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
+    } else if (!headers.has("Authorization")) {
+      let ambient: string | null | undefined;
+      try {
+        ambient = config.ambientToken?.();
+      } catch {
+        ambient = null;
+      }
+      if (ambient) headers.set("Authorization", `Bearer ${ambient}`);
     }
 
     const response = await fetch(`${config.baseUrl}${path}`, {

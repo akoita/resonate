@@ -514,7 +514,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["operator"],
     status: "partial",
-    keywords: ["users", "directory", "people", "operator", "admin", "last active", "last sign-in", "inactive", "search", "suspend", "audit log", "user record", "passkey", "confirm", "step-up", "pro", "artist pro", "grant pro", "plan", "billing", "reconciliation", "month end", "stripe", "refunds", "invoices", "csv", "remix mark", "watermark", "leak", "detect", "invitations", "invite code", "waiting list", "founding artists", "preview measures", "activation", "retention", "feature use"],
+    keywords: ["users", "directory", "people", "operator", "admin", "last active", "last sign-in", "inactive", "search", "suspend", "audit log", "user record", "passkey", "confirm", "step-up", "pro", "artist pro", "grant pro", "plan", "billing", "reconciliation", "month end", "stripe", "refunds", "invoices", "csv", "remix mark", "watermark", "leak", "detect", "invitations", "invite code", "waiting list", "founding artists", "catalog access", "restricted artists", "request access", "preview measures", "activation", "retention", "feature use"],
     sections: [
       {
         id: "who-can-use-it",
@@ -543,6 +543,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "Someone counts as active when they signed in or used the app. The app records this at most once an hour for each person, and shows it to the day only, so it is a good guide but not a minute-by-minute log.",
+          },
+        ],
+      },
+      {
+        id: "catalog-access",
+        heading: "Catalog access (admins)",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Catalog access in the sidebar decides who sees which artists. A restricted artist's music is shown only to approved accounts, admins, operators and the artist's own account.",
+          },
+          {
+            kind: "table",
+            columns: ["To", "Do this"],
+            rows: [
+              ["Hide an artist from everyone else", "Choose Restrict on their row."],
+              ["Hide every artist there is today", "Choose Restrict all current artists. Artists created later stay open."],
+              ["Answer a request", "Choose Approve or Decline. It takes effect within a minute."],
+              ["Take access back", "Choose Revoke on an approved row."],
+            ],
           },
         ],
       },
@@ -1019,7 +1039,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "discover",
     audiences: ["listener"],
     status: "partial",
-    keywords: ["jump back in", "recently played", "recently viewed", "recent", "history", "resume", "continue listening", "pick up where you left off", "clear recent", "search bar", "top bar search", "find an artist", "find a release", "find a song", "keyboard shortcut", "ctrl+k", "discover", "home", "browse", "catalog", "trending", "top artists", "charts", "charts empty", "empty charts", "my plays don't count", "my listens don't count", "listens not counted", "not enough listening", "minimum listeners", "why am I not trending", "mood", "vibe", "search", "recommended", "feed", "personalized", "explore", "exploration", "genre", "playlists", "stems", "recently added", "cover art", "ai-assisted", "ai-generated", "ai disclosure", "badge", "tuner", "energy", "stem lab", "mixer", "solo", "live events", "shows", "studio"],
+    keywords: ["jump back in", "request access", "open catalog", "approved testers", "recently played", "recently viewed", "recent", "history", "resume", "continue listening", "pick up where you left off", "clear recent", "search bar", "top bar search", "find an artist", "find a release", "find a song", "keyboard shortcut", "ctrl+k", "discover", "home", "browse", "catalog", "trending", "top artists", "charts", "charts empty", "empty charts", "my plays don't count", "my listens don't count", "listens not counted", "not enough listening", "minimum listeners", "why am I not trending", "mood", "vibe", "search", "recommended", "feed", "personalized", "explore", "exploration", "genre", "playlists", "stems", "recently added", "cover art", "ai-assisted", "ai-generated", "ai disclosure", "badge", "tuner", "energy", "stem lab", "mixer", "solo", "live events", "shows", "studio"],
     sections: [
       {
         id: "home",
@@ -1069,6 +1089,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
               height: 1200,
               source: STAGING,
             },
+          },
+        ],
+      },
+      {
+        id: "catalog-access",
+        heading: "When part of the catalog is for approved testers",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "On a test version of Resonate, some artists may be open to approved testers only. A banner above the catalog then says you are seeing the open catalog.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Signed out: choose Sign in.",
+              "Choose Request access. The banner says your request was sent.",
+              "Once an admin approves it, the rest of the catalog appears everywhere: Home, Catalog, search, charts and the AI DJ.",
+            ],
           },
         ],
       },

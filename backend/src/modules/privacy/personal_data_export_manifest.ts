@@ -672,6 +672,14 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       + "and the consent wording version and date.",
   },
   {
+    model: "CatalogAccess",
+    primaryKey: "userId",
+    keys: [{ kind: "userId", column: "userId" }],
+    note:
+      "Added by #2836. Whether this account asked for full catalog access and the answer (status and dates). "
+      + "The deciding operator's id is redacted.",
+  },
+  {
     model: "EmailDelivery",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -1047,6 +1055,9 @@ export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, st
     token:
       "The forensic watermark payload (#2573); handing it out would help strip or forge the mark. The row says the render was watermarked.",
     keyId: "Internal watermark key reference (#2573); operational, not the person's data.",
+  },
+  CatalogAccess: {
+    decidedBy: "Internal operator identity (#2836); the person can export the answer and its date without the operator's account id.",
   },
   AdminAuditEvent: {
     actorUserId: "Internal operator identity (#2166); the person can export that their account was viewed or acted on, and when, without the operator's account id.",

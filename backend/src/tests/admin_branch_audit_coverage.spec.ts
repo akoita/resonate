@@ -90,6 +90,10 @@ const FILES: Record<string, Entry> = {
     count: 2,
     reason: "Compares the literal user ids \"admin\" and \"operator\", which a signed-in role session never carries (ids are wallet addresses); no role reaches it.",
   },
+  "catalog_access/catalog_access.service.ts": {
+    count: 1,
+    reason: "Admins and operators always see the whole catalog (#2836); this widens what they read, it is not an action.",
+  },
   "catalog/catalog.service.ts": {
     count: 2,
     reason: "Role check inside the credit identity review, an admin-only route recorded by @AdminAudit (catalog_credit.identity_reviewed).",

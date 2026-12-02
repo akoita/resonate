@@ -40,6 +40,7 @@ import { ContentLengthLimitInterceptor } from "../shared/content-length-limit.in
 import { BoundedMemoryStorage } from "../shared/bounded-memory.storage";
 import { AdminAudit, auditBody, auditCode, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 @Controller("shows")
 export class ShowsController {
@@ -144,6 +145,7 @@ export class ShowsController {
     return this.communityRoomsService.createShowCampaignUpdate(this.actorFromRequest(req), id, body);
   }
 
+  @SkipCatalogScope()
   @Get("campaigns/:id/visuals/:visualRef")
   async getCampaignVisual(
     @Param("id") id: string,
@@ -162,6 +164,7 @@ export class ShowsController {
     return new StreamableFile(visual.data);
   }
 
+  @SkipCatalogScope()
   @Get("campaigns/:id/visuals/:visualRef/v:artworkRevision")
   async getVersionedCampaignVisual(
     @Param("id") id: string,

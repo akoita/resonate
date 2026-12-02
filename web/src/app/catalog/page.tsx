@@ -28,6 +28,7 @@ import { CatalogPlaylistCard } from "../../components/catalog/CatalogPlaylistCar
 import { CatalogReleaseCard } from "../../components/catalog/CatalogReleaseCard";
 import { CatalogStemTrackRow } from "../../components/catalog/CatalogStemTrackRow";
 import { FeatureTip } from "../../components/ui/FeatureTip";
+import { CatalogAccessNotice } from "../../components/catalog/CatalogAccessNotice";
 import { useCatalogReleaseActions } from "../../components/catalog/useCatalogReleaseActions";
 
 type CatalogView = "releases" | "artists" | "stems" | "playlists";
@@ -153,6 +154,7 @@ function GlobalCatalogPageContent() {
   return (
     <div className="home-ng ng-catalog-page">
       <main className="ng-main">
+        <CatalogAccessNotice />
         <section className="ng-section ng-catalog-hero">
           <div className="ng-catalog-hero__intro">
             <span className="ng-kicker ng-kicker--violet">Global catalog</span>

@@ -22,6 +22,7 @@ import { RolesGuard } from "../auth/roles.guard";
 import { parseByteRange } from "../storage/byte_range";
 import { TRACK_INTRO_MAX_UPLOAD_BYTES } from "./track_artist_intro";
 import { TrackArtistIntroService } from "./track_artist_intro.service";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 /** Short and private: a taken-down intro must stop playing at once. */
 const INTRO_CACHE_CONTROL = "private, max-age=60";
@@ -98,6 +99,7 @@ export class TrackArtistIntroController {
   }
 
   /** The intro for listeners: only an active intro of a publicly playable track. */
+  @SkipCatalogScope()
   @Get("tracks/:trackId/intro/audio")
   async publicAudio(@Param("trackId") trackId: string, @Headers("range") range: string | undefined, @Res() res: Response) {
     const data = await this.intros.getPublicAudio(trackId);

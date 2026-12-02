@@ -82,6 +82,7 @@ const RELEASE_HAS_PUBLISHED_REMIXES = {
   message: "Published remixes are built on this release, so it can't be deleted.",
 } as const;
 import { lossyPreviewFor } from "../shared/stem-preview";
+import { catalogScopeCacheTag } from "../../db/catalog_scope";
 
 const PUBLIC_RELEASE_ROUTES: UploadRightsRoute[] = [
   "LIMITED_MONITORING",
@@ -3575,6 +3576,7 @@ export class CatalogService implements OnModuleInit {
   ) {
     const cacheKey = JSON.stringify({
       query,
+      scope: catalogScopeCacheTag(),
       stemType: filters?.stemType ?? null,
       hasIpnft: filters?.hasIpnft ?? null,
       limit: filters?.limit ?? null,

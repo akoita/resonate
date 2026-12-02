@@ -2,6 +2,7 @@ import { Controller, HttpCode, Post, Req, ServiceUnavailableException } from "@n
 import { Throttle } from "@nestjs/throttler";
 import { minutes } from "../shared/rate_limits";
 import { StripeWebhookService } from "./stripe_webhook.service";
+import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
 
 /**
  * Stripe's webhook endpoint (#2407). Public (Stripe sends no session) but
@@ -11,6 +12,7 @@ import { StripeWebhookService } from "./stripe_webhook.service";
  * before the signature is checked (`docs/engineering/request-body-validation.md`).
  * Throttled per caller address; the payload is never logged.
  */
+@SkipCatalogScope()
 @Controller("billing/stripe")
 export class StripeWebhookController {
   constructor(private readonly webhooks: StripeWebhookService) {}

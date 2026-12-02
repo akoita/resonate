@@ -42,6 +42,7 @@ import { CatalogArtistCard } from "../components/catalog/CatalogArtistCard";
 import { CatalogPlaylistCard } from "../components/catalog/CatalogPlaylistCard";
 import { CatalogReleaseCard } from "../components/catalog/CatalogReleaseCard";
 import { CatalogStemTrackRow } from "../components/catalog/CatalogStemTrackRow";
+import { CatalogAccessNotice } from "../components/catalog/CatalogAccessNotice";
 import { AiDisclosureBadge } from "../components/content/AiDisclosureBadge";
 import { HomeFeedRails } from "../components/home/HomeFeedRails";
 import type { ArtistCoverFallback } from "../components/home/PopularityRails";
@@ -910,6 +911,7 @@ export default function Home() {
             (owner, 2026-11-27): newest releases, artists, stems and public
             playlists, genre chips, and a clear way to the full catalog. */}
         <section className="ng-section ng-catalog-home" id="catalog" aria-labelledby="home-catalog-title">
+          <CatalogAccessNotice />
           <div className="ng-catalog-shell ng-glass">
             <header className="ng-catalog-header">
               <div>

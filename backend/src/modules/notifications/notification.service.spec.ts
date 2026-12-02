@@ -29,12 +29,18 @@ jest.mock("@prisma/client", () => {
     findUnique: jest.fn(),
   };
   return {
-    PrismaClient: jest.fn().mockImplementation(() => ({
-      notification: mockNotification,
-      notificationPreference: mockPreference,
-      dispute: mockDispute,
-      release: mockRelease,
-    })),
+    // The shared client (db/prisma) is built with a query extension (#2836).
+    Prisma: { defineExtension: (extension: unknown) => extension },
+    PrismaClient: jest.fn().mockImplementation(function (this: unknown) {
+      const client = {
+        notification: mockNotification,
+        notificationPreference: mockPreference,
+        dispute: mockDispute,
+        release: mockRelease,
+        $extends: () => client,
+      };
+      return client;
+    }),
     __mockNotification: mockNotification,
     __mockPreference: mockPreference,
     __mockDispute: mockDispute,

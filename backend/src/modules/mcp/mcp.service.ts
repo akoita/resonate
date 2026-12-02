@@ -34,6 +34,8 @@ import { AssistantOAuthService } from "../assistant_auth/assistant_oauth.service
 import { scopedToolCalls } from "./mcp_tool_scopes";
 import { McpListenerToolsService } from "./mcp-listener-tools.service";
 import { agentRulesInstructions, buildAgentRules } from "./agent_rules";
+import { runInCatalogScope } from "../../db/catalog_scope";
+import { CatalogAccessService } from "../catalog_access/catalog_access.service";
 
 const licenseTypeSchema = z.enum(["personal", "remix", "commercial"]);
 const stemSourceSchema = z.object({
@@ -92,6 +94,8 @@ export class McpService implements OnModuleDestroy {
     private readonly assistantAuth?: AssistantOAuthService,
     @Optional()
     private readonly listenerTools?: McpListenerToolsService,
+    @Optional()
+    private readonly catalogAccess?: CatalogAccessService,
   ) {}
 
   async onModuleDestroy() {
@@ -238,54 +242,16 @@ export class McpService implements OnModuleDestroy {
         return;
       }
 
-      if (sessionId) {
-        const session = this.sessions.get(sessionId);
-        if (!session || session.surface !== surface) {
-          res.status(404).json(this.jsonRpcError("Unknown or expired MCP session for this endpoint: send a new initialize request and use the mcp-session-id it returns.", null));
-          return;
-        }
-
-        session.lastSeenAt = now;
-        await session.transport.handleRequest(req, res, req.body);
+      // #2836: an assistant signed in for a listener sees what that listener
+      // sees. The bearer here is an assistant token, not a session token, so
+      // the global interceptor scoped this request as signed out.
+      const assistantUserId = (req as Request & { auth?: { extra?: { userId?: unknown } } }).auth?.extra?.userId;
+      if (typeof assistantUserId === "string" && assistantUserId && this.catalogAccess) {
+        const scope = await this.catalogAccess.scopeFor(assistantUserId, null);
+        await runInCatalogScope(scope, () => this.dispatchPost(req, res, surface, sessionId, now));
         return;
       }
-
-      if (!isInitializeRequest(req.body)) {
-        res
-          .status(400)
-          .json(this.jsonRpcError("Bad Request: no MCP session yet. Send an initialize request first, then send the mcp-session-id header it returns with every call.", null));
-        return;
-      }
-
-      await this.enforceSessionLimit();
-      const server = this.createServer(surface);
-      const transport = new StreamableHTTPServerTransport({
-        enableJsonResponse: true,
-        sessionIdGenerator: () => randomUUID(),
-        onsessioninitialized: (initializedSessionId) => {
-          const initializedAt = Date.now();
-          this.sessions.set(initializedSessionId, {
-            surface,
-            server,
-            transport,
-            createdAt: initializedAt,
-            lastSeenAt: initializedAt,
-          });
-        },
-        onsessionclosed: (closedSessionId) => {
-          void this.disposeSession(closedSessionId);
-        },
-      });
-
-      transport.onclose = () => {
-        const initializedSessionId = transport.sessionId;
-        if (initializedSessionId) {
-          void this.disposeSession(initializedSessionId);
-        }
-      };
-
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
+      await this.dispatchPost(req, res, surface, sessionId, now);
     } catch (error) {
       this.logger.error(
         `MCP POST failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -294,6 +260,63 @@ export class McpService implements OnModuleDestroy {
         res.status(500).json(this.jsonRpcError("Internal server error on Resonate's side; retry with backoff.", null));
       }
     }
+  }
+
+  private async dispatchPost(
+    req: Request,
+    res: Response,
+    surface: McpSurface,
+    sessionId: string | undefined,
+    now: number,
+  ): Promise<void> {
+    if (sessionId) {
+      const session = this.sessions.get(sessionId);
+      if (!session || session.surface !== surface) {
+        res.status(404).json(this.jsonRpcError("Unknown or expired MCP session for this endpoint: send a new initialize request and use the mcp-session-id it returns.", null));
+        return;
+      }
+
+      session.lastSeenAt = now;
+      await session.transport.handleRequest(req, res, req.body);
+      return;
+    }
+
+    if (!isInitializeRequest(req.body)) {
+      res
+        .status(400)
+        .json(this.jsonRpcError("Bad Request: no MCP session yet. Send an initialize request first, then send the mcp-session-id header it returns with every call.", null));
+      return;
+    }
+
+    await this.enforceSessionLimit();
+    const server = this.createServer(surface);
+    const transport = new StreamableHTTPServerTransport({
+      enableJsonResponse: true,
+      sessionIdGenerator: () => randomUUID(),
+      onsessioninitialized: (initializedSessionId) => {
+        const initializedAt = Date.now();
+        this.sessions.set(initializedSessionId, {
+          surface,
+          server,
+          transport,
+          createdAt: initializedAt,
+          lastSeenAt: initializedAt,
+        });
+      },
+      onsessionclosed: (closedSessionId) => {
+        void this.disposeSession(closedSessionId);
+      },
+    });
+
+    transport.onclose = () => {
+      const initializedSessionId = transport.sessionId;
+      if (initializedSessionId) {
+        void this.disposeSession(initializedSessionId);
+      }
+    };
+
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
   }
 
   async handleSessionRequest(req: Request, res: Response, surface: McpSurface = "listener") {

@@ -26,6 +26,31 @@ describe("createApiRequest", () => {
     expect(headers.get("Authorization")).toBe("Bearer tok");
   });
 
+  it("sends the session token on calls made without one, without signing out on 401 (#2836)", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = respond(401, "");
+    vi.stubGlobal("fetch", fetchMock);
+    const onUnauthorized = vi.fn();
+    const request = createApiRequest({ baseUrl: "", onUnauthorized, ambientToken: () => "stored" });
+
+    await expect(request("/catalog/published")).rejects.toBeInstanceOf(ApiRequestError);
+    expect((fetchMock.mock.calls[0][1].headers as Headers).get("Authorization")).toBe("Bearer stored");
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    await expect(request("/me", {}, "explicit")).rejects.toBeInstanceOf(ApiRequestError);
+    expect((fetchMock.mock.calls[1][1].headers as Headers).get("Authorization")).toBe("Bearer explicit");
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends no token when there is no session", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const fetchMock = respond(200, "{}");
+    vi.stubGlobal("fetch", fetchMock);
+    await createApiRequest({ baseUrl: "", ambientToken: () => null })("/catalog/published");
+    expect((fetchMock.mock.calls[0][1].headers as Headers).has("Authorization")).toBe(false);
+  });
+
   it("leaves the content type to fetch for form uploads", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const fetchMock = respond(200, "");

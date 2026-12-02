@@ -14,6 +14,7 @@ import {
     resolveTrackAvailability,
     type TrackAvailability,
 } from "../catalog/track-availability";
+import { currentCatalogScope } from "../../db/catalog_scope";
 
 export interface QueueCreationContext {
     origin: "player_queue";
@@ -481,6 +482,7 @@ export class PlaylistService {
             const { streamPath, artworkPath } = catalogPathsFor(refs);
             const catalogTrackId = refs.trackId ?? record.catalogTrackId ?? null;
             const availability = availabilityFor(catalogTrackId, availabilityByCatalogId);
+            if (hiddenFromViewer(catalogTrackId, availability)) continue;
             resolved.push({
                 id: record.clientKey ?? record.id,
                 title: record.title,
@@ -626,8 +628,10 @@ export class PlaylistService {
                 if (seenRecordIds.has(record.id)) continue; // already counted via its other key
                 seenRecordIds.add(record.id);
                 if (record.source === "local") continue; // the owner's private device file (#2506)
-                trackCount += 1;
                 const refs = extractCatalogRefs(record);
+                if (hiddenFromViewer(refs.trackId ?? record.catalogTrackId ?? null,
+                    availabilityFor(refs.trackId ?? record.catalogTrackId ?? null, availabilityByCatalogId))) continue;
+                trackCount += 1;
                 const { streamPath, artworkPath } = catalogPathsFor(refs);
                 if (!streamPath) continue; // local-only file: visible to owner, not streamable here
                 const availability = availabilityFor(
@@ -756,6 +760,18 @@ export class PlaylistService {
 }
 
 /** Availability of one catalog id, defaulting a library row with no catalog ref to "local file". */
+/**
+ * #2836: a playlist lists its owner's library rows, which keep their own copy
+ * of title and artist. While the viewer's catalog scope is restricted, a
+ * catalog track the scoped availability lookup could not find is left out, so
+ * a public playlist never names a restricted track. (A track that was really
+ * removed is dropped too, only while restriction is on.)
+ */
+function hiddenFromViewer(catalogTrackId: string | null, availability: TrackAvailability): boolean {
+    return Boolean(catalogTrackId) && availability.state === "unavailable" && availability.reason === "removed"
+        && currentCatalogScope()?.restricted === true;
+}
+
 function availabilityFor(
     catalogTrackId: string | null,
     byCatalogId: Map<string, TrackAvailability>,
