@@ -7,7 +7,7 @@ import {
   McpStemService,
   McpToolError,
 } from "../modules/mcp/mcp-stem.service";
-import { MCP_PROTOCOL_VERSION } from "../modules/mcp/mcp.constants";
+import { MCP_PAID_TOOL_NAMES, MCP_PROTOCOL_VERSION, MCP_TOOL_NAMES } from "../modules/mcp/mcp.constants";
 import { createControllerTestApp } from "./e2e-helpers";
 
 const mockCatalogService = {
@@ -141,29 +141,57 @@ describe("McpController (HTTP)", () => {
         name: "resonate-mcp",
         version: "0.1.0",
       },
-      tools: ["catalog.search", "stem.quote", "stem.download", "track.about", "catalog.card", "library.playlists", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "taste.summary"],
+      surface: "listener",
+      tools: ["catalog.search", "track.about", "catalog.card", "library.playlists", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "taste.summary"],
       toolDetails: expect.arrayContaining([
         expect.objectContaining({
           name: "catalog.search",
           version: "1.0.0",
           payment: "free",
         }),
-        expect.objectContaining({
-          name: "stem.quote",
-          payment: "free",
-        }),
-        expect.objectContaining({
-          name: "stem.download",
-          payment: "x402",
-        }),
       ]),
       licenseTiers: ["personal", "remix", "commercial"],
+      payment: { enabled: false, producerEndpoint: "/mcp/pro" },
+      endpoints: expect.objectContaining({
+        mcp: "/mcp",
+        producerMcp: "/mcp/pro",
+      }),
+      agentUx: expect.objectContaining({
+        publicRouter: false,
+      }),
+    }));
+    // The listener endpoint never advertises a paying tool or payment error (#2821).
+    expect(res.body.toolDetails.every((detail: { payment: string }) => detail.payment === "free")).toBe(true);
+    expect(res.body.toolDetails.map((detail: { name: string }) => detail.name)).toEqual(res.body.tools);
+    expect(res.body.errors.map((error: { code: string }) => error.code)).not.toContain("PAYMENT_REQUIRED");
+    for (const paid of MCP_PAID_TOOL_NAMES) expect(MCP_TOOL_NAMES as readonly string[]).not.toContain(paid);
+    expect(JSON.stringify(res.body.agentUx)).not.toContain("stem.");
+
+    // Pinned deliberately: raising the advertised MCP revision is a protocol
+    // change (published to agents and to on-chain identity records), not a side
+    // effect of an SDK bump. See issue #1536.
+    expect(MCP_PROTOCOL_VERSION).toBe("2025-11-25");
+  });
+
+  it("GET /mcp/pro returns the producer capability object with the x402 rail", async () => {
+    const res = await request(app.getHttpServer()).get("/mcp/pro").expect(200);
+
+    expect(res.body).toEqual(expect.objectContaining({
+      surface: "pro",
+      audience: "producers",
+      tools: ["catalog.search", "stem.quote", "stem.download"],
+      toolDetails: expect.arrayContaining([
+        expect.objectContaining({ name: "stem.quote", payment: "free" }),
+        expect.objectContaining({ name: "stem.download", payment: "x402" }),
+      ]),
       payment: expect.objectContaining({
         protocol: "x402",
         enabled: false,
         retryHeaders: ["PAYMENT-SIGNATURE", "X-PAYMENT"],
       }),
       endpoints: expect.objectContaining({
+        mcp: "/mcp/pro",
+        listenerMcp: "/mcp",
         storefront: "/api/storefront/stems",
         x402Info: "/api/stems/{stemId}/x402/info",
       }),
@@ -173,15 +201,61 @@ describe("McpController (HTTP)", () => {
           recovery: expect.stringContaining("stem.quote"),
         }),
       ]),
-      agentUx: expect.objectContaining({
-        publicRouter: false,
-      }),
     }));
+  });
 
-    // Pinned deliberately: raising the advertised MCP revision is a protocol
-    // change (published to agents and to on-chain identity records), not a side
-    // effect of an SDK bump. See issue #1536.
-    expect(MCP_PROTOCOL_VERSION).toBe("2025-11-25");
+  it("keeps paying tools off the listener endpoint and sessions on their own endpoint", async () => {
+    const init = await request(app.getHttpServer())
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .send({
+        jsonrpc: "2.0",
+        id: 40,
+        method: "initialize",
+        params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "jest", version: "0.0.1" } },
+      })
+      .expect(200);
+    const sessionId = init.headers["mcp-session-id"];
+    expect(init.body.result.instructions).toContain("no paid tools");
+    await request(app.getHttpServer())
+      .post("/mcp")
+      .set("mcp-session-id", sessionId)
+      .set("Accept", "application/json, text/event-stream")
+      .send({ jsonrpc: "2.0", method: "notifications/initialized" })
+      .expect(202);
+
+    const tools = await request(app.getHttpServer())
+      .post("/mcp")
+      .set("mcp-session-id", sessionId)
+      .set("Accept", "application/json, text/event-stream")
+      .send({ jsonrpc: "2.0", id: 41, method: "tools/list" })
+      .expect(200);
+    const names = tools.body.result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toContain("catalog.search");
+    expect(names).not.toContain("stem.quote");
+    expect(names).not.toContain("stem.download");
+
+    const quote = await request(app.getHttpServer())
+      .post("/mcp")
+      .set("mcp-session-id", sessionId)
+      .set("Accept", "application/json, text/event-stream")
+      .send({
+        jsonrpc: "2.0",
+        id: 42,
+        method: "tools/call",
+        params: { name: "stem.quote", arguments: { stemId: "stem_1" } },
+      })
+      .expect(200);
+    expect(quote.body.error ?? quote.body.result?.isError).toBeTruthy();
+    expect(mockStemService.quote).not.toHaveBeenCalled();
+
+    // A listener session id is unknown on the producer endpoint.
+    await request(app.getHttpServer())
+      .post("/mcp/pro")
+      .set("mcp-session-id", sessionId)
+      .set("Accept", "application/json, text/event-stream")
+      .send({ jsonrpc: "2.0", id: 43, method: "tools/list" })
+      .expect(404);
   });
 
   it("serves catalog.search through Streamable HTTP MCP", async () => {
@@ -237,14 +311,6 @@ describe("McpController (HTTP)", () => {
           name: "catalog.search",
           annotations: expect.objectContaining({ readOnlyHint: true }),
         }),
-        expect.objectContaining({
-          name: "stem.quote",
-          annotations: expect.objectContaining({ readOnlyHint: true }),
-        }),
-        expect.objectContaining({
-          name: "stem.download",
-          annotations: expect.objectContaining({ readOnlyHint: false }),
-        }),
       ]),
     );
 
@@ -292,7 +358,7 @@ describe("McpController (HTTP)", () => {
         licensable: true,
         deeplink: "http://localhost:3001/release/rel_1",
         availableActions: expect.arrayContaining([
-          expect.objectContaining({ action: "inspect_storefront_stems" }),
+          expect.objectContaining({ action: "show_card", tool: "catalog.card" }),
         ]),
       }),
     );
@@ -300,15 +366,17 @@ describe("McpController (HTTP)", () => {
       expect.objectContaining({
         summary: expect.stringContaining("Found 1 public release"),
         availableActions: expect.arrayContaining([
-          expect.objectContaining({ action: "inspect_storefront_stems" }),
+          expect.objectContaining({ action: "show_card" }),
         ]),
       }),
     );
+    // The listener endpoint never points at paid stems (#2821).
+    expect(JSON.stringify(call.body.result.structuredContent)).not.toContain("storefront");
   });
 
   it("serves stem.quote and recoverable stem.download payment errors", async () => {
     const init = await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("Accept", "application/json, text/event-stream")
       .send({
         jsonrpc: "2.0",
@@ -327,7 +395,7 @@ describe("McpController (HTTP)", () => {
 
     const sessionId = init.headers["mcp-session-id"];
     await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("mcp-session-id", sessionId)
       .set("Accept", "application/json, text/event-stream")
       .send({
@@ -337,7 +405,7 @@ describe("McpController (HTTP)", () => {
       .expect(202);
 
     const quote = await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("mcp-session-id", sessionId)
       .set("Accept", "application/json, text/event-stream")
       .send({
@@ -377,7 +445,7 @@ describe("McpController (HTTP)", () => {
     );
 
     const download = await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("mcp-session-id", sessionId)
       .set("Accept", "application/json, text/event-stream")
       .send({
@@ -415,7 +483,7 @@ describe("McpController (HTTP)", () => {
     );
 
     const init = await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("Accept", "application/json, text/event-stream")
       .send({
         jsonrpc: "2.0",
@@ -434,7 +502,7 @@ describe("McpController (HTTP)", () => {
 
     const sessionId = init.headers["mcp-session-id"];
     await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("mcp-session-id", sessionId)
       .set("Accept", "application/json, text/event-stream")
       .send({
@@ -444,7 +512,7 @@ describe("McpController (HTTP)", () => {
       .expect(202);
 
     const call = await request(app.getHttpServer())
-      .post("/mcp")
+      .post("/mcp/pro")
       .set("mcp-session-id", sessionId)
       .set("Accept", "application/json, text/event-stream")
       .send({

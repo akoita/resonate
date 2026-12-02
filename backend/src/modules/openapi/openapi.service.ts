@@ -6,8 +6,12 @@ import {
 } from '../mcp/mcp.capabilities';
 import {
   MCP_CAPABILITY_SCHEMA_VERSION,
+  MCP_ENDPOINT_PATHS,
   MCP_ERROR_DETAILS,
   MCP_LICENSE_TIERS,
+  MCP_PRO_ERROR_DETAILS,
+  MCP_PRO_TOOL_DETAILS,
+  MCP_PRO_TOOL_NAMES,
   MCP_PROTOCOL_VERSION,
   MCP_SERVER_INFO,
   MCP_TOOL_DETAILS,
@@ -915,6 +919,7 @@ export class OpenApiService {
       endpoints: {
         mcp: endpoint,
         capabilities: `${baseUrl}/mcp`,
+        producerMcp: `${baseUrl}${MCP_ENDPOINT_PATHS.pro}`,
         openapi: `${baseUrl}/openapi.json`,
       },
       tools: [...MCP_TOOL_NAMES],
@@ -928,16 +933,30 @@ export class OpenApiService {
       },
       // The rules Resonate's agent tools follow (#2811, ADR-TE-9).
       agentRules: buildAgentRules(),
-      payment: buildMcpPaymentCapabilities(
-        this.x402Config,
-        this.paymentsService?.getPaymentAssets(this.x402Config.chainId).assets,
-      ),
+      // The listener endpoint never takes payment (#2821, ADR-TE-9).
+      payment: { enabled: false, producerEndpoint: `${baseUrl}${MCP_ENDPOINT_PATHS.pro}` },
       authentication: {
         type: 'none',
-        note: 'Public MCP tools do not require a Resonate user JWT. Paid stem downloads require an x402 payment proof at the tool layer. Listener tools need the listener to connect the assistant with OAuth 2.1 (see /.well-known/oauth-protected-resource/mcp).',
+        note: 'Public MCP tools do not require a Resonate user JWT. Listener tools need the listener to connect the assistant with OAuth 2.1 (see /.well-known/oauth-protected-resource/mcp). This endpoint has no paid tools.',
       },
       errors: [...MCP_ERROR_DETAILS],
-      agentUx: buildMcpAgentUx(),
+      agentUx: buildMcpAgentUx('listener'),
+      // Producers license stems on a separate endpoint (#2821, ADR-TE-3).
+      producer: {
+        endpoint: `${baseUrl}${MCP_ENDPOINT_PATHS.pro}`,
+        tools: [...MCP_PRO_TOOL_NAMES],
+        toolDetails: [...MCP_PRO_TOOL_DETAILS],
+        payment: buildMcpPaymentCapabilities(
+          this.x402Config,
+          this.paymentsService?.getPaymentAssets(this.x402Config.chainId).assets,
+        ),
+        authentication: {
+          type: 'x402',
+          note: 'Paid stem downloads require an x402 payment proof at the tool layer. No user JWT or OAuth.',
+        },
+        errors: [...MCP_PRO_ERROR_DETAILS],
+        agentUx: buildMcpAgentUx('pro'),
+      },
       discovery: {
         convention: '/.well-known/mcp.json',
         authoritativeSource:

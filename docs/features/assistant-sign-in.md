@@ -26,6 +26,8 @@ assistant can call the listener tools its permissions cover until the listener
 disconnects it in Settings.
 
 No permission can buy, pay, sign, hold keys or move funds. They do not exist.
+The assistant endpoint `/mcp` has no paid tool at all: producers license stems
+on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/issues/2821)).
 
 ## Permissions (scopes)
 

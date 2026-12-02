@@ -4,8 +4,10 @@ This module exposes Resonate through the Model Context Protocol (MCP).
 
 Current surface:
 
-- Endpoint: `POST /mcp`
-- Curl-friendly capability check: `GET /mcp`
+- Endpoints (#2821): `POST /mcp` for listeners and their assistants (free
+  tools only), `POST /mcp/pro` for producers (stem quotes and paid downloads).
+  A session id belongs to the endpoint that opened it.
+- Curl-friendly capability checks: `GET /mcp`, `GET /mcp/pro`
 - Discovery metadata: `GET /.well-known/mcp.json`
 - Protocol revision: `2025-11-25`, pinned as an explicit literal in
   `mcp.constants.ts` (`MCP_PROTOCOL_VERSION`) and reused by
@@ -23,8 +25,8 @@ Current surface:
     through the host, and "Support this artist" opens the artist page. No price
     or payment action. Hosts without MCP Apps read the text content (summary
     plus links).
-  - `stem.quote(stemId, licenseType)`: listed for producers (ADR-TE-3)
-  - `stem.download(stemId, licenseType, paymentProof)`: listed for producers
+  - `stem.quote(stemId, licenseType)`: `/mcp/pro` only, for producers (ADR-TE-3)
+  - `stem.download(stemId, licenseType, paymentProof)`: `/mcp/pro` only
   - `library.playlists()`: needs assistant sign-in with `library:read` (#2807)
   - `library.save_track(trackId)`, `artist.follow(artistId)`,
     `playlist.create(name, trackIds?)`, `playlist.add_tracks(playlistId, trackIds)`:
@@ -46,7 +48,7 @@ Current surface:
   assistant access token (OAuth 2.1 with PKCE, see
   `docs/architecture/mcp_server.md#assistant-sign-in`); their scopes are in
   `mcp_tool_scopes.ts` and checked before the request reaches the tool.
-- Payment: x402 quote-pay-confirm for `stem.download`
+- Payment: x402 quote-pay-confirm for `stem.download`, on `/mcp/pro` only
 
 `catalog.search` returns public release cards with stable fields:
 

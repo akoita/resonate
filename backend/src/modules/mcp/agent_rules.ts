@@ -79,13 +79,20 @@ export function buildAgentRules(frontendUrl?: string) {
   };
 }
 
-/** The rules as plain text, for the MCP initialize `instructions`. */
-export function agentRulesInstructions(frontendUrl?: string): string {
+/**
+ * The rules as plain text, for the MCP initialize `instructions`. The
+ * producer endpoint (#2821) swaps the last line for its own scope.
+ */
+export function agentRulesInstructions(frontendUrl?: string, surface: "listener" | "pro" = "listener"): string {
   const { page } = buildAgentRules(frontendUrl);
+  const scopeLine =
+    surface === "pro"
+      ? "This is the producer endpoint: catalog.search, stem.quote and stem.download (stem licences paid with x402). Listener tools are on /mcp."
+      : "Listener tools need the listener to connect this assistant (OAuth) and approve each permission. Use catalog.search, track.about and catalog.card without sign-in. This endpoint has no paid tools; producers license stems on /mcp/pro.";
   return [
     "Resonate is a music service where artists keep at least 85% of every sale. Its agent tools follow these public rules:",
     ...AGENT_RULES.map((rule, index) => `${index + 1}. ${rule.title}. ${rule.text}`),
     `Full rules: ${page}`,
-    "Listener tools need the listener to connect this assistant (OAuth) and approve each permission. Use catalog.search, track.about and catalog.card without sign-in.",
+    scopeLine,
   ].join("\n");
 }

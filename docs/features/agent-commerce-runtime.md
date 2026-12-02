@@ -219,7 +219,7 @@ Resonate does not expose a generic public payment-router endpoint today.
 External clients should use the protocol-native surfaces that already map to a
 stable public contract:
 
-- Discover purchasable stems with `GET /api/storefront/stems` or `POST /mcp`.
+- Discover purchasable stems with `GET /api/storefront/stems` or `POST /mcp/pro` (the producer MCP endpoint).
 - Inspect quote, license, rights, and x402 metadata with `GET /api/stems/:stemId/x402/info`.
 - Purchase and download through `GET /api/stems/:stemId/x402` by satisfying the
   `PAYMENT-REQUIRED` challenge with `PAYMENT-SIGNATURE` or `X-PAYMENT`.

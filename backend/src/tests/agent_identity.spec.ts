@@ -281,6 +281,11 @@ describe("agent identity reputation scoring", () => {
         endpoint: "https://app.example.com/mcp",
         version: MCP_PROTOCOL_VERSION,
       },
+      {
+        name: "MCP-producers",
+        endpoint: "https://app.example.com/mcp/pro",
+        version: MCP_PROTOCOL_VERSION,
+      },
     ]);
     // The registration file is published on-chain: it must never advertise a
     // revision the MCP server does not actually speak (issue #1536).

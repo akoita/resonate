@@ -1,17 +1,27 @@
 # MCP Server
 
-Resonate exposes a Model Context Protocol server for catalog discovery and
-paid stem licensing tools. The server is HTTP-native, requires no Resonate user
-JWT, and uses x402 inside the tool protocol for paid downloads. Tools that act
-for a listener need assistant sign-in, an OAuth 2.1 flow with free-action
-scopes only (see [Assistant sign-in](#assistant-sign-in)).
+Resonate exposes two Model Context Protocol endpoints (#2821):
+
+- **`/mcp`, for listeners and their assistants.** Free tools only: catalog
+  search, track facts, the card, and listener tools behind assistant sign-in,
+  an OAuth 2.1 flow with free-action scopes only (see
+  [Assistant sign-in](#assistant-sign-in)). It never quotes, sells or moves
+  money, so it can be listed in assistant directories.
+- **`/mcp/pro`, for producers licensing stems.** `catalog.search`,
+  `stem.quote` and `stem.download`, with x402 inside the tool protocol for paid
+  downloads. No user JWT or OAuth.
+
+A session id belongs to the endpoint that opened it; the other endpoint
+answers `404` for it.
 
 ## Endpoints
 
 | Route | Purpose |
 | --- | --- |
-| `POST /mcp` | MCP Streamable HTTP transport |
-| `GET /mcp` | Curl-friendly capability check |
+| `POST /mcp` | Listener MCP endpoint (Streamable HTTP), free tools only |
+| `GET /mcp` | Curl-friendly capability check for the listener endpoint |
+| `POST /mcp/pro` | Producer MCP endpoint (Streamable HTTP): stem quotes and paid downloads |
+| `GET /mcp/pro` | Curl-friendly capability check for the producer endpoint, with the x402 rail |
 | `GET /.well-known/mcp.json` | Client discovery metadata convention |
 | `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 protected resource metadata (assistant sign-in) |
 | `GET /.well-known/oauth-authorization-server/oauth` | RFC 8414 authorization server metadata |
@@ -27,7 +37,10 @@ capability metadata for external agents:
 - capability schema version;
 - tool details and versions;
 - supported license tiers;
-- x402 payment asset, network, facilitator, and retry headers;
+- on `GET /mcp/pro` and under `producer` in `/.well-known/mcp.json`: the
+  producer endpoint, its tools, and the x402 payment asset, network,
+  facilitator, and retry headers (the listener endpoint reports
+  `payment: { enabled: false }`);
 - stable error codes with recovery hints;
 - links to OpenAPI, x402, registry, and external-agent contract docs.
 
@@ -38,8 +51,8 @@ capability metadata for external agents:
 | `catalog.search(query, limit)` | Free | Search public release cards |
 | `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
 | `catalog.card(trackId \| releaseId)` | Free | A track or release card for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere |
-| `stem.quote(stemId, licenseType)` | Free | For producers: a USDC quote and x402 challenge |
-| `stem.download(stemId, licenseType, paymentProof)` | x402 | For producers: validate proof and return the purchased stem resource |
+| `stem.quote(stemId, licenseType)` | Free | `/mcp/pro` only. For producers: a USDC quote and x402 challenge |
+| `stem.download(stemId, licenseType, paymentProof)` | x402 | `/mcp/pro` only. For producers: validate proof and return the purchased stem resource |
 | `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
 | `library.save_track(trackId)` | Free, `library:write` | Save a public track to the listener's library |
 | `artist.follow(artistId)` | Free, `library:write` | Follow an artist |
@@ -93,16 +106,17 @@ the text content: a summary line, the artist link and the release link.
 
 Tool responses include planner-friendly fields for external agents:
 
-- `catalog.search` returns `summary`, release `availableActions`, and a
-  storefront hint for finding concrete purchasable stem IDs before payment
-  planning.
+- `catalog.search` returns `summary` and release `availableActions`. On `/mcp`
+  they point at listening (open the release, show its card); on `/mcp/pro`
+  they add a storefront hint for finding concrete purchasable stem IDs before
+  payment planning.
 - `stem.quote` returns `summary`, `availableActions`, `rights`, `policy`,
   `docs`, `priceUsdc`, `expiresAt`, and the x402 `paymentChallenge`.
 - successful `stem.download` returns `summary`, `availableActions`,
   `receiptVerification`, `docs`, the full receipt, and the embedded MCP
   resource metadata.
 
-`stem.download` does not use HTTP-level 402 at `/mcp`. Missing proofs return an
+`stem.download` does not use HTTP-level 402 at `/mcp/pro`. Missing proofs return an
 MCP tool error with `code: "PAYMENT_REQUIRED"` and the same challenge shape as
 `stem.quote`. Invalid proofs, facilitator failures, settlement failures, missing
 stems, and unavailable resources return stable MCP tool error codes with
@@ -258,7 +272,7 @@ RESONATE_MCP_URL=http://localhost:3000/mcp npm run smoke
 ```
 
 It connects to `/mcp`, lists tools, and calls `catalog.search`. When
-`RESONATE_MCP_STEM_ID` is set, it also calls `stem.quote` and demonstrates the
+`RESONATE_MCP_STEM_ID` is set, it connects to `/mcp/pro` instead and also calls `stem.quote` and demonstrates the
 missing-proof `PAYMENT_REQUIRED` recovery path. `RESONATE_MCP_PAYMENT_PROOF`
 enables an explicit paid `stem.download` attempt and prints a receipt summary
 without dumping proof-bearing fields or audio blobs.

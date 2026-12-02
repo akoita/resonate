@@ -188,6 +188,12 @@ export function buildAgentRegistrationFile(input: {
         // identity record.
         version: MCP_PROTOCOL_VERSION,
       },
+      {
+        // Stem quotes and paid downloads live on the producer endpoint (#2821).
+        name: "MCP-producers",
+        endpoint: `${publicBaseUrl}/mcp/pro`,
+        version: MCP_PROTOCOL_VERSION,
+      },
     );
   }
 
