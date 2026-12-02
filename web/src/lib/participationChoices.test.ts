@@ -12,12 +12,26 @@ const SAFE = {
   aiRemixApproval: "required",
   aiSourceUse: "disabled",
   stemListing: "disabled",
+  assistantFocusUse: "allowed",
+  agentLicensing: "ask",
+  agentAiUse: "never",
 } as const;
 
 describe("participation choices", () => {
-  it("lists the AI choices last", () => {
-    const order = PARTICIPATION_CHOICES.map((c) => c.setting);
-    expect(order.slice(-2).sort()).toEqual(["aiRemixApproval", "aiSourceUse"]);
+  it("lists the AI choices last in each group", () => {
+    const music = PARTICIPATION_CHOICES.filter((c) => c.group === "music").map((c) => c.setting);
+    expect(music.slice(-2).sort()).toEqual(["aiRemixApproval", "aiSourceUse"]);
+    const agents = PARTICIPATION_CHOICES.filter((c) => c.group === "agents").map((c) => c.setting);
+    expect(agents).toEqual(["assistantFocusUse", "agentLicensing", "agentAiUse"]);
+  });
+
+  it("starts the agent choices safe: focus on, licensing on request, AI never (#2826)", () => {
+    expect(choiceIsOn(SAFE, "assistantFocusUse")).toBe(true);
+    expect(choiceIsOn(SAFE, "agentLicensing")).toBe(true);
+    expect(choiceIsOn(SAFE, "agentAiUse")).toBe(false);
+    expect(withChoice(SAFE, "agentAiUse", true).agentAiUse).toBe("ask");
+    expect(describeChange({ setting: "agentAiUse", previousValue: "never", value: "ask" }))
+      .toBe("Let agents ask to use my music with AI or for training: off → on");
   });
 
   it("reads and flips a choice", () => {

@@ -19,6 +19,7 @@ const ANCHORS: Record<string, { adr: string; phrases: string[] }> = {
   "listener-text-not-stored": { adr: "ADR-TE-8", phrases: ["is not stored, unless the listener confirms a taste edit"] },
   "permission-and-free-actions": { adr: "ADR-TE-9", phrases: ["No permission can", "buy, pay, sign or move funds"] },
   "assistant-plays-checked": { adr: "ADR-TE-9", phrases: ["Plays started by an outside assistant are flagged and count toward no", "payout until they pass a check"] },
+  "artist-choices": { adr: "ADR-TE-9", phrases: ["Each artist chooses what agents may do with their music", "an artist who chose never is never asked"] },
 };
 
 function adrSection(id: string): string {

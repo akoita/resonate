@@ -11,16 +11,41 @@ export const CONSENT_CHOICE_VALUES = {
   aiRemixApproval: ["required", "not_required"],
   aiSourceUse: ["allowed", "disabled"],
   stemListing: ["allowed", "disabled"],
+  // #2826 "Agents and my music". Defaults: focus sessions allowed, licensing
+  // by creator agents only on request, no AI use or training.
+  assistantFocusUse: ["allowed", "disabled"],
+  agentLicensing: ["ask", "disabled"],
+  agentAiUse: ["ask", "never"],
 } as const;
 
 export type ConsentSetting = keyof typeof CONSENT_CHOICE_VALUES;
 export const CONSENT_SETTINGS = Object.keys(CONSENT_CHOICE_VALUES) as ConsentSetting[];
+
+/**
+ * Choices the onboarding acceptance must state. The agent choices (#2826)
+ * came later and keep their safe default when an older client leaves them out.
+ */
+const REQUIRED_AT_ACCEPTANCE: readonly ConsentSetting[] = ["remixConsent", "aiRemixApproval", "aiSourceUse", "stemListing"];
 
 export type ConsentChoices = {
   remixConsent: "allowed" | "disabled";
   aiRemixApproval: "required" | "not_required";
   aiSourceUse: "allowed" | "disabled";
   stemListing: "allowed" | "disabled";
+  assistantFocusUse: "allowed" | "disabled";
+  agentLicensing: "ask" | "disabled";
+  agentAiUse: "ask" | "never";
+};
+
+/** The artist columns the choices are read from. */
+export type ConsentChoiceColumns = {
+  remixConsent: string;
+  aiRemixApproval: string;
+  aiSourceUse: string;
+  stemListing: string;
+  assistantFocusUse: string;
+  agentLicensing: string;
+  agentAiUse: string;
 };
 
 /**
@@ -33,6 +58,9 @@ export const SAFE_DEFAULT_CHOICES: ConsentChoices = {
   aiRemixApproval: "required",
   aiSourceUse: "disabled",
   stemListing: "disabled",
+  assistantFocusUse: "allowed",
+  agentLicensing: "ask",
+  agentAiUse: "never",
 };
 
 export type ConsentChangeSource = "onboarding" | "settings";
@@ -44,7 +72,7 @@ export function parseConsentChoices(input: unknown, { requireAll }: { requireAll
   for (const setting of CONSENT_SETTINGS) {
     const raw = body[setting];
     if (raw === undefined) {
-      if (requireAll) throw new BadRequestException(`${setting} is required`);
+      if (requireAll && REQUIRED_AT_ACCEPTANCE.includes(setting)) throw new BadRequestException(`${setting} is required`);
       continue;
     }
     const value = typeof raw === "string" ? raw.trim().toLowerCase() : raw;
@@ -57,17 +85,16 @@ export function parseConsentChoices(input: unknown, { requireAll }: { requireAll
   return out;
 }
 
-export function currentChoices(artist: {
-  remixConsent: string;
-  aiRemixApproval: string;
-  aiSourceUse: string;
-  stemListing: string;
-}): ConsentChoices {
+export function currentChoices(artist: ConsentChoiceColumns): ConsentChoices {
   return {
     remixConsent: artist.remixConsent === "disabled" ? "disabled" : "allowed",
     aiRemixApproval: artist.aiRemixApproval === "required" ? "required" : "not_required",
     aiSourceUse: artist.aiSourceUse === "disabled" ? "disabled" : "allowed",
     stemListing: artist.stemListing === "disabled" ? "disabled" : "allowed",
+    // Unknown values fall back to the more protective choice.
+    assistantFocusUse: artist.assistantFocusUse === "disabled" ? "disabled" : "allowed",
+    agentLicensing: artist.agentLicensing === "ask" ? "ask" : "disabled",
+    agentAiUse: artist.agentAiUse === "ask" ? "ask" : "never",
   };
 }
 
@@ -79,7 +106,7 @@ export function currentChoices(artist: {
  */
 export async function applyConsentChoices(
   tx: Prisma.TransactionClient,
-  artist: { id: string; remixConsent: string; aiRemixApproval: string; aiSourceUse: string; stemListing: string },
+  artist: { id: string } & ConsentChoiceColumns,
   userId: string,
   choices: Partial<ConsentChoices>,
   source: ConsentChangeSource,

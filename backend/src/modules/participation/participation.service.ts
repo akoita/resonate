@@ -45,6 +45,9 @@ type ArtistRow = {
   aiRemixApproval: string;
   aiSourceUse: string;
   stemListing: string;
+  assistantFocusUse: string;
+  agentLicensing: string;
+  agentAiUse: string;
 };
 
 const ARTIST_SELECT = {
@@ -55,6 +58,9 @@ const ARTIST_SELECT = {
   aiRemixApproval: true,
   aiSourceUse: true,
   stemListing: true,
+  assistantFocusUse: true,
+  agentLicensing: true,
+  agentAiUse: true,
 } as const;
 
 /**

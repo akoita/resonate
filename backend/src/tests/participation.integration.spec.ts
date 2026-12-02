@@ -81,6 +81,10 @@ describe("participation agreement (integration)", () => {
       aiRemixApproval: "not_required",
       aiSourceUse: "allowed",
       stemListing: "allowed",
+      // The agent choices (#2826) start at their safe defaults for every artist.
+      assistantFocusUse: "allowed",
+      agentLicensing: "ask",
+      agentAiUse: "never",
     });
   });
 
@@ -121,7 +125,8 @@ describe("participation agreement (integration)", () => {
     expect(status.needsAcceptance).toBe(false);
     expect(status.accepted).toEqual(expect.objectContaining({ version: "placeholder", textHash: agreement.textHash }));
     expect(status.choices).toEqual(SAFE_DEFAULT_CHOICES);
-    expect(status.history).toHaveLength(4);
+    // The four agreement choices and the three agent choices (#2826).
+    expect(status.history).toHaveLength(7);
     expect(new Set(status.history.map((h) => h.source))).toEqual(new Set(["onboarding"]));
     // remixConsent stayed "allowed": no remix consent event.
     expect(publish).not.toHaveBeenCalled();
@@ -140,6 +145,16 @@ describe("participation agreement (integration)", () => {
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({ eventName: "artist.remix_consent_updated", artistId: ARTIST, previous: "allowed", next: "disabled" }),
     );
+  });
+
+  it("keeps the safe agent defaults for existing artists and records a change (#2826)", async () => {
+    const before = await service.status(OWNER, ARTIST);
+    expect(before.choices).toMatchObject({ assistantFocusUse: "allowed", agentLicensing: "ask", agentAiUse: "never" });
+    const status = await service.updateChoices(OWNER, ARTIST, { assistantFocusUse: "disabled" });
+    expect(status.choices.assistantFocusUse).toBe("disabled");
+    expect(status.history[0]).toMatchObject({ setting: "assistantFocusUse", previousValue: "allowed", value: "disabled", source: "settings" });
+    await expect(service.updateChoices(OWNER, ARTIST, { agentAiUse: "allowed" })).rejects.toMatchObject({ status: 400 });
+    await service.updateChoices(OWNER, ARTIST, { assistantFocusUse: "allowed" });
   });
 
   it("rejects a choice value that is not offered", async () => {

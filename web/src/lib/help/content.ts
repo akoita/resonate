@@ -4988,7 +4988,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["agreement", "participation agreement", "terms", "accept", "consent", "choices", "remix consent", "collectibles", "stems for sale", "ai", "ai remix", "approval", "withdraw consent", "history"],
+    keywords: ["agreement", "participation agreement", "terms", "accept", "consent", "choices", "remix consent", "collectibles", "stems for sale", "ai", "ai remix", "approval", "withdraw consent", "history", "agents", "ai agents", "focus session", "licensing", "ai training"],
     sections: [
       {
         id: "accept",
@@ -5046,6 +5046,39 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "paragraph",
             text: "Change any choice in Settings, Artist, Agreement and consent. A change applies to new uses from the moment you save it, and the change history there lists every change with its date.",
           },
+        ],
+      },
+      {
+        id: "agents",
+        heading: "Agents and my music",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "AI agents, such as a listener's assistant or an agent helping someone make a video, can find music on Resonate. These choices decide what they may do with yours.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              {
+                term: "Allow my music in assistant focus sessions",
+                description: "On by default. A listener's assistant can include your tracks in a set they play on Resonate while working. Plays count once the listener confirms.",
+              },
+              {
+                term: "Let creator agents find my music for licensing",
+                description: "On by default, as requests only. An agent can find your music and send you a licensing request. Nothing is licensed until you accept.",
+              },
+              {
+                term: "Let agents ask to use my music with AI or for training",
+                description: "Off by default, which means never: no agent may use your music with AI tools or to train a model. On, an agent can only ask you first.",
+              },
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Public rule",
+            text: "Every agent on Resonate follows these choices. It is listed on the Rules our agents follow page.",
+          },
           {
             kind: "paragraph",
             text: "When someone asks you to approve a remix, you get a notice. Open Remix approvals to listen to each version and answer. The creator is told your answer, and your approval is kept with the published remix.",
@@ -5056,6 +5089,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     appLinks: [
       { label: "Agreement and consent", href: "/settings", description: "Settings, Artist: your agreement, choices and history." },
       { label: "Remix approvals", href: "/artist/remix-approvals", description: "Remixes of your music that wait for your answer." },
+      { label: "Rules our agents follow", href: "/agent-rules", description: "The public rules every agent on Resonate follows, including your choices." },
       { label: "Set up an artist profile", href: "/artist/onboarding", description: "Create your profile and accept the agreement." },
     ],
     related: ["upload-music", "remix-studio", "marketplace-sell", "artist-profile"],
@@ -7238,6 +7272,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "The artist's share shown on any quote, and no spending without a quote a person approved.",
               "Nothing you type is kept.",
               "A play an assistant starts counts toward an artist's earnings only after you confirm it on your own Resonate.",
+              "Each artist's choices for agents are followed: an artist can keep their music out of focus sessions or refuse any AI use.",
             ],
           },
         ],

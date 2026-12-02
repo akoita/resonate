@@ -52,6 +52,20 @@ The operator supplies the text as a Markdown file:
 | Ask me before AI-assisted remixes of my music are shared | `Artist.aiRemixApproval` | on | On keeps other people's remixes of this artist's work to private drafts until the artist approves the exact version (`limits: artist_approval_required` in the eligibility answer; see [Approving a remix](#approving-a-remix)). |
 | Allow AI-assisted tools to use my music | `Artist.aiSourceUse` | off | Off denies Remix Studio, which is AI-assisted, to anyone but the artist (`artist_ai_use_disabled`). |
 
+### Agents and my music (#2826)
+
+| Choice | Stored as | Default for every artist | What it does |
+| --- | --- | --- | --- |
+| Allow my music in assistant focus sessions | `Artist.assistantFocusUse` (`allowed` / `disabled`) | on | Off keeps the artist's tracks out of every focus set an assistant builds (`focus.start`). |
+| Let creator agents find my music for licensing | `Artist.agentLicensing` (`ask` / `disabled`) | on, as requests only | On, agents may find the music and send a licensing request the artist answers; nothing is licensed by an agent alone. No licensing agent is built yet; this records the artist's answer first. |
+| Let agents ask to use my music with AI or for training | `Artist.agentAiUse` (`ask` / `never`) | off (never) | Off means no agent may use the music with AI or for training and none may ask. |
+
+These defaults were set by migration for existing artists too; acceptance at
+onboarding records them alongside the other choices, and an older client that
+does not send them keeps the defaults. `track.about` returns them to any agent
+as `artistChoices` (source `artist_settings`), and the published agent rule
+`artist-choices` (ADR-TE-9.5) commits every agent to follow them.
+
 The artist's own choices never limit the artist themself. Rows that existed
 before this change keep today's behaviour (remixing on, no approval, AI use
 on, stems allowed) until the artist accepts and chooses. A change applies to

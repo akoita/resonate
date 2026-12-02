@@ -1114,6 +1114,14 @@ model Artist {
   aiSourceUse               String                        @default("allowed")
   /// Whether the artist offers their stems for sale: "allowed" | "disabled".
   stemListing               String                        @default("allowed")
+  /// #2826 "Agents and my music". Assistant focus sessions may pick this
+  /// artist's tracks: "allowed" | "disabled".
+  assistantFocusUse         String                        @default("allowed") @db.VarChar(16)
+  /// Creator agents may find the music for licensing, always as a request
+  /// the artist answers: "ask" | "disabled".
+  agentLicensing            String                        @default("ask") @db.VarChar(16)
+  /// Agents may ask to use the music with AI or for training: "ask" | "never".
+  agentAiUse                String                        @default("never") @db.VarChar(16)
   participationAcceptances  ParticipationAcceptance[]
   consentChanges            ArtistConsentChange[]
   /// #2258. Reference identifiers from artist enrichment (MusicBrainz, then
@@ -4337,7 +4345,8 @@ model ArtistConsentChange {
   id            String   @id @default(uuid())
   artistId      String
   userId        String
-  /// remixConsent | aiRemixApproval | aiSourceUse | stemListing
+  /// remixConsent | aiRemixApproval | aiSourceUse | stemListing |
+  /// assistantFocusUse | agentLicensing | agentAiUse
   setting       String   @db.VarChar(32)
   previousValue String?  @db.VarChar(32)
   value         String   @db.VarChar(32)
