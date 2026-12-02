@@ -35,6 +35,7 @@ import { buildHabitMixQualityReport } from "./analytics_habit_mix_quality";
 import { unmetDemandCards } from "./analytics_unmet_demand";
 import { UNMET_DEMAND_SOURCE, type UnmetDemandSource } from "../scene_scout/unmet_demand.contracts";
 import { DjRequestDemandService } from "../scene_scout/dj_request_demand.service";
+import { ArtistVoiceCatalogSource, buildArtistVoiceQualityReport, type ArtistVoiceCatalogCounts } from "./analytics_artist_voice";
 import { FIRST_LISTENER_RECEPTION_SOURCE, firstListenerReceptionCards, type FirstListenerReceptionSource } from "./analytics_first_listener";
 import { ARTIST_NET_RECEIVED_SOURCE, type ArtistNetReceivedSource } from "./analytics_net_received";
 import { ARTIST_SHOW_INTEREST_SOURCE, type ArtistShowInterestSource } from "./analytics_show_interest";
@@ -309,7 +310,18 @@ export class AnalyticsService {
     private readonly remixApprovalSource?: ArtistRemixApprovalSource,
     // #2797: what listeners asked the AI DJ for, aggregated behind a k floor.
     @Optional() private readonly djRequestDemand?: DjRequestDemandService,
+    // #2799: notes and intros on playable tracks, for the AI DJ quality dashboard.
+    @Optional() private readonly artistVoiceCatalog?: ArtistVoiceCatalogSource,
   ) {}
+
+  private async artistVoiceCatalogCounts(): Promise<ArtistVoiceCatalogCounts | null> {
+    if (!this.artistVoiceCatalog) return null;
+    try {
+      return await this.artistVoiceCatalog.getCounts();
+    } catch {
+      return null;
+    }
+  }
 
   async getArtistStats(artistId: string, days: number) {
     const data = await this.listArtistData(artistId, days);
@@ -607,6 +619,8 @@ export class AnalyticsService {
       sessionQuality: buildSessionQualityReport(data.facts),
       // #2776: steer success, "Ask the DJ" routing and answer grounding.
       djConversation: buildDjConversationQualityReport(data.facts),
+      // #2799: artist notes and intros in the catalog, and how listeners take the intros.
+      artistVoice: buildArtistVoiceQualityReport(data.facts, await this.artistVoiceCatalogCounts()),
       resonantDiscoveries: await this.resonantDiscoveries(data.metadata.timeWindow.days),
       privacy: {
         aggregation: "event-level aggregate metrics only",
@@ -681,7 +695,8 @@ export class AnalyticsService {
       const sessionId = this.stringDimension(fact.dimensions, "sessionId");
       // "Ask the DJ" works on Now Playing without a DJ session, so its browser session
       // does not make the saves and purchases around it DJ activity (#2776).
-      if (sessionId && eventName?.startsWith("agent.") && eventName !== "agent.ask_dj") {
+      // The intro setting is changed in Settings, outside any DJ session (#2799).
+      if (sessionId && eventName?.startsWith("agent.") && eventName !== "agent.ask_dj" && eventName !== "agent.artist_intro") {
         agentSessionIds.add(sessionId);
       }
     }

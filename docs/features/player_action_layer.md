@@ -682,6 +682,21 @@ other track request cancels it. Because the intro never goes through the main
 element, it records no playback events, heartbeats, completions, stats or
 payouts. The player has no crossfade, so there is nothing to fade around.
 
+#### Measuring artists inside the DJ (#2799)
+
+Each intro's outcome is a product event `agent.artist_intro` with
+`action` `finished`, `skipped` or `failed` and the track id; turning the
+setting off or on sends `turned_off` or `turned_on`. They are sent only under
+the listener's analytics consent and are never playback events. The product
+route keeps the action (unknown actions are refused with 400) and an id-shaped
+track id, and drops anything else. The AI DJ quality dashboard's
+`artistVoice` section ("Artists inside the DJ", admins only) shows the share
+of playable tracks with an active note and with an active intro, how many of
+those notes started from a suggested draft versus by hand, intro plays, skips
+and failures with the skip rate, and intros turned off against the browser
+sessions that heard one. Counts only; see
+[Analytics dashboard](analytics_dashboard.md).
+
 The site's Permissions-Policy allows the microphone for Resonate's own origin
 only (`microphone=(self)`), which recording here and Ask the DJ voice input
 need; the browser still asks the person.

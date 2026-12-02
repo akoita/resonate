@@ -8,7 +8,7 @@ import { useAuth } from "../auth/AuthProvider";
 import AgentSetupWizard from "../agent/AgentSetupWizard";
 import { PRESET_VIBES } from "../agent/AgentTasteCard";
 import type { AgentConfig } from "../../lib/api";
-import { readDjIntrosEnabled, writeDjIntrosEnabled } from "../../lib/djIntros";
+import { readDjIntrosEnabled, recordDjIntroAnalytics, writeDjIntrosEnabled } from "../../lib/djIntros";
 
 const MAX_NAME_LENGTH = 40;
 
@@ -76,6 +76,7 @@ export function DjArtistIntrosSetting() {
                 onChange={(event) => {
                     setEnabled(event.target.checked);
                     writeDjIntrosEnabled(event.target.checked);
+                    recordDjIntroAnalytics(event.target.checked ? "turned_on" : "turned_off");
                 }}
             />
             <span>

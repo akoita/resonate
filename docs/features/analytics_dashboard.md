@@ -357,6 +357,24 @@ product route keeps labels, flags and a track id on `agent.ask_dj` and drops any
 free text, so no listener sentence reaches an event
 (`analytics_dj_conversation_quality.ts`).
 
+Artists inside the DJ (#2799): the dashboard's `artistVoice` (Artists inside
+the DJ section) answers whether artists add notes and intros and whether
+listeners keep intros on.
+
+- **Catalog.** Playable tracks (published, not withdrawn, clean, processed),
+  the share with an active artist note and with an active intro, and of those
+  notes how many were saved from a suggested draft (`assisted`) or by hand,
+  counted from the database (`ArtistVoiceCatalogSource`). If those counts fail
+  the section says so and the rest of the dashboard still loads (`status:
+  "unavailable"`); with nothing at all it shows an empty state (`no_data`).
+- **Intros.** `agent.artist_intro` events by `action`: finished, skipped and
+  failed, the skip rate (skipped over finished plus skipped), and intros turned
+  off or on, with "turned off" shown against the browser sessions that heard at
+  least one intro.
+
+Counts and shares only; no titles, note text, track ids or listeners in the
+response (`analytics_artist_voice.ts`).
+
 Catalog genre coverage (#2777): for admins, the same page shows how much of the
 playable catalog the AI DJ can place in a genre family, from `GET
 /admin/descriptors/coverage` (admin JWT, read-only, counts only). Each playable

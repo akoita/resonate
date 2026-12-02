@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import AgentQualityDashboard, { CatalogGenreCoverageSection, DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
+import AgentQualityDashboard, { ArtistVoiceSection, CatalogGenreCoverageSection, DjConversationSection, SessionQualitySection } from "./AgentQualityDashboard";
 import type { AgentQualityDashboard as AgentQualityDashboardData } from "../../lib/api";
 
 describe("AgentQualityDashboard", () => {
@@ -313,5 +313,39 @@ describe("CatalogGenreCoverageSection (#2777)", () => {
       <CatalogGenreCoverageSection report={{ ...report, total: { ...counts, tracks: 3, untagged: 3 }, bySource: [] }} />,
     );
     expect(none).toContain("No playable track has a descriptor yet");
+  });
+
+  describe("ArtistVoiceSection (#2799)", () => {
+    const quality = {
+      status: "ok" as const,
+      catalog: { playableTracks: 40, withNote: 10, withIntro: 4, notesAssisted: 3, notesByHand: 7, noteShare: 0.25, introShare: 0.1 },
+      intros: { finished: 3, skipped: 1, failed: 1, skipRate: 0.25, sessionsWithIntro: 4, turnedOff: 1, turnedOn: 0, turnedOffShare: 0.25 },
+    };
+
+    it("shows note and intro coverage, skips and intros turned off", () => {
+      const html = renderToStaticMarkup(<ArtistVoiceSection quality={quality} />);
+      expect(html).toContain("Artists inside the DJ");
+      expect(html).toContain("10 of 40 playable tracks; 3 started from a suggested draft, 7 written by hand");
+      expect(html).toContain("4 of 40 playable tracks, recorded by the artist");
+      expect(html).toContain("1 skipped, 3 played through, 1 failed to play");
+      expect(html).toContain("against 4 browser sessions that heard an intro");
+      expect(html).not.toContain("No artist notes");
+    });
+
+    it("shows empty and unavailable states", () => {
+      const empty = renderToStaticMarkup(
+        <ArtistVoiceSection
+          quality={{
+            status: "no_data",
+            catalog: { playableTracks: 0, withNote: 0, withIntro: 0, notesAssisted: 0, notesByHand: 0, noteShare: null, introShare: null },
+            intros: { finished: 0, skipped: 0, failed: 0, skipRate: null, sessionsWithIntro: 0, turnedOff: 0, turnedOn: 0, turnedOffShare: null },
+          }}
+        />,
+      );
+      expect(empty).toContain("No artist notes, intros or intro plays yet.");
+      expect(empty).toContain("\u2013");
+      const unavailable = renderToStaticMarkup(<ArtistVoiceSection quality={{ ...quality, status: "unavailable" }} />);
+      expect(unavailable).toContain("Catalog counts could not be loaded");
+    });
   });
 });

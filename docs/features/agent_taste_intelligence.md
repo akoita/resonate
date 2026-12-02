@@ -2667,6 +2667,10 @@ The report tracks:
   next three picks), "Ask the DJ" use by routed intent and route outcome, the
   model fallback share, budget limit hits, and the share of grounded answers;
   see [Analytics dashboard](analytics_dashboard.md)
+- artists inside the DJ (#2799): the share of playable tracks with an artist
+  note and with an intro, assisted versus hand-written notes, intro plays,
+  skips and failures, and intros turned off; see
+  [Analytics dashboard](analytics_dashboard.md)
 
 The dashboard is aggregate-only. It does not expose raw listener histories,
 actor ids, wallet addresses, or per-user drilldowns.

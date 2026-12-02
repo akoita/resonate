@@ -57,6 +57,8 @@ export const PRODUCT_ANALYTICS_EVENT_NAMES = [
   "agent.next_pick_requested",
   "agent.up_next_action",
   "agent.ask_dj",
+  // #2799: an artist intro in a DJ session finished, was skipped or failed; or the listener turned intros off/on.
+  "agent.artist_intro",
   "agent.first_track_played",
   "settings.updated",
   "taste_memory.settings_updated",

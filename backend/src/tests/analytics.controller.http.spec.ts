@@ -794,6 +794,23 @@ describe("AnalyticsController (HTTP)", () => {
     expect(instrumentationService.recordProductEvent.mock.calls[0][0].payload).toEqual({});
   });
 
+  it('keeps only the action and track id of an artist intro event (#2799)', async () => {
+    await request(app.getHttpServer()).post('/analytics/product/event')
+      .set('Authorization', `Bearer ${authToken('listener-1', 'listener')}`)
+      .send({ eventName: 'agent.artist_intro', subjectType: 'track', subjectId: 'trk-1',
+        payload: { action: 'skipped', trackId: 'trk-1', note: 'my favourite intro', artist: 'Ama' } })
+      .expect(201);
+    expect(instrumentationService.recordProductEvent.mock.calls[0][0].payload).toEqual({ action: 'skipped', trackId: 'trk-1' });
+  });
+
+  it.each([{ action: 'loved' }, {}, { action: ['finished'] }])('rejects an artist intro event without a known action (%j)', async payload => {
+    await request(app.getHttpServer()).post('/analytics/product/event')
+      .set('Authorization', `Bearer ${authToken('listener-1', 'listener')}`)
+      .send({ eventName: 'agent.artist_intro', payload })
+      .expect(400);
+    expect(instrumentationService.recordProductEvent).not.toHaveBeenCalled();
+  });
+
   it.each(['playlist_share_control', 'public_playlist_view'])('accepts playlist shares from %s and keeps only playlistId and channel', async source => {
     await request(app.getHttpServer()).post('/analytics/product/event')
       .set('Authorization', `Bearer ${authToken('listener-1', 'listener')}`)

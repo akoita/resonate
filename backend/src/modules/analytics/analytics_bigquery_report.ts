@@ -444,6 +444,8 @@ WHERE occurredAt >= TIMESTAMP(@from)
       'agent.up_next_action',
       -- #2776: "Ask the DJ" routing and grounding.
       'agent.ask_dj',
+      -- #2799: artist intros in DJ sessions and the listener's intro setting.
+      'agent.artist_intro',
       'playback.completed',
       'library.saved',
       'playlist.track_added',

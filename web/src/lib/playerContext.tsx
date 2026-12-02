@@ -124,7 +124,7 @@ import {
     type ShuffleCycleState,
 } from "./playerQueue";
 import { setPlayerVolume, togglePlayerMute } from "./playerVolume";
-import { decideDjIntro, djIntroLabel, DJ_INTRO_TIMEOUT_MS, loadDjIntroPlan, readDjIntrosEnabled, saveDjIntroPlan, type DjIntroPlan } from "./djIntros";
+import { decideDjIntro, djIntroLabel, DJ_INTRO_TIMEOUT_MS, loadDjIntroPlan, readDjIntrosEnabled, recordDjIntroOutcome, saveDjIntroPlan, type DjIntroOutcome, type DjIntroPlan } from "./djIntros";
 
 import { queueSourceKind, validateSegment, createFiniteRepeat, consumeRepeat, scheduleTrackRepeat, scheduledRepeatFor, takeScheduledRepeat, type SegmentLoop, type FiniteRepeat, type QueueSource, type QueuePlayOptions, type ScheduledRepeats } from "./listeningSession";
 
@@ -541,7 +541,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     // Artist intros in AI DJ sessions (#2796). They play on their own element,
     // so nothing about them reaches play events, stats or payouts.
     const introAudioRef = useRef<HTMLAudioElement | null>(null);
-    const introFinishRef = useRef<(() => void) | null>(null);
+    const introFinishRef = useRef<((outcome?: DjIntroOutcome) => void) | null>(null);
     const introPlanRef = useRef<DjIntroPlan | null>(null);
     const [djIntro, setDjIntro] = useState<{ trackId: string; label: string } | null>(null);
     const pendingShuffleNextRef = useRef<string[]>([]);
@@ -949,12 +949,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         return new Promise<void>((resolve) => {
             let timer: ReturnType<typeof setTimeout> | null = null;
             let done = false;
-            const finish = () => {
+            const onEnded = () => finish("finished");
+            const onError = () => finish("failed");
+            const finish = (outcome?: DjIntroOutcome) => {
                 if (done) return;
                 done = true;
                 if (timer) clearTimeout(timer);
-                intro.removeEventListener("ended", finish);
-                intro.removeEventListener("error", finish);
+                intro.removeEventListener("ended", onEnded);
+                intro.removeEventListener("error", onError);
+                // Counts only, for the quality dashboard (#2799); never a play.
+                if (outcome) recordDjIntroOutcome(track, outcome);
                 intro.pause();
                 intro.removeAttribute("src");
                 if (introFinishRef.current === finish) introFinishRef.current = null;
@@ -962,18 +966,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 resolve();
             };
             introFinishRef.current = finish;
-            intro.addEventListener("ended", finish);
-            intro.addEventListener("error", finish);
-            timer = setTimeout(finish, DJ_INTRO_TIMEOUT_MS);
+            intro.addEventListener("ended", onEnded);
+            intro.addEventListener("error", onError);
+            timer = setTimeout(() => finish("failed"), DJ_INTRO_TIMEOUT_MS);
             intro.src = url;
             setDjIntro({ trackId: track.id, label: djIntroLabel(track) });
             // Blocked autoplay or a missing file: go straight to the track.
-            intro.play().then(() => { if (!done) setIsPlaying(true); }).catch(finish);
+            intro.play().then(() => { if (!done) setIsPlaying(true); }).catch(() => finish("failed"));
         });
     }, []);
 
     const skipDjIntro = useCallback(() => {
-        introFinishRef.current?.();
+        introFinishRef.current?.("skipped");
     }, []);
 
     // Read through a ref so a volume change does not rebuild playQueue and everything after it.
@@ -993,7 +997,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (!requestedTrack) return;
         const requestId = playbackRequestRef.current + 1;
         playbackRequestRef.current = requestId;
-        introFinishRef.current?.();
+        // Another track asked for: the listener moved on from the intro.
+        introFinishRef.current?.("skipped");
 
         const normalizedList = appendQueueTracks([], list).queue;
         const normalizedIndex = normalizedList.findIndex((track) => track.id === requestedTrack.id);
@@ -1070,7 +1075,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const nextTrack = useCallback((autoAdvance = false) => {
         // Next during an artist intro skips the intro, not the track it introduces.
         if (!autoAdvance && introFinishRef.current) {
-            introFinishRef.current();
+            introFinishRef.current("skipped");
             return;
         }
         const q = queueRef.current;
@@ -1443,7 +1448,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const intro = introAudioRef.current;
         if (introFinishRef.current && intro) {
             if (intro.paused) {
-                intro.play().then(() => setIsPlaying(true)).catch(() => introFinishRef.current?.());
+                intro.play().then(() => setIsPlaying(true)).catch(() => introFinishRef.current?.("failed"));
             } else {
                 intro.pause();
                 setIsPlaying(false);

@@ -3,6 +3,7 @@
 import type {
   AgentQualityDashboard as AgentQualityDashboardData,
   AgentQualityBreakdown,
+  AgentArtistVoiceQuality,
   AgentDjConversationQuality,
   AgentSessionQuality,
   DescriptorCoverageReport,
@@ -92,6 +93,7 @@ function ReadyDashboard({ data }: { data: AgentQualityDashboardData }) {
 
       {data.sessionQuality ? <SessionQualitySection quality={data.sessionQuality} /> : null}
       {data.djConversation ? <DjConversationSection quality={data.djConversation} /> : null}
+      {data.artistVoice ? <ArtistVoiceSection quality={data.artistVoice} /> : null}
 
       <div className="analytics-dashboard-grid">
         <BreakdownCard title="Session Intent Outcomes" rows={data.intentBreakdown} />
@@ -251,6 +253,53 @@ export function DjConversationSection({ quality }: { quality: AgentDjConversatio
           <CountTable title="Ask the DJ, by how it was routed" rows={ROUTE_OUTCOME_LABELS.map(([key, label]) => [label, askDj.byRouteOutcome[key]])} />
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * #2799: do artists add notes and intros, and do listeners keep intros on?
+ * Counts and shares only; no titles, note text or listeners reach this view.
+ */
+export function ArtistVoiceSection({ quality }: { quality: AgentArtistVoiceQuality }) {
+  const { catalog, intros } = quality;
+  const heard = intros.finished + intros.skipped;
+  return (
+    <section className="premium-table-wrapper" aria-labelledby="agent-artist-voice-title" data-testid="agent-artist-voice">
+      <div className="chart-card-header">
+        <h2 id="agent-artist-voice-title">Artists inside the DJ</h2>
+        <div className="chart-card-header-badge">
+          {formatNumber(catalog.playableTracks)} playable tracks · {formatNumber(heard)} intros heard
+        </div>
+      </div>
+      {quality.status === "unavailable" ? (
+        <p className="analytics-muted">Catalog counts could not be loaded. Intro numbers below come from listening events only.</p>
+      ) : null}
+      <div className="kpi-row" style={{ marginBottom: "16px" }}>
+        <Kpi
+          label="Tracks with a note"
+          value={formatRate(catalog.noteShare)}
+          detail={`${formatNumber(catalog.withNote)} of ${formatNumber(catalog.playableTracks)} playable tracks; ${formatNumber(catalog.notesAssisted)} started from a suggested draft, ${formatNumber(catalog.notesByHand)} written by hand`}
+        />
+        <Kpi
+          label="Tracks with an intro"
+          value={formatRate(catalog.introShare)}
+          detail={`${formatNumber(catalog.withIntro)} of ${formatNumber(catalog.playableTracks)} playable tracks, recorded by the artist`}
+        />
+        <Kpi
+          label="Intro skip rate"
+          value={formatRate(intros.skipRate)}
+          detail={`${formatNumber(intros.skipped)} skipped, ${formatNumber(intros.finished)} played through, ${formatNumber(intros.failed)} failed to play`}
+        />
+        <Kpi
+          label="Turned intros off"
+          value={formatRate(intros.turnedOffShare)}
+          detail={`${formatNumber(intros.turnedOff)} turned off, ${formatNumber(intros.turnedOn)} turned on, against ${formatNumber(intros.sessionsWithIntro)} browser sessions that heard an intro`}
+        />
+      </div>
+      {quality.status === "no_data" ? (
+        <p className="analytics-muted">No artist notes, intros or intro plays yet.</p>
+      ) : null}
     </section>
   );
 }
