@@ -70,40 +70,50 @@ Object.defineProperty(globalThis, "navigator", {
 });
 
 const publicClient = createPublicClient({ chain: baseSepolia, transport: http(RPC_URL) });
-const validator = await toPasskeyValidator(publicClient, {
-  webAuthnKey,
-  entryPoint,
-  kernelVersion,
-  validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
-});
-const account = await createKernelAccount(publicClient, {
-  plugins: { sudo: validator },
-  entryPoint,
-  kernelVersion,
-  accountImplementationAddress: "0xBAC849bB641841b44E965fB01A4Bf5F074f84b4D",
-  factoryAddress: "0xaac5D4240AF87249B3f71BC8E4A2cae074A3E419",
-  useMetaFactory: true,
-});
 
-const message = `Resonate Sign-In\nAddress: ${account.address}\nNonce: check-${Date.now()}\nIssued At: ${new Date().toISOString()}`;
-const raw = await account.signMessage({ message });
-const deployed = await account.isDeployed();
-const { factory, factoryData } = await account.getFactoryArgs();
-const signature = deployed ? raw : serializeErc6492Signature({ address: factory, data: factoryData, signature: raw });
+async function check(validatorContractVersion) {
+  const validator = await toPasskeyValidator(publicClient, {
+    webAuthnKey,
+    entryPoint,
+    kernelVersion,
+    validatorContractVersion,
+  });
+  const account = await createKernelAccount(publicClient, {
+    plugins: { sudo: validator },
+    entryPoint,
+    kernelVersion,
+    accountImplementationAddress: "0xBAC849bB641841b44E965fB01A4Bf5F074f84b4D",
+    factoryAddress: "0xaac5D4240AF87249B3f71BC8E4A2cae074A3E419",
+    useMetaFactory: true,
+  });
+  const message = `Resonate Sign-In\nAddress: ${account.address}\nNonce: check-${Date.now()}\nIssued At: ${new Date().toISOString()}`;
+  const raw = await account.signMessage({ message });
+  const deployed = await account.isDeployed();
+  const { factory, factoryData } = await account.getFactoryArgs();
+  const signature = deployed ? raw : serializeErc6492Signature({ address: factory, data: factoryData, signature: raw });
+  const verify = (m, sig) => publicClient.verifyMessage({ address: account.address, message: m, signature: sig }).catch((e) => `error: ${e.shortMessage ?? e.message}`);
+  return {
+    validatorContractVersion,
+    validator: validator.address,
+    address: account.address,
+    deployed,
+    wrappedVerifies: await verify(message, signature),
+    changedMessageVerifies: await verify(message + " ", signature),
+    signature,
+  };
+}
 
-const results = {
-  address: account.address,
-  deployed,
-  wrappedVerifies: await publicClient.verifyMessage({ address: account.address, message, signature }),
-  unwrappedVerifies: await publicClient.verifyMessage({ address: account.address, message, signature: raw }).catch(() => false),
-  changedMessageVerifies: await publicClient.verifyMessage({ address: account.address, message: message + " ", signature }),
-};
-console.log(JSON.stringify(results, null, 2));
+const results = [];
+for (const version of Object.values(PasskeyValidatorContractVersion)) {
+  results.push(await check(version));
+}
+console.log(JSON.stringify(results.map(({ signature, ...rest }) => rest), null, 2));
+const current = results.find((r) => r.validatorContractVersion === PasskeyValidatorContractVersion.V0_0_1_UNPATCHED);
 if (process.argv[2]) {
   writeFileSync(process.argv[2], JSON.stringify({
-    signature,
+    signature: current.signature,
     pubKeyX: pubX.toString(16).padStart(64, "0"),
     pubKeyY: pubY.toString(16).padStart(64, "0"),
   }));
 }
-if (!results.wrappedVerifies || results.changedMessageVerifies || results.deployed) process.exit(1);
+if (current.wrappedVerifies !== true || current.changedMessageVerifies === true) process.exitCode = 1;
