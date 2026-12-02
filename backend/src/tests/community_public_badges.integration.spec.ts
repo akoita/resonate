@@ -272,7 +272,9 @@ describe("Public supporter and collector badges (#1106)", () => {
     expect(badges.find((badge) => badge.artistId === stemArtistId)?.proofMethod).toBe("indexed_ownership");
     // The uploader account label never wins over the credited artist.
     expect(JSON.stringify(badges)).not.toContain("Uploader Label");
-    const serialized = JSON.stringify(badges);
+    // credentialId is an opaque random hex id, so it may contain any digits by
+    // chance; leave it out before looking for leaked numbers.
+    const serialized = JSON.stringify(badges.map(({ credentialId: _credentialId, ...rest }) => rest));
     expect(serialized).not.toContain(TOKEN_ID.toString());
     expect(serialized).not.toContain("4321");
     expect(serialized.toLowerCase()).not.toContain(walletAddress.toLowerCase());
