@@ -33,6 +33,15 @@ export function runInCatalogScope<T>(scope: CatalogScope, fn: () => T): T {
   return storage.run(scope, fn);
 }
 
+/**
+ * Runs `fn` reading the whole catalog whatever the caller, for work done on
+ * the platform's behalf inside a request (analytics attribution) whose result
+ * is shared with other viewers.
+ */
+export function runUnscoped<T>(fn: () => T): T {
+  return storage.run({ viewerUserId: null, restricted: false }, fn);
+}
+
 export function currentCatalogScope(): CatalogScope | undefined {
   return storage.getStore();
 }

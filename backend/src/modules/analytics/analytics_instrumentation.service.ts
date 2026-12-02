@@ -16,6 +16,7 @@ import {
   type AgentSignalTelemetryDescriptor,
 } from "../agents/agent_learning.service";
 import { isLocalFileClientId } from "../library/local_file_id";
+import { runUnscoped } from "../../db/catalog_scope";
 
 type LocalHourBucket = "night" | "morning" | "afternoon" | "evening";
 type WeekdayKind = "weekday" | "weekend";
@@ -473,9 +474,11 @@ export class AnalyticsInstrumentationService {
     }
 
     try {
-      const resolved = trackId
-        ? await this.lookupTrackArtist(trackId)
-        : await this.lookupDropArtist(dropId as string);
+      // #2836: the cache is shared by every viewer, so attribution never
+      // depends on what the current caller may see.
+      const resolved = await runUnscoped(() =>
+        trackId ? this.lookupTrackArtist(trackId) : this.lookupDropArtist(dropId as string),
+      );
       // Misses are cached too: an unknown identifier stays unknown, and
       // re-querying it on every impression is the cost we are avoiding.
       this.writeProductArtistCache(cacheKey, resolved);

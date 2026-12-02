@@ -28,7 +28,12 @@ export class CatalogScopeInterceptor implements NestInterceptor {
     private readonly reflector: Reflector,
     config: ConfigService,
   ) {
-    this.jwt = new JwtService({ secret: config.get<string>("JWT_SECRET") || "dev-secret" });
+    // Same secret and production rule as AuthModule and JwtStrategy.
+    const secret = config.get<string>("JWT_SECRET");
+    if (!secret && process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET must be set in production");
+    }
+    this.jwt = new JwtService({ secret: secret || "dev-secret" });
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

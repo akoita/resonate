@@ -6,6 +6,7 @@
 import { prisma } from "../db/prisma";
 import { runInCatalogScope } from "../db/catalog_scope";
 import { CatalogAccessService } from "../modules/catalog_access/catalog_access.service";
+import { PlaylistService } from "../modules/playlist/playlist.service";
 
 const P = `catscope_${Date.now()}_`;
 const ids = {
@@ -93,6 +94,32 @@ describe("catalog scope (integration)", () => {
     await runInCatalogScope(restrictedViewer(ids.viewer), async () => {
       expect(await titles()).toEqual([ids.openRelease]);
     });
+  });
+
+  it("leaves restricted tracks out of a public playlist for a viewer without access", async () => {
+    const playlist = await prisma.playlist.create({
+      data: { userId: ids.owner, name: `${P}mix`, visibility: "public", trackIds: [ids.hiddenTrack, ids.openTrack] },
+    });
+    await prisma.libraryTrack.createMany({
+      data: [
+        { id: `${P}lt_hidden`, userId: ids.owner, title: "Hidden title", catalogTrackId: ids.hiddenTrack, source: "remote" },
+        { id: `${P}lt_open`, userId: ids.owner, title: "Open title", catalogTrackId: ids.openTrack, source: "remote" },
+      ],
+    });
+    try {
+      const service = new PlaylistService();
+      const full = await service.getPublicPlaylist(playlist.id);
+      expect(full.tracks.map((t) => t.title)).toEqual(["Hidden title", "Open title"]);
+      await runInCatalogScope(restrictedVisitor, async () => {
+        const view = await service.getPublicPlaylist(playlist.id);
+        expect(view.tracks.map((t) => t.title)).toEqual(["Open title"]);
+        const listed = (await service.listPublicPlaylists({ limit: 50 })).find((p) => p.id === playlist.id);
+        expect(listed?.trackCount ?? 1).toBe(1);
+      });
+    } finally {
+      await prisma.libraryTrack.deleteMany({ where: { id: { startsWith: P } } });
+      await prisma.playlist.deleteMany({ where: { id: playlist.id } });
+    }
   });
 
   it("scopes by access: request, approve, revoke", async () => {
