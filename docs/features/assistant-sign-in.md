@@ -43,7 +43,8 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 ## Entry points
 
 - Web: `/connect/assistant?uid=…` (consent), Settings → Connected assistants
-  (`/settings?section=assistants`), `/agent-rules` (public rules page, linked
+  (`/settings?section=assistants`, which also shows the server's MCP address
+  with Copy; the User Guide has setup steps for Claude, Claude Code and Codex), `/agent-rules` (public rules page, linked
   from Connected assistants and the User Guide).
 - Published rules (#2811): `agentRules` in `/.well-known/mcp.json` and
   `GET /mcp`, and the MCP initialize `instructions`; `agent_rules.spec.ts`
