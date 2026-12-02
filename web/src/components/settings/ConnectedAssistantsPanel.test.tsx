@@ -1,6 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { assistantApps } from "../../lib/assistantConnect";
 import { TastePreview, assistantServerAddress, tasteSharingLabel } from "./ConnectedAssistantsPanel";
 
 describe("Connected assistants taste sharing (#2810)", () => {
@@ -54,5 +55,29 @@ describe("Connect an assistant address", () => {
   it("is this server's MCP endpoint, whatever the trailing slash", () => {
     expect(assistantServerAddress("https://api.example.test")).toBe("https://api.example.test/mcp");
     expect(assistantServerAddress("https://api.example.test/")).toBe("https://api.example.test/mcp");
+  });
+});
+
+
+describe("Connect an assistant steps", () => {
+  const address = "https://api.example.test/mcp";
+  const apps = assistantApps(address);
+
+  it("covers the main apps and a generic path, each with the address filled in", () => {
+    expect(apps.map((app) => app.id)).toEqual(["claude", "claude-code", "chatgpt", "codex", "vscode", "cursor", "gemini-cli", "other"]);
+    for (const app of apps) {
+      expect(app.steps.length).toBeGreaterThan(0);
+      expect(`${app.copy?.value ?? ""} ${app.open?.href ?? ""}`).toMatch(/api\.example\.test/);
+    }
+  });
+
+  it("builds commands and install links that carry the exact address", () => {
+    const byId = Object.fromEntries(apps.map((app) => [app.id, app]));
+    expect(byId["claude-code"].copy?.value).toBe(`claude mcp add --transport http resonate ${address}`);
+    expect(byId.codex.copy?.value).toBe(`codex mcp add resonate --url ${address}`);
+    const vscode = decodeURIComponent(byId.vscode.open!.href.replace("vscode:mcp/install?", ""));
+    expect(JSON.parse(vscode)).toEqual({ name: "resonate", type: "http", url: address });
+    const config = new URL(byId.cursor.open!.href.replace("cursor://", "https://")).searchParams.get("config")!;
+    expect(JSON.parse(Buffer.from(config, "base64").toString("utf8"))).toEqual({ url: address });
   });
 });

@@ -304,6 +304,22 @@ describe("assistant sign-in (integration)", () => {
     expect(metadata.body.registration_endpoint).toMatch(/\/oauth\/reg$/);
   });
 
+  it("registers a client that copies the resource scopes into its registration, as Claude does", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/oauth/reg")
+      .send({
+        client_name: "Scope Copying Assistant",
+        redirect_uris: [REDIRECT_URI],
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        scope: "library:read library:write playback taste:read",
+      })
+      .expect(201);
+    clientIds.push(res.body.client_id);
+    expect(res.body.client_id).toEqual(expect.any(String));
+  });
+
   it("asks for sign-in when a scoped tool is called without a token", async () => {
     const sessionId = await mcpSession();
     const res = await callTool(sessionId, "library.playlists").expect(401);

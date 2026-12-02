@@ -7388,17 +7388,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Copy Resonate's address for assistants from Settings, under Connected assistants, then add it to your assistant. The first time the assistant uses Resonate, it opens a Resonate page where you sign in and choose Allow.",
+            text: "In Settings, under Connected assistants, pick your app: it shows the exact steps with Resonate's address filled in, and a Copy button. The first time the assistant uses Resonate, it opens a Resonate page where you sign in and choose Allow.",
           },
           {
             kind: "table",
             caption: "Where to add the address",
-            columns: ["Assistant", "What to do"],
+            columns: ["App", "What to do"],
             rows: [
-              ["Claude (web, desktop, Cowork)", "Settings, Connectors, Add custom connector. Name it Resonate, paste the address, choose Add, then Connect."],
-              ["Claude Code", "Run claude mcp add --transport http resonate followed by the address, then type /mcp and choose Resonate to sign in."],
-              ["Codex", "Run codex mcp add resonate --url followed by the address, then codex mcp login resonate to sign in."],
-              ["Other assistants", "Add a remote MCP server (HTTP) with the address. Sign-in uses OAuth, so no key or password is pasted anywhere."],
+              ["Claude (web, desktop, Cowork)", "Settings, Connectors, Add custom connector. Name it Resonate and paste the address. Authentication: Sign in now. OAuth client: Register automatically. Then Add and Connect."],
+              ["Claude Code", "Run claude mcp add --transport http resonate followed by the address, then type /mcp and choose resonate to sign in."],
+              ["ChatGPT", "Settings, Apps and connectors, Advanced settings: turn on Developer mode. Then Create, name it Resonate, paste the address and choose OAuth."],
+              ["Codex", "Run codex mcp add resonate --url followed by the address, then codex mcp login resonate."],
+              ["VS Code and Cursor", "Use Add to VS Code or Add to Cursor in Settings, under Connected assistants, then choose Install."],
+              ["Gemini CLI", "Run gemini mcp add --transport http resonate followed by the address, then /mcp auth resonate."],
+              ["Other apps", "Add a remote MCP server of type HTTP with the address, and choose OAuth sign-in with automatic registration if asked."],
             ],
           },
           {
@@ -7408,6 +7411,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Choose Allow. Back in the chat, ask for something, for example \"find calm instrumental music on Resonate\".",
               "To play music, keep Resonate open on the device you listen on, and confirm the play there.",
             ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Why Claude says no sign-in was detected",
+            text: "Anyone can browse the catalog through Resonate without signing in, so Claude sees that first. Choose Sign in now anyway: your library, playlists and playback need you to sign in. Without it, the assistant can only look up music.",
           },
           {
             kind: "callout",
