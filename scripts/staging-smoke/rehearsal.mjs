@@ -1,0 +1,302 @@
+// Staging rehearsal (#2672): walks the path an invited artist and an invited
+// listener take, against the real staging deployment, with throwaway test
+// accounts, and cleans up after itself.
+//
+//   operator  -> creates a one-use artist invite and a one-use listener invite
+//   artist    -> signs up with the invite, creates a profile, accepts the
+//                participation agreement, uploads a short generated tone
+//                (rights-clean), waits for processing
+//   listener  -> signs up with the invite, streams the track
+//   visitor   -> signed out: reads the release, files a rights report and a
+//                support request
+//   cleanup   -> operator rejects the report, artist withdraws the release
+//
+// Each step prints `[rehearsal] <step> OK`; the first failure prints
+// `SMOKE_FAIL <step>: <reason>` and exits non-zero. Nothing here moves money.
+//
+// Environment:
+//   API_BASE                  required  staging API base URL
+//   SMOKE_WALLET_PRIVATE_KEY  required  operator EOA (in OPERATOR_ADDRESSES)
+//   CHAIN_ID                  optional  chain the API verifies on (default 84532)
+//   PROCESSING_TIMEOUT_S      optional  wait for the upload to be ready (default 900)
+//   KEEP_RELEASE              optional  "true" leaves the release up for a look
+import { createWalletClient, http } from "viem";
+import { baseSepolia } from "viem/chains";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { RUN_ID, SmokeError, authHeaders, createRun, failAndExit, fetchJson, int, req, sleep } from "./lib.mjs";
+
+const API_BASE = req("API_BASE").replace(/\/$/, "");
+const CHAIN_ID = int("CHAIN_ID", 84532);
+const PROCESSING_TIMEOUT_S = int("PROCESSING_TIMEOUT_S", 900);
+const KEEP_RELEASE = process.env.KEEP_RELEASE === "true";
+const run = createRun("rehearsal");
+const tag = `rehearsal-${RUN_ID}`;
+const summary = [];
+
+async function step(name, fn) {
+  const since = Date.now();
+  try {
+    const result = await fn();
+    run.ok(name, since, typeof result === "string" ? result : undefined);
+    summary.push({ step: name, ok: true, ms: Date.now() - since, note: typeof result === "string" ? result : "" });
+    return result;
+  } catch (err) {
+    summary.push({ step: name, ok: false, ms: Date.now() - since, note: err.message });
+    throw err instanceof SmokeError ? err : new SmokeError(name, err.message);
+  }
+}
+
+/** An admin step-up proof: the operator signs a fresh server challenge. */
+async function stepUpProof(operatorKey, token, stepName) {
+  const account = privateKeyToAccount(operatorKey);
+  const wallet = createWalletClient({ account, chain: baseSepolia, transport: http("http://127.0.0.1:0") });
+  const challenge = await fetchJson(`${API_BASE}/admin/step-up/challenge`, { method: "POST", headers: authHeaders(token) }, stepName);
+  const signature = await wallet.signMessage({ account, message: challenge.message });
+  const proof = await fetchJson(`${API_BASE}/admin/step-up/verify`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ address: challenge.address, signature, challengeToken: challenge.challengeToken }),
+  }, stepName);
+  if (!proof.proof) throw new SmokeError(stepName, "step-up returned no proof");
+  return proof.proof;
+}
+
+/** Sign in the way the web client does; returns the session token. */
+async function signIn(privateKey, { role, inviteCode } = {}, stepName) {
+  const account = privateKeyToAccount(privateKey);
+  const wallet = createWalletClient({ account, chain: baseSepolia, transport: http("http://127.0.0.1:0") });
+  const { nonce } = await fetchJson(`${API_BASE}/auth/nonce`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ address: account.address }),
+  }, stepName);
+  const message = `Resonate Sign-In\nAddress: ${account.address}\nNonce: ${nonce}\nIssued At: ${new Date().toISOString()}`;
+  const signature = await wallet.signMessage({ account, message });
+  const result = await fetchJson(`${API_BASE}/auth/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      address: account.address,
+      message,
+      signature,
+      chainId: CHAIN_ID,
+      ...(role ? { role } : {}),
+      ...(inviteCode ? { inviteCode } : {}),
+    }),
+  }, stepName);
+  if (!result.accessToken) throw new SmokeError(stepName, `sign-in refused: ${JSON.stringify(result)}`);
+  return { token: result.accessToken, address: account.address };
+}
+
+/** A 6-second 440 Hz sine tone as 16-bit mono WAV: original, so rights-clean. */
+function toneWav(seconds = 6, hz = 440, rate = 44100) {
+  const samples = seconds * rate;
+  const data = Buffer.alloc(samples * 2);
+  for (let i = 0; i < samples; i++) {
+    const fade = Math.min(1, i / 2000, (samples - i) / 2000);
+    data.writeInt16LE(Math.round(Math.sin((2 * Math.PI * hz * i) / rate) * 12000 * fade), i * 2);
+  }
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}
+
+async function rawFetch(url, init, stepName) {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    throw new SmokeError(stepName, `request to ${url} failed: ${err.message}`);
+  }
+}
+
+async function main() {
+  const operatorKey = req("SMOKE_WALLET_PRIVATE_KEY");
+  const ctx = {};
+
+  ctx.operator = await step("operator sign-in", async () => {
+    const op = await signIn(operatorKey, { role: "operator" }, "operator sign-in");
+    return op;
+  });
+
+  ctx.invites = await step("create invites", async () => {
+    const create = (role) => fetchJson(`${API_BASE}/admin/invitations`, {
+      method: "POST",
+      headers: authHeaders(ctx.operator.token),
+      body: JSON.stringify({ role, maxUses: 1, expiresInDays: 1 }),
+    }, "create invites");
+    const [artist, listener] = await Promise.all([create("artist"), create("listener")]);
+    if (!artist.code || !listener.code) throw new Error("invitation create returned no code");
+    return { artist, listener };
+  });
+
+  ctx.artist = await step("artist sign-up with invite", () =>
+    signIn(generatePrivateKey(), { inviteCode: ctx.invites.artist.code }, "artist sign-up with invite"));
+
+  ctx.profile = await step("artist profile", async () => {
+    const profile = await fetchJson(`${API_BASE}/artists`, {
+      method: "POST",
+      headers: authHeaders(ctx.artist.token),
+      body: JSON.stringify({ displayName: `Rehearsal ${RUN_ID}`, payoutAddress: ctx.artist.address }),
+    }, "artist profile");
+    if (!profile.id) throw new Error(`no artist id: ${JSON.stringify(profile).slice(0, 200)}`);
+    return profile;
+  });
+
+  await step("participation agreement", async () => {
+    const agreement = await fetchJson(`${API_BASE}/participation/agreement`, {}, "participation agreement");
+    if (agreement.available === false) return "agreement not available on this deployment (skipped)";
+    await fetchJson(`${API_BASE}/artists/${ctx.profile.id}/participation/accept`, {
+      method: "POST",
+      headers: authHeaders(ctx.artist.token),
+      body: JSON.stringify({
+        version: agreement.version,
+        textHash: agreement.textHash,
+        choices: { remixConsent: "allowed", aiRemixApproval: "required", aiSourceUse: "disabled", stemListing: "disabled" },
+      }),
+    }, "participation agreement");
+    return `version ${agreement.version}`;
+  });
+
+  ctx.upload = await step("upload a release", async () => {
+    const form = new FormData();
+    form.append("artistId", ctx.profile.id);
+    form.append("metadata", JSON.stringify({
+      type: "single",
+      title: `Rehearsal tone ${RUN_ID}`,
+      primaryArtist: `Rehearsal ${RUN_ID}`,
+      artistCredits: [{ role: "main", displayName: `Rehearsal ${RUN_ID}` }],
+      genre: "Electronic",
+      tracks: [{ title: `Rehearsal tone ${RUN_ID}`, explicit: false, featuredArtists: [], aiDisclosure: { level: "none", facets: [] } }],
+    }));
+    form.append("files", new Blob([toneWav()], { type: "audio/wav" }), `${tag}.wav`);
+    const res = await rawFetch(`${API_BASE}/ingestion/upload`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${ctx.artist.token}` },
+      body: form,
+    }, "upload a release");
+    const text = await res.text();
+    if (!res.ok) throw new Error(`POST /ingestion/upload -> ${res.status}: ${text.slice(0, 300)}`);
+    const body = JSON.parse(text);
+    if (!body.releaseId) throw new Error(`no releaseId: ${text.slice(0, 200)}`);
+    return body;
+  });
+
+  ctx.release = await step("processing finishes", async () => {
+    const deadline = Date.now() + PROCESSING_TIMEOUT_S * 1000;
+    let last;
+    while (Date.now() < deadline) {
+      last = await fetchJson(`${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}`, {
+        headers: authHeaders(ctx.artist.token),
+      }, "processing finishes");
+      if (["ready", "published"].includes(last.status)) return last;
+      if (["failed", "rejected", "error"].includes(last.status)) {
+        throw new Error(`release ended ${last.status}: ${last.processingError ?? ""}`);
+      }
+      await sleep(15000);
+    }
+    throw new Error(`still ${last?.status} after ${PROCESSING_TIMEOUT_S}s`);
+  });
+  const track = ctx.release.tracks?.[0];
+  if (!track?.id) throw new SmokeError("processing finishes", "ready release has no track");
+
+  await step("visitor reads the release", async () => {
+    const release = await fetchJson(`${API_BASE}/catalog/releases/${ctx.upload.releaseId}`, {}, "visitor reads the release");
+    const text = JSON.stringify(release);
+    if (/storage\.googleapis\.com|gs:\/\//.test(text)) throw new Error("public release JSON exposes a storage address");
+    return release.status;
+  });
+
+  ctx.listener = await step("listener sign-up with invite", () =>
+    signIn(generatePrivateKey(), { inviteCode: ctx.invites.listener.code }, "listener sign-up with invite"));
+
+  await step("listener streams the track", async () => {
+    const url = `${API_BASE}/catalog/releases/${ctx.upload.releaseId}/tracks/${track.id}/stream`;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const res = await rawFetch(url, { headers: { Authorization: `Bearer ${ctx.listener.token}`, Range: "bytes=0-65535" } }, "listener streams the track");
+      if (res.status === 503) {
+        await sleep(Math.min(30, Number(res.headers.get("retry-after")) || 10) * 1000);
+        continue;
+      }
+      if (res.status !== 200 && res.status !== 206) throw new Error(`stream answered ${res.status}`);
+      const bytes = (await res.arrayBuffer()).byteLength;
+      if (bytes === 0) throw new Error("stream returned no audio");
+      return `${res.status}, ${bytes} bytes, ${res.headers.get("content-type")}`;
+    }
+    throw new Error("stream rendition never became ready");
+  });
+
+  ctx.report = await step("visitor files a rights report", async () => {
+    const report = await fetchJson(`${API_BASE}/api/dmca/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        trackId: track.id,
+        claimantName: "Staging rehearsal",
+        claimantCapacity: "rights_holder",
+        claimantEmail: "rehearsal@resonate.invalid",
+        originalWorkUrl: "https://resonate.invalid/rehearsal",
+        contentLocation: `${API_BASE}/catalog/releases/${ctx.upload.releaseId}`,
+        category: "copyright",
+        reason: `Automated staging rehearsal ${RUN_ID}; reject.`,
+        goodFaith: true,
+      }),
+    }, "visitor files a rights report");
+    return report;
+  });
+
+  await step("visitor asks for support", async () => {
+    await fetchJson(`${API_BASE}/support/requests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: "other", message: `Automated staging rehearsal ${RUN_ID}; no reply needed.`, email: "rehearsal@resonate.invalid" }),
+    }, "visitor asks for support");
+  });
+
+  await step("cleanup", async () => {
+    const notes = [];
+    const reportId = ctx.report?.id ?? ctx.report?.reportId;
+    if (reportId) {
+      const proof = await stepUpProof(operatorKey, ctx.operator.token, "cleanup");
+      await fetchJson(`${API_BASE}/api/dmca/${reportId}/resolve`, {
+        method: "PATCH",
+        headers: { ...authHeaders(ctx.operator.token), "X-Admin-Step-Up": proof },
+        body: JSON.stringify({ outcome: "rejected", statementOfReasons: "Automated staging rehearsal." }),
+      }, "cleanup").then(() => notes.push("report rejected"), (err) => notes.push(`report left open (${err.message})`));
+    }
+    if (!KEEP_RELEASE) {
+      await fetchJson(`${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}/withdraw`, {
+        method: "POST",
+        headers: authHeaders(ctx.artist.token),
+        body: JSON.stringify({ reason: `Staging rehearsal ${RUN_ID}` }),
+      }, "cleanup");
+      notes.push("release withdrawn");
+    }
+    return notes.join(", ");
+  });
+}
+
+function writeSummary(ok) {
+  const lines = [`## Staging rehearsal ${ok ? "passed" : "failed"}`, "", "| Step | Result | Time | Note |", "| --- | --- | --- | --- |"];
+  for (const s of summary) lines.push(`| ${s.step} | ${s.ok ? "OK" : "FAILED"} | ${s.ms} ms | ${String(s.note).replace(/\|/g, "/").slice(0, 200)} |`);
+  const text = lines.join("\n") + "\n";
+  console.log(text);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    import("node:fs").then(({ appendFileSync }) => appendFileSync(process.env.GITHUB_STEP_SUMMARY, text));
+  }
+}
+
+main().then(() => writeSummary(true), (err) => {
+  writeSummary(false);
+  failAndExit(err);
+});

@@ -139,6 +139,30 @@ SMOKE_WALLET_PRIVATE_KEY=<smoke-key> \
 node lifecycle-smoke.mjs            # add --dry-run to stop after auth
 ```
 
+## Invited-artist rehearsal
+
+`.github/workflows/staging-rehearsal.yml` (manual dispatch only) runs
+`scripts/staging-smoke/rehearsal.mjs`, which walks the path an invited artist
+and an invited listener take, with throwaway accounts (#2672):
+
+| Step | Who | What it checks |
+| --- | --- | --- |
+| Create invites | operator | One-use artist and listener codes (`POST /admin/invitations`) |
+| Sign-up with invite | new artist | Invitation-only sign-up with a fresh wallet |
+| Profile and agreement | artist | `POST /artists`, then the current participation agreement |
+| Upload | artist | A 6-second generated tone (original, so rights-clean), AI disclosure "none" |
+| Processing | artist | The release reaches `ready` or `published` within `PROCESSING_TIMEOUT_S` |
+| Read the release | visitor | Public release JSON, with no storage address in it |
+| Stream | new listener | The stream answers audio (waits out `503 rendition_not_ready`) |
+| Report and support | visitor | A rights report and a support request, signed out |
+| Cleanup | operator, artist | Report rejected with a step-up proof; release withdrawn unless `keep_release` |
+
+It uses the same `contracts-staging` environment as the smoke above
+(`STAGING_API_BASE`, `SMOKE_WALLET_PRIVATE_KEY`). Each run takes one
+founding-artist place and one short processing job, so run it on purpose,
+not on a schedule. Failures print `SMOKE_FAIL <step>: <reason>`, and the job
+summary lists every step.
+
 ## Reading failures
 
 - The workflow opens (or comments on the existing open) issue titled
