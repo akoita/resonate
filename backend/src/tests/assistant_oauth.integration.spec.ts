@@ -609,6 +609,8 @@ describe("assistant sign-in (integration)", () => {
       const gone = await call("playback.play", { trackIds: [TRACK_ID], deviceId: "closed-tab" });
       expect(gone).toMatchObject({ isError: true, structuredContent: { code: "NO_ACTIVE_DEVICE" } });
       expect(gone.structuredContent.message).toContain("playback.devices");
+      // Close it again: later tests expect only the web player this test opened.
+      intents.registerDevice(USER_ID, { deviceId: "phone-test", label: "Safari on iPhone", active: false });
 
       const day = new Date();
       day.setUTCHours(0, 0, 0, 0);
