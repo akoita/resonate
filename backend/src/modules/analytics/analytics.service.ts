@@ -35,6 +35,7 @@ import { buildHabitMixQualityReport } from "./analytics_habit_mix_quality";
 import { unmetDemandCards } from "./analytics_unmet_demand";
 import { UNMET_DEMAND_SOURCE, type UnmetDemandSource } from "../scene_scout/unmet_demand.contracts";
 import { DjRequestDemandService } from "../scene_scout/dj_request_demand.service";
+import { AssistantQualitySource } from "./analytics_assistants";
 import { ArtistVoiceCatalogSource, buildArtistVoiceQualityReport, type ArtistVoiceCatalogCounts } from "./analytics_artist_voice";
 import { FIRST_LISTENER_RECEPTION_SOURCE, firstListenerReceptionCards, type FirstListenerReceptionSource } from "./analytics_first_listener";
 import { ARTIST_NET_RECEIVED_SOURCE, type ArtistNetReceivedSource } from "./analytics_net_received";
@@ -312,6 +313,8 @@ export class AnalyticsService {
     @Optional() private readonly djRequestDemand?: DjRequestDemandService,
     // #2799: notes and intros on playable tracks, for the AI DJ quality dashboard.
     @Optional() private readonly artistVoiceCatalog?: ArtistVoiceCatalogSource,
+    // #2812: how outside assistants use Resonate, counts only.
+    @Optional() private readonly assistantQuality?: AssistantQualitySource,
   ) {}
 
   private async artistVoiceCatalogCounts(): Promise<ArtistVoiceCatalogCounts | null> {
@@ -621,6 +624,10 @@ export class AnalyticsService {
       djConversation: buildDjConversationQualityReport(data.facts),
       // #2799: artist notes and intros in the catalog, and how listeners take the intros.
       artistVoice: buildArtistVoiceQualityReport(data.facts, await this.artistVoiceCatalogCounts()),
+      // #2812: connected assistants, tool calls, assistant plays and the payout hold.
+      assistants: this.assistantQuality
+        ? await this.assistantQuality.report(data.metadata.timeWindow.days)
+        : null,
       resonantDiscoveries: await this.resonantDiscoveries(data.metadata.timeWindow.days),
       privacy: {
         aggregation: "event-level aggregate metrics only",

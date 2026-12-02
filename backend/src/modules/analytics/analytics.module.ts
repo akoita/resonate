@@ -4,6 +4,8 @@ import { AnalyticsController } from "./analytics.controller";
 import { AnalyticsIngestService } from "./analytics_ingest.service";
 import { AnalyticsService } from "./analytics.service";
 import { ArtistVoiceCatalogSource } from "./analytics_artist_voice";
+import { AssistantQualitySource } from "./analytics_assistants";
+import { PlayPayoutTotalsService } from "./play_payout_totals";
 import { AnalyticsAuthorizationService } from "./analytics_authorization.service";
 import { AnalyticsConsentService } from "./analytics_consent.service";
 import { AnalyticsInstrumentationService } from "./analytics_instrumentation.service";
@@ -45,6 +47,8 @@ import { ARTIST_REMIX_APPROVAL_SOURCE, PrismaArtistRemixApprovalSource } from ".
   providers: [
     AnalyticsService,
     ArtistVoiceCatalogSource,
+    AssistantQualitySource,
+    PlayPayoutTotalsService,
     {
       provide: FIRST_LISTENER_RECEPTION_SOURCE,
       useFactory: entitledFirstListenerReceptionSource,

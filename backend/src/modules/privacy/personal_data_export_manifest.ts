@@ -338,6 +338,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "This person's record of assistant grants, refusals, token refreshes and disconnects (#2807): ids and scope names only.",
   },
   {
+    model: "AssistantPlayCheck",
+    primaryKey: "commandId",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "Plays an assistant asked for on this person's Resonate (#2812) and whether the person confirmed them: ids, a track count and a status only.",
+  },
+  {
     model: "ArtistFollow",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],

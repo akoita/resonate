@@ -151,6 +151,7 @@ describe("assistant sign-in (integration)", () => {
     }
     await prisma.listenerTasteMemorySettings.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { userId: USER_ID } });
+    await prisma.assistantPlayCheck.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { clientId: { in: clientIds } } });
     await prisma.assistantConnection.deleteMany({ where: { userId: USER_ID } });
     await prisma.playlist.deleteMany({ where: { userId: USER_ID } });
@@ -553,6 +554,13 @@ describe("assistant sign-in (integration)", () => {
       expect(play.structuredContent).toMatchObject({ outcome: "confirmation_required", requiresConfirmation: true, trackCount: 2 });
       const command = intents.status(USER_ID, play.structuredContent.commandId);
       expect(command).toMatchObject({ initiator: "external_agent", agentOriginated: true, trackIds: [TRACK_ID, SECOND_TRACK_ID] });
+      // Held out of payouts until the listener confirms it on their device (#2812).
+      expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
+        .toMatchObject({ userId: USER_ID, clientId, trackCount: 2, status: "pending" });
+      await intents.confirmCommand(USER_ID, { commandId: play.structuredContent.commandId, outcome: "playing" });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
+        .toMatchObject({ status: "passed", reason: "listener_confirmed_on_device" });
 
       const day = new Date();
       day.setUTCHours(0, 0, 0, 0);

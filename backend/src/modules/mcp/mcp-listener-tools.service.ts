@@ -439,6 +439,15 @@ export class McpListenerToolsService {
               reason: command.reason ?? command.outcome,
             });
           }
+          // Held out of payouts until its check passes (#2812, ADR-TE-9.4).
+          await prisma.assistantPlayCheck.create({
+            data: {
+              commandId: command.commandId,
+              userId,
+              clientId: ((extra as ToolExtra).authInfo?.clientId ?? "unknown").slice(0, 200),
+              trackCount: tracks.length,
+            },
+          });
           return {
             summary: command.requiresConfirmation
               ? `Asked you to confirm on your open Resonate before it plays ${countLabel(tracks.length, "track")}.`

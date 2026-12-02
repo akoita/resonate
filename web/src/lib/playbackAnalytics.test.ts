@@ -1,3 +1,4 @@
+import { markAssistantPlay, resetAssistantPlayAttribution } from "./assistantPlayAttribution";
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import {
   buildPlaybackCompletedPayload,
@@ -62,6 +63,19 @@ describe("playback analytics helpers", () => {
     expect(started).not.toHaveProperty("agentOriginated");
     expect(getPlaybackDjSessionId("other", set)).toBeUndefined();
     expect(buildPlaybackCompletedPayload({ ...common, agentSessionId: getPlaybackDjSessionId("catalog-track-1", null) })).not.toHaveProperty("agentSessionId");
+  });
+
+  it("marks a play an outside assistant started (#2812)", () => {
+    const common = { track, sessionId: "browser-session", playbackInstanceId: "instance", currentTimeSeconds: 30 };
+    expect(buildPlaybackCompletedPayload(common)).not.toHaveProperty("initiator");
+    markAssistantPlay("cmd-1", ["catalog-track-1"]);
+    expect(buildPlaybackCompletedPayload(common)).toMatchObject({
+      initiator: "external_agent",
+      agentOriginated: true,
+      playbackCommandId: "cmd-1",
+    });
+    expect(buildPlaybackLifecyclePayload({ ...common, action: "started" })).toMatchObject({ playbackCommandId: "cmd-1" });
+    resetAssistantPlayAttribution();
   });
 
   it("uses secure random bytes when randomUUID is unavailable", () => {

@@ -2,6 +2,26 @@ import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { EventBus } from "../shared/event_bus";
+import { prisma } from "../../db/prisma";
+
+/**
+ * The check an assistant-started play must pass before it can count toward a
+ * payout (#2812, ADR-TE-9.4): the listener confirmed it on their own device.
+ * Declining it, or any other outcome, fails the check. Recorded once.
+ */
+export async function recordAssistantPlayCheck(commandId: string, ownerUserId: string, outcome: PlaybackIntentOutcome) {
+  const passed = outcome === "playing" || outcome === "queued";
+  await prisma.assistantPlayCheck
+    .updateMany({
+      where: { commandId, userId: ownerUserId, status: "pending" },
+      data: {
+        status: passed ? "passed" : "failed",
+        reason: passed ? "listener_confirmed_on_device" : `listener_${outcome}`,
+        checkedAt: new Date(),
+      },
+    })
+    .catch(() => undefined);
+}
 
 export type PlaybackCapabilityScope =
   | "playback.intent"
@@ -455,6 +475,9 @@ export class PlaybackIntentsService {
           lastSeenAt: new Date().toISOString(),
         });
       }
+    }
+    if (command.initiator === "external_agent" && command.action === "play") {
+      void recordAssistantPlayCheck(command.commandId, ownerUserId, input.outcome);
     }
     this.publish("playback.agent_command_confirmed", {
       ownerUserId,

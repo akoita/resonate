@@ -885,6 +885,8 @@ export type AgentQualityDashboard = {
   djConversation?: AgentDjConversationQuality;
   /** #2799: artist notes and intros; optional, absent when the backend predates it. */
   artistVoice?: AgentArtistVoiceQuality;
+  /** #2812: outside assistants using Resonate; optional, null or absent when unavailable. */
+  assistants?: AgentAssistantQuality | null;
   privacy: {
     aggregation: string;
     excludes: string[];
@@ -933,6 +935,20 @@ export type DescriptorCoverageReport = {
 };
 
 /** #2799: artists inside the DJ. Counts and shares only; no titles, note text or listeners. */
+/** #2812: how outside assistants use Resonate. Counts only. */
+export type AgentAssistantQuality = {
+  status: "ok" | "no_data" | "unavailable";
+  connectedAssistants: number;
+  listenersWithAssistant: number;
+  toolCalls: Array<{ tool: string; calls: number; errors: number }>;
+  plays: { requested: number; passed: number; pending: number; failed: number };
+  saves: number;
+  follows: number;
+  playlistsCreated: number;
+  /** Completed plays that may count toward payouts; assistant plays only once checked. */
+  payout: { countable: number; heldAssistantPlays: number; checkedAssistantPlays: number };
+};
+
 export type AgentArtistVoiceQuality = {
   /** "unavailable" when the catalog counts could not be read. */
   status: "ok" | "no_data" | "unavailable";

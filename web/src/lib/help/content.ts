@@ -5587,7 +5587,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Let an AI assistant you trust search Resonate, edit your library or play music for you, and disconnect it whenever you like. It can never buy or pay.",
     category: "account",
     audiences: ["everyone", "listener"],
-    status: "partial",
+    status: "available",
     keywords: ["assistant", "ai assistant", "connect", "permission", "consent", "disconnect", "mcp", "chat", "agent"],
     sections: [
       {
@@ -5637,7 +5637,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When an assistant connects, Resonate gives it the same rules its own AI DJ follows: no paid placement, a readable reason for every pick, the artist's share shown on any quote, no spending without a quote a person approved, and nothing you type kept. Plays an assistant starts count toward no artist payout until they pass a check. The full list is on the Rules our agents follow page, which anyone can read.",
+            text: "When an assistant connects, Resonate gives it the same rules its own AI DJ follows: no paid placement, a readable reason for every pick, the artist's share shown on any quote, no spending without a quote a person approved, and nothing you type kept. A play an assistant starts counts toward an artist's earnings only after you confirm it on your own Resonate. The full list is on the Rules our agents follow page, which anyone can read.",
           },
         ],
       },
