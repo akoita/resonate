@@ -25,8 +25,8 @@ import {
 } from "./mcp.constants";
 import { McpStemService, McpToolError } from "./mcp-stem.service";
 import { AssistantOAuthService } from "../assistant_auth/assistant_oauth.service";
-import { prisma } from "../../db/prisma";
-import { MCP_TOOL_SCOPES, scopedToolCalls } from "./mcp_tool_scopes";
+import { scopedToolCalls } from "./mcp_tool_scopes";
+import { McpListenerToolsService } from "./mcp-listener-tools.service";
 
 const licenseTypeSchema = z.enum(["personal", "remix", "commercial"]);
 const stemSourceSchema = z.object({
@@ -81,6 +81,8 @@ export class McpService implements OnModuleDestroy {
     private readonly observability?: AgentObservabilityService,
     @Optional()
     private readonly assistantAuth?: AssistantOAuthService,
+    @Optional()
+    private readonly listenerTools?: McpListenerToolsService,
   ) {}
 
   async onModuleDestroy() {
@@ -318,7 +320,8 @@ export class McpService implements OnModuleDestroy {
         },
       },
       async ({ query, limit }) => {
-        return this.traceMcpTool("catalog.search", { query, limit }, async () => {
+        // The search text is typed by a person: trace its length, never its words (#2808).
+        return this.traceMcpTool("catalog.search", { queryLength: query.length, limit }, async () => {
           const result = await this.catalogService.searchMcpCatalog(
             query,
             limit ?? 10,
@@ -343,7 +346,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Quote Stem License",
         description:
-          "Return a USDC quote and x402 payment challenge for a stem license.",
+          "For producers licensing stems (not needed to listen): return a USDC quote and x402 payment challenge for a stem license.",
         inputSchema: {
           stemId: z.string().max(MCP_ID_MAX_LENGTH).describe("Resonate stem ID to quote."),
           licenseType: licenseTypeSchema
@@ -436,7 +439,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Download Paid Stem",
         description:
-          "Validate an x402 payment proof and return the purchased stem as an MCP resource.",
+          "For producers licensing stems (not needed to listen): validate an x402 payment proof and return the purchased stem as an MCP resource.",
         inputSchema: {
           stemId: z.string().max(MCP_ID_MAX_LENGTH).describe("Resonate stem ID to download."),
           licenseType: licenseTypeSchema
@@ -516,90 +519,14 @@ export class McpService implements OnModuleDestroy {
       },
     );
 
-    if (this.assistantAuth?.enabled) {
-      this.registerListenerTools(server);
+    if (this.listenerTools) {
+      this.listenerTools.registerPublicTools(server);
+      if (this.assistantAuth?.enabled) {
+        this.listenerTools.registerSignedInTools(server);
+      }
     }
 
     return server;
-  }
-
-  /** The listener of a signed-in call, or null when the call lacks the scope. */
-  private listenerFor(
-    extra: { authInfo?: { scopes?: string[]; extra?: Record<string, unknown> } },
-    tool: string,
-  ): string | null {
-    const scope = MCP_TOOL_SCOPES[tool];
-    const userId = extra.authInfo?.extra?.userId;
-    if (!scope || typeof userId !== "string" || !extra.authInfo?.scopes?.includes(scope)) {
-      return null;
-    }
-    return userId;
-  }
-
-  /** Tools that act for a signed-in listener (#2807); each needs its scope. */
-  private registerListenerTools(server: McpServer) {
-    server.registerTool(
-      "library.playlists",
-      {
-        title: "List My Playlists",
-        description:
-          "List the signed-in listener's own playlists with their track counts. Needs assistant sign-in with the library:read scope.",
-        inputSchema: {},
-        outputSchema: {
-          summary: z.string(),
-          items: z.array(
-            z.object({
-              id: z.string(),
-              name: z.string(),
-              trackCount: z.number().int(),
-              visibility: z.string(),
-              updatedAt: z.string(),
-            }),
-          ),
-        },
-        annotations: {
-          readOnlyHint: true,
-          destructiveHint: false,
-          idempotentHint: true,
-          openWorldHint: false,
-        },
-      },
-      async (_args, extra) => {
-        return this.traceMcpTool("library.playlists", {}, async () => {
-          const userId = this.listenerFor(extra, "library.playlists");
-          if (!userId) {
-            return this.toolError(
-              "SIGN_IN_REQUIRED",
-              "library.playlists needs the listener to sign in with the library:read scope.",
-            );
-          }
-          const playlists = await prisma.playlist.findMany({
-            where: { userId },
-            orderBy: { updatedAt: "desc" },
-            take: 50,
-            select: { id: true, name: true, trackIds: true, visibility: true, updatedAt: true },
-          });
-          const items = playlists.map((playlist) => ({
-            id: playlist.id,
-            name: playlist.name,
-            trackCount: playlist.trackIds.length,
-            visibility: playlist.visibility,
-            updatedAt: playlist.updatedAt.toISOString(),
-          }));
-          const result = {
-            summary:
-              items.length === 0
-                ? "You have no playlists yet."
-                : `You have ${items.length} playlist${items.length === 1 ? "" : "s"}.`,
-            items,
-          };
-          return {
-            structuredContent: result,
-            content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
-          };
-        });
-      },
-    );
   }
 
   private enhanceCatalogSearchResult(result: {

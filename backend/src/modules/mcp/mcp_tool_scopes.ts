@@ -2,10 +2,16 @@ import type { AssistantScope } from "../assistant_auth/assistant_scopes";
 
 /**
  * Which MCP tools act for a signed-in listener, and the scope each needs
- * (#2807). Tools not listed here are public and need no sign-in.
+ * (#2807, #2808). Tools not listed here are public and need no sign-in.
+ * No scope can buy, pay, sign or move funds (ADR-TE-1, ADR-TE-9).
  */
 export const MCP_TOOL_SCOPES: Readonly<Record<string, AssistantScope>> = {
   "library.playlists": "library:read",
+  "library.save_track": "library:write",
+  "artist.follow": "library:write",
+  "playlist.create": "library:write",
+  "playlist.add_tracks": "library:write",
+  "playback.play": "playback",
 };
 
 type JsonRpcMessage = { method?: unknown; params?: { name?: unknown } };

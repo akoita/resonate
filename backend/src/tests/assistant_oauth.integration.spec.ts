@@ -19,12 +19,24 @@ import {
 } from "../modules/assistant_auth/assistant_auth.controller";
 import { AssistantOAuthService } from "../modules/assistant_auth/assistant_oauth.service";
 import { MCP_PROTOCOL_VERSION } from "../modules/mcp/mcp.constants";
+import { McpListenerToolsService } from "../modules/mcp/mcp-listener-tools.service";
+import { LibraryService } from "../modules/library/library.service";
+import { PlaylistService } from "../modules/playlist/playlist.service";
+import { ArtistFollowService } from "../modules/artist_follows/artist_follow.service";
+import { PlaybackIntentsService } from "../modules/sessions/playback_intents.service";
+import { EventBus } from "../modules/shared/event_bus";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
 
 const TEST_PREFIX = `assistant_oauth_${Date.now()}_`;
 const USER_ID = `${TEST_PREFIX}listener`;
 const REDIRECT_URI = "http://127.0.0.1:43110/callback";
 const RESOURCE = "http://localhost:3000/mcp";
+const ARTIST_ID = `${TEST_PREFIX}artist`;
+const RELEASE_ID = `${TEST_PREFIX}release`;
+const TRACK_ID = `${TEST_PREFIX}track`;
+const SECOND_TRACK_ID = `${TEST_PREFIX}track2`;
+const HIDDEN_RELEASE_ID = `${TEST_PREFIX}hidden_release`;
+const HIDDEN_TRACK_ID = `${TEST_PREFIX}hidden_track`;
 
 function pkcePair() {
   const verifier = randomBytes(32).toString("base64url");
@@ -50,12 +62,44 @@ describe("assistant sign-in (integration)", () => {
     await prisma.playlist.create({
       data: { userId: USER_ID, name: `${TEST_PREFIX}Morning`, trackIds: ["t1", "t2"] },
     });
+    // A public release with two tracks, and one still processing (not playable).
+    await prisma.artist.create({ data: { id: ARTIST_ID, displayName: "Night Signals" } });
+    await prisma.release.create({ data: { id: RELEASE_ID, artistId: ARTIST_ID, title: "Northern Lights", status: "ready" } });
+    await prisma.track.create({ data: { id: TRACK_ID, releaseId: RELEASE_ID, title: "First Light", position: 1 } });
+    await prisma.track.create({ data: { id: SECOND_TRACK_ID, releaseId: RELEASE_ID, title: "Second Light", position: 2 } });
+    await prisma.release.create({
+      data: { id: HIDDEN_RELEASE_ID, artistId: ARTIST_ID, title: "Unfinished", status: "processing" },
+    });
+    await prisma.track.create({ data: { id: HIDDEN_TRACK_ID, releaseId: HIDDEN_RELEASE_ID, title: "Draft", position: 1 } });
     app = await createControllerTestApp(
       [McpController, AssistantAuthController, AssistantResourceMetadataController],
       [
         McpService,
         AssistantOAuthService,
-        { provide: CatalogService, useValue: { searchMcpCatalog: jest.fn() } },
+        McpListenerToolsService,
+        LibraryService,
+        PlaylistService,
+        ArtistFollowService,
+        PlaybackIntentsService,
+        EventBus,
+        {
+          provide: CatalogService,
+          useValue: {
+            searchMcpCatalog: jest.fn(),
+            getTrackAbout: jest.fn(async (trackId: string, options?: unknown) =>
+              trackId === TRACK_ID
+                ? {
+                    trackId,
+                    options,
+                    title: { value: "First Light", source: "release" },
+                    artists: { value: [{ name: "Night Signals", artistId: ARTIST_ID, role: "primary" }], source: "credits" },
+                    release: { value: { id: RELEASE_ID, title: "Northern Lights" }, source: "release" },
+                    trackNote: { value: { name: "Night Signals", text: "Written at dawn." }, source: "artist_note" },
+                  }
+                : null),
+            buildMcpReleaseDeeplink: (id: string) => `http://localhost:3001/release/${id}`,
+          },
+        },
         { provide: McpStemService, useValue: { quote: jest.fn(), download: jest.fn() } },
       ],
     );
@@ -83,9 +127,25 @@ describe("assistant sign-in (integration)", () => {
     await prisma.assistantAuditEvent.deleteMany({ where: { clientId: { in: clientIds } } });
     await prisma.assistantConnection.deleteMany({ where: { userId: USER_ID } });
     await prisma.playlist.deleteMany({ where: { userId: USER_ID } });
-    await prisma.user.deleteMany({ where: { id: USER_ID } });
+    await prisma.libraryTrack.deleteMany({ where: { userId: USER_ID } });
+    await prisma.artistFollow.deleteMany({ where: { artistId: ARTIST_ID } });
+    await prisma.assistantToolCallCount.deleteMany({ where: { clientId: { in: [...clientIds, "public"] }, tool: "track.about" } });
+    await prisma.assistantToolCallCount.deleteMany({ where: { clientId: { in: clientIds } } });
+    await prisma.track.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
+    await prisma.release.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
+    await prisma.artist.deleteMany({ where: { id: ARTIST_ID } });
+    await prisma.user.deleteMany({ where: { id: { in: [USER_ID, OTHER_USER_ID] } } });
     process.env = envBefore;
   });
+
+  const OTHER_USER_ID = `${TEST_PREFIX}other`;
+  async function otherUser() {
+    return prisma.user.upsert({
+      where: { id: OTHER_USER_ID },
+      create: { id: OTHER_USER_ID, email: `${TEST_PREFIX}other@test.resonate` },
+      update: {},
+    });
+  }
 
   async function registerClient(name: string): Promise<string> {
     const res = await request(app.getHttpServer())
@@ -181,7 +241,7 @@ describe("assistant sign-in (integration)", () => {
     return res.headers["mcp-session-id"];
   }
 
-  function callTool(sessionId: string, name: string, accessToken?: string) {
+  function callTool(sessionId: string, name: string, accessToken?: string, args: Record<string, unknown> = {}) {
     const req = request(app.getHttpServer())
       .post("/mcp")
       .set("Accept", "application/json, text/event-stream")
@@ -189,7 +249,7 @@ describe("assistant sign-in (integration)", () => {
       .set("mcp-session-id", sessionId)
       .set("mcp-protocol-version", MCP_PROTOCOL_VERSION);
     if (accessToken) req.set("Authorization", `Bearer ${accessToken}`);
-    return req.send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: {} } });
+    return req.send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } });
   }
 
   it("publishes protected resource and authorization server metadata", async () => {
@@ -393,5 +453,99 @@ describe("assistant sign-in (integration)", () => {
     await request(app.getHttpServer()).get("/assistant-auth/connections").expect(401);
     const service = app.get(AssistantOAuthService);
     expect(service.enabled).toBe(true);
+  });
+
+  describe("listener tools (#2808)", () => {
+    function result(res: { body: { result: { structuredContent: Record<string, any>; isError?: boolean } } }) {
+      return res.body.result;
+    }
+
+    it("answers About this track without sign-in, and never with the listener's pick note", async () => {
+      const sessionId = await mcpSession();
+      const res = await callTool(sessionId, "track.about", undefined, { trackId: TRACK_ID }).expect(200);
+      const out = result(res);
+      expect(out.isError).toBeFalsy();
+      expect(out.structuredContent.summary).toBe("First Light by Night Signals. The artist wrote a note about it.");
+      expect(out.structuredContent.about.options).toBeUndefined();
+      expect(out.structuredContent.deeplink).toBe(`http://localhost:3001/release/${RELEASE_ID}`);
+
+      const missing = await callTool(sessionId, "track.about", undefined, { trackId: "nope" }).expect(200);
+      expect(result(missing)).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
+    });
+
+    it("saves, follows, builds a playlist and asks the open player to play, then counts calls without content", async () => {
+      const clientId = await registerClient("Listener Assistant");
+      const { token } = await signIn(clientId, "library:read library:write playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+
+      const saved = await call("library.save_track", { trackId: TRACK_ID });
+      expect(saved.structuredContent.summary).toBe('Saved "First Light" by Night Signals to your library.');
+      const row = await prisma.libraryTrack.findUnique({
+        where: { userId_catalogTrackId: { userId: USER_ID, catalogTrackId: TRACK_ID } },
+      });
+      expect(row).toMatchObject({ source: "remote", title: "First Light", album: "Northern Lights" });
+      expect(row?.remoteUrl).toBe(`/catalog/releases/${RELEASE_ID}/tracks/${TRACK_ID}/stream`);
+
+      const followed = await call("artist.follow", { artistId: ARTIST_ID });
+      expect(followed.structuredContent).toMatchObject({ following: true, summary: "You now follow Night Signals." });
+      expect(await prisma.artistFollow.count({ where: { userId: USER_ID, artistId: ARTIST_ID } })).toBe(1);
+
+      const created = await call("playlist.create", { name: "Dawn", trackIds: [TRACK_ID] });
+      expect(created.structuredContent.summary).toBe('Created the playlist "Dawn" with 1 track.');
+      const playlistId = created.structuredContent.playlist.id;
+
+      const added = await call("playlist.add_tracks", { playlistId, trackIds: [TRACK_ID, SECOND_TRACK_ID] });
+      expect(added.structuredContent.summary).toBe("Added 1 track to your playlist. 1 track was already in it.");
+      expect((await prisma.playlist.findUnique({ where: { id: playlistId } }))?.trackIds).toEqual([TRACK_ID, SECOND_TRACK_ID]);
+
+      // A track that is not public changes nothing.
+      const refused = await call("playlist.add_tracks", { playlistId, trackIds: [HIDDEN_TRACK_ID] });
+      expect(refused).toMatchObject({
+        isError: true,
+        structuredContent: { code: "RESOURCE_UNAVAILABLE", context: { unavailableTrackIds: [HIDDEN_TRACK_ID] } },
+      });
+
+      // Someone else's playlist reads as missing.
+      const other = await prisma.playlist.create({ data: { userId: (await otherUser()).id, name: "Not yours", trackIds: [] } });
+      const foreign = await call("playlist.add_tracks", { playlistId: other.id, trackIds: [TRACK_ID] });
+      expect(foreign).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
+
+      // No Resonate player open: nothing plays.
+      const intents = app.get(PlaybackIntentsService);
+      const idle = await call("playback.play", { trackIds: [TRACK_ID] });
+      expect(idle).toMatchObject({ isError: true, structuredContent: { code: "NO_ACTIVE_DEVICE" } });
+      expect(idle.structuredContent.message).toContain("No active device");
+
+      // With the web player open, the listener is asked to confirm, and the play carries the agent markers.
+      intents.registerDevice(USER_ID, { deviceId: "web-player-test", label: "Web player" });
+      const play = await call("playback.play", { trackIds: [TRACK_ID, SECOND_TRACK_ID] });
+      expect(play.structuredContent).toMatchObject({ outcome: "confirmation_required", requiresConfirmation: true, trackCount: 2 });
+      const command = intents.status(USER_ID, play.structuredContent.commandId);
+      expect(command).toMatchObject({ initiator: "external_agent", agentOriginated: true, trackIds: [TRACK_ID, SECOND_TRACK_ID] });
+
+      const day = new Date();
+      day.setUTCHours(0, 0, 0, 0);
+      const counts = await prisma.assistantToolCallCount.findMany({ where: { clientId, day }, orderBy: { tool: "asc" } });
+      expect(counts.map((c) => [c.tool, c.calls, c.errors])).toEqual([
+        ["artist.follow", 1, 0],
+        ["library.save_track", 1, 0],
+        ["playback.play", 2, 1],
+        ["playlist.add_tracks", 3, 2],
+        ["playlist.create", 1, 0],
+      ]);
+      await prisma.playlist.delete({ where: { id: other.id } });
+    });
+
+    it("refuses a write tool when the token only reads the library", async () => {
+      const clientId = await registerClient("Read Only Assistant");
+      const { token } = await signIn(clientId, "library:read");
+      const sessionId = await mcpSession(token.access_token);
+      const res = await callTool(sessionId, "library.save_track", token.access_token, { trackId: TRACK_ID }).expect(403);
+      expect(res.headers["www-authenticate"]).toContain('scope="library:write"');
+      const play = await callTool(sessionId, "playback.play", token.access_token, { trackIds: [TRACK_ID] }).expect(403);
+      expect(play.headers["www-authenticate"]).toContain('scope="playback"');
+    });
   });
 });

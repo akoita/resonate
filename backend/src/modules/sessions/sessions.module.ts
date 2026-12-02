@@ -32,5 +32,8 @@ import {
       useExisting: PrismaPlaybackIntentCatalogResolver,
     },
   ],
+  // The MCP listener tools (#2808) start plays through the same in-process
+  // playback intents the web player polls, so they share this instance.
+  exports: [PlaybackIntentsService],
 })
 export class SessionsModule {}
