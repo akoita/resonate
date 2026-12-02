@@ -814,6 +814,25 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "also (cascade) with its License, which erasure itself never deletes.",
   },
   {
+    model: "AssistantOAuthRecord",
+    disposition: "delete",
+    reason:
+      "Codes, tokens, grants and sign-in sessions an assistant holds for this person (#2807); they authorize acting for the account and must not outlive it.",
+    note: "Matched on `accountId`, copied from the library's payload; clients and interactions carry none and are untouched.",
+  },
+  {
+    model: "AssistantConnection",
+    disposition: "delete",
+    reason:
+      "Which assistants this person allowed (#2807) is private and authorizes nothing once the account is closed.",
+  },
+  {
+    model: "AssistantAuditEvent",
+    disposition: "retain",
+    reason:
+      "Security audit trail of assistant grants and revocations (#2807); it holds ids and scope names only and stays pseudonymous under the rotated user id.",
+  },
+  {
     model: "ArtistFollow",
     disposition: "delete",
     reason:

@@ -16,7 +16,11 @@ Current surface:
   - `catalog.search(query, limit)`
   - `stem.quote(stemId, licenseType)`
   - `stem.download(stemId, licenseType, paymentProof)`
-- Auth: no user JWT required
+  - `library.playlists()`: needs assistant sign-in with `library:read` (#2807)
+- Auth: no user JWT required for the public tools. Listener tools need an
+  assistant access token (OAuth 2.1 with PKCE, see
+  `docs/architecture/mcp_server.md#assistant-sign-in`); their scopes are in
+  `mcp_tool_scopes.ts` and checked before the request reaches the tool.
 - Payment: x402 quote-pay-confirm for `stem.download`
 
 `catalog.search` returns public release cards with stable fields:

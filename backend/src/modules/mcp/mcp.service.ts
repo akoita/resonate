@@ -24,6 +24,9 @@ import {
   MCP_TOOL_NAMES,
 } from "./mcp.constants";
 import { McpStemService, McpToolError } from "./mcp-stem.service";
+import { AssistantOAuthService } from "../assistant_auth/assistant_oauth.service";
+import { prisma } from "../../db/prisma";
+import { MCP_TOOL_SCOPES, scopedToolCalls } from "./mcp_tool_scopes";
 
 const licenseTypeSchema = z.enum(["personal", "remix", "commercial"]);
 const stemSourceSchema = z.object({
@@ -76,6 +79,8 @@ export class McpService implements OnModuleDestroy {
     private readonly paymentsService?: PaymentsService,
     @Optional()
     private readonly observability?: AgentObservabilityService,
+    @Optional()
+    private readonly assistantAuth?: AssistantOAuthService,
   ) {}
 
   async onModuleDestroy() {
@@ -121,12 +126,69 @@ export class McpService implements OnModuleDestroy {
     };
   }
 
+  /**
+   * Assistant sign-in (#2807): checks the bearer token, refuses scoped tool
+   * calls the token does not allow, and hands the listener to the tools as the
+   * request's `auth`. Returns false when it has already answered.
+   */
+  private async authorizeRequest(req: Request, res: Response): Promise<boolean> {
+    const check = this.assistantAuth
+      ? await this.assistantAuth.checkBearer(req.headers.authorization)
+      : ({ status: "none" } as const);
+    if (check.status === "invalid") {
+      if (this.assistantAuth) {
+        res.setHeader("WWW-Authenticate", this.assistantAuth.wwwAuthenticate({ error: "invalid_token" }));
+      }
+      res.status(401).json(this.jsonRpcError(`Unauthorized: ${check.reason}`, null));
+      return false;
+    }
+    if (check.status === "rate_limited") {
+      res.setHeader("Retry-After", String(check.retryAfterSeconds));
+      res.status(429).json(this.jsonRpcError("Too many requests from this assistant; try again shortly.", null));
+      return false;
+    }
+
+    for (const call of scopedToolCalls(req.body)) {
+      if (check.status !== "ok") {
+        if (this.assistantAuth?.enabled) {
+          res.setHeader("WWW-Authenticate", this.assistantAuth.wwwAuthenticate({ scope: call.scope }));
+        }
+        res.status(401).json(this.jsonRpcError(`Unauthorized: ${call.tool} needs the listener to sign in (scope ${call.scope}).`, null));
+        return false;
+      }
+      if (!check.principal.scopes.includes(call.scope)) {
+        res.setHeader(
+          "WWW-Authenticate",
+          this.assistantAuth!.wwwAuthenticate({ error: "insufficient_scope", scope: call.scope }),
+        );
+        res.status(403).json(this.jsonRpcError(`Forbidden: ${call.tool} needs the ${call.scope} scope.`, null));
+        return false;
+      }
+    }
+
+    if (check.status === "ok") {
+      const { principal } = check;
+      (req as Request & { auth?: unknown }).auth = {
+        token: principal.token,
+        clientId: principal.clientId,
+        scopes: principal.scopes,
+        expiresAt: principal.expiresAt,
+        extra: { userId: principal.userId, connectionId: principal.connectionId },
+      };
+    }
+    return true;
+  }
+
   async handlePost(req: Request, res: Response) {
     const sessionId = this.getSessionId(req);
     const now = Date.now();
     await this.pruneExpiredSessions(now);
 
     try {
+      if (!(await this.authorizeRequest(req, res))) {
+        return;
+      }
+
       if (sessionId) {
         const session = this.sessions.get(sessionId);
         if (!session) {
@@ -454,7 +516,90 @@ export class McpService implements OnModuleDestroy {
       },
     );
 
+    if (this.assistantAuth?.enabled) {
+      this.registerListenerTools(server);
+    }
+
     return server;
+  }
+
+  /** The listener of a signed-in call, or null when the call lacks the scope. */
+  private listenerFor(
+    extra: { authInfo?: { scopes?: string[]; extra?: Record<string, unknown> } },
+    tool: string,
+  ): string | null {
+    const scope = MCP_TOOL_SCOPES[tool];
+    const userId = extra.authInfo?.extra?.userId;
+    if (!scope || typeof userId !== "string" || !extra.authInfo?.scopes?.includes(scope)) {
+      return null;
+    }
+    return userId;
+  }
+
+  /** Tools that act for a signed-in listener (#2807); each needs its scope. */
+  private registerListenerTools(server: McpServer) {
+    server.registerTool(
+      "library.playlists",
+      {
+        title: "List My Playlists",
+        description:
+          "List the signed-in listener's own playlists with their track counts. Needs assistant sign-in with the library:read scope.",
+        inputSchema: {},
+        outputSchema: {
+          summary: z.string(),
+          items: z.array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              trackCount: z.number().int(),
+              visibility: z.string(),
+              updatedAt: z.string(),
+            }),
+          ),
+        },
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      async (_args, extra) => {
+        return this.traceMcpTool("library.playlists", {}, async () => {
+          const userId = this.listenerFor(extra, "library.playlists");
+          if (!userId) {
+            return this.toolError(
+              "SIGN_IN_REQUIRED",
+              "library.playlists needs the listener to sign in with the library:read scope.",
+            );
+          }
+          const playlists = await prisma.playlist.findMany({
+            where: { userId },
+            orderBy: { updatedAt: "desc" },
+            take: 50,
+            select: { id: true, name: true, trackIds: true, visibility: true, updatedAt: true },
+          });
+          const items = playlists.map((playlist) => ({
+            id: playlist.id,
+            name: playlist.name,
+            trackCount: playlist.trackIds.length,
+            visibility: playlist.visibility,
+            updatedAt: playlist.updatedAt.toISOString(),
+          }));
+          const result = {
+            summary:
+              items.length === 0
+                ? "You have no playlists yet."
+                : `You have ${items.length} playlist${items.length === 1 ? "" : "s"}.`,
+            items,
+          };
+          return {
+            structuredContent: result,
+            content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+          };
+        });
+      },
+    );
   }
 
   private enhanceCatalogSearchResult(result: {

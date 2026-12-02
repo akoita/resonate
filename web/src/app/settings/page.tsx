@@ -11,6 +11,7 @@ import AnalyticsConsentSettingsPanel from "../../components/settings/AnalyticsCo
 import ArtistParticipationSettingsPanel from "../../components/settings/ArtistParticipationSettingsPanel";
 import FoundingArtistInvitationsPanel from "../../components/settings/FoundingArtistInvitationsPanel";
 import CommunityProfileSettingsPanel from "../../components/settings/CommunityProfileSettingsPanel";
+import ConnectedAssistantsPanel from "../../components/settings/ConnectedAssistantsPanel";
 import DataExportPanel from "../../components/settings/DataExportPanel";
 import EmailNoticesPanel from "../../components/settings/EmailNoticesPanel";
 import EmailPromptCard from "../../components/email/EmailPromptCard";
@@ -40,7 +41,7 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 
-type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "privacy" | "community" | "cohorts" | "usage" | "notifications" | "email" | "tips" | "troubleshooting";
+type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "notifications" | "email" | "tips" | "troubleshooting";
 
 const SETTINGS_SECTIONS: Array<{
     id: SettingsSectionId;
@@ -65,6 +66,12 @@ const SETTINGS_SECTIONS: Array<{
         label: "AI DJ",
         eyebrow: "Listening sessions",
         description: "Your DJ's name and the vibes it starts from.",
+    },
+    {
+        id: "assistants",
+        label: "Connected assistants",
+        eyebrow: "Outside assistants",
+        description: "Assistants you allowed to use Resonate for you, and Disconnect.",
     },
     {
         id: "privacy",
@@ -572,6 +579,10 @@ export default function SettingsPage() {
                         ) : null}
 
                         {activeSection === "dj" ? <AgentDjSettingsPanel /> : null}
+
+                        {activeSection === "assistants" ? (
+                            <ConnectedAssistantsPanel token={token} addToast={addToast} />
+                        ) : null}
 
                         {activeSection === "privacy" ? (
                             <>

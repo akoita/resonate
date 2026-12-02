@@ -2,7 +2,9 @@
 
 Resonate exposes a Model Context Protocol server for catalog discovery and
 paid stem licensing tools. The server is HTTP-native, requires no Resonate user
-JWT, and uses x402 inside the tool protocol for paid downloads.
+JWT, and uses x402 inside the tool protocol for paid downloads. Tools that act
+for a listener need assistant sign-in, an OAuth 2.1 flow with free-action
+scopes only (see [Assistant sign-in](#assistant-sign-in)).
 
 ## Endpoints
 
@@ -11,6 +13,9 @@ JWT, and uses x402 inside the tool protocol for paid downloads.
 | `POST /mcp` | MCP Streamable HTTP transport |
 | `GET /mcp` | Curl-friendly capability check |
 | `GET /.well-known/mcp.json` | Client discovery metadata convention |
+| `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 protected resource metadata (assistant sign-in) |
+| `GET /.well-known/oauth-authorization-server/oauth` | RFC 8414 authorization server metadata |
+| `/oauth/*` | Authorization server: `auth`, `token`, `reg` (dynamic client registration), `token/revocation`, `jwks` |
 
 `/.well-known/mcp.json` is ecosystem compatibility metadata, not a core MCP
 spec requirement. The authoritative live capability source is still the MCP
@@ -33,6 +38,7 @@ capability metadata for external agents:
 | `catalog.search(query, limit)` | Free | Search public release cards |
 | `stem.quote(stemId, licenseType)` | Free | Return a USDC quote and x402 challenge |
 | `stem.download(stemId, licenseType, paymentProof)` | x402 | Validate proof and return the purchased stem resource |
+| `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
 
 Tool responses include planner-friendly fields for external agents:
 
@@ -53,6 +59,82 @@ machine-readable recovery hints.
 
 Stable error codes and receipt expectations for external agents are documented
 in [External Agent Application Contract](external_agent_application_contract.md).
+
+## Assistant sign-in
+
+Issue [#2807](https://github.com/akoita/resonate/issues/2807), ADR-TE-9. An MCP
+client acts for a listener only with the listener's permission, scoped and
+revocable, following the MCP authorization specification:
+
+1. A call to a scoped tool without a token answers `401` with
+   `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`.
+2. The client reads the protected resource metadata, then the authorization
+   server metadata, and registers itself (`POST /oauth/reg`, public client, no
+   secret).
+3. It sends the listener's browser to `/oauth/auth` with PKCE (`S256` is
+   required) and `resource=<MCP URL>`. The server sends the browser to
+   `/assistant-auth/consent/:uid` on the API, which checks the browser holds
+   the request's cookie, then to the web app's consent page
+   (`/connect/assistant?uid=…`). There the listener, signed in with their
+   normal Resonate session, sees the assistant's name, where it returns to,
+   and each permission in plain words, then chooses Allow or Cancel.
+   Allow returns a one-time finish URL; the grant is created only when the
+   browser that started the request opens it, carrying both its cookie and
+   the secret. A listener tricked into approving a request someone else
+   started therefore grants nothing.
+4. The client swaps the code at `/oauth/token` for a 15-minute ES256 JWT access
+   token (audience: the MCP URL) and a refresh token that rotates on every use.
+   Reusing a spent refresh token revokes the whole grant.
+5. Calls carry `Authorization: Bearer <token>`. A call lacking the tool's scope
+   answers `403` with `error="insufficient_scope"`.
+
+```mermaid
+sequenceDiagram
+  participant A as Assistant (MCP client)
+  participant B as Listener's browser
+  participant S as Resonate API (/oauth, /mcp)
+  participant W as Resonate web (/connect/assistant)
+  A->>S: tools/call library.playlists (no token)
+  S-->>A: 401 + resource_metadata
+  A->>S: GET metadata, POST /oauth/reg
+  A->>B: open /oauth/auth (PKCE, resource)
+  B->>S: GET /oauth/auth
+  S-->>B: 303 to /assistant-auth/consent/:uid (cookie set)
+  B->>S: GET /assistant-auth/consent/:uid (cookie checked)
+  S-->>B: 303 to consent page
+  B->>W: consent page (signed in)
+  W->>S: POST /assistant-auth/interactions/:uid/allow
+  S-->>W: one-time finish URL
+  B->>S: GET finish URL (cookie + secret), grant created
+  S-->>B: 303 to resume URL
+  B->>S: GET resume URL
+  S-->>B: 303 to assistant redirect with code
+  A->>S: POST /oauth/token (code + verifier)
+  S-->>A: access + refresh tokens
+  A->>S: tools/call with Bearer token
+```
+
+The authorization server is [oidc-provider](https://github.com/panva/node-oidc-provider),
+an OpenID Certified implementation, mounted under `/oauth` by
+`backend/src/modules/assistant_auth/`. Resonate writes no token, PKCE or
+registration logic of its own. Its storage is `AssistantOAuthRecord`.
+
+Scopes are free actions only and pinned by `assistant_scopes.spec.ts`:
+`catalog:read`, `library:read`, `library:write`, `playback`, `taste:read`.
+No scope can buy, pay, sign, hold keys or move funds. A client that asks for an
+unknown scope simply does not get it.
+
+Each allowed assistant is an `AssistantConnection`. Settings → Connected
+assistants lists them and **Disconnect** deletes every token of the grant; the
+MCP endpoint checks the connection and the grant on every call, so the next
+call answers `401`. Every grant, refusal, token issue, refresh and revocation
+writes an `AssistantAuditEvent` (ids and scope names only). OAuth endpoints are
+rate limited per address (registration more tightly), and calls with a token
+per assistant and per listener.
+
+Configuration is in [Environment Variables](../deployment/environment.md)
+(`ASSISTANT_OAUTH_*`). A deployed environment without signing and cookie keys
+keeps assistant sign-in off; locally, keys are generated at start-up.
 
 ## 30-second local check
 

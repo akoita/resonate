@@ -61,6 +61,8 @@ model User {
   crateWatchMatches           CrateWatchMatch[]
   folders                     Folder[]
   libraryTracks               LibraryTrack[]
+  assistantConnections        AssistantConnection[]
+  assistantAuditEvents        AssistantAuditEvent[]
   playlists                   Playlist[]
   savedPlaylists              SavedPlaylist[]
   sessions                    Session[]
@@ -4376,4 +4378,66 @@ model UploadLimitRefusal {
 
   @@index([createdAt])
   @@index([artistId])
+}
+
+// #2807 Assistant sign-in (ADR-TE-9). Storage for the OAuth authorization
+// server (oidc-provider's adapter): clients, grants, codes, tokens, sign-in
+// sessions and interactions, keyed by the library's model name and id. The
+// payload is the library's own record; `accountId` inside it is a User.id.
+model AssistantOAuthRecord {
+  kind       String
+  id         String
+  payload    Json
+  // The listener (User.id) a grant, token or session belongs to, copied from
+  // the payload so erasure can find the rows. No relation: clients and
+  // interactions have none.
+  accountId  String?
+  grantId    String?
+  userCode   String?
+  uid        String?
+  expiresAt  DateTime?
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@id([kind, id])
+  @@index([accountId])
+  @@index([grantId])
+  @@index([uid])
+  @@index([expiresAt])
+}
+
+// #2807 One row per assistant a listener allowed. Disconnect sets `revokedAt`
+// and deletes the grant's tokens; the next call with any of them fails.
+model AssistantConnection {
+  id           String    @id @default(uuid())
+  userId       String
+  clientId     String
+  clientName   String
+  redirectHost String?
+  grantId      String    @unique
+  scopes       String[]
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  revokedAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([clientId])
+}
+
+// #2807 Audit trail for assistant sign-in: every grant, refusal, token refresh
+// and disconnect. Holds ids and scope names only, never listener content.
+model AssistantAuditEvent {
+  id           String   @id @default(uuid())
+  userId       String?
+  clientId     String
+  connectionId String?
+  // granted | denied | token_issued | token_refreshed | revoked
+  action       String
+  scopes       String[]
+  createdAt    DateTime @default(now())
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([clientId, createdAt])
 }

@@ -142,6 +142,8 @@ const PERSON_KEY_OVERRIDES: Readonly<Record<string, readonly PersonKey[] | "casc
     { kind: "userId", column: "userId" },
     { kind: "address", column: "walletAddress" },
   ],
+  // #2807: the OAuth library's records name their listener in `accountId`.
+  AssistantOAuthRecord: [{ kind: "userId", column: "accountId" }],
   // Keyed by wallet address only; there is no user column to find them by.
   Notification: [{ kind: "address", column: "walletAddress" }],
   NotificationPreference: [{ kind: "address", column: "walletAddress" }],
