@@ -380,15 +380,27 @@ describe("Punchline complete-set unlock rewards (integration)", () => {
       expect(published.status).toBe("published");
 
       const unlock = await unlockService.getOwnerUnlock(draft.id);
-      expect(unlock?.reward?.clipAssetUri).toBeTruthy();
+      // Clients get the serving route, never the storage address.
+      expect(unlock?.reward?.clipAssetUri).toBe(`/punchline/unlocks/${unlock!.id}/clip`);
       // #2522: cut from the layer the set's moments use (vocals here).
       expect(unlock?.reward?.sourceStemType).toBe("vocals");
 
-      const downloaded = await storageProvider.download(
-        unlock!.reward!.clipAssetUri!,
-      );
+      const storedRow = await prisma.punchlineUnlock.findUnique({
+        where: { id: unlock!.id },
+        select: { rewardMetadata: true },
+      });
+      const storedUri = (storedRow?.rewardMetadata as { clipAssetUri?: string } | null)
+        ?.clipAssetUri;
+      expect(storedUri).toBeTruthy();
+      const downloaded = await storageProvider.download(storedUri!);
       expect(downloaded).not.toBeNull();
       expect(downloaded!.length).toBeGreaterThan(0);
+
+      // The route serves the bonus clip to the artist, never to a stranger
+      // who was not granted the reward.
+      const forArtist = await clipService.readUnlockClip(unlock!.id, OWNER_USER);
+      expect(forArtist?.data.length).toBeGreaterThan(0);
+      expect(await clipService.readUnlockClip(unlock!.id, STRANGER_USER)).toBeNull();
     },
   );
 });

@@ -14,6 +14,7 @@ import { PunchlineX402Service } from '../modules/punchline/punchline-x402.servic
 import { PunchlineEligibilityService } from '../modules/punchline/punchline-eligibility.service';
 import { PunchlineMetricsService } from '../modules/punchline/punchline-metrics.service';
 import { PunchlineUnlockService } from '../modules/punchline/punchline-unlock.service';
+import { PunchlineClipService } from '../modules/punchline/punchline-clip.service';
 import { createControllerTestApp } from './e2e-helpers';
 
 const mockDropService = {
@@ -47,6 +48,7 @@ describe('PunchlineController public share routes (e2e)', () => {
       { provide: PunchlineEligibilityService, useValue: {} },
       { provide: PunchlineMetricsService, useValue: {} },
       { provide: PunchlineUnlockService, useValue: {} },
+      { provide: PunchlineClipService, useValue: {} },
     ]);
   });
 
