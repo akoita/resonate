@@ -10,7 +10,7 @@ import {
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { seconds } from "../shared/rate_limits";
-import { recoverMessageAddress, type PublicClient } from "viem";
+import { type PublicClient } from "viem";
 import { AuthService } from "./auth.service";
 import { AuthNonceService } from "./auth_nonce.service";
 import { SignupFaucetService, type AuthMode, type SignupFaucetSent } from "./signup_faucet.service";
@@ -20,7 +20,8 @@ import { AccountClosureService } from "../privacy/account_closure.service";
 import { writeStructuredLog } from "../shared/structured_logging";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
 import { UserActivityService } from "../accounts/user_activity.service";
-import { LOCAL_CHAIN_ID, LOCAL_UNIVERSAL_SIG_VALIDATOR } from "../shared/local_signature_validator";
+import { provenSignInAddress } from "./wallet_signature_check";
+import { passkeySignedWith } from "./passkey_signature";
 import {
   InvitationRefusedError,
   InvitationsService,
@@ -106,119 +107,50 @@ export class AuthController {
         });
       }
 
-      const verifyOptions: any = {
-        address: body.address as `0x${string}`,
-        message: body.message,
-        signature: body.signature,
-      };
-
-      // In local development, we must point to our deployed UniversalSigValidator
-      // since the canonical ones don't exist on Anvil.
-      if (chainId === LOCAL_CHAIN_ID) {
-        verifyOptions.universalSignatureValidatorAddress = LOCAL_UNIVERSAL_SIG_VALIDATOR;
-      }
-
-      // Check if this is a counterfactual (undeployed) smart account
-      // If so, skip ERC-1271 verification entirely since there's no contract code.
-      // The SA address is deterministic from the passkey — nonce validation is sufficient.
-      let isCounterfactual = false;
-      try {
-        const code = await this.publicClient.getCode({ address: body.address as `0x${string}` });
-        isCounterfactual = !code || code === "0x";
-        console.log(`[Auth] Bytecode check for ${body.address}: ${isCounterfactual ? 'counterfactual (no code)' : 'deployed'}`);
-      } catch (codeErr) {
-        // If getCode fails (e.g., bad RPC), assume counterfactual for safety
-        isCounterfactual = true;
-        console.warn(`[Auth] getCode failed for ${body.address}, assuming counterfactual:`, codeErr);
-      }
-
-      if (isCounterfactual) {
-        // Skip signature verification — smart account isn't deployed so
-        // ERC-1271 isValidSignature would fail. Accept nonce-gated auth.
-        console.log(`[Auth] Counterfactual smart account ${body.address} — skipping ERC-1271, validating nonce only`);
-        const nonceMatch = /Nonce:\s*(.+)$/m.exec(body.message)?.[1] ?? "";
-        if (!this.nonceService.consume(body.address, nonceMatch)) {
-          console.warn(`[Auth] Nonce mismatch for counterfactual ${body.address}`);
-          return { status: "invalid_nonce" };
-        }
-        return this.issueTokenAndMaybeFundSignup({
-          userId: body.address.toLowerCase(),
-          walletAddress: body.address,
-          role: body.role,
-          authMode: body.authMode,
-          inviteCode: body.inviteCode,
-          requestedChainId: body.chainId,
-          verifiedChainId: chainId,
-          pubKeyX: body.pubKeyX,
-          pubKeyY: body.pubKeyY,
-        });
-      }
-
-      let ok = await this.publicClient.verifyMessage(verifyOptions);
-      let issuedAddress = body.address;
-
-      // Fallback: Passkey/Kernel may return EOA-style signature; recover signer and issue for that address
-      if (!ok) {
-        try {
-          const recovered = await recoverMessageAddress({
-            message: body.message,
-            signature: body.signature,
-          });
-          const eoaOk = await this.publicClient.verifyMessage({
-            address: recovered,
-            message: body.message,
-            signature: body.signature,
-          });
-          if (eoaOk) {
-            ok = true;
-            issuedAddress = recovered.toLowerCase();
-            console.log(`[Auth] Verified via recovered EOA: ${issuedAddress}`);
-          }
-        } catch {
-          // ignore recovery errors
-        }
-      }
-
-      if (!ok) {
-        // Final fallback: Passkey-authenticated smart accounts
-        // ERC-1271 isValidSignature may reject WebAuthn-wrapped signatures
-        // from Kernel accounts. The passkey credential is the real auth factor
-        // (validated via WebAuthn in the browser). Accept nonce-gated auth.
-        console.log(`[Auth] ERC-1271 failed for deployed SA ${body.address}. Falling back to nonce-gated passkey auth.`);
-        const nonceMatch = /Nonce:\s*(.+)$/m.exec(body.message)?.[1] ?? "";
-        if (!this.nonceService.consume(body.address, nonceMatch)) {
-          console.warn(`[Auth] Nonce mismatch for ${body.address}`);
-          return { status: "invalid_nonce" };
-        }
-        return this.issueTokenAndMaybeFundSignup({
-          userId: body.address.toLowerCase(),
-          walletAddress: body.address,
-          role: body.role,
-          authMode: body.authMode,
-          inviteCode: body.inviteCode,
-          requestedChainId: body.chainId,
-          verifiedChainId: chainId,
-          pubKeyX: body.pubKeyX,
-          pubKeyY: body.pubKeyY,
-        });
-      }
+      // Spend the nonce before the answer is known, so one challenge can be
+      // tried exactly once.
       const nonceMatch = /Nonce:\s*(.+)$/m.exec(body.message)?.[1] ?? "";
       if (!this.nonceService.consume(body.address, nonceMatch)) {
         console.warn(`[Auth] Nonce mismatch for ${body.address}`);
         return { status: "invalid_nonce" };
       }
+
+      const issuedAddress = await provenSignInAddress(this.publicClient, {
+        address: body.address as `0x${string}`,
+        message: body.message,
+        signature: body.signature,
+      });
+      if (!issuedAddress) {
+        writeStructuredLog({
+          level: "warn",
+          event: "auth.sign_in.signature_refused",
+          message: "Sign-in signature did not prove the claimed address",
+          chainId,
+        });
+        return { status: "invalid_signature" };
+      }
+
+      // A passkey public key links this sign-in to an existing account, so it
+      // counts only when the assertion inside the signature was made by it.
+      const passkeyProven =
+        issuedAddress === body.address.toLowerCase() && passkeySignedWith(body.signature, body.pubKeyX, body.pubKeyY);
+
+      // Only the proven address is recorded as this account's wallet: a
+      // signature that recovered to another key proves that key, not the
+      // address the request claimed.
+      const provenWallet = issuedAddress === body.address.toLowerCase() ? body.address : issuedAddress;
       const result = await this.issueTokenAndMaybeFundSignup({
         userId: issuedAddress,
-        walletAddress: body.address,
+        walletAddress: provenWallet,
         role: body.role,
         authMode: body.authMode,
         inviteCode: body.inviteCode,
         requestedChainId: body.chainId,
         verifiedChainId: chainId,
-        pubKeyX: body.pubKeyX,
-        pubKeyY: body.pubKeyY,
+        pubKeyX: passkeyProven ? body.pubKeyX : undefined,
+        pubKeyY: passkeyProven ? body.pubKeyY : undefined,
       });
-      return issuedAddress !== body.address && !("address" in result)
+      return issuedAddress !== body.address.toLowerCase() && !("address" in result)
         ? { ...result, address: issuedAddress }
         : result;
     } catch (err) {

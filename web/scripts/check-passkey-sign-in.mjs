@@ -1,0 +1,108 @@
+// Checks, against the real chain, that a sign-in signature from a passkey
+// Kernel account that has never transacted verifies the way the server
+// verifies it (ERC-6492, then ERC-1271), and that a changed message does not.
+//
+// The passkey is a software P-256 key behind a stubbed WebAuthn API, so no
+// browser or authenticator is needed. Needs RPC_URL (Base Sepolia by default).
+//
+// Usage: RPC_URL=https://sepolia.base.org node scripts/check-passkey-sign-in.mjs [out.json]
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { createPublicClient, http, keccak256, serializeErc6492Signature, toHex } from "viem";
+import { baseSepolia } from "viem/chains";
+import { createKernelAccount } from "@zerodev/sdk";
+import { toPasskeyValidator, PasskeyValidatorContractVersion } from "@zerodev/passkey-validator";
+
+const RPC_URL = process.env.RPC_URL || "https://sepolia.base.org";
+const entryPoint = { address: "0x0000000071727De22E5E9d8BAf0edAc6f37da032", version: "0.7" };
+const kernelVersion = "0.3.1";
+
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const jwk = publicKey.export({ format: "jwk" });
+const pubX = BigInt("0x" + Buffer.from(jwk.x, "base64url").toString("hex"));
+const pubY = BigInt("0x" + Buffer.from(jwk.y, "base64url").toString("hex"));
+const credentialId = "check-passkey-sign-in";
+const webAuthnKey = {
+  pubX,
+  pubY,
+  authenticatorId: credentialId,
+  authenticatorIdHash: keccak256(toHex(credentialId)),
+};
+
+// A software authenticator behind the WebAuthn browser API.
+class PublicKeyCredential {}
+globalThis.window = globalThis;
+globalThis.PublicKeyCredential = PublicKeyCredential;
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: {
+    credentials: {
+      async get({ publicKey: options }) {
+        const challenge = Buffer.from(options.challenge).toString("base64url");
+        const authenticatorData = Buffer.concat([
+          createHash("sha256").update("resonate.test").digest(),
+          Buffer.from([0x05, 0, 0, 0, 1]),
+        ]);
+        // Pad the origin until the base64 of the JSON has no URL-only characters,
+        // because the validator decodes it with atob.
+        let clientDataJSON;
+        for (let pad = 0; ; pad++) {
+          clientDataJSON = Buffer.from(JSON.stringify({
+            type: "webauthn.get", challenge, origin: "https://resonate.test" + "/".repeat(pad), crossOrigin: false,
+          }));
+          if (!/[-_]/.test(clientDataJSON.toString("base64url"))) break;
+        }
+        const signed = Buffer.concat([authenticatorData, createHash("sha256").update(clientDataJSON).digest()]);
+        const signature = sign("sha256", signed, privateKey); // DER, as authenticators return it
+        const buf = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+        return {
+          id: credentialId,
+          rawId: buf(Buffer.from(credentialId)),
+          type: "public-key",
+          response: { authenticatorData: buf(authenticatorData), clientDataJSON: buf(clientDataJSON), signature: buf(signature) },
+          getClientExtensionResults: () => ({}),
+          authenticatorAttachment: "platform",
+        };
+      },
+    },
+  },
+});
+
+const publicClient = createPublicClient({ chain: baseSepolia, transport: http(RPC_URL) });
+const validator = await toPasskeyValidator(publicClient, {
+  webAuthnKey,
+  entryPoint,
+  kernelVersion,
+  validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
+});
+const account = await createKernelAccount(publicClient, {
+  plugins: { sudo: validator },
+  entryPoint,
+  kernelVersion,
+  accountImplementationAddress: "0xBAC849bB641841b44E965fB01A4Bf5F074f84b4D",
+  factoryAddress: "0xaac5D4240AF87249B3f71BC8E4A2cae074A3E419",
+  useMetaFactory: true,
+});
+
+const message = `Resonate Sign-In\nAddress: ${account.address}\nNonce: check-${Date.now()}\nIssued At: ${new Date().toISOString()}`;
+const raw = await account.signMessage({ message });
+const deployed = await account.isDeployed();
+const { factory, factoryData } = await account.getFactoryArgs();
+const signature = deployed ? raw : serializeErc6492Signature({ address: factory, data: factoryData, signature: raw });
+
+const results = {
+  address: account.address,
+  deployed,
+  wrappedVerifies: await publicClient.verifyMessage({ address: account.address, message, signature }),
+  unwrappedVerifies: await publicClient.verifyMessage({ address: account.address, message, signature: raw }).catch(() => false),
+  changedMessageVerifies: await publicClient.verifyMessage({ address: account.address, message: message + " ", signature }),
+};
+console.log(JSON.stringify(results, null, 2));
+if (process.argv[2]) {
+  writeFileSync(process.argv[2], JSON.stringify({
+    signature,
+    pubKeyX: pubX.toString(16).padStart(64, "0"),
+    pubKeyY: pubY.toString(16).padStart(64, "0"),
+  }));
+}
+if (!results.wrappedVerifies || results.changedMessageVerifies || results.deployed) process.exit(1);

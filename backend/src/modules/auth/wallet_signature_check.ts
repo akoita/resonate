@@ -91,3 +91,45 @@ async function chainIdOf(publicClient: PublicClient) {
     return null;
   }
 }
+
+/**
+ * The address a sign-in signature proves, or `null` when it proves nothing.
+ *
+ * Sign-in has no account yet to tie a recovered key to, so unlike
+ * {@link checkWalletSignature} a signature that recovers to another address
+ * proves only that address: the session is issued for the signer, never for
+ * the address the request claimed. A smart account's signature is checked
+ * through ERC-6492/ERC-1271 whether or not the account is deployed yet; the
+ * client wraps a not-yet-deployed account's signature in ERC-6492 so this
+ * check can run the factory first. Callers must fail closed on `null`.
+ */
+export async function provenSignInAddress(
+  publicClient: PublicClient,
+  input: { address: `0x${string}`; message: string; signature: `0x${string}` },
+): Promise<string | null> {
+  const recovered = await recoverSigner(input.message, input.signature);
+  if (recovered && recovered.toLowerCase() === input.address.toLowerCase()) {
+    return input.address.toLowerCase();
+  }
+
+  const chainId = await chainIdOf(publicClient);
+  const verifyOptions: Parameters<PublicClient["verifyMessage"]>[0] & {
+    universalSignatureValidatorAddress?: `0x${string}`;
+  } = {
+    address: input.address,
+    message: input.message,
+    signature: input.signature,
+  };
+  if (chainId === LOCAL_CHAIN_ID) {
+    verifyOptions.universalSignatureValidatorAddress = LOCAL_UNIVERSAL_SIG_VALIDATOR;
+  }
+  try {
+    if (await publicClient.verifyMessage(verifyOptions)) {
+      return input.address.toLowerCase();
+    }
+  } catch {
+    // A validator that reverts is a "no", not an outage.
+  }
+
+  return recovered ? recovered.toLowerCase() : null;
+}

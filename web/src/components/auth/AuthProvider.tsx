@@ -21,6 +21,7 @@ import { recordProductAnalytics } from "../../lib/productAnalytics";
 import type { WebAuthnMode } from "@zerodev/passkey-validator";
 import { useToast } from "../ui/Toast";
 import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy";
+import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
 
 type AuthState = {
   status: "idle" | "loading" | "authenticated" | "error";
@@ -376,8 +377,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       const message = `Resonate Sign-In\nAddress: ${saAddress}\nNonce: ${nonce}\nIssued At: ${new Date().toISOString()}`;
 
       // Sign
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const signature = await (account as Record<string, any>).signMessage({ message });
+      const signature = await signVerifiableMessage(account as SigningAccount, message);
 
       // Send P-256 public key alongside signature so the backend can persist it
       // for future cross-device off-chain verification
@@ -477,8 +477,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const parsed = connectResult as Record<string, any>;
     const account = parsed.account ?? connectResult;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (account as Record<string, any>).signMessage({ message });
+    return signVerifiableMessage(account as SigningAccount, message);
   }, [getOrConnectAccount]);
 
   const login = useCallback(async () => {

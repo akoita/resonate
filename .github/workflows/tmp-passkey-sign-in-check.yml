@@ -1,0 +1,47 @@
+name: Passkey sign-in chain check (temporary)
+
+# Temporary: runs the passkey sign-in signature check against Base Sepolia for
+# this branch only. Removed before merge.
+on:
+  push:
+    branches:
+      - fix/sign-in-signature-verification
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-npm-hardened
+        with:
+          cache-dependency-path: |
+            web/package-lock.json
+            backend/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: node ../scripts/hardened-npm-install.mjs --project web -- --legacy-peer-deps
+      - name: Install backend dependencies
+        working-directory: backend
+        run: node ../scripts/hardened-npm-install.mjs --project backend
+      - name: Sign in with a new passkey account and verify on chain
+        working-directory: web
+        env:
+          RPC_URL: https://sepolia.base.org
+        run: node scripts/check-passkey-sign-in.mjs "$RUNNER_TEMP/signin.json"
+      - name: Server-side passkey key proof on the same signature
+        working-directory: backend
+        run: |
+          npx ts-node -T -e '
+            const { passkeySignedWith } = require("./src/modules/auth/passkey_signature");
+            const s = require(process.env.RUNNER_TEMP + "/signin.json");
+            const ok = passkeySignedWith(s.signature, s.pubKeyX, s.pubKeyY);
+            const other = passkeySignedWith(s.signature, s.pubKeyY, s.pubKeyX);
+            console.log({ ok, other });
+            if (!ok || other) process.exit(1);
+          '
