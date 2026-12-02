@@ -853,6 +853,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "Daily count of assistant tool calls per tool and per assistant client (#2808); no column names a listener, track, playlist or typed text.",
   },
   {
+    model: "ResonanceShare",
+    disposition: "delete",
+    reason:
+      "A public link to the person's year in review exists only because they asked for it; closing the account must stop it.",
+    note: "Deleting the row makes the link return 404 at once (public reads are cached for at most two minutes per instance).",
+  },
+  {
     model: "ArtistFollow",
     disposition: "delete",
     reason:
