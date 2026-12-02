@@ -11,7 +11,17 @@
 import { encodeAbiParameters, type Hex } from "viem";
 import { verifyKernelPasskeySignature } from "../modules/auth/kernel_passkey_signature";
 import { provenSignInAddress } from "../modules/auth/wallet_signature_check";
-import fixture from "./fixtures/kernel-passkey-sign-in.json";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const fixture = JSON.parse(readFileSync(join(__dirname, "fixtures", "kernel-passkey-sign-in.json"), "utf8")) as {
+  chainId: number;
+  address: string;
+  message: string;
+  signature: string;
+  pubKeyX: string;
+  pubKeyY: string;
+};
 
 const address = fixture.address as `0x${string}`;
 const signature = fixture.signature as Hex;
