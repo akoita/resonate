@@ -10,7 +10,7 @@ import {
 import { HttpAdapterHost } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { InjectThrottlerStorage, ThrottlerStorage } from "@nestjs/throttler";
-import { createPublicKey, KeyObject } from "crypto";
+import { createHash, createPublicKey, KeyObject, randomBytes, timingSafeEqual } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../../db/prisma";
 import { AssistantOAuthAdapter } from "./assistant_oauth.adapter";
@@ -73,7 +73,30 @@ type OidcProvider = {
   Interaction: { find(uid: string): Promise<OidcInteraction | undefined> };
   Client: { find(id: string): Promise<OidcClient | undefined> };
   Grant: new (input: { accountId: string; clientId: string }) => OidcGrant;
+  interactionDetails(req: Request, res: Response): Promise<{ uid: string }>;
+  interactionResult(
+    req: Request,
+    res: Response,
+    result: Record<string, unknown>,
+    options?: { mergeWithLastSubmission?: boolean },
+  ): Promise<string>;
 };
+
+/** Storage kind for a consent the listener gave but the starting browser has not finished. */
+const APPROVAL_KIND = "AssistantConsentApproval";
+
+type PendingApproval = {
+  /** Same as userId; named so the adapter records it and erasure finds the row. */
+  accountId: string;
+  userId: string;
+  clientId: string;
+  scopes: AssistantScope[];
+  secretHash: string;
+};
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
 
 type OidcInteraction = {
   uid: string;
@@ -293,9 +316,10 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
         Session: ASSISTANT_TOKEN_TTL.session,
         Grant: ASSISTANT_TOKEN_TTL.grant,
       },
+      // The interaction starts on the API origin so its cookie binds the
+      // request to the browser that began it (see `consentEntry`).
       interactions: {
-        url: (_ctx: unknown, interaction: { uid: string }) =>
-          `${config.consentUrl}?uid=${encodeURIComponent(interaction.uid)}`,
+        url: (_ctx: unknown, interaction: { uid: string }) => this.consentPath(interaction.uid),
       },
       findAccount: async (_ctx: unknown, sub: string) => {
         const user = await prisma.user.findUnique({
@@ -437,11 +461,71 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  /** The listener allowed the assistant: grant the requested scopes and hand back the resume URL. */
-  async approveInteraction(uid: string, userId: string) {
+  /** API path where an interaction starts; the library sets its cookie for this path. */
+  private consentPath(uid: string): string {
+    return `/assistant-auth/consent/${encodeURIComponent(uid)}`;
+  }
+
+  /**
+   * First stop of a sign-in request, on the API origin, in the browser that
+   * started it: confirms that browser holds the request's cookie, then sends
+   * it to the web app's consent page.
+   */
+  async consentEntry(uid: string, req: Request, res: Response) {
     const provider = this.requireProvider();
+    const details = await provider.interactionDetails(req, res).catch(() => null);
+    if (!details || details.uid !== uid) {
+      res.status(400).type("text/plain").send("This sign-in request has expired. Start again from your assistant.");
+      return;
+    }
+    res.redirect(303, `${this.config.consentUrl}?uid=${encodeURIComponent(uid)}`);
+  }
+
+  /**
+   * The listener allowed the assistant. Nothing is granted yet: the approval
+   * waits for the browser that started the request to finish it, carrying both
+   * that request's cookie and the one-time secret returned here (#2807). A
+   * listener tricked into approving someone else's request therefore grants
+   * nothing: their browser lacks the cookie, and the starter lacks the secret.
+   */
+  async approveInteraction(uid: string, userId: string) {
     const { interaction, client } = await this.pendingInteraction(uid);
     const scopes = this.requestedScopes(interaction);
+    const secret = randomBytes(32).toString("base64url");
+    const approval: PendingApproval = { accountId: userId, userId, clientId: client.clientId, scopes, secretHash: sha256(secret) };
+    await new AssistantOAuthAdapter(APPROVAL_KIND).upsert(
+      uid,
+      approval,
+      Math.max(1, interaction.exp - Math.floor(Date.now() / 1000)),
+    );
+    const finish = `${new URL(this.config.issuer).origin}${this.consentPath(uid)}/finish?s=${secret}`;
+    return { redirectTo: finish };
+  }
+
+  /**
+   * Last stop, in the browser that started the request: needs the request's
+   * cookie and the approval's secret. Creates the grant and the connection,
+   * then hands the browser back to the authorization server.
+   */
+  async finishApproval(uid: string, secret: string, req: Request, res: Response) {
+    const provider = this.requireProvider();
+    const refuse = () =>
+      res.status(400).type("text/plain").send("This sign-in could not be finished. Start again from your assistant.");
+
+    const details = await provider.interactionDetails(req, res).catch(() => null);
+    if (!details || details.uid !== uid || !secret) return refuse();
+
+    const store = new AssistantOAuthAdapter(APPROVAL_KIND);
+    const approval = (await store.find(uid)) as PendingApproval | undefined;
+    if (!approval) return refuse();
+    const expected = Buffer.from(approval.secretHash, "hex");
+    const given = Buffer.from(sha256(secret), "hex");
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return refuse();
+    await store.destroy(uid);
+
+    const { interaction, client } = await this.pendingInteraction(uid);
+    if (client.clientId !== approval.clientId) return refuse();
+    const { userId, scopes } = approval;
 
     const grant = new provider.Grant({ accountId: userId, clientId: client.clientId });
     const requestedOidc = String(interaction.params.scope ?? "").split(/\s+/);
@@ -472,9 +556,13 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     // Housekeeping: drop expired codes, tokens and sessions (indexed delete).
     await AssistantOAuthAdapter.pruneExpired().catch(() => undefined);
 
-    interaction.result = { login: { accountId: userId }, consent: { grantId } };
-    await interaction.save(Math.max(1, interaction.exp - Math.floor(Date.now() / 1000)));
-    return { redirectTo: interaction.returnTo };
+    const returnTo = await provider.interactionResult(
+      req,
+      res,
+      { login: { accountId: userId }, consent: { grantId } },
+      { mergeWithLastSubmission: false },
+    );
+    res.redirect(303, returnTo);
   }
 
   /** The listener said no: the assistant gets `access_denied`. */

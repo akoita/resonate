@@ -72,10 +72,16 @@ revocable, following the MCP authorization specification:
    server metadata, and registers itself (`POST /oauth/reg`, public client, no
    secret).
 3. It sends the listener's browser to `/oauth/auth` with PKCE (`S256` is
-   required) and `resource=<MCP URL>`. The server redirects to the web app's
-   consent page (`/connect/assistant?uid=…`), where the listener, signed in
-   with their normal Resonate session, sees the assistant's name, where it
-   returns to, and each permission in plain words, then chooses Allow or Cancel.
+   required) and `resource=<MCP URL>`. The server sends the browser to
+   `/assistant-auth/consent/:uid` on the API, which checks the browser holds
+   the request's cookie, then to the web app's consent page
+   (`/connect/assistant?uid=…`). There the listener, signed in with their
+   normal Resonate session, sees the assistant's name, where it returns to,
+   and each permission in plain words, then chooses Allow or Cancel.
+   Allow returns a one-time finish URL; the grant is created only when the
+   browser that started the request opens it, carrying both its cookie and
+   the secret. A listener tricked into approving a request someone else
+   started therefore grants nothing.
 4. The client swaps the code at `/oauth/token` for a 15-minute ES256 JWT access
    token (audience: the MCP URL) and a refresh token that rotates on every use.
    Reusing a spent refresh token revokes the whole grant.
@@ -93,10 +99,14 @@ sequenceDiagram
   A->>S: GET metadata, POST /oauth/reg
   A->>B: open /oauth/auth (PKCE, resource)
   B->>S: GET /oauth/auth
+  S-->>B: 303 to /assistant-auth/consent/:uid (cookie set)
+  B->>S: GET /assistant-auth/consent/:uid (cookie checked)
   S-->>B: 303 to consent page
   B->>W: consent page (signed in)
   W->>S: POST /assistant-auth/interactions/:uid/allow
-  S-->>W: resume URL
+  S-->>W: one-time finish URL
+  B->>S: GET finish URL (cookie + secret), grant created
+  S-->>B: 303 to resume URL
   B->>S: GET resume URL
   S-->>B: 303 to assistant redirect with code
   A->>S: POST /oauth/token (code + verifier)

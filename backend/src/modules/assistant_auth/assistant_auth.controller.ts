@@ -1,4 +1,5 @@
-import { BadRequestException, Controller, Delete, Get, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Controller, Delete, Get, Param, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
+import type { Request, Response } from "express";
 import { AuthGuard } from "@nestjs/passport";
 import { SkipThrottle } from "@nestjs/throttler";
 import { AssistantOAuthService } from "./assistant_oauth.service";
@@ -21,6 +22,19 @@ function checkedUid(uid: string): string {
 @Controller("assistant-auth")
 export class AssistantAuthController {
   constructor(private readonly oauth: AssistantOAuthService) {}
+
+  /** Where the authorization server sends the browser that started a sign-in. */
+  @Get("consent/:uid")
+  consentEntry(@Param("uid") uid: string, @Req() req: Request, @Res() res: Response) {
+    return this.oauth.consentEntry(checkedUid(uid), req, res);
+  }
+
+  /** The starting browser finishes an approval with its cookie and the one-time secret. */
+  @Get("consent/:uid/finish")
+  finish(@Param("uid") uid: string, @Query("s") secret: string, @Req() req: Request, @Res() res: Response) {
+    const value = typeof secret === "string" && /^[A-Za-z0-9_-]{20,100}$/.test(secret) ? secret : "";
+    return this.oauth.finishApproval(checkedUid(uid), value, req, res);
+  }
 
   @Get("interactions/:uid")
   @UseGuards(AuthGuard("jwt"))

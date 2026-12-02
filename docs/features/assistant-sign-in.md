@@ -36,6 +36,7 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
   (`/settings?section=assistants`).
 - API: `/oauth/*` (authorization server), `/.well-known/oauth-protected-resource/mcp`,
   `/.well-known/oauth-authorization-server/oauth`,
+  `GET /assistant-auth/consent/:uid[/finish]` (browser-bound entry and finish),
   `GET|POST /assistant-auth/interactions/:uid[/allow|/cancel]`,
   `GET /assistant-auth/connections`, `DELETE /assistant-auth/connections/:id`.
 - MCP: `library.playlists` (needs `library:read`).
@@ -47,7 +48,7 @@ No permission can buy, pay, sign, hold keys or move funds. They do not exist.
 
 - `backend/src/tests/assistant_oauth.integration.spec.ts` runs the whole flow
   against the real authorization server and database: registration, PKCE,
-  consent, token, scoped call, `403` without the scope, refresh rotation and
+  consent, token, scoped call, a forwarded consent link that grants nothing, `403` without the scope, refresh rotation and
   reuse detection, Disconnect then `401`, Cancel then `access_denied`, audit.
 - `assistant_scopes.spec.ts` pins the scope list; `assistant_oauth_config.spec.ts`
   covers configuration; `assistantConsent.test.ts` covers the consent page's

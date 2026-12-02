@@ -122,7 +122,9 @@ describe("assistant sign-in (integration)", () => {
         state,
       })
       .expect(303);
-    const consent = new URL(authorize.headers.location);
+    // The request starts on the API origin, which checks this browser holds its cookie.
+    const entry = await agent.get(pathOf(new URL(authorize.headers.location, "http://localhost:3000").toString())).expect(303);
+    const consent = new URL(entry.headers.location);
     expect(`${consent.origin}${consent.pathname}`).toBe("http://localhost:3001/connect/assistant");
     const uid = consent.searchParams.get("uid")!;
 
@@ -136,7 +138,8 @@ describe("assistant sign-in (integration)", () => {
       .set("Authorization", `Bearer ${authToken(USER_ID)}`)
       .expect(201);
 
-    const resumed = await agent.get(pathOf(allowed.body.redirectTo)).expect(303);
+    const finished = await agent.get(pathOf(allowed.body.redirectTo)).expect(303);
+    const resumed = await agent.get(pathOf(new URL(finished.headers.location, "http://localhost:3000").toString())).expect(303);
     const callback = new URL(resumed.headers.location);
     expect(`${callback.origin}${callback.pathname}`).toBe(REDIRECT_URI);
     expect(callback.searchParams.get("state")).toBe(state);
@@ -322,13 +325,50 @@ describe("assistant sign-in (integration)", () => {
         resource: RESOURCE,
       })
       .expect(303);
-    const uid = new URL(authorize.headers.location).searchParams.get("uid")!;
+    const entry = await agent.get(pathOf(new URL(authorize.headers.location, "http://localhost:3000").toString())).expect(303);
+    const uid = new URL(entry.headers.location).searchParams.get("uid")!;
     const cancelled = await request(app.getHttpServer())
       .post(`/assistant-auth/interactions/${uid}/cancel`)
       .set("Authorization", `Bearer ${authToken(USER_ID)}`)
       .expect(201);
     const resumed = await agent.get(pathOf(cancelled.body.redirectTo)).expect(303);
     expect(new URL(resumed.headers.location).searchParams.get("error")).toBe("access_denied");
+    expect(await prisma.assistantConnection.count({ where: { clientId } })).toBe(0);
+  });
+
+  it("grants nothing when a listener approves a request someone else started", async () => {
+    const clientId = await registerClient("Hijack Assistant");
+    const attacker = request.agent(app.getHttpServer());
+    const { challenge } = pkcePair();
+    const authorize = await attacker
+      .get("/oauth/auth")
+      .query({
+        client_id: clientId,
+        response_type: "code",
+        redirect_uri: REDIRECT_URI,
+        scope: "library:read",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        resource: RESOURCE,
+      })
+      .expect(303);
+    const entryPath = pathOf(new URL(authorize.headers.location, "http://localhost:3000").toString());
+    const uid = entryPath.split("/").pop()!;
+
+    // The victim, signed in, approves the forwarded request in their own browser.
+    const allowed = await request(app.getHttpServer())
+      .post(`/assistant-auth/interactions/${uid}/allow`)
+      .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+      .expect(201);
+
+    // The victim's browser lacks the request's cookie: finishing fails.
+    const victim = request.agent(app.getHttpServer());
+    await victim.get(pathOf(allowed.body.redirectTo)).expect(400);
+
+    // The attacker's browser has the cookie but not the secret: no code either.
+    await attacker.get(`/assistant-auth/consent/${uid}/finish?s=${"x".repeat(43)}`).expect(400);
+    const resumed = await attacker.get(`/oauth/auth/${uid}`);
+    expect(resumed.headers.location ?? "").not.toContain("code=");
     expect(await prisma.assistantConnection.count({ where: { clientId } })).toBe(0);
   });
 
