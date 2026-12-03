@@ -64,6 +64,8 @@ capability metadata for external agents:
 | `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |
 | `playlist.add_tracks(playlistId, trackIds)` | Free, `library:write` | Add public tracks to the listener's playlist |
 | `playback.play(trackIds \| releaseId, deviceId?)` | Free, `playback` | Ask the listener's open Resonate player to play tracks, or a whole release in order; the listener confirms there, in a prompt that names the assistant and the first track |
+| `player.load(releaseId \| trackIds)` | Free, `playback` | For the card's in-chat player: the public tracks, in order, with the same public stream address the web player uses |
+| `player.report(trackId, action, positionMs?, durationMs?)` | Free, `playback` | For the card's in-chat player: `started`, `skipped`, `played_through` or `completed`, recorded like the web player's plays (consent-gated, `source: assistant_card`, `initiator: listener`) |
 | `playback.devices()` | Free, `playback` | List the listener's open Resonate players (label such as "Chrome on Windows", state, `deviceId`) so the listener can choose where `playback.play` sends music |
 | `taste.summary()` | Free, `taste:read` | A short taste digest (top genres and moods, energy, discoveries count); the listener can switch it off per assistant |
 | `focus.start(minutes, energy?, vocals?, seedTrackId?)` | Free, `playback` | Builds a focus set of public tracks (measured energy and vocals, seed families first, at most two per artist, each pick with a reason) and asks the open player to play it after the listener confirms; replaces a running session |
@@ -107,7 +109,10 @@ only, and a resource CSP that allows images from the API origin and nothing
 else (no fetches, frames or remote scripts). The card speaks JSON-RPC to the
 host over `postMessage`: `ui/initialize`, then it renders the
 `ui/notifications/tool-result` structured content with `textContent`. Its
-buttons go back through the host: Play here opens the card's `playHereUrl`
+buttons go back through the host. Play loads the tracks with `player.load` and
+plays them in the card itself (an `<audio>` element, stream from the API origin
+declared in the resource CSP; sound only after the listener's click), reporting
+plays with `player.report`. Under "More ways to listen", Play here opens the card's `playHereUrl`
 (the release page with `?play=1`, plus `&track=` for a track) with
 `ui/open-link`, so Resonate starts on the device showing the chat and the
 listener's click is the go-ahead; Play on my open Resonate calls

@@ -17,6 +17,9 @@ import { ArtistFollowService } from "../artist_follows/artist_follow.service";
 import { PlaylistService } from "../playlist/playlist.service";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
 import { AssistantTasteService } from "../assistant_auth/assistant_taste.service";
+import { AnalyticsConsentService, PRODUCT_ANALYTICS_CONSENT_BASIS } from "../analytics/analytics_consent.service";
+import { AnalyticsInstrumentationService } from "../analytics/analytics_instrumentation.service";
+import { pseudonymousAnalyticsActorId } from "../analytics/analytics_identity";
 import {
   FOCUS_MINUTES_MAX,
   FOCUS_MINUTES_MIN,
@@ -35,6 +38,8 @@ import {
   LIBRARY_PLAYLISTS_OUTPUT,
   PLAYBACK_DEVICES_OUTPUT,
   PLAYBACK_PLAY_OUTPUT,
+  PLAYER_LOAD_OUTPUT,
+  PLAYER_REPORT_OUTPUT,
   PLAYLIST_ADD_TRACKS_OUTPUT,
   PLAYLIST_CREATE_OUTPUT,
   SAVE_TRACK_OUTPUT,
@@ -100,6 +105,8 @@ export class McpListenerToolsService {
     @Optional() private readonly playbackIntents?: PlaybackIntentsService,
     @Optional() private readonly tasteService?: AssistantTasteService,
     @Optional() private readonly focusSessions?: FocusSessionsService,
+    @Optional() private readonly analyticsInstrumentation?: AnalyticsInstrumentationService,
+    @Optional() private readonly analyticsConsent?: AnalyticsConsentService,
   ) {}
 
   /** Public About this track; registered for everyone, signed in or not. */
@@ -281,6 +288,7 @@ export class McpListenerToolsService {
     this.registerTasteTool(server);
     const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
     this.registerFocusTools(server, writeHints);
+    this.registerPlayerTools(server, writeHints);
 
     server.registerTool(
       "library.playlists",
@@ -722,6 +730,129 @@ export class McpListenerToolsService {
     }
   }
 
+  /**
+   * The in-chat player (owner ask 2026-12-03): the card plays public tracks
+   * itself, with no Resonate app open, and reports plays like the web player.
+   * The first sound always follows the listener's own click inside the card.
+   */
+  private registerPlayerTools(
+    server: McpServer,
+    writeHints: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean },
+  ) {
+    server.registerTool(
+      "player.load",
+      {
+        title: "Load Tracks Into The In-Chat Player",
+        description:
+          "Used by the Resonate card to play music inside the chat: returns the public tracks of a release (or the given track ids), in order, with their stream addresses. Pass releaseId or trackIds. Needs the playback scope. To play on a Resonate app instead, use playback.play.",
+        inputSchema: {
+          trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids, in order."),
+          releaseId: idSchema.optional().describe("Catalog release id: its public tracks in order."),
+        },
+        outputSchema: PLAYER_LOAD_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        // Only the card calls this: hosts that follow MCP Apps hide it from the model.
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      async ({ trackIds, releaseId }, extra) =>
+        this.run("player.load", extra as ToolExtra, { signIn: true }, async () => {
+          if (Boolean(trackIds?.length) === Boolean(releaseId)) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackIds or releaseId.");
+          }
+          const ids = releaseId ? await this.releaseTrackIds(releaseId) : unique(trackIds!);
+          const rows = await prisma.track.findMany({
+            where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: ids } }] },
+            select: {
+              id: true,
+              title: true,
+              artist: true,
+              releaseId: true,
+              release: {
+                select: {
+                  id: true,
+                  title: true,
+                  artistId: true,
+                  primaryArtist: true,
+                  artworkMimeType: true,
+                  artist: { select: { displayName: true } },
+                },
+              },
+            },
+          });
+          const byId = new Map(rows.map((row) => [row.id, row]));
+          const origin = this.catalogService.mcpApiOrigin();
+          const tracks = ids.flatMap((id) => {
+            const row = byId.get(id);
+            if (!row) return [];
+            return [
+              {
+                trackId: row.id,
+                releaseId: row.releaseId,
+                artistId: row.release.artistId ?? null,
+                title: row.title,
+                artist: row.artist ?? row.release.artist?.displayName ?? row.release.primaryArtist ?? null,
+                release: row.release.title,
+                artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(row.release),
+                streamUrl: playerStreamUrl(origin, row.releaseId, row.id),
+              },
+            ];
+          });
+          if (tracks.length === 0) {
+            throw new ListenerToolError("RESOURCE_UNAVAILABLE", "None of these tracks can be played on Resonate.");
+          }
+          return { summary: `Ready to play ${countLabel(tracks.length, "track")} in the chat.`, tracks };
+        }),
+    );
+
+    server.registerTool(
+      "player.report",
+      {
+        title: "Report In-Chat Play",
+        description:
+          "Used by the Resonate card's in-chat player: records that the listener started, skipped, played through or finished a track, exactly as the Resonate web player does. Only the track, position and duration are sent. Needs the playback scope.",
+        inputSchema: {
+          trackId: idSchema.describe("The catalog track that played."),
+          action: z.enum(["started", "skipped", "played_through", "completed"]).describe("What happened."),
+          positionMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).optional().describe("Where playback was."),
+          durationMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).optional().describe("Track length."),
+          playbackInstanceId: idSchema.optional().describe("One id per time the track was started in the card."),
+        },
+        outputSchema: PLAYER_REPORT_OUTPUT,
+        annotations: { ...writeHints, idempotentHint: false },
+        // Only the card calls this: hosts that follow MCP Apps hide it from the model.
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      async ({ trackId, action, positionMs, durationMs, playbackInstanceId }, extra) =>
+        this.run("player.report", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const instrumentation = this.require(this.analyticsInstrumentation);
+          const [track] = await this.playableTracks([trackId]);
+          // Same consent gate as the web player's telemetry routes (#1772).
+          if (!(await this.analyticsConsent?.isProductAnalyticsAllowed(userId))) {
+            return { summary: "Not recorded: this listener has not allowed play statistics.", recorded: false };
+          }
+          const common = {
+            trackId: track.id,
+            releaseId: track.releaseId,
+            source: ASSISTANT_CARD_PLAYBACK_SOURCE,
+            // The listener pressed Play inside the card; the assistant did not pick or start it.
+            initiator: "listener" as const,
+            agentOriginated: false,
+            playbackInstanceId,
+            actorId: pseudonymousAnalyticsActorId(userId),
+            actorUserId: userId,
+            consentBasis: PRODUCT_ANALYTICS_CONSENT_BASIS,
+          };
+          if (action === "completed") {
+            const ratio = durationMs && positionMs !== undefined ? Math.min(1, positionMs / durationMs) : 1;
+            await instrumentation.recordPlaybackCompleted({ ...common, completionRatio: ratio, durationMs });
+          } else {
+            await instrumentation.recordPlaybackLifecycle({ ...common, action, positionMs, durationMs });
+          }
+          return { summary: "Recorded.", recorded: true };
+        }),
+    );
+  }
+
   /** The connected assistant's registered name, as the listener approved it. */
   private async assistantName(extra: ToolExtra): Promise<string | undefined> {
     const connectionId = extra.authInfo?.extra?.connectionId;
@@ -893,6 +1024,14 @@ export function playHereUrl(releaseDeeplink: string, trackId?: string): string |
   } catch {
     return null;
   }
+}
+
+/** Plays from the card's in-chat player, kept apart in analytics and audits. */
+export const ASSISTANT_CARD_PLAYBACK_SOURCE = "assistant_card";
+
+/** The same public stream the web player uses for a public release. */
+export function playerStreamUrl(apiOrigin: string, releaseId: string, trackId: string) {
+  return `${apiOrigin.replace(/\/+$/, "")}/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/stream`;
 }
 
 function countLabel(count: number, noun: string) {

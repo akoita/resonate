@@ -2,9 +2,13 @@
  * The Resonate card shown inside an assistant that supports MCP Apps (#2809).
  *
  * One small HTML document, served as a `ui://` resource. It has no
- * third-party scripts and no network access of its own: images come only from
- * the Resonate API origin (declared in the resource CSP), and every action
- * goes back through the host as an MCP tool call or an open-link request.
+ * third-party scripts and no network access of its own: images and audio come
+ * only from the Resonate API origin (declared in the resource CSP), and every
+ * action goes back through the host as an MCP tool call or an open-link request.
+ *
+ * It is also a small player: Play loads the tracks with `player.load` and plays
+ * them inside the chat, with no Resonate app open, reporting plays with
+ * `player.report`. Sound only ever starts from the listener's own click.
  * All catalog text is set with `textContent`, never parsed as HTML. There is
  * no price, payment or purchase action in it: "Support this artist" opens the
  * artist's page.
@@ -69,6 +73,22 @@ button.action.primary { background: var(--accent); border-color: var(--accent); 
 button.action:disabled { opacity: .55; cursor: default; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .status { color: var(--muted); font-size: 13px; margin: 8px 0 0; min-height: 1.2em; }
+.player { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.now { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.now small { font-weight: 400; color: var(--muted); }
+.controls { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.controls button { font: inherit; font-weight: 700; width: 36px; height: 36px; border-radius: 50%; flex: none;
+  border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+.controls button.toggle { background: var(--accent); border-color: var(--accent); color: #fff; }
+.controls button:disabled { opacity: .45; cursor: default; }
+.seek { flex: 1; min-width: 0; accent-color: var(--accent); }
+.time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.queue { list-style: none; margin: 8px 0 0; padding: 0; max-height: 132px; overflow: auto; }
+.queue li button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 4px 6px; border-radius: 6px;
+  cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
+.queue li button[aria-current="true"] { color: var(--fg); font-weight: 600; }
+.queue li button:focus-visible { outline: 2px solid var(--accent); }
+.more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 [hidden] { display: none !important; }
 `;
 
@@ -119,7 +139,8 @@ const CARD_SCRIPT = `
     var canPlay = Array.isArray(next.playTrackIds) && next.playTrackIds.length > 0;
     $("here").hidden = !isWebUrl(next.playHereUrl);
     $("play").hidden = !canPlay;
-    $("play").className = $("here").hidden ? "action primary" : "action";
+    $("remote").hidden = !canPlay;
+    $("toggle-more").hidden = !canPlay && $("here").hidden;
     $("save").hidden = typeof next.saveTrackId !== "string";
     $("support").hidden = !(next.artist && isWebUrl(next.artist.url));
     $("open").hidden = !isWebUrl(next.deeplink);
@@ -145,6 +166,140 @@ const CARD_SCRIPT = `
     }).then(function () { button.disabled = false; reportSize(); });
   }
 
+  // ---- In-chat player -------------------------------------------------
+  var audio = $("audio");
+  var queue = [];
+  var index = -1;
+  var instanceId = "";
+  var playedThrough = false;
+
+  function fmt(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return "0:00";
+    var s = Math.floor(seconds);
+    return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
+  }
+  function ms(seconds) { return isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : undefined; }
+  function report(action) {
+    var track = queue[index];
+    if (!track) return;
+    var args = { trackId: track.trackId, action: action, playbackInstanceId: instanceId };
+    var position = ms(audio.currentTime);
+    var duration = ms(audio.duration);
+    if (position !== undefined) args.positionMs = position;
+    if (duration !== undefined) args.durationMs = duration;
+    request("tools/call", { name: "player.report", arguments: args }).catch(function () {});
+  }
+  function renderQueue() {
+    var list = $("queue");
+    while (list.firstChild) list.removeChild(list.firstChild);
+    list.hidden = queue.length < 2;
+    queue.forEach(function (track, i) {
+      var item = document.createElement("li");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = (i + 1) + ". " + track.title;
+      button.setAttribute("aria-current", i === index ? "true" : "false");
+      button.addEventListener("click", function () { skipTo(i); });
+      item.appendChild(button);
+      list.appendChild(item);
+    });
+  }
+  function renderNow() {
+    var track = queue[index];
+    $("player").hidden = !track;
+    if (!track) return;
+    $("now-title").textContent = track.title;
+    $("now-artist").textContent = track.artist ? " \u00b7 " + track.artist : "";
+    $("next").disabled = index >= queue.length - 1;
+    renderQueue();
+    reportSize();
+  }
+  function startTrack(i) {
+    var track = queue[i];
+    if (!track || !isWebUrl(track.streamUrl)) return;
+    index = i;
+    instanceId = "card-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    playedThrough = false;
+    audio.src = track.streamUrl;
+    renderNow();
+    var started = audio.play();
+    if (started && started.then) {
+      started.then(function () { report("started"); }, function () {
+        setStatus("Press play to start the music.");
+        updateToggle();
+      });
+    } else {
+      report("started");
+    }
+  }
+  function skipTo(i) {
+    if (i === index) { togglePlay(); return; }
+    if (queue[index] && !audio.ended && audio.currentTime > 0) report("skipped");
+    startTrack(i);
+  }
+  function togglePlay() {
+    if (!queue[index]) return;
+    if (audio.paused) {
+      var resumed = audio.play();
+      if (audio.currentTime === 0 && resumed && resumed.then) resumed.then(function () { report("started"); }, function () {});
+    } else {
+      audio.pause();
+    }
+  }
+  function updateToggle() {
+    var playing = !audio.paused && !audio.ended;
+    $("toggle").textContent = playing ? "\u275a\u275a" : "\u25b6";
+    $("toggle").setAttribute("aria-label", playing ? "Pause" : "Play");
+    $("play").textContent = playing ? "Pause" : "Play";
+  }
+  function loadAndPlay() {
+    if (!card) return;
+    if (queue.length > 0) { if (index < 0) { startTrack(0); } else { togglePlay(); } return; }
+    var button = $("play");
+    button.disabled = true;
+    setStatus("Loading\u2026");
+    request("tools/call", { name: "player.load", arguments: { trackIds: card.playTrackIds } }).then(function (result) {
+      var tracks = result && result.structuredContent && result.structuredContent.tracks;
+      if (!result || result.isError || !Array.isArray(tracks) || tracks.length === 0) {
+        setStatus(resultText(result) + " You can still use Play here.");
+        $("more").hidden = false;
+        return;
+      }
+      queue = tracks.filter(function (t) { return t && typeof t.title === "string" && isWebUrl(t.streamUrl); });
+      setStatus("");
+      startTrack(0);
+    }, function (error) {
+      setStatus(error && error.message ? "Could not reach Resonate: " + error.message : "Could not reach Resonate.");
+    }).then(function () { button.disabled = false; reportSize(); });
+  }
+
+  audio.addEventListener("play", updateToggle);
+  audio.addEventListener("pause", updateToggle);
+  audio.addEventListener("timeupdate", function () {
+    var duration = audio.duration;
+    $("time").textContent = fmt(audio.currentTime) + " / " + fmt(duration);
+    if (isFinite(duration) && duration > 0) {
+      $("seek").value = String(Math.round((audio.currentTime / duration) * 1000));
+      if (!playedThrough && audio.currentTime / duration >= 0.9) { playedThrough = true; report("played_through"); }
+    }
+  });
+  audio.addEventListener("ended", function () {
+    report("completed");
+    updateToggle();
+    if (index < queue.length - 1) startTrack(index + 1);
+  });
+  audio.addEventListener("error", function () {
+    if (!queue[index]) return;
+    setStatus("This track can't play here. Try Play here to open it in Resonate.");
+    $("more").hidden = false;
+    reportSize();
+  });
+  $("seek").addEventListener("input", function () {
+    if (isFinite(audio.duration) && audio.duration > 0) audio.currentTime = (Number($("seek").value) / 1000) * audio.duration;
+  });
+  $("toggle").addEventListener("click", togglePlay);
+  $("next").addEventListener("click", function () { if (index < queue.length - 1) skipTo(index + 1); });
+
   function openLink(url) {
     if (!isWebUrl(url)) return;
     request("ui/open-link", { url: url }).catch(function () { setStatus("Open " + url); });
@@ -157,8 +312,15 @@ const CARD_SCRIPT = `
       setStatus("Opening Resonate here. It starts playing when the page loads.");
     }
   });
-  $("play").addEventListener("click", function () {
-    if (card) callTool($("play"), "playback.play", { trackIds: card.playTrackIds }, "Asking your Resonate to play\\u2026");
+  $("play").addEventListener("click", loadAndPlay);
+  $("remote").addEventListener("click", function () {
+    if (card) callTool($("remote"), "playback.play", { trackIds: card.playTrackIds }, "Asking your Resonate to play\\u2026");
+  });
+  $("toggle-more").addEventListener("click", function () {
+    var more = $("more");
+    more.hidden = !more.hidden;
+    $("toggle-more").setAttribute("aria-expanded", more.hidden ? "false" : "true");
+    reportSize();
   });
   $("save").addEventListener("click", function () {
     if (card) callTool($("save"), "library.save_track", { trackId: card.saveTrackId }, "Saving\\u2026");
@@ -216,12 +378,27 @@ export function cardHtml(): string {
     <p class="meta"><button class="artist" id="artist" type="button" hidden></button><span id="sep" aria-hidden="true"> · </span><span id="subtitle"></span></p>
     <p class="ai" id="ai"></p>
     <div class="actions">
-      <button class="action primary" id="here" type="button" hidden>Play here</button>
-      <button class="action" id="play" type="button" hidden>Play on my open Resonate</button>
+      <button class="action primary" id="play" type="button" hidden>Play</button>
       <button class="action" id="save" type="button" hidden>Save</button>
       <button class="action" id="support" type="button" hidden>Support this artist</button>
+      <button class="action" id="toggle-more" type="button" aria-expanded="false" aria-controls="more" hidden>More ways to listen</button>
+    </div>
+    <div class="more" id="more" hidden>
+      <button class="action" id="here" type="button" hidden>Play here</button>
+      <button class="action" id="remote" type="button" hidden>Play on my open Resonate</button>
       <button class="action" id="open" type="button" hidden>Open in Resonate</button>
     </div>
+    <section class="player" id="player" aria-label="Player" hidden>
+      <p class="now"><span id="now-title"></span><small id="now-artist"></small></p>
+      <div class="controls">
+        <button class="toggle" id="toggle" type="button" aria-label="Play">\u25b6</button>
+        <button id="next" type="button" aria-label="Next track">\u23ed</button>
+        <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in track">
+        <span class="time" id="time">0:00 / 0:00</span>
+      </div>
+      <ol class="queue" id="queue" aria-label="Up next" hidden></ol>
+      <audio id="audio" preload="none"></audio>
+    </section>
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </div>
 </main>
