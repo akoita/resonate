@@ -59,7 +59,7 @@ capability metadata for external agents:
 | `stem.quote(stemId, licenseType)` | Free | `/mcp/pro` only. For producers: a USDC quote and x402 challenge |
 | `stem.download(stemId, licenseType, paymentProof)` | x402 | `/mcp/pro` only. For producers: validate proof and return the purchased stem resource |
 | `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
-| `playlist.card(playlistId)` | Free, `library:read` | One of the listener's playlists as an MCP Apps card (kind `playlist`) that plays it in the chat, plus its public `tracks` (id, title, credited artist) and `unavailableCount` |
+| `playlist.card(playlistId)` | Free, `library:read` | One of the listener's playlists as an MCP Apps card (kind `playlist`) that plays it in the chat, plus its public `tracks` (id, title, credited artist), `unavailableCount`, `localCount` and `skipped` (title and reason). Entries stored as the listener's library rows (`LibraryTrack.id` or `clientKey`, as the web app saves them) resolve to their catalog track; a file only on the device is named, not played |
 | `library.save_track(trackId)` | Free, `library:write` | Save a public track to the listener's library |
 | `artist.follow(artistId)` | Free, `library:write` | Follow an artist |
 | `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |

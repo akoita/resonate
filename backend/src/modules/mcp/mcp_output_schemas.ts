@@ -61,6 +61,10 @@ export const PLAYLIST_CARD_OUTPUT = {
   playlistId: z.string(),
   tracks: z.array(trackSummary).describe("The playlist's public tracks, in order, with credited artists."),
   unavailableCount: z.number().int().describe("Tracks in the playlist that are no longer public."),
+  localCount: z.number().int().describe("Entries that are files on the listener's device, which play only in their Resonate app."),
+  skipped: z
+    .array(z.object({ title: z.string().nullable(), reason: z.enum(["not_public", "device_only"]) }))
+    .describe("Entries the chat cannot play, by title, and why."),
 };
 
 const listeningSummary = z.object({

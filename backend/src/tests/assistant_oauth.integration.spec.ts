@@ -791,6 +791,43 @@ describe("assistant sign-in (integration)", () => {
       expect(JSON.stringify([trackCard, releaseCard, loaded, saved])).not.toContain(`/artist/${ARTIST_ID}`);
     });
 
+    it("plays playlist entries stored as library rows, and names what it cannot play", async () => {
+      const clientId = await registerClient("Library Playlist Assistant");
+      const { token } = await signIn(clientId, "library:read playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+      // The web app stores a track saved to the library by its library row; a device file by its client key.
+      await prisma.libraryTrack.deleteMany({ where: { userId: USER_ID, catalogTrackId: SECOND_TRACK_ID } });
+      const saved = await prisma.libraryTrack.create({
+        data: { userId: USER_ID, source: "remote", title: "Second Light", catalogTrackId: SECOND_TRACK_ID },
+      });
+      const file = await prisma.libraryTrack.create({
+        data: { userId: USER_ID, source: "local", title: "Demo on my laptop", clientKey: `local_${Date.now()}` },
+      });
+      const playlist = await prisma.playlist.create({
+        data: { userId: USER_ID, name: "Mixed", trackIds: [saved.id, TRACK_ID, file.clientKey!, HIDDEN_TRACK_ID] },
+      });
+      try {
+        const card = await call("playlist.card", { playlistId: playlist.id });
+        expect(card.structuredContent).toMatchObject({
+          playTrackIds: [SECOND_TRACK_ID, TRACK_ID],
+          unavailableCount: 1,
+          localCount: 1,
+        });
+        expect(card.structuredContent.skipped).toEqual([
+          { title: "Draft", reason: "not_public" },
+          { title: "Demo on my laptop", reason: "device_only" },
+        ]);
+        expect(card.content[0].text).toContain("Not in the chat: Demo on my laptop (a file only on your device");
+        const loaded = await call("player.load", { playlistId: playlist.id });
+        expect(loaded.structuredContent.tracks.map((t: { trackId: string }) => t.trackId)).toEqual([SECOND_TRACK_ID, TRACK_ID]);
+      } finally {
+        await prisma.playlist.delete({ where: { id: playlist.id } });
+        await prisma.libraryTrack.deleteMany({ where: { id: { in: [saved.id, file.id] } } });
+      }
+    });
+
     it("loops, queues for the chat card and shows what another player plays", async () => {
       const clientId = await registerClient("Queue Assistant");
       const { token } = await signIn(clientId, "library:read playback");
