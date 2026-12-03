@@ -55,6 +55,58 @@ export const PLAYLIST_CARD_OUTPUT = {
   unavailableCount: z.number().int().describe("Tracks in the playlist that are no longer public."),
 };
 
+const listeningSummary = z.object({
+  plays: z.number().int(),
+  minutes: z.number(),
+  tracks: z.number().int(),
+  artists: z.number().int(),
+  newArtists: z.number().int(),
+  saves: z.number().int(),
+});
+const listeningArtist = z.object({
+  name: z.string(),
+  minutes: z.number(),
+  plays: z.number().int(),
+  url: z.string().nullable(),
+});
+const listeningTrack = z.object({
+  trackId: z.string(),
+  title: z.string(),
+  artist: z.string(),
+  releaseId: z.string(),
+  plays: z.number().int(),
+  minutes: z.number(),
+  available: z.boolean(),
+});
+const listeningTag = z.object({ name: z.string(), share: z.number() });
+
+export const LISTENING_STATS_OUTPUT = {
+  summary: z.string(),
+  days: z.number().int(),
+  recording: z.boolean().describe("Whether Resonate is remembering new plays; when false the stats stop growing."),
+  listening: listeningSummary,
+  topArtists: z.array(listeningArtist),
+  topTracks: z.array(listeningTrack),
+  genres: z.array(listeningTag),
+  moods: z.array(listeningTag),
+};
+
+export const RESONANCE_YEAR_OUTPUT = {
+  ...CATALOG_CARD_OUTPUT,
+  kind: z.literal("resonance"),
+  year: z.number().int(),
+  years: z.array(z.number().int()),
+  recording: z.boolean(),
+  listening: listeningSummary,
+  topArtists: z.array(listeningArtist.extend({ share: z.number() })),
+  topTracks: z.array(listeningTrack),
+  genres: z.array(listeningTag),
+  moods: z.array(listeningTag),
+  firstPlay: z.object({ trackId: z.string(), title: z.string(), artist: z.string(), playedAt: z.string() }).nullable(),
+  discoveries: z.array(z.object({ releaseTitle: z.string(), artist: z.string() })),
+  playlist: z.object({ id: z.string(), url: z.string() }).nullable().describe("The saved Resonance playlist of this year, if any."),
+};
+
 export const LIBRARY_PLAYLISTS_OUTPUT = {
   summary: z.string(),
   items: z.array(

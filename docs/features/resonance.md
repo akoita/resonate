@@ -155,6 +155,17 @@ restates the at-least-85%-to-the-artist rule.
   auto-advance under reduced motion, tap zones sit under the card's own
   controls. Loops animate transform/opacity only; nothing inside an SVG moves.
 
+### In a connected assistant
+
+With the `listening:read` permission ("See your listening stats"), an assistant
+such as Claude can call `resonance.year`: the year as an MCP Apps card that
+plays the listener's top songs in the chat and opens `/resonance`, plus the
+numbers (minutes, top artists with share and credited link, top tracks,
+genres, moods, first play, early discoveries, saved Resonance playlist). It
+reads `YearRecapService.getRecap`, so the same privacy rules apply.
+`listening.stats` gives the Your listening numbers for 7 to 365 days.
+See [assistant-sign-in.md](assistant-sign-in.md).
+
 ## Tests
 
 - `backend/src/tests/year_recap_aggregate.spec.ts`,

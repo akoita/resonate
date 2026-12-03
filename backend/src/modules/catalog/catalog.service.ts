@@ -3871,6 +3871,11 @@ export class CatalogService implements OnModuleInit {
     );
   }
 
+  /** Absolute URL of the listener's Resonance (year in review) page, for MCP cards. */
+  buildMcpResonanceDeeplink(year: number): string {
+    return this.toAbsoluteUrl(`/resonance?year=${year}`, process.env.FRONTEND_URL || "http://localhost:3001");
+  }
+
   /** Absolute URL of a listener's playlist page, for MCP cards. */
   buildMcpPlaylistDeeplink(playlistId: string): string {
     return this.toAbsoluteUrl(

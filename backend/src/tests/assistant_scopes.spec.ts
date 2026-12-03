@@ -19,6 +19,7 @@ describe("assistant scopes", () => {
       "library:write",
       "playback",
       "taste:read",
+      "listening:read",
     ]);
   });
 

@@ -17,6 +17,8 @@ export const MCP_TOOL_SCOPES: Readonly<Record<string, AssistantScope>> = {
   "player.load": "playback",
   "player.report": "playback",
   "taste.summary": "taste:read",
+  "resonance.year": "listening:read",
+  "listening.stats": "listening:read",
   "focus.start": "playback",
   "focus.status": "playback",
   "focus.end": "playback",

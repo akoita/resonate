@@ -33,6 +33,8 @@ import { DiscoveryJournalService } from "../modules/discovery_journal/discovery_
 import { authToken, createControllerTestApp } from "./e2e-helpers";
 import { AnalyticsConsentService } from "../modules/analytics/analytics_consent.service";
 import { AnalyticsInstrumentationService } from "../modules/analytics/analytics_instrumentation.service";
+import { ListeningStatsService } from "../modules/listening_stats/listening_stats.service";
+import { YearRecapService } from "../modules/listening_stats/year_recap.service";
 
 const TEST_PREFIX = `assistant_oauth_${Date.now()}_`;
 // The in-chat player's plays go through the web player's analytics calls.
@@ -98,6 +100,8 @@ describe("assistant sign-in (integration)", () => {
         PlaybackIntentsService,
         EventBus,
         AssistantTasteService,
+        ListeningStatsService,
+        YearRecapService,
         {
           provide: TasteMemoryService,
           useValue: {
@@ -135,6 +139,7 @@ describe("assistant sign-in (integration)", () => {
             buildMcpArtistDeeplink: (id: string) => `http://localhost:3001/artist/${id}`,
             buildMcpArtistCreditDeeplink: (name: string) => `http://localhost:3001/catalog/artists/${encodeURIComponent(name)}`,
             buildMcpPlaylistDeeplink: (id: string) => `http://localhost:3001/playlist/${id}`,
+            buildMcpResonanceDeeplink: (year: number) => `http://localhost:3001/resonance?year=${year}`,
             buildMcpStoredArtworkUrl: (release: { id: string; artworkMimeType: string | null }) =>
               release.artworkMimeType ? `http://localhost:3000/catalog/releases/${release.id}/artwork` : null,
             mcpApiOrigin: () => "http://localhost:3000",
@@ -166,6 +171,7 @@ describe("assistant sign-in (integration)", () => {
       });
     }
     await prisma.listenerTasteMemorySettings.deleteMany({ where: { userId: USER_ID } });
+    await prisma.agentSignal.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantAuditEvent.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantFocusSession.deleteMany({ where: { userId: USER_ID } });
     await prisma.assistantPlayCheck.deleteMany({ where: { userId: USER_ID } });
@@ -306,7 +312,7 @@ describe("assistant sign-in (integration)", () => {
     expect(resource.body).toMatchObject({
       resource: RESOURCE,
       authorization_servers: ["http://localhost:3000/oauth"],
-      scopes_supported: ["catalog:read", "library:read", "library:write", "playback", "taste:read"],
+      scopes_supported: ["catalog:read", "library:read", "library:write", "playback", "taste:read", "listening:read"],
     });
 
     const metadata = await request(app.getHttpServer())
@@ -326,7 +332,7 @@ describe("assistant sign-in (integration)", () => {
         token_endpoint_auth_method: "none",
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
-        scope: "library:read library:write playback taste:read",
+        scope: "library:read library:write playback taste:read listening:read",
       })
       .expect(201);
     clientIds.push(res.body.client_id);
@@ -841,6 +847,65 @@ describe("assistant sign-in (integration)", () => {
       const res = await callTool(sessionId, "player.load", token.access_token, { playlistId: playlist.id }).expect(200);
       expect(result(res)).toMatchObject({ isError: true, structuredContent: { code: "SIGN_IN_REQUIRED" } });
       await prisma.playlist.delete({ where: { id: playlist.id } });
+    });
+  });
+
+  describe("Resonance and listening stats", () => {
+    function result(res: { body: { result: { structuredContent: Record<string, any>; isError?: boolean; content: Array<{ text: string }> } } }) {
+      return res.body.result;
+    }
+
+    afterAll(async () => {
+      await prisma.agentSignal.deleteMany({ where: { userId: USER_ID } });
+    });
+
+    it("shows the listener's year as a card that plays their top songs, only with listening:read", async () => {
+      const now = new Date();
+      for (const trackId of [TRACK_ID, TRACK_ID, SECOND_TRACK_ID]) {
+        await prisma.agentSignal.create({
+          data: {
+            userId: USER_ID,
+            trackId,
+            action: "complete",
+            weight: 1,
+            createdAt: new Date(now.getTime() - 60_000),
+            metadata: { outcome: { durationMs: 180_000, completionRatio: 1, playedThrough: true } },
+          },
+        });
+      }
+      const year = now.getUTCFullYear();
+
+      const clientId = await registerClient("Resonance Assistant");
+      const { token } = await signIn(clientId, "listening:read playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+
+      const card = await call("resonance.year", { year });
+      expect(card.isError).toBeFalsy();
+      expect(card.structuredContent).toMatchObject({
+        kind: "resonance",
+        title: `Your ${year} Resonance`,
+        year,
+        deeplink: `http://localhost:3001/resonance?year=${year}`,
+        listening: { plays: 3, tracks: 2 },
+        playlist: null,
+      });
+      expect(card.structuredContent.playTrackIds[0]).toBe(TRACK_ID);
+      expect(card.structuredContent.topTracks[0]).toMatchObject({ trackId: TRACK_ID, plays: 2, artist: "Night Signals" });
+      expect(card.structuredContent.topArtists[0]).toMatchObject({ name: "Night Signals" });
+      expect(card.content[0].text).toContain("Top tracks:");
+
+      const stats = await call("listening.stats", { days: 7 });
+      expect(stats.structuredContent).toMatchObject({ days: 7, listening: { plays: 3 } });
+      expect(stats.structuredContent.topTracks[0].trackId).toBe(TRACK_ID);
+
+      // Without listening:read, neither is reachable.
+      const other = await registerClient("Taste Only Assistant");
+      const { token: tasteOnly } = await signIn(other, "taste:read");
+      const otherSession = await mcpSession(tasteOnly.access_token);
+      const refused = await callTool(otherSession, "resonance.year", tasteOnly.access_token, {}).expect(403);
+      expect(refused.headers["www-authenticate"]).toContain('scope="listening:read"');
     });
   });
 

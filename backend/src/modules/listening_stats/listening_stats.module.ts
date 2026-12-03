@@ -14,5 +14,7 @@ import { YearRecapService } from "./year_recap.service";
 @Module({
   controllers: [ListeningStatsController, ListeningRecentController, YearRecapController],
   providers: [ListeningStatsService, ListeningRecentService, YearRecapService],
+  // The assistant tools read the same stats and year in review (listening:read).
+  exports: [ListeningStatsService, YearRecapService],
 })
 export class ListeningStatsModule {}

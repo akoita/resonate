@@ -38,6 +38,7 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 | `library:read` | See your library | `library.playlists`, `playlist.card` (a playlist as a card that plays in the chat, with its track ids); also needed to play or seed from a playlist |
 | `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |
 | `playback` | Play on your devices | `playback.play` with track ids, a release id or a playlist id and an optional player (the listener confirms on their open Resonate player, in a prompt naming the assistant and the track), `playback.devices`, `player.load` and `player.report` (the card's in-chat player), `focus.start`, `focus.status`, `focus.end` |
+| `listening:read` | See your listening stats | `resonance.year` (Resonance, the year in review, as a card that plays the listener's top songs in the chat and opens `/resonance`), `listening.stats` (7, 30, 90 or 365 days); same services and privacy rules as the web pages (a taste reset or switched-off memory applies) |
 | `taste:read` | Read your taste summary | `taste.summary` (switchable per assistant in Settings) |
 
 ## Entry points
