@@ -1,5 +1,4 @@
 import { prisma } from "../../db/prisma";
-import { resolveCreditedArtistNames } from "../shared/artist_attribution";
 import { hasSignal, TasteMemoryPolicy } from "./taste_memory.service";
 
 /**
@@ -142,6 +141,7 @@ export async function loadEmbeddingSeedSignals(
               genre: true,
               moods: true,
               primaryArtist: true,
+              artist: { select: { displayName: true } },
               artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
             },
           },
@@ -156,11 +156,14 @@ export async function loadEmbeddingSeedSignals(
     metadata: row.metadata,
     genre: row.track.release.genre,
     moods: row.track.release.moods,
-    // Credited artists only: the uploading account's label is not a taste signal (#2849).
-    artistNames: resolveCreditedArtistNames({
-      trackArtist: row.track.artist,
-      credits: row.track.release.artistCredits,
-      primaryArtist: row.track.release.primaryArtist,
-    }),
+    // Suppression checks every name a listener may have hidden: the track
+    // credit, each release credit, the free-text artist and the account label
+    // (#2849). Extra names only make a hide stricter.
+    artistNames: [
+      row.track.artist,
+      ...row.track.release.artistCredits.map((credit) => credit.displayName),
+      row.track.release.primaryArtist,
+      row.track.release.artist?.displayName,
+    ],
   }));
 }

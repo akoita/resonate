@@ -18,6 +18,8 @@ import { join, relative } from "path";
 const MODULES_DIR = join(__dirname, "..", "modules");
 
 const UPLOADER_NAME_READ = /release\??\.artist\??\.displayName/;
+/** The one allowed use: the value of the resolver's `accountDisplayName:` last resort. */
+const RESOLVER_FALLBACK = /accountDisplayName\s*:\s*[\w?.]*release\??\.artist\??\.displayName/g;
 
 /** Files allowed to read the account label directly, and why. */
 const ALLOWED: Record<string, string> = {
@@ -29,6 +31,10 @@ const ALLOWED: Record<string, string> = {
     "Duplicate-upload checks compare uploading accounts, not credits",
   "discovery_journal/discovery_journal.service.ts":
     "A hidden-artist signal also matches the account label, so hiding is never weaker",
+  "recommendations/recommendations.service.ts":
+    "Candidates keep the account label as the established hide and diversity key; creditedArtistName carries the credit (#2316)",
+  "recommendations/embedding_seeds.ts":
+    "Seed suppression checks every name a listener may have hidden, the account label included",
   "analytics/analytics_catalog_metadata.service.ts":
     "Analytics keeps the managing account as its own field (managerArtistName), next to the credited name",
   "mcp/mcp-listener-tools.service.ts":
@@ -52,9 +58,9 @@ function directReads(): Map<string, string[]> {
     readFileSync(path, "utf8")
       .split("\n")
       .forEach((line, index) => {
-        if (!UPLOADER_NAME_READ.test(line)) return;
-        // Passing the label to the resolver as its last resort is the rule.
-        if (/accountDisplayName\s*:/.test(line)) return;
+        // Passing the label to the resolver as its last resort is the rule;
+        // any other read on the same line still counts.
+        if (!UPLOADER_NAME_READ.test(line.replace(RESOLVER_FALLBACK, ""))) return;
         const lines = found.get(file) ?? [];
         lines.push(`${file}:${index + 1}: ${line.trim()}`);
         found.set(file, lines);

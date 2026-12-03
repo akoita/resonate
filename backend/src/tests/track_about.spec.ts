@@ -194,6 +194,11 @@ describe("the credited artist, not the uploading account (#2849)", () => {
     expect(about.intro.value?.name).toBe("Booba");
   });
 
+  it("keeps a credited name with a comma whole", () => {
+    const about = shapeTrackAbout(input({ trackArtist: "Tyler, The Creator", trackNote: "Hi" }, uploadedByAccount));
+    expect(about.trackNote.value?.name).toBe("Tyler, The Creator");
+  });
+
   it("uses the account label only when nothing is credited", () => {
     const about = shapeTrackAbout(
       input({ introDurationMs: 9000 }, { artistDisplayName: "Bouba", primaryArtist: null }),

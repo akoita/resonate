@@ -49,6 +49,7 @@ export class AnalyticsCatalogMetadataService {
       select: {
         id: true,
         title: true,
+        artist: true,
         releaseId: true,
         release: {
           select: {
@@ -80,6 +81,7 @@ export class AnalyticsCatalogMetadataService {
           .map((credit) => credit.artistId);
         const creditedArtistNames = mainCredits.map((credit) => credit.displayName).filter(Boolean);
         const creditedArtistName = resolveCreditedArtistName({
+          trackArtist: track.artist,
           credits: track.release.artistCredits,
           primaryArtist: track.release.primaryArtist,
           accountDisplayName: track.release.artist.displayName,

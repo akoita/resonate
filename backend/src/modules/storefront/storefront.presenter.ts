@@ -21,6 +21,7 @@ export type StorefrontStemPresentationRow = {
       id: string;
       title: string;
       primaryArtist: string | null;
+      artistCredits?: Array<{ role: string; displayName: string }> | null;
     };
   };
   pricing: {
@@ -37,6 +38,7 @@ export function buildStorefrontStemItem(
 ) {
   const artist = resolveCreditedArtistName({
     trackArtist: row.track.artist,
+    credits: row.track.release.artistCredits ?? null,
     primaryArtist: row.track.release.primaryArtist,
   });
   const stemLabel = row.title ?? `${row.track.title} - ${row.type}`;

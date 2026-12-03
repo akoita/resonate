@@ -1056,13 +1056,11 @@ export async function readTasteHistory(
         };
       })
       .filter((artist): artist is { label: string; aliases: string[] } => Boolean(artist));
-    const fallbackArtist = safeTasteLabel(
-      resolveCreditedArtistName({
-        trackArtist: track.artist,
-        primaryArtist: release.primaryArtist,
-        accountDisplayName: release.artist.displayName,
-      }),
-    );
+    // Same order as the shared resolver, each source sanitized in turn so a
+    // rejected name falls through to the next (#2849).
+    const fallbackArtist =
+      [track.artist, release.primaryArtist].map(safeTasteLabel).find((artist): artist is string => Boolean(artist)) ??
+      safeTasteLabel(resolveCreditedArtistName({ accountDisplayName: release.artist.displayName }));
     return {
       action: signal.action,
       trackId: signal.trackId,

@@ -1,4 +1,5 @@
 import { bandForEnergy, measuredTrackFeatures } from "../agents/measured_track_features";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 
 /**
  * "About this track" (#2771): grounded facts about one track, each with where
@@ -179,22 +180,28 @@ function trackNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAb
   if (!note) return null;
   // The note is shown under the credited artist; the managing account's label
   // is a last resort only (#2849).
-  const name =
-    artists.find((artist) => artist.role === "primary")?.name ??
-    text(input.release.artistDisplayName) ??
-    null;
+  const name = creditedName(input);
   return name ? { name, text: note } : null;
 }
 
-function creditedName(input: TrackAboutInput, artists: TrackAboutArtist[]): string | null {
-  // The credited artist first; the managing account's label only when nothing is credited (#2849).
-  return artists.find((artist) => artist.role === "primary")?.name ?? text(input.release.artistDisplayName) ?? null;
+/**
+ * The whole credited name ("Tyler, The Creator" stays whole), through the
+ * shared resolver: the managing account's label only when nothing is credited
+ * (#2849).
+ */
+function creditedName(input: TrackAboutInput): string | null {
+  return resolveCreditedArtistName({
+    trackArtist: input.trackArtist,
+    credits: input.release.credits,
+    primaryArtist: input.release.primaryArtist,
+    accountDisplayName: input.release.artistDisplayName,
+  });
 }
 
 function intro(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAbout["intro"]["value"] {
   const durationMs = input.introDurationMs;
   if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return null;
-  const name = creditedName(input, artists);
+  const name = creditedName(input);
   return name ? { name, durationMs } : null;
 }
 

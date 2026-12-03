@@ -63,9 +63,10 @@ Added in [#2849](https://github.com/akoita/resonate/issues/2849) so every
 listener- and agent-facing surface gives the same answer: top-bar search
 (releases and tracks), tracks saved from a playlist and the "Resonance" year
 playlist, playback intent candidates (the play prompt), About this track (artist
-note and intro credit), recommendation candidates (diversity and hide rules),
-the stem storefront, the composition report, taste-embedding seeds (credited
-names only) and the DJ learning fallback. Assistant tool output follows in
+note and intro credit), the stem storefront, the composition report, analytics
+track metadata and the DJ learning fallback. Hide rules keep matching the
+account label too (recommendation candidates, embedding seeds), so a hide is
+never weaker. Assistant tool output follows in
 [#2848](https://github.com/akoita/resonate/pull/2848).
 
 Intentionally **not** routed (account-anchored on purpose): community
