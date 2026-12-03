@@ -155,6 +155,17 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   the browser prompt. Keep a Resonate tab open and signed in, then ask the
   assistant to play a track: the tab asks you to confirm.
 
+## Scenario suite
+
+Listener requests, in their own words, with the test that proves each one
+([#2850](https://github.com/akoita/resonate/issues/2850)). The list, the parity
+table by surface and the manual pass before a release are in
+[assistant_scenarios.md](../architecture/assistant_scenarios.md). Requests that
+don't work yet are listed as gaps with where they are tracked.
+
+- Run: `cd backend && npx jest assistant_scenarios` (the `.integration` part
+  needs Docker).
+
 ## Related
 
 - [MCP server: assistant sign-in](../architecture/mcp_server.md#assistant-sign-in)
