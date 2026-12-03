@@ -50,6 +50,7 @@ describe("McpController (HTTP)", () => {
           trackCount: 4,
           licensable: true,
           deeplink: "http://localhost:3001/release/rel_1",
+          tracks: [{ id: "trk_1", title: "Opening", artist: "Test Artist" }],
         },
       ],
     });
@@ -142,7 +143,7 @@ describe("McpController (HTTP)", () => {
         version: "0.1.0",
       },
       surface: "listener",
-      tools: ["catalog.search", "track.about", "catalog.card", "library.playlists", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "playback.devices", "player.load", "player.report", "taste.summary", "focus.start", "focus.status", "focus.end"],
+      tools: ["catalog.search", "track.about", "catalog.card", "library.playlists", "playlist.card", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "playback.devices", "player.load", "player.report", "taste.summary", "focus.start", "focus.status", "focus.end"],
       toolDetails: expect.arrayContaining([
         expect.objectContaining({
           name: "catalog.search",

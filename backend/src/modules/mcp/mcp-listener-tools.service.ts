@@ -40,6 +40,7 @@ import {
   PLAYBACK_PLAY_OUTPUT,
   PLAYER_LOAD_OUTPUT,
   PLAYER_REPORT_OUTPUT,
+  PLAYLIST_CARD_OUTPUT,
   PLAYLIST_ADD_TRACKS_OUTPUT,
   PLAYLIST_CREATE_OUTPUT,
   SAVE_TRACK_OUTPUT,
@@ -47,6 +48,7 @@ import {
   TRACK_ABOUT_OUTPUT,
 } from "./mcp_output_schemas";
 import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard } from "./mcp-card";
+import { CREDITED_RELEASE_SELECT, catalogArtistLinks, creditedArtist, creditedArtistUrl, type CreditedArtist, type CreditedReleaseFields } from "./mcp_artist_credit";
 
 /** Input bounds for the listener tools. */
 const ID_MAX_LENGTH = 100;
@@ -81,7 +83,7 @@ type PlayableTrack = {
   title: string;
   artist: string | null;
   releaseId: string;
-  release: { title: string; genre: string | null; artist: { displayName: string } | null };
+  release: { title: string; genre: string | null } & CreditedReleaseFields;
 };
 
 /**
@@ -218,23 +220,21 @@ export class McpListenerToolsService {
           select: {
             id: true,
             title: true,
-            artistId: true,
             artworkMimeType: true,
-            artist: { select: { displayName: true } },
+            ...CREDITED_RELEASE_SELECT,
           },
         },
       },
     });
     if (!track) throw new ListenerToolError("RESOURCE_NOT_FOUND", "No public track has that id.");
-    const artistName = track.artist ?? track.release.artist?.displayName ?? null;
+    const credited = creditedArtist(track.artist, track.release);
+    const artistName = credited.name;
     return {
       summary: `${track.title}${artistName ? ` by ${artistName}` : ""}, from ${track.release.title}.`,
       kind: "track",
       title: track.title,
       subtitle: track.release.title,
-      artist: artistName
-        ? { name: artistName, url: track.release.artistId ? this.catalogService.buildMcpArtistDeeplink(track.release.artistId) : null }
-        : null,
+      artist: artistName ? { name: artistName, url: this.artistUrl(credited) } : null,
       artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(track.release),
       deeplink: this.catalogService.buildMcpReleaseDeeplink(track.release.id),
       playTrackIds: [track.id],
@@ -255,25 +255,23 @@ export class McpListenerToolsService {
           select: {
             id: true,
             title: true,
-            artistId: true,
-            primaryArtist: true,
             artworkMimeType: true,
-            artist: { select: { displayName: true } },
+            ...CREDITED_RELEASE_SELECT,
           },
         },
       },
     });
     const release = tracks[0]?.release;
     if (!release) throw new ListenerToolError("RESOURCE_NOT_FOUND", "No public release has that id.");
-    const artistName = release.artist?.displayName ?? release.primaryArtist ?? null;
+    // The release's credit, not a track's own override.
+    const credited = creditedArtist(null, release);
+    const artistName = credited.name;
     return {
       summary: `${release.title}${artistName ? ` by ${artistName}` : ""}, ${countLabel(tracks.length, "track")}.`,
       kind: "release",
       title: release.title,
       subtitle: countLabel(tracks.length, "track"),
-      artist: artistName
-        ? { name: artistName, url: release.artistId ? this.catalogService.buildMcpArtistDeeplink(release.artistId) : null }
-        : null,
+      artist: artistName ? { name: artistName, url: this.artistUrl(credited) } : null,
       artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(release),
       deeplink: this.catalogService.buildMcpReleaseDeeplink(release.id),
       playTrackIds: tracks.map((t) => t.id),
@@ -281,6 +279,31 @@ export class McpListenerToolsService {
       saveTrackId: null,
       aiDisclosure: null,
     };
+  }
+
+  private async playlistCard(userId: string, playlistId: string) {
+    const { name, trackIds, unavailableCount } = await this.playlistTracks(userId, playlistId);
+    const tracks = trackIds.length ? await this.playableTracks(trackIds.slice(0, PLAYLIST_TRACKS_MAX)) : [];
+    const first = tracks[0];
+    const firstRelease = first
+      ? await prisma.release.findUnique({ where: { id: first.releaseId }, select: { id: true, artworkMimeType: true } })
+      : null;
+    const card: McpCard = {
+      summary:
+        `Your playlist "${name}", ${countLabel(tracks.length, "track")}`
+        + (unavailableCount > 0 ? ` (${countLabel(unavailableCount, "track")} no longer public).` : "."),
+      kind: "playlist",
+      title: name,
+      subtitle: countLabel(tracks.length, "track"),
+      artist: null,
+      artworkUrl: firstRelease ? this.catalogService.buildMcpStoredArtworkUrl(firstRelease) : null,
+      deeplink: this.catalogService.buildMcpPlaylistDeeplink(playlistId),
+      playTrackIds: tracks.slice(0, PLAY_TRACKS_MAX).map((t) => t.id),
+      playHereUrl: null,
+      saveTrackId: null,
+      aiDisclosure: null,
+    };
+    return { ...card, playlistId, tracks: tracks.map(trackSummary), unavailableCount };
   }
 
   /** Tools that act for a signed-in listener; each needs its scope. */
@@ -323,6 +346,36 @@ export class McpListenerToolsService {
             items,
           };
         }),
+    );
+
+    server.registerTool(
+      "playlist.card",
+      {
+        title: "Show My Playlist",
+        description:
+          "Show one of the signed-in listener's playlists as a card that plays it in the chat, and list its public tracks (ids, titles, credited artists). Pass a playlistId from library.playlists. Needs the library:read scope; playing it from the card needs the playback scope.",
+        inputSchema: { playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists.") },
+        outputSchema: PLAYLIST_CARD_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        _meta: {
+          ui: { resourceUri: MCP_CARD_RESOURCE_URI },
+          "ui/resourceUri": MCP_CARD_RESOURCE_URI,
+        },
+      },
+      async ({ playlistId }, extra) => {
+        const result = await this.run("playlist.card", extra as ToolExtra, { signIn: true }, (userId) =>
+          this.playlistCard(userId, playlistId),
+        );
+        if (!result.isError) {
+          const card = result.structuredContent as McpCard & { tracks: Array<{ id: string; title: string; artist: string | null }> };
+          const listed = card.tracks
+            .slice(0, 10)
+            .map((t, i) => `${i + 1}. ${t.title}${t.artist ? ` by ${t.artist}` : ""} (${t.id})`);
+          const more = card.tracks.length > 10 ? [`and ${card.tracks.length - 10} more`] : [];
+          result.content = [{ type: "text", text: [cardText(card), ...listed, ...more].join("\n") }];
+        }
+        return result;
+      },
     );
 
     server.registerTool(
@@ -474,12 +527,15 @@ export class McpListenerToolsService {
       {
         title: "Play On My Resonate",
         description:
-          "Ask the listener's open Resonate player to play public tracks, or a whole release. Pass trackIds, or the releaseId that catalog.search returns. With several players open, call playback.devices and pass the deviceId the listener chose. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+          "Ask the listener's open Resonate player to play public tracks, a whole release, or one of the listener's playlists. Pass trackIds, the releaseId that catalog.search returns, or a playlistId from library.playlists. With several players open, call playback.devices and pass the deviceId the listener chose. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids to play, in order."),
           releaseId: idSchema
             .optional()
             .describe("Catalog release id from catalog.search: plays the release's tracks in order."),
+          playlistId: idSchema
+            .optional()
+            .describe("The listener's playlist id from library.playlists: plays its public tracks in order."),
           deviceId: idSchema
             .optional()
             .describe("A player from playback.devices. Leave out to use the listener's open player."),
@@ -487,14 +543,10 @@ export class McpListenerToolsService {
         outputSchema: PLAYBACK_PLAY_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
-      async ({ trackIds, releaseId, deviceId }, extra) =>
+      async ({ trackIds, releaseId, playlistId, deviceId }, extra) =>
         this.run("playback.play", extra as ToolExtra, { signIn: true }, async (userId) => {
-          if (Boolean(trackIds?.length) === Boolean(releaseId)) {
-            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackIds or releaseId.");
-          }
           const intents = this.require(this.playbackIntents);
-          const tracks = await this.playableTracks(
-            releaseId ? await this.releaseTrackIds(releaseId) : unique(trackIds!),
+          const tracks = await this.playableTracks(await this.playSource(userId, { trackIds, releaseId, playlistId }, extra as ToolExtra),
           );
           const command = intents.requestPlay(userId, {
             trackIds: tracks.map((t) => t.id),
@@ -550,28 +602,38 @@ export class McpListenerToolsService {
    * vocals choice, played on the listener's own Resonate after they confirm.
    */
   private registerFocusTools(server: McpServer, writeHints: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean }) {
-    const artistUrl = (artistId: string) => this.catalogService.buildMcpArtistDeeplink(artistId);
+    const artistUrl = (artist: CreditedArtist) => this.artistUrl(artist);
 
     server.registerTool(
       "focus.start",
       {
         title: "Start A Focus Session",
         description:
-          "Build a focus set of public Resonate tracks for a length, energy and vocals choice, and ask the listener's open Resonate player to play it. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
+          "Build a focus or DJ set of public Resonate tracks for a length, and optionally a genre (\"world\", \"hip-hop\"), mood, energy, vocals choice, and a track, album or playlist it should sound like, then ask the listener's open Resonate player to play it. The listener confirms once on that device; a running session is replaced. Fails with NO_ACTIVE_DEVICE when no player is open. Needs the playback scope.",
         inputSchema: {
           minutes: z.number().int().min(FOCUS_MINUTES_MIN).max(FOCUS_MINUTES_MAX).describe("Length of the session in minutes."),
           energy: z.enum(["low", "medium", "high"]).optional().describe("Energy of the music; any energy when left out."),
           vocals: z.boolean().default(true).describe("false keeps only instrumental tracks."),
-          seedTrackId: idSchema.optional().describe("A catalog track the set should sound like."),
+          genre: z.string().trim().min(1).max(60).optional().describe("Only tracks of this genre or genre family, for example world, african, hip-hop, jazz."),
+          mood: z.string().trim().min(1).max(60).optional().describe("Tracks the artist tagged with this mood come first, for example calm or uplifting."),
+          seedTrackId: idSchema.optional().describe("A catalog track the set should sound like (trackId from catalog.search)."),
+          seedReleaseId: idSchema.optional().describe("A catalog release (album) the set should sound like (releaseId from catalog.search)."),
+          seedPlaylistId: idSchema.optional().describe("One of the listener's playlists the set should sound like (from library.playlists)."),
         },
         outputSchema: FOCUS_START_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
-      async ({ minutes, energy, vocals, seedTrackId }, extra) =>
+      async ({ minutes, energy, vocals, genre, mood, seedTrackId, seedReleaseId, seedPlaylistId }, extra) =>
         this.run("focus.start", extra as ToolExtra, { signIn: true }, async (userId) => {
           const focus = this.require(this.focusSessions);
+          if (seedPlaylistId) this.requireLibraryRead(extra as ToolExtra);
           const clientId = (extra as ToolExtra).authInfo?.clientId ?? "unknown";
-          const { session, picks } = await focus.start(userId, clientId, { minutes, energy, vocals, seedTrackId }, artistUrl);
+          const { session, picks } = await focus.start(
+            userId,
+            clientId,
+            { minutes, energy, vocals, genre, mood, seedTrackId, seedReleaseId, seedPlaylistId },
+            artistUrl,
+          );
           return {
             summary:
               `Built a ${session.minutes}-minute focus set of ${countLabel(picks.length, "track")} by ${countLabel(session.artists.length, "artist")}. `
@@ -703,6 +765,16 @@ export class McpListenerToolsService {
     return result;
   }
 
+  /** A listener's playlists are library data: reading one also needs library:read. */
+  private requireLibraryRead(extra: ToolExtra) {
+    if (!extra.authInfo?.scopes?.includes("library:read")) {
+      throw new ListenerToolError(
+        "SIGN_IN_REQUIRED",
+        "Using a playlist needs the listener to allow the library:read scope as well.",
+      );
+    }
+  }
+
   /** The listener of a signed-in call, or null when the call lacks the scope. */
   private listenerFor(extra: ToolExtra, tool: string): string | null {
     const scope = MCP_TOOL_SCOPES[tool];
@@ -744,22 +816,20 @@ export class McpListenerToolsService {
       {
         title: "Load Tracks Into The In-Chat Player",
         description:
-          "Used by the Resonate card to play music inside the chat: returns the public tracks of a release (or the given track ids), in order, with their stream addresses. Pass releaseId or trackIds. Needs the playback scope. To play on a Resonate app instead, use playback.play.",
+          "Used by the Resonate card to play music inside the chat: returns the public tracks of a release, a listener's playlist, or the given track ids, in order, with their stream addresses. Pass one of trackIds, releaseId or playlistId. Needs the playback scope. To play on a Resonate app instead, use playback.play.",
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids, in order."),
           releaseId: idSchema.optional().describe("Catalog release id: its public tracks in order."),
+          playlistId: idSchema.optional().describe("The listener's playlist id: its public tracks in order."),
         },
         outputSchema: PLAYER_LOAD_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         // Only the card calls this: hosts that follow MCP Apps hide it from the model.
         _meta: { ui: { visibility: ["app"] } },
       },
-      async ({ trackIds, releaseId }, extra) =>
-        this.run("player.load", extra as ToolExtra, { signIn: true }, async () => {
-          if (Boolean(trackIds?.length) === Boolean(releaseId)) {
-            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackIds or releaseId.");
-          }
-          const ids = releaseId ? await this.releaseTrackIds(releaseId) : unique(trackIds!);
+      async ({ trackIds, releaseId, playlistId }, extra) =>
+        this.run("player.load", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const ids = await this.playSource(userId, { trackIds, releaseId, playlistId }, extra as ToolExtra);
           const rows = await prisma.track.findMany({
             where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: ids } }] },
             select: {
@@ -771,10 +841,8 @@ export class McpListenerToolsService {
                 select: {
                   id: true,
                   title: true,
-                  artistId: true,
-                  primaryArtist: true,
                   artworkMimeType: true,
-                  artist: { select: { displayName: true } },
+                  ...CREDITED_RELEASE_SELECT,
                 },
               },
             },
@@ -784,13 +852,14 @@ export class McpListenerToolsService {
           const tracks = ids.flatMap((id) => {
             const row = byId.get(id);
             if (!row) return [];
+            const credited = creditedArtist(row.artist, row.release);
             return [
               {
                 trackId: row.id,
                 releaseId: row.releaseId,
-                artistId: row.release.artistId ?? null,
+                artistId: credited.artistId,
                 title: row.title,
-                artist: row.artist ?? row.release.artist?.displayName ?? row.release.primaryArtist ?? null,
+                artist: credited.name,
                 release: row.release.title,
                 artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(row.release),
                 streamUrl: playerStreamUrl(origin, row.releaseId, row.id),
@@ -853,6 +922,11 @@ export class McpListenerToolsService {
     );
   }
 
+  /** The credited artist's profile, or the catalog page for the credit name. */
+  private artistUrl(artist: CreditedArtist): string | null {
+    return creditedArtistUrl(artist, catalogArtistLinks(this.catalogService));
+  }
+
   /** The connected assistant's registered name, as the listener approved it. */
   private async assistantName(extra: ToolExtra): Promise<string | undefined> {
     const connectionId = extra.authInfo?.extra?.connectionId;
@@ -862,6 +936,52 @@ export class McpListenerToolsService {
       select: { clientName: true },
     });
     return row?.clientName ?? undefined;
+  }
+
+  /** The track ids to play: given ids, a release's, or the listener's playlist's. */
+  private async playSource(
+    userId: string,
+    source: { trackIds?: string[]; releaseId?: string; playlistId?: string },
+    extra: ToolExtra,
+  ): Promise<string[]> {
+    const given = [Boolean(source.trackIds?.length), Boolean(source.releaseId), Boolean(source.playlistId)];
+    if (given.filter(Boolean).length !== 1) {
+      throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackIds, releaseId or playlistId.");
+    }
+    if (source.releaseId) return this.releaseTrackIds(source.releaseId);
+    if (source.playlistId) {
+      this.requireLibraryRead(extra);
+      const { trackIds } = await this.playlistTracks(userId, source.playlistId);
+      if (trackIds.length === 0) {
+        throw new ListenerToolError("RESOURCE_UNAVAILABLE", "None of this playlist's tracks can be played on Resonate, so nothing was played.");
+      }
+      return trackIds.slice(0, PLAY_TRACKS_MAX);
+    }
+    return unique(source.trackIds!);
+  }
+
+  /**
+   * The listener's own playlist: its name and its publicly playable track ids,
+   * in playlist order. Tracks that are no longer public are counted, not played.
+   */
+  private async playlistTracks(userId: string, playlistId: string) {
+    const playlist = await prisma.playlist.findUnique({
+      where: { id: playlistId },
+      select: { userId: true, name: true, trackIds: true },
+    });
+    if (!playlist || playlist.userId !== userId) {
+      throw new ListenerToolError("RESOURCE_NOT_FOUND", "You have no playlist with that id.");
+    }
+    const ordered = unique(playlist.trackIds);
+    const rows = ordered.length
+      ? await prisma.track.findMany({
+          where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: ordered } }] },
+          select: { id: true },
+        })
+      : [];
+    const playable = new Set(rows.map((row) => row.id));
+    const trackIds = ordered.filter((id) => playable.has(id));
+    return { name: playlist.name, trackIds, unavailableCount: ordered.length - trackIds.length };
   }
 
   /** A public release's playable track ids, in release order. */
@@ -890,7 +1010,7 @@ export class McpListenerToolsService {
         title: true,
         artist: true,
         releaseId: true,
-        release: { select: { title: true, genre: true, artist: { select: { displayName: true } } } },
+        release: { select: { title: true, genre: true, ...CREDITED_RELEASE_SELECT } },
       },
     });
     const byId = new Map(rows.map((row) => [row.id, row]));
@@ -914,7 +1034,7 @@ export class McpListenerToolsService {
       source: "remote",
       catalogTrackId: track.id,
       title: track.title,
-      artist: track.artist ?? track.release.artist?.displayName ?? null,
+      artist: creditedArtist(track.artist, track.release).name,
       album: track.release.title,
       genre: track.release.genre,
       remoteUrl: `/catalog/releases/${releaseId}/tracks/${encodeURIComponent(track.id)}/stream`,
@@ -1039,7 +1159,7 @@ function countLabel(count: number, noun: string) {
 }
 
 function describeTrack(track: PlayableTrack) {
-  const artist = track.artist ?? track.release.artist?.displayName;
+  const artist = creditedArtist(track.artist, track.release).name;
   return `"${track.title}"${artist ? ` by ${artist}` : ""}`;
 }
 
@@ -1047,7 +1167,7 @@ function trackSummary(track: PlayableTrack) {
   return {
     id: track.id,
     title: track.title,
-    artist: track.artist ?? track.release.artist?.displayName ?? null,
+    artist: creditedArtist(track.artist, track.release).name,
     releaseId: track.releaseId,
     releaseTitle: track.release.title,
   };

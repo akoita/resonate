@@ -57,6 +57,42 @@ describe("focus set builder (#2824)", () => {
     expect(picks[0].reason).toBe("Shares Ambient and drone with your seed track.");
   });
 
+  it("keeps only the asked genre, by release genre or measured family, and says so", () => {
+    const picks = pickFocusSet(
+      [
+        track("mali", { genre: "Afro-Mandingue" }),
+        track("tagged", { genre: "Bambara", families: ["world"] }),
+        track("rap", { genre: "French Rap" }),
+        track("none"),
+      ],
+      { minutes: 60, vocals: true, genre: "world" },
+      fixed,
+    );
+    expect(picks.map((p) => p.trackId)).toContain("tagged");
+    expect(picks.map((p) => p.trackId)).not.toContain("rap");
+    expect(picks.map((p) => p.trackId)).not.toContain("none");
+    expect(picks.find((p) => p.trackId === "tagged")!.reason).toBe("Bambara (asked for world).");
+  });
+
+  it("puts tracks the artist tagged with the asked mood first", () => {
+    const picks = pickFocusSet(
+      [track("plain"), track("calm", { moods: ["Calm", "Warm"] })],
+      { minutes: 60, vocals: true, mood: "calm" },
+      fixed,
+    );
+    expect(picks.map((p) => p.trackId)).toEqual(["calm", "plain"]);
+    expect(picks[0].reason).toBe("Tagged calm by the artist.");
+  });
+
+  it("names the seed kind in the reason", () => {
+    const picks = pickFocusSet(
+      [track("one", { families: ["ambient"] })],
+      { minutes: 60, vocals: true, seedFamilies: ["ambient"], seedLabel: "your seed album" },
+      fixed,
+    );
+    expect(picks[0].reason).toBe("Shares ambient with your seed album.");
+  });
+
   it("stops once the asked length is filled, counting unmeasured tracks as 3.5 minutes", () => {
     const candidates = Array.from({ length: 10 }, (_, i) => track(`t${i}`, { durationSeconds: i % 2 ? null : 300 }));
     const picks = pickFocusSet(candidates, { minutes: 15, vocals: true }, fixed);

@@ -53,22 +53,23 @@ capability metadata for external agents:
 
 | Tool | Payment | Purpose |
 | --- | --- | --- |
-| `catalog.search(query, limit)` | Free | Search public release cards |
+| `catalog.search(query, limit)` | Free | Search public release cards; each lists its public `tracks` (id, title, credited artist) so an assistant can play or seed one |
 | `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
 | `catalog.card(trackId \| releaseId)` | Free | A track or release card for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere |
 | `stem.quote(stemId, licenseType)` | Free | `/mcp/pro` only. For producers: a USDC quote and x402 challenge |
 | `stem.download(stemId, licenseType, paymentProof)` | x402 | `/mcp/pro` only. For producers: validate proof and return the purchased stem resource |
 | `library.playlists()` | Free, `library:read` | The signed-in listener's own playlists |
+| `playlist.card(playlistId)` | Free, `library:read` | One of the listener's playlists as an MCP Apps card (kind `playlist`) that plays it in the chat, plus its public `tracks` (id, title, credited artist) and `unavailableCount` |
 | `library.save_track(trackId)` | Free, `library:write` | Save a public track to the listener's library |
 | `artist.follow(artistId)` | Free, `library:write` | Follow an artist |
 | `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |
 | `playlist.add_tracks(playlistId, trackIds)` | Free, `library:write` | Add public tracks to the listener's playlist |
-| `playback.play(trackIds \| releaseId, deviceId?)` | Free, `playback` | Ask the listener's open Resonate player to play tracks, or a whole release in order; the listener confirms there, in a prompt that names the assistant and the first track |
-| `player.load(releaseId \| trackIds)` | Free, `playback` | For the card's in-chat player: the public tracks, in order, with the same public stream address the web player uses |
+| `playback.play(trackIds \| releaseId \| playlistId, deviceId?)` | Free, `playback` (a playlist also needs `library:read`) | Ask the listener's open Resonate player to play tracks, a whole release, or the public tracks of one of their playlists, in order; the listener confirms there, in a prompt that names the assistant and the first track |
+| `player.load(releaseId \| trackIds \| playlistId)` | Free, `playback` (a playlist also needs `library:read`) | For the card's in-chat player: the public tracks, in order, with the same public stream address the web player uses |
 | `player.report(trackId, action, positionMs?, durationMs?)` | Free, `playback` | For the card's in-chat player: `started`, `skipped`, `played_through` or `completed`, recorded like the web player's plays (consent-gated, `source: assistant_card`, `initiator: listener`) |
 | `playback.devices()` | Free, `playback` | List the listener's open Resonate players (label such as "Chrome on Windows", state, `deviceId`) so the listener can choose where `playback.play` sends music |
 | `taste.summary()` | Free, `taste:read` | A short taste digest (top genres and moods, energy, discoveries count); the listener can switch it off per assistant |
-| `focus.start(minutes, energy?, vocals?, seedTrackId?)` | Free, `playback` | Builds a focus set of public tracks (measured energy and vocals, seed families first, at most two per artist, each pick with a reason) and asks the open player to play it after the listener confirms; replaces a running session |
+| `focus.start(minutes, genre?, mood?, energy?, vocals?, seedTrackId? \| seedReleaseId? \| seedPlaylistId?)` | Free, `playback` (a playlist seed also needs `library:read`) | Builds a focus or DJ set of public tracks (only the asked genre or genre family, by release genre or measured family; tracks the artist tagged with the mood first; measured energy and vocals; seed families first, at most two per artist, each pick with a reason) and asks the open player to play it after the listener confirms; replaces a running session |
 | `focus.status()` | Free, `playback` | The latest focus session: waiting, playing, declined or ended, minutes left, artists in the set |
 | `focus.end(playlistName?)` | Free, `playback` (+ `library:write` to save) | Ends the session, lists the artists in the set, optionally saves it as a private playlist |
 
@@ -76,7 +77,11 @@ Listener tools (#2808) call the same services as the web app, accept only
 publicly playable catalog tracks, and answer with a plain `summary` line the
 assistant can read back. Errors use stable codes (`SIGN_IN_REQUIRED`,
 `RESOURCE_NOT_FOUND`, `RESOURCE_UNAVAILABLE`, `INVALID_REQUEST`, `NOT_ALLOWED`,
-`NO_ACTIVE_DEVICE`). `playback.play` goes through playback intents: with no
+`NO_ACTIVE_DEVICE`). Every artist name and link in these tools, the card and
+the in-chat player is the release's credited artist (`mcp/mcp_artist_credit.ts`,
+over `shared/artist_attribution.ts`), never the account that uploaded it: a
+single credited identity links to its profile, otherwise the name links to its
+catalog credit page. `playback.play` goes through playback intents: with no
 open Resonate player it answers `NO_ACTIVE_DEVICE` and plays nothing;
 otherwise the web player asks the listener to confirm, and the command carries
 the agent markers (`initiator: external_agent`, `agentOriginated: true`).

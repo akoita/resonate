@@ -103,7 +103,8 @@ describe("PlaybackIntentBridge helpers", () => {
       album: "Signals",
       source: "remote",
       catalogTrackId: "track-1",
-      artistId: "artist-1",
+      // No artist credit: no profile link, never the uploading account's.
+      artistId: null,
       releaseId: "release-1",
       remoteUrl: "http://localhost:3000/catalog/releases/release-1/tracks/track-1/stream",
       remoteArtworkUrl: "http://localhost:3000/catalog/releases/release-1/artwork",
@@ -113,6 +114,27 @@ describe("PlaybackIntentBridge helpers", () => {
       isEncrypted: false,
       encryptionMetadata: null,
     });
+  });
+});
+
+describe("credited artist in the play prompt", () => {
+  it("names the credited artist, not the account that uploaded the release", () => {
+    const track = mapCatalogTrackToLocalTrack({
+      ...catalogTrack,
+      artist: null,
+      release: {
+        ...catalogTrack.release!,
+        primaryArtist: "Booba",
+        artist: { id: "uploader-1", displayName: "Bouba", userId: "manager-user" },
+        artistCredits: [
+          { id: "c1", releaseId: "release-1", artistId: "booba-1", role: "main", displayName: "Booba", identityStatus: "selected", sortOrder: 0 },
+        ],
+      },
+    } as typeof catalogTrack);
+
+    expect(track.artist).toBe("Booba");
+    expect(track.albumArtist).toBe("Booba");
+    expect(track.artistId).toBe("booba-1");
   });
 });
 
