@@ -26,6 +26,8 @@ export interface ResonanceCardContext {
   stemsIn: number;
   soundOn: boolean;
   onPlayYear: () => void;
+  /** "Save as a playlist" (or a link to the saved one) for the year's top songs; null when there is nothing to save. */
+  saveYearAction?: ReactNode;
   /** The share panel and closing actions, rendered on the last card. */
   outroActions: ReactNode;
   /** The start buttons, rendered on the first card until the story starts. */
@@ -420,9 +422,12 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
               ))}
             </ol>
             {!ctx.shared && listening.topTracks.some((track) => track.available) && (
-              <button type="button" className="rz-button rz-button-primary" onClick={ctx.onPlayYear}>
-                Play your year
-              </button>
+              <div className="rz-outro-links">
+                <button type="button" className="rz-button rz-button-primary" onClick={ctx.onPlayYear}>
+                  Play your year
+                </button>
+                {ctx.saveYearAction}
+              </div>
             )}
           </div>
         </>

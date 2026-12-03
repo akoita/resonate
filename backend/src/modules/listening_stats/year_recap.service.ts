@@ -3,6 +3,8 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
+import { classifyTrackAvailability } from "../catalog/track-availability";
+import { catalogPathsFor, RESONANCE_PLAYLIST_KIND } from "../playlist/playlist.service";
 import { aggregateListeningStats, PLAY_ACTIONS, type ListeningStatsWindow } from "./listening_stats.aggregate";
 import { PLAY_READ_CAP, EARLIER_TRACKS_CAP, readListeningMemory, toTrackInfo, trackSelect } from "./listening_stats.service";
 import {
@@ -25,6 +27,15 @@ import {
 } from "./year_recap.aggregate";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Songs in a Resonance year playlist: the year's most played that can still be streamed. */
+export const YEAR_PLAYLIST_LIMIT = 50;
+
+export interface ResonancePlaylistLink {
+  playlistId: string;
+  name: string;
+  trackCount: number;
+}
+
 /** How long a public recap is kept in memory before it is computed again. */
 export const PUBLIC_RECAP_CACHE_MS = 2 * 60 * 1000;
 const PUBLIC_RECAP_CACHE_LIMIT = 500;
@@ -417,6 +428,74 @@ export class YearRecapService {
       },
       firstListeners: hideSmallCount(firstListeners.length),
     };
+  }
+
+  // --- Year playlist ---------------------------------------------------------
+
+  /** The listener's Resonance playlist for a year, if they saved it. */
+  async getYearPlaylist(userId: string, year: number): Promise<ResonancePlaylistLink | null> {
+    const row = await prisma.playlist.findUnique({ where: { userId_recapYear: { userId, recapYear: year } } });
+    return row ? { playlistId: row.id, name: row.name, trackCount: row.trackIds.length } : null;
+  }
+
+  /**
+   * Saves the year's most played songs as a playlist Resonate owns the content
+   * of: "Resonance <year>", the listener's most played songs that can still be
+   * streamed, most played first. Saving again refreshes it. The listener can't
+   * rename it or change its songs (`assertEditablePlaylist`), but can move,
+   * share or delete it.
+   */
+  async saveYearPlaylist(userId: string, year: number, now: Date = new Date()): Promise<ResonancePlaylistLink> {
+    const { from, to } = recapYearBounds(year, now);
+    const { resetAt } = await readListeningMemory(userId);
+    const inYear: Prisma.DateTimeFilter =
+      resetAt && resetAt >= from ? { gt: resetAt, lt: to } : { gte: from, lt: to };
+    const counts = await prisma.agentSignal.groupBy({
+      by: ["trackId"],
+      where: { userId, action: { in: [...PLAY_ACTIONS] }, createdAt: inYear },
+      _count: { trackId: true },
+      orderBy: [{ _count: { trackId: "desc" } }, { trackId: "asc" }],
+      take: YEAR_PLAYLIST_LIMIT * 3,
+    });
+    const tracks = await prisma.track.findMany({
+      where: { id: { in: counts.map((row) => row.trackId) } },
+      include: { release: { include: { artist: true } } },
+    });
+    const byId = new Map(tracks.map((track) => [track.id, track]));
+    const playable = counts
+      .map((row) => byId.get(row.trackId))
+      .filter((track): track is NonNullable<typeof track> => Boolean(track))
+      .filter((track) => classifyTrackAvailability(track).state === "available")
+      .slice(0, YEAR_PLAYLIST_LIMIT);
+    if (playable.length === 0) throw new NotFoundException("No songs from this year can be saved yet.");
+
+    const name = `Resonance ${year}`;
+    const trackIds = playable.map((track) => track.id);
+    const playlist = await prisma.$transaction(async (tx) => {
+      for (const track of playable) {
+        const paths = catalogPathsFor({ releaseId: track.releaseId, trackId: track.id });
+        await tx.libraryTrack.upsert({
+          where: { userId_catalogTrackId: { userId, catalogTrackId: track.id } },
+          create: {
+            userId,
+            catalogTrackId: track.id,
+            source: "remote",
+            title: track.title,
+            artist: track.artist ?? track.release.primaryArtist ?? track.release.artist.displayName,
+            album: track.release.title,
+            remoteUrl: paths.streamPath,
+            remoteArtworkUrl: paths.artworkPath,
+          },
+          update: {},
+        });
+      }
+      return tx.playlist.upsert({
+        where: { userId_recapYear: { userId, recapYear: year } },
+        create: { userId, name, trackIds, kind: RESONANCE_PLAYLIST_KIND, recapYear: year },
+        update: { name, trackIds },
+      });
+    });
+    return { playlistId: playlist.id, name: playlist.name, trackCount: playlist.trackIds.length };
   }
 
   // --- Public links ---------------------------------------------------------

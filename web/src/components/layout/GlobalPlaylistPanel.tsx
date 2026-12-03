@@ -15,9 +15,11 @@ import {
     reorderTracks,
     removeTrackFromPlaylist,
     syncPlaylists,
+    isReadOnlyPlaylist,
 } from "../../lib/playlistStore";
 import {
     applyPlaylistDrop,
+    readOnlyDropToast,
     parsePlaylistDropPayload,
     playlistDropEffect,
     playlistDropForTarget,
@@ -266,7 +268,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                 { label: "Play Next", icon: <PlayNextIcon />, onClick: () => { void queuePlaylist(p, "next"); } },
                 { label: "Add to Queue", icon: <AddToQueueIcon />, onClick: () => { void queuePlaylist(p, "queue"); } },
                 { separator: true, label: "", onClick: () => { } },
-                { label: "Rename", icon: <RenameIcon />, onClick: () => setModalState({ type: 'rename-playlist', isOpen: true, targetId: p.id, initialValue: p.name }) },
+                ...(isReadOnlyPlaylist(p) ? [] : [{ label: "Rename", icon: <RenameIcon />, onClick: () => setModalState({ type: 'rename-playlist', isOpen: true, targetId: p.id, initialValue: p.name }) }]),
                 { label: "Delete", icon: <DeleteIcon />, variant: "destructive", onClick: () => handleDeletePlaylist(p.id, p.name) },
             ]
         });
@@ -294,7 +296,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             items: [
                 ...queueActions.contextMenuItems(track),
                 { separator: true, label: "", onClick: () => { } },
-                { label: "Remove from Playlist", icon: <RemoveIcon />, variant: "destructive", onClick: () => handleRemoveTrack(p.id, track.id) },
+                ...(isReadOnlyPlaylist(p) ? [] : [{ label: "Remove from Playlist", icon: <RemoveIcon />, variant: "destructive" as const, onClick: () => handleRemoveTrack(p.id, track.id) }]),
             ]
         });
     };
@@ -395,7 +397,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
     const handleReorder = async (playlistId: string, fromIndex: number, toIndex: number) => {
         if (fromIndex === toIndex) return;
         const playlist = playlists.find(p => p.id === playlistId);
-        if (!playlist) return;
+        if (!playlist || isReadOnlyPlaylist(playlist)) return;
 
         const newTrackIds = [...playlist.trackIds];
         const [movedTrackId] = newTrackIds.splice(fromIndex, 1);
@@ -439,7 +441,8 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         try {
             const outcome = await applyPlaylistDrop(playlistId, request, index);
             if (!outcome.ok) {
-                failed();
+                if (outcome.readOnly) addToast(readOnlyDropToast(playlistName));
+                else failed();
                 return;
             }
             addToast(playlistDropToast(outcome.playlist.name || playlistName, outcome.requested, outcome.added, outcome.title));

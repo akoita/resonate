@@ -31,6 +31,11 @@ restates the at-least-85%-to-the-artist rule.
   (story 9:16, square, wide images; Share, Download, Copy caption), **Play your
   year** (queues the top songs), **Watch again**, a year switch and, for
   accounts that run an artist profile, the artist recap.
+- **Save as a playlist** (tracks card and last card): keeps up to 50 of the
+  year's top songs as **Resonance <year>** in the Library. Saving again (shown
+  as **Update with my latest top songs** while the year is open) refreshes the
+  same playlist. The listener owns it (play, share, move, delete) but cannot
+  rename it or change its songs.
 - **Public link** (opt-in, on the share screen): **Make a public link** gives
   one link per year, `/resonance/s/<token>`, that anyone can open without
   signing in. **Stop sharing** deletes it and the link stops working. Once it
@@ -106,6 +111,22 @@ restates the at-least-85%-to-the-artist rule.
 - Post text ends with one line on what Resonate is, since most people who see
   a post have never heard of it.
 
+### Year playlist
+
+- `Playlist.kind` (`user` by default, `resonance` for a saved year) and
+  `Playlist.recapYear`, unique per user and year.
+- `GET|POST /listening/recap/playlist?year=` (JWT; POST throttled 10/min per
+  user). POST ranks the year's plays (after any listening-memory reset), keeps
+  available tracks, up to 50, and upserts the playlist; 404 when nothing can
+  be saved.
+- `PlaylistService.updatePlaylist` refuses a new name or track list on any
+  non-`user` playlist (403), which also covers assistant tools. Visibility and
+  folder changes, and deletion, stay allowed.
+- Web: `isReadOnlyPlaylist` (`playlistStore.ts`) turns every store edit into a
+  no-op, and the Library, playlist panel and add-to-playlist dialog hide
+  rename, remove, reorder and drop targets for it, with a "Made by Resonance"
+  badge.
+
 ### Story and sound
 
 - `web/src/lib/resonance.ts`: season window, card list (cards without data are
@@ -139,6 +160,7 @@ restates the at-least-85%-to-the-artist rule.
 - `backend/src/tests/year_recap_aggregate.spec.ts`,
   `year_recap.controller.http.spec.ts`, `year_recap.integration.spec.ts`.
 - `web/src/lib/resonance.test.ts`, `web/src/lib/resonanceStory.test.ts`,
+  `web/src/lib/resonancePlaylist.test.ts`,
   `web/src/components/layout/sidebarDestinations.test.ts`.
 - Fixture for screenshots and visual checks: `web/tests/fixtures/resonance-mock.mjs`.
 

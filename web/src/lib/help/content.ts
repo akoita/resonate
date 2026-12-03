@@ -2769,7 +2769,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "library",
     audiences: ["listener", "artist"],
     status: "available",
-    keywords: ["resonance", "year in review", "year in music", "recap", "yearly recap", "annual", "wrapped", "rewind", "share", "story", "top artist", "top songs", "artist recap", "end of year"],
+    keywords: ["resonance", "year in review", "year in music", "recap", "yearly recap", "annual", "wrapped", "rewind", "share", "story", "top artist", "top songs", "artist recap", "end of year", "year playlist", "save top songs"],
     sections: [
       {
         id: "open",
@@ -2813,6 +2813,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "Sound button (M)", description: "Turns the music on or off." },
               { term: "Pause button (Space)", description: "Holds the current card. Cards do not move on by themselves if your device asks for reduced motion." },
               { term: "Play your year", description: "Queues your top songs in the player." },
+              { term: "Save as a playlist", description: "Keeps up to 50 of your top songs as “Resonance <year>” in your Library." },
             ],
           },
           {
@@ -2888,6 +2889,33 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "note",
             title: "What a public link shows",
             text: "Your numbers, top artists, songs and sound. Never your name, your account, the days you listened, or who you follow.",
+          },
+        ],
+      },
+      {
+        id: "playlist",
+        heading: "Keep your year as a playlist",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "On your songs card or the last card, choose Save as a playlist.",
+              "Open it from the card, or find “Resonance <year>” in Library › Playlists.",
+              "While the year is still going, choose Update with my latest top songs to refresh it.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["You can", "You can't"],
+            rows: [
+              ["Play it, queue it, share it, move it to a folder, delete it", "Rename it, add, remove or reorder its songs"],
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Why it's locked",
+            text: "Resonance keeps the list so it stays a true record of your year. To change it, add its songs to a playlist of your own.",
           },
         ],
       },

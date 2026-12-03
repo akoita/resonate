@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getReleaseTrackStreamUrl, getStemPreviewUrl, type YearRecap } from "../../lib/api";
 import { usePlayer } from "../../lib/playerContext";
@@ -20,6 +21,7 @@ import { useToast } from "../ui/Toast";
 import { ResonanceCardContent, type ResonanceCardContext } from "./ResonanceCards";
 import { ResonanceSharePanel } from "./ResonanceSharePanel";
 import { ResonanceStoryShare } from "./ResonanceStoryShare";
+import { libraryPlaylistHref, useResonancePlaylist } from "./useResonancePlaylist";
 
 /** How long a card stays before the story moves on, in seconds. */
 const CARD_SECONDS = 7;
@@ -118,6 +120,9 @@ export function ResonanceStory({
   const reducedMotion = useReducedMotion();
   const { isPlaying, togglePlay, playQueue } = usePlayer();
   const { addToast } = useToast();
+  const router = useRouter();
+  const canSaveYear = !shared && recap.listening.topTracks.some((track) => track.available);
+  const yearPlaylist = useResonancePlaylist(recap.year, canSaveYear);
 
   const startIndex = shared?.start ? Math.max(0, cards.findIndex((item) => item.kind === shared.start)) : -1;
   const [started, setStarted] = useState(startIndex >= 0);
@@ -275,6 +280,41 @@ export function ResonanceStory({
     return null;
   })();
 
+  const saveYear = async () => {
+    try {
+      const saved = await yearPlaylist.save();
+      if (!saved) return;
+      addToast({
+        type: "success",
+        title: `Saved as “${saved.name}”`,
+        message: `${saved.trackCount} ${saved.trackCount === 1 ? "song" : "songs"} in your Library. Resonance keeps the list, so it stays your ${recap.year}.`,
+        actionLabel: "Open",
+        onClick: () => router.push(libraryPlaylistHref(saved.playlistId)),
+      });
+    } catch {
+      addToast({ type: "error", title: "Couldn't save your year", message: "Try again in a moment." });
+    }
+  };
+
+  // Saving again refreshes the list while the year is still being played.
+  const yearStillOpen = recap.year >= new Date().getFullYear();
+  const saveYearAction = !canSaveYear ? null : yearPlaylist.playlist ? (
+    <span className="rz-save-year">
+      <Link className="rz-button" href={libraryPlaylistHref(yearPlaylist.playlist.playlistId)}>
+        Open “{yearPlaylist.playlist.name}”
+      </Link>
+      {yearStillOpen && (
+        <button type="button" className="rz-inline-link" onClick={() => void saveYear()} disabled={yearPlaylist.busy}>
+          {yearPlaylist.busy ? "Updating…" : "Update with my latest top songs"}
+        </button>
+      )}
+    </span>
+  ) : (
+    <button type="button" className="rz-button" onClick={() => void saveYear()} disabled={yearPlaylist.busy}>
+      {yearPlaylist.busy ? "Saving…" : "Save as a playlist"}
+    </button>
+  );
+
   const startActions = !started && shared ? (
     <div className="rz-start">
       <button type="button" className="rz-button rz-button-primary" onClick={() => begin(false)}>
@@ -323,6 +363,7 @@ export function ResonanceStory({
             Play your year
           </button>
         )}
+        {saveYearAction}
         <button type="button" className="rz-button" onClick={replay}>
           Watch again
         </button>
@@ -361,6 +402,7 @@ export function ResonanceStory({
     stemsIn,
     soundOn,
     onPlayYear: () => void playYear(),
+    saveYearAction,
     outroActions,
     startActions,
     sharing,

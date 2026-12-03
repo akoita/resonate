@@ -46,8 +46,20 @@ export interface Playlist {
     trackIds: string[];
     folderId: string | null; // null = root level
     visibility: PlaylistVisibility; // "private" (default) | "public"
+    /** "resonance" for a year saved from Resonance: its name and songs are fixed. */
+    kind?: "user" | "resonance";
+    recapYear?: number | null;
     createdAt: string;
     updatedAt: string;
+}
+
+/**
+ * A playlist Resonance made from the listener's year. Its owner can move,
+ * share, play or delete it, but not rename it or change its songs: it stays a
+ * record of that year (the backend refuses those edits too).
+ */
+export function isReadOnlyPlaylist(playlist: Pick<Playlist, "kind"> | null | undefined): boolean {
+    return Boolean(playlist?.kind && playlist.kind !== "user");
 }
 
 export interface PlaylistFolder {
@@ -63,6 +75,8 @@ function mapApiPlaylist(p: {
     trackIds: string[];
     folderId?: string | null;
     visibility?: PlaylistVisibility;
+    kind?: string;
+    recapYear?: number | null;
     createdAt: string;
     updatedAt: string;
 }): Playlist {
@@ -72,6 +86,8 @@ function mapApiPlaylist(p: {
         trackIds: p.trackIds,
         folderId: p.folderId ?? null,
         visibility: p.visibility ?? "private",
+        kind: p.kind === "resonance" ? "resonance" : "user",
+        recapYear: p.recapYear ?? null,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
     };
@@ -133,6 +149,7 @@ export async function renamePlaylist(
     id: string,
     newName: string
 ): Promise<Playlist | null> {
+    if (isReadOnlyPlaylist(await getPlaylist(id))) return null;
     const token = getToken();
     if (token && !id.startsWith("playlist_")) {
         try {
@@ -432,7 +449,7 @@ export async function addTrackToPlaylist(
     index?: number
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
 
     // Avoid duplicates
     if (!playlist.trackIds.includes(trackId)) {
@@ -474,7 +491,7 @@ export async function addTracksToPlaylist(
     index?: number
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
 
     const existingSet = new Set(playlist.trackIds);
     const newTrackIds: string[] = [];
@@ -544,7 +561,7 @@ export async function addTrackRefsToPlaylist(
     index?: number
 ): Promise<{ playlist: Playlist; added: number } | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
     const fresh = newPlaylistTrackRefs(playlist.trackIds, refs);
     if (fresh.length === 0) return { playlist, added: 0 };
     const updated = await addTracksToPlaylist(playlistId, fresh.map((ref) => ref.id), index);
@@ -559,7 +576,7 @@ export async function removeTrackFromPlaylist(
     trackId: string
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
 
     playlist.trackIds = playlist.trackIds.filter((id) => id !== trackId);
     playlist.updatedAt = new Date().toISOString();
@@ -591,7 +608,7 @@ export async function removeTracksFromPlaylist(
     trackIds: readonly string[]
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
     const removing = new Set(trackIds);
     if (removing.size === 0) return playlist;
 
@@ -626,7 +643,7 @@ export async function reorderTracks(
     newTrackIds: string[]
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
 
     playlist.trackIds = newTrackIds;
     playlist.updatedAt = new Date().toISOString();
@@ -657,7 +674,7 @@ export async function addTracksByCriteria(
     criteria: { album?: string; artist?: string }
 ): Promise<Playlist | null> {
     const playlist = await getPlaylist(playlistId);
-    if (!playlist) return null;
+    if (!playlist || isReadOnlyPlaylist(playlist)) return null;
 
     // Import listTracks to get all library tracks
     const { listTracks } = await import("./localLibrary");

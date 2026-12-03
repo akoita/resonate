@@ -14,6 +14,7 @@ import {
     deleteFolder,
     renamePlaylist,
     deletePlaylist,
+    isReadOnlyPlaylist,
 } from "../../lib/playlistStore";
 import { useToast } from "../ui/Toast";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
@@ -225,7 +226,7 @@ export function PlaylistSidebar({
                                                     <span className="sidebar-item-icon">🎶</span>
                                                     <span className="sidebar-item-name">{p.name}</span>
                                                     <div className="sidebar-item-actions ml-auto">
-                                                        <button onClick={(e) => handleRenamePlaylist(e, p)} title="Rename">✏️</button>
+                                                        {!isReadOnlyPlaylist(p) && <button onClick={(e) => handleRenamePlaylist(e, p)} title="Rename">✏️</button>}
                                                         <button onClick={(e) => handleDeletePlaylist(e, p)} title="Delete">🗑️</button>
                                                     </div>
                                                 </div>
@@ -254,7 +255,7 @@ export function PlaylistSidebar({
                                 <span className="sidebar-item-icon">🎶</span>
                                 <span className="sidebar-item-name">{p.name}</span>
                                 <div className="sidebar-item-actions ml-auto">
-                                    <button onClick={(e) => handleRenamePlaylist(e, p)} title="Rename">✏️</button>
+                                    {!isReadOnlyPlaylist(p) && <button onClick={(e) => handleRenamePlaylist(e, p)} title="Rename">✏️</button>}
                                     <button onClick={(e) => handleDeletePlaylist(e, p)} title="Delete">🗑️</button>
                                 </div>
                             </div>

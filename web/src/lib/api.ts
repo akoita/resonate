@@ -4715,6 +4715,27 @@ export function revokeResonanceShare(token: string, year: number): Promise<{ rev
   return apiRequest<{ revoked: boolean }>(`/listening/recap/share?year=${year}`, { method: "DELETE" }, token);
 }
 
+/** The "Resonance <year>" playlist: the year's top songs, kept by Resonance. */
+export interface ResonancePlaylistLink {
+  playlistId: string;
+  name: string;
+  trackCount: number;
+}
+
+export async function getResonancePlaylist(token: string, year: number): Promise<ResonancePlaylistLink | null> {
+  const result = await apiRequest<{ playlist: ResonancePlaylistLink | null }>(
+    `/listening/recap/playlist?year=${year}`,
+    { cache: "no-store" },
+    token,
+  );
+  return result.playlist;
+}
+
+/** Saves (or refreshes) the year's top songs as a playlist the listener can't rename or edit. */
+export function saveResonancePlaylist(token: string, year: number): Promise<ResonancePlaylistLink> {
+  return apiRequest<ResonancePlaylistLink>(`/listening/recap/playlist?year=${year}`, { method: "POST" }, token);
+}
+
 /** Resonance for artists: how listeners met an artist profile this account runs. */
 export async function getArtistYearRecap(
   token: string,
