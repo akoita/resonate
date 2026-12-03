@@ -15,7 +15,7 @@ import { ArtistProfileEditor } from "../../../components/artist/ArtistProfileEdi
 import { useRecordRecentView } from "../../../components/home/RecordRecentView";
 import { FollowArtistButton } from "../../../components/artist/FollowArtistButton";
 import { useAuth } from "../../../components/auth/AuthProvider";
-import { artistProfileHref, legacyArtistAliasDestination, legacyArtistAliasSearchName, libraryArtistHref, publicReleaseHref } from "../../../lib/artistRoutes";
+import { artistProfileHref, isCreditedArtistProfile, legacyArtistAliasDestination, legacyArtistAliasSearchName, libraryArtistHref, publicReleaseHref } from "../../../lib/artistRoutes";
 import { summarizeCreditedArtists } from "../../../lib/catalogDisplay";
 import { listTracks } from "../../../lib/localLibrary";
 import { libraryArtistNameForProfile } from "../../../lib/libraryNavigation";
@@ -48,6 +48,9 @@ export default function ArtistPage() {
         && managementAccess?.currentUserAccess.scopes.includes("PROFILE_EDIT") === true;
     const isOwnProfile = managementAccess?.resourceId === artist?.id
         && (managementAccess?.currentUserAccess.isOwner === true || canEditProfile);
+    // A `manager` profile is the account that uploads and manages releases,
+    // not an artist (#2858): no Artist label, Follow, DJ or Jump back in.
+    const isAccountManager = Boolean(artist) && !isCreditedArtistProfile(artist);
     const playbackTracks = useMemo(() => catalogArtistPlaybackTracks(releases), [releases]);
 
     useEffect(() => {
@@ -174,9 +177,10 @@ export default function ArtistPage() {
         new Set(releases.map((r) => r.genre).filter((g): g is string => Boolean(g))),
     ).slice(0, 4);
 
-    // #2735: remembered on this device for Home's "Jump back in".
+    // #2735: remembered on this device for Home's "Jump back in", credited
+    // artists only (#2858).
     useRecordRecentView(
-        !loading && artist
+        !loading && artist && isCreditedArtistProfile(artist)
             ? {
                 kind: "artist",
                 id: artist.id,
@@ -185,6 +189,7 @@ export default function ArtistPage() {
                 imageUrl: coverArt,
                 href: artistProfileHref(artist.id),
                 artistId: artist.id,
+                profileType: artist.profileType ?? undefined,
             }
             : null,
     );
@@ -225,12 +230,17 @@ export default function ArtistPage() {
                     </div>
                     <div className="artist-info">
                         <div className="flex items-center gap-3 mb-3">
-                            <span className="artist-label mb-0">Artist</span>
-                            {artist ? <span className="artist-verified-badge">RESONATE PROFILE</span> : null}
+                            <span className="artist-label mb-0">{isAccountManager ? "Account manager" : "Artist"}</span>
+                            {artist && !isAccountManager ? <span className="artist-verified-badge">RESONATE PROFILE</span> : null}
                         </div>
                         <h1 className="artist-name-lg text-gradient">
                             {artist?.displayName || placeholderName || "Unknown Artist"}
                         </h1>
+                        {isAccountManager ? (
+                            <p className="artist-stats">
+                                Uploads and manages releases on Resonate. Each release names its credited artists.
+                            </p>
+                        ) : (
                         <p className="artist-stats">
                             {loading ? (
                                 "Loading catalog"
@@ -246,6 +256,7 @@ export default function ArtistPage() {
                                 </>
                             )}
                         </p>
+                        )}
                         {genres.length > 0 ? (
                             <div className="artist-genres">
                                 {genres.map((g) => (
@@ -257,7 +268,7 @@ export default function ArtistPage() {
                             <p className="artist-bio">{artist.summary}</p>
                         ) : null}
                         <ArtistSocialLinksRow website={artist?.website} socialLinks={artist?.socialLinks} />
-                        {artist ? (
+                        {artist && !isAccountManager ? (
                             <FollowArtistButton artistId={artist.id} source="artist_page" hidden={isOwnProfile} />
                         ) : null}
                         {playbackTracks.length > 0 || libraryArtistName ? (
@@ -287,12 +298,12 @@ export default function ArtistPage() {
                                 ) : null}
                             </div>
                         ) : null}
-                        {artist && trackCount > 0 ? (
+                        {artist && !isAccountManager && trackCount > 0 ? (
                             <div className="library-artist-actions">
                                 <StartDjFromSeedButton seed={{ kind: "artist", id: artist.id, label: artist.displayName }} />
                             </div>
                         ) : null}
-                        {artist ? (
+                        {artist && !isAccountManager ? (
                             <ArtistCampaignLink artistId={artist.id} artistName={artist.displayName} />
                         ) : null}
                         {artist ? (
@@ -309,6 +320,8 @@ export default function ArtistPage() {
                 </div>
             </div>
 
+            {isAccountManager ? null : (
+            <>
             <Tabs
                 items={[
                     { id: "discography", label: "Discography", panelId: "discography-panel" },
@@ -383,6 +396,8 @@ export default function ArtistPage() {
                   <ArtistCommunityTab artistId={artistId} artist={artist} />
               )}
             </div>
+            </>
+            )}
         </div>
     );
 }

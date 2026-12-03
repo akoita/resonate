@@ -105,6 +105,14 @@ the uploader's manager identity out of public rankings.
 
 ## Public profiles, catalog credits, and the local library
 
+An account manager's own `/artist/<id>` page (`profileType: "manager"`) is
+labelled **Account manager**, not Artist: no Follow, DJ, Shows or
+discography, since credits never point at a manager profile. Home's Jump back
+in remembers only credited profiles (`isCreditedArtistProfile` in
+`web/src/lib/artistRoutes.ts`) and drops stored entries without a credited
+type; recent plays take their artist id from `resolveCreditedArtistId`
+([#2858](https://github.com/akoita/resonate/issues/2858)).
+
 The three destinations communicate different identity guarantees:
 
 - `/artist/<profile-id>` is a managed Resonate profile backed by a stable id.

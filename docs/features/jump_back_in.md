@@ -28,7 +28,7 @@ title, an artist or owner line, "Played …" or "Opened …", and a one-click pl
 | --- | --- | --- |
 | Album / Single / EP / Remix | plays (server) and opened release pages | plays the release; a played one resumes at the last track |
 | Playlist (your own, or someone's public one) | plays from that playlist (server) and opened playlist pages | plays the playlist; a played one resumes at the last track |
-| Artist | opened artist pages | plays the artist's releases, newest first |
+| Artist | opened pages of credited artists (never an account manager's page, #2858) | plays the artist's releases, newest first |
 | Stems (a release's stem mixer) | opened `/release/:id?mixer=true` | plays the release; the tile opens the mixer |
 | Show | opened campaign pages (never drafts) | none; opens the campaign |
 | Stem | opened stem pages | none; opens the stem |

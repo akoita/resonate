@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { classifyTrackAvailability } from "../catalog/track-availability";
 import { deriveReleaseAiDisclosureSummary } from "../catalog/ai-disclosure.policy";
-import { MAIN_ARTIST_CREDIT_ROLES, normalizeCreditName, resolveCreditedArtistName } from "../shared/artist_attribution";
+import { resolveCreditedArtistId, resolveCreditedArtistName } from "../shared/artist_attribution";
 import { PLAY_ACTIONS } from "./listening_stats.aggregate";
 import { readListeningMemory } from "./listening_stats.service";
 import {
@@ -34,14 +34,13 @@ const recentTrackSelect = {
       rightsRoute: true,
       withdrawnAt: true,
       withdrawalReason: true,
-      artistId: true,
       primaryArtist: true,
       artworkUrl: true,
       artworkMimeType: true,
       artworkRevision: true,
       artist: { select: { displayName: true } },
       artistCredits: {
-        select: { role: true, displayName: true, artistId: true },
+        select: { role: true, displayName: true, artistId: true, identityStatus: true },
         orderBy: { sortOrder: "asc" as const },
       },
       publishedRemixProject: { select: { id: true } },
@@ -62,17 +61,13 @@ type RecentTrackRow = Prisma.TrackGetPayload<{ select: typeof recentTrackSelect 
 
 function toRecentTrackInfo(track: RecentTrackRow): RecentTrackInfo {
   const release = track.release;
-  const artistName =
-    resolveCreditedArtistName({
-      trackArtist: track.artist,
-      credits: release.artistCredits,
-      primaryArtist: release.primaryArtist,
-      accountDisplayName: release.artist?.displayName,
-    }) ?? "Unknown Artist";
-  const mainCredit = release.artistCredits.find((credit) =>
-    MAIN_ARTIST_CREDIT_ROLES.has(credit.role.toLowerCase()),
-  );
-  const overridden = normalizeCreditName(track.artist) !== "";
+  const attribution = {
+    trackArtist: track.artist,
+    credits: release.artistCredits,
+    primaryArtist: release.primaryArtist,
+    accountDisplayName: release.artist?.displayName,
+  };
+  const artistName = resolveCreditedArtistName(attribution) ?? "Unknown Artist";
   return {
     trackId: track.id,
     title: track.title,
@@ -81,7 +76,8 @@ function toRecentTrackInfo(track: RecentTrackRow): RecentTrackInfo {
     releaseTitle: release.title,
     releaseType: release.type,
     isRemix: Boolean(release.publishedRemixProject),
-    artistId: !overridden && mainCredit ? mainCredit.artistId : release.artistId,
+    // The credited artist's profile, never the uploading account (#2858).
+    artistId: resolveCreditedArtistId(attribution),
     artistName,
     artworkUrl: release.artworkUrl,
     hasUploadedArtwork: Boolean(release.artworkMimeType),
