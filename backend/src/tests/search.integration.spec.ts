@@ -26,6 +26,10 @@ const creditedRelease = `${TEST_PREFIX}credited`;
 const creditedTrack = `${TEST_PREFIX}creditedtrk`;
 const hiddenCreditRelease = `${TEST_PREFIX}hiddencredit`;
 const hiddenCreditTrack = `${TEST_PREFIX}hiddencredittrk`;
+// Uploaded by a manager account, credited to another artist (#2849).
+const managedRelease = `${TEST_PREFIX}managed`;
+const managedTrack = `${TEST_PREFIX}managedtrk`;
+const creditedArtistId = `${TEST_PREFIX}creditedartist`;
 
 describe("top-bar search (#2671)", () => {
   const service = new SearchService(new PlaylistService());
@@ -112,6 +116,10 @@ describe("top-bar search (#2671)", () => {
   });
 
   afterAll(async () => {
+    await prisma.releaseArtistCredit.deleteMany({ where: { releaseId: managedRelease } });
+    await prisma.track.deleteMany({ where: { id: managedTrack } });
+    await prisma.release.deleteMany({ where: { id: managedRelease } });
+    await prisma.artist.deleteMany({ where: { id: creditedArtistId } });
     await prisma.playlist.deleteMany({ where: { id: { in: [publicPlaylist, privatePlaylist, deadPlaylist] } } });
     await prisma.libraryTrack.deleteMany({ where: { userId: ownerUser } });
     await prisma.track.deleteMany({ where: { id: { in: [liveTrack, removedTrack, withdrawnTrack, draftTrack, creditedTrack, hiddenCreditTrack] } } });
@@ -134,6 +142,26 @@ describe("top-bar search (#2671)", () => {
     expect(results.releases).toHaveLength(2);
     expect(results.tracks.map((track) => track.id).sort()).toEqual([creditedTrack, liveTrack].sort());
     expect(results.playlists.map((p) => p.id)).toEqual([publicPlaylist]);
+  });
+
+  it("names the credited artist, never the uploading account (#2849)", async () => {
+    await prisma.artist.create({ data: { id: creditedArtistId, displayName: `Booba ${TOKEN}` } });
+    await prisma.release.create({
+      data: {
+        id: managedRelease,
+        artistId,
+        title: `Managed ${TOKEN} Record`,
+        status: "published",
+        artistCredits: {
+          create: [{ artistId: creditedArtistId, role: "main", displayName: `Booba ${TOKEN}`, identityStatus: "selected" }],
+        },
+        tracks: { create: [{ id: managedTrack, title: `Managed ${TOKEN} Cut`, position: 1 }] },
+      },
+    });
+
+    const result = await service.search(`Managed ${TOKEN}`);
+    expect(result.releases.find((release) => release.id === managedRelease)?.artistName).toBe(`Booba ${TOKEN}`);
+    expect(result.tracks.find((track) => track.id === managedTrack)?.artistName).toBe(`Booba ${TOKEN}`);
   });
 
   it("never shows a withdrawn release or its tracks", async () => {

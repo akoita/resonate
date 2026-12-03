@@ -459,7 +459,7 @@ export class YearRecapService {
     });
     const tracks = await prisma.track.findMany({
       where: { id: { in: counts.map((row) => row.trackId) } },
-      include: { release: { include: { artist: true } } },
+      include: { release: { include: { artist: true, artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } } } } },
     });
     const byId = new Map(tracks.map((track) => [track.id, track]));
     const playable = counts
@@ -481,7 +481,12 @@ export class YearRecapService {
             catalogTrackId: track.id,
             source: "remote",
             title: track.title,
-            artist: track.artist ?? track.release.primaryArtist ?? track.release.artist.displayName,
+            artist: resolveCreditedArtistName({
+              trackArtist: track.artist,
+              credits: track.release.artistCredits,
+              primaryArtist: track.release.primaryArtist,
+              accountDisplayName: track.release.artist.displayName,
+            }),
             album: track.release.title,
             remoteUrl: paths.streamPath,
             remoteArtworkUrl: paths.artworkPath,

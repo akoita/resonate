@@ -142,6 +142,7 @@ export async function loadEmbeddingSeedSignals(
               moods: true,
               primaryArtist: true,
               artist: { select: { displayName: true } },
+              artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
             },
           },
         },
@@ -155,8 +156,12 @@ export async function loadEmbeddingSeedSignals(
     metadata: row.metadata,
     genre: row.track.release.genre,
     moods: row.track.release.moods,
+    // Suppression checks every name a listener may have hidden: the track
+    // credit, each release credit, the free-text artist and the account label
+    // (#2849). Extra names only make a hide stricter.
     artistNames: [
       row.track.artist,
+      ...row.track.release.artistCredits.map((credit) => credit.displayName),
       row.track.release.primaryArtist,
       row.track.release.artist?.displayName,
     ],
