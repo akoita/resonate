@@ -42,6 +42,7 @@ import {
   resolveCreditedArtistName,
 } from "../shared/artist_attribution";
 import {
+  PLAYABLE_TRACK_WHERE,
   RELEASE_STATUS_WITHDRAWN,
   WITHDRAWABLE_RELEASE_STATUSES,
 } from "./track-availability";
@@ -404,7 +405,12 @@ export type McpCatalogSearchItem = {
   licensable: boolean;
   aiDisclosure: ReturnType<typeof deriveReleaseAiDisclosureSummary>;
   deeplink: string;
+  /** Public, playable tracks in release order, so an assistant can play or seed one. */
+  tracks: Array<{ id: string; title: string; artist: string }>;
 };
+
+/** Tracks listed per release in an MCP search result. */
+const MCP_SEARCH_TRACKS_PER_RELEASE = 25;
 
 export type PlayerActionKey =
   | "save"
@@ -1873,6 +1879,8 @@ export class CatalogService implements OnModuleInit {
         id: true,
         releaseId: true,
         title: true,
+        // The credited artist (#1492): the track's own credit and the release credits.
+        artist: true,
         position: true,
         explicit: true,
         isrc: true,
@@ -1914,7 +1922,8 @@ export class CatalogService implements OnModuleInit {
             rightsEvaluatedAt: true,
             artworkMimeType: true,
             artworkRevision: true,
-            artist: { select: { id: true, displayName: true, userId: true } }
+            artist: { select: { id: true, displayName: true, userId: true } },
+            artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
           }
         },
         artistIntro: { select: { durationMs: true, status: true } },
@@ -3775,6 +3784,20 @@ export class CatalogService implements OnModuleInit {
       take: cappedLimit,
     });
 
+    const playable = releases.length
+      ? await prisma.track.findMany({
+          where: { AND: [PLAYABLE_TRACK_WHERE, { releaseId: { in: releases.map((r) => r.id) } }] },
+          orderBy: [{ releaseId: "asc" }, { position: "asc" }],
+          select: { id: true, title: true, artist: true, releaseId: true },
+        })
+      : [];
+    const tracksByRelease = new Map<string, typeof playable>();
+    for (const track of playable) {
+      const list = tracksByRelease.get(track.releaseId) ?? [];
+      if (list.length < MCP_SEARCH_TRACKS_PER_RELEASE) list.push(track);
+      tracksByRelease.set(track.releaseId, list);
+    }
+
     return {
       items: releases.map((release) => ({
         id: release.id,
@@ -3791,6 +3814,18 @@ export class CatalogService implements OnModuleInit {
         ),
         aiDisclosure: deriveReleaseAiDisclosureSummary(release.tracks),
         deeplink: this.buildMcpReleaseDeeplink(release.id),
+        tracks: (tracksByRelease.get(release.id) ?? []).map((track) => ({
+          id: track.id,
+          title: track.title,
+          // The credited artist (#1492): the track's own credit, else the release's.
+          artist:
+            resolveCreditedArtistName({
+              trackArtist: track.artist,
+              credits: release.artistCredits,
+              primaryArtist: release.primaryArtist,
+              accountDisplayName: release.artist?.displayName,
+            }) || "Unknown Artist",
+        })),
       })),
     };
   }
@@ -3821,6 +3856,25 @@ export class CatalogService implements OnModuleInit {
   buildMcpArtistDeeplink(artistId: string): string {
     return this.toAbsoluteUrl(
       `/artist/${encodeURIComponent(artistId)}`,
+      process.env.FRONTEND_URL || "http://localhost:3001",
+    );
+  }
+
+  /**
+   * Absolute URL of the catalog page for a credited artist name, for MCP cards
+   * when no single artist profile stands behind the credit (web `catalogArtistHref`).
+   */
+  buildMcpArtistCreditDeeplink(name: string): string {
+    return this.toAbsoluteUrl(
+      `/catalog/artists/${encodeURIComponent(name)}`,
+      process.env.FRONTEND_URL || "http://localhost:3001",
+    );
+  }
+
+  /** Absolute URL of a listener's playlist page, for MCP cards. */
+  buildMcpPlaylistDeeplink(playlistId: string): string {
+    return this.toAbsoluteUrl(
+      `/playlist/${encodeURIComponent(playlistId)}`,
       process.env.FRONTEND_URL || "http://localhost:3001",
     );
   }

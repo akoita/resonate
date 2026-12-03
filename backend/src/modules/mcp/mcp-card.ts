@@ -23,9 +23,9 @@ export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
 /** What the card tool returns as `structuredContent`; the card renders it. */
 export type McpCard = {
   summary: string;
-  kind: "track" | "release";
+  kind: "track" | "release" | "playlist";
   title: string;
-  /** "Single", an album title for a track, or a track count for a release. */
+  /** "Single", an album title for a track, or a track count for a release or playlist. */
   subtitle: string | null;
   artist: { name: string; url: string | null } | null;
   artworkUrl: string | null;
@@ -34,7 +34,7 @@ export type McpCard = {
   playTrackIds: string[];
   /** Opens Resonate on the device showing the card and starts playing there. */
   playHereUrl: string | null;
-  /** The track Save adds to the library; null for a release. */
+  /** The track Save adds to the library; null for a release or playlist. */
   saveTrackId: string | null;
   aiDisclosure: "NONE" | "PARTLY" | "ALL" | "UNDECLARED" | null;
 };

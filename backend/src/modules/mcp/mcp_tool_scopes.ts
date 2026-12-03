@@ -7,6 +7,7 @@ import type { AssistantScope } from "../assistant_auth/assistant_scopes";
  */
 export const MCP_TOOL_SCOPES: Readonly<Record<string, AssistantScope>> = {
   "library.playlists": "library:read",
+  "playlist.card": "library:read",
   "library.save_track": "library:write",
   "artist.follow": "library:write",
   "playlist.create": "library:write",

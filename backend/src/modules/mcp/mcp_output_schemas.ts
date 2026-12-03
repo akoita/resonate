@@ -47,6 +47,14 @@ export const CATALOG_CARD_OUTPUT = {
   aiDisclosure: z.enum(["NONE", "PARTLY", "ALL", "UNDECLARED"]).nullable(),
 };
 
+export const PLAYLIST_CARD_OUTPUT = {
+  ...CATALOG_CARD_OUTPUT,
+  kind: z.literal("playlist"),
+  playlistId: z.string(),
+  tracks: z.array(trackSummary).describe("The playlist's public tracks, in order, with credited artists."),
+  unavailableCount: z.number().int().describe("Tracks in the playlist that are no longer public."),
+};
+
 export const LIBRARY_PLAYLISTS_OUTPUT = {
   summary: z.string(),
   items: z.array(

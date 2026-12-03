@@ -35,9 +35,9 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 | --- | --- | --- |
 | (none) | | `catalog.search`, `track.about` (public, never the listener's DJ pick note), `catalog.card` (public card; its Play and Save need the scopes below) |
 | `catalog:read` | Browse the catalog | reserved; the catalog tools are public |
-| `library:read` | See your library | `library.playlists` |
+| `library:read` | See your library | `library.playlists`, `playlist.card` (a playlist as a card that plays in the chat, with its track ids); also needed to play or seed from a playlist |
 | `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |
-| `playback` | Play on your devices | `playback.play` with track ids or a release id and an optional player (the listener confirms on their open Resonate player, in a prompt naming the assistant and the track), `playback.devices`, `player.load` and `player.report` (the card's in-chat player), `focus.start`, `focus.status`, `focus.end` |
+| `playback` | Play on your devices | `playback.play` with track ids, a release id or a playlist id and an optional player (the listener confirms on their open Resonate player, in a prompt naming the assistant and the track), `playback.devices`, `player.load` and `player.report` (the card's in-chat player), `focus.start`, `focus.status`, `focus.end` |
 | `taste:read` | Read your taste summary | `taste.summary` (switchable per assistant in Settings) |
 
 ## Entry points
@@ -56,10 +56,18 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   `GET /assistant-auth/connections`, `DELETE /assistant-auth/connections/:id`,
   `GET /assistant-auth/taste-preview`, `PATCH /assistant-auth/connections/:id/taste`,
   `GET /assistant-focus/current`, `POST /assistant-focus/:id/stop` (focus banner).
+- Credited artist: every assistant surface (tool output, cards, the in-chat
+  player, the play prompt on the web player, focus artists) names the
+  release's credited artist and links its single credited profile, else the
+  catalog credit page; never the account that uploaded the release
+  (`mcp_artist_credit.spec.ts` lists the surfaces).
 - Focus sessions (#2824): `focus.start` builds a set of public, playable tracks
-  for a length (10 to 180 minutes), an optional energy band and vocals choice
-  (no vocals keeps only tracks measured instrumental) and an optional seed
-  track whose descriptor families come first; at most two tracks per artist,
+  for a length (10 to 180 minutes), an optional genre or genre family (the
+  same matcher as AI DJ sessions, on the release genre or measured families),
+  an optional mood (tracks the artist tagged with it come first), an optional
+  energy band and vocals choice (no vocals keeps only tracks measured
+  instrumental) and an optional seed track, release or playlist whose
+  descriptor families come first; at most two tracks per artist,
   never back to back, at most 25 tracks, each with a reason. It plays through
   the same path as `playback.play` (one confirmation, `AssistantPlayCheck`).
   `focus.status` and `focus.end` report waiting, playing, declined or ended,

@@ -351,7 +351,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: "Search Catalog",
         description:
-          "Search public Resonate releases by title, artist, genre, or track title.",
+          "Search public Resonate releases by title, artist, genre, or track title. Each release lists its public tracks with their ids.",
         inputSchema: {
           query: z
             .string()
@@ -381,6 +381,9 @@ export class McpService implements OnModuleDestroy {
               trackCount: z.number().int(),
               licensable: z.boolean(),
               deeplink: z.string(),
+              tracks: z
+                .array(z.object({ id: z.string(), title: z.string(), artist: z.string() }))
+                .describe("Public tracks in release order: pass a track id to playback.play, catalog.card or focus.start."),
               availableActions: z.array(availableActionSchema),
             }),
           ),

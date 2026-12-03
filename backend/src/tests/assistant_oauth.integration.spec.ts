@@ -49,6 +49,8 @@ const TRACK_ID = `${TEST_PREFIX}track`;
 const SECOND_TRACK_ID = `${TEST_PREFIX}track2`;
 const HIDDEN_RELEASE_ID = `${TEST_PREFIX}hidden_release`;
 const HIDDEN_TRACK_ID = `${TEST_PREFIX}hidden_track`;
+/** The credited artist of RELEASE_ID once a test credits it; ARTIST_ID is the uploading account. */
+const CREDITED_ARTIST_ID = `${TEST_PREFIX}credited`;
 
 function pkcePair() {
   const verifier = randomBytes(32).toString("base64url");
@@ -131,6 +133,8 @@ describe("assistant sign-in (integration)", () => {
                 : null),
             buildMcpReleaseDeeplink: (id: string) => `http://localhost:3001/release/${id}`,
             buildMcpArtistDeeplink: (id: string) => `http://localhost:3001/artist/${id}`,
+            buildMcpArtistCreditDeeplink: (name: string) => `http://localhost:3001/catalog/artists/${encodeURIComponent(name)}`,
+            buildMcpPlaylistDeeplink: (id: string) => `http://localhost:3001/playlist/${id}`,
             buildMcpStoredArtworkUrl: (release: { id: string; artworkMimeType: string | null }) =>
               release.artworkMimeType ? `http://localhost:3000/catalog/releases/${release.id}/artwork` : null,
             mcpApiOrigin: () => "http://localhost:3000",
@@ -176,7 +180,7 @@ describe("assistant sign-in (integration)", () => {
     await prisma.assistantToolCallCount.deleteMany({ where: { clientId: { in: clientIds } } });
     await prisma.track.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
     await prisma.release.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
-    await prisma.artist.deleteMany({ where: { id: ARTIST_ID } });
+    await prisma.artist.deleteMany({ where: { id: { in: [ARTIST_ID, CREDITED_ARTIST_ID] } } });
     await prisma.user.deleteMany({ where: { id: { in: [USER_ID, OTHER_USER_ID] } } });
     process.env = envBefore;
   });
@@ -714,7 +718,8 @@ describe("assistant sign-in (integration)", () => {
         kind: "track",
         title: "First Light",
         subtitle: "Northern Lights",
-        artist: { name: "Night Signals", url: `http://localhost:3001/artist/${ARTIST_ID}` },
+        // No credit on the release: the name links to its catalog page, never the uploading account's profile.
+        artist: { name: "Night Signals", url: "http://localhost:3001/catalog/artists/Night%20Signals" },
         artworkUrl: `http://localhost:3000/catalog/releases/${RELEASE_ID}/artwork`,
         playTrackIds: [TRACK_ID],
         saveTrackId: TRACK_ID,
@@ -734,6 +739,108 @@ describe("assistant sign-in (integration)", () => {
       expect(hidden.body.result).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
       const both = await callTool(sessionId, "catalog.card", undefined, { trackId: TRACK_ID, releaseId: RELEASE_ID }).expect(200);
       expect(both.body.result).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
+    });
+  });
+
+  describe("credited artist and playlists in the assistant", () => {
+    function result(res: { body: { result: { structuredContent: Record<string, any>; isError?: boolean; content: Array<{ text: string }> } } }) {
+      return res.body.result;
+    }
+
+    beforeAll(async () => {
+      // The uploading account is "Night Signals"; the release is BY "Booba".
+      await prisma.artist.create({ data: { id: CREDITED_ARTIST_ID, displayName: "Booba" } });
+      await prisma.releaseArtistCredit.create({
+        data: { releaseId: RELEASE_ID, artistId: CREDITED_ARTIST_ID, role: "main", displayName: "Booba", identityStatus: "selected" },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.releaseArtistCredit.deleteMany({ where: { releaseId: RELEASE_ID } });
+    });
+
+    it("names and links the credited artist on cards, the in-chat player and tool output", async () => {
+      const clientId = await registerClient("Credit Assistant");
+      const { token } = await signIn(clientId, "library:read library:write playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+      const booba = { name: "Booba", url: `http://localhost:3001/artist/${CREDITED_ARTIST_ID}` };
+
+      const trackCard = await call("catalog.card", { trackId: TRACK_ID });
+      expect(trackCard.structuredContent).toMatchObject({ summary: "First Light by Booba, from Northern Lights.", artist: booba });
+      const releaseCard = await call("catalog.card", { releaseId: RELEASE_ID });
+      expect(releaseCard.structuredContent).toMatchObject({ artist: booba });
+      expect(releaseCard.structuredContent.summary).toMatch(/^Northern Lights by Booba,/);
+
+      const loaded = await call("player.load", { trackIds: [TRACK_ID] });
+      expect(loaded.structuredContent.tracks[0]).toMatchObject({ artist: "Booba", artistId: CREDITED_ARTIST_ID });
+
+      const saved = await call("library.save_track", { trackId: TRACK_ID });
+      expect(saved.structuredContent.summary).toBe('Saved "First Light" by Booba to your library.');
+      expect(saved.structuredContent.track.artist).toBe("Booba");
+      expect(JSON.stringify([trackCard, releaseCard, loaded, saved])).not.toContain(`/artist/${ARTIST_ID}`);
+    });
+
+    it("shows a playlist as a card, plays it and loads it into the in-chat player", async () => {
+      const clientId = await registerClient("Playlist Assistant");
+      const { token } = await signIn(clientId, "library:read playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+      const playlist = await prisma.playlist.create({
+        data: { userId: USER_ID, name: "Hip-Hop", trackIds: [SECOND_TRACK_ID, HIDDEN_TRACK_ID, TRACK_ID] },
+      });
+
+      const card = await call("playlist.card", { playlistId: playlist.id });
+      expect(card.isError).toBeFalsy();
+      expect(card.structuredContent).toMatchObject({
+        kind: "playlist",
+        title: "Hip-Hop",
+        subtitle: "2 tracks",
+        playlistId: playlist.id,
+        playTrackIds: [SECOND_TRACK_ID, TRACK_ID],
+        unavailableCount: 1,
+        deeplink: `http://localhost:3001/playlist/${playlist.id}`,
+      });
+      expect(card.structuredContent.tracks.map((t: { id: string; artist: string }) => [t.id, t.artist])).toEqual([
+        [SECOND_TRACK_ID, "Booba"],
+        [TRACK_ID, "Booba"],
+      ]);
+      expect(card.content[0].text).toContain(`Second Light by Booba (${SECOND_TRACK_ID})`);
+
+      const loaded = await call("player.load", { playlistId: playlist.id });
+      expect(loaded.structuredContent.tracks.map((t: { trackId: string }) => t.trackId)).toEqual([SECOND_TRACK_ID, TRACK_ID]);
+
+      const intents = app.get(PlaybackIntentsService);
+      intents.registerDevice(USER_ID, { deviceId: "web-player-playlist", label: "Web player" });
+      try {
+        const play = await call("playback.play", { playlistId: playlist.id, deviceId: "web-player-playlist" });
+        expect(play.structuredContent).toMatchObject({ trackCount: 2 });
+        expect(intents.status(USER_ID, play.structuredContent.commandId)).toMatchObject({ trackIds: [SECOND_TRACK_ID, TRACK_ID] });
+      } finally {
+        intents.registerDevice(USER_ID, { deviceId: "web-player-playlist", label: "Web player", active: false });
+      }
+
+      // Someone else's playlist reads as missing; two sources are refused.
+      const other = await prisma.playlist.create({ data: { userId: (await otherUser()).id, name: "Not yours", trackIds: [TRACK_ID] } });
+      expect(await call("playlist.card", { playlistId: other.id })).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
+      expect(await call("player.load", { playlistId: other.id })).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_NOT_FOUND" } });
+      expect(await call("player.load", { playlistId: playlist.id, releaseId: RELEASE_ID })).toMatchObject({
+        isError: true,
+        structuredContent: { code: "INVALID_REQUEST" },
+      });
+      await prisma.playlist.deleteMany({ where: { id: { in: [playlist.id, other.id] } } });
+    });
+
+    it("needs library:read before playing a listener's playlist", async () => {
+      const clientId = await registerClient("Playback Only Assistant");
+      const { token } = await signIn(clientId, "playback");
+      const sessionId = await mcpSession(token.access_token);
+      const playlist = await prisma.playlist.create({ data: { userId: USER_ID, name: "Private", trackIds: [TRACK_ID] } });
+      const res = await callTool(sessionId, "player.load", token.access_token, { playlistId: playlist.id }).expect(200);
+      expect(result(res)).toMatchObject({ isError: true, structuredContent: { code: "SIGN_IN_REQUIRED" } });
+      await prisma.playlist.delete({ where: { id: playlist.id } });
     });
   });
 
@@ -883,7 +990,9 @@ describe("assistant sign-in (integration)", () => {
       const status = await call("focus.status");
       expect(status.structuredContent.session).toMatchObject({ state: "playing", minutesLeft: 30 });
       expect(status.structuredContent.session.artists).toEqual(
-        expect.arrayContaining([{ artistId: ARTIST_ID, name: "Night Signals", trackCount: expect.any(Number), url: `http://localhost:3001/artist/${ARTIST_ID}` }]),
+        expect.arrayContaining([
+          { artistId: null, name: "Night Signals", trackCount: expect.any(Number), url: "http://localhost:3001/catalog/artists/Night%20Signals" },
+        ]),
       );
 
       // The web banner reads the same session.
@@ -954,6 +1063,43 @@ describe("assistant sign-in (integration)", () => {
         .expect(200);
       expect(stopped.body.session).toMatchObject({ id, state: "ended", endReason: "stopped_by_listener" });
       expect((await call("focus.status")).structuredContent.session).toMatchObject({ id, state: "ended" });
+    });
+
+    it("steers a set by genre and mood, seeded by an album or a playlist", async () => {
+      const GENRE = `${TEST_PREFIX}zouk`;
+      await prisma.release.update({ where: { id: RELEASE_ID }, data: { genre: GENRE, moods: ["Calm"] } });
+      try {
+        const clientId = await registerClient("Focus Genre Assistant");
+        const { token } = await signIn(clientId, "library:read playback");
+        const sessionId = await mcpSession(token.access_token);
+        const call = (name: string, args: Record<string, unknown> = {}) =>
+          callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+        app.get(PlaybackIntentsService).registerDevice(USER_ID, { deviceId: "web-player-focus", label: "Web player" });
+
+        const byAlbum = await call("focus.start", { minutes: 30, genre: GENRE, mood: "calm", seedReleaseId: RELEASE_ID });
+        expect(byAlbum.isError).toBeFalsy();
+        const ids = byAlbum.structuredContent.picks.map((p: { trackId: string }) => p.trackId);
+        expect(ids.length).toBeGreaterThan(0);
+        expect(ids.every((id: string) => [TRACK_ID, SECOND_TRACK_ID, CALM_TRACK_ID].includes(id))).toBe(true);
+        expect(byAlbum.structuredContent.picks[0].reason).toBe(
+          `A${GENRE.slice(1)}, tagged calm by the artist, shares ${FAMILY} with your seed album.`,
+        );
+
+        const playlist = await prisma.playlist.create({ data: { userId: USER_ID, name: "Seed", trackIds: [TRACK_ID] } });
+        const byPlaylist = await call("focus.start", { minutes: 15, genre: GENRE, seedPlaylistId: playlist.id });
+        expect(byPlaylist.structuredContent.picks[0].reason).toContain("with your playlist");
+        await prisma.playlist.delete({ where: { id: playlist.id } });
+
+        const none = await call("focus.start", { minutes: 15, genre: `${TEST_PREFIX}none` });
+        expect(none).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_UNAVAILABLE" } });
+        const twoSeeds = await call("focus.start", { minutes: 15, seedTrackId: TRACK_ID, seedReleaseId: RELEASE_ID });
+        expect(twoSeeds).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
+        const hiddenSeed = await call("focus.start", { minutes: 15, seedReleaseId: HIDDEN_RELEASE_ID });
+        expect(hiddenSeed).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_UNAVAILABLE" } });
+        await call("focus.end");
+      } finally {
+        await prisma.release.update({ where: { id: RELEASE_ID }, data: { genre: null, moods: [] } });
+      }
     });
   });
 

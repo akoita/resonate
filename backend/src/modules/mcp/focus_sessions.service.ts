@@ -2,7 +2,9 @@ import { Injectable, Optional } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
+import { genreOrDescriptorMatchesRequest } from "../recommendations/genre_families";
 import type { McpErrorCode } from "./mcp.constants";
+import { CREDITED_RELEASE_SELECT, creditedArtist, type CreditedArtist } from "./mcp_artist_credit";
 
 /**
  * Focus sessions an assistant starts for a signed-in listener (#2824): "a
@@ -21,6 +23,8 @@ export const FOCUS_TRACKS_PER_ARTIST_MAX = 2;
 /** Used for a track whose length is not measured yet. */
 const ASSUMED_TRACK_SECONDS = 210;
 const CANDIDATES_MAX = 400;
+/** Tracks of a release or playlist seed read for its families. */
+const FOCUS_SEED_TRACKS_MAX = 50;
 
 export type FocusEnergy = "low" | "medium" | "high";
 export type FocusState = "waiting_for_listener" | "playing" | "declined" | "ended";
@@ -35,6 +39,10 @@ export type FocusCandidate = {
   energyBand: string | null;
   vocal: string | null;
   families: string[];
+  /** The release's genre label, as the artist typed it. */
+  genre?: string | null;
+  /** The release's mood tags, as the artist typed them. */
+  moods?: string[];
 };
 
 export type FocusPick = { trackId: string; title: string; artist: string | null; reason: string };
@@ -43,8 +51,14 @@ export type FocusChoices = {
   minutes: number;
   energy?: FocusEnergy | null;
   vocals: boolean;
-  /** Families of the seed track; picks that share them come first. */
+  /** Families of the seed tracks; picks that share them come first. */
   seedFamilies?: string[];
+  /** Only tracks of this genre or genre family ("world", "hip-hop"). */
+  genre?: string | null;
+  /** Tracks tagged with this mood come first ("calm", "uplifting"). */
+  mood?: string | null;
+  /** What the seed was, for the pick reasons. */
+  seedLabel?: string;
 };
 
 /** A focus session as the tools and the web banner show it. */
@@ -85,18 +99,24 @@ export function pickFocusSet(
   random: () => number = Math.random,
 ): FocusPick[] {
   const seed = new Set((choices.seedFamilies ?? []).map((f) => f.toLowerCase()));
+  const genre = choices.genre?.trim() || null;
+  const mood = choices.mood?.trim().toLowerCase() || null;
   const matching = candidates.filter((track) => {
     if (!choices.vocals && track.vocal !== "instrumental") return false;
     if (choices.energy && track.energyBand !== choices.energy) return false;
+    if (genre && !genreOrDescriptorMatchesRequest(track.genre, track.families, genre)) return false;
     return true;
   });
   const ranked = matching
     .map((track) => ({
       track,
       shared: track.families.filter((f) => seed.has(f.toLowerCase())),
+      moodMatch: Boolean(mood && (track.moods ?? []).some((m) => m.trim().toLowerCase() === mood)),
       tie: random(),
     }))
-    .sort((a, b) => b.shared.length - a.shared.length || a.tie - b.tie);
+    .sort(
+      (a, b) => Number(b.moodMatch) - Number(a.moodMatch) || b.shared.length - a.shared.length || a.tie - b.tie,
+    );
 
   const targetSeconds = choices.minutes * 60;
   const perArtist = new Map<string, number>();
@@ -111,7 +131,7 @@ export function pickFocusSet(
       return (perArtist.get(key) ?? 0) < FOCUS_TRACKS_PER_ARTIST_MAX && key !== lastArtist;
     });
     if (index < 0) break;
-    const [{ track, shared }] = pending.splice(index, 1);
+    const [{ track, shared, moodMatch }] = pending.splice(index, 1);
     const key = artistKey(track);
     perArtist.set(key, (perArtist.get(key) ?? 0) + 1);
     lastArtist = key;
@@ -120,7 +140,7 @@ export function pickFocusSet(
       trackId: track.id,
       title: track.title,
       artist: track.artistName,
-      reason: pickReason(track, choices, shared),
+      reason: pickReason(track, choices, shared, moodMatch),
     });
   }
   return picks;
@@ -130,11 +150,17 @@ function artistKey(track: FocusCandidate) {
   return track.artistId ?? `name:${(track.artistName ?? track.id).toLowerCase()}`;
 }
 
-function pickReason(track: FocusCandidate, choices: FocusChoices, shared: string[]) {
+function pickReason(track: FocusCandidate, choices: FocusChoices, shared: string[], moodMatch = false) {
   const parts: string[] = [];
+  const asked = choices.genre?.trim();
+  if (asked) {
+    const label = track.genre?.trim();
+    parts.push(label && label.toLowerCase() !== asked.toLowerCase() ? `${label} (asked for ${asked})` : asked);
+  }
   if (!choices.vocals) parts.push("instrumental");
   if (choices.energy) parts.push(`${choices.energy} energy`);
-  if (shared.length > 0) parts.push(`shares ${shared.slice(0, 2).join(" and ")} with your seed track`);
+  if (moodMatch && choices.mood) parts.push(`tagged ${choices.mood.trim()} by the artist`);
+  if (shared.length > 0) parts.push(`shares ${shared.slice(0, 2).join(" and ")} with ${choices.seedLabel ?? "your seed track"}`);
   if (parts.length === 0) parts.push("public track from the Resonate catalog");
   const text = parts.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1) + ".";
@@ -167,8 +193,14 @@ export class FocusSessionsService {
   async start(
     userId: string,
     clientId: string,
-    choices: FocusChoices & { seedTrackId?: string; random?: () => number },
-    artistUrl: (artistId: string) => string | null = () => null,
+    choices: FocusChoices & {
+      seedTrackId?: string;
+      seedReleaseId?: string;
+      /** The listener's own playlist. */
+      seedPlaylistId?: string;
+      random?: () => number;
+    },
+    artistUrl: (artist: CreditedArtist) => string | null = () => null,
   ): Promise<{ session: FocusSessionView; picks: FocusPick[] }> {
     const intents = this.playbackIntents;
     if (!intents) throw new FocusSessionError("INTERNAL_ERROR", "Focus sessions are not available on this server.");
@@ -180,27 +212,21 @@ export class FocusSessionsService {
       );
     }
 
-    let seedFamilies: string[] = [];
-    if (choices.seedTrackId) {
-      const seed = await prisma.track.findFirst({
-        where: { AND: [PLAYABLE_TRACK_WHERE, { id: choices.seedTrackId }] },
-        select: { descriptor: { select: { families: true } } },
-      });
-      if (!seed) {
-        throw new FocusSessionError("RESOURCE_UNAVAILABLE", "The seed track is not available on Resonate. Try another one or start without it.");
-      }
-      seedFamilies = seed.descriptor?.families ?? [];
-    }
+    const { families: seedFamilies, label: seedLabel } = await this.seed(userId, choices);
+    const genre = choices.genre?.trim().slice(0, 60) || null;
+    const mood = choices.mood?.trim().slice(0, 60) || null;
 
     const picks = pickFocusSet(
       await this.candidates(choices),
-      { minutes, energy: choices.energy ?? null, vocals: choices.vocals, seedFamilies },
+      { minutes, energy: choices.energy ?? null, vocals: choices.vocals, seedFamilies, seedLabel, genre, mood },
       choices.random,
     );
     if (picks.length === 0) {
       throw new FocusSessionError(
         "RESOURCE_UNAVAILABLE",
-        "No public tracks on Resonate match those choices yet. Try another energy, or allow vocals. Nothing was played.",
+        genre
+          ? `No public ${genre} tracks on Resonate match those choices yet. Try another energy, allow vocals, or a broader genre. Nothing was played.`
+          : "No public tracks on Resonate match those choices yet. Try another energy, or allow vocals. Nothing was played.",
       );
     }
 
@@ -249,7 +275,7 @@ export class FocusSessionsService {
   }
 
   /** The listener's latest focus session, brought up to date; null when there is none. */
-  async current(userId: string, artistUrl: (artistId: string) => string | null = () => null) {
+  async current(userId: string, artistUrl: (artist: CreditedArtist) => string | null = () => null) {
     const row = await prisma.assistantFocusSession.findFirst({
       where: { userId },
       orderBy: { startedAt: "desc" },
@@ -266,7 +292,7 @@ export class FocusSessionsService {
     userId: string,
     reason: Extract<FocusEndReason, "stopped_by_listener" | "ended_by_assistant">,
     sessionId?: string,
-    artistUrl: (artistId: string) => string | null = () => null,
+    artistUrl: (artist: CreditedArtist) => string | null = () => null,
   ) {
     const row = await prisma.assistantFocusSession.findFirst({
       where: sessionId ? { id: sessionId, userId } : { userId },
@@ -298,7 +324,7 @@ export class FocusSessionsService {
     });
   }
 
-  private async view(row: SessionRow, artistUrl: (artistId: string) => string | null): Promise<FocusSessionView> {
+  private async view(row: SessionRow, artistUrl: (artist: CreditedArtist) => string | null): Promise<FocusSessionView> {
     let state: FocusState;
     if (row.status !== "active") {
       state = row.endReason === "declined" ? "declined" : "ended";
@@ -310,14 +336,16 @@ export class FocusSessionsService {
     }
     const tracks = await prisma.track.findMany({
       where: { id: { in: row.trackIds } },
-      select: { id: true, artist: true, release: { select: { artistId: true, artist: { select: { displayName: true } } } } },
+      select: { id: true, artist: true, release: { select: CREDITED_RELEASE_SELECT } },
     });
     const artists = new Map<string, FocusSessionView["artists"][number]>();
     for (const track of tracks) {
-      const name = track.artist ?? track.release.artist?.displayName ?? "Unknown artist";
-      const artistId = track.release.artistId ?? null;
-      const key = artistId ?? `name:${name}`;
-      const entry = artists.get(key) ?? { artistId, name, trackCount: 0, url: artistId ? artistUrl(artistId) : null };
+      // The credited artist, never the account that uploaded the release.
+      const credited = creditedArtist(track.artist, track.release);
+      const name = credited.name ?? "Unknown artist";
+      const artistId = credited.artistId;
+      const key = artistId ?? `name:${name.toLowerCase()}`;
+      const entry = artists.get(key) ?? { artistId, name, trackCount: 0, url: credited.name ? artistUrl(credited) : null };
       entry.trackCount += 1;
       artists.set(key, entry);
     }
@@ -357,7 +385,7 @@ export class FocusSessionsService {
         id: true,
         title: true,
         artist: true,
-        release: { select: { artistId: true, artist: { select: { displayName: true } } } },
+        release: { select: { genre: true, moods: true, ...CREDITED_RELEASE_SELECT } },
         descriptor: { select: { energyBand: true, vocal: true, families: true } },
         stems: {
           where: { isCurrent: true, type: { in: ["original", "master", "ORIGINAL", "MASTER"] } },
@@ -366,16 +394,68 @@ export class FocusSessionsService {
         },
       },
     });
-    return rows.map((row) => ({
+    return rows.map((row) => {
+      const credited = creditedArtist(row.artist, row.release);
+      return {
       id: row.id,
       title: row.title,
-      artistName: row.artist ?? row.release.artist?.displayName ?? null,
-      artistId: row.release.artistId ?? null,
+      artistName: credited.name,
+      artistId: credited.artistId,
+      genre: row.release.genre ?? null,
+      moods: row.release.moods ?? [],
       durationSeconds: row.stems[0]?.durationSeconds ?? null,
       energyBand: row.descriptor?.energyBand ?? null,
       vocal: row.descriptor?.vocal ?? null,
       families: row.descriptor?.families ?? [],
-    }));
+      };
+    });
+  }
+
+  /**
+   * The "sounds like" families from one seed: a track, a release, or one of
+   * the listener's own playlists. Picks sharing them come first.
+   */
+  private async seed(
+    userId: string,
+    choices: { seedTrackId?: string; seedReleaseId?: string; seedPlaylistId?: string },
+  ): Promise<{ families: string[]; label?: string }> {
+    const given = [choices.seedTrackId, choices.seedReleaseId, choices.seedPlaylistId].filter(Boolean);
+    if (given.length === 0) return { families: [] };
+    if (given.length > 1) {
+      throw new FocusSessionError("INVALID_REQUEST", "Pass at most one of seedTrackId, seedReleaseId or seedPlaylistId.");
+    }
+    let where: Record<string, unknown>;
+    let label: string;
+    if (choices.seedTrackId) {
+      where = { id: choices.seedTrackId };
+      label = "your seed track";
+    } else if (choices.seedReleaseId) {
+      where = { releaseId: choices.seedReleaseId };
+      label = "your seed album";
+    } else {
+      const playlist = await prisma.playlist.findUnique({
+        where: { id: choices.seedPlaylistId! },
+        select: { userId: true, trackIds: true },
+      });
+      if (!playlist || playlist.userId !== userId) {
+        throw new FocusSessionError("RESOURCE_NOT_FOUND", "You have no playlist with that id.");
+      }
+      where = { id: { in: playlist.trackIds.slice(0, FOCUS_SEED_TRACKS_MAX) } };
+      label = "your playlist";
+    }
+    const tracks = await prisma.track.findMany({
+      where: { AND: [PLAYABLE_TRACK_WHERE, where] },
+      take: FOCUS_SEED_TRACKS_MAX,
+      select: { descriptor: { select: { families: true } } },
+    });
+    if (tracks.length === 0) {
+      throw new FocusSessionError(
+        "RESOURCE_UNAVAILABLE",
+        "The seed is not available on Resonate. Try another one or start without it.",
+      );
+    }
+    const families = Array.from(new Set(tracks.flatMap((t) => t.descriptor?.families ?? [])));
+    return { families, label };
   }
 }
 
