@@ -1,6 +1,6 @@
 # Vision Sprint 67: A model agents can read
 
-**Status:** 🟡 In progress.
+**Status:** ✅ Closed 2026-12-03. Notes: [milestone-66](releases/milestone-66.md).
 **Milestone:** [66](https://github.com/akoita/resonate/milestone/66), due
 2026-12-17.
 **Goal:** Any assistant a listener connects reads one clear answer to "who
