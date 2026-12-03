@@ -139,6 +139,8 @@ describe("CatalogService MCP catalog search (integration)", () => {
           label: "AI disclosure unavailable",
         },
         deeplink: `http://localhost:3001/release/${releaseId}`,
+        // Public tracks with their ids, so an assistant can play or seed one.
+        tracks: [{ id: `${TEST_PREFIX}track`, title: "Horizon Intro", artist: "MCP Primary Artist" }],
       },
     ]);
   });

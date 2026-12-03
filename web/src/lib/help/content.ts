@@ -7485,7 +7485,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Show a track or album as a small Resonate card in the chat, where the assistant supports it, with Play, Save and Support this artist. The card never asks for money.",
               "Play on the card plays the music right in the chat, with pause, next, a progress bar and the album's tracks. No Resonate app needs to be open.",
               "Under More ways to listen: Play here opens Resonate on the device you are chatting from, and Play on my open Resonate sends it to a Resonate app you have open. Support this artist opens the artist's page.",
-              "With See your library: list your playlists.",
+              "With See your library: list your playlists, show one as a card that plays it in the chat, and play it.",
               "With Edit your library: save a track, follow an artist, create a playlist and add tracks to one. Only music that is public on Resonate can be added.",
               "With Play on your devices: ask Resonate to play tracks or a whole album on a Resonate tab or app you have open. Resonate asks you to confirm there first, naming the assistant and the track.",
               "With several Resonate players open (say, your laptop and your phone), the assistant can list them by browser and device and ask which one to use. If nothing is open, nothing plays and the assistant is told so.",
@@ -7511,7 +7511,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open Resonate on the device you want to listen on.",
-              "Ask your assistant for a focus session: a length (10 to 180 minutes), and optionally an energy, no vocals, or a track it should sound like.",
+              "Ask your assistant for a focus or DJ session: a length (10 to 180 minutes), and optionally a genre (\"an hour of world music\"), a mood, an energy, no vocals, or a track, album or playlist it should sound like.",
               "Choose Play in the prompt on Resonate. Decline and nothing plays.",
             ],
           },

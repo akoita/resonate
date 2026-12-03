@@ -13,6 +13,7 @@ import {
   type Track,
 } from "../../lib/api";
 import type { LocalTrack } from "../../lib/localLibrary";
+import { getArtistName, getReleaseCreditProfileId, getTrackArtistName } from "../../shared/catalog/catalogDisplay";
 import { useAuth } from "../auth/AuthProvider";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
@@ -136,8 +137,9 @@ export function mapCatalogTrackToLocalTrack(track: Track): LocalTrack {
   return {
     id: catalogTrackId,
     title: track.title,
-    artist: track.artist || release?.artist?.displayName || release?.primaryArtist || null,
-    albumArtist: release?.artist?.displayName || release?.primaryArtist || null,
+    // The credited artist ("Booba"), never the uploading account ("Bouba") (#1492).
+    artist: release ? getTrackArtistName(track, release) : track.artist || null,
+    albumArtist: release ? getArtistName(release) : null,
     album: release?.title || null,
     year: release?.releaseDate ? Number.parseInt(release.releaseDate.slice(0, 4), 10) || null : null,
     genre: release?.genre || null,
@@ -145,7 +147,8 @@ export function mapCatalogTrackToLocalTrack(track: Track): LocalTrack {
     createdAt: track.createdAt || new Date().toISOString(),
     source: "remote",
     catalogTrackId,
-    artistId: release?.artist?.id || release?.artistId || null,
+    // Only a single credited identity; never the uploading account's profile.
+    artistId: release ? getReleaseCreditProfileId(release) : null,
     releaseId,
     remoteUrl: releaseId ? getReleaseTrackStreamUrl(releaseId, catalogTrackId) : undefined,
     remoteArtworkUrl: releaseId

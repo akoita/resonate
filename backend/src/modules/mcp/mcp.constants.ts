@@ -47,6 +47,7 @@ export const MCP_TOOL_NAMES = [
   "track.about",
   "catalog.card",
   "library.playlists",
+  "playlist.card",
   "library.save_track",
   "artist.follow",
   "playlist.create",
@@ -138,7 +139,17 @@ const MCP_ALL_TOOL_DETAILS = [
     payment: "free",
     summary:
       "List the signed-in listener's own playlists. Needs assistant sign-in with the library:read scope.",
-    nextActions: ["call_playlist.add_tracks"],
+    nextActions: ["call_playlist.card", "call_playback.play", "call_playlist.add_tracks"],
+  },
+  {
+    name: "playlist.card",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "library:read",
+    payment: "free",
+    summary:
+      "Show one of the listener's playlists as an MCP Apps card that plays it in the chat, and list its public tracks with ids and credited artists.",
+    nextActions: ["call_playback.play", "call_focus.start"],
   },
   {
     name: "library.save_track",
@@ -183,7 +194,7 @@ const MCP_ALL_TOOL_DETAILS = [
     scope: "playback",
     payment: "free",
     summary:
-      "Ask the listener's open Resonate player to play public tracks; the listener confirms on that device first.",
+      "Ask the listener's open Resonate player to play public tracks, a release or one of their playlists (a playlist also needs library:read); the listener confirms on that device first.",
     nextActions: ["wait_for_listener_confirmation"],
   },
   {
@@ -203,7 +214,7 @@ const MCP_ALL_TOOL_DETAILS = [
     scope: "playback",
     payment: "free",
     summary:
-      "For the Resonate card's in-chat player: the public tracks of a release (or given tracks) with their stream addresses, so music plays inside the chat without a Resonate app open.",
+      "For the Resonate card's in-chat player: the public tracks of a release, a playlist or given tracks, with their stream addresses, so music plays inside the chat without a Resonate app open.",
     nextActions: ["call_player.report"],
   },
   {
