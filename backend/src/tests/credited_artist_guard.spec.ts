@@ -37,10 +37,6 @@ const ALLOWED: Record<string, string> = {
     "Seed suppression checks every name a listener may have hidden, the account label included",
   "analytics/analytics_catalog_metadata.service.ts":
     "Analytics keeps the managing account as its own field (managerArtistName), next to the credited name",
-  "mcp/mcp-listener-tools.service.ts":
-    "Assistant tool output moves to the credited artist in #2848; remove this entry when it merges",
-  "mcp/focus_sessions.service.ts":
-    "Focus session artists move to the credited artist in #2848; remove this entry when it merges",
 };
 
 function sourceFiles(dir: string): string[] {

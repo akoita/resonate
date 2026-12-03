@@ -66,7 +66,7 @@ playlist, playback intent candidates (the play prompt), About this track (artist
 note and intro credit), the stem storefront, the composition report, analytics
 track metadata and the DJ learning fallback. Hide rules keep matching the
 account label too (recommendation candidates, embedding seeds), so a hide is
-never weaker. Assistant tool output follows in
+never weaker. Assistant tool output moved to the same resolver in
 [#2848](https://github.com/akoita/resonate/pull/2848).
 
 Intentionally **not** routed (account-anchored on purpose): community
