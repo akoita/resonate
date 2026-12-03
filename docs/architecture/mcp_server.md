@@ -105,6 +105,14 @@ The rules Resonate's agent tools follow (#2811, ADR-TE-9.3) live in
 `agent_rules.spec.ts` fails if the server list, the page list and the wording
 of ADR-TE-1, ADR-TE-2, ADR-TE-8 and ADR-TE-9 drift apart.
 
+### Model vocabulary
+
+`resonate://vocabulary` (#2851) is a public JSON resource on `/mcp` and
+`/mcp/pro`: each entity's public name and meaning, and each status, rights
+route, visibility and artist agent choice with a one-line meaning. The source
+is `backend/src/modules/shared/model_vocabulary.ts`; the contributor copy and
+its checks are in [model_vocabulary.md](model_vocabulary.md).
+
 ### Resonate card (MCP Apps)
 
 `catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card.html"`

@@ -7,7 +7,12 @@ import {
   McpStemService,
   McpToolError,
 } from "../modules/mcp/mcp-stem.service";
-import { MCP_PAID_TOOL_NAMES, MCP_PROTOCOL_VERSION, MCP_TOOL_NAMES } from "../modules/mcp/mcp.constants";
+import {
+  MCP_PAID_TOOL_NAMES,
+  MCP_PROTOCOL_VERSION,
+  MCP_TOOL_NAMES,
+  MODEL_VOCABULARY_RESOURCE_URI,
+} from "../modules/mcp/mcp.constants";
 import { createControllerTestApp } from "./e2e-helpers";
 
 const mockCatalogService = {
@@ -257,6 +262,47 @@ describe("McpController (HTTP)", () => {
       .set("Accept", "application/json, text/event-stream")
       .send({ jsonrpc: "2.0", id: 43, method: "tools/list" })
       .expect(404);
+  });
+
+  it("serves the model vocabulary without sign-in on both endpoints (#2851)", async () => {
+    for (const path of ["/mcp", "/mcp/pro"]) {
+      const init = await request(app.getHttpServer())
+        .post(path)
+        .set("Accept", "application/json, text/event-stream")
+        .send({
+          jsonrpc: "2.0",
+          id: 50,
+          method: "initialize",
+          params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "jest", version: "0.0.1" } },
+        })
+        .expect(200);
+      const sessionId = init.headers["mcp-session-id"];
+      await request(app.getHttpServer())
+        .post(path)
+        .set("mcp-session-id", sessionId)
+        .set("Accept", "application/json, text/event-stream")
+        .send({ jsonrpc: "2.0", method: "notifications/initialized" })
+        .expect(202);
+
+      const list = await request(app.getHttpServer())
+        .post(path)
+        .set("mcp-session-id", sessionId)
+        .set("Accept", "application/json, text/event-stream")
+        .send({ jsonrpc: "2.0", id: 51, method: "resources/list" })
+        .expect(200);
+      expect(list.body.result.resources.map((resource: { uri: string }) => resource.uri)).toContain(MODEL_VOCABULARY_RESOURCE_URI);
+
+      const read = await request(app.getHttpServer())
+        .post(path)
+        .set("mcp-session-id", sessionId)
+        .set("Accept", "application/json, text/event-stream")
+        .send({ jsonrpc: "2.0", id: 52, method: "resources/read", params: { uri: MODEL_VOCABULARY_RESOURCE_URI } })
+        .expect(200);
+      const vocabulary = JSON.parse(read.body.result.contents[0].text);
+      const status = vocabulary.fields.find((field: { field: string }) => field.field === "release.status");
+      expect(status.values.map((value: { value: string }) => value.value)).toContain("published");
+      expect(vocabulary.entities.find((entity: { table: string }) => entity.table === "Session").name).toBe("budget session");
+    }
   });
 
   it("serves catalog.search through Streamable HTTP MCP", async () => {

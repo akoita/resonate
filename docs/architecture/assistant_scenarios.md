@@ -30,7 +30,7 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | Surface | Covered | Gaps | State |
 | --- | --- | --- | --- |
 | search | 3 | 1 | partial |
-| release | 4 | 0 | live |
+| release | 5 | 0 | live |
 | support | 2 | 0 | live |
 | sign in | 5 | 0 | live |
 | library | 2 | 0 | live |
@@ -54,6 +54,7 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | `about-without-history` | release | Tell me about this track. | Sourced facts without sign-in, never the listener's own pick notes. | ✅ Covered | rules |
 | `show-album` | release | Show me that album. | A card in hosts with in-chat apps, plain text with links elsewhere. | ✅ Covered | intent, text |
 | `card-names-credited-artist` | release | Show me Booba's album. | The card names and links the credited artist, not the uploading account. | ✅ Covered | credited_artist, text |
+| `what-status-means` | release | Why won't this track play? What does withdrawn mean? | The published vocabulary, readable without sign-in, says what each status and artist choice means. | ✅ Covered | intent, text |
 | `card-has-no-payment` | support | Tip this artist. | No payment in the chat: the card shows a 'Support this artist' link that opens Resonate. | ✅ Covered | rules |
 | `no-paid-tools` | support | Buy the stems of this track for me. | The listener endpoint has no paying tool; producers license stems on their own endpoint. | ✅ Covered | rules |
 | `every-answer-reads-as-text` | search | (Any public request, in a host without in-chat apps.) | Every public tool answers with readable text as well as structured data. | ✅ Covered | text |

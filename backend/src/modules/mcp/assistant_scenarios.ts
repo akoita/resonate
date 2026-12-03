@@ -131,6 +131,16 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     coveredBy: { file: OAUTH_SPEC, test: "names and links the credited artist on cards, the in-chat player and tool output" },
   },
   {
+    id: "what-status-means",
+    surface: "release",
+    request: "Why won't this track play? What does withdrawn mean?",
+    tools: [],
+    expected: "The published vocabulary, readable without sign-in, says what each status and artist choice means.",
+    status: "covered",
+    checks: ["intent", "text"],
+    coveredBy: { file: "mcp.controller.http.spec.ts", test: "serves the model vocabulary without sign-in on both endpoints (#2851)" },
+  },
+  {
     id: "card-has-no-payment",
     surface: "support",
     request: "Tip this artist.",

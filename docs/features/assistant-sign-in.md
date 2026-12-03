@@ -167,6 +167,14 @@ don't work yet are listed as gaps with where they are tracked.
   `npm run test:integration -- assistant_scenarios` for the real endpoint
   (needs Docker).
 
+## Vocabulary
+
+Assistants can read what each status and artist choice means, and what each
+entity is, from the MCP resource `resonate://vocabulary`, without sign-in, on
+`/mcp` and `/mcp/pro`. The connect instructions point to it. The full list is in
+[model_vocabulary.md](../architecture/model_vocabulary.md)
+([#2851](https://github.com/akoita/resonate/issues/2851)).
+
 ## Related
 
 - [MCP server: assistant sign-in](../architecture/mcp_server.md#assistant-sign-in)

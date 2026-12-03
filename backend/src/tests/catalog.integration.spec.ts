@@ -1471,6 +1471,13 @@ describe('CatalogService (integration)', () => {
     await expect(
       catalog.updateRelease(created.id, `${TEST_PREFIX}user`, { status: 'draft' }),
     ).rejects.toThrow('cannot return to an editable lifecycle state');
+    // #2851: unknown values and flow-owned statuses are refused.
+    await expect(
+      catalog.updateRelease(created.id, `${TEST_PREFIX}user`, { status: 'live' }),
+    ).rejects.toThrow('status must be one of');
+    await expect(
+      catalog.updateRelease(created.id, `${TEST_PREFIX}user`, { status: 'withdrawn' }),
+    ).rejects.toThrow('An edit can only move a release between');
     await expect(
       catalog.updateRelease(created.id, `${TEST_PREFIX}user`, {
         tracks: [{

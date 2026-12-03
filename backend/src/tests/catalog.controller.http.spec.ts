@@ -195,6 +195,22 @@ describe('CatalogController (e2e)', () => {
     );
   });
 
+  it('PATCH /catalog/releases/:releaseId accepts a published status and refuses an unknown one (#2851)', async () => {
+    await request(app.getHttpServer())
+      .patch('/catalog/releases/rel-1')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ status: 'live' })
+      .expect(400);
+    expect(mockCatalogService.updateRelease).not.toHaveBeenCalled();
+
+    await request(app.getHttpServer())
+      .patch('/catalog/releases/rel-1')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ status: 'published' })
+      .expect(200);
+    expect(mockCatalogService.updateRelease).toHaveBeenCalledWith('rel-1', 'user-1', { status: 'published' });
+  });
+
   it('PATCH /catalog/releases/:releaseId/tracks/:trackId/metadata requires JWT and forwards the target and editable fields', async () => {
     const body = { title: 'Edited Track', explicit: true };
     await request(app.getHttpServer())
