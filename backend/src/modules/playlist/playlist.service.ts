@@ -16,6 +16,28 @@ import {
 } from "../catalog/track-availability";
 import { currentCatalogScope } from "../../db/catalog_scope";
 
+/** A listener's own playlist. */
+export const USER_PLAYLIST_KIND = "user";
+/** Made by Resonate from a listener's year in review (Resonance). */
+export const RESONANCE_PLAYLIST_KIND = "resonance";
+
+/**
+ * A playlist Resonate made (a Resonance year) keeps its name and songs: it is a
+ * record of that year. The listener can still move it to a folder, share it or
+ * delete it.
+ */
+export function assertEditablePlaylist(
+    playlist: { kind: string },
+    data: { name?: unknown; trackIds?: unknown },
+) {
+    if (playlist.kind === USER_PLAYLIST_KIND) return;
+    if (data.name !== undefined || data.trackIds !== undefined) {
+        throw new ForbiddenException(
+            "Resonance made this playlist from your year, so its name and songs can't be changed. You can still move, share or delete it.",
+        );
+    }
+}
+
 export interface QueueCreationContext {
     origin: "player_queue";
     sourceKind: "ad_hoc" | "modified_playlist";
@@ -286,6 +308,7 @@ export class PlaylistService {
         if (!playlist || playlist.userId !== userId) {
             throw new NotFoundException("Playlist not found");
         }
+        assertEditablePlaylist(playlist, data);
         let nextVisibility: PlaylistVisibility | undefined;
         if (data.visibility !== undefined) {
             nextVisibility = normalizeVisibility(data.visibility);
@@ -847,7 +870,7 @@ function indexLibraryTracksByPlaylistKey<
 }
 
 /** Build public, unauthenticated catalog stream/artwork paths from extracted refs. */
-function catalogPathsFor(refs: { releaseId: string | null; trackId: string | null }): {
+export function catalogPathsFor(refs: { releaseId: string | null; trackId: string | null }): {
     streamPath: string | null;
     artworkPath: string | null;
 } {

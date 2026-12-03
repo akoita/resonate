@@ -14,6 +14,7 @@ import {
     deleteFolder,
     renamePlaylist,
     renameFolder,
+    isReadOnlyPlaylist,
 } from "../../lib/playlistStore";
 import { LocalTrack, getArtworkUrl } from "../../lib/localLibrary";
 import { useToast } from "../ui/Toast";
@@ -38,6 +39,7 @@ import {
 } from "../catalog/CatalogPlaylistCard";
 import {
     applyPlaylistDrop,
+    readOnlyDropToast,
     parsePlaylistDropPayload,
     playlistDropForTarget,
     playlistDropToast,
@@ -223,7 +225,8 @@ export function PlaylistTab({
         try {
             const outcome = await applyPlaylistDrop(playlist.id, request);
             if (!outcome.ok) {
-                failed();
+                if (outcome.readOnly) addToast(readOnlyDropToast(playlist.name));
+                else failed();
                 return;
             }
             addToast(playlistDropToast(outcome.playlist.name || playlist.name, outcome.requested, outcome.added, outcome.title));
@@ -488,6 +491,11 @@ export function PlaylistTab({
                                     {playlist.visibility === "public" && (
                                         <span className="pl-card-badge pl-card-badge--on-cover is-public">Public</span>
                                     )}
+                                    {isReadOnlyPlaylist(playlist) && (
+                                        <span className="pl-card-badge pl-card-badge--on-cover pl-card-badge--resonance" title="Made by Resonance from your year">
+                                            Resonance
+                                        </span>
+                                    )}
                                 </div>
                                 {editingId === playlist.id ? (
                                     <input
@@ -520,16 +528,18 @@ export function PlaylistTab({
                                     </svg>
                                 </button>
                                 <div className="playlist-card-actions">
-                                    <button
-                                        className="playlist-action-btn"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            startEditing(playlist.id, playlist.name);
-                                        }}
-                                        title="Rename"
-                                    >
-                                        ✏️
-                                    </button>
+                                    {!isReadOnlyPlaylist(playlist) && (
+                                        <button
+                                            className="playlist-action-btn"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                startEditing(playlist.id, playlist.name);
+                                            }}
+                                            title="Rename"
+                                        >
+                                            ✏️
+                                        </button>
+                                    )}
                                     <button
                                         className="playlist-action-btn"
                                         onClick={(e) => {

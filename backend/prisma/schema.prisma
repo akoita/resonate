@@ -2658,6 +2658,11 @@ model Playlist {
   folderId   String?
   // "private" (default, owner-only) | "public" (anyone can view, listen, and save)
   visibility String   @default("private")
+  /// "user" (the listener's own) | "resonance" (made by Resonate from the
+  /// listener's year in review: its name and songs can't be edited)
+  kind       String   @default("user")
+  /// The Resonance year a "resonance" playlist holds; null otherwise.
+  recapYear  Int?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   folder     Folder?  @relation(fields: [folderId], references: [id])
@@ -2665,6 +2670,7 @@ model Playlist {
 
   savedBy SavedPlaylist[] @relation("SavedPlaylistSource")
 
+  @@unique([userId, recapYear])
   @@index([visibility])
   @@index([userId])
 }

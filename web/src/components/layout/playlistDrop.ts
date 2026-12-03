@@ -8,6 +8,7 @@ import {
   addTrackRefsToPlaylist,
   addTracksByCriteria,
   getPlaylist,
+  isReadOnlyPlaylist,
   type Playlist,
 } from "../../lib/playlistStore";
 
@@ -186,10 +187,19 @@ export function playlistDropToast(
   };
 }
 
+/** Shown when something is dropped on a playlist Resonance made: its songs are fixed. */
+export function readOnlyDropToast(playlistName: string) {
+  return {
+    type: "info" as const,
+    title: `${playlistName} keeps its songs`,
+    message: "Resonance made it from your year. Add these to another playlist instead.",
+  };
+}
+
 export type PlaylistAddRequest = Exclude<PlaylistDropRequest, { kind: "reorder" }>;
 
 export type PlaylistDropOutcome =
-  | { ok: false }
+  | { ok: false; readOnly?: boolean }
   | { ok: true; playlist: Playlist; requested: number; added: number; title?: string };
 
 /**
@@ -205,6 +215,7 @@ export async function applyPlaylistDrop(
 ): Promise<PlaylistDropOutcome> {
   const before = await getPlaylist(playlistId);
   if (!before) return { ok: false };
+  if (isReadOnlyPlaylist(before)) return { ok: false, readOnly: true };
 
   let result: Playlist | null;
   let requested: number;

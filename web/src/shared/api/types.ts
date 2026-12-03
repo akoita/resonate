@@ -316,6 +316,9 @@ export type APIPlaylist = {
   trackIds: string[];
   folderId?: string | null;
   visibility?: PlaylistVisibility;
+  /** "user" for playlists the listener makes; "resonance" for a year saved from Resonance. */
+  kind?: string;
+  recapYear?: number | null;
   createdAt: string;
   updatedAt: string;
 };

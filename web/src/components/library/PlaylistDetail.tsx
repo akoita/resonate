@@ -8,6 +8,7 @@ import {
     removeTracksFromPlaylist,
     reorderTracks,
     renamePlaylist,
+    isReadOnlyPlaylist,
 } from "../../lib/playlistStore";
 import { LocalTrack, getTrack, getArtworkUrl, withKnownDuration } from "../../lib/localLibrary";
 import { catalogTrackIdOf } from "../../lib/trackIdentity";
@@ -24,6 +25,7 @@ import type { PlaylistVisibility } from "../../lib/playlistStore";
 import { useWebSockets } from "../../hooks/useWebSockets";
 import {
     applyPlaylistDrop,
+    readOnlyDropToast,
     parsePlaylistDropPayload,
     playlistDropEffect,
     playlistDropForTarget,
@@ -192,9 +194,10 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     }, [entries, handlePlayTrack]);
 
     const requestRemoveRows = useCallback((indices: number[]) => {
+        if (isReadOnlyPlaylist(playlist)) return;
         const ids = [...new Set(indices.map((index) => entries[index]?.id).filter((id): id is string => Boolean(id)))];
         if (ids.length > 0) setPendingRemoval(ids);
-    }, [entries]);
+    }, [entries, playlist]);
 
     // Opened from the keyboard: anchor the menu on the row's "⋯" button.
     // `contextTargets` is read through a ref because the selection hook
@@ -268,7 +271,13 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
         ];
     };
 
-    const getTrackContextMenuItems = (indices: number[]): ContextMenuItem[] => {
+    /** A Resonance year keeps its songs: no "Remove from Playlist" there. */
+    const getTrackContextMenuItems = (indices: number[]): ContextMenuItem[] =>
+        isReadOnlyPlaylist(playlist)
+            ? editableTrackContextMenuItems(indices).filter((item) => item.label !== "Remove from Playlist")
+            : editableTrackContextMenuItems(indices);
+
+    const editableTrackContextMenuItems = (indices: number[]): ContextMenuItem[] => {
         if (indices.length > 1) return getSelectionItems(indices);
         const entry = entries[indices[0]];
         if (!entry) return [];
@@ -330,6 +339,10 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
 
     const handleInsertDrop = async (request: PlaylistAddRequest, toIndex: number) => {
         const name = playlist?.name || "playlist";
+        if (isReadOnlyPlaylist(playlist)) {
+            addToast(readOnlyDropToast(name));
+            return;
+        }
         try {
             const outcome = await applyPlaylistDrop(playlistId, request, toIndex);
             if (!outcome.ok) {
@@ -345,7 +358,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     };
 
     const handleReorder = async (fromIndex: number, toIndex: number) => {
-        if (fromIndex === toIndex || !playlist) return;
+        if (fromIndex === toIndex || !playlist || isReadOnlyPlaylist(playlist)) return;
 
         const newTrackIds = [...playlist.trackIds];
         const [movedTrackId] = newTrackIds.splice(fromIndex, 1);
@@ -374,6 +387,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
     const totalDuration = tracks.reduce((acc, t) => acc + (t.duration || 0), 0);
     const heroArt = tracks.length > 0 ? artworkUrls.get(tracks[0].id) : null;
     const isLocalOnly = playlist.id.startsWith("playlist_");
+    const readOnly = isReadOnlyPlaylist(playlist);
 
     const rowStateClasses = (index: number) => [
         rowSelection.isSelected(index) ? "selected" : "",
@@ -390,10 +404,18 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
             <PlaylistHero
                 artUrl={heroArt}
                 name={playlist.name}
-                onRename={() => setShowRenameModal(true)}
+                onRename={readOnly ? undefined : () => setShowRenameModal(true)}
                 label={
                     <>
                         <span className="pl-hero-kind">Playlist</span>
+                        {readOnly && (
+                            <span
+                                className="pl-visibility-badge pl-resonance-badge"
+                                title="Resonance made this from your year. You can play, share, move or delete it, but its name and songs stay as they are."
+                            >
+                                Made by Resonance
+                            </span>
+                        )}
                         {playlist.visibility === "public" && (
                             <span className="pl-visibility-badge" title="Anyone with the link can listen">
                                 Public
@@ -533,7 +555,7 @@ export function PlaylistDetail({ playlistId, onBack }: PlaylistDetailProps) {
                                     ) : null}
                                     isCurrent={currentTrack?.id === track.id}
                                     playable={availability.playable}
-                                    reorderable
+                                    reorderable={!readOnly}
                                     menu={rowMenuButton(index, track.title)}
                                     stateClassName={[
                                         rowStateClasses(index),

@@ -78,6 +78,9 @@
   backdrop-filter: blur(6px);
 }
 .pl-card-badge--on-cover.is-public { color: #ede9fe; background: rgba(14, 10, 28, 0.78); border-color: rgba(124, 92, 255, 0.55); }
+/* A year saved from Resonance: bottom corner, so it never covers "Public". */
+.pl-card-badge--resonance { top: auto; bottom: 0.5rem; color: #ffe1d9; background: rgba(28, 12, 10, 0.78); border-color: rgba(255, 107, 74, 0.55); }
+.pl-resonance-badge { color: #ffb199; background: rgba(255, 107, 74, 0.14); border-color: rgba(255, 107, 74, 0.4); }
 
 /* Share control (owner) */
 .pl-share { position: relative; display: inline-block; }

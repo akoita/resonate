@@ -1,7 +1,7 @@
 import { BadRequestException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
-import { minutes } from "../shared/rate_limits";
+import { minutes, trackByUser } from "../shared/rate_limits";
 import { defaultRecapYear, recapYears, SHARE_TOKEN_PATTERN } from "./year_recap.aggregate";
 import { YearRecapService } from "./year_recap.service";
 
@@ -68,6 +68,21 @@ export class YearRecapController {
   @UseGuards(AuthGuard("jwt"))
   revokeShare(@Req() req: any, @Query("year") year?: string) {
     return this.recaps.revokeShare(req.user.userId, parseRecapYear(year));
+  }
+
+  @Get("playlist")
+  @UseGuards(AuthGuard("jwt"))
+  async getYearPlaylist(@Req() req: any, @Query("year") year?: string) {
+    return { playlist: await this.recaps.getYearPlaylist(req.user.userId, parseRecapYear(year)) };
+  }
+
+  /** Saves (or refreshes) the year's top songs as the "Resonance <year>" playlist. */
+  @Post("playlist")
+  @UseGuards(AuthGuard("jwt"))
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: minutes(1), getTracker: trackByUser } })
+  saveYearPlaylist(@Req() req: any, @Query("year") year?: string) {
+    return this.recaps.saveYearPlaylist(req.user.userId, parseRecapYear(year));
   }
 
   /** Public: no sign-in. Per IP, generous enough for a link preview crawler and a few viewers behind one address. */

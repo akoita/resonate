@@ -1,6 +1,7 @@
 import { prisma } from "../db/prisma";
 import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics_consent.service";
 import { YearRecapService } from "../modules/listening_stats/year_recap.service";
+import { PlaylistService } from "../modules/playlist/playlist.service";
 
 const TEST_PREFIX = `yrecap_${Date.now()}_`;
 const NOW = new Date("2026-12-02T12:00:00.000Z");
@@ -80,6 +81,8 @@ describe("YearRecapService (integration)", () => {
   });
 
   afterAll(async () => {
+    await prisma.playlist.deleteMany({ where: { userId: { in: USERS } } });
+    await prisma.libraryTrack.deleteMany({ where: { userId: { in: USERS } } });
     await prisma.resonanceShare.deleteMany({ where: { userId: { in: USERS } } });
     await prisma.firstListenerExposure.deleteMany({ where: { userId: { in: USERS } } });
     await prisma.remixProject.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
@@ -184,5 +187,29 @@ describe("YearRecapService (integration)", () => {
   it("refuses a malformed or unknown token", async () => {
     await expect(service.getPublicShare("short", NOW)).rejects.toThrow("doesn't exist");
     await expect(service.getPublicShare("A".repeat(22), NOW)).rejects.toThrow("doesn't exist");
+  });
+
+  it("saves the year's top songs as a Resonance playlist the listener can't edit", async () => {
+    const saved = await service.saveYearPlaylist(LISTENER, 2026, NOW);
+    expect(saved).toMatchObject({ name: "Resonance 2026" });
+    expect(saved.trackCount).toBeGreaterThan(0);
+    const row = await prisma.playlist.findUniqueOrThrow({ where: { id: saved.playlistId } });
+    expect(row).toMatchObject({ userId: LISTENER, kind: "resonance", recapYear: 2026 });
+    expect(row.trackIds[0]).toBe(main.trackId);
+
+    // Saving again refreshes the same playlist.
+    expect((await service.saveYearPlaylist(LISTENER, 2026, NOW)).playlistId).toBe(saved.playlistId);
+    expect(await service.getYearPlaylist(LISTENER, 2026)).toMatchObject({ playlistId: saved.playlistId });
+
+    const playlists = new PlaylistService();
+    await expect(playlists.updatePlaylist(LISTENER, saved.playlistId, { name: "Mine" })).rejects.toThrow("can't be changed");
+    await expect(playlists.updatePlaylist(LISTENER, saved.playlistId, { trackIds: [] })).rejects.toThrow("can't be changed");
+    await expect(playlists.updatePlaylist(LISTENER, saved.playlistId, { visibility: "public" })).resolves.toMatchObject({
+      visibility: "public",
+    });
+  });
+
+  it("has nothing to save for an empty year", async () => {
+    await expect(service.saveYearPlaylist(EMPTY, 2026, NOW)).rejects.toThrow("No songs");
   });
 });

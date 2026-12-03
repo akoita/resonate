@@ -12,10 +12,12 @@ describe("YearRecapController (HTTP)", () => {
   const getShare = jest.fn();
   const revokeShare = jest.fn();
   const getPublicShare = jest.fn();
+  const getYearPlaylist = jest.fn();
+  const saveYearPlaylist = jest.fn();
 
   beforeAll(async () => {
     app = await createControllerTestApp(YearRecapController, [
-      { provide: YearRecapService, useValue: { getRecap, getArtistRecap, createShare, getShare, revokeShare, getPublicShare } },
+      { provide: YearRecapService, useValue: { getRecap, getArtistRecap, createShare, getShare, revokeShare, getPublicShare, getYearPlaylist, saveYearPlaylist } },
     ]);
   });
 
@@ -30,6 +32,8 @@ describe("YearRecapController (HTTP)", () => {
     getShare.mockReset().mockResolvedValue(null);
     revokeShare.mockReset().mockResolvedValue({ revoked: true });
     getPublicShare.mockReset().mockResolvedValue({ schemaVersion: "year-recap/v1" });
+    getYearPlaylist.mockReset().mockResolvedValue(null);
+    saveYearPlaylist.mockReset().mockResolvedValue({ playlistId: "p1", name: "Resonance 2026", trackCount: 3 });
   });
 
   const auth = () => `Bearer ${authToken("listener-1")}`;
@@ -95,5 +99,15 @@ describe("YearRecapController (HTTP)", () => {
     expect(getPublicShare).toHaveBeenCalledWith(token);
     await request(app.getHttpServer()).get("/listening/recap/shared/not-a-token").expect(404);
     expect(getPublicShare).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves and reads only the JWT user's year playlist", async () => {
+    const server = app.getHttpServer();
+    await request(server).post(`/listening/recap/playlist?year=${thisYear}`).expect(401);
+    await request(server).post(`/listening/recap/playlist?year=${thisYear}`).set("Authorization", auth()).expect(200);
+    expect(saveYearPlaylist).toHaveBeenCalledWith("listener-1", thisYear);
+    const res = await request(server).get(`/listening/recap/playlist?year=${thisYear}`).set("Authorization", auth()).expect(200);
+    expect(res.body).toEqual({ playlist: null });
+    await request(server).post("/listening/recap/playlist?year=1999").set("Authorization", auth()).expect(400);
   });
 });

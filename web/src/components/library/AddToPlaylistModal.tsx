@@ -9,6 +9,7 @@ import {
     addTracksToPlaylist,
     createPlaylist,
     createFolder,
+    isReadOnlyPlaylist,
 } from "../../lib/playlistStore";
 import { LocalTrack } from "../../lib/localLibrary";
 import { useToast } from "../ui/Toast";
@@ -37,7 +38,8 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
     }, [tracks]);
 
     const filteredPlaylists = useMemo(() => {
-        return playlists.filter(p =>
+        // A Resonance year keeps its songs, so it is never an "add to" target.
+        return playlists.filter(p => !isReadOnlyPlaylist(p) &&
             p.name.toLowerCase().includes(searchQuery.toLowerCase())
         );
     }, [playlists, searchQuery]);
