@@ -185,9 +185,16 @@ export class AdminAssistantsService {
       scopeCounts.set(connection.clientId, counts);
     }
 
+    // Expired or deleted grants count as ended until the listener's settings mark them.
+    for (const stale of live.filter((row) => !liveGrants.has(row.grantId))) {
+      const row = rowFor(stale.clientId, stale.clientName);
+      row.endedConnections += 1;
+      row._used = later(row._used, stale.lastUsedAt);
+    }
+
     for (const group of ended) {
       const row = rowFor(group.clientId);
-      row.endedConnections = group._count._all;
+      row.endedConnections += group._count._all;
       row._used = later(row._used, group._max.lastUsedAt ?? null);
     }
 

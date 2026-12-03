@@ -72,7 +72,8 @@ describe("AdminAssistantsService (integration)", () => {
       name: "Claude",
       redirectHosts: ["claude.ai"],
       listeners: 2,
-      endedConnections: 0,
+      // The expired grant counts as ended.
+      endedConnections: 1,
       totals: { calls: 14, errors: 1, refused: 2 },
       lastUsedAt: new Date(NOW.getTime() - DAY).toISOString(),
     });
