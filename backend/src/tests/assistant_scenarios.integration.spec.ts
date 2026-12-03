@@ -172,7 +172,7 @@ describe("assistant scenarios (integration, #2850)", () => {
 
   it("says who made a track with the credited artist, not the uploading account", async () => {
     const result = ok(await call("track.about", { trackId: TRACK_ID }));
-    const names = (result.structuredContent.artists.value as Array<{ name: string }>).map((artist) => artist.name);
+    const names = (result.structuredContent.about.artists.value as Array<{ name: string }>).map((artist) => artist.name);
     expect(names).toEqual([CREDITED]);
     expect(JSON.stringify(result)).not.toContain(UPLOADER);
   });
