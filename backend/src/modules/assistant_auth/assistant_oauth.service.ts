@@ -651,13 +651,35 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     return { disconnected: true };
   }
 
+  /**
+   * An admin takes one assistant's access away from every listener (#2863).
+   * Each live connection loses its tokens and is marked revoked, exactly as if
+   * the listener had disconnected it. A listener can connect it again later.
+   */
+  async revokeClient(clientId: string): Promise<{ revoked: number }> {
+    const connections = await prisma.assistantConnection.findMany({
+      where: { clientId, revokedAt: null },
+      select: { grantId: true },
+    });
+    for (const connection of connections) await this.revokeGrant(connection.grantId, null, "admin");
+    return { revoked: connections.length };
+  }
+
   /** Deletes every token the grant issued and marks the connection revoked. */
-  private async revokeGrant(grantId: string, userId: string | null, by: "listener" | "replaced" | "client") {
+  private async revokeGrant(
+    grantId: string,
+    userId: string | null,
+    by: "listener" | "replaced" | "client" | "admin",
+  ) {
     await AssistantOAuthAdapter.revokeEverythingForGrant(grantId);
     await this.markRevoked(grantId, by, userId);
   }
 
-  private async markRevoked(grantId: string, by: "listener" | "replaced" | "client", userId?: string | null) {
+  private async markRevoked(
+    grantId: string,
+    by: "listener" | "replaced" | "client" | "admin",
+    userId?: string | null,
+  ) {
     const connection = await prisma.assistantConnection.findUnique({ where: { grantId } });
     if (!connection || connection.revokedAt) return;
     await prisma.assistantConnection.update({ where: { id: connection.id }, data: { revokedAt: new Date() } });

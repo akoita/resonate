@@ -4912,3 +4912,59 @@ export function setAllArtistsCatalogVisibility(token: string, visibility: Catalo
     token,
   );
 }
+
+// ============ Connected assistants (#2863) ============
+
+export type AdminAssistantWindow = 7 | 30 | 90;
+
+export interface AdminAssistantToolRow {
+  tool: string;
+  calls: number;
+  errors: number;
+  refused: number;
+}
+
+/** One outside assistant (an MCP client) listeners can connect. Counts only. */
+export interface AdminAssistantRow {
+  clientId: string;
+  name: string;
+  redirectHosts: string[];
+  registeredAt: string | null;
+  listeners: number;
+  endedConnections: number;
+  scopes: Array<{ scope: string; label: string; listeners: number }>;
+  connectedAt: { first: string | null; last: string | null };
+  lastUsedAt: string | null;
+  totals: { calls: number; errors: number; refused: number };
+  tools: AdminAssistantToolRow[];
+}
+
+export interface AdminAssistantsOverview {
+  windowDays: AdminAssistantWindow;
+  generatedAt: string;
+  totals: {
+    registered: number;
+    withListeners: number;
+    listeners: number;
+    connections: number;
+    calls: number;
+    errors: number;
+    refused: number;
+  };
+  truncated: boolean;
+  assistants: AdminAssistantRow[];
+}
+
+/** Admins and operators. */
+export function getAdminAssistants(token: string, days: AdminAssistantWindow = 30) {
+  return apiRequest<AdminAssistantsOverview>(`/admin/assistants?days=${days}`, { cache: "no-store" }, token);
+}
+
+/** Admins only, with a step-up proof: takes the assistant's access away from every listener. */
+export function revokeAdminAssistant(token: string, clientId: string, stepUpProof?: string) {
+  return apiRequest<{ clientId: string; revoked: number }>(
+    `/admin/assistants/${encodeURIComponent(clientId)}/revoke`,
+    { method: "POST", headers: stepUpHeaders(stepUpProof) },
+    token,
+  );
+}

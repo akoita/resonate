@@ -514,7 +514,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["operator"],
     status: "partial",
-    keywords: ["users", "directory", "people", "operator", "admin", "last active", "last sign-in", "inactive", "search", "suspend", "audit log", "user record", "passkey", "confirm", "step-up", "pro", "artist pro", "grant pro", "plan", "billing", "reconciliation", "month end", "stripe", "refunds", "invoices", "csv", "remix mark", "watermark", "leak", "detect", "invitations", "invite code", "waiting list", "founding artists", "catalog access", "restricted artists", "request access", "preview measures", "activation", "retention", "feature use"],
+    keywords: ["users", "directory", "people", "operator", "admin", "last active", "last sign-in", "inactive", "search", "suspend", "audit log", "user record", "passkey", "confirm", "step-up", "pro", "artist pro", "grant pro", "plan", "billing", "reconciliation", "month end", "stripe", "refunds", "invoices", "csv", "remix mark", "watermark", "leak", "detect", "invitations", "invite code", "waiting list", "founding artists", "catalog access", "restricted artists", "request access", "preview measures", "activation", "retention", "feature use", "connected assistants", "agent wallet", "claude", "codex", "revoke assistant"],
     sections: [
       {
         id: "who-can-use-it",
@@ -579,6 +579,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Use Previous and Next to move through the pages. The address in your browser keeps your search and filters, so you can share the view or come back to it.",
               "Choose a person to open their record.",
             ],
+          },
+          {
+            kind: "paragraph",
+            text: "Role Agent wallet means an account on the agent allowlist. Assistants that listeners connected, such as Claude, are not accounts: see Connected assistants below.",
           },
           {
             kind: "paragraph",
@@ -837,6 +841,35 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "connected-assistants",
+        heading: "Connected assistants (admins and operators)",
+        audience: "operator",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Connected assistants, in the sidebar, lists the outside assistants (Claude, Codex and others) that listeners allowed to act for them. For each one:",
+          },
+          {
+            kind: "list",
+            items: [
+              "How many listeners allow it now, and how many connections ended.",
+              "Which permissions listeners allowed, with how many listeners allowed each.",
+              "Tool calls, errors and refused calls per tool over 7, 30 or 90 days, and when it was last used.",
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Counts only: the page never shows which listener connected an assistant. Assistants nobody has connected are hidden until you choose Show unused registrations.",
+          },
+          {
+            kind: "callout",
+            tone: "warning",
+            title: "Revoke for everyone (admins)",
+            text: "Revoke for everyone takes the assistant's access away from every listener at once, after your passkey confirms it. Its next call fails. Listeners can connect it again, so use it to stop an assistant that misbehaves, then follow up. The action is recorded in the admin audit log.",
+          },
+        ],
+      },
+      {
         id: "remix-mark-check",
         heading: "Checking a clip for the remix mark (admins)",
         blocks: [
@@ -900,6 +933,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
     appLinks: [
       { label: "Users (operators)", href: "/admin/users", description: "The overview, search and filters, and each person's record." },
+      { label: "Connected assistants (operators)", href: "/admin/assistants", description: "Assistants listeners connected, their permissions and tool calls; admins can revoke one for everyone.", audience: "operator" },
       { label: "DJ Session Events (admins)", href: "/admin/agent-sessions", description: "Look up one AI DJ session and see what it decided.", audience: "operator" },
       { label: "Audit Log (admins)", href: "/admin/audit", description: "See what operators did, newest first.", audience: "operator" },
       { label: "Billing Reconciliation (operators)", href: "/admin/billing-reconciliation", description: "Open one month of credit pack payments, credits and Artist Pro invoices, and download each section.", audience: "operator" },
