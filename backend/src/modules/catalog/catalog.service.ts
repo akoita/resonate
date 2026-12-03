@@ -409,6 +409,9 @@ export type McpCatalogSearchItem = {
   tracks: Array<{ id: string; title: string; artist: string }>;
 };
 
+/** Release statuses whose tracks have public "About this track" facts. */
+const ABOUT_RELEASE_STATUSES = new Set<string>([...WITHDRAWABLE_RELEASE_STATUSES, RELEASE_STATUS_WITHDRAWN]);
+
 /** Tracks listed per release in an MCP search result. */
 const MCP_SEARCH_TRACKS_PER_RELEASE = 25;
 
@@ -1985,6 +1988,7 @@ export class CatalogService implements OnModuleInit {
             label: true,
             releaseDate: true,
             rightsRoute: true,
+            status: true,
             artist: { select: { displayName: true, summary: true } },
             artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
           },
@@ -1992,6 +1996,9 @@ export class CatalogService implements OnModuleInit {
       },
     });
     if (!track) return null;
+    // Only released music (live or withdrawn by its artist) has public facts;
+    // a release still being prepared answers like a missing one.
+    if (!ABOUT_RELEASE_STATUSES.has(track.release.status)) return null;
     if (!this.isPubliclyVisible(this.getMostRestrictiveRoute(track.rightsRoute, track.release.rightsRoute))) {
       return null;
     }
