@@ -20,6 +20,15 @@ import { AssistantTasteService } from "../assistant_auth/assistant_taste.service
 import { AnalyticsConsentService, PRODUCT_ANALYTICS_CONSENT_BASIS } from "../analytics/analytics_consent.service";
 import { AnalyticsInstrumentationService } from "../analytics/analytics_instrumentation.service";
 import { pseudonymousAnalyticsActorId } from "../analytics/analytics_identity";
+import { ListeningStatsService } from "../listening_stats/listening_stats.service";
+import { YearRecapService } from "../listening_stats/year_recap.service";
+import { defaultRecapYear, FIRST_RECAP_YEAR } from "../listening_stats/year_recap.aggregate";
+import {
+  LISTENING_STATS_WINDOWS,
+  type ListeningStatsArtist,
+  type ListeningStatsTag,
+  type ListeningStatsTrack,
+} from "../listening_stats/listening_stats.aggregate";
 import {
   FOCUS_MINUTES_MAX,
   FOCUS_MINUTES_MIN,
@@ -36,6 +45,8 @@ import {
   FOCUS_START_OUTPUT,
   FOCUS_STATUS_OUTPUT,
   LIBRARY_PLAYLISTS_OUTPUT,
+  LISTENING_STATS_OUTPUT,
+  RESONANCE_YEAR_OUTPUT,
   PLAYBACK_DEVICES_OUTPUT,
   PLAYBACK_PLAY_OUTPUT,
   PLAYER_LOAD_OUTPUT,
@@ -109,6 +120,8 @@ export class McpListenerToolsService {
     @Optional() private readonly focusSessions?: FocusSessionsService,
     @Optional() private readonly analyticsInstrumentation?: AnalyticsInstrumentationService,
     @Optional() private readonly analyticsConsent?: AnalyticsConsentService,
+    @Optional() private readonly listeningStats?: ListeningStatsService,
+    @Optional() private readonly yearRecaps?: YearRecapService,
   ) {}
 
   /** Public About this track; registered for everyone, signed in or not. */
@@ -309,6 +322,7 @@ export class McpListenerToolsService {
   /** Tools that act for a signed-in listener; each needs its scope. */
   registerSignedInTools(server: McpServer) {
     this.registerTasteTool(server);
+    this.registerListeningTools(server);
     const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
     this.registerFocusTools(server, writeHints);
     this.registerPlayerTools(server, writeHints);
@@ -712,6 +726,138 @@ export class McpListenerToolsService {
   }
 
   /** The listener's taste summary (#2810), only while they share it with this assistant. */
+  /**
+   * The listener's own listening stats and Resonance, the year in review
+   * (owner ask 2026-12-03). Same numbers as the web pages, read through the
+   * same services, so a taste reset or switched-off memory applies here too.
+   * Needs listening:read, a separate permission from the taste summary.
+   */
+  private registerListeningTools(server: McpServer) {
+    const readHints = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    server.registerTool(
+      "resonance.year",
+      {
+        title: "Show My Resonance",
+        description:
+          "The signed-in listener's Resonance, their year in review on Resonate, as a card that plays their top songs in the chat and opens the full Resonance page: minutes listened, top artists with their share, top tracks, genres, moods, first play and early discoveries. Pass a year, or leave it out for the current Resonance year. Needs the listening:read scope.",
+        inputSchema: {
+          year: z.number().int().min(FIRST_RECAP_YEAR).max(2100).optional().describe("Which year; defaults to the current Resonance year."),
+        },
+        outputSchema: RESONANCE_YEAR_OUTPUT,
+        annotations: readHints,
+        _meta: { ui: { resourceUri: MCP_CARD_RESOURCE_URI }, "ui/resourceUri": MCP_CARD_RESOURCE_URI },
+      },
+      async ({ year }, extra) => {
+        const result = await this.run("resonance.year", extra as ToolExtra, { signIn: true }, (userId) =>
+          this.resonanceCard(userId, year),
+        );
+        if (!result.isError) {
+          const out = result.structuredContent as McpCard & ReturnType<typeof listeningLists>;
+          const artists = out.topArtists.slice(0, 5).map((a, i) => `${i + 1}. ${a.name} (${Math.round(a.minutes)} min)`);
+          const tracks = out.topTracks.slice(0, 5).map((t, i) => `${i + 1}. ${t.title} by ${t.artist}`);
+          result.content = [
+            {
+              type: "text",
+              text: [cardText(out), ...(artists.length ? ["Top artists:", ...artists] : []), ...(tracks.length ? ["Top tracks:", ...tracks] : [])].join("\n"),
+            },
+          ];
+        }
+        return result;
+      },
+    );
+
+    server.registerTool(
+      "listening.stats",
+      {
+        title: "My Listening Stats",
+        description:
+          "The signed-in listener's own listening stats for the last 7, 30, 90 or 365 days: minutes, plays, top artists, top tracks, genres and moods, as on their Your listening page. Needs the listening:read scope.",
+        inputSchema: {
+          days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]).default(30).describe("Window in days: 7, 30, 90 or 365."),
+        },
+        outputSchema: LISTENING_STATS_OUTPUT,
+        annotations: readHints,
+      },
+      async ({ days }, extra) =>
+        this.run("listening.stats", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const window = (LISTENING_STATS_WINDOWS as readonly number[]).includes(days) ? days : 30;
+          const stats = await this.require(this.listeningStats).getStats(userId, {
+            windowDays: window as (typeof LISTENING_STATS_WINDOWS)[number],
+          });
+          const lists = listeningLists(stats.topArtists, stats.topTracks, stats.genres, stats.moods, (a) => this.artistUrl(a));
+          const minutes = Math.round(stats.summary.minutes);
+          return {
+            summary:
+              stats.summary.plays === 0
+                ? `No plays remembered in the last ${window} days.${stats.recording ? "" : " Resonate is not remembering plays right now (Settings)."}`
+                : `In the last ${window} days: ${minutes} minutes, ${countLabel(stats.summary.artists, "artist")}`
+                  + (lists.topArtists[0] ? `, most of all ${lists.topArtists[0].name}.` : "."),
+            days: window,
+            recording: stats.recording,
+            listening: listeningSummary(stats.summary),
+            ...lists,
+          };
+        }),
+    );
+  }
+
+  private async resonanceCard(userId: string, requestedYear?: number) {
+    const year = requestedYear ?? defaultRecapYear(new Date());
+    const recaps = this.require(this.yearRecaps);
+    const [recap, playlist] = await Promise.all([recaps.getRecap(userId, { year }), recaps.getYearPlaylist(userId, year)]);
+    if (!recap.years.includes(year)) {
+      throw new ListenerToolError("INVALID_REQUEST", `Resonance covers ${recap.years.at(-1)} to ${recap.years[0]}.`);
+    }
+    const lists = listeningLists(
+      recap.listening.topArtists,
+      recap.listening.topTracks,
+      recap.listening.genres,
+      recap.listening.moods,
+      (a) => this.artistUrl(a),
+    );
+    const topArtists = lists.topArtists.map((a, i) => ({ ...a, share: recap.listening.topArtists[i]?.share ?? 0 }));
+    // Only songs that can still be streamed go to the player.
+    const candidateIds = lists.topTracks.filter((t) => t.available).map((t) => t.trackId);
+    const playableRows = candidateIds.length
+      ? await prisma.track.findMany({ where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: candidateIds } }] }, select: { id: true } })
+      : [];
+    const playable = new Set(playableRows.map((r) => r.id));
+    const playTrackIds = candidateIds.filter((id) => playable.has(id)).slice(0, PLAY_TRACKS_MAX);
+    const cover = recap.listening.topTracks.find((t) => t.hasUploadedArtwork);
+    const minutes = Math.round(recap.listening.minutes);
+    const card: McpCard = {
+      summary:
+        recap.listening.plays === 0
+          ? `Your ${year} Resonance is empty so far: no plays remembered.${recap.recording ? "" : " Resonate is not remembering plays right now (Settings)."}`
+          : `Your ${year} Resonance: ${minutes} minutes with ${countLabel(recap.listening.artists, "artist")}`
+            + (topArtists[0] ? `, most of all ${topArtists[0].name}.` : "."),
+      kind: "resonance",
+      title: `Your ${year} Resonance`,
+      subtitle: recap.listening.plays === 0 ? null : `${minutes} minutes · ${countLabel(recap.listening.artists, "artist")}`,
+      artist: null,
+      artworkUrl: cover ? this.catalogService.buildMcpStoredArtworkUrl({ id: cover.releaseId, artworkMimeType: "image" }) : null,
+      deeplink: this.catalogService.buildMcpResonanceDeeplink(year),
+      playTrackIds,
+      playHereUrl: null,
+      saveTrackId: null,
+      aiDisclosure: null,
+    };
+    return {
+      ...card,
+      year,
+      years: recap.years,
+      recording: recap.recording,
+      listening: listeningSummary(recap.listening),
+      ...lists,
+      topArtists,
+      firstPlay: recap.firstPlay
+        ? { trackId: recap.firstPlay.trackId, title: recap.firstPlay.title, artist: recap.firstPlay.artistName, playedAt: recap.firstPlay.playedAt }
+        : null,
+      discoveries: recap.earlyEar.picks.map((p) => ({ releaseTitle: p.releaseTitle, artist: p.artistName })),
+      playlist: playlist ? { id: playlist.playlistId, url: this.catalogService.buildMcpPlaylistDeeplink(playlist.playlistId) } : null,
+    };
+  }
+
   private registerTasteTool(server: McpServer) {
     server.registerTool(
       "taste.summary",
@@ -1152,6 +1298,47 @@ export const ASSISTANT_CARD_PLAYBACK_SOURCE = "assistant_card";
 /** The same public stream the web player uses for a public release. */
 export function playerStreamUrl(apiOrigin: string, releaseId: string, trackId: string) {
   return `${apiOrigin.replace(/\/+$/, "")}/catalog/releases/${encodeURIComponent(releaseId)}/tracks/${encodeURIComponent(trackId)}/stream`;
+}
+
+function listeningSummary(summary: { plays: number; minutes: number; tracks: number; artists: number; newArtists: number; saves: number }) {
+  return {
+    plays: summary.plays,
+    minutes: Math.round(summary.minutes),
+    tracks: summary.tracks,
+    artists: summary.artists,
+    newArtists: summary.newArtists,
+    saves: summary.saves,
+  };
+}
+
+/** Top lists as assistants get them: names, credited-artist links, no artwork internals. */
+function listeningLists(
+  artists: ListeningStatsArtist[],
+  tracks: ListeningStatsTrack[],
+  genres: ListeningStatsTag[],
+  moods: ListeningStatsTag[],
+  artistUrl: (artist: CreditedArtist) => string | null,
+) {
+  const tag = (t: ListeningStatsTag) => ({ name: t.name, share: t.share });
+  return {
+    topArtists: artists.map((a) => ({
+      name: a.name,
+      minutes: Math.round(a.minutes),
+      plays: a.plays,
+      url: artistUrl({ name: a.name, artistId: a.artistId }),
+    })),
+    topTracks: tracks.map((t) => ({
+      trackId: t.trackId,
+      title: t.title,
+      artist: t.artistName,
+      releaseId: t.releaseId,
+      plays: t.plays,
+      minutes: Math.round(t.minutes),
+      available: t.available,
+    })),
+    genres: genres.map(tag),
+    moods: moods.map(tag),
+  };
 }
 
 function countLabel(count: number, noun: string) {

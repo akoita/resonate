@@ -57,6 +57,8 @@ export const MCP_TOOL_NAMES = [
   "player.load",
   "player.report",
   "taste.summary",
+  "resonance.year",
+  "listening.stats",
   "focus.start",
   "focus.status",
   "focus.end",
@@ -236,6 +238,25 @@ const MCP_ALL_TOOL_DETAILS = [
     summary:
       "A short taste summary (top genres and moods, energy, recent discoveries count); never history, tracks or other listeners.",
     nextActions: ["call_catalog.search"],
+  },
+  {
+    name: "resonance.year",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "listening:read",
+    payment: "free",
+    summary:
+      "The listener's Resonance (year in review) as a card that plays their top songs in the chat and links to /resonance: minutes, top artists, tracks, genres, moods, discoveries.",
+    nextActions: ["call_playback.play", "open_resonance"],
+  },
+  {
+    name: "listening.stats",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "listening:read",
+    payment: "free",
+    summary: "The listener's own listening stats for the last 7, 30, 90 or 365 days: minutes, top artists, tracks, genres and moods.",
+    nextActions: ["call_resonance.year", "call_playback.play"],
   },
   {
     name: "focus.start",

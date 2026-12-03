@@ -7490,7 +7490,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "With Play on your devices: ask Resonate to play tracks or a whole album on a Resonate tab or app you have open. Resonate asks you to confirm there first, naming the assistant and the track.",
               "With several Resonate players open (say, your laptop and your phone), the assistant can list them by browser and device and ask which one to use. If nothing is open, nothing plays and the assistant is told so.",
               "With Read your taste summary: your top genres and moods, how energetic you like it, and how many new finds you came back to this week.",
-              "Never what you played or when, your playlists, notes you wrote, or anyone else.",
+              "With See your listening stats: your Resonance (year in review) as a card that plays your top songs and opens the Resonance page, and your listening stats for the last week, month, 3 months or year.",
+              "Never notes you wrote, or anything about anyone else. What you played is shared only with See your listening stats.",
             ],
           },
           {

@@ -12,6 +12,7 @@ export const ASSISTANT_SCOPES = [
   "library:write",
   "playback",
   "taste:read",
+  "listening:read",
 ] as const;
 
 export type AssistantScope = (typeof ASSISTANT_SCOPES)[number];
@@ -40,6 +41,11 @@ export const ASSISTANT_SCOPE_DETAILS: Record<
   "taste:read": {
     label: "Read your taste summary",
     description: "Read the short summary of what you like that you can see and edit in Resonate.",
+  },
+  "listening:read": {
+    label: "See your listening stats",
+    description:
+      "Read your listening stats and your Resonance year in review (top artists, tracks, genres and minutes), as you see them in Resonate.",
   },
 };
 
