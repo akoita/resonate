@@ -1426,7 +1426,7 @@ model Track {
   position             Int               @default(1)
   releaseId            String
   artist               String?
-  processingStatus     String            @default("pending") // pending, processing, complete, failed
+  processingStatus     String            @default("pending") // pending, separating, encrypting, storing, complete, failed (catalog_values.ts)
   processingError      String?           @db.Text
   activeAudioRevision  String?
   pendingAudioRevision String?

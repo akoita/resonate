@@ -436,3 +436,6 @@ export const MCP_ERROR_RECOVERY: Record<McpErrorCode, string> =
   Object.fromEntries(
     MCP_ALL_ERROR_DETAILS.map((detail) => [detail.code, detail.recovery]),
   ) as Record<McpErrorCode, string>;
+
+/** The published model vocabulary (#2851), readable without sign-in. */
+export const MODEL_VOCABULARY_RESOURCE_URI = "resonate://vocabulary";

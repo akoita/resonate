@@ -47,6 +47,12 @@ import {
   WITHDRAWABLE_RELEASE_STATUSES,
 } from "./track-availability";
 import {
+  isOwnerEditableReleaseStatus,
+  isReleaseStatus,
+  OWNER_EDITABLE_RELEASE_STATUSES,
+  RELEASE_STATUSES,
+} from "./catalog_values";
+import {
   AI_DISCLOSURE_VERSION,
   AiDisclosureValidationError,
   deriveReleaseAiDisclosureSummary,
@@ -2855,6 +2861,20 @@ export class CatalogService implements OnModuleInit {
       protectedCorrection ? "catalog_owner" : "catalog_metadata",
     ))) {
       throw new ForbiddenException("Not authorized to update this release");
+    }
+
+    if (input.status !== undefined && input.status !== release.status) {
+      // The service is also called directly, so it checks the value itself (#2851).
+      if (!isReleaseStatus(input.status)) {
+        throw new BadRequestException(`status must be one of: ${RELEASE_STATUSES.join(", ")}.`);
+      }
+      // Processing, failure, withdrawal and merging are set by their own flows,
+      // never by an edit: withdraw and restore have their own routes.
+      if (!isOwnerEditableReleaseStatus(release.status) || !isOwnerEditableReleaseStatus(input.status)) {
+        throw new BadRequestException(
+          `An edit can only move a release between ${OWNER_EDITABLE_RELEASE_STATUSES.join(", ")}.`,
+        );
+      }
     }
 
     if (

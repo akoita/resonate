@@ -5,6 +5,7 @@
  * and the User Guide show the same rules; `agent_rules.spec.ts` keeps all of
  * them in step with the ADRs they come from.
  */
+import { MODEL_VOCABULARY_RESOURCE_URI } from "./mcp.constants";
 
 export const AGENT_RULES_SCHEMA_VERSION = "resonate-agent-rules/v1";
 
@@ -100,5 +101,7 @@ export function agentRulesInstructions(frontendUrl?: string, surface: "listener"
     ...AGENT_RULES.map((rule, index) => `${index + 1}. ${rule.title}. ${rule.text}`),
     `Full rules: ${page}`,
     scopeLine,
+    // #2851: what statuses and artist choices mean, without sign-in.
+    `What each status and artist choice means: read the resource ${MODEL_VOCABULARY_RESOURCE_URI}.`,
   ].join("\n");
 }

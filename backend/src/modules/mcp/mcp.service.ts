@@ -1,3 +1,4 @@
+import { MODEL_VOCABULARY } from "../shared/model_vocabulary";
 import { Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import type { Request, Response } from "express";
@@ -27,6 +28,7 @@ import {
   MCP_SERVER_INFO,
   MCP_TOOL_DETAILS,
   MCP_TOOL_NAMES,
+  MODEL_VOCABULARY_RESOURCE_URI,
   type McpSurface,
 } from "./mcp.constants";
 import { McpStemService, McpToolError } from "./mcp-stem.service";
@@ -415,6 +417,21 @@ export class McpService implements OnModuleDestroy {
           };
         });
       },
+    );
+
+    // What model values mean (#2851): public, on both endpoints.
+    server.registerResource(
+      "resonate-vocabulary",
+      MODEL_VOCABULARY_RESOURCE_URI,
+      {
+        title: "Resonate vocabulary",
+        description:
+          "What Resonate's entities are and what each status and artist choice means, in plain words. No sign-in needed.",
+        mimeType: "application/json",
+      },
+      async (uri) => ({
+        contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(MODEL_VOCABULARY, null, 2) }],
+      }),
     );
 
     if (surface === "pro") {

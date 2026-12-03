@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -10,6 +11,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import type { AiDisclosureInput } from "./ai-disclosure.policy";
+import { RELEASE_STATUSES } from "./catalog_values";
 
 /**
  * Release bodies (#2197). Type checks only. Titles, credits, moods, dates and
@@ -112,8 +114,9 @@ export class UpdateReleaseDto {
   @IsString()
   title?: string;
 
+  /** One of the published release statuses (#2851); anything else is refused. */
   @IsOptional()
-  @IsString()
+  @IsIn(RELEASE_STATUSES)
   status?: string;
 
   @IsOptional()
