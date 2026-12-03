@@ -150,10 +150,12 @@ and an invited listener take, with throwaway accounts (#2672):
 | Create invites | operator | One-use artist and listener codes (`POST /admin/invitations`) |
 | Sign-up with invite | new artist | Invitation-only sign-up with a fresh wallet |
 | Profile and agreement | artist | `POST /artists`, then the current participation agreement |
-| Upload | artist | A 6-second generated tone (original, so rights-clean), AI disclosure "none" |
+| Upload | artist | 6 seconds of generated random notes (original, so rights-clean, and new on every run so the duplicate check passes), AI disclosure "none" |
 | Processing | artist | The release reaches `ready` or `published` within `PROCESSING_TIMEOUT_S` |
 | Read the release | visitor | Public release JSON, with no storage address in it |
 | Stream | new listener | The stream answers audio (waits out `503 rendition_not_ready`) |
+| Owner playback | artist | The owner's stream route answers audio; the summary counts storage locations left in the owner's JSON |
+| Stems | visitor | Every stem the public release lists plays through its backend route, signed out |
 | Report and support | visitor | A rights report and a support request, signed out |
 | Cleanup | operator, artist | Report rejected with a step-up proof; release withdrawn unless `keep_release` |
 

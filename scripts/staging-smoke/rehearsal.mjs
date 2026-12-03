@@ -246,6 +246,38 @@ async function main() {
     throw new Error("stream rendition never became ready");
   });
 
+  await step("artist plays their own track", async () => {
+    const url = `${API_BASE}/catalog/me/releases/${ctx.upload.releaseId}/tracks/${track.id}/stream`;
+    const res = await rawFetch(url, { headers: { Authorization: `Bearer ${ctx.artist.token}`, Range: "bytes=0-65535" } }, "artist plays their own track");
+    if (res.status !== 200 && res.status !== 206) throw new Error(`owner stream answered ${res.status}`);
+    const bytes = (await res.arrayBuffer()).byteLength;
+    if (bytes === 0) throw new Error("owner stream returned no audio");
+    // The owner's JSON still names archive locations; count them so a change
+    // that starts handing them to the browser shows up here.
+    const storageRefs = (JSON.stringify(ctx.release).match(/https:\/\/storage\.googleapis\.com\//g) ?? []).length;
+    return `${res.status}, ${bytes} bytes; ${storageRefs} storage locations in the owner's JSON`;
+  });
+
+  await step("stems play through the backend", async () => {
+    const release = await fetchJson(`${API_BASE}/catalog/releases/${ctx.upload.releaseId}`, {}, "stems play through the backend");
+    const stems = (release.tracks ?? []).flatMap((t) => t.stems ?? []).filter((s) => typeof s.uri === "string" && s.uri.startsWith("/"));
+    if (stems.length === 0) throw new Error("public release lists no playable stem");
+    const results = [];
+    for (const stem of stems) {
+      let status = 0;
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const res = await rawFetch(`${API_BASE}${stem.uri}`, { headers: { Range: "bytes=0-1023" } }, "stems play through the backend");
+        status = res.status;
+        await res.arrayBuffer();
+        if (status !== 503) break;
+        await sleep(Math.min(30, Number(res.headers.get("retry-after")) || 10) * 1000);
+      }
+      if (status !== 200 && status !== 206) throw new Error(`${stem.type} stem answered ${status}`);
+      results.push(`${stem.type} ${status}`);
+    }
+    return results.join(", ");
+  });
+
   ctx.report = await step("visitor files a rights report", async () => {
     const report = await fetchJson(`${API_BASE}/api/dmca/report`, {
       method: "POST",
