@@ -1,4 +1,4 @@
-import { resolveCreditedArtistIds, resolveCreditedArtistName } from "../shared/artist_attribution";
+import { resolveCreditedArtistId, resolveCreditedArtistName } from "../shared/artist_attribution";
 
 /**
  * The credited artist of a track or release, for every assistant surface
@@ -40,8 +40,7 @@ export function creditedArtist(trackArtist: string | null | undefined, release: 
     primaryArtist: release.primaryArtist,
     accountDisplayName: release.artist?.displayName,
   };
-  const ids = resolveCreditedArtistIds(input);
-  return { name: resolveCreditedArtistName(input), artistId: ids.length === 1 ? ids[0] : null };
+  return { name: resolveCreditedArtistName(input), artistId: resolveCreditedArtistId(input) };
 }
 
 /** The catalog's absolute links, as `creditedArtistUrl` needs them. */
