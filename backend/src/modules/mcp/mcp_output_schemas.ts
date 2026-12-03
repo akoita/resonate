@@ -45,6 +45,14 @@ export const CATALOG_CARD_OUTPUT = {
   playHereUrl: z.string().nullable(),
   saveTrackId: z.string().nullable(),
   aiDisclosure: z.enum(["NONE", "PARTLY", "ALL", "UNDECLARED"]).nullable(),
+  loop: z
+    .object({
+      repeat: z.enum(["none", "one", "all"]),
+      startSec: z.number().nullable(),
+      endSec: z.number().nullable(),
+    })
+    .optional()
+    .describe("How the in-chat player loops, when a loop was asked for."),
 };
 
 export const PLAYLIST_CARD_OUTPUT = {
@@ -53,6 +61,10 @@ export const PLAYLIST_CARD_OUTPUT = {
   playlistId: z.string(),
   tracks: z.array(trackSummary).describe("The playlist's public tracks, in order, with credited artists."),
   unavailableCount: z.number().int().describe("Tracks in the playlist that are no longer public."),
+  localCount: z.number().int().describe("Entries that are files on the listener's device, which play only in their Resonate app."),
+  skipped: z
+    .array(z.object({ title: z.string().nullable(), reason: z.enum(["not_public", "device_only"]) }))
+    .describe("Entries the chat cannot play, by title, and why."),
 };
 
 const listeningSummary = z.object({
@@ -166,6 +178,27 @@ export const PLAYBACK_DEVICES_OUTPUT = {
       lastSeenAt: z.string(),
     }),
   ),
+};
+
+export const PLAYER_QUEUE_OUTPUT = {
+  summary: z.string(),
+  queuedCount: z.number().int(),
+  added: z.array(z.object({ trackId: z.string(), title: z.string(), artist: z.string().nullable() })),
+};
+
+export const PLAYER_STATE_OUTPUT = {
+  summary: z.string(),
+  nowPlaying: z
+    .object({
+      deviceLabel: z.string(),
+      state: z.enum(["playing", "paused"]),
+      trackId: z.string(),
+      title: z.string(),
+      artist: z.string().nullable(),
+      release: z.string(),
+      artworkUrl: z.string().nullable(),
+    })
+    .nullable(),
 };
 
 export const PLAYER_LOAD_OUTPUT = {

@@ -50,6 +50,8 @@ import {
   PLAYBACK_DEVICES_OUTPUT,
   PLAYBACK_PLAY_OUTPUT,
   PLAYER_LOAD_OUTPUT,
+  PLAYER_STATE_OUTPUT,
+  PLAYER_QUEUE_OUTPUT,
   PLAYER_REPORT_OUTPUT,
   PLAYLIST_CARD_OUTPUT,
   PLAYLIST_ADD_TRACKS_OUTPUT,
@@ -58,7 +60,8 @@ import {
   TASTE_SUMMARY_OUTPUT,
   TRACK_ABOUT_OUTPUT,
 } from "./mcp_output_schemas";
-import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard } from "./mcp-card";
+import { playlistEntries } from "./mcp_playlist_tracks";
+import { MCP_APP_MIME_TYPE, MCP_CARD_RESOURCE_URI, cardHtml, cardText, type McpCard, type McpCardLoop } from "./mcp-card";
 import { CREDITED_RELEASE_SELECT, catalogArtistLinks, creditedArtist, creditedArtistUrl, type CreditedArtist, type CreditedReleaseFields } from "./mcp_artist_credit";
 
 /** Input bounds for the listener tools. */
@@ -67,9 +70,74 @@ const PLAYLIST_NAME_MAX_LENGTH = 100;
 const TRACKS_PER_CALL_MAX = 50;
 const PLAYLIST_TRACKS_MAX = 500;
 const PLAY_TRACKS_MAX = 25;
+/** The chat queue holds at most this many tracks, for a few hours (in memory, like the open-player list). */
+const CHAT_QUEUE_MAX = 50;
+const CHAT_QUEUE_TTL_MS = 6 * 60 * 60 * 1000;
 
 const idSchema = z.string().trim().min(1).max(ID_MAX_LENGTH);
 const trackIdsSchema = (max: number) => z.array(idSchema).min(1).max(max);
+const LOOP_SECONDS_MAX = 24 * 60 * 60;
+const repeatSchema = z
+  .enum(["none", "one", "all"])
+  .optional()
+  .describe("Repeat: one loops the current track, all loops the whole set, none plays once.");
+const loopSecondsSchema = (edge: "start" | "end") =>
+  z
+    .number()
+    .min(0)
+    .max(LOOP_SECONDS_MAX)
+    .optional()
+    .describe(`Loop part of a single track: the loop's ${edge}, in seconds from the start of the track. Pass both loopStartSec and loopEndSec.`);
+
+/** A repeat mode and an optional part of one track to loop, checked. */
+function loopChoice(
+  input: { repeat?: "none" | "one" | "all"; loopStartSec?: number; loopEndSec?: number },
+  singleTrack: boolean,
+): McpCardLoop | null {
+  const { repeat, loopStartSec, loopEndSec } = input;
+  const hasSegment = loopStartSec !== undefined || loopEndSec !== undefined;
+  if (hasSegment) {
+    if (loopStartSec === undefined || loopEndSec === undefined || loopEndSec <= loopStartSec) {
+      throw new ListenerToolError("INVALID_REQUEST", "Pass both loopStartSec and loopEndSec, with the end after the start.");
+    }
+    if (!singleTrack) {
+      throw new ListenerToolError("INVALID_REQUEST", "Looping part of a track needs exactly one track.");
+    }
+  }
+  if (!repeat && !hasSegment) return null;
+  return {
+    repeat: repeat ?? (hasSegment ? "one" : "none"),
+    startSec: hasSegment ? loopStartSec! : null,
+    endSec: hasSegment ? loopEndSec! : null,
+  };
+}
+
+function loopLabel(loop: McpCardLoop | null): string {
+  if (!loop) return "";
+  if (loop.startSec !== null && loop.endSec !== null) return `, looping ${clock(loop.startSec)} to ${clock(loop.endSec)}`;
+  if (loop.repeat === "one") return ", on repeat";
+  if (loop.repeat === "all") return ", repeating the set";
+  return "";
+}
+
+/** Why some playlist entries do not play in the chat, or "." when all do. */
+function playlistGaps(unavailable: number, local: number): string {
+  const parts = [
+    ...(unavailable > 0 ? [`${countLabel(unavailable, "track")} no longer public on Resonate`] : []),
+    ...(local > 0 ? [`${countLabel(local, "file")} only on your device`] : []),
+  ];
+  return parts.length ? ` (${parts.join("; ")}).` : ".";
+}
+
+/** The card with the loop the assistant asked for, and the loop in its summary. */
+function withLoop<T extends McpCard>(card: T, loop: McpCardLoop | null): T {
+  return loop ? { ...card, summary: card.summary.replace(/\.$/, "") + loopLabel(loop) + ".", loop } : card;
+}
+
+function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 type ToolExtra = { authInfo?: { clientId?: string; scopes?: string[]; extra?: Record<string, unknown> } };
 type ToolResult = {
@@ -108,6 +176,9 @@ type PlayableTrack = {
  */
 @Injectable()
 export class McpListenerToolsService {
+  /** Tracks the listener queued for the card playing in their chat (player.queue), by user. */
+  private readonly chatQueues = new Map<string, { trackIds: string[]; updatedAt: number }>();
+
   private readonly logger = new Logger(McpListenerToolsService.name);
 
   constructor(
@@ -193,10 +264,13 @@ export class McpListenerToolsService {
       {
         title: "Show Resonate Card",
         description:
-          "Show a public Resonate track or release as a card the listener can play, save or open, with a link to support the artist. Pass trackId or releaseId. No sign-in needed to show it; Play and Save ask the listener to connect.",
+          "Show a public Resonate track or release as a card the listener can play, save or open, with a link to support the artist. Pass trackId or releaseId. To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
         inputSchema: {
           trackId: idSchema.optional().describe("Catalog track id."),
           releaseId: idSchema.optional().describe("Catalog release id."),
+          repeat: repeatSchema,
+          loopStartSec: loopSecondsSchema("start"),
+          loopEndSec: loopSecondsSchema("end"),
         },
         outputSchema: CATALOG_CARD_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -206,12 +280,14 @@ export class McpListenerToolsService {
           "ui/resourceUri": MCP_CARD_RESOURCE_URI,
         },
       },
-      async ({ trackId, releaseId }, extra) => {
+      async ({ trackId, releaseId, repeat, loopStartSec, loopEndSec }, extra) => {
         const result = await this.run("catalog.card", extra as ToolExtra, { signIn: false }, async () => {
           if (Boolean(trackId) === Boolean(releaseId)) {
             throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackId or releaseId.");
           }
-          return trackId ? this.trackCard(trackId) : this.releaseCard(releaseId!);
+          const loop = loopChoice({ repeat, loopStartSec, loopEndSec }, Boolean(trackId));
+          const card = trackId ? await this.trackCard(trackId) : await this.releaseCard(releaseId!);
+          return withLoop(card, loop);
         });
         if (!result.isError) {
           result.content = [{ type: "text", text: cardText(result.structuredContent as McpCard) }];
@@ -295,7 +371,7 @@ export class McpListenerToolsService {
   }
 
   private async playlistCard(userId: string, playlistId: string) {
-    const { name, trackIds, unavailableCount } = await this.playlistTracks(userId, playlistId);
+    const { name, trackIds, unavailableCount, localCount, skipped } = await this.playlistTracks(userId, playlistId);
     const tracks = trackIds.length ? await this.playableTracks(trackIds.slice(0, PLAYLIST_TRACKS_MAX)) : [];
     const first = tracks[0];
     const firstRelease = first
@@ -304,7 +380,7 @@ export class McpListenerToolsService {
     const card: McpCard = {
       summary:
         `Your playlist "${name}", ${countLabel(tracks.length, "track")}`
-        + (unavailableCount > 0 ? ` (${countLabel(unavailableCount, "track")} no longer public).` : "."),
+        + playlistGaps(unavailableCount, localCount),
       kind: "playlist",
       title: name,
       subtitle: countLabel(tracks.length, "track"),
@@ -316,7 +392,7 @@ export class McpListenerToolsService {
       saveTrackId: null,
       aiDisclosure: null,
     };
-    return { ...card, playlistId, tracks: tracks.map(trackSummary), unavailableCount };
+    return { ...card, playlistId, tracks: tracks.map(trackSummary), unavailableCount, localCount, skipped };
   }
 
   /** Tools that act for a signed-in listener; each needs its scope. */
@@ -326,6 +402,7 @@ export class McpListenerToolsService {
     const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
     this.registerFocusTools(server, writeHints);
     this.registerPlayerTools(server, writeHints);
+    this.registerPlayerReport(server, writeHints);
 
     server.registerTool(
       "library.playlists",
@@ -368,7 +445,10 @@ export class McpListenerToolsService {
         title: "Show My Playlist",
         description:
           "Show one of the signed-in listener's playlists as a card that plays it in the chat, and list its public tracks (ids, titles, credited artists). Pass a playlistId from library.playlists. Needs the library:read scope; playing it from the card needs the playback scope.",
-        inputSchema: { playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists.") },
+        inputSchema: {
+          playlistId: idSchema.describe("Id of the listener's playlist, from library.playlists."),
+          repeat: repeatSchema,
+        },
         outputSchema: PLAYLIST_CARD_OUTPUT,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         _meta: {
@@ -376,17 +456,23 @@ export class McpListenerToolsService {
           "ui/resourceUri": MCP_CARD_RESOURCE_URI,
         },
       },
-      async ({ playlistId }, extra) => {
-        const result = await this.run("playlist.card", extra as ToolExtra, { signIn: true }, (userId) =>
-          this.playlistCard(userId, playlistId),
+      async ({ playlistId, repeat }, extra) => {
+        const result = await this.run("playlist.card", extra as ToolExtra, { signIn: true }, async (userId) =>
+          withLoop(await this.playlistCard(userId, playlistId), loopChoice({ repeat }, false)),
         );
         if (!result.isError) {
-          const card = result.structuredContent as McpCard & { tracks: Array<{ id: string; title: string; artist: string | null }> };
+          const card = result.structuredContent as McpCard & {
+            tracks: Array<{ id: string; title: string; artist: string | null }>;
+            skipped: Array<{ title: string | null; reason: "not_public" | "device_only" }>;
+          };
           const listed = card.tracks
             .slice(0, 10)
             .map((t, i) => `${i + 1}. ${t.title}${t.artist ? ` by ${t.artist}` : ""} (${t.id})`);
           const more = card.tracks.length > 10 ? [`and ${card.tracks.length - 10} more`] : [];
-          result.content = [{ type: "text", text: [cardText(card), ...listed, ...more].join("\n") }];
+          const skipped = card.skipped.map(
+            (s) => `Not in the chat: ${s.title ?? "an untitled entry"} (${s.reason === "device_only" ? "a file only on your device; it plays in your Resonate app" : "no longer public on Resonate"})`,
+          );
+          result.content = [{ type: "text", text: [cardText(card), ...listed, ...more, ...skipped].join("\n") }];
         }
         return result;
       },
@@ -541,7 +627,7 @@ export class McpListenerToolsService {
       {
         title: "Play On My Resonate",
         description:
-          "Ask the listener's open Resonate player to play public tracks, a whole release, or one of the listener's playlists. Pass trackIds, the releaseId that catalog.search returns, or a playlistId from library.playlists. With several players open, call playback.devices and pass the deviceId the listener chose. Resonate asks the listener to confirm on that device before anything plays. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
+          "Play public tracks, a release or one of the listener's playlists on their open Resonate app (pass trackIds, releaseId or playlistId). With several players open, pass the deviceId from playback.devices. repeat loops a track or the set; loopStartSec and loopEndSec loop part of one track. The listener confirms on that device first. To play in the chat itself, show catalog.card or playlist.card instead. Fails with NO_ACTIVE_DEVICE when no Resonate player is open. Needs the playback scope.",
         inputSchema: {
           trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids to play, in order."),
           releaseId: idSchema
@@ -553,15 +639,19 @@ export class McpListenerToolsService {
           deviceId: idSchema
             .optional()
             .describe("A player from playback.devices. Leave out to use the listener's open player."),
+          repeat: repeatSchema,
+          loopStartSec: loopSecondsSchema("start"),
+          loopEndSec: loopSecondsSchema("end"),
         },
         outputSchema: PLAYBACK_PLAY_OUTPUT,
         annotations: { ...writeHints, idempotentHint: false },
       },
-      async ({ trackIds, releaseId, playlistId, deviceId }, extra) =>
+      async ({ trackIds, releaseId, playlistId, deviceId, repeat, loopStartSec, loopEndSec }, extra) =>
         this.run("playback.play", extra as ToolExtra, { signIn: true }, async (userId) => {
           const intents = this.require(this.playbackIntents);
           const tracks = await this.playableTracks(await this.playSource(userId, { trackIds, releaseId, playlistId }, extra as ToolExtra),
           );
+          const loop = loopChoice({ repeat, loopStartSec, loopEndSec }, tracks.length === 1);
           const command = intents.requestPlay(userId, {
             trackIds: tracks.map((t) => t.id),
             deviceId,
@@ -571,6 +661,14 @@ export class McpListenerToolsService {
             agentOriginated: true,
             // The listener's player names who is asking.
             requesterName: await this.assistantName(extra as ToolExtra),
+            ...(loop
+              ? {
+                  repeat: loop.repeat,
+                  ...(loop.startSec !== null && loop.endSec !== null
+                    ? { loopStartMs: Math.round(loop.startSec * 1000), loopEndMs: Math.round(loop.endSec * 1000) }
+                    : {}),
+                }
+              : {}),
           });
           if (command.outcome === "no_active_device" && deviceId) {
             throw new ListenerToolError(
@@ -598,10 +696,11 @@ export class McpListenerToolsService {
               trackCount: tracks.length,
             },
           });
+          const onRepeat = loopLabel(loop);
           return {
             summary: command.requiresConfirmation
-              ? `Asked you to confirm on your open Resonate before it plays ${countLabel(tracks.length, "track")}.`
-              : `Sent ${countLabel(tracks.length, "track")} to your open Resonate.`,
+              ? `Asked you to confirm on your open Resonate before it plays ${countLabel(tracks.length, "track")}${onRepeat}.`
+              : `Sent ${countLabel(tracks.length, "track")} to your open Resonate${onRepeat}.`,
             commandId: command.commandId,
             outcome: command.outcome,
             requiresConfirmation: command.requiresConfirmation,
@@ -976,6 +1075,89 @@ export class McpListenerToolsService {
       async ({ trackIds, releaseId, playlistId }, extra) =>
         this.run("player.load", extra as ToolExtra, { signIn: true }, async (userId) => {
           const ids = await this.playSource(userId, { trackIds, releaseId, playlistId }, extra as ToolExtra);
+          const tracks = await this.playerTracks(ids);
+          if (tracks.length === 0) {
+            throw new ListenerToolError("RESOURCE_UNAVAILABLE", "None of these tracks can be played on Resonate.");
+          }
+          return { summary: `Ready to play ${countLabel(tracks.length, "track")} in the chat.`, tracks };
+        }),
+    );
+
+    server.registerTool(
+      "player.queue",
+      {
+        title: "Add To My Chat Queue",
+        description:
+          "Add public tracks, a release, or one of the listener's playlists to the queue of the Resonate card playing in this chat: they play after the current song, in order, without a new card. Pass trackIds, releaseId or playlistId. If no card is playing, show one with catalog.card and the listener presses Play; queued tracks follow it. Needs the playback scope.",
+        inputSchema: {
+          trackIds: trackIdsSchema(PLAY_TRACKS_MAX).optional().describe("Catalog track ids, in order."),
+          releaseId: idSchema.optional().describe("Catalog release id: its public tracks in order."),
+          playlistId: idSchema.optional().describe("The listener's playlist id: its public tracks in order."),
+        },
+        outputSchema: PLAYER_QUEUE_OUTPUT,
+        annotations: { ...writeHints, idempotentHint: false },
+      },
+      async ({ trackIds, releaseId, playlistId }, extra) =>
+        this.run("player.queue", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const tracks = await this.playableTracks(await this.playSource(userId, { trackIds, releaseId, playlistId }, extra as ToolExtra));
+          const queued = this.chatQueueFor(userId);
+          const room = CHAT_QUEUE_MAX - queued.length;
+          if (room <= 0) {
+            throw new ListenerToolError("NOT_ALLOWED", `The chat queue already holds ${CHAT_QUEUE_MAX} tracks. Let some play first.`);
+          }
+          const added = tracks.slice(0, room);
+          this.chatQueues.set(userId, { trackIds: [...queued, ...added.map((t) => t.id)], updatedAt: Date.now() });
+          const names = added.slice(0, 3).map((t) => {
+            const credited = creditedArtist(t.artist, t.release);
+            return `${t.title}${credited.name ? ` by ${credited.name}` : ""}`;
+          });
+          const rest = added.length > 3 ? ` and ${countLabel(added.length - 3, "more track")}` : "";
+          return {
+            summary: `Queued ${names.join(", ")}${rest}. ${added.length === 1 ? "It plays" : "They play"} after the current song in the Resonate card playing in this chat.`,
+            queuedCount: queued.length + added.length,
+            added: added.map((t) => ({ trackId: t.id, title: t.title, artist: creditedArtist(t.artist, t.release).name })),
+          };
+        }),
+    );
+
+    server.registerTool(
+      "player.take_queue",
+      {
+        title: "Take The Chat Queue",
+        description:
+          "Used by the Resonate card that is playing: takes the tracks queued for this chat, with their stream addresses, so it plays them next. The queue is empty afterwards. Needs the playback scope.",
+        inputSchema: {},
+        outputSchema: PLAYER_LOAD_OUTPUT,
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+        // Only the card calls this: hosts that follow MCP Apps hide it from the model.
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      async (_args, extra) =>
+        this.run("player.take_queue", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const ids = this.chatQueueFor(userId);
+          this.chatQueues.delete(userId);
+          const tracks = ids.length ? await this.playerTracks(ids) : [];
+          return {
+            summary: tracks.length ? `${countLabel(tracks.length, "queued track")} to play next.` : "Nothing is queued.",
+            tracks,
+          };
+        }),
+    );
+  }
+
+  /** The tracks queued for the listener's chat card, while they are fresh. */
+  private chatQueueFor(userId: string): string[] {
+    const entry = this.chatQueues.get(userId);
+    if (!entry) return [];
+    if (Date.now() - entry.updatedAt > CHAT_QUEUE_TTL_MS) {
+      this.chatQueues.delete(userId);
+      return [];
+    }
+    return entry.trackIds;
+  }
+
+  /** Public tracks in the given order, with what the card's player needs. */
+  private async playerTracks(ids: string[]) {
           const rows = await prisma.track.findMany({
             where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: ids } }] },
             select: {
@@ -1012,13 +1194,13 @@ export class McpListenerToolsService {
               },
             ];
           });
-          if (tracks.length === 0) {
-            throw new ListenerToolError("RESOURCE_UNAVAILABLE", "None of these tracks can be played on Resonate.");
-          }
-          return { summary: `Ready to play ${countLabel(tracks.length, "track")} in the chat.`, tracks };
-        }),
-    );
+          return tracks;
+  }
 
+  private registerPlayerReport(
+    server: McpServer,
+    writeHints: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean },
+  ) {
     server.registerTool(
       "player.report",
       {
@@ -1064,6 +1246,51 @@ export class McpListenerToolsService {
             await instrumentation.recordPlaybackLifecycle({ ...common, action, positionMs, durationMs });
           }
           return { summary: "Recorded.", recorded: true };
+        }),
+    );
+
+    server.registerTool(
+      "player.state",
+      {
+        title: "What My Resonate Is Playing",
+        description:
+          "Used by the Resonate card: what the listener's open Resonate player (for example their phone or the web app) is playing now, so the card can show it live. Returns nothing when no player is playing a catalog track. Needs the playback scope.",
+        inputSchema: {},
+        outputSchema: PLAYER_STATE_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        // Only the card calls this: hosts that follow MCP Apps hide it from the model.
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      async (_args, extra) =>
+        this.run("player.state", extra as ToolExtra, { signIn: true }, async (userId) => {
+          const now = this.require(this.playbackIntents).nowPlaying(userId);
+          const row = now
+            ? await prisma.track.findFirst({
+                where: { AND: [PLAYABLE_TRACK_WHERE, { id: now.trackId }] },
+                select: {
+                  title: true,
+                  artist: true,
+                  release: { select: { id: true, title: true, artworkMimeType: true, ...CREDITED_RELEASE_SELECT } },
+                },
+              })
+            : null;
+          if (!now || !row) {
+            return { summary: "Nothing is playing on the listener's Resonate players.", nowPlaying: null };
+          }
+          const credited = creditedArtist(row.artist, row.release);
+          const byline = credited.name ? ` by ${credited.name}` : "";
+          return {
+            summary: `${now.state === "playing" ? "Playing" : "Paused"} on ${now.label.slice(0, 80)}: ${row.title}${byline}.`,
+            nowPlaying: {
+              deviceLabel: now.label,
+              state: now.state,
+              trackId: now.trackId,
+              title: row.title,
+              artist: credited.name,
+              release: row.release.title,
+              artworkUrl: this.catalogService.buildMcpStoredArtworkUrl(row.release),
+            },
+          };
         }),
     );
   }
@@ -1118,7 +1345,9 @@ export class McpListenerToolsService {
     if (!playlist || playlist.userId !== userId) {
       throw new ListenerToolError("RESOURCE_NOT_FOUND", "You have no playlist with that id.");
     }
-    const ordered = unique(playlist.trackIds);
+    const resolved = await playlistEntries(userId, unique(playlist.trackIds));
+    const deviceOnly = resolved.filter((entry) => entry.catalogId === null);
+    const ordered = unique(resolved.flatMap((entry) => (entry.catalogId ? [entry.catalogId] : [])));
     const rows = ordered.length
       ? await prisma.track.findMany({
           where: { AND: [PLAYABLE_TRACK_WHERE, { id: { in: ordered } }] },
@@ -1127,7 +1356,23 @@ export class McpListenerToolsService {
       : [];
     const playable = new Set(rows.map((row) => row.id));
     const trackIds = ordered.filter((id) => playable.has(id));
-    return { name: playlist.name, trackIds, unavailableCount: ordered.length - trackIds.length };
+    const hiddenIds = ordered.filter((id) => !playable.has(id));
+    // Name what is skipped: the title only, never another listener's data.
+    const hidden = hiddenIds.length
+      ? await prisma.track.findMany({ where: { id: { in: hiddenIds } }, select: { id: true, title: true } })
+      : [];
+    const hiddenTitle = new Map(hidden.map((row) => [row.id, row.title]));
+    const skipped = [
+      ...hiddenIds.map((id) => ({ title: hiddenTitle.get(id) ?? null, reason: "not_public" as const })),
+      ...deviceOnly.map((entry) => ({ title: entry.deviceTitle, reason: "device_only" as const })),
+    ];
+    return {
+      name: playlist.name,
+      trackIds,
+      unavailableCount: hiddenIds.length,
+      localCount: deviceOnly.length,
+      skipped,
+    };
   }
 
   /** A public release's playable track ids, in release order. */

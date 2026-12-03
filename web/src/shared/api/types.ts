@@ -1220,6 +1220,11 @@ export type PlaybackIntentCommand = {
   agentOriginated: boolean;
   /** The outside assistant's registered name, when an assistant asked. */
   requesterName?: string;
+  /** Repeat the player switches to once these tracks start. */
+  repeat?: "none" | "one" | "all";
+  /** Part of the single track to loop, in milliseconds. */
+  loopStartMs?: number;
+  loopEndMs?: number;
   createdAt: string;
   updatedAt: string;
   confirmedAt?: string;

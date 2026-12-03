@@ -9,6 +9,18 @@
  * It is also a small player: Play loads the tracks with `player.load` and plays
  * them inside the chat, with no Resonate app open, reporting plays with
  * `player.report`. Sound only ever starts from the listener's own click.
+ *
+ * It keeps the assistant informed: whenever the song or its state changes it
+ * tells the host what is playing (`ui/update-model-context`), so "what is
+ * this?" needs no search. While nothing plays in the card it shows, live, what
+ * the listener's other Resonate player is playing (`player.state`, polled
+ * only while the card is visible, for a few minutes). "More like this" and
+ * "DJ session from this" hand the request to the assistant as the listener's
+ * own message (`ui/message`); nothing is sent until they click.
+ *
+ * The card that is playing also takes the chat queue (`player.take_queue`):
+ * tracks the assistant added with `player.queue` join "Up next" and play
+ * after the current song, without a new card.
  * All catalog text is set with `textContent`, never parsed as HTML. There is
  * no price, payment or purchase action in it: "Support this artist" opens the
  * artist's page.
@@ -38,6 +50,15 @@ export type McpCard = {
   /** The track Save adds to the library; null for a release or playlist. */
   saveTrackId: string | null;
   aiDisclosure: "NONE" | "PARTLY" | "ALL" | "UNDECLARED" | null;
+  /** How the in-chat player loops, when the assistant asked for a loop. */
+  loop?: McpCardLoop;
+};
+
+/** Repeat one track or the set, optionally looping only part of a single track. */
+export type McpCardLoop = {
+  repeat: "none" | "one" | "all";
+  startSec: number | null;
+  endSec: number | null;
 };
 
 /** The card's plain-text form, for hosts without MCP Apps. */
@@ -82,6 +103,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
 .controls button.toggle { background: var(--accent); border-color: var(--accent); color: #fff; }
 .controls button:disabled { opacity: .45; cursor: default; }
+.controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.segment { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.segment button { all: unset; cursor: pointer; padding: 0 6px; border-radius: 6px; color: var(--fg); }
+.segment button:focus-visible { outline: 2px solid var(--accent); }
 .seek { flex: 1; min-width: 0; accent-color: var(--accent); }
 .time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
 .queue { list-style: none; margin: 8px 0 0; padding: 0; max-height: 132px; overflow: auto; }
@@ -90,6 +115,13 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .queue li button[aria-current="true"] { color: var(--fg); font-weight: 600; }
 .queue li button:focus-visible { outline: 2px solid var(--accent); }
 .more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.elsewhere { margin: 10px 0 0; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 12px;
+  color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.elsewhere strong { color: var(--fg); font-weight: 600; }
+.ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+button.chip { font: inherit; font-size: 13px; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: inherit; }
+button.chip:disabled { opacity: .55; cursor: default; }
 [hidden] { display: none !important; }
 `;
 
@@ -108,6 +140,14 @@ const CARD_SCRIPT = `
     send({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
     return new Promise(function (resolve, reject) { pending[id] = { resolve: resolve, reject: reject }; });
   }
+  // One retry: a server restart ends the host's session, and the next call opens a new one.
+  function callServer(name, args) {
+    var call = function () { return request("tools/call", { name: name, arguments: args }); };
+    return call().catch(function () {
+      return new Promise(function (resolve) { setTimeout(resolve, 800); }).then(call);
+    });
+  }
+  var UNREACHABLE = "Resonate didn\u2019t answer. Press it again in a moment.";
   function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params || {} }); }
   function setStatus(text) { $("status").textContent = text || ""; }
   function isWebUrl(value) { return typeof value === "string" && /^https?:\\/\\//i.test(value); }
@@ -145,9 +185,18 @@ const CARD_SCRIPT = `
     $("save").hidden = typeof next.saveTrackId !== "string";
     $("support").hidden = !(next.artist && isWebUrl(next.artist.url));
     $("open").hidden = !isWebUrl(next.deeplink);
+    if (next.loop && (next.loop.repeat === "none" || next.loop.repeat === "one" || next.loop.repeat === "all")) {
+      loopMode = next.loop.repeat;
+      var single = Array.isArray(next.playTrackIds) && next.playTrackIds.length === 1;
+      segment = single && isFinite(next.loop.startSec) && isFinite(next.loop.endSec) && next.loop.endSec > next.loop.startSec
+        ? { trackId: next.playTrackIds[0], start: next.loop.startSec, end: next.loop.endSec } : null;
+    }
+    renderLoop();
     $("card").hidden = false;
     setStatus("");
+    renderElsewhere();
     reportSize();
+    startWatching();
   }
 
   function resultText(result) {
@@ -160,10 +209,10 @@ const CARD_SCRIPT = `
   function callTool(button, name, args, busyText) {
     button.disabled = true;
     setStatus(busyText);
-    request("tools/call", { name: name, arguments: args }).then(function (result) {
+    callServer(name, args).then(function (result) {
       setStatus(resultText(result));
     }, function (error) {
-      setStatus(error && error.message ? "Could not reach Resonate: " + error.message : "Could not reach Resonate.");
+      setStatus(UNREACHABLE);
     }).then(function () { button.disabled = false; reportSize(); });
   }
 
@@ -173,6 +222,21 @@ const CARD_SCRIPT = `
   var index = -1;
   var instanceId = "";
   var playedThrough = false;
+  var loopMode = "none";
+  var segment = null;
+  var LOOP_NEXT = { none: "all", all: "one", one: "none" };
+  var LOOP_LABELS = { none: "Repeat is off", all: "Repeating all", one: "Repeating this track" };
+
+  function segmentHere() { return !!segment && !!queue[index] && queue[index].trackId === segment.trackId; }
+  function renderLoop() {
+    var button = $("loop");
+    button.textContent = loopMode === "one" ? "\u21bb1" : "\u21bb";
+    button.setAttribute("aria-pressed", loopMode === "none" ? "false" : "true");
+    button.setAttribute("aria-label", LOOP_LABELS[loopMode] + ". Change repeat");
+    button.title = LOOP_LABELS[loopMode];
+    $("segment").hidden = !segment;
+    if (segment) $("segment-label").textContent = "Looping " + fmt(segment.start) + "\u2013" + fmt(segment.end);
+  }
 
   function fmt(seconds) {
     if (!isFinite(seconds) || seconds < 0) return "0:00";
@@ -213,6 +277,7 @@ const CARD_SCRIPT = `
     $("now-artist").textContent = track.artist ? " \u00b7 " + track.artist : "";
     $("next").disabled = index >= queue.length - 1;
     renderQueue();
+    renderElsewhere();
     reportSize();
   }
   function startTrack(i) {
@@ -222,10 +287,11 @@ const CARD_SCRIPT = `
     instanceId = "card-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
     playedThrough = false;
     audio.src = track.streamUrl;
+    if (segmentHere()) audio.currentTime = segment.start;
     renderNow();
     var started = audio.play();
     if (started && started.then) {
-      started.then(function () { report("started"); }, function () {
+      started.then(function () { report("started"); if (!watchTimer) startWatching(); }, function () {
         setStatus("Press play to start the music.");
         updateToggle();
       });
@@ -252,6 +318,115 @@ const CARD_SCRIPT = `
     $("toggle").textContent = playing ? "\u275a\u275a" : "\u25b6";
     $("toggle").setAttribute("aria-label", playing ? "Pause" : "Play");
     $("play").textContent = playing ? "Pause" : "Play";
+    shareContext();
+  }
+
+  // ---- Keeping the assistant informed ----------------------------------
+  var remote = null;
+  var watchTimer = 0;
+  var watchUntil = 0;
+  var lastContext = "";
+  var WATCH_EVERY_MS = 15000;
+  var WATCH_FOR_MS = 10 * 60 * 1000;
+  var QUEUE_EVERY_MS = 8000;
+
+  function playingInCard() { return !!queue[index] && !audio.paused && !audio.ended; }
+  // The song the listener hears now: the card's own, else their other player's.
+  function current() {
+    var track = queue[index];
+    if (track) {
+      return { trackId: track.trackId, title: track.title, artist: track.artist || null,
+        state: playingInCard() ? "playing" : "paused", where: "in this chat",
+        position: index + 1, of: queue.length };
+    }
+    if (remote) {
+      return { trackId: remote.trackId, title: remote.title, artist: remote.artist || null,
+        state: remote.state, where: "on " + remote.deviceLabel };
+    }
+    return null;
+  }
+  function describe(now) {
+    return "\u201c" + now.title + "\u201d" + (now.artist ? " by " + now.artist : "") + " (Resonate track " + now.trackId + ")";
+  }
+  function shareContext() {
+    var now = current();
+    var text = now
+      ? "Resonate is " + (now.state === "playing" ? "playing " : "paused on ") + describe(now) + " " + now.where +
+        (now.of > 1 ? ", track " + now.position + " of " + now.of : "") +
+        (now.where === "in this chat" && segmentHere() ? ", looping " + fmt(segment.start) + " to " + fmt(segment.end)
+          : now.where === "in this chat" && loopMode !== "none" ? ", " + LOOP_LABELS[loopMode].toLowerCase() : "") + "."
+      : "Nothing is playing on Resonate right now.";
+    if (text === lastContext) return;
+    lastContext = text;
+    request("ui/update-model-context", {
+      content: [{ type: "text", text: text }],
+      structuredContent: { nowPlaying: now },
+    }).catch(function () {});
+  }
+  function renderElsewhere() {
+    var box = $("elsewhere");
+    var show = !!remote && !queue[index];
+    box.hidden = !show;
+    if (show) {
+      $("elsewhere-where").textContent = (remote.state === "playing" ? "Playing on " : "Paused on ") + remote.deviceLabel;
+      $("elsewhere-what").textContent = remote.title + (remote.artist ? " \u00b7 " + remote.artist : "");
+    }
+    $("ask").hidden = !current();
+  }
+  // Queued tracks join the end of this card's queue, without duplicates of what is still to come.
+  function appendQueued(tracks) {
+    var added = 0;
+    (Array.isArray(tracks) ? tracks : []).forEach(function (t) {
+      if (t && typeof t.title === "string" && isWebUrl(t.streamUrl)) { queue.push(t); added++; }
+    });
+    if (added > 0) { renderNow(); setStatus(added === 1 ? "Added to Up next." : added + " tracks added to Up next."); lastContext = ""; shareContext(); }
+    return added;
+  }
+  function takeQueue() {
+    return callServer("player.take_queue", {}).then(function (result) {
+      return result && !result.isError && result.structuredContent ? appendQueued(result.structuredContent.tracks) : 0;
+    }, function () { return 0; });
+  }
+  function watch() {
+    watchTimer = 0;
+    // While this card plays, it keeps checking for queued tracks.
+    if (playingInCard()) {
+      watchUntil = Math.max(watchUntil, Date.now() + WATCH_FOR_MS);
+      takeQueue().then(function () { watchTimer = setTimeout(watch, QUEUE_EVERY_MS); });
+      return;
+    }
+    if (Date.now() > watchUntil) return;
+    if (document.visibilityState === "hidden") return;
+    callServer("player.state", {}).then(function (result) {
+      // Without the playback permission, or on any error, the card stops asking.
+      if (!result || result.isError) { watchUntil = 0; return; }
+      var now = result.structuredContent && result.structuredContent.nowPlaying;
+      remote = now && typeof now.title === "string" && typeof now.deviceLabel === "string" ? now : null;
+      renderElsewhere();
+      shareContext();
+      reportSize();
+      watchTimer = setTimeout(watch, WATCH_EVERY_MS);
+    }, function () { watchUntil = 0; });
+  }
+  // Watch the listener's other players for a while after the card appears.
+  function startWatching() {
+    watchUntil = Date.now() + WATCH_FOR_MS;
+    if (!watchTimer) watch();
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && Date.now() <= watchUntil && !watchTimer) watch();
+  });
+
+  // Hand a request to the assistant as the listener's own message.
+  function ask(button, text) {
+    button.disabled = true;
+    var asText = { role: "user", content: { type: "text", text: text } };
+    var asBlocks = { role: "user", content: [{ type: "text", text: text }] };
+    request("ui/message", asText).catch(function () { return request("ui/message", asBlocks); }).then(function () {
+      setStatus("");
+    }, function () {
+      setStatus("Ask: " + text);
+    }).then(function () { button.disabled = false; reportSize(); });
   }
   function loadAndPlay() {
     if (!card) return;
@@ -259,7 +434,7 @@ const CARD_SCRIPT = `
     var button = $("play");
     button.disabled = true;
     setStatus("Loading\u2026");
-    request("tools/call", { name: "player.load", arguments: { trackIds: card.playTrackIds } }).then(function (result) {
+    callServer("player.load", { trackIds: card.playTrackIds }).then(function (result) {
       var tracks = result && result.structuredContent && result.structuredContent.tracks;
       if (!result || result.isError || !Array.isArray(tracks) || tracks.length === 0) {
         setStatus(resultText(result) + " You can still use Play here.");
@@ -270,13 +445,17 @@ const CARD_SCRIPT = `
       setStatus("");
       startTrack(0);
     }, function (error) {
-      setStatus(error && error.message ? "Could not reach Resonate: " + error.message : "Could not reach Resonate.");
+      setStatus(UNREACHABLE);
     }).then(function () { button.disabled = false; reportSize(); });
   }
 
   audio.addEventListener("play", updateToggle);
   audio.addEventListener("pause", updateToggle);
+  audio.addEventListener("loadedmetadata", function () {
+    if (segmentHere() && (audio.currentTime < segment.start || audio.currentTime >= segment.end)) audio.currentTime = segment.start;
+  });
   audio.addEventListener("timeupdate", function () {
+    if (segmentHere() && audio.currentTime >= segment.end) { audio.currentTime = segment.start; return; }
     var duration = audio.duration;
     $("time").textContent = fmt(audio.currentTime) + " / " + fmt(duration);
     if (isFinite(duration) && duration > 0) {
@@ -287,7 +466,27 @@ const CARD_SCRIPT = `
   audio.addEventListener("ended", function () {
     report("completed");
     updateToggle();
-    if (index < queue.length - 1) startTrack(index + 1);
+    if (segmentHere() || loopMode === "one") { startTrack(index); }
+    else if (index < queue.length - 1) { startTrack(index + 1); }
+    else {
+      var last = index;
+      takeQueue().then(function (added) {
+        if (added > 0) { startTrack(last + 1); } else if (loopMode === "all") { startTrack(0); }
+      });
+    }
+  });
+  $("loop").addEventListener("click", function () {
+    loopMode = LOOP_NEXT[loopMode] || "none";
+    renderLoop();
+    lastContext = "";
+    shareContext();
+  });
+  $("segment-clear").addEventListener("click", function () {
+    segment = null;
+    renderLoop();
+    lastContext = "";
+    shareContext();
+    reportSize();
   });
   audio.addEventListener("error", function () {
     if (!queue[index]) return;
@@ -299,6 +498,14 @@ const CARD_SCRIPT = `
     if (isFinite(audio.duration) && audio.duration > 0) audio.currentTime = (Number($("seek").value) / 1000) * audio.duration;
   });
   $("toggle").addEventListener("click", togglePlay);
+  $("ask-more").addEventListener("click", function () {
+    var now = current();
+    if (now) ask($("ask-more"), "Find me more music like " + describe(now) + " on Resonate.");
+  });
+  $("ask-dj").addEventListener("click", function () {
+    var now = current();
+    if (now) ask($("ask-dj"), "Start a Resonate DJ session seeded with " + describe(now) + ".");
+  });
   $("next").addEventListener("click", function () { if (index < queue.length - 1) skipTo(index + 1); });
 
   function openLink(url) {
@@ -394,12 +601,20 @@ export function cardHtml(): string {
       <div class="controls">
         <button class="toggle" id="toggle" type="button" aria-label="Play">\u25b6</button>
         <button id="next" type="button" aria-label="Next track">\u23ed</button>
+        <button id="loop" type="button" aria-pressed="false" aria-label="Repeat is off. Change repeat">\u21bb</button>
         <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in track">
         <span class="time" id="time">0:00 / 0:00</span>
       </div>
+      <p class="segment" id="segment" hidden><span id="segment-label"></span>
+        <button id="segment-clear" type="button" aria-label="Stop looping this part">\u00d7</button></p>
       <ol class="queue" id="queue" aria-label="Up next" hidden></ol>
       <audio id="audio" preload="none"></audio>
     </section>
+    <p class="elsewhere" id="elsewhere" hidden><span id="elsewhere-where"></span>: <strong id="elsewhere-what"></strong></p>
+    <div class="ask" id="ask" hidden>
+      <button class="chip" id="ask-more" type="button">More like this</button>
+      <button class="chip" id="ask-dj" type="button">DJ session from this</button>
+    </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </div>
 </main>

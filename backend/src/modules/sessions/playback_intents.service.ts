@@ -116,11 +116,18 @@ export interface PlaybackIntentCommand {
   agentOriginated: boolean;
   /** The outside assistant's registered name, shown when the listener confirms. */
   requesterName?: string;
+  /** Repeat the player switches to once these tracks start: one track, the whole set, or none. */
+  repeat?: PlaybackRepeatMode;
+  /** Part of the single track to loop, in milliseconds. */
+  loopStartMs?: number;
+  loopEndMs?: number;
   createdAt: string;
   updatedAt: string;
   confirmedAt?: string;
   reason?: string;
 }
+
+export type PlaybackRepeatMode = "none" | "one" | "all";
 
 export interface PlaybackIntentCatalogResolver {
   resolve(input: {
@@ -407,6 +414,8 @@ export class PlaybackIntentsService {
       initiator: input.initiator ?? "external_agent",
       agentOriginated: input.agentOriginated ?? true,
       requesterName: input.requesterName?.trim().slice(0, 80) || undefined,
+      repeat: input.repeat,
+      ...loopSegment(input),
     });
     this.publishCommand(command);
     return command;
@@ -601,6 +610,29 @@ export class PlaybackIntentsService {
       }));
   }
 
+  /**
+   * What the owner's open Resonate players are playing right now: the playing
+   * one first, else the most recently seen paused one. Only a catalog track id
+   * is known here; a local file is never reported.
+   */
+  nowPlaying(ownerUserId: string) {
+    const candidates = this.activeDevicesForOwner(ownerUserId)
+      .filter((device) => device.currentTrackId && (device.state === "playing" || device.state === "paused"))
+      .sort((a, b) => {
+        if (a.state !== b.state) return a.state === "playing" ? -1 : 1;
+        return b.lastSeenAt.localeCompare(a.lastSeenAt);
+      });
+    const device = candidates[0];
+    if (!device?.currentTrackId) return null;
+    return {
+      deviceId: device.deviceId,
+      label: device.label.slice(0, 80),
+      state: device.state as "playing" | "paused",
+      trackId: device.currentTrackId,
+      lastSeenAt: device.lastSeenAt,
+    };
+  }
+
   private pickDevice(ownerUserId: string, scope: PlaybackCapabilityScope, deviceId?: string) {
     const devices = this.activeDevicesForOwner(ownerUserId).filter((device) => device.supports.includes(scope));
     if (deviceId) {
@@ -654,6 +686,9 @@ export class PlaybackIntentsService {
     initiator: "listener" | "external_agent" | "ai_dj";
     agentOriginated: boolean;
     requesterName?: string;
+    repeat?: PlaybackRepeatMode;
+    loopStartMs?: number;
+    loopEndMs?: number;
     reason?: string;
   }) {
     const now = new Date().toISOString();
@@ -671,6 +706,10 @@ export class PlaybackIntentsService {
       initiator: input.initiator,
       agentOriginated: input.agentOriginated,
       ...(input.requesterName ? { requesterName: input.requesterName } : {}),
+      ...(input.repeat ? { repeat: input.repeat } : {}),
+      ...(input.loopStartMs !== undefined && input.loopEndMs !== undefined
+        ? { loopStartMs: input.loopStartMs, loopEndMs: input.loopEndMs }
+        : {}),
       createdAt: now,
       updatedAt: now,
       reason: input.reason,
@@ -743,7 +782,20 @@ type CommandRequestInput = {
   initiator?: "listener" | "external_agent" | "ai_dj";
   agentOriginated?: boolean;
   requesterName?: string;
+  repeat?: PlaybackRepeatMode;
+  loopStartMs?: number;
+  loopEndMs?: number;
 };
+
+const LOOP_MS_MAX = 24 * 60 * 60 * 1000;
+
+/** A loop over part of one track, kept only when it is well formed. */
+function loopSegment(input: CommandRequestInput): { loopStartMs?: number; loopEndMs?: number } {
+  const { loopStartMs: start, loopEndMs: end, trackIds } = input;
+  if (start === undefined || end === undefined || (trackIds?.length ?? 0) !== 1) return {};
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > LOOP_MS_MAX || end <= start) return {};
+  return { loopStartMs: start, loopEndMs: end };
+}
 
 function normalizeScopes(
   value: PlaybackCapabilityScope[] | undefined,

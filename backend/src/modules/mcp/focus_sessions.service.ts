@@ -1,4 +1,5 @@
 import { Injectable, Optional } from "@nestjs/common";
+import { playlistCatalogIds } from "./mcp_playlist_tracks";
 import { prisma } from "../../db/prisma";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { PlaybackIntentsService } from "../sessions/playback_intents.service";
@@ -440,7 +441,8 @@ export class FocusSessionsService {
       if (!playlist || playlist.userId !== userId) {
         throw new FocusSessionError("RESOURCE_NOT_FOUND", "You have no playlist with that id.");
       }
-      where = { id: { in: playlist.trackIds.slice(0, FOCUS_SEED_TRACKS_MAX) } };
+      const ids = await playlistCatalogIds(userId, playlist.trackIds.slice(0, FOCUS_SEED_TRACKS_MAX));
+      where = { id: { in: ids.filter((id): id is string => id !== null) } };
       label = "your playlist";
     }
     const tracks = await prisma.track.findMany({
