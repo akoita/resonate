@@ -117,7 +117,7 @@ its checks are in [model_vocabulary.md](model_vocabulary.md).
 
 ### Resonate card (MCP Apps)
 
-`catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card.html"`
+`catalog.card` (#2809) declares `_meta.ui.resourceUri: "ui://resonate/card-<hash>.html"` (a hash of the card HTML: hosts cache a `ui://` resource by address, so a changed card gets a new one)
 (and the older flat `ui/resourceUri`). The resource is served as
 `text/html;profile=mcp-app`: one static document with inline style and script
 only, and a resource CSP that allows images from the API origin and nothing

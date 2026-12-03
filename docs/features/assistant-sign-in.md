@@ -94,7 +94,7 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   the same code (`GET /assistant-auth/taste-preview`). Each read is audited
   (`taste_read`) and switches are audited (`taste_sharing_on|off`).
 - MCP: `track.about`, `catalog.card` (public; MCP Apps card at
-  `ui://resonate/card.html`), `library.playlists` (`library:read`),
+  `ui://resonate/card-<hash>.html`, renamed whenever the card changes so hosts never show a cached old card), `library.playlists` (`library:read`),
   `library.save_track`, `artist.follow`, `playlist.create`,
   `playlist.add_tracks` (`library:write`), `playback.play`, `focus.start`,
   `focus.status`, `focus.end` (`playback`), `taste.summary` (`taste:read`).

@@ -18,7 +18,7 @@ Current surface:
   - `catalog.search(query, limit)`: public
   - `track.about(trackId)`: public; sourced facts and the artist's note (#2808)
   - `catalog.card(trackId | releaseId)`: public; an MCP Apps card (#2809),
-    `_meta.ui.resourceUri = ui://resonate/card.html`. The card
+    `_meta.ui.resourceUri = ui://resonate/card-<hash>.html` (the hash of the card HTML, so hosts refetch a changed card). The card
     (`mcp-card.ts`) is one static HTML document with no third-party scripts;
     its CSP allows images from the API origin only; catalog text is set with
     `textContent`; Play and Save call `playback.play` and `library.save_track`

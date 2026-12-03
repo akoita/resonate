@@ -19,6 +19,7 @@ import {
 } from "../modules/assistant_auth/assistant_auth.controller";
 import { AssistantOAuthService } from "../modules/assistant_auth/assistant_oauth.service";
 import { MCP_PROTOCOL_VERSION } from "../modules/mcp/mcp.constants";
+import { MCP_CARD_RESOURCE_URI } from "../modules/mcp/mcp-card";
 import { McpListenerToolsService } from "../modules/mcp/mcp-listener-tools.service";
 import { FocusSessionsService } from "../modules/mcp/focus_sessions.service";
 import { FocusSessionsController } from "../modules/mcp/focus_sessions.controller";
@@ -705,9 +706,11 @@ describe("assistant sign-in (integration)", () => {
       const sessionId = await mcpSession();
       const tools = await rpc(sessionId, "tools/list", {});
       const card = tools.body.result.tools.find((tool: { name: string }) => tool.name === "catalog.card");
-      expect(card._meta).toEqual({ ui: { resourceUri: "ui://resonate/card.html" }, "ui/resourceUri": "ui://resonate/card.html" });
+      expect(card._meta).toEqual({ ui: { resourceUri: MCP_CARD_RESOURCE_URI }, "ui/resourceUri": MCP_CARD_RESOURCE_URI });
+      // The address changes with the card's content, so assistants never show a stale copy.
+      expect(MCP_CARD_RESOURCE_URI).toMatch(/^ui:\/\/resonate\/card-[0-9a-f]{12}\.html$/);
 
-      const read = await rpc(sessionId, "resources/read", { uri: "ui://resonate/card.html" });
+      const read = await rpc(sessionId, "resources/read", { uri: MCP_CARD_RESOURCE_URI });
       const [content] = read.body.result.contents;
       expect(content.mimeType).toBe("text/html;profile=mcp-app");
       expect(content.text).toContain("Support this artist");
