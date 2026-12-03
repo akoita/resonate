@@ -64,9 +64,12 @@ capability metadata for external agents:
 | `artist.follow(artistId)` | Free, `library:write` | Follow an artist |
 | `playlist.create(name, trackIds?)` | Free, `library:write` | Create a private playlist |
 | `playlist.add_tracks(playlistId, trackIds)` | Free, `library:write` | Add public tracks to the listener's playlist |
-| `playback.play(trackIds \| releaseId \| playlistId, deviceId?)` | Free, `playback` (a playlist also needs `library:read`) | Ask the listener's open Resonate player to play tracks, a whole release, or the public tracks of one of their playlists, in order; the listener confirms there, in a prompt that names the assistant and the first track |
+| `playback.play(trackIds \| releaseId \| playlistId, deviceId?, repeat?, loopStartSec?, loopEndSec?)` | Free, `playback` (a playlist also needs `library:read`) | Ask the listener's open Resonate player to play tracks, a whole release, or the public tracks of one of their playlists, in order; the listener confirms there, in a prompt that names the assistant and the first track. `repeat` (`none`, `one`, `all`) sets the player's repeat; `loopStartSec`/`loopEndSec` loop part of a single track (the player applies it once the track's length is known) |
 | `player.load(releaseId \| trackIds \| playlistId)` | Free, `playback` (a playlist also needs `library:read`) | For the card's in-chat player: the public tracks, in order, with the same public stream address the web player uses |
 | `player.report(trackId, action, positionMs?, durationMs?)` | Free, `playback` | For the card's in-chat player: `started`, `skipped`, `played_through` or `completed`, recorded like the web player's plays (consent-gated, `source: assistant_card`, `initiator: listener`) |
+| `player.state()` | Free, `playback`, app-only | For the card: what the listener's open Resonate player (web or phone) plays now, from its heartbeat (catalog tracks only, never a local file), with the credited artist |
+| `player.queue(trackIds \| releaseId \| playlistId)` | Free, `playback` | Add tracks to the chat queue (up to 50, kept a few hours in memory like the open-player list): the card that is playing in the chat plays them after the current song, under "Up next" |
+| `player.take_queue()` | Free, `playback`, app-only | For the card that is playing: take the queued tracks with their stream addresses; the queue is empty afterwards |
 | `playback.devices()` | Free, `playback` | List the listener's open Resonate players (label such as "Chrome on Windows", state, `deviceId`) so the listener can choose where `playback.play` sends music |
 | `taste.summary()` | Free, `taste:read` | A short taste digest (top genres and moods, energy, discoveries count); the listener can switch it off per assistant |
 | `resonance.year(year?)` | Free, `listening:read` | The listener's Resonance (year in review) as an MCP Apps card (kind `resonance`) that plays their top songs in the chat and links to `/resonance`, with minutes, top artists (share, credited link), top tracks, genres, moods, first play, early discoveries and the saved Resonance playlist |
@@ -127,7 +130,18 @@ host over `postMessage`: `ui/initialize`, then it renders the
 buttons go back through the host. Play loads the tracks with `player.load` and
 plays them in the card itself (an `<audio>` element, stream from the API origin
 declared in the resource CSP; sound only after the listener's click), reporting
-plays with `player.report`. Under "More ways to listen", Play here opens the card's `playHereUrl`
+plays with `player.report`. The player has repeat (off, all, one) and plays a
+loop over part of a track when `catalog.card` was called with `repeat` or
+`loopStartSec`/`loopEndSec` (the card's `loop` field). It keeps the assistant
+informed with `ui/update-model-context` (what plays, where, and the loop)
+whenever that changes; while nothing plays in the card it shows what the
+listener's other Resonate player plays (`player.state`, every 15 s, only while
+the card is visible, for ten minutes after it appears); while it plays it takes
+the chat queue (`player.take_queue`, every 8 s and at the end of its own queue).
+"More like this" and "DJ session from this" send the request to the chat as
+the listener's message with `ui/message`, only on their click. Tool calls retry
+once (a server restart ends the host's MCP session) and failures show a short
+line, never the raw error. Under "More ways to listen", Play here opens the card's `playHereUrl`
 (the release page with `?play=1`, plus `&track=` for a track) with
 `ui/open-link`, so Resonate starts on the device showing the chat and the
 listener's click is the go-ahead; Play on my open Resonate calls

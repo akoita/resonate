@@ -56,6 +56,9 @@ export const MCP_TOOL_NAMES = [
   "playback.devices",
   "player.load",
   "player.report",
+  "player.state",
+  "player.queue",
+  "player.take_queue",
   "taste.summary",
   "resonance.year",
   "listening.stats",
@@ -228,6 +231,35 @@ const MCP_ALL_TOOL_DETAILS = [
     summary:
       "For the Resonate card's in-chat player: record that the listener started, skipped or finished a track, as the web player does, so their stats and the artist's plays count.",
     nextActions: [],
+  },
+  {
+    name: "player.state",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "For the Resonate card: what the listener's open Resonate player (a phone or the web app) is playing now, so the card can show it live.",
+    nextActions: [],
+  },
+  {
+    name: "player.queue",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary:
+      "Add tracks, a release or a playlist to the chat queue: the Resonate card playing in the chat plays them after the current song.",
+    nextActions: [],
+  },
+  {
+    name: "player.take_queue",
+    version: "1.0.0",
+    authMode: "oauth",
+    scope: "playback",
+    payment: "free",
+    summary: "For the Resonate card that is playing: take the queued tracks, with their stream addresses, to play next.",
+    nextActions: ["call_player.report"],
   },
   {
     name: "taste.summary",

@@ -51,11 +51,33 @@ describe("MCP card", () => {
     expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="here"'));
     expect(html).toMatch(/openLink\(card\.playHereUrl\)/);
     // The in-chat player loads and reports through the host, and plays only after a click.
-    expect(html).toContain('name: "player.load"');
+    expect(html).toContain('callServer("player.load"');
     expect(html).toContain('name: "player.report"');
     expect(html).toContain('<audio id="audio" preload="none">');
     expect(html).not.toMatch(/autoplay/i);
     expect(html).toContain('$("play").addEventListener("click", loadAndPlay)');
+  });
+
+  it("keeps the assistant informed of what is playing, and asks only on a click", () => {
+    expect(html).toContain('"ui/update-model-context"');
+    // Other players are watched through an app-only tool, for a bounded time and only while visible.
+    expect(html).toContain('callServer("player.state"');
+    expect(html).toMatch(/WATCH_FOR_MS = 10 \* 60 \* 1000/);
+    expect(html).toContain('document.visibilityState === "hidden"');
+    // Requests reach the chat as the listener's message only from their buttons.
+    expect(Array.from(html.matchAll(/ask\(\$\("([a-z-]+)"\)/g)).map((m) => m[1]).sort()).toEqual(["ask-dj", "ask-more"]);
+    expect(html).toContain('"ui/message"');
+    expect(html).toContain(">More like this<");
+    expect(html).toContain(">DJ session from this<");
+  });
+
+  it("loops a track, the set or part of a track, and plays the chat queue next", () => {
+    expect(html).toContain('id="loop"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('id="segment-clear"');
+    expect(html).toContain('callServer("player.take_queue"');
+    // Raw server errors are never shown to the listener.
+    expect(html).not.toContain('"Could not reach Resonate: " + error.message');
   });
 
   it("reads well as text without MCP Apps", () => {

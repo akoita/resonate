@@ -171,6 +171,29 @@ export function mapCatalogTrackToLocalTrack(track: Track): LocalTrack {
   };
 }
 
+/**
+ * The loop an assistant asked for with its play request: a repeat mode, and
+ * optionally part of the single track. The part waits for the track's length
+ * to be known (a few tries over about five seconds), then gives up quietly.
+ */
+export function applyCommandLoop(
+  command: Pick<PlaybackIntentCommand, "repeat" | "loopStartMs" | "loopEndMs" | "trackIds">,
+  player: { setRepeatMode: (mode: "none" | "one" | "all") => void; setSegmentLoop: (start: number, end: number) => boolean },
+  retry: (fn: () => void, ms: number) => void = (fn, ms) => { window.setTimeout(fn, ms); },
+) {
+  if (command.repeat === "none" || command.repeat === "one" || command.repeat === "all") {
+    player.setRepeatMode(command.repeat);
+  }
+  const { loopStartMs: start, loopEndMs: end } = command;
+  if (typeof start !== "number" || typeof end !== "number" || end <= start || command.trackIds.length !== 1) return;
+  let tries = 0;
+  const attempt = () => {
+    if (player.setSegmentLoop(start / 1000, end / 1000) || ++tries >= 10) return;
+    retry(attempt, 500);
+  };
+  attempt();
+}
+
 export default function PlaybackIntentBridge() {
   const { status, token } = useAuth();
   const { addToast } = useToast();
@@ -181,7 +204,12 @@ export default function PlaybackIntentBridge() {
     nextTrack,
     togglePlay,
     isPlaying,
+    currentTrack,
+    setRepeatMode,
+    setSegmentLoop,
   } = usePlayer();
+  // Only a catalog track is reported to the player list: never a local file.
+  const currentCatalogTrackId = currentTrack?.catalogTrackId || undefined;
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [pendingCommand, setPendingCommand] = useState<PlaybackIntentCommand | null>(null);
   const [pendingTracks, setPendingTracks] = useState<LocalTrack[] | null>(null);
@@ -204,7 +232,8 @@ export default function PlaybackIntentBridge() {
           deviceId,
           label: playbackDeviceLabel(typeof navigator === "undefined" ? "" : navigator.userAgent),
           active: true,
-          state: isPlaying ? "playing" : "idle",
+          state: isPlaying ? "playing" : currentCatalogTrackId ? "paused" : "idle",
+          currentTrackId: currentCatalogTrackId,
           supports: [
             "playback.intent",
             "playback.resolve",
@@ -230,7 +259,7 @@ export default function PlaybackIntentBridge() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [deviceId, isPlaying, status, token]);
+  }, [currentCatalogTrackId, deviceId, isPlaying, status, token]);
 
   const loadCommandTracks = useCallback(async (command: PlaybackIntentCommand) => {
     if (!token || command.trackIds.length === 0) {
@@ -364,6 +393,7 @@ export default function PlaybackIntentBridge() {
         markAssistantPlay(command.commandId, tracks.map((track) => track.catalogTrackId || track.id));
       }
       await playQueue(tracks, 0);
+      applyCommandLoop(command, { setRepeatMode, setSegmentLoop });
       await confirmCommand(command, "playing", { currentTrackId: tracks[0].catalogTrackId || tracks[0].id });
       addToast({ type: "success", title: "Agent playback started", message: `Playing "${tracks[0].title}".` });
     } catch (error) {
@@ -378,7 +408,7 @@ export default function PlaybackIntentBridge() {
       setPendingTracks(null);
       commandInFlightRef.current = false;
     }
-  }, [addToast, confirmCommand, loadCommandTracks, pendingCommand, pendingTracks, playQueue]);
+  }, [addToast, confirmCommand, loadCommandTracks, pendingCommand, pendingTracks, playQueue, setRepeatMode, setSegmentLoop]);
 
   const declinePendingCommand = useCallback(async () => {
     const command = pendingCommand;

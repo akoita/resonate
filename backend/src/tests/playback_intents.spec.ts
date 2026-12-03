@@ -95,6 +95,35 @@ describe("PlaybackIntentsService", () => {
     expect(command.agentOriginated).toBe(true);
   });
 
+  it("reports what the owner's players play now, the playing one first, never another owner's", () => {
+    const { service } = makeService();
+    expect(service.nowPlaying("user-1")).toBeNull();
+    service.registerDevice("user-1", { deviceId: "phone", label: "Safari on iPhone", state: "paused", currentTrackId: "track-2" });
+    service.registerDevice("user-1", { deviceId: "web", label: "Chrome on Windows", state: "playing", currentTrackId: "track-1" });
+    service.registerDevice("user-1", { deviceId: "idle", state: "idle" });
+    service.registerDevice("user-2", { deviceId: "other", state: "playing", currentTrackId: "track-9" });
+
+    expect(service.nowPlaying("user-1")).toMatchObject({ deviceId: "web", label: "Chrome on Windows", state: "playing", trackId: "track-1" });
+    service.registerDevice("user-1", { deviceId: "web", label: "Chrome on Windows", state: "idle" });
+    expect(service.nowPlaying("user-1")).toMatchObject({ deviceId: "phone", state: "paused", trackId: "track-2" });
+  });
+
+  it("carries the repeat and a well-formed loop over one track to the player", () => {
+    const { service } = makeService();
+    service.registerDevice("user-1", { deviceId: "web-1" });
+
+    const looped = service.requestPlay("user-1", { trackIds: ["track-1"], repeat: "one", loopStartMs: 65_000, loopEndMs: 90_000 });
+    expect(looped).toMatchObject({ repeat: "one", loopStartMs: 65_000, loopEndMs: 90_000 });
+
+    // A part of a track loops only for a single track, with the end after the start.
+    const several = service.requestPlay("user-1", { trackIds: ["track-1", "track-2"], repeat: "all", loopStartMs: 0, loopEndMs: 1000 });
+    expect(several.repeat).toBe("all");
+    expect(several.loopStartMs).toBeUndefined();
+    const backwards = service.requestPlay("user-1", { trackIds: ["track-1"], loopStartMs: 5000, loopEndMs: 1000 });
+    expect(backwards.loopStartMs).toBeUndefined();
+    expect(backwards.repeat).toBeUndefined();
+  });
+
   it("requires confirmation before external agent playback starts", () => {
     const { service } = makeService();
     service.registerDevice("user-1", { deviceId: "web-1" });
