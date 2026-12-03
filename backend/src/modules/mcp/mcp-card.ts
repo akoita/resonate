@@ -17,7 +17,8 @@
  * content, which stands on its own.
  */
 
-export const MCP_CARD_RESOURCE_URI = "ui://resonate/card.html";
+import { createHash } from "crypto";
+
 export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
 
 /** What the card tool returns as `structuredContent`; the card renders it. */
@@ -406,3 +407,11 @@ export function cardHtml(): string {
 </body>
 </html>`;
 }
+
+/**
+ * The card's resource address carries a hash of its HTML. Assistants cache a
+ * `ui://` resource by its address, so a changed card gets a new address and
+ * is fetched again instead of an old copy being shown (Claude kept showing
+ * the pre-player card after the in-chat player shipped).
+ */
+export const MCP_CARD_RESOURCE_URI = `ui://resonate/card-${createHash("sha256").update(cardHtml()).digest("hex").slice(0, 12)}.html`;
