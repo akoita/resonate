@@ -180,3 +180,24 @@ describe("the artist's track note (#2794)", () => {
     expect(about.trackNote.value?.name).toBe("Kofi");
   });
 });
+
+describe("the credited artist, not the uploading account (#2849)", () => {
+  const uploadedByAccount = { artistDisplayName: "Bouba", primaryArtist: "Booba" };
+
+  it("puts the artist's note under the credited artist", () => {
+    const about = shapeTrackAbout(input({ trackNote: "Recorded in one take." }, uploadedByAccount));
+    expect(about.trackNote.value?.name).toBe("Booba");
+  });
+
+  it("names the credited artist on the recorded intro", () => {
+    const about = shapeTrackAbout(input({ introDurationMs: 9000 }, uploadedByAccount));
+    expect(about.intro.value?.name).toBe("Booba");
+  });
+
+  it("uses the account label only when nothing is credited", () => {
+    const about = shapeTrackAbout(
+      input({ introDurationMs: 9000 }, { artistDisplayName: "Bouba", primaryArtist: null }),
+    );
+    expect(about.intro.value?.name).toBe("Bouba");
+  });
+});

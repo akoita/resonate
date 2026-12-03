@@ -56,7 +56,12 @@ export interface UserPreferences {
 
 type CandidateTrack = Prisma.TrackGetPayload<{
   include: {
-    release: { include: { artist: { select: { id: true; displayName: true } } } };
+    release: {
+      include: {
+        artist: { select: { id: true; displayName: true } };
+        artistCredits: { select: { role: true; displayName: true } };
+      };
+    };
   };
 }>;
 
@@ -266,6 +271,7 @@ export class RecommendationsService {
       release: {
         include: {
           artist: { select: { id: true, displayName: true } },
+          artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
         },
       },
     } satisfies Prisma.TrackInclude;
@@ -560,7 +566,14 @@ export class RecommendationsService {
           genre: track.release.genre,
           title: track.release.title,
           moods: track.release.moods,
-          artistDisplayName: track.release.artist?.displayName ?? null,
+          // The credited artist, so diversity and hide rules see who the track is by (#2849).
+          artistDisplayName: resolveCreditedArtistName({
+            trackArtist: track.artist,
+            // First-listener candidates come from another query and may carry no credits.
+            credits: track.release.artistCredits ?? null,
+            primaryArtist: track.release.primaryArtist,
+            accountDisplayName: track.release.artist?.displayName,
+          }),
         },
         matchedQueries: [
           ...(matchedGenre ? [matchedGenre] : []),

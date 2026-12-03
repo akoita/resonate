@@ -1,0 +1,80 @@
+/**
+ * Guard: listener- and agent-facing code names the CREDITED artist (#2849).
+ *
+ * The release's `artist` relation is the uploading or managing account. Its
+ * `displayName` is an account label ("Bouba"), not the artist a track is by
+ * ("Booba"). Every surface resolves the credited artist through
+ * `modules/shared/artist_attribution.ts`, which may use the account label only
+ * as the last resort (`accountDisplayName:`).
+ *
+ * This test fails when code reads `release.artist.displayName` anywhere else.
+ * Screens that really mean the account (admin, ownership, duplicate checks)
+ * are listed below with a reason. An entry that no longer matches anything
+ * fails too, so the list stays honest.
+ */
+import { readdirSync, readFileSync, statSync } from "fs";
+import { join, relative } from "path";
+
+const MODULES_DIR = join(__dirname, "..", "modules");
+
+const UPLOADER_NAME_READ = /release\??\.artist\??\.displayName/;
+
+/** Files allowed to read the account label directly, and why. */
+const ALLOWED: Record<string, string> = {
+  "catalog/catalog.service.ts":
+    "About this track receives the account label separately; track_about.ts shows it only when nothing is credited and uses it to link the account's own profile",
+  "catalog/ai-disclosure-attestation.ts":
+    "AI disclosure attestation review lists the account that declared the release",
+  "fingerprint/fingerprint.service.ts":
+    "Duplicate-upload checks compare uploading accounts, not credits",
+  "discovery_journal/discovery_journal.service.ts":
+    "A hidden-artist signal also matches the account label, so hiding is never weaker",
+  "analytics/analytics_catalog_metadata.service.ts":
+    "Analytics keeps the managing account as its own field (managerArtistName), next to the credited name",
+  "mcp/mcp-listener-tools.service.ts":
+    "Assistant tool output moves to the credited artist in #2848; remove this entry when it merges",
+  "mcp/focus_sessions.service.ts":
+    "Focus session artists move to the credited artist in #2848; remove this entry when it merges",
+};
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return name.endsWith(".ts") && !name.endsWith(".spec.ts") ? [path] : [];
+  });
+}
+
+function directReads(): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const path of sourceFiles(MODULES_DIR)) {
+    const file = relative(MODULES_DIR, path).split("\\").join("/");
+    readFileSync(path, "utf8")
+      .split("\n")
+      .forEach((line, index) => {
+        if (!UPLOADER_NAME_READ.test(line)) return;
+        // Passing the label to the resolver as its last resort is the rule.
+        if (/accountDisplayName\s*:/.test(line)) return;
+        const lines = found.get(file) ?? [];
+        lines.push(`${file}:${index + 1}: ${line.trim()}`);
+        found.set(file, lines);
+      });
+  }
+  return found;
+}
+
+describe("credited artist guard (#2849)", () => {
+  const reads = directReads();
+
+  it("reads the uploading account's name only through the shared resolver", () => {
+    const offending = [...reads.entries()]
+      .filter(([file]) => !(file in ALLOWED))
+      .flatMap(([, lines]) => lines);
+    expect(offending).toEqual([]);
+  });
+
+  it("lists only files that still read the account label", () => {
+    const stale = Object.keys(ALLOWED).filter((file) => !reads.has(file));
+    expect(stale).toEqual([]);
+  });
+});

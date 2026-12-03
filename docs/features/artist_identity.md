@@ -59,6 +59,15 @@ trackArtist → joined main-role credits → primaryArtist → accountDisplayNam
 (collector/unlock inventory), and `agent_selector.service.ts` (AI DJ ranking
 context).
 
+Added in [#2849](https://github.com/akoita/resonate/issues/2849) so every
+listener- and agent-facing surface gives the same answer: top-bar search
+(releases and tracks), tracks saved from a playlist and the "Resonance" year
+playlist, playback intent candidates (the play prompt), About this track (artist
+note and intro credit), recommendation candidates (diversity and hide rules),
+the stem storefront, the composition report, taste-embedding seeds (credited
+names only) and the DJ learning fallback. Assistant tool output follows in
+[#2848](https://github.com/akoita/resonate/pull/2848).
+
 Intentionally **not** routed (account-anchored on purpose): community
 rooms/cohorts, playlist owner display name, and remix-project creation defaults.
 
@@ -180,6 +189,16 @@ This bug class regressed repeatedly, so a fast unit test defends it:
 covers the resolution order **and** source-scans the routed serializer files —
 asserting they import `resolveCreditedArtistName` and no longer inline the raw
 `|| …artist?.displayName` account fallback.
+
+A second, repository-wide guard,
+[`backend/src/tests/credited_artist_guard.spec.ts`](../../backend/src/tests/credited_artist_guard.spec.ts)
+(#2849), scans every backend module and fails when code reads
+`release.artist.displayName` outside a resolver call (`accountDisplayName:`).
+Screens that mean the account (admin review, duplicate checks, analytics'
+separate manager field) are listed with a reason, and a listed file that no
+longer reads the label fails too. The credits graph is the source of truth for
+"who made this"; free-text fields (`primaryArtist`, `Track.artist`) are inputs
+to it, never shown on their own.
 
 ## How to test
 

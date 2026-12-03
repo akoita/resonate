@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 
 export interface AnalyticsTrackMetadata {
   trackId: string;
@@ -78,10 +79,11 @@ export class AnalyticsCatalogMetadataService {
           .filter((credit) => credit.identityStatus !== "ambiguous")
           .map((credit) => credit.artistId);
         const creditedArtistNames = mainCredits.map((credit) => credit.displayName).filter(Boolean);
-        const creditedArtistName = creditedArtistNames.join(", ")
-          || track.release.primaryArtist
-          || track.release.artist.displayName
-          || null;
+        const creditedArtistName = resolveCreditedArtistName({
+          credits: track.release.artistCredits,
+          primaryArtist: track.release.primaryArtist,
+          accountDisplayName: track.release.artist.displayName,
+        });
         const managerArtistName = track.release.artist.displayName || null;
 
         return [

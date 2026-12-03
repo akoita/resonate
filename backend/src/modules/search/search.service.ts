@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import {
   PLAYABLE_TRACK_WHERE,
   WITHDRAWABLE_RELEASE_STATUSES,
@@ -157,6 +158,7 @@ export class SearchService {
           artworkMimeType: true,
           artworkRevision: true,
           artist: { select: { displayName: true } },
+          artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
         },
       }),
       prisma.track.findMany({
@@ -175,6 +177,7 @@ export class SearchService {
               artworkMimeType: true,
               artworkRevision: true,
               artist: { select: { displayName: true } },
+              artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
             },
           },
         },
@@ -198,14 +201,23 @@ export class SearchService {
         id: release.id,
         title: release.title,
         type: release.type,
-        artistName: release.primaryArtist || release.artist.displayName,
+        artistName: resolveCreditedArtistName({
+          credits: release.artistCredits,
+          primaryArtist: release.primaryArtist,
+          accountDisplayName: release.artist.displayName,
+        }) ?? "Unknown Artist",
         hasArtwork: Boolean(release.artworkMimeType),
         artworkRevision: release.artworkRevision,
       })),
       tracks: tracks.map((track) => ({
         id: track.id,
         title: track.title,
-        artistName: track.artist || track.release.primaryArtist || track.release.artist.displayName,
+        artistName: resolveCreditedArtistName({
+          trackArtist: track.artist,
+          credits: track.release.artistCredits,
+          primaryArtist: track.release.primaryArtist,
+          accountDisplayName: track.release.artist.displayName,
+        }) ?? "Unknown Artist",
         releaseId: track.releaseId,
         releaseTitle: track.release.title,
         hasArtwork: Boolean(track.release.artworkMimeType),

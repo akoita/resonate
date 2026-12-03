@@ -5,6 +5,7 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { EventBus } from "../shared/event_bus";
 import {
     LOCAL_FILE_AVAILABILITY,
@@ -211,7 +212,7 @@ export class PlaylistService {
                 // quarantined, restricted, not published), are rejected.
                 const tracks = await tx.track.findMany({
                     where: { id: { in: data.trackIds } },
-                    include: { release: { include: { artist: true } } },
+                    include: { release: { include: { artist: true, artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } } } } },
                 });
                 const saveableTracks = tracks.filter((track) => {
                     const state = classifyTrackAvailability(track).state;
@@ -228,7 +229,12 @@ export class PlaylistService {
                     await tx.libraryTrack.upsert({
                         where: { userId_catalogTrackId: { userId, catalogTrackId: track.id } },
                         create: { userId, catalogTrackId: track.id, source: "remote", title: track.title,
-                            artist: track.artist ?? track.release.artist.displayName, album: track.release.title,
+                            artist: resolveCreditedArtistName({
+                                trackArtist: track.artist,
+                                credits: track.release.artistCredits,
+                                primaryArtist: track.release.primaryArtist,
+                                accountDisplayName: track.release.artist.displayName,
+                            }), album: track.release.title,
                             remoteUrl: catalogPathsFor({ releaseId: track.releaseId, trackId: track.id }).streamPath,
                             remoteArtworkUrl: catalogPathsFor({ releaseId: track.releaseId, trackId: track.id }).artworkPath },
                         update: {},

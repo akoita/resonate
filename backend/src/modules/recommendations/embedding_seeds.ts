@@ -1,4 +1,5 @@
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistNames } from "../shared/artist_attribution";
 import { hasSignal, TasteMemoryPolicy } from "./taste_memory.service";
 
 /**
@@ -141,7 +142,7 @@ export async function loadEmbeddingSeedSignals(
               genre: true,
               moods: true,
               primaryArtist: true,
-              artist: { select: { displayName: true } },
+              artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
             },
           },
         },
@@ -155,10 +156,11 @@ export async function loadEmbeddingSeedSignals(
     metadata: row.metadata,
     genre: row.track.release.genre,
     moods: row.track.release.moods,
-    artistNames: [
-      row.track.artist,
-      row.track.release.primaryArtist,
-      row.track.release.artist?.displayName,
-    ],
+    // Credited artists only: the uploading account's label is not a taste signal (#2849).
+    artistNames: resolveCreditedArtistNames({
+      trackArtist: row.track.artist,
+      credits: row.track.release.artistCredits,
+      primaryArtist: row.track.release.primaryArtist,
+    }),
   }));
 }

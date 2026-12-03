@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/commo
 import { randomUUID } from "crypto";
 import { EventBus } from "../shared/event_bus";
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 
 /**
  * The check an assistant-started play must pass before it can count toward a
@@ -180,7 +181,9 @@ export class PrismaPlaybackIntentCatalogResolver implements PlaybackIntentCatalo
             id: true,
             title: true,
             artistId: true,
+            primaryArtist: true,
             artist: { select: { displayName: true } },
+            artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } },
           },
         },
       },
@@ -192,7 +195,12 @@ export class PrismaPlaybackIntentCatalogResolver implements PlaybackIntentCatalo
       trackId: track.id,
       title: track.title,
       artistId: track.release.artistId,
-      artistName: track.artist || track.release.artist?.displayName || null,
+      artistName: resolveCreditedArtistName({
+        trackArtist: track.artist,
+        credits: track.release.artistCredits,
+        primaryArtist: track.release.primaryArtist,
+        accountDisplayName: track.release.artist?.displayName,
+      }),
       releaseId: track.releaseId,
       releaseTitle: track.release.title,
       explicit: track.explicit,

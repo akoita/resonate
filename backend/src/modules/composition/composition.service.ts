@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { hasReleaseManagementAccess } from "../management/management-access";
 import {
@@ -262,7 +263,7 @@ export class CompositionService {
             artist: true,
             isrc: true,
             composition: true,
-            release: { select: { id: true, title: true, primaryArtist: true } },
+            release: { select: { id: true, title: true, primaryArtist: true, artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } } } },
           },
         })
       : [];
@@ -298,7 +299,11 @@ export class CompositionService {
           track.release.id,
           track.release.title,
           track.title,
-          track.artist ?? track.release.primaryArtist ?? "",
+          resolveCreditedArtistName({
+            trackArtist: track.artist,
+            credits: track.release.artistCredits,
+            primaryArtist: track.release.primaryArtist,
+          }) ?? "",
           track.isrc ?? "",
           composition?.iswc ? formatIswc(composition.iswc) : "",
           writersCell(writers),

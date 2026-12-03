@@ -1,3 +1,4 @@
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { X402Config } from "../x402/x402.config";
 import { buildStemX402Quote } from "../x402/x402.quote";
 
@@ -34,7 +35,10 @@ export function buildStorefrontStemItem(
   row: StorefrontStemPresentationRow,
   x402Config: Pick<X402Config, "network" | "payoutAddress" | "licensePricing">,
 ) {
-  const artist = row.track.release.primaryArtist ?? row.track.artist ?? null;
+  const artist = resolveCreditedArtistName({
+    trackArtist: row.track.artist,
+    primaryArtist: row.track.release.primaryArtist,
+  });
   const stemLabel = row.title ?? `${row.track.title} - ${row.type}`;
   const quote = buildStemX402Quote({
     stemId: row.id,

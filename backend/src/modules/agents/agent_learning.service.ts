@@ -2,6 +2,7 @@ import { Injectable, Optional } from "@nestjs/common";
 import { createHash } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import {
   AGENT_BEHAVIORAL_HALF_LIFE_DAYS,
   AGENT_COMMITMENT_HALF_LIFE_DAYS,
@@ -1055,9 +1056,13 @@ export async function readTasteHistory(
         };
       })
       .filter((artist): artist is { label: string; aliases: string[] } => Boolean(artist));
-    const fallbackArtist = [track.artist, release.primaryArtist, release.artist.displayName]
-      .map(safeTasteLabel)
-      .find((artist): artist is string => Boolean(artist));
+    const fallbackArtist = safeTasteLabel(
+      resolveCreditedArtistName({
+        trackArtist: track.artist,
+        primaryArtist: release.primaryArtist,
+        accountDisplayName: release.artist.displayName,
+      }),
+    );
     return {
       action: signal.action,
       trackId: signal.trackId,

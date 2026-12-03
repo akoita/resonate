@@ -177,17 +177,18 @@ function artistNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackA
 function trackNote(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAbout["trackNote"]["value"] {
   const note = text(input.trackNote);
   if (!note) return null;
-  // The note is written by whoever manages the release, so it is credited to
-  // the release's own artist, or to the first credited artist.
+  // The note is shown under the credited artist; the managing account's label
+  // is a last resort only (#2849).
   const name =
-    text(input.release.artistDisplayName) ??
     artists.find((artist) => artist.role === "primary")?.name ??
+    text(input.release.artistDisplayName) ??
     null;
   return name ? { name, text: note } : null;
 }
 
 function creditedName(input: TrackAboutInput, artists: TrackAboutArtist[]): string | null {
-  return text(input.release.artistDisplayName) ?? artists.find((artist) => artist.role === "primary")?.name ?? null;
+  // The credited artist first; the managing account's label only when nothing is credited (#2849).
+  return artists.find((artist) => artist.role === "primary")?.name ?? text(input.release.artistDisplayName) ?? null;
 }
 
 function intro(input: TrackAboutInput, artists: TrackAboutArtist[]): TrackAbout["intro"]["value"] {
