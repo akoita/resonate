@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PlaybackIntentCommand, Track } from "../../lib/api";
 import {
+  applyCommandLoop,
   describePendingPlay,
   playbackDeviceLabel,
   mapCatalogTrackToLocalTrack,
@@ -170,5 +171,36 @@ describe("playbackDeviceLabel", () => {
     expect(playbackDeviceLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe("Safari on iPhone");
     expect(playbackDeviceLabel("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0")).toBe("Edge on Mac");
     expect(playbackDeviceLabel("")).toBe("Browser");
+  });
+});
+
+describe("applyCommandLoop", () => {
+  const player = () => ({ setRepeatMode: vi.fn(), setSegmentLoop: vi.fn() });
+
+  it("switches repeat on and loops part of the single track once its length is known", () => {
+    const p = player();
+    p.setSegmentLoop.mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const retries: Array<() => void> = [];
+    applyCommandLoop({ repeat: "one", loopStartMs: 65_000, loopEndMs: 90_000, trackIds: ["t1"] }, p, (fn) => retries.push(fn));
+    expect(p.setRepeatMode).toHaveBeenCalledWith("one");
+    expect(p.setSegmentLoop).toHaveBeenCalledWith(65, 90);
+    retries.shift()?.();
+    expect(p.setSegmentLoop).toHaveBeenCalledTimes(2);
+    expect(retries).toHaveLength(0);
+  });
+
+  it("gives up after a few tries and ignores a loop over several tracks", () => {
+    const p = player();
+    p.setSegmentLoop.mockReturnValue(false);
+    const retries: Array<() => void> = [];
+    applyCommandLoop({ loopStartMs: 0, loopEndMs: 1000, trackIds: ["t1"] }, p, (fn) => retries.push(fn));
+    while (retries.length) retries.shift()?.();
+    expect(p.setSegmentLoop).toHaveBeenCalledTimes(10);
+    expect(p.setRepeatMode).not.toHaveBeenCalled();
+
+    const q = player();
+    applyCommandLoop({ repeat: "all", loopStartMs: 0, loopEndMs: 1000, trackIds: ["t1", "t2"] }, q);
+    expect(q.setRepeatMode).toHaveBeenCalledWith("all");
+    expect(q.setSegmentLoop).not.toHaveBeenCalled();
   });
 });

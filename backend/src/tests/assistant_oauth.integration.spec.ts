@@ -791,6 +791,94 @@ describe("assistant sign-in (integration)", () => {
       expect(JSON.stringify([trackCard, releaseCard, loaded, saved])).not.toContain(`/artist/${ARTIST_ID}`);
     });
 
+    it("plays playlist entries stored as library rows, and names what it cannot play", async () => {
+      const clientId = await registerClient("Library Playlist Assistant");
+      const { token } = await signIn(clientId, "library:read playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+      // The web app stores a track saved to the library by its library row; a device file by its client key.
+      await prisma.libraryTrack.deleteMany({ where: { userId: USER_ID, catalogTrackId: SECOND_TRACK_ID } });
+      const saved = await prisma.libraryTrack.create({
+        data: { userId: USER_ID, source: "remote", title: "Second Light", catalogTrackId: SECOND_TRACK_ID },
+      });
+      const file = await prisma.libraryTrack.create({
+        data: { userId: USER_ID, source: "local", title: "Demo on my laptop", clientKey: `local_${Date.now()}` },
+      });
+      const playlist = await prisma.playlist.create({
+        data: { userId: USER_ID, name: "Mixed", trackIds: [saved.id, TRACK_ID, file.clientKey!, HIDDEN_TRACK_ID] },
+      });
+      try {
+        const card = await call("playlist.card", { playlistId: playlist.id });
+        expect(card.structuredContent).toMatchObject({
+          playTrackIds: [SECOND_TRACK_ID, TRACK_ID],
+          unavailableCount: 1,
+          localCount: 1,
+        });
+        expect(card.structuredContent.skipped).toEqual([
+          { title: "Draft", reason: "not_public" },
+          { title: "Demo on my laptop", reason: "device_only" },
+        ]);
+        expect(card.content[0].text).toContain("Not in the chat: Demo on my laptop (a file only on your device");
+        const loaded = await call("player.load", { playlistId: playlist.id });
+        expect(loaded.structuredContent.tracks.map((t: { trackId: string }) => t.trackId)).toEqual([SECOND_TRACK_ID, TRACK_ID]);
+      } finally {
+        await prisma.playlist.delete({ where: { id: playlist.id } });
+        await prisma.libraryTrack.deleteMany({ where: { id: { in: [saved.id, file.id] } } });
+      }
+    });
+
+    it("loops, queues for the chat card and shows what another player plays", async () => {
+      const clientId = await registerClient("Queue Assistant");
+      const { token } = await signIn(clientId, "library:read playback");
+      const sessionId = await mcpSession(token.access_token);
+      const call = (name: string, args: Record<string, unknown>) =>
+        callTool(sessionId, name, token.access_token, args).expect(200).then(result);
+
+      // A card can carry a loop over part of one track, but not of a release.
+      const looped = await call("catalog.card", { trackId: TRACK_ID, loopStartSec: 65, loopEndSec: 90 });
+      expect(looped.structuredContent.loop).toEqual({ repeat: "one", startSec: 65, endSec: 90 });
+      expect(looped.structuredContent.summary).toBe("First Light by Booba, from Northern Lights, looping 1:05 to 1:30.");
+      const releaseLoop = await call("catalog.card", { releaseId: RELEASE_ID, loopStartSec: 1, loopEndSec: 2 });
+      expect(releaseLoop).toMatchObject({ isError: true, structuredContent: { code: "INVALID_REQUEST" } });
+      const repeatAll = await call("catalog.card", { releaseId: RELEASE_ID, repeat: "all" });
+      expect(repeatAll.structuredContent.loop).toEqual({ repeat: "all", startSec: null, endSec: null });
+
+      // The chat queue: added by the assistant, taken once by the playing card, in order.
+      const hidden = await call("player.queue", { trackIds: [SECOND_TRACK_ID, HIDDEN_TRACK_ID] });
+      expect(hidden).toMatchObject({ isError: true, structuredContent: { code: "RESOURCE_UNAVAILABLE" } });
+      const queued = await call("player.queue", { trackIds: [SECOND_TRACK_ID, TRACK_ID] });
+      expect(queued.structuredContent).toMatchObject({ queuedCount: 2 });
+      expect(queued.structuredContent.added.map((t: { trackId: string; artist: string }) => [t.trackId, t.artist])).toEqual([
+        [SECOND_TRACK_ID, "Booba"],
+        [TRACK_ID, "Booba"],
+      ]);
+      const taken = await call("player.take_queue", {});
+      expect(taken.structuredContent.tracks.map((t: { trackId: string }) => t.trackId)).toEqual([SECOND_TRACK_ID, TRACK_ID]);
+      expect(taken.structuredContent.tracks[0].streamUrl).toMatch(/^http/);
+      expect((await call("player.take_queue", {})).structuredContent.tracks).toEqual([]);
+
+      // What the listener's other player plays, with the credited artist.
+      expect((await call("player.state", {})).structuredContent.nowPlaying).toBeNull();
+      const intents = app.get(PlaybackIntentsService);
+      intents.registerDevice(USER_ID, { deviceId: "phone-now", label: "Safari on iPhone", state: "playing", currentTrackId: TRACK_ID });
+      try {
+        const state = await call("player.state", {});
+        expect(state.structuredContent.nowPlaying).toMatchObject({
+          deviceLabel: "Safari on iPhone",
+          state: "playing",
+          trackId: TRACK_ID,
+          title: "First Light",
+          artist: "Booba",
+        });
+        const play = await call("playback.play", { trackIds: [TRACK_ID], deviceId: "phone-now", repeat: "one", loopStartSec: 10, loopEndSec: 20.5 });
+        expect(play.structuredContent.summary).toMatch(/looping 0:10 to 0:20\.$/);
+        expect(intents.status(USER_ID, play.structuredContent.commandId)).toMatchObject({ repeat: "one", loopStartMs: 10_000, loopEndMs: 20_500 });
+      } finally {
+        intents.registerDevice(USER_ID, { deviceId: "phone-now", label: "Safari on iPhone", active: false });
+      }
+    });
+
     it("shows a playlist as a card, plays it and loads it into the in-chat player", async () => {
       const clientId = await registerClient("Playlist Assistant");
       const { token } = await signIn(clientId, "library:read playback");
