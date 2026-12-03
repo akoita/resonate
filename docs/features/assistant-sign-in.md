@@ -163,8 +163,9 @@ table by surface and the manual pass before a release are in
 [assistant_scenarios.md](../architecture/assistant_scenarios.md). Requests that
 don't work yet are listed as gaps with where they are tracked.
 
-- Run: `cd backend && npx jest assistant_scenarios` (the `.integration` part
-  needs Docker).
+- Run: `cd backend && npx jest assistant_scenarios` for the list checks, and
+  `npm run test:integration -- assistant_scenarios` for the real endpoint
+  (needs Docker).
 
 ## Related
 

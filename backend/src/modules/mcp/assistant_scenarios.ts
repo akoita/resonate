@@ -53,7 +53,7 @@ export type AssistantScenario =
     })
   | (Base & {
       status: "gap";
-      /** Where the work is tracked: a GitHub issue or PR, or "planned". */
+      /** Where the work is tracked: a GitHub issue or PR, as "#1234". */
       trackedIn: string;
     });
 
@@ -76,17 +76,16 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     surface: "search",
     request: "Find some calm electronic music.",
     tools: ["catalog.search"],
-    expected: "A short list of public releases without sign-in.",
-    status: "covered",
-    checks: ["intent", "text"],
-    coveredBy: { file: "mcp.controller.http.spec.ts", test: "serves catalog.search through Streamable HTTP MCP" },
+    expected: "Releases whose genre and moods fit the words, not only an exact substring.",
+    status: "gap",
+    trackedIn: "#2853",
   },
   {
     id: "hidden-stays-hidden",
     surface: "search",
-    request: "Search for that unreleased album.",
-    tools: ["catalog.search"],
-    expected: "Unfinished or private releases are never returned.",
+    request: "Search for that unreleased album, and tell me about its tracks.",
+    tools: ["catalog.search", "track.about"],
+    expected: "Unfinished or rights-restricted releases and their tracks are never returned.",
     status: "covered",
     checks: ["rules"],
     coveredBy: { file: SCENARIOS_SPEC, test: "never returns a release a listener cannot open" },
@@ -320,7 +319,7 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     tools: [],
     expected: "The listener's year in review, under the same privacy rules as the web.",
     status: "gap",
-    trackedIn: "planned (Resonance for assistants)",
+    trackedIn: "#2853",
   },
   {
     id: "listening-stats",
@@ -329,7 +328,7 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     tools: [],
     expected: "The listener's own listening stats.",
     status: "gap",
-    trackedIn: "planned (Resonance for assistants)",
+    trackedIn: "#2853",
   },
   {
     id: "artist-page",
@@ -338,7 +337,7 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     tools: [],
     expected: "The credited artist's profile, top tracks and releases.",
     status: "gap",
-    trackedIn: "planned (agent-readable model)",
+    trackedIn: "#2853",
   },
   {
     id: "now-playing",
@@ -347,6 +346,6 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     tools: [],
     expected: "The listener's current track and queue, wherever it plays.",
     status: "gap",
-    trackedIn: "planned (agent-readable model)",
+    trackedIn: "#2853",
   },
 ];

@@ -33,6 +33,8 @@ const RELEASE_ID = `${TEST_PREFIX}release`;
 const TRACK_ID = `${TEST_PREFIX}track`;
 const DRAFT_RELEASE_ID = `${TEST_PREFIX}draft`;
 const DRAFT_TRACK_ID = `${TEST_PREFIX}drafttrack`;
+const RESTRICTED_RELEASE_ID = `${TEST_PREFIX}restricted`;
+const RESTRICTED_TRACK_ID = `${TEST_PREFIX}restrictedtrack`;
 
 type ToolResult = { content?: Array<{ type: string; text?: string }>; structuredContent?: any; isError?: boolean };
 
@@ -65,11 +67,24 @@ describe("assistant scenarios (integration, #2850)", () => {
       data: {
         id: DRAFT_RELEASE_ID,
         artistId: ACCOUNT_ID,
-        title: `Unreleased ${TOKEN}`,
+        title: `Hidden ${TOKEN} Unreleased`,
         status: "processing",
         tracks: { create: [{ id: DRAFT_TRACK_ID, title: `Draft ${TOKEN}`, position: 1 }] },
       },
     });
+    // Published, but held back from the public catalog by its rights route.
+    await prisma.release.create({
+      data: {
+        id: RESTRICTED_RELEASE_ID,
+        artistId: ACCOUNT_ID,
+        title: `Hidden ${TOKEN} Restricted`,
+        status: "published",
+        rightsRoute: "BLOCKED",
+        tracks: { create: [{ id: RESTRICTED_TRACK_ID, title: `Held ${TOKEN}`, position: 1 }] },
+      },
+    });
+    // A public release found by the same words, so an empty answer cannot pass.
+    await prisma.release.update({ where: { id: RELEASE_ID }, data: { title: `Hidden ${TOKEN} Ultra` } });
 
     const config = new ConfigService({
       ENCRYPTION_SECRET: process.env.ENCRYPTION_SECRET || "test-encryption-secret-for-integration",
@@ -112,9 +127,9 @@ describe("assistant scenarios (integration, #2850)", () => {
     await app?.close();
     // Public call counts are shared daily aggregates (no listener data); other
     // suites own their cleanup, so this suite leaves them alone.
-    await prisma.releaseArtistCredit.deleteMany({ where: { releaseId: { in: [RELEASE_ID, DRAFT_RELEASE_ID] } } });
-    await prisma.track.deleteMany({ where: { id: { in: [TRACK_ID, DRAFT_TRACK_ID] } } });
-    await prisma.release.deleteMany({ where: { id: { in: [RELEASE_ID, DRAFT_RELEASE_ID] } } });
+    await prisma.releaseArtistCredit.deleteMany({ where: { releaseId: { in: [RELEASE_ID, DRAFT_RELEASE_ID, RESTRICTED_RELEASE_ID] } } });
+    await prisma.track.deleteMany({ where: { id: { in: [TRACK_ID, DRAFT_TRACK_ID, RESTRICTED_TRACK_ID] } } });
+    await prisma.release.deleteMany({ where: { id: { in: [RELEASE_ID, DRAFT_RELEASE_ID, RESTRICTED_RELEASE_ID] } } });
     await prisma.artist.deleteMany({ where: { id: { in: [ACCOUNT_ID, CREDITED_ID] } } });
     process.env = envBefore;
   });
@@ -129,18 +144,26 @@ describe("assistant scenarios (integration, #2850)", () => {
       .send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } })
       .expect(200);
     // Streamable HTTP may answer as JSON or as one server-sent event.
-    const body =
-      typeof res.body === "object" && res.body?.result
-        ? res.body
-        : JSON.parse(String(res.text).split("\n").find((line) => line.startsWith("data:"))!.slice(5));
+    let body = typeof res.body === "object" && res.body && ("result" in res.body || "error" in res.body) ? res.body : null;
+    if (!body) {
+      const data = String(res.text).split("\n").find((line) => line.startsWith("data:"));
+      if (!data) throw new Error(`${name}: no JSON-RPC answer in ${res.text}`);
+      body = JSON.parse(data.slice(5));
+    }
+    if (body.error) throw new Error(`${name}: JSON-RPC error ${JSON.stringify(body.error)}`);
     return body.result as ToolResult;
   }
+
+  const ok = (result: ToolResult) => {
+    if (result.isError) throw new Error(`tool error: ${JSON.stringify(result.content)}`);
+    return result;
+  };
 
   const text = (result: ToolResult) =>
     (result.content ?? []).map((part) => part.text ?? "").join("\n");
 
   it("finds a release by its credited artist and names that artist", async () => {
-    const result = await call("catalog.search", { query: CREDITED });
+    const result = ok(await call("catalog.search", { query: CREDITED }));
     const items = result.structuredContent.items as Array<{ id: string; artist: string }>;
     expect(items.map((item) => item.id)).toContain(RELEASE_ID);
     expect(items.find((item) => item.id === RELEASE_ID)?.artist).toBe(CREDITED);
@@ -148,17 +171,24 @@ describe("assistant scenarios (integration, #2850)", () => {
   });
 
   it("says who made a track with the credited artist, not the uploading account", async () => {
-    const result = await call("track.about", { trackId: TRACK_ID });
-    expect(result.isError).not.toBe(true);
+    const result = ok(await call("track.about", { trackId: TRACK_ID }));
     const names = (result.structuredContent.artists.value as Array<{ name: string }>).map((artist) => artist.name);
     expect(names).toEqual([CREDITED]);
     expect(JSON.stringify(result)).not.toContain(UPLOADER);
   });
 
   it("never returns a release a listener cannot open", async () => {
-    const result = await call("catalog.search", { query: `Unreleased ${TOKEN}` });
-    const items = result.structuredContent.items as Array<{ id: string }>;
-    expect(items.map((item) => item.id)).not.toContain(DRAFT_RELEASE_ID);
+    const result = ok(await call("catalog.search", { query: `Hidden ${TOKEN}` }));
+    const ids = (result.structuredContent.items as Array<{ id: string }>).map((item) => item.id);
+    expect(ids).toContain(RELEASE_ID);
+    expect(ids).not.toContain(DRAFT_RELEASE_ID);
+    expect(ids).not.toContain(RESTRICTED_RELEASE_ID);
+
+    for (const trackId of [DRAFT_TRACK_ID, RESTRICTED_TRACK_ID]) {
+      const about = await call("track.about", { trackId });
+      expect(about.isError).toBe(true);
+      expect(JSON.stringify(about)).not.toMatch(/Draft|Held/);
+    }
   });
 
   it("answers every public request with readable text", async () => {
