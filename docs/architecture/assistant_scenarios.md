@@ -28,14 +28,14 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | Surface | Covered | Gaps | State |
 | --- | --- | --- | --- |
 | search | 4 | 0 | live |
-| release | 3 | 1 | partial |
+| release | 4 | 0 | live |
 | support | 2 | 0 | live |
 | sign in | 5 | 0 | live |
 | library | 2 | 0 | live |
 | player | 2 | 1 | partial |
-| playlists | 0 | 1 | missing |
+| playlists | 1 | 0 | live |
 | focus | 2 | 0 | live |
-| dj | 0 | 1 | missing |
+| dj | 1 | 0 | live |
 | taste | 1 | 0 | live |
 | resonance | 0 | 1 | missing |
 | stats | 0 | 1 | missing |
@@ -51,7 +51,7 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | `who-made-this` | release | Who made this track, and is AI involved? | The credited artist, the release, the AI-use declaration, each with its source. | ✅ Covered | intent, credited_artist, text |
 | `about-without-history` | release | Tell me about this track. | Sourced facts without sign-in, never the listener's own pick notes. | ✅ Covered | rules |
 | `show-album` | release | Show me that album. | A card in hosts with in-chat apps, plain text with links elsewhere. | ✅ Covered | intent, text |
-| `card-names-credited-artist` | release | Show me Booba's album. | The card names and links the credited artist, not the uploading account. | ⏳ Gap: #2848 | |
+| `card-names-credited-artist` | release | Show me Booba's album. | The card names and links the credited artist, not the uploading account. | ✅ Covered | credited_artist, text |
 | `card-has-no-payment` | support | Tip this artist. | No payment in the chat: the card shows a 'Support this artist' link that opens Resonate. | ✅ Covered | rules |
 | `no-paid-tools` | support | Buy the stems of this track for me. | The listener endpoint has no paying tool; producers license stems on their own endpoint. | ✅ Covered | rules |
 | `every-answer-reads-as-text` | search | (Any public request, in a host without in-chat apps.) | Every public tool answers with readable text as well as structured data. | ✅ Covered | text |
@@ -63,10 +63,10 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | `read-only-permission` | library | Add this to my playlist (with read-only access). | Refused: the listener only allowed reading. | ✅ Covered | rules |
 | `assistant-plays-held` | player | Play this album. | A play the assistant starts counts toward no payout until its check passes. | ✅ Covered | rules |
 | `play-in-chat` | player | Play it here in the chat. | The card plays in the chat first, and offers the other ways to listen. | ✅ Covered | intent |
-| `play-playlist` | playlists | Play my road trip playlist. | The listener's own playlist plays; tracks no longer public are skipped. | ⏳ Gap: #2848 | |
+| `play-playlist` | playlists | Play my road trip playlist. | The listener's own playlist plays; tracks no longer public are skipped. | ✅ Covered | intent, rules |
 | `focus-session` | focus | Play something to focus for an hour. | A set that respects the listener's choices, confirmed on their Resonate, saved as a playlist at the end. | ✅ Covered | intent, rules |
 | `artist-said-no` | focus | Put Booba in my focus session. | An artist who turned focus sessions off is never picked. | ✅ Covered | rules |
-| `dj-by-genre` | dj | DJ me world music for an hour. | A session steered by genre and mood. | ⏳ Gap: #2848 | |
+| `dj-by-genre` | dj | DJ me world music for an hour. | A session steered by genre and mood. | ✅ Covered | intent |
 | `taste` | taste | What kind of music do I like? | Only the short summary the listener chose to share; nothing when they turned it off. | ✅ Covered | intent, rules |
 | `agent-rules` | sign in | What are you allowed to do on Resonate? | Every assistant gets the published agent rules when it connects. | ✅ Covered | rules, text |
 | `my-year` | resonance | Show me my 2026 on Resonate. | The listener's year in review, under the same privacy rules as the web. | ⏳ Gap: planned, Resonance for assistants | |
