@@ -42,7 +42,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const artist = { kind: "artist" as const, id: "a1", title: "Aya", href: "/artist/a1", artistId: "a1" };
+const artist = {
+  kind: "artist" as const,
+  id: "a1",
+  title: "Aya",
+  href: "/artist/a1",
+  artistId: "a1",
+  profileType: "public_artist",
+};
 
 describe("recentViews", () => {
   it("keeps one entry per page, newest first, per account", () => {
@@ -76,6 +83,19 @@ describe("recentViews", () => {
     expect(normalizeRecentView({ kind: "remixDraft", id: "p1", title: "My flip", href: "/remix/studio/p1", viewedAt: 1 })?.kind).toBe("remixDraft");
     window.localStorage.setItem(RECENT_VIEWS_STORAGE_PREFIX + "u1", "not json");
     expect(readRecentViews("u1")).toEqual([]);
+  });
+
+  it("never remembers an account manager as an artist (#2858)", () => {
+    recordRecentView("u1", { ...artist, id: "m1", title: "Label account", href: "/artist/m1", profileType: "manager" });
+    expect(readRecentViews("u1")).toEqual([]);
+    // Entries stored before the profile type was kept are dropped too.
+    const untyped: Partial<typeof artist> = { ...artist };
+    delete untyped.profileType;
+    window.localStorage.setItem(
+      RECENT_VIEWS_STORAGE_PREFIX + "u1",
+      JSON.stringify([{ ...untyped, viewedAt: 1 }, { ...artist, id: "a2", href: "/artist/a2", viewedAt: 2 }]),
+    );
+    expect(readRecentViews("u1").map((view) => view.id)).toEqual(["a2"]);
   });
 
   it("clears the list and remembers when", () => {

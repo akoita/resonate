@@ -1,3 +1,5 @@
+import { isCreditedArtistProfile } from "./artistRoutes";
+
 /**
  * Home's "Jump back in" (#2735): the pages a signed-in listener opened lately
  * (artists, releases, mixers, playlists, shows, stems, the listener's own
@@ -30,6 +32,12 @@ export type RecentView = {
   isRemix?: boolean;
   /** For artist views: the profile id, or null when only a name is known. */
   artistId?: string | null;
+  /**
+   * For artist views: the profile's type. Only credited artist profiles are
+   * kept; an account manager's page is never remembered as an artist, and
+   * older entries without a type are dropped (#2858).
+   */
+  profileType?: string;
 };
 
 export const RECENT_VIEWS_STORAGE_PREFIX = "resonate.recentViews.v1.";
@@ -72,6 +80,8 @@ export function normalizeRecentView(raw: unknown): RecentView | null {
   if (!KINDS.has(kind) || !id || !title || !isSafeHref(entry.href)) return null;
   const viewedAt = typeof entry.viewedAt === "number" && Number.isFinite(entry.viewedAt) ? entry.viewedAt : null;
   if (viewedAt === null) return null;
+  const profileType = text(entry.profileType);
+  if (kind === "artist" && !isCreditedArtistProfile({ profileType })) return null;
   const subtitle = text(entry.subtitle);
   const releaseType = text(entry.releaseType);
   return {
@@ -84,7 +94,7 @@ export function normalizeRecentView(raw: unknown): RecentView | null {
     ...(isSafeImage(entry.imageUrl) ? { imageUrl: entry.imageUrl } : {}),
     ...(releaseType ? { releaseType } : {}),
     ...(entry.isRemix === true ? { isRemix: true } : {}),
-    ...(kind === "artist" ? { artistId: text(entry.artistId) ?? null } : {}),
+    ...(kind === "artist" ? { artistId: text(entry.artistId) ?? null, profileType } : {}),
   };
 }
 

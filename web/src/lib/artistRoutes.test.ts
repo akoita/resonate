@@ -5,6 +5,7 @@ import {
   artistCreditHref,
   artistProfileHref,
   catalogArtistHref,
+  isCreditedArtistProfile,
   libraryAlbumHref,
   libraryAlbumsHref,
   libraryArtistCatalogHref,
@@ -219,5 +220,15 @@ describe("credited artist identity, never the uploader", () => {
     expect(creditedArtistForName("Leona Lewis", [{ ...credits[0], identityStatus: "ambiguous" }])).toBeNull();
     expect(creditedArtistForName("Leona Lewis", [])).toBeNull();
     expect(creditedArtistForName("Beker", credits)).toBeNull();
+  });
+});
+
+describe("isCreditedArtistProfile (#2858)", () => {
+  it("treats only credited profiles as artists, never the managing account", () => {
+    expect(isCreditedArtistProfile({ profileType: "public_artist" })).toBe(true);
+    expect(isCreditedArtistProfile({ profileType: "fixture" })).toBe(true);
+    expect(isCreditedArtistProfile({ profileType: "manager" })).toBe(false);
+    expect(isCreditedArtistProfile({ profileType: null })).toBe(false);
+    expect(isCreditedArtistProfile(null)).toBe(false);
   });
 });

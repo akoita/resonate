@@ -1,3 +1,14 @@
+/**
+ * Profile types that stand for a credited artist (#1419, #2849). A `manager`
+ * profile is the account that uploads and manages releases (a label, a
+ * manager): it is never shown or remembered as an artist.
+ */
+const CREDITED_ARTIST_PROFILE_TYPES = new Set(["public_artist", "fixture"]);
+
+export function isCreditedArtistProfile(profile: { profileType?: string | null } | null | undefined): boolean {
+  return Boolean(profile?.profileType && CREDITED_ARTIST_PROFILE_TYPES.has(profile.profileType));
+}
+
 export function artistProfileHref(artistProfileId: string) {
   return `/artist/${encodeURIComponent(artistProfileId)}`;
 }

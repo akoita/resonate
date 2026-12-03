@@ -15,6 +15,9 @@ const prisma = new PrismaClient();
 // ─── Fixed IDs ──────────────────────────────────────────────────────────────
 const USER_ID = "e2e-user-00000000-0000-0000-0000-000000000001";
 const ARTIST_ID = "e2e-artist-0000-0000-0000-000000000001";
+// A credited artist's public profile. ARTIST_ID above is the uploading
+// (manager) account, whose page is not an artist page (#2858).
+const PUBLIC_ARTIST_ID = "e2e-public-artist-0000-0000-000000000001";
 const RELEASE_ID = "e2e-release-000-0000-0000-000000000001";
 const TRACK_ID = "e2e-track-0000-0000-0000-000000000001";
 const STEM_VOCALS_ID = "e2e-stem-vocals-0000-0000-000000000001";
@@ -83,6 +86,17 @@ async function main() {
             userId: USER_ID,
             displayName: "Test Artist",
             payoutAddress: SELLER,
+        },
+    });
+
+    await prisma.artist.upsert({
+        where: { id: PUBLIC_ARTIST_ID },
+        update: {},
+        create: {
+            id: PUBLIC_ARTIST_ID,
+            displayName: "Test Credited Artist",
+            profileType: "public_artist",
+            claimStatus: "unclaimed",
         },
     });
 

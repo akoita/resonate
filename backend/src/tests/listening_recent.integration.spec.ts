@@ -109,6 +109,9 @@ describe("ListeningRecentService (integration)", () => {
       playlists.own,
     ]);
     expect(recent.items[0]).toMatchObject({ kind: "release", title: "Release a", lastTrackId: r.a.trackId });
+    // #2858: the uploading account is never the artist. With no main credit
+    // there is no profile to link, only the credited name.
+    expect(recent.items[0]).toMatchObject({ artistId: null, artistName: "Artist a" });
     expect(recent.items[1]).toMatchObject({ kind: "playlist", name: "Theirs", isOwner: false, trackCount: 2 });
     expect(recent.items[3]).toMatchObject({ kind: "playlist", name: "Mine", isOwner: true });
   });
