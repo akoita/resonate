@@ -1,4 +1,4 @@
-import { renderConfirmationEmail, renderNoticeEmail } from "../modules/email/email_templates";
+import { renderConfirmationEmail, renderNoticeEmail, renderWaitlistReceiptEmail } from "../modules/email/email_templates";
 
 const settings = {
   frontendUrl: "https://app.example.test",
@@ -184,5 +184,24 @@ describe("renderNoticeEmail", () => {
       const mail = renderNoticeEmail({ ...base, category: "policy", title: "x".repeat(67) }, settings);
       expect(mail.subject).toBe(`[Resonate] ${"x".repeat(67)}`);
     });
+  });
+});
+
+describe("renderWaitlistReceiptEmail", () => {
+  const mail = renderWaitlistReceiptEmail("fan@b.example", "artist", { frontendUrl: settings.frontendUrl });
+
+  it("confirms the waiting list with the role and what happens next, in both parts", () => {
+    expect(mail.to).toBe("fan@b.example");
+    expect(mail.subject).toBe("[Resonate] You're on the waiting list");
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain("as an artist");
+      expect(part).toContain("invitation code");
+    }
+    expect(renderWaitlistReceiptEmail("x@b.example", "listener", { frontendUrl: settings.frontendUrl }).text).toContain("as a listener");
+  });
+
+  it("links only to the support and privacy pages, with no unsubscribe header", () => {
+    expect(urlsIn(mail.html).sort()).toEqual([PRIVACY_URL, "https://app.example.test/support"].sort());
+    expect(mail).not.toHaveProperty("headers");
   });
 });

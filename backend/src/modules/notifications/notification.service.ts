@@ -33,6 +33,8 @@ const REMIX_SOURCE_HOLD_OUTLOOK: Record<string, string> = {
 
 /** Window in which a repeat credit request from the same user is coalesced. */
 const CREDIT_REQUEST_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+/** Window in which further waiting-list sign-ups add no new unread notice (#2662). */
+const WAITLIST_NOTICE_COALESCE_MS = 10 * 60 * 1000;
 
 interface NotificationPayload {
   walletAddress: string;
@@ -349,6 +351,37 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Configured operator + admin wallets (lower-cased, de-duplicated). */
+  /**
+   * Tell operators someone joined the waiting list (#2662). Carries the role
+   * only, never the address; the bell opens the invitations page. While an
+   * operator has an unread one from the last few minutes, a burst of sign-ups
+   * adds no more, so the form cannot flood the bell.
+   */
+  async notifyOperatorsOfWaitlistEntry(kind: "listener" | "artist") {
+    const operators = this.resolveOperatorWallets();
+    if (operators.length === 0) {
+      this.logger.warn("Waiting-list entry received but no OPERATOR_ADDRESSES/ADMIN_ADDRESSES configured — nobody to notify");
+      return 0;
+    }
+    const since = new Date(Date.now() - WAITLIST_NOTICE_COALESCE_MS);
+    let notified = 0;
+    for (const walletAddress of operators) {
+      const recent = await prisma.notification.findFirst({
+        where: { walletAddress, type: "waitlist_joined", read: false, createdAt: { gte: since } },
+        select: { id: true },
+      });
+      if (recent) continue;
+      const created = await this.createNotification({
+        walletAddress,
+        type: "waitlist_joined",
+        title: "Waiting-list request",
+        message: `Someone joined the waiting list as ${kind === "artist" ? "an artist" : "a listener"}.`,
+      });
+      if (created) notified += 1;
+    }
+    return notified;
+  }
+
   private resolveOperatorWallets(): string[] {
     const operators = parseEnvList(process.env.OPERATOR_ADDRESSES, { lowercase: true });
     const admins = parseEnvList(process.env.ADMIN_ADDRESSES, { lowercase: true });

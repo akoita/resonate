@@ -1,11 +1,18 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { EmailConfig } from "../email/email_config";
+import { renderWaitlistReceiptEmail } from "../email/email_templates";
+import { EMAIL_TRANSPORT, emailErrorCode, type EmailTransport } from "../email/email_transport";
+import { NotificationService } from "../notifications/notification.service";
+import { writeStructuredLog } from "../shared/structured_logging";
 import {
   generateInvitationCode,
   hashInvitationCode,
@@ -45,6 +52,8 @@ const MAX_EXPIRY_DAYS = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Serializes artist reservations, so two people cannot both take the last founding-artist place. */
 // Lock key (2662, 1) in `reserve`, written inline so Postgres types both arguments as int4.
+/** One waiting-list confirmation per address per day, however often the form is sent. */
+const WAITLIST_RECEIPT_INTERVAL_MS = DAY_MS;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Tx = Prisma.TransactionClient;
@@ -86,6 +95,12 @@ export class InvitationRefusedError extends Error {
  */
 @Injectable()
 export class InvitationsService {
+  constructor(
+    @Optional() @Inject(EMAIL_TRANSPORT) private readonly transport?: EmailTransport | null,
+    @Optional() private readonly emailConfig?: EmailConfig,
+    @Optional() private readonly notifications?: NotificationService,
+  ) {}
+
   mode(): RegistrationMode {
     return resolveRegistrationMode();
   }
@@ -370,6 +385,10 @@ export class InvitationsService {
       throw new BadRequestException("Please agree to be contacted about your invitation.");
     }
     const emailNormalized = email.toLowerCase();
+    const existing = await prisma.waitlistEntry.findUnique({
+      where: { emailNormalized },
+      select: { consentedAt: true },
+    });
     await prisma.waitlistEntry.upsert({
       where: { emailNormalized },
       update: {
@@ -387,7 +406,49 @@ export class InvitationsService {
         userId: userId ?? null,
       },
     });
-    return { status: "joined" as const };
+
+    // The confirmation goes out for a new entry, or again after a day: a
+    // resend loop cannot flood an inbox. The answer does not say which.
+    const receiptDue =
+      !existing || now.getTime() - existing.consentedAt.getTime() >= WAITLIST_RECEIPT_INTERVAL_MS;
+    if (receiptDue) await this.sendWaitlistReceipt(email, input.kind);
+    if (!existing) await this.notifyOperatorsOfWaitlistEntry(input.kind);
+
+    return { status: "joined" as const, confirmationEmail: this.waitlistEmailAvailable() };
+  }
+
+  private waitlistEmailAvailable(): boolean {
+    return Boolean(this.transport && this.emailConfig?.isAvailable() && this.emailConfig.frontendUrl);
+  }
+
+  /** Never fails the request; skipped when email is off on this deployment. */
+  private async sendWaitlistReceipt(address: string, kind: InvitationRole): Promise<void> {
+    if (!this.transport || !this.emailConfig || !this.waitlistEmailAvailable()) return;
+    try {
+      await this.transport.send(renderWaitlistReceiptEmail(address, kind, this.emailConfig));
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "waitlist.receipt_send_failed",
+        message: "Could not send a waiting-list confirmation",
+        errorCode: emailErrorCode(error),
+      });
+    }
+  }
+
+  /** In-app notice to operators. Carries the role only, never the address. */
+  private async notifyOperatorsOfWaitlistEntry(kind: InvitationRole): Promise<void> {
+    if (!this.notifications) return;
+    try {
+      await this.notifications.notifyOperatorsOfWaitlistEntry(kind);
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "waitlist.operator_notice_failed",
+        message: "Could not notify operators of a waiting-list entry",
+        errorCode: error instanceof Error ? error.name : "unknown",
+      });
+    }
   }
 
   async listWaitlist(limit = 1000) {

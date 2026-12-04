@@ -28,6 +28,7 @@ const typeIcon = (type: string) => {
     case "listing_expired": return "\u23f3";
     case "credits_requested": return "\ud83e\ude99";
     case "credits_granted": return "\u2728";
+    case "waitlist_joined": return "\u270b";
     case "remix_source_hold": return "\u23f8";
     case "remix_source_hold_lifted": return "\u25b6";
     case "remix_draft_removed": return "\ud83c\udf9b";
@@ -60,6 +61,10 @@ export function getNotificationHref(notification: DisputeNotification, role: str
 
   if (notification.type === "credits_requested") {
     return "/admin/credit-requests";
+  }
+
+  if (notification.type === "waitlist_joined") {
+    return "/admin/invitations";
   }
 
   if (notification.type === "credits_granted") {
@@ -114,6 +119,10 @@ export function getNotificationActionHint(notification: DisputeNotification, rol
 
   if (notification.type === "credits_requested") {
     return "Review credit requests \u2192";
+  }
+
+  if (notification.type === "waitlist_joined") {
+    return "Open the waiting list \u2192";
   }
 
   if (notification.type === "credits_granted") {

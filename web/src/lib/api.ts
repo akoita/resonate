@@ -4542,7 +4542,7 @@ export async function checkInvitationCode(code: string) {
 }
 
 export async function joinWaitlist(input: { email: string; kind: InvitationRole; consent: boolean }, token?: string | null) {
-  return apiRequest<{ status: "joined" }>("/waitlist", { method: "POST", body: JSON.stringify(input) }, token);
+  return apiRequest<{ status: "joined"; confirmationEmail?: boolean }>("/waitlist", { method: "POST", body: JSON.stringify(input) }, token);
 }
 
 export async function redeemInvitation(token: string, code: string) {

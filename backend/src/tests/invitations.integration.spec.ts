@@ -3,7 +3,10 @@
  */
 import { ForbiddenException } from "@nestjs/common";
 import { prisma } from "../db/prisma";
+import type { EmailConfig } from "../modules/email/email_config";
+import { LogEmailTransport } from "../modules/email/email_transport";
 import { InvitationRefusedError, InvitationsService } from "../modules/invitations/invitations.service";
+import type { NotificationService } from "../modules/notifications/notification.service";
 
 const TEST_PREFIX = `invites_${Date.now()}_`;
 const OPERATOR = `${TEST_PREFIX}operator`;
@@ -139,6 +142,50 @@ describe("InvitationsService (integration)", () => {
     const mine = await service.listMine(artist);
     expect(mine).toMatchObject({ eligible: true, allowance: 2, remaining: 0 });
     expect(mine.invitations).toHaveLength(2);
+  });
+
+  it("confirms a new waiting-list entry by email and tells operators, once per address per day", async () => {
+    const transport = new LogEmailTransport();
+    const sent = transport.sent;
+    const config = { isAvailable: () => true, frontendUrl: "https://app.test", footerText: "" } as unknown as EmailConfig;
+    const notifyOperatorsOfWaitlistEntry = jest.fn().mockResolvedValue(1);
+    const notifications = { notifyOperatorsOfWaitlistEntry } as unknown as NotificationService;
+    const withEmail = new InvitationsService(transport, config, notifications);
+
+    const email = `${TEST_PREFIX}confirm@example.com`;
+    waitlistEmails.push(email.toLowerCase());
+    const t0 = new Date("2026-12-01T10:00:00.000Z");
+
+    await expect(withEmail.joinWaitlist({ email, kind: "artist", consent: true }, undefined, t0)).resolves.toEqual({
+      status: "joined",
+      confirmationEmail: true,
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toBe(email);
+    expect(sent[0].subject).toContain("waiting list");
+    expect(sent[0].text).toContain("as an artist");
+    expect(notifyOperatorsOfWaitlistEntry).toHaveBeenCalledWith("artist");
+
+    // A resend within the day: same answer, no second email, no second notice.
+    await withEmail.joinWaitlist({ email, kind: "artist", consent: true }, undefined, new Date(t0.getTime() + 60_000));
+    expect(sent).toHaveLength(1);
+    expect(notifyOperatorsOfWaitlistEntry).toHaveBeenCalledTimes(1);
+
+    // A day later the confirmation can go out again; operators already know.
+    await withEmail.joinWaitlist({ email, kind: "listener", consent: true }, undefined, new Date(t0.getTime() + 25 * 3_600_000));
+    expect(sent).toHaveLength(2);
+    expect(notifyOperatorsOfWaitlistEntry).toHaveBeenCalledTimes(1);
+  });
+
+  it("still joins the list when the email cannot be sent", async () => {
+    const transport = new LogEmailTransport();
+    transport.failWith = new Error("smtp down");
+    const config = { isAvailable: () => true, frontendUrl: "https://app.test", footerText: "" } as unknown as EmailConfig;
+    const failing = new InvitationsService(transport, config);
+    const email = `${TEST_PREFIX}smtp-down@example.com`;
+    waitlistEmails.push(email.toLowerCase());
+    await expect(failing.joinWaitlist({ email, kind: "listener", consent: true })).resolves.toMatchObject({ status: "joined" });
+    expect(await prisma.waitlistEntry.count({ where: { emailNormalized: email.toLowerCase() } })).toBe(1);
   });
 
   it("keeps one waiting-list entry per address and links it when its invitation is used", async () => {
