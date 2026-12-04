@@ -13,6 +13,7 @@ permissions:
 jobs:
   spike:
     runs-on: ubuntu-latest
+    environment: contracts-staging
     timeout-minutes: 20
     env:
       RPC_URL: ${{ secrets.BASE_SEPOLIA_RPC_URL || vars.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org' }}
