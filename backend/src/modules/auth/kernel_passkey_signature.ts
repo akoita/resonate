@@ -74,6 +74,21 @@ export async function verifyKernelPasskeySignature(
   client: Reader,
   input: { address: Address; message: string; signature: Hex },
 ): Promise<boolean> {
+  return (await provenKernelPasskey(client, input)) !== null;
+}
+
+/**
+ * The passkey public key (lowercase hex x, y) that {@link verifyKernelPasskeySignature}
+ * proved signed `message` for `address`, or `null` when nothing is proven.
+ *
+ * This is the only source sign-in trusts for which passkey controls an
+ * account: the key comes from the chain (factory data that creates `address`,
+ * or the validator's storage for it), never from the request.
+ */
+export async function provenKernelPasskey(
+  client: Reader,
+  input: { address: Address; message: string; signature: Hex },
+): Promise<{ x: string; y: string } | null> {
   try {
     let inner = input.signature;
     let deployment: { factory: Address; factoryData: Hex } | null = null;
@@ -83,18 +98,18 @@ export async function verifyKernelPasskeySignature(
       if (parsed.address && parsed.data) deployment = { factory: parsed.address, factoryData: parsed.data };
     }
 
-    if (size(inner) <= 21 || slice(inner, 0, 1) !== VALIDATOR_TYPE_SECONDARY) return false;
+    if (size(inner) <= 21 || slice(inner, 0, 1) !== VALIDATOR_TYPE_SECONDARY) return null;
     const validator = slice(inner, 1, 21) as Address;
-    if (!KERNEL_PASSKEY_VALIDATORS.some((known) => isAddressEqual(known, validator))) return false;
+    if (!KERNEL_PASSKEY_VALIDATORS.some((known) => isAddressEqual(known, validator))) return null;
     const rootValidatorId = concatHex([VALIDATOR_TYPE_SECONDARY, validator]).toLowerCase();
 
     const assertion = decodeAssertion(slice(inner, 21));
-    if (!assertion) return false;
+    if (!assertion) return null;
 
     const key = await accountPasskey(client, input.address, validator, rootValidatorId, deployment);
-    if (!key) return false;
+    if (!key) return null;
     const publicKey = toPublicKey(key.x, key.y);
-    if (!publicKey) return false;
+    if (!publicKey) return null;
 
     const chainId = await client.getChainId();
     const challenge = hashTypedData({
@@ -103,12 +118,12 @@ export async function verifyKernelPasskeySignature(
       primaryType: "Kernel",
       message: { hash: hashMessage(input.message) },
     });
-    if (!clientDataMatches(assertion.clientDataJSON, challenge)) return false;
-    if (!userPresentAndVerified(assertion.authenticatorData)) return false;
+    if (!clientDataMatches(assertion.clientDataJSON, challenge)) return null;
+    if (!userPresentAndVerified(assertion.authenticatorData)) return null;
 
-    return assertionVerifies(assertion, publicKey);
+    return assertionVerifies(assertion, publicKey) ? { x: key.x.toLowerCase(), y: key.y.toLowerCase() } : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

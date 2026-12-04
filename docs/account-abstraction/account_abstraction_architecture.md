@@ -64,7 +64,9 @@ claimed address before anything is issued, and anything unproven is refused
 | Kernel passkey account on validator 0.0.1 | That validator does not answer ERC-1271 for its own key, so the server checks the WebAuthn assertion with P-256 against the key bound to the account on chain: the key in the factory call (which must create the claimed address) or the key the validator holds for a deployed account whose root validator it is. The challenge must be this message in the account's EIP-712 domain, and the authenticator must report user verification. Only known ZeroDev passkey validators are trusted (`kernel_passkey_signature.ts`). |
 
 A passkey public key sent with a sign-in links it to an existing account only
-when the assertion in the signature was made by that key.
+when the passkey check above names that key as the one bound to the claimed
+address on chain and proves it signed this sign-in message. A key that only
+appears in the request is ignored, whatever the account's ERC-1271 answer.
 
 `web/scripts/check-passkey-sign-in.mjs` signs in with a new software passkey
 account and runs these checks against Base Sepolia; the manual "Passkey

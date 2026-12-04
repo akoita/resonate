@@ -19,12 +19,15 @@ jest.mock('viem', () => ({
   ...jest.requireActual('viem'),
   recoverMessageAddress: jest.fn().mockRejectedValue(new Error('mock: no recovery')),
 }));
-// The passkey-key proof has its own spec (passkey_signature.spec.ts).
-jest.mock('../modules/auth/passkey_signature', () => ({ passkeySignedWith: jest.fn().mockReturnValue(false) }));
+// The on-chain passkey-key proof has its own spec (kernel_passkey_signature.spec.ts).
+jest.mock('../modules/auth/kernel_passkey_signature', () => ({
+  ...jest.requireActual('../modules/auth/kernel_passkey_signature'),
+  provenKernelPasskey: jest.fn().mockResolvedValue(null),
+}));
 import { recoverMessageAddress } from 'viem';
-import { passkeySignedWith } from '../modules/auth/passkey_signature';
+import { provenKernelPasskey } from '../modules/auth/kernel_passkey_signature';
 const mockRecover = recoverMessageAddress as jest.Mock;
-const mockPasskeySignedWith = passkeySignedWith as jest.Mock;
+const mockProvenKernelPasskey = provenKernelPasskey as jest.Mock;
 
 // ---------- Mocks ----------
 
@@ -85,7 +88,7 @@ beforeEach(() => {
   // The account's own check (ERC-6492/ERC-1271) says yes unless a test says otherwise.
   mockPublicClient.verifyMessage.mockResolvedValue(true);
   mockRecover.mockRejectedValue(new Error('mock: no recovery'));
-  mockPasskeySignedWith.mockReturnValue(false);
+  mockProvenKernelPasskey.mockResolvedValue(null);
 });
 
 // ====================================================================
@@ -245,16 +248,41 @@ describe('AuthController', () => {
       expect(result).toEqual({ accessToken: 'tok-addr', address: '0xothersigner' });
     });
 
-    it('ignores a passkey public key the signature does not prove', async () => {
+    it('ignores a passkey public key the chain does not prove, even when the account check says yes', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
       const ctrl = makeController();
 
       await ctrl.verify(body({ pubKeyX: 'a'.repeat(64), pubKeyY: 'b'.repeat(64) }));
 
-      expect(mockPasskeySignedWith).toHaveBeenCalledWith('0xsig', 'a'.repeat(64), 'b'.repeat(64));
+      expect(mockProvenKernelPasskey).toHaveBeenCalledWith(mockPublicClient, {
+        address: '0xSmartAccount',
+        message: 'Sign in to Resonate\nNonce: nonce-123',
+        signature: '0xsig',
+      });
       expect(mockAuthService.upsertWalletIdentity).toHaveBeenCalledWith(
         expect.objectContaining({ pubKeyX: undefined, pubKeyY: undefined }),
       );
+    });
+
+    it('ignores a passkey public key other than the one the chain proves for this address', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      mockProvenKernelPasskey.mockResolvedValue({ x: 'c'.repeat(64), y: 'd'.repeat(64) });
+      const ctrl = makeController();
+
+      await ctrl.verify(body({ pubKeyX: 'a'.repeat(64), pubKeyY: 'b'.repeat(64) }));
+
+      expect(mockAuthService.upsertWalletIdentity).toHaveBeenCalledWith(
+        expect.objectContaining({ pubKeyX: undefined, pubKeyY: undefined }),
+      );
+    });
+
+    it('does not look for a passkey key when the request sends none', async () => {
+      mockPublicClient.getChainId.mockResolvedValue(1);
+      const ctrl = makeController();
+
+      await ctrl.verify(body());
+
+      expect(mockProvenKernelPasskey).not.toHaveBeenCalled();
     });
 
     it('signup on the active chain invokes the signup faucet after successful auth', async () => {
@@ -296,14 +324,14 @@ describe('AuthController', () => {
         id: 'wallet-1',
         userId: '0xoriginalowner',
       });
-      mockPasskeySignedWith.mockReturnValue(true);
+      mockProvenKernelPasskey.mockResolvedValue({ x: 'a'.repeat(64), y: 'b'.repeat(64) });
       const ctrl = makeController();
 
       const result = await ctrl.verify(body({
         authMode: 'register',
         chainId: 11155111,
-        pubKeyX: 'a'.repeat(64),
-        pubKeyY: 'b'.repeat(64),
+        pubKeyX: 'A'.repeat(64),
+        pubKeyY: 'B'.repeat(64),
       }));
 
       expect(mockAuthService.upsertWalletIdentity).toHaveBeenCalledWith(

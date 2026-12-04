@@ -9,7 +9,7 @@
  */
 
 import { encodeAbiParameters, type Hex } from "viem";
-import { verifyKernelPasskeySignature } from "../modules/auth/kernel_passkey_signature";
+import { provenKernelPasskey, verifyKernelPasskeySignature } from "../modules/auth/kernel_passkey_signature";
 import { provenSignInAddress } from "../modules/auth/wallet_signature_check";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -45,6 +45,16 @@ describe("verifyKernelPasskeySignature", () => {
     await expect(
       verifyKernelPasskeySignature(chain(), { address, message: fixture.message, signature }),
     ).resolves.toBe(true);
+  });
+
+  it("names the key the chain says controls the account, never one from the request", async () => {
+    await expect(provenKernelPasskey(chain(), { address, message: fixture.message, signature })).resolves.toEqual({
+      x: fixture.pubKeyX.toLowerCase(),
+      y: fixture.pubKeyY.toLowerCase(),
+    });
+    await expect(
+      provenKernelPasskey(chain(), { address, message: `${fixture.message} `, signature }),
+    ).resolves.toBeNull();
   });
 
   it("refuses the same signature for another message", async () => {
