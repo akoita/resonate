@@ -418,6 +418,9 @@ async function main() {
   }
 
   console.log(JSON.stringify(results, null, 2));
+  // GitHub keeps only 10 notices per step: repeat the later steps in one.
+  const tail = results.filter((r) => /^(4b|4c|5)/.test(r.step)).map((r) => `[${r.ok ? "ok" : "FAIL"}] ${r.step}: ${r.detail}`);
+  console.log(`::warning title=later steps::${tail.join(" || ").replace(/\n/g, " ")}`);
   if (results.some((r) => !r.ok)) process.exitCode = 1;
 }
 
