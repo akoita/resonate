@@ -36,6 +36,8 @@ payment-asset configuration or unresolved placeholder fails the build.
   pages' navigation. See
   [Rights Verification Workflow](rights_verification_workflow.md#report-form-and-counter-notices-2664).
 - The global footer links all four pages for signed-in and signed-out visitors.
+  When `NEXT_PUBLIC_SHOWCASE_URL` is set, it also links "About Resonate" (the
+  public showcase site) and "What's new" (its features page), opening in a new tab.
 - The sign-up surface links Terms, Privacy and Refunds before account creation.
 - Privacy states the analytics envelope, consent gate, retention periods,
   export and erasure controls, and the permanent blockchain/IPFS limits.

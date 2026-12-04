@@ -5,6 +5,7 @@
  */
 import type { ArtistYearRecap, ListeningMoment, ListeningStatsTrack, YearRecap } from "./api";
 import { formatListeningTime, localDays, MOMENT_LABELS, pluralize, topMoment } from "./listeningStats";
+import { showcaseSiteUrl } from "./showcase";
 
 export const RESONANCE_HREF = "/resonance";
 export const RESONANCE_ARTIST_HREF = "/resonance/artist";
@@ -298,8 +299,7 @@ export function shareText(recap: YearRecap, archetype: ResonanceArchetype): stri
 
 /** Where the page's quiet "Made on Resonate" line leads: the showcase site when one is configured. */
 export function resonateShowcaseUrl(): string {
-  const url = process.env.NEXT_PUBLIC_SHOWCASE_URL?.trim() ?? "";
-  return /^https?:\/\/[^\s]+$/i.test(url) ? url : "/";
+  return showcaseSiteUrl() ?? "/";
 }
 
 /** "42%" for a 0..1 share; "<1%" when it rounds to nothing. */
