@@ -173,6 +173,44 @@ async function send(step: string, account: any, calls: { to: Address; data?: Hex
   return { userOpHash: hash, tx: receipt.receipt.transactionHash, gasCostEth: formatEther(receipt.actualGasCost) };
 }
 
+const KERNEL_EXTRA_ABI = [
+  {
+    type: "function",
+    name: "grantAccess",
+    stateMutability: "payable",
+    inputs: [
+      { name: "vId", type: "bytes21" },
+      { name: "selector", type: "bytes4" },
+      { name: "allow", type: "bool" },
+    ],
+    outputs: [],
+  },
+] as const;
+/** `execute(bytes32,bytes)`, the selector the SDK's user operations call. */
+const EXECUTE_SELECTOR = "0xe9ae5c53";
+
+/** Self-calls that install `validator` as a secondary validator allowed to run `execute`. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function installCalls(account: Address, validator: any): Promise<{ to: Address; data: Hex }[]> {
+  const vId = concatHex(["0x01", pad(validator.address as Address, { size: 20, dir: "right" })]);
+  const current = Number(await publicClient.readContract({ address: account, abi: KernelV3_1AccountAbi, functionName: "currentNonce" }));
+  const config = (await publicClient.readContract({ address: account, abi: KernelV3_1AccountAbi, functionName: "validationConfig", args: [vId] })) as unknown as { nonce: number } | [number, Address];
+  const stored = Number(Array.isArray(config) ? config[0] : config.nonce);
+  // Kernel bumps currentNonce when it reinstalls a validator id that used the current nonce.
+  const nonce = stored === current ? current + 1 : current;
+  return [
+    {
+      to: account,
+      data: encodeFunctionData({
+        abi: KernelV3_1AccountAbi,
+        functionName: "installValidations",
+        args: [[vId], [{ nonce, hook: zeroAddress }], [(await validator.getEnableData(account)) as Hex], ["0x"]],
+      }),
+    },
+    { to: account, data: encodeFunctionData({ abi: KERNEL_EXTRA_ABI, functionName: "grantAccess", args: [vId, EXECUTE_SELECTOR, true] }) },
+  ];
+}
+
 async function signInMessage(address: Address): Promise<{ message: string; nonce?: string }> {
   if (API_BASE) {
     try {
@@ -249,10 +287,13 @@ async function main() {
     address,
   });
   if (withSecond.address !== address) record("1 address unchanged", false, `${withSecond.address} != ${address}`);
-  let passkeyPromptsBefore = 0;
+  // Kernel's "enable mode" (the SDK default: the root signs an EIP-712 approval
+  // checked through ERC-1271) cannot work with passkey validator 0.0.1, whose
+  // ERC-1271 answer is wrong. So the passkey approves the install the other
+  // way: a normal user operation it signs as root, calling the account itself.
   try {
-    const r = await send("install", withSecond, [{ to: address, value: 0n }]);
-    record("1 install second signer", true, `email signer ${emailSigner.address} installed by enable mode (passkey signed the enable data), tx ${r.tx}, gas ${r.gasCostEth} ETH, address unchanged`);
+    const r = await send("install", passkeyAccount, await installCalls(address, emailValidator));
+    record("1 install second signer", true, `email signer ${emailSigner.address} installed by a passkey-signed root user operation (installValidations + grantAccess(execute)), tx ${r.tx}, gas ${r.gasCostEth} ETH, address unchanged`);
   } catch (error) {
     record("1 install second signer", false, short(error));
     throw error;
@@ -260,7 +301,6 @@ async function main() {
 
   // From here the passkey is not needed: prove it by losing it.
   passkey.lost = true;
-  passkeyPromptsBefore = 0;
 
   // 2. Sign in to Resonate with the second signer.
   {
@@ -374,8 +414,9 @@ async function main() {
     });
     const withNewPasskey = await createKernelAccount(publicClient, { plugins: { sudo: emailValidator, regular: newPasskeyValidator }, ...KERNEL, address });
     try {
-      const r = await send("new passkey", withNewPasskey, [{ to: funder.account.address, value: 1n }]);
-      record("5 new passkey added after recovery", true, `tx ${r.tx}, gas ${r.gasCostEth} ETH`);
+      const installed = await send("install new passkey", emailRootAccount, await installCalls(address, newPasskeyValidator));
+      const r = await send("new passkey pays", withNewPasskey, [{ to: funder.account.address, value: 1n }]);
+      record("5 new passkey added after recovery", true, `installed by the new root, tx ${installed.tx}; new passkey then signed alone, tx ${r.tx}, gas ${r.gasCostEth} ETH`);
     } catch (error) {
       record("5 new passkey added after recovery", false, short(error));
     }
@@ -391,7 +432,6 @@ async function main() {
     }
   }
 
-  void passkeyPromptsBefore;
   console.log(JSON.stringify(results, null, 2));
   if (results.some((r) => !r.ok)) process.exitCode = 1;
 }
