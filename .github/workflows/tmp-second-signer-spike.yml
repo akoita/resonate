@@ -1,0 +1,39 @@
+# TEMPORARY (#2867): runs the second-signer spike on Base Sepolia from the
+# spike branch, because cloud sessions cannot reach the test network. Remove
+# this file before the branch is merged.
+name: TMP second signer spike
+on:
+  push:
+    branches: [claude/project-thread-moss16]
+    paths:
+      - experiments/second-signer-spike/**
+      - .github/workflows/tmp-second-signer-spike.yml
+permissions:
+  contents: read
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RPC_URL: ${{ secrets.BASE_SEPOLIA_RPC_URL || vars.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org' }}
+      BUNDLER_URL: https://staging.resonate.pydes.xyz/api/bundler
+      API_BASE: ${{ vars.STAGING_API_BASE }}
+      PAYMENT_TOKEN: ${{ vars.PAYMENT_TOKEN }}
+      FUNDER_PRIVATE_KEY: ${{ secrets.SMOKE_WALLET_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - name: Prepare
+        working-directory: experiments/second-signer-spike
+        run: |
+          mkdir -p vendor/auth vendor/shared
+          cp ../../backend/src/modules/auth/{wallet_signature_check,kernel_passkey_signature,passkey_signature}.ts vendor/auth/
+          cp ../../backend/src/modules/shared/local_signature_validator.ts vendor/shared/
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm i --ignore-scripts --no-audit --no-fund @zerodev/sdk@5.5.10 @zerodev/ecdsa-validator@5.4.9 @zerodev/passkey-validator@5.6.0 @zerodev/webauthn-key@5.5.0 viem@2.56.0 tslib@2 tsx@4
+      - name: Run spike
+        working-directory: experiments/second-signer-spike
+        run: npx tsx spike.ts
