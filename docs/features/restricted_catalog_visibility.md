@@ -55,7 +55,11 @@ Nothing changes while no artist is restricted (the default).
 - Shared caches of catalog results (popularity snapshots, catalog search, the
   session playlist) add the scope to their keys.
 - The web client sends the stored session token on calls made without one, so
-  public catalog routes answer for the signed-in viewer.
+  public catalog routes answer for the signed-in viewer. Public reads made with
+  plain `fetch` outside the shared request helper (Shows campaigns, search,
+  stem prices and quotes) add it through `viewerAuthHeaders()` in
+  `web/src/lib/api.ts`; a new public read must do the same, or a restricted
+  artist's shows and stems vanish for admins and approved accounts too.
 
 ## Known limits
 

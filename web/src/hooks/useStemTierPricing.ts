@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_BASE } from "../lib/api";
+import { API_BASE, viewerAuthHeaders } from "../lib/api";
 import type { StemTierPricing } from "../lib/listingTiers";
 
 /**
@@ -15,7 +15,7 @@ export function useStemTierPricing(stemId: string | null | undefined): StemTierP
   useEffect(() => {
     if (!stemId) return;
     let cancelled = false;
-    fetch(`${API_BASE}/api/stem-pricing/${stemId}`)
+    fetch(`${API_BASE}/api/stem-pricing/${stemId}`, { headers: viewerAuthHeaders() })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!cancelled && data) {

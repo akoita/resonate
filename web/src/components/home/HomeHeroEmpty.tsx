@@ -8,7 +8,9 @@ import Link from "next/link";
  *   text claims, no rail, no CTAs, so the real hero swaps in without layout
  *   shift and nothing invented is ever shown.
  * - `HomeHeroEmpty` — campaigns loaded and none is open for pledges. An honest
- *   invitation to start one instead of sample campaigns dressed up as real.
+ *   invitation to start one instead of sample campaigns dressed up as real,
+ *   with the three steps of a show where the campaign rail would sit, so the
+ *   hero reads as complete rather than as a missing list.
  *
  * `HomeHeroMotif` is the purely decorative concentric motif shared with the
  * campaign hero. The rings are static and painted once; the ping ring is its
@@ -67,6 +69,12 @@ export function HomeHeroSkeleton() {
   );
 }
 
+const SHOW_STEPS: ReadonlyArray<{ title: string; text: string }> = [
+  { title: "Propose a show", text: "Pick an artist you love and your city." },
+  { title: "Fans pledge", text: "Pledges are held safely until the show is booked." },
+  { title: "The show is booked", text: "If it isn't, every backer claims their pledge back." },
+];
+
 export function HomeHeroEmpty() {
   return (
     <div className="ng-hero ng-hero--empty">
@@ -75,9 +83,8 @@ export function HomeHeroEmpty() {
         <span className="ng-kicker ng-kicker--primary">Resonate Shows</span>
         <h2 className="ng-hero__title">Fans bring the show.</h2>
         <p className="ng-hero__body">
-          No shows are open right now. Propose one for an artist you love, in
-          your city. Pledges are held safely, and every backer can claim theirs
-          back if the show doesn&apos;t happen.
+          No shows are open right now. Be the first to bring an artist you love
+          to your city.
         </p>
         <div className="ng-hero__actions">
           <Link href="/shows/create" className="ng-btn ng-btn--primary">
@@ -89,6 +96,19 @@ export function HomeHeroEmpty() {
           </Link>
         </div>
       </div>
+      <ol className="ng-hero__steps" aria-label="How a show comes together">
+        {SHOW_STEPS.map((step, index) => (
+          <li key={step.title} className="ng-hero__step">
+            <span className="ng-hero__step-index" aria-hidden>
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <span className="ng-hero__step-copy">
+              <strong>{step.title}</strong>
+              <span>{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

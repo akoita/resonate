@@ -503,6 +503,44 @@ describe("listCampaigns sample fallback (#1869)", () => {
   });
 });
 
+describe("listCampaigns viewer session (#2836)", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function stubStorage(token: string | null) {
+    vi.stubGlobal("window", { localStorage: { getItem: () => token } });
+  }
+
+  function sentHeaders(fetchMock: ReturnType<typeof vi.fn>): Record<string, string> {
+    return (fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.headers as Record<string, string>;
+  }
+
+  it("sends the signed-in viewer's token so restricted artists' shows are listed for them", async () => {
+    stubStorage("viewer-token");
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [] }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await listCampaigns();
+
+    expect(sentHeaders(fetchMock)).toMatchObject({ Authorization: "Bearer viewer-token" });
+  });
+
+  it("sends no Authorization header when signed out", async () => {
+    stubStorage(null);
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [] }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await listCampaigns();
+
+    expect(sentHeaders(fetchMock)).not.toHaveProperty("Authorization");
+  });
+});
+
 describe("Shows trust / terms / pledge helpers (#949)", () => {
   const baseCampaign = {
     campaignLevel: "active_escrow_campaign",

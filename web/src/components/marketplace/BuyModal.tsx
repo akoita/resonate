@@ -7,7 +7,7 @@ import { usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { useX402PublicConfig } from "../../hooks/useX402PublicConfig";
 import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
-import { API_BASE } from "../../lib/api";
+import { API_BASE, viewerAuthHeaders } from "../../lib/api";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import {
   defaultBuyPaymentMethod,
@@ -373,7 +373,7 @@ export function BuyModal({
     setX402Quote(null);
     setX402QuoteError(null);
     setX402QuoteLoading(true);
-    fetch(`${API_BASE}/api/stems/${encodeURIComponent(stemId)}/x402/info`)
+    fetch(`${API_BASE}/api/stems/${encodeURIComponent(stemId)}/x402/info`, { headers: viewerAuthHeaders() })
       .then((res) => {
         if (!res.ok) throw new Error(`Quote request failed (${res.status}).`);
         return res.json() as Promise<unknown>;

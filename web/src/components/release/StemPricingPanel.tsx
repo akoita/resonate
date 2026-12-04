@@ -7,9 +7,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { StemSourceBadge } from "../stem/StemSourceBadge";
 import { resolveStemSource } from "../../lib/stemSource";
+import { API_BASE, viewerAuthHeaders } from "../../lib/api";
 import "../../styles/stem-pricing.css";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
 interface StemForPricing {
   id: string;
@@ -99,7 +98,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
       const result: Record<string, StemPricingState> = {};
       for (const id of ids) {
         try {
-          const r = await fetch(`${API_BASE}/api/stem-pricing/${id}`);
+          const r = await fetch(`${API_BASE}/api/stem-pricing/${id}`, { headers: viewerAuthHeaders() });
           const data = await r.json();
           result[id] = {
             basePlayPriceUsd: data.basePlayPriceUsd ?? DEFAULT_PRICING.basePlayPriceUsd,
