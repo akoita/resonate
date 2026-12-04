@@ -173,41 +173,26 @@ async function send(step: string, account: any, calls: { to: Address; data?: Hex
   return { userOpHash: hash, tx: receipt.receipt.transactionHash, gasCostEth: formatEther(receipt.actualGasCost) };
 }
 
-const KERNEL_EXTRA_ABI = [
-  {
-    type: "function",
-    name: "grantAccess",
-    stateMutability: "payable",
-    inputs: [
-      { name: "vId", type: "bytes21" },
-      { name: "selector", type: "bytes4" },
-      { name: "allow", type: "bool" },
-    ],
-    outputs: [],
-  },
-] as const;
 /** `execute(bytes32,bytes)`, the selector the SDK's user operations call. */
 const EXECUTE_SELECTOR = "0xe9ae5c53";
+const MODULE_TYPE_VALIDATOR = 1n;
 
-/** Self-calls that install `validator` as a secondary validator allowed to run `execute`. */
+/**
+ * The self-call that installs `validator` as a secondary validator allowed to
+ * run `execute`: Kernel 3.1 `installModule(1, validator, hook ++ abi(validatorData, hookData, selector))`.
+ * Kernel picks the validation nonce itself.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function installCalls(account: Address, validator: any): Promise<{ to: Address; data: Hex }[]> {
-  const vId = concatHex(["0x01", pad(validator.address as Address, { size: 20, dir: "right" })]);
-  const current = Number(await publicClient.readContract({ address: account, abi: KernelV3_1AccountAbi, functionName: "currentNonce" }));
-  const config = (await publicClient.readContract({ address: account, abi: KernelV3_1AccountAbi, functionName: "validationConfig", args: [vId] })) as unknown as { nonce: number } | [number, Address];
-  const stored = Number(Array.isArray(config) ? config[0] : config.nonce);
-  // Kernel bumps currentNonce when it reinstalls a validator id that used the current nonce.
-  const nonce = stored === current ? current + 1 : current;
+  const initData = concatHex([
+    zeroAddress,
+    encodeAbiParameters([{ type: "bytes" }, { type: "bytes" }, { type: "bytes" }], [(await validator.getEnableData(account)) as Hex, "0x", EXECUTE_SELECTOR]),
+  ]);
   return [
     {
       to: account,
-      data: encodeFunctionData({
-        abi: KernelV3_1AccountAbi,
-        functionName: "installValidations",
-        args: [[vId], [{ nonce, hook: zeroAddress }], [(await validator.getEnableData(account)) as Hex], ["0x"]],
-      }),
+      data: encodeFunctionData({ abi: KernelV3_1AccountAbi, functionName: "installModule", args: [MODULE_TYPE_VALIDATOR, validator.address as Address, initData] }),
     },
-    { to: account, data: encodeFunctionData({ abi: KERNEL_EXTRA_ABI, functionName: "grantAccess", args: [vId, EXECUTE_SELECTOR, true] }) },
   ];
 }
 
@@ -293,7 +278,7 @@ async function main() {
   // way: a normal user operation it signs as root, calling the account itself.
   try {
     const r = await send("install", passkeyAccount, await installCalls(address, emailValidator));
-    record("1 install second signer", true, `email signer ${emailSigner.address} installed by a passkey-signed root user operation (installValidations + grantAccess(execute)), tx ${r.tx}, gas ${r.gasCostEth} ETH, address unchanged`);
+    record("1 install second signer", true, `email signer ${emailSigner.address} installed by a passkey-signed root user operation (installModule with the execute selector), tx ${r.tx}, gas ${r.gasCostEth} ETH, address unchanged`);
   } catch (error) {
     record("1 install second signer", false, short(error));
     throw error;
