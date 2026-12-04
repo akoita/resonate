@@ -55,6 +55,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "catalog_visibility.viewed",
   "catalog_visibility.artist_set",
   "catalog_visibility.all_set",
+  /** #2863: an admin took one outside assistant's access away from every listener (client id and count). */
+  "assistant_client.revoked",
   "curation.reports_viewed",
   "catalog_credit.identity_reviewed",
   /** #2794: an operator took an artist's track note down after a report. */

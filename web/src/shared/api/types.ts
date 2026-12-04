@@ -4815,6 +4815,7 @@ export type AdminAuditAction =
   | "catalog_visibility.viewed"
   | "catalog_visibility.artist_set"
   | "catalog_visibility.all_set"
+  | "assistant_client.revoked"
   | "curation.reports_viewed"
   | "catalog_credit.identity_reviewed"
   | "catalog.artist_note_removed"

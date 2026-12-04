@@ -113,6 +113,18 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   admin only) has a "Resonate inside assistants" section: connected assistants,
   listeners with one, tool calls by tool, plays asked for and their checks,
   saves, follows, playlists, and plays held from payouts. Counts only.
+- Connected assistants admin page (#2863): `/admin/assistants` (admins and
+  operators) lists each registered assistant with the listeners who allow it
+  now, ended connections, the permissions granted (with listener counts), tool
+  calls, errors and refusals per tool over 7, 30 or 90 days, and last use.
+  Counts only, no listener ids. Admins can choose Revoke for everyone: after a
+  passkey step-up, every live connection of that assistant loses its tokens and
+  is marked revoked (same path as a listener's Disconnect, audited per
+  listener in `AssistantAuditEvent` and once in the admin audit log as
+  `assistant_client.revoked`). Listeners can connect it again; blocking a
+  client from registering again is not built (open registration would let it
+  re-register under a new id). Assistants are not accounts, so the users
+  directory's Role filter "Agent wallet" (agent allowlist) never lists them.
 - Demo: [assistant demo script](assistant-demo-script.md).
 - Directory review (#2822): [Use Resonate from an assistant](../architecture/mcp_directory_review.md)
   (setup, permissions, privacy, test cases); `mcp_tool_rules.spec.ts` and

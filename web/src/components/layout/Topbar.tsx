@@ -32,6 +32,7 @@ const ROUTE_TITLES: Array<[string, string]> = [
   ["/admin/community/cohorts", "Community Cohorts"],
   ["/admin/users", "Users"],
   ["/admin/agent-sessions", "AI DJ Session Events"],
+  ["/admin/assistants", "Connected assistants"],
   ["/admin/audit", "Admin Audit Log"],
   ["/admin/invitations", "Invitations"],
   ["/admin/catalog-access", "Catalog access"],

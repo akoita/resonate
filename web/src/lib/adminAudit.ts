@@ -38,6 +38,7 @@ export const ADMIN_AUDIT_ACTION_OPTIONS: ReadonlyArray<{ value: AdminAuditAction
   { value: "catalog_visibility.viewed", label: "Opened the artists' catalog visibility" },
   { value: "catalog_visibility.artist_set", label: "Changed an artist's catalog visibility" },
   { value: "catalog_visibility.all_set", label: "Changed every artist's catalog visibility" },
+  { value: "assistant_client.revoked", label: "Revoked a connected assistant for every listener" },
   { value: "curation.reports_viewed", label: "Opened the curator reports" },
   { value: "catalog_credit.identity_reviewed", label: "Reviewed a credit's identity" },
   { value: "catalog.artist_note_removed", label: "Removed an artist's track note" },

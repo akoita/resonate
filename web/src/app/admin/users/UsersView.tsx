@@ -207,6 +207,11 @@ export function UsersFilters({
           </select>
         </label>
       </div>
+      <p className="admin-users-note" style={{ margin: 0 }}>
+        Agent wallet means an account on the agent allowlist. Assistants that listeners connected, such as Claude or
+        Codex, are not accounts: see{" "}
+        <Link href="/admin/assistants" prefetch={false} style={{ textDecoration: "underline" }}>Connected assistants</Link>.
+      </p>
       {active ? (
         <div className="admin-users-filters__footer">
           <Button variant="ghost" onClick={onClearFilters}>Clear filters</Button>

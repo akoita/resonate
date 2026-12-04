@@ -30,7 +30,7 @@ export const STATUS_OPTIONS: ReadonlyArray<{ value: AccountStatusValue; label: s
 export const ROLE_OPTIONS: ReadonlyArray<{ value: AdminUserRoleFilter; label: string }> = [
   { value: "admin", label: "Admin" },
   { value: "operator", label: "Operator" },
-  { value: "agent", label: "Agent" },
+  { value: "agent", label: "Agent wallet" },
   { value: "artist", label: "Artist" },
   { value: "listener", label: "Listener only" },
 ];
@@ -162,6 +162,8 @@ export function pageRange(page: number, pageSize: number, itemCount: number, tot
 }
 
 export function roleLabel(role: AdminUserRole): string {
+  // #2863: an account on the agent allowlist, not an assistant a listener connected.
+  if (role === "agent") return "Agent wallet";
   return role.charAt(0).toUpperCase() + role.slice(1);
 }
 

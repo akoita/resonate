@@ -550,6 +550,22 @@ export default function Sidebar() {
               <span className="link-text">AI DJ Quality</span>
             </Link>
             <Link
+              href="/admin/assistants"
+              prefetch={false}
+              className={`sidebar-link ${pathname === "/admin/assistants" ? 'active' : ''}`}
+              aria-current={pathname === "/admin/assistants" ? "page" : undefined}
+            >
+              <span className="link-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="4" y="7" width="16" height="12" rx="3" />
+                  <path d="M12 3v4" />
+                  <path d="M9 13h.01" />
+                  <path d="M15 13h.01" />
+                </svg>
+              </span>
+              <span className="link-text">Connected assistants</span>
+            </Link>
+            <Link
               href="/admin/invitations"
               prefetch={false}
               className={`sidebar-link ${pathname === "/admin/invitations" ? 'active' : ''}`}
