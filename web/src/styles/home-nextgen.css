@@ -441,6 +441,69 @@
   text-transform: uppercase;
 }
 
+/* Empty hero (#1869): the three steps of a show sit where the campaign rail
+   would, so an empty hero still reads as finished. No backdrop-filter: the
+   motif's ping animates right behind this panel (#2534). */
+.home-ng .ng-hero__steps {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  right: 48px;
+  width: min(360px, 34%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  transform: translateY(-50%);
+}
+
+.home-ng .ng-hero__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(8, 8, 15, 0.9), rgba(17, 16, 30, 0.78));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+.home-ng .ng-hero__step-index {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  background: rgba(124, 92, 255, 0.18);
+  color: #ddd6fe;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.home-ng .ng-hero__step-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.home-ng .ng-hero__step-copy strong {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.home-ng .ng-hero__step-copy span {
+  color: rgba(221, 214, 254, 0.78);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .home-ng .ng-btn {
   display: inline-flex;
   align-items: center;
@@ -1239,6 +1302,15 @@
     margin-top: 18px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-self: stretch;
+  }  .home-ng .ng-hero__steps {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    margin-top: 18px;
+    transform: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-self: stretch;
   }
 }
 
@@ -1326,6 +1398,9 @@
   .home-ng .ng-hero .ng-hero__body { font-size: 15px; margin-bottom: 20px; -webkit-line-clamp: 4; color: rgba(240, 237, 255, 0.86); }
   .home-ng .ng-hero__campaign-rail { grid-template-columns: 1fr; }
   .home-ng .ng-hero__campaign-tab { min-height: 64px; }
+  /* Phones: the body line already says what to do; the steps would double
+     the hero's height above the catalog (owner rule: catalog stays high). */
+  .home-ng .ng-hero__steps { display: none; }
   .home-ng .ng-btn { padding: 12px 18px; font-size: 13px; }
   .home-ng .ng-section-title { font-size: 22px; }
   .home-ng .ng-catalog-hero .ng-section-title { font-size: 30px; }

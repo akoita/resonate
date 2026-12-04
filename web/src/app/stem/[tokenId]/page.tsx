@@ -19,7 +19,7 @@ import { BuyModal, type BuyModalPurchase } from "../../../components/marketplace
 import type { LicenseType } from "../../../components/marketplace/LicenseTypeSelector";
 import { RemixCta } from "../../../components/remix/RemixCta";
 import ContentProtectionBadge from "../../../components/content-protection/ContentProtectionBadge";
-import { API_BASE, getReleaseArtworkUrl, getRemixEligibility } from "../../../lib/api";
+import { API_BASE, getReleaseArtworkUrl, getRemixEligibility, viewerAuthHeaders } from "../../../lib/api";
 import { recordProductAnalytics } from "../../../lib/productAnalytics";
 import {
     applyPurchaseToListings,
@@ -193,7 +193,7 @@ export default function StemDetailPage() {
                 setListings(rows);
             })
             .catch(() => { /* commerce rail degrades to no listings */ });
-        fetch(`${API_BASE}/api/stem-pricing/${encodeURIComponent(catalogStemId)}`)
+        fetch(`${API_BASE}/api/stem-pricing/${encodeURIComponent(catalogStemId)}`, { headers: viewerAuthHeaders() })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
                 if (!cancelled && data) {

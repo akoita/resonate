@@ -6,7 +6,7 @@
  * to seeded campaign data for local demos and offline UI tests.
  */
 
-import { ADMIN_STEP_UP_HEADER, API_BASE, ApiRequestError, type Release } from "./api";
+import { ADMIN_STEP_UP_HEADER, API_BASE, ApiRequestError, viewerAuthHeaders, type Release } from "./api";
 import { artistProfileHref, catalogArtistHref } from "./artistRoutes";
 import { getChainExplorerContractUrl } from "./explorer";
 import { campaignMode, type ShowCampaignMode } from "./showInterest";
@@ -2147,7 +2147,8 @@ async function fetchShowsApi<T>(path: string): Promise<T | null> {
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      // Shows of restricted artists (#2836) are listed for viewers allowed to see them.
+      headers: { Accept: "application/json", ...viewerAuthHeaders() },
     });
     if (!response.ok) {
       return null;

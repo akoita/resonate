@@ -434,7 +434,9 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // Re-read on sign-in/out: shows of restricted artists (#2836) are listed
+    // only for the accounts allowed to see them.
+  }, [token]);
 
   useEffect(() => {
     if (status !== "authenticated" || !token) {

@@ -8,7 +8,7 @@ import { usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { useToast } from "../ui/Toast";
 import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
-import { API_BASE, getReleaseArtworkUrl, type AiDisclosure } from "../../lib/api";
+import { API_BASE, getReleaseArtworkUrl, viewerAuthHeaders, type AiDisclosure } from "../../lib/api";
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import {
@@ -335,7 +335,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
 
     useEffect(() => {
         if (!batchStemIdsKey) return;
-        fetch(`${API_BASE}/api/stem-pricing/batch-get?stemIds=${batchStemIdsKey}`)
+        fetch(`${API_BASE}/api/stem-pricing/batch-get?stemIds=${batchStemIdsKey}`, { headers: viewerAuthHeaders() })
             .then(res => res.json())
             .then(data => setPricingMap(data))
             .catch(err => console.error("Batch pricing fetch error:", err));

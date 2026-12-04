@@ -41,9 +41,15 @@ describe("HomeHeroEmpty", () => {
     expect(html).toMatch(/<span class="ng-kicker ng-kicker--primary">Resonate Shows<\/span>/);
     expect(html).toMatch(/<h2 class="ng-hero__title">Fans bring the show\.<\/h2>/);
     expect(text).toContain("No shows are open right now.");
-    expect(text).toMatch(/Propose one for an artist you love, in your city/);
-    expect(text).toMatch(/every backer can claim theirs back if the show doesn't happen/);
+    expect(text).toMatch(/Be the first to bring an artist you love to your city/);
     expect(text).not.toMatch(/escrow/i);
+  });
+
+  it("explains the three steps of a show as an ordered list", () => {
+    expect(html).toContain('<ol class="ng-hero__steps" aria-label="How a show comes together">');
+    expect(Array.from(html.matchAll(/<li class="ng-hero__step"/g))).toHaveLength(3);
+    expect(text).toMatch(/Propose a show .*Fans pledge .*The show is booked/);
+    expect(text).toMatch(/every backer claims their pledge back/);
   });
 
   it("shows no image and no campaign-specific claims", () => {

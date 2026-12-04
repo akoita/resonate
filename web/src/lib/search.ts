@@ -2,7 +2,7 @@
  * Top-bar search (#2671): one request for artists, releases, tracks and
  * public playlists, flattened into one keyboard order for the results panel.
  */
-import { API_BASE, ApiRequestError, getReleaseArtworkUrl } from "./api";
+import { API_BASE, ApiRequestError, getReleaseArtworkUrl, viewerAuthHeaders } from "./api";
 import { artistProfileHref, catalogArtistHref } from "./artistRoutes";
 
 export const SEARCH_MIN_QUERY_LENGTH = 2;
@@ -151,7 +151,11 @@ export function moveActive(current: number, count: number, direction: 1 | -1): n
 }
 
 export async function searchEverything(query: string, signal?: AbortSignal): Promise<SearchResults> {
-  const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(normalizeQuery(query))}`, { signal });
+  const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(normalizeQuery(query))}`, {
+    signal,
+    // Restricted catalog content (#2836) is found by viewers allowed to see it.
+    headers: viewerAuthHeaders(),
+  });
   if (!response.ok) {
     throw new ApiRequestError("Search failed", response.status, null);
   }
