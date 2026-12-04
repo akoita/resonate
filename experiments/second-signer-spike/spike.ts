@@ -272,10 +272,9 @@ async function main() {
     address,
   });
   if (withSecond.address !== address) record("1 address unchanged", false, `${withSecond.address} != ${address}`);
-  // Kernel's "enable mode" (the SDK default: the root signs an EIP-712 approval
-  // checked through ERC-1271) cannot work with passkey validator 0.0.1, whose
-  // ERC-1271 answer is wrong. So the passkey approves the install the other
-  // way: a normal user operation it signs as root, calling the account itself.
+  // The passkey approves the install with a normal user operation it signs as
+  // root, calling the account itself. (The SDK's "enable mode" route did not
+  // work with the passkey validator version these accounts use.)
   try {
     const r = await send("install", passkeyAccount, await installCalls(address, emailValidator));
     record("1 install second signer", true, `email signer ${emailSigner.address} installed by a passkey-signed root user operation (installModule with the execute selector), tx ${r.tx}, gas ${r.gasCostEth} ETH, address unchanged`);

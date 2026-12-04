@@ -16,6 +16,31 @@ validator 0.0.1) with a software P-256 authenticator, then on Base Sepolia:
 5. makes that signer the root, removes the passkey, and checks the old passkey
    is refused; then adds a new passkey.
 
-Results are printed as GitHub annotations. It ran through a temporary workflow
-because cloud sessions cannot reach the test network. Not production code: it
+## Result (4 Dec 2026, Base Sepolia)
+
+Every step passed:
+
+| Step | Result |
+|---|---|
+| Install the second signer, approved by the passkey | passed, account address unchanged |
+| Sign in with it (`provenSignInAddress`) | accepted through ERC-1271, no backend change |
+| Pay with it alone (test USDC) | passed |
+| Make it the root and remove the passkey | passed, one user operation |
+| Old passkey afterwards | refused for user operations and sign-in; its key is cleared |
+| Add a new passkey from the recovered account | passed |
+
+Notes for a real build:
+
+- Install the second signer with a root user operation that calls the
+  account's `installModule` (validator type, `execute` selector allowed). The
+  SDK's "enable mode" route did not work with the passkey validator version in
+  use.
+- The SDK's `changeSudoValidator` refuses an already installed validator; call
+  `changeRootValidator` on the account directly (Kernel 3.1 keeps the installed
+  validator's data).
+- Sign-in through the second signer does not prove a passkey key, so lookups
+  that rely on the passkey key must fall back to the account address.
+
+The run used a temporary push-triggered workflow, because cloud sessions cannot
+reach the test network; it was removed before merge. Not production code: it
 holds keys in memory and must never touch real funds.
