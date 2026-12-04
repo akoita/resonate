@@ -21,7 +21,7 @@ import { writeStructuredLog } from "../shared/structured_logging";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
 import { UserActivityService } from "../accounts/user_activity.service";
 import { provenSignInAddress } from "./wallet_signature_check";
-import { passkeySignedWith } from "./passkey_signature";
+import { provenKernelPasskey } from "./kernel_passkey_signature";
 import {
   InvitationRefusedError,
   InvitationsService,
@@ -131,9 +131,20 @@ export class AuthController {
       }
 
       // A passkey public key links this sign-in to an existing account, so it
-      // counts only when the assertion inside the signature was made by it.
+      // counts only when the chain proves it is the key that controls this
+      // address and that it signed this very message.
+      const passkeyKey =
+        issuedAddress === body.address.toLowerCase() && body.pubKeyX && body.pubKeyY
+          ? await provenKernelPasskey(this.publicClient, {
+              address: body.address as `0x${string}`,
+              message: body.message,
+              signature: body.signature,
+            })
+          : null;
       const passkeyProven =
-        issuedAddress === body.address.toLowerCase() && passkeySignedWith(body.signature, body.pubKeyX, body.pubKeyY);
+        passkeyKey !== null &&
+        passkeyKey.x === body.pubKeyX?.trim().toLowerCase() &&
+        passkeyKey.y === body.pubKeyY?.trim().toLowerCase();
 
       // Only the proven address is recorded as this account's wallet: a
       // signature that recovered to another key proves that key, not the
@@ -147,8 +158,8 @@ export class AuthController {
         inviteCode: body.inviteCode,
         requestedChainId: body.chainId,
         verifiedChainId: chainId,
-        pubKeyX: passkeyProven ? body.pubKeyX : undefined,
-        pubKeyY: passkeyProven ? body.pubKeyY : undefined,
+        pubKeyX: passkeyProven ? passkeyKey.x : undefined,
+        pubKeyY: passkeyProven ? passkeyKey.y : undefined,
       });
       return issuedAddress !== body.address.toLowerCase() && !("address" in result)
         ? { ...result, address: issuedAddress }

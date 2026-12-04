@@ -1,41 +1,11 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
-import { decodeAbiParameters, hexToBytes, isErc6492Signature, parseErc6492Signature, size, slice, type Hex } from "viem";
+import { decodeAbiParameters, hexToBytes, type Hex } from "viem";
 
 /**
- * Whether a smart-account signature carries a WebAuthn assertion made by the
- * passkey whose public key is (pubKeyX, pubKeyY).
- *
- * Sign-in links a passkey's public key to an account so the same passkey
- * reaches the same account on another device. The key arrives in the request
- * next to the signature, so it is only trusted when the assertion inside that
- * signature verifies against it. The signature itself is checked separately
- * (ERC-6492/ERC-1271); this only ties the claimed key to it.
- *
- * Accepts the layouts the ZeroDev Kernel passkey validator produces: the
- * encoded assertion, optionally prefixed by the 21-byte validator identifier,
- * optionally wrapped in ERC-6492. Verification uses Node's own P-256 ECDSA.
+ * WebAuthn (P-256) assertion helpers for ZeroDev Kernel passkey signatures.
+ * Which key controls an account is decided only by
+ * `kernel_passkey_signature.ts`, from the chain; these helpers never decide it.
  */
-export function passkeySignedWith(signature: string, pubKeyX?: string | null, pubKeyY?: string | null): boolean {
-  const publicKey = toPublicKey(pubKeyX, pubKeyY);
-  if (!publicKey || !/^0x[0-9a-fA-F]*$/.test(signature)) return false;
-
-  let inner = signature as Hex;
-  if (isErc6492Signature(inner)) {
-    try {
-      inner = parseErc6492Signature(inner).signature;
-    } catch {
-      return false;
-    }
-  }
-
-  const candidates: Hex[] = [inner];
-  if (size(inner) > 21) candidates.push(slice(inner, 21));
-  for (const candidate of candidates) {
-    const assertion = decodeAssertion(candidate);
-    if (assertion && assertionVerifies(assertion, publicKey)) return true;
-  }
-  return false;
-}
 
 export type Assertion = { authenticatorData: Hex; clientDataJSON: string; r: bigint; s: bigint };
 
