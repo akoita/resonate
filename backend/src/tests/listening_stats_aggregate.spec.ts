@@ -96,6 +96,24 @@ describe("listening stats aggregation", () => {
     expect(stats.weekdayPlays).toBe(5);
   });
 
+  it("counts spellings of one genre family as one genre, keeping styles apart (#2868)", () => {
+    const tracks = new Map([
+      ["a", track("a", "one", { genre: "Hip-hop/Rap" })],
+      ["b", track("b", "one", { genre: "Rap" })],
+      ["c", track("c", "two", { genre: "Hip Hop" })],
+      ["d", track("d", "two", { genre: "Drill" })],
+      ["e", track("e", "two", { genre: "deep house" })],
+      ["f", track("f", "two", { genre: "Deep-House" })],
+    ]);
+    const plays = ["a", "b", "c", "d", "e", "f"].map((id) => play(id, ago(HOUR)));
+    const stats = aggregateListeningStats({ ...base, plays, tracks });
+    expect(stats.genres.map((g) => [g.name, g.plays])).toEqual([
+      ["Hip-Hop", 3],
+      ["deep house", 2],
+      ["Drill", 1],
+    ]);
+  });
+
   it("returns plays in sparse 15-minute UTC slots across both windows, oldest first", () => {
     const tracks = new Map([["a", track("a", "one")]]);
     const plays = [

@@ -45,7 +45,11 @@ is computed on read by `ListeningStatsService` from the listener's own
 - **Artists** are grouped by the credited artist (main `ReleaseArtistCredit`),
   else the resolved credited name, never the uploader account. An artist is
   *new to you* when none of their tracks was played before the window.
-- **Genres and moods** come from the release's `genre` and `moods`.
+- **Genres and moods** come from the release's `genre` and `moods`. Spellings
+  that differ only in case or punctuation count as one, and labels that only
+  name a genre family in other words ("Hip-hop/Rap", "Rap", "Hip Hop") show
+  under the family label ("Hip-Hop"); styles such as "Drill" stay separate
+  (#2868).
 - **Morning / afternoon / evening / night** and weekday/weekend come from the
   broad buckets the player already sends with each play.
 - **Days, streaks and the busiest day** are worked out in the browser

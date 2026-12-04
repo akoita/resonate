@@ -54,6 +54,12 @@ export interface GenreFamily {
   broad?: boolean;
   /** Labels in this family, lowercase. Accents and hyphens are allowed. */
   members: readonly string[];
+  /**
+   * Labels that mean the family itself rather than a style inside it. Listening
+   * stats show them under the family label, so "Hip-hop/Rap", "Rap" and
+   * "Hip Hop" count as one genre while "Drill" stays its own (#2868).
+   */
+  sameAs?: readonly string[];
 }
 
 export const GENRE_FAMILIES: readonly GenreFamily[] = [
@@ -66,6 +72,7 @@ export const GENRE_FAMILIES: readonly GenreFamily[] = [
       "gangsta rap", "conscious hip hop", "phonk", "cloud rap", "afro trap",
       "old school hip hop",
     ],
+    sameAs: ["hip hop", "hiphop", "rap", "hip hop rap", "rap hip hop"],
   },
   {
     id: "r&b-soul",
@@ -505,4 +512,28 @@ export function genreExcludedBy(
   if (!named) return false;
   if ((descriptorFamilies ?? []).includes(named.id)) return true;
   return genre ? releaseSideFamilies(genre).some((entry) => entry.family.id === named.id) : false;
+}
+
+const SAME_AS_INDEX: ReadonlyMap<string, GenreFamily> = (() => {
+  const index = new Map<string, GenreFamily>();
+  for (const family of GENRE_FAMILIES) {
+    for (const label of family.sameAs ?? []) index.set(normalizeGenreTerm(label), family);
+  }
+  return index;
+})();
+
+/**
+ * The label a listening breakdown shows for a free-text catalog genre (#2868).
+ * A label that only names a family in another spelling ("Hip-hop/Rap", "Rap",
+ * "hip hop") becomes the family label; every part of a slash or comma list
+ * must name the same family. Any other label is returned trimmed, as written.
+ */
+export function genreDisplayLabel(raw: string | null | undefined): string {
+  const label = (raw ?? "").trim().replace(/\s+/g, " ");
+  if (!label) return "";
+  const parts = label.split(/[/,;|]/).map(normalizeGenreTerm).filter(Boolean);
+  if (parts.length === 0) return label;
+  const families = new Set(parts.map((part) => SAME_AS_INDEX.get(part)));
+  const [family] = families;
+  return families.size === 1 && family ? family.label : label;
 }

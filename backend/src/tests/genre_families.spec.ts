@@ -1,6 +1,7 @@
 import {
   expandGenreSearchTerms,
   firstMatchingGenreTerm,
+  genreDisplayLabel,
   genreFamiliesFor,
   descriptorMatchesRequest,
   genreMatchesRequest,
@@ -249,5 +250,22 @@ describe("release side is exact first too (#2453)", () => {
   it("no longer lets a Dance Pop release into an Electronic request", () => {
     expect(genreMatchesRequest("Dance Pop", "Electronic")).toBe(false);
     expect(genreMatchesRequest("Techno", "Electronic")).toBe(true);
+  });
+});
+
+describe("genreDisplayLabel (#2868)", () => {
+  it("shows labels that only name a family under the family label", () => {
+    expect(genreDisplayLabel("Hip-hop/Rap")).toBe("Hip-Hop");
+    expect(genreDisplayLabel("Rap")).toBe("Hip-Hop");
+    expect(genreDisplayLabel(" hip  hop ")).toBe("Hip-Hop");
+    expect(genreDisplayLabel("Rap, Hip-Hop")).toBe("Hip-Hop");
+  });
+
+  it("keeps styles, mixed lists and unknown labels as written", () => {
+    expect(genreDisplayLabel("French Rap")).toBe("French Rap");
+    expect(genreDisplayLabel("Drill")).toBe("Drill");
+    expect(genreDisplayLabel("Rap/Jazz")).toBe("Rap/Jazz");
+    expect(genreDisplayLabel("  Deep   House ")).toBe("Deep House");
+    expect(genreDisplayLabel(null)).toBe("");
   });
 });
