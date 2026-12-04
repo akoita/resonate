@@ -14,6 +14,8 @@
  * player already promises to send only broad time-of-day categories.
  */
 
+import { genreDisplayLabel, normalizeGenreTerm } from "../recommendations/genre_families";
+
 export const LISTENING_STATS_SCHEMA_VERSION = "listening-stats/v1";
 
 /** Windows the page offers, in days. */
@@ -193,10 +195,16 @@ function rankTags(
     }));
 }
 
-function addTag(counts: Map<string, { name: string; plays: number }>, raw: string | null | undefined) {
-  const name = (raw ?? "").trim().replace(/\s+/g, " ");
+function addTag(
+  counts: Map<string, { name: string; plays: number }>,
+  raw: string | null | undefined,
+  label: (raw: string | null | undefined) => string = (value) =>
+    (value ?? "").trim().replace(/\s+/g, " "),
+) {
+  const name = label(raw);
   if (!name) return false;
-  const key = name.toLowerCase();
+  // Spellings that differ only in case, accents or punctuation are one tag.
+  const key = normalizeGenreTerm(name) || name.toLowerCase();
   const entry = counts.get(key) ?? { name, plays: 0 };
   entry.plays += 1;
   counts.set(key, entry);
@@ -285,7 +293,7 @@ export function aggregateListeningStats(input: AggregateInput): ListeningStats {
     artistEntry.releasePlays.set(track.releaseId, (artistEntry.releasePlays.get(track.releaseId) ?? 0) + 1);
     byArtist.set(track.artistKey, artistEntry);
 
-    if (addTag(genreCounts, track.genre)) genreTagged += 1;
+    if (addTag(genreCounts, track.genre, genreDisplayLabel)) genreTagged += 1;
     let moodSeen = false;
     for (const mood of new Set(track.moods.map((m) => m.trim().toLowerCase()))) {
       const original = track.moods.find((m) => m.trim().toLowerCase() === mood);
