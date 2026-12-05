@@ -36,6 +36,7 @@ import { getKernelAccountConfig } from "../lib/accountAbstraction";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
 import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
+import { passkeyHintHeaders } from "../lib/passkeyDevice";
 import { buildDirectMarketplaceBuyPlan } from "../lib/onchainCheckout";
 import { postNotifyListing } from "../lib/listingTiers";
 import {
@@ -357,6 +358,8 @@ async function sendContractTransaction(
       passkeyServerUrl,
       mode: passkey.WebAuthnMode.Login,
       rpID: getPasskeyRpId(),
+      // #2875: ask for the passkey this browser signed in with, not the whole list.
+      passkeyServerHeaders: passkeyHintHeaders(),
     });
 
     const passkeyValidator = await toPasskeyValidator(publicClient, {
@@ -2188,6 +2191,8 @@ export async function sendBatchContractTransactions(
       passkeyServerUrl,
       mode: passkey.WebAuthnMode.Login,
       rpID: getPasskeyRpId(),
+      // #2875: ask for the passkey this browser signed in with, not the whole list.
+      passkeyServerHeaders: passkeyHintHeaders(),
     });
 
     const passkeyValidator = await toPasskeyValidator(publicClient, {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   LAST_PASSKEY_KEY,
+  PASSKEY_HINT_HEADER,
   forgetPasskey,
+  passkeyHintHeaders,
   isCredentialId,
   newPasskeyName,
   passkeyHint,
@@ -38,7 +40,16 @@ describe("passkey remembered on this device (#2875)", () => {
     expect(passkeyHint(s)).toBe(ID);
   });
 
-  it("forgets on sign-out and ignores stored junk", () => {
+  it("builds prompt headers from the remembered passkey, and none without one", () => {
+    const s = { local: memory(), session: memory() };
+    expect(passkeyHintHeaders(s)).toEqual({});
+    rememberPasskey(ID, "0xabc", s);
+    expect(passkeyHintHeaders(s)).toEqual({ [PASSKEY_HINT_HEADER]: ID });
+    skipPasskeyHintOnce(s);
+    expect(passkeyHintHeaders(s)).toEqual({});
+  });
+
+  it("forgets on request and ignores stored junk", () => {
     const s = { local: memory(), session: memory() };
     rememberPasskey(ID, "0xabc", s);
     forgetPasskey(s);
