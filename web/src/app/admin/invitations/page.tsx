@@ -14,6 +14,7 @@ import {
   type InvitationSummary,
   type WaitlistEntry,
 } from "../../../lib/api";
+import { onNotificationArrived } from "../../../lib/notificationEvents";
 import { waitlistToCsv } from "./waitlistCsv";
 import styles from "./invitations.module.css";
 
@@ -52,6 +53,20 @@ function Invitations() {
   useEffect(() => {
     if (!token || !allowed) return;
     refresh().catch((caught: unknown) => setError(messageOf(caught)));
+  }, [token, allowed, refresh]);
+
+  // New sign-ups appear without a reload: when the bell receives a
+  // waiting-list notice, and when the operator comes back to the tab.
+  useEffect(() => {
+    if (!token || !allowed) return;
+    const reload = () => { refresh().catch((caught: unknown) => setError(messageOf(caught))); };
+    const onVisible = () => { if (document.visibilityState === "visible") reload(); };
+    const stop = onNotificationArrived(["waitlist_joined"], reload);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [token, allowed, refresh]);
 
   const run = async (work: () => Promise<void>) => {
@@ -188,7 +203,10 @@ function Invitations() {
       <section className={styles.card} aria-labelledby="waiting-list">
         <div className={styles.sectionHeader}>
           <h2 id="waiting-list" className={styles.heading}>Waiting list ({waitlist.length})</h2>
-          <button type="button" onClick={exportCsv} disabled={waitlist.length === 0}>Export CSV</button>
+          <div className={styles.headerActions}>
+            <button type="button" disabled={busy} onClick={() => void run(async () => {})}>Refresh</button>
+            <button type="button" onClick={exportCsv} disabled={waitlist.length === 0}>Export CSV</button>
+          </div>
         </div>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
