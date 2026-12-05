@@ -12,12 +12,11 @@ import { ConflictException, ForbiddenException, INestApplication, NotFoundExcept
 import { WalletController } from '../modules/identity/wallet.controller';
 import { WalletService } from '../modules/identity/wallet.service';
 import { SessionKeyService } from '../modules/identity/session_key.service';
-import { SocialRecoveryService } from '../modules/identity/social_recovery.service';
 import { AgentWalletService } from '../modules/agents/agent_wallet.service';
 import { AgentPurchaseService } from '../modules/agents/agent_purchase.service';
 
 import { writeAdminAuditEvent } from '../modules/admin_audit/admin_audit_event';
-import { createControllerTestApp, authToken, confirmedBearer, expectStepUpRequired } from './e2e-helpers';
+import { createControllerTestApp, authToken } from './e2e-helpers';
 
 jest.mock('../modules/admin_audit/admin_audit_event', () => ({
   ...jest.requireActual('../modules/admin_audit/admin_audit_event'),
@@ -42,12 +41,6 @@ const mockSessionKeyService = {
   validate: jest.fn().mockReturnValue({ valid: true }),
 };
 
-const mockRecoveryService = {
-  setGuardians: jest.fn().mockResolvedValue({ ok: true }),
-  requestRecovery: jest.fn().mockResolvedValue({ requestId: 'r1' }),
-  approveRecovery: jest.fn().mockResolvedValue({ approved: true }),
-};
-
 const mockAgentWalletService = {
   enable: jest.fn().mockResolvedValue({ agentAddress: '0xAgent' }),
   activateSessionKey: jest.fn().mockResolvedValue({ ok: true }),
@@ -70,7 +63,6 @@ describe('WalletController (e2e)', () => {
     app = await createControllerTestApp(WalletController, [
       { provide: WalletService, useValue: mockWalletService },
       { provide: SessionKeyService, useValue: mockSessionKeyService },
-      { provide: SocialRecoveryService, useValue: mockRecoveryService },
       { provide: AgentWalletService, useValue: mockAgentWalletService },
       { provide: AgentPurchaseService, useValue: mockAgentPurchaseService },
     ]);
@@ -273,7 +265,6 @@ describe('WalletController (e2e)', () => {
       rulesApp = await createControllerTestApp(WalletController, [
         { provide: WalletService, useValue: realWallet },
         { provide: SessionKeyService, useValue: mockSessionKeyService },
-        { provide: SocialRecoveryService, useValue: mockRecoveryService },
         { provide: AgentWalletService, useValue: mockAgentWalletService },
         { provide: AgentPurchaseService, useValue: mockAgentPurchaseService },
       ]);
@@ -311,59 +302,8 @@ describe('WalletController (e2e)', () => {
 
   // ----- Admin step-up and audit (#2362) -----
 
-  describe('admin wallet routes: step-up and audit (#2362)', () => {
-    const recoveryRoutes: Array<[string, Record<string, unknown>, () => jest.Mock]> = [
-      ['/wallet/guardians', { userId: 'u1', guardians: ['0xg1', '0xg2'], required: 2 }, () => mockRecoveryService.setGuardians],
-      ['/wallet/recovery/request', { userId: 'u1', newOwner: '0xnew', required: 2 }, () => mockRecoveryService.requestRecovery],
-      ['/wallet/recovery/approve', { requestId: 'r1', guardian: '0xg1' }, () => mockRecoveryService.approveRecovery],
-    ];
-
+  describe('admin wallet routes: audit (#2362)', () => {
     beforeEach(() => jest.clearAllMocks());
-
-    it.each(recoveryRoutes)('POST %s needs a fresh step-up proof', async (path, body, service) => {
-      await expectStepUpRequired(app, 'post', path, { userId: 'admin-1', role: 'admin' }, body);
-      expect(service()).not.toHaveBeenCalled();
-      expect(mockAudit).not.toHaveBeenCalled();
-    });
-
-    it('records guardians set as a count, never the addresses', async () => {
-      await request(app.getHttpServer())
-        .post('/wallet/guardians')
-        .set(confirmedBearer('admin-1', 'admin'))
-        .send({ userId: 'u1', guardians: ['0xg1', '0xg2'], required: 2 })
-        .expect(201);
-      expect(mockAudit).toHaveBeenCalledWith({
-        actorUserId: 'admin-1',
-        action: 'wallet.guardians_set',
-        targetUserId: 'u1',
-        detail: { guardianCount: 2, required: 2 },
-      });
-    });
-
-    it('records a recovery request for the account and an approval by its request id', async () => {
-      await request(app.getHttpServer())
-        .post('/wallet/recovery/request')
-        .set(confirmedBearer('admin-1', 'admin'))
-        .send({ userId: 'u1', newOwner: '0xnew', required: 2 })
-        .expect(201);
-      await request(app.getHttpServer())
-        .post('/wallet/recovery/approve')
-        .set(confirmedBearer('admin-1', 'admin'))
-        .send({ requestId: 'r1', guardian: '0xg1' })
-        .expect(201);
-      expect(mockAudit).toHaveBeenNthCalledWith(1, {
-        actorUserId: 'admin-1',
-        action: 'wallet.recovery_requested',
-        targetUserId: 'u1',
-        detail: { newOwner: '0xnew', required: 2 },
-      });
-      expect(mockAudit).toHaveBeenNthCalledWith(2, {
-        actorUserId: 'admin-1',
-        action: 'wallet.recovery_approved',
-        targetUserId: null,
-        detail: { requestId: 'r1' },
-      });
-    });
 
     it('records provider, session key and paymaster changes without step-up', async () => {
       const auth = { Authorization: `Bearer ${adminToken}` };

@@ -1025,7 +1025,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Passkey signer — your passkey is what authorizes transactions.",
-              "Recovery — you can add trusted recovery options so you never lose access if a device is gone.",
+              "Recovery — your passkey is the only way in for now. Keep passkey sync on in your password manager: an account whose passkey is lost can't be recovered yet.",
               "Spending caps — when you let an AI agent spend on your behalf, you set a budget cap it can never exceed.",
             ],
           },

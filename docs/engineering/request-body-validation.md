@@ -68,7 +68,7 @@ class-typed before this change. "Converted" routes now take a class DTO.
 | remix | legacy create (1) | Converted (`remix-legacy.dto.ts`) |
 | remix | generate draft (1) | Already validated (constraints validator, service) |
 | generation | artwork prompt (1) | Converted (`generation.dto.ts`) |
-| wallet | fund, budget, provider, refresh, paymaster, reset paymaster, session key, validate, guardians, recovery x2, agent enable/activate/disable/rotate/purchase (16) | Converted (`wallet.dto.ts`); `BigInt()` fields of agent purchase left undecorated |
+| wallet | fund, budget, provider, refresh, paymaster, reset paymaster, session key, validate, agent enable/activate/disable/rotate/purchase (13) | Converted (`wallet.dto.ts`); `BigInt()` fields of agent purchase left undecorated |
 | contracts (mint) | batch authorizations (1) | Converted (`mint-authorization.dto.ts`) |
 | contracts (mint, voucher) | single authorization, attestation voucher (2) | Already validated in service (parsers accept strings or numbers) |
 | contracts (metadata) | notification preferences, curator verification, dispute evidence, jury escalate/vote, trusted-source request/review/revoke, release-rights request/review, rights reassessment create/review (12) | Converted (`metadata.dto.ts`) |

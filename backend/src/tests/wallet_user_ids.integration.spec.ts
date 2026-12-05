@@ -20,7 +20,6 @@ import { AuthService } from '../modules/auth/auth.service';
 import { WalletController } from '../modules/identity/wallet.controller';
 import { WalletService } from '../modules/identity/wallet.service';
 import { SessionKeyService } from '../modules/identity/session_key.service';
-import { SocialRecoveryService } from '../modules/identity/social_recovery.service';
 import { WalletProviderRegistry } from '../modules/identity/wallet_provider_registry';
 import { Erc4337WalletProvider } from '../modules/identity/wallet_providers/erc4337_wallet_provider';
 import { LocalWalletProvider } from '../modules/identity/wallet_providers/local_wallet_provider';
@@ -70,7 +69,6 @@ describe('Wallet user ids (integration, #2180)', () => {
     app = await createControllerTestApp(WalletController, [
       { provide: WalletService, useValue: walletService },
       { provide: SessionKeyService, useValue: {} },
-      { provide: SocialRecoveryService, useValue: {} },
       { provide: AgentWalletService, useValue: {} },
       { provide: AgentPurchaseService, useValue: {} },
     ]);
