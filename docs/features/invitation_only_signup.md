@@ -56,9 +56,12 @@ checks a code before the passkey prompt.
   admin's notifications bell, leading to `/admin/invitations`. It names the
   role only, never the address, and a burst of sign-ups adds at most one
   unread notice per operator every ten minutes.
-- Operators see the list at `/admin/invitations`, export it as CSV, make a
-  single-use code for an entry (to send themselves), or remove an entry on
-  request.
+- Operators see the list at `/admin/invitations` (it reloads when a new
+  entry's notice arrives, when the tab is shown again, or from Refresh),
+  export it as CSV, make a single-use code for an entry, or remove an entry
+  on request. When platform email is configured, Invite emails the code to
+  the entry's address with a link that opens sign-up with the code filled
+  in; otherwise (or if sending fails) the operator sends the code shown.
 - When the code made for an entry is used, the entry is linked to the new
   account, so it is included in that account's data export and deleted by
   account erasure.

@@ -4616,7 +4616,7 @@ export async function listWaitlist(token: string) {
 }
 
 export async function inviteWaitlistEntry(token: string, id: string) {
-  return apiRequest<CreatedInvitation & { email: string }>(
+  return apiRequest<CreatedInvitation & { email: string; emailed?: boolean }>(
     `/admin/waitlist/${encodeURIComponent(id)}/invite`,
     { method: "POST" },
     token,

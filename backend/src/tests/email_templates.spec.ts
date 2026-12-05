@@ -1,4 +1,4 @@
-import { renderConfirmationEmail, renderNoticeEmail, renderWaitlistReceiptEmail } from "../modules/email/email_templates";
+import { renderConfirmationEmail, renderNoticeEmail, renderWaitlistInvitationEmail, renderWaitlistReceiptEmail } from "../modules/email/email_templates";
 
 const settings = {
   frontendUrl: "https://app.example.test",
@@ -203,5 +203,23 @@ describe("renderWaitlistReceiptEmail", () => {
   it("links only to the support and privacy pages, with no unsubscribe header", () => {
     expect(urlsIn(mail.html).sort()).toEqual([PRIVACY_URL, "https://app.example.test/support"].sort());
     expect(mail).not.toHaveProperty("headers");
+  });
+});
+
+describe("renderWaitlistInvitationEmail", () => {
+  const mail = renderWaitlistInvitationEmail(
+    "fan@b.example",
+    { code: "ABCD-EFGH-JKMN", kind: "artist", expiresAt: new Date("2027-01-04T10:00:00.000Z") },
+    { frontendUrl: settings.frontendUrl },
+  );
+
+  it("carries the code, its expiry and a sign-up link with the code filled in, in both parts", () => {
+    expect(mail.subject).toBe("[Resonate] Your invitation");
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain("ABCD-EFGH-JKMN");
+      expect(part).toContain("2027-01-04");
+      expect(part).toContain("founding-artist");
+    }
+    expect(urlsIn(mail.html)).toContain("https://app.example.test/?invite=ABCD-EFGH-JKMN");
   });
 });

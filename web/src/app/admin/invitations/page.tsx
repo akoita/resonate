@@ -36,7 +36,7 @@ function Invitations() {
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [newCode, setNewCode] = useState<{ code: string; role: InvitationRole; email?: string } | null>(null);
+  const [newCode, setNewCode] = useState<{ code: string; role: InvitationRole; email?: string; emailed?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [newRole, setNewRole] = useState<InvitationRole>("listener");
@@ -159,7 +159,10 @@ function Invitations() {
           <div className={styles.code} role="status">
             <p>
               New {newCode.role === "artist" ? "founding-artist" : "listener"} code
-              {newCode.email ? ` for ${newCode.email}` : ""}. It is shown only once: copy it now.
+              {newCode.email ? ` for ${newCode.email}` : ""}.
+              {newCode.emailed
+                ? " We emailed it to them with a sign-up link. It is shown here only once."
+                : " It is shown only once: copy it now and send it to them."}
             </p>
             <div className={styles.codeRow}>
               <code>{newCode.code}</code>
@@ -228,7 +231,7 @@ function Invitations() {
                         onClick={() => token && void run(async () => {
                           const created = await inviteWaitlistEntry(token, entry.id);
                           setCopied(false);
-                          setNewCode({ code: created.code, role: created.role, email: created.email });
+                          setNewCode({ code: created.code, role: created.role, email: created.email, emailed: created.emailed === true });
                         })}
                       >
                         {entry.invitedAt ? "New code" : "Invite"}
