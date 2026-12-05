@@ -25,12 +25,6 @@ const mockSessionKeyService = {
   validate: jest.fn().mockReturnValue({ valid: true }),
 };
 
-const mockRecoveryService = {
-  setGuardians: jest.fn().mockResolvedValue({ ok: true }),
-  requestRecovery: jest.fn().mockResolvedValue({ requestId: 'r1' }),
-  approveRecovery: jest.fn().mockResolvedValue({ approved: true }),
-};
-
 const mockAgentWalletService = {
   enable: jest.fn().mockResolvedValue({ agentAddress: '0xAgent' }),
   activateSessionKey: jest.fn().mockResolvedValue({ ok: true }),
@@ -48,7 +42,6 @@ function makeController() {
   return new WalletController(
     mockWalletService as any,
     mockSessionKeyService as any,
-    mockRecoveryService as any,
     mockAgentWalletService as any,
     mockAgentPurchaseService as any,
   );

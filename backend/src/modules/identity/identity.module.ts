@@ -4,7 +4,6 @@ import { Erc4337Client } from "./erc4337/erc4337_client";
 import { KernelAccountService } from "./kernel_account.service";
 import { SessionKeyService } from "./session_key.service";
 import { ZeroDevSessionKeyService } from "./zerodev_session_key.service";
-import { SocialRecoveryService } from "./social_recovery.service";
 import { PaymasterService } from "./paymaster.service";
 import { PersonalDataResolverService } from "./personal_data_resolver.service";
 import { WalletController } from "./wallet.controller";
@@ -23,7 +22,6 @@ import { AgentsModule } from "../agents/agents.module";
     WalletService,
     SessionKeyService,
     ZeroDevSessionKeyService,
-    SocialRecoveryService,
     LocalWalletProvider,
     Erc4337WalletProvider,
     WalletProviderRegistry,

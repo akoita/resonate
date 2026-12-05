@@ -29,7 +29,6 @@ import { CommunityRoomsService } from "../modules/community/community_rooms.serv
 import { CurationController } from "../modules/curation/curation.controller";
 import { CurationService } from "../modules/curation/curation.service";
 import { SessionKeyService } from "../modules/identity/session_key.service";
-import { SocialRecoveryService } from "../modules/identity/social_recovery.service";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { WalletService } from "../modules/identity/wallet.service";
 import { ShowsController } from "../modules/shows/shows.controller";
@@ -80,7 +79,6 @@ describe("global RolesGuard ordering (http)", () => {
         { provide: AgentRuntimeService, useValue: mockRuntime },
         { provide: WalletService, useValue: mockWalletService },
         { provide: SessionKeyService, useValue: {} },
-        { provide: SocialRecoveryService, useValue: {} },
         { provide: AgentWalletService, useValue: {} },
         { provide: AgentPurchaseService, useValue: {} },
         { provide: ShowsService, useValue: mockShowsService },

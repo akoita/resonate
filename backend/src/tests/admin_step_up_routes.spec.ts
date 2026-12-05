@@ -50,10 +50,6 @@ describe("@RequireStepUp routes", () => {
       // Pro plan grants and revocations (#2406).
       "entitlements/admin_entitlement_grants.controller.ts:create",
       "entitlements/admin_entitlement_grants.controller.ts:revoke",
-      // Wallet recovery.
-      "identity/wallet.controller.ts:approveRecovery",
-      "identity/wallet.controller.ts:requestRecovery",
-      "identity/wallet.controller.ts:setGuardians",
       // Maintenance deletes and resets; community moderation removals and bans.
       "maintenance/maintenance.controller.ts:cleanup",
       "maintenance/maintenance.controller.ts:resolveCommunityModerationReport",

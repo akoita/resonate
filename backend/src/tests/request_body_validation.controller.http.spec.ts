@@ -62,7 +62,7 @@ function stubProviders(controller: Type<unknown>) {
 
 const ADMIN_ID = "admin-1";
 const admin = authToken(ADMIN_ID, "admin");
-// A step-up proof rides along on every call: the wallet recovery routes need one (#2362) and the others ignore it.
+// A step-up proof rides along on every call: routes that need one (#2362) accept it and the others ignore it.
 
 const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
   {
@@ -193,9 +193,6 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
       { name: "reset paymaster", verb: "post", url: "/wallet/paymaster/reset", bad: { userId: 1 }, ok: { userId: "u" } },
       { name: "create a session key", verb: "post", url: "/wallet/session-key", bad: { userId: "u", scope: "s", ttlSeconds: "60" }, ok: { userId: "u", scope: "s", ttlSeconds: 60 } },
       { name: "validate a session key", verb: "post", url: "/wallet/session-key/validate", bad: { token: 1, scope: "s" }, ok: { token: "t", scope: "s" } },
-      { name: "set guardians", verb: "post", url: "/wallet/guardians", bad: { userId: "u", guardians: "x", required: 1 }, ok: { userId: "u", guardians: ["a"], required: 1 } },
-      { name: "request recovery", verb: "post", url: "/wallet/recovery/request", bad: { userId: "u", newOwner: "o", required: "1" }, ok: { userId: "u", newOwner: "o", required: 1 } },
-      { name: "approve recovery", verb: "post", url: "/wallet/recovery/approve", bad: { requestId: 1, guardian: "g" }, ok: { requestId: "r", guardian: "g" } },
       { name: "enable the agent wallet", verb: "post", url: "/wallet/agent/enable", bad: { permissions: { target: 1 } }, ok: { validityHours: 2 } },
       { name: "activate the session key", verb: "post", url: "/wallet/agent/session-key/activate", bad: { approvalData: 5 }, ok: { approvalData: "a" } },
       { name: "disable the agent wallet", verb: "delete", url: "/wallet/agent/session-key", bad: { revokeTxHash: 5 }, ok: { revokeTxHash: "0x1" } },

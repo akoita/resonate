@@ -95,7 +95,7 @@ export default function VaultSecurityCard() {
                     <line x1="12" y1="16" x2="12" y2="12" />
                     <line x1="12" y1="8" x2="12.01" y2="8" />
                 </svg>
-                Account recovery is managed through your device passkey. For production, consider adding social recovery guardians via the ZeroDev recovery module.
+                Your passkey is the only way into this account. If you lose every device that holds it, the account cannot be recovered yet, so keep passkey sync turned on in your password manager.
             </div>
         </div>
     );
