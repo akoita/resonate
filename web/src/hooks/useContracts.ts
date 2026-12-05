@@ -36,7 +36,7 @@ import { getKernelAccountConfig } from "../lib/accountAbstraction";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
 import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
-import { passkeyHintHeaders } from "../lib/passkeyDevice";
+import { passkeyHintHeaders, rememberedPasskeyKey } from "../lib/passkeyDevice";
 import { buildDirectMarketplaceBuyPlan } from "../lib/onchainCheckout";
 import { postNotifyListing } from "../lib/listingTiers";
 import {
@@ -353,7 +353,9 @@ async function sendContractTransaction(
 
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
-    const webAuthnKey = await toWebAuthnKey({
+    // #2875: with the remembered public key the only unlock is the signature.
+    const knownKey = rememberedPasskeyKey(userAddress);
+    const webAuthnKey = knownKey ?? await toWebAuthnKey({
       passkeyName: "Resonate",
       passkeyServerUrl,
       mode: passkey.WebAuthnMode.Login,
@@ -2186,7 +2188,9 @@ export async function sendBatchContractTransactions(
 
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
-    const webAuthnKey = await toWebAuthnKey({
+    // #2875: with the remembered public key the only unlock is the signature.
+    const knownKey = rememberedPasskeyKey(userAddress);
+    const webAuthnKey = knownKey ?? await toWebAuthnKey({
       passkeyName: "Resonate",
       passkeyServerUrl,
       mode: passkey.WebAuthnMode.Login,

@@ -118,7 +118,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Your browser asks for the passkey it used last.",
+              "Your browser asks for the passkey it used last, and asks once.",
+              "The first sign-in in a new browser asks twice: once to find your passkey, once to sign in.",
               "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
               "New passkeys are named with the date they were made, so you can tell them apart.",
               "On a new device, use the passkey you saved; most phones and browsers sync passkeys for you.",
