@@ -113,7 +113,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Choose Sign in and approve the same passkey. On a brand-new device, sign in with the passkey you saved (most phones and browsers sync passkeys for you), then continue where you left off.",
+            text: "Choose Sign in and approve the same passkey.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Your browser asks for the passkey it used last.",
+              "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
+              "New passkeys are named with the date they were made, so you can tell them apart.",
+              "On a new device, use the passkey you saved; most phones and browsers sync passkeys for you.",
+            ],
           },
           {
             kind: "callout",
