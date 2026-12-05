@@ -1,0 +1,66 @@
+/**
+ * Browser half of the hosted-signer check (#2876). Bundled with esbuild and
+ * served to a headless browser by `hosted_signer.ts`. Throwaway test code.
+ */
+import { createIframeStamper, createZeroDevWallet, exportPrivateKey, type ZeroDevWalletSDK } from "@zerodev/wallet-core";
+
+type Account = Awaited<ReturnType<ZeroDevWalletSDK["toAccount"]>>;
+let sdk: ZeroDevWalletSDK | undefined;
+let account: Account | undefined;
+
+function need<T>(value: T | undefined, what: string): T {
+  if (!value) throw new Error(`${what} not ready`);
+  return value;
+}
+
+/** Errors cross the page boundary as plain text; never include tokens. */
+async function guarded<T>(run: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+  try {
+    return { ok: true, value: await run() };
+  } catch (error) {
+    const e = error as { message?: string; status?: number; url?: string };
+    const where = e.url ? ` at ${new URL(e.url).pathname}` : "";
+    return { ok: false, error: `${e.message ?? String(error)}${where}`.slice(0, 500) };
+  }
+}
+
+const api = {
+  init: (projectId: string) =>
+    guarded(async () => {
+      sdk = await createZeroDevWallet({ projectId, rpId: window.location.hostname });
+      return true;
+    }),
+  register: () =>
+    guarded(async () => {
+      const wallet = need(sdk, "wallet");
+      await wallet.auth({ type: "passkey", mode: "register" });
+      account = await wallet.toAccount();
+      return account.address;
+    }),
+  login: () =>
+    guarded(async () => {
+      const wallet = need(sdk, "wallet");
+      await wallet.auth({ type: "passkey", mode: "login" });
+      account = await wallet.toAccount();
+      return account.address;
+    }),
+  signMessage: (message: string | { raw: `0x${string}` }) => guarded(() => need(account, "account").signMessage({ message })),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  signTypedData: (typedData: any) => guarded(() => need(account, "account").signTypedData(typedData)),
+  logout: () => guarded(() => need(sdk, "wallet").logout()),
+  /** Shows the private key inside the provider's own frame; this page never sees it. */
+  exportKey: () =>
+    guarded(async () => {
+      const container = document.getElementById("export-container");
+      const stamper = await createIframeStamper({
+        iframeUrl: "https://export.turnkey.com",
+        iframeContainer: container,
+        iframeElementId: "export-iframe",
+      });
+      const targetPublicKey = await stamper.init();
+      const { exportBundle, organizationId } = await exportPrivateKey({ wallet: need(sdk, "wallet"), targetPublicKey });
+      return stamper.injectKeyExportBundle(exportBundle, organizationId, "Hexadecimal");
+    }),
+};
+
+(window as unknown as { hostedSigner: typeof api }).hostedSigner = api;
