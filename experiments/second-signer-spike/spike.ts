@@ -36,7 +36,6 @@ import { findQuoteIndices, isRIP7212SupportedNetwork } from "@zerodev/webauthn-k
 import { provenSignInAddress } from "./vendor/auth/wallet_signature_check";
 import { provenKernelPasskey } from "./vendor/auth/kernel_passkey_signature";
 import { assertionVerifies, decodeAssertion, toPublicKey } from "./vendor/auth/passkey_signature";
-import { createHostedSigner, type HostedSigner } from "./hosted/hosted_signer";
 
 const RPC_URL = process.env.RPC_URL || "https://sepolia.base.org";
 const BUNDLER_URL = required("BUNDLER_URL");
@@ -45,8 +44,6 @@ const API_BASE = process.env.API_BASE?.replace(/\/$/, "");
 const PAYMENT_TOKEN = process.env.PAYMENT_TOKEN as Address | undefined;
 const ORIGIN = process.env.PASSKEY_ORIGIN || "https://staging.resonate.pydes.xyz";
 const RP_ID = new URL(ORIGIN).hostname;
-/** `HOSTED_SIGNER=1` swaps the stand-in key for a provider-hosted signer (#2876). */
-const HOSTED = !!process.env.HOSTED_SIGNER;
 
 const ENTRY_POINT = { address: "0x0000000071727De22E5E9d8BAf0edAc6f37da032" as Address, version: "0.7" as const };
 const KERNEL = {
@@ -236,47 +233,6 @@ async function main() {
   if (chainId !== 84532) throw new Error(`refusing to run on chain ${chainId}`);
   const funder = createWalletClient({ account: privateKeyToAccount(FUNDER_KEY), chain: baseSepolia, transport: http(RPC_URL) });
 
-  // Before any test ETH moves: a hosted signer that cannot be created ends the run for free.
-  let hosted: HostedSigner | undefined;
-  if (HOSTED) {
-    try {
-      hosted = await createHostedSigner({ projectId: await hostedProjectId(), origin: ORIGIN });
-      record("H1 hosted signer created", true, `provider-held signer ${hosted.account.address}, signed in with a passkey from origin ${ORIGIN}`);
-      // Which kinds of signature the provider accepts, before any test ETH moves.
-      const probes: string[] = [];
-      const plain = await hosted.signRaw(keccak256("0x00"));
-      probes.push(`plain message: ${plain.ok ? "ok" : plain.error}`);
-      for (const probeChain of [84532, 11155111]) {
-        try {
-          await hosted.account.signTypedData({
-            domain: { name: "Probe", version: "1", chainId: probeChain, verifyingContract: zeroAddress },
-            types: { Probe: [{ name: "hash", type: "bytes32" }] },
-            primaryType: "Probe",
-            message: { hash: keccak256("0x00") },
-          });
-          probes.push(`typed data on chain ${probeChain}: ok`);
-        } catch (error) {
-          probes.push(`typed data on chain ${probeChain}: ${short(error)}`);
-        }
-      }
-      try {
-        await hosted.account.signTypedData({
-          domain: { name: "Probe", version: "1" },
-          types: { Probe: [{ name: "hash", type: "bytes32" }] },
-          primaryType: "Probe",
-          message: { hash: keccak256("0x00") },
-        });
-        probes.push("typed data without chain: ok");
-      } catch (error) {
-        probes.push(`typed data without chain: ${short(error)}`);
-      }
-      record("H1b signature kinds", !probes.some((p) => p.includes("chain 84532: Request") || p.startsWith("plain message: Request")), probes.join(" | ").slice(0, 900));
-      if (results.some((r) => r.step === "H1b signature kinds" && !r.ok)) throw new Error("the provider refused a signature kind the account needs");
-    } catch (error) {
-      record("H1 hosted signer created", false, short(error));
-      throw error;
-    }
-  }
   const passkey = newSoftPasskey();
   const passkeyValidator = await toPasskeyValidator(publicClient, {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -303,7 +259,8 @@ async function main() {
   }
 
   // 1. Install the email/social stand-in signer as a secondary validator, approved by the passkey.
-  const emailSigner = hosted ? hosted.account : privateKeyToAccount(generatePrivateKey());
+  const emailKey = generatePrivateKey();
+  const emailSigner = privateKeyToAccount(emailKey);
   const emailValidator = await signerToEcdsaValidator(publicClient, {
     signer: emailSigner,
     entryPoint: ENTRY_POINT,
@@ -367,12 +324,6 @@ async function main() {
     } catch (error) {
       record("3 pay with second signer", false, short(error));
     }
-  }
-
-  if (hosted) {
-    await hostedChecks(hosted, passkey, passkeyAccount, address, funder.account.address);
-    finish();
-    return;
   }
 
   // 4. Recover: make the second signer the root and remove the lost passkey, signed by the second signer only.
@@ -465,113 +416,11 @@ async function main() {
     }
   }
 
-  finish();
-}
-
-function finish() {
   console.log(JSON.stringify(results, null, 2));
   // GitHub keeps only 10 notices per step: repeat the later steps in one.
-  const tail = results.filter((r) => /^(4b|4c|5|H[2-9])/.test(r.step)).map((r) => `[${r.ok ? "ok" : "FAIL"}] ${r.step}: ${r.detail}`);
+  const tail = results.filter((r) => /^(4b|4c|5)/.test(r.step)).map((r) => `[${r.ok ? "ok" : "FAIL"}] ${r.step}: ${r.detail}`);
   console.log(`::warning title=later steps::${tail.join(" || ").replace(/\n/g, " ")}`);
   if (results.some((r) => !r.ok)) process.exitCode = 1;
-}
-
-/** The app's public wallet project id: from the environment, else read from the app's own page. */
-async function hostedProjectId(): Promise<string> {
-  const configured = process.env.HOSTED_PROJECT_ID?.trim();
-  if (configured) return configured;
-  const html = await (await fetch(ORIGIN)).text();
-  const found = html.match(/projectId\\?":\\?"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i)?.[1];
-  if (!found) throw new Error("no wallet project id: set HOSTED_PROJECT_ID");
-  return found;
-}
-
-/** Checks that only make sense with a provider-hosted signer (#2876). */
-async function hostedChecks(
-  hosted: HostedSigner,
-  passkey: SoftPasskey,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  passkeyAccount: any,
-  address: Address,
-  beneficiary: Address,
-) {
-  // H2. Export: the key shown in the provider's frame is the signer's key and signs with no provider.
-  try {
-    const exported = await hosted.exportedAddress();
-    const same = exported.address.toLowerCase() === hosted.account.address.toLowerCase();
-    record("H2 export and restore outside the provider", same && exported.signsAlone, `exported key controls ${exported.address} (${same ? "the hosted signer" : "NOT the hosted signer"}); it signs locally with no provider call: ${exported.signsAlone}`);
-  } catch (error) {
-    record("H2 export and restore outside the provider", false, short(error));
-  }
-
-  // H3. Provider outage: the hosted signer stops, the passkey still pays.
-  passkey.lost = false;
-  await hosted.setOutage(true);
-  try {
-    const during = await hosted.signRaw(keccak256("0x01"));
-    let passkeyDetail: string;
-    let passkeyOk = false;
-    try {
-      const r = await send("passkey during outage", passkeyAccount, [{ to: beneficiary, value: 1n }]);
-      passkeyOk = true;
-      passkeyDetail = `passkey paid alone, tx ${r.tx}`;
-    } catch (error) {
-      passkeyDetail = `passkey payment failed: ${short(error)}`;
-    }
-    record("H3 passkey works while the provider is unreachable", !during.ok && passkeyOk, `hosted signer during outage: ${during.ok ? "STILL SIGNED" : "refused"}; ${passkeyDetail}`);
-  } finally {
-    await hosted.setOutage(false);
-  }
-
-  // H6. A brand-new account whose main key is the hosted signer (the "continue with email" path):
-  // sign in before the account exists on chain, then make a first payment that deploys it.
-  try {
-    const hostedValidator = await signerToEcdsaValidator(publicClient, { signer: hosted.account, entryPoint: ENTRY_POINT, kernelVersion: "0.3.1" });
-    const fresh = await createKernelAccount(publicClient, { plugins: { sudo: hostedValidator }, ...KERNEL });
-    const { message, nonce } = await signInMessage(fresh.address);
-    const signature = await fresh.signMessage({ message });
-    const proven = await provenSignInAddress(publicClient as never, { address: fresh.address, message, signature });
-    const deployedBefore = !!(await publicClient.getCode({ address: fresh.address }));
-    record(
-      "H6 new account signs in before it exists on chain",
-      proven?.toLowerCase() === fresh.address.toLowerCase() && !deployedBefore,
-      `account ${fresh.address}, on chain before: ${deployedBefore}; backend provenSignInAddress: ${proven ?? "null"}; staging: ${await stagingVerify(fresh.address, message, signature, nonce)}`,
-    );
-    const funder = createWalletClient({ account: privateKeyToAccount(FUNDER_KEY), chain: baseSepolia, transport: http(RPC_URL) });
-    const fundTx = await funder.sendTransaction({ to: fresh.address, value: parseEther("0.0005") });
-    await publicClient.waitForTransactionReceipt({ hash: fundTx });
-    const r = await send("first payment", fresh, [{ to: beneficiary, value: 1n }]);
-    const { message: m2 } = await signInMessage(fresh.address);
-    const proven2 = await provenSignInAddress(publicClient as never, { address: fresh.address, message: m2, signature: await fresh.signMessage({ message: m2 }) });
-    record("H7 new account pays and signs in after deployment", proven2?.toLowerCase() === fresh.address.toLowerCase(), `first payment tx ${r.tx}, gas ${r.gasCostEth} ETH; sign-in after: ${proven2 ?? "null"}`);
-    try {
-      const left = await publicClient.getBalance({ address: fresh.address });
-      if (left > parseEther("0.0002")) await send("refund new", fresh, [{ to: beneficiary, value: left - parseEther("0.0002") }]);
-    } catch {
-      // Best effort only.
-    }
-  } catch (error) {
-    record("H6 new account with the hosted signer as main key", false, short(error));
-  }
-
-  // H4. After sign-out the provider refuses to sign for this session.
-  const back = await hosted.signRaw(keccak256("0x02"));
-  const out = await hosted.logout();
-  const after = await hosted.signRaw(keccak256("0x03"));
-  record("H4 no signing after sign-out", back.ok && !after.ok, `after outage: ${back.ok ? "signs again" : `failed (${back.error})`}; sign-out: ${out.ok ? "done" : out.error}; signing after sign-out: ${after.ok ? "STILL SIGNED" : "refused"}`);
-
-  const seen = new Map<string, number>();
-  for (const c of hosted.calls) seen.set(`${c.path} ${c.status}`, (seen.get(`${c.path} ${c.status}`) ?? 0) + 1);
-  record("H5 provider calls", true, [...seen].map(([k, n]) => `${k} x${n}`).join("; ").slice(0, 900));
-  await hosted.close();
-
-  // Return what is left to the funder.
-  try {
-    const left = await publicClient.getBalance({ address });
-    if (left > parseEther("0.0003")) await send("refund", passkeyAccount, [{ to: beneficiary, value: left - parseEther("0.0003") }]);
-  } catch {
-    // Best effort only.
-  }
 }
 
 /** Offline: the software passkey's assertions pass the backend's own WebAuthn check. */
