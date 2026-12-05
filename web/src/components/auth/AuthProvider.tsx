@@ -22,6 +22,14 @@ import type { WebAuthnMode } from "@zerodev/passkey-validator";
 import { useToast } from "../ui/Toast";
 import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy";
 import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
+import {
+  PASSKEY_HINT_HEADER,
+  forgetPasskey,
+  newPasskeyName,
+  passkeyHint,
+  rememberPasskey,
+  skipPasskeyHintOnce,
+} from "../../lib/passkeyDevice";
 
 type AuthState = {
   status: "idle" | "loading" | "authenticated" | "error";
@@ -158,19 +166,21 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function isRetryablePasskeyRegistrationError(error: unknown): boolean {
-  const name = getErrorName(error);
-  const message = getErrorMessage(error).toLowerCase();
-  return (
-    isExistingPasskeyRegistrationError(error) ||
-    name === "NotAllowedError" ||
-    message.includes("notallowederror") ||
-    message.includes("timed out or was not allowed") ||
-    message.includes("the operation either timed out or was not allowed")
-  );
+/** Sign-in asked for the passkey this browser used last, and it was not used. */
+export class RememberedPasskeyError extends Error {
+  constructor(cause: unknown) {
+    super(getErrorMessage(cause));
+    this.name = "RememberedPasskeyError";
+  }
 }
 
 export function formatPasskeyAuthError(error: unknown): string {
+  if (error instanceof RememberedPasskeyError) {
+    return "We asked for the passkey this browser used last time and it wasn't used. Select Sign in again to choose from all your passkeys.";
+  }
+  if (isExistingPasskeyRegistrationError(error)) {
+    return "This device already has a passkey for this account. Select Sign in to use it.";
+  }
   const name = getErrorName(error);
   const message = getErrorMessage(error);
   const normalized = `${name} ${message}`.toLowerCase();
@@ -179,7 +189,7 @@ export function formatPasskeyAuthError(error: unknown): string {
     normalized.includes("notallowederror") ||
     normalized.includes("timed out or was not allowed")
   ) {
-    return "Passkey access was blocked or timed out. If you already created a Resonate passkey, use Sign in; otherwise try Create account again and approve the browser or system passkey prompt.";
+    return "The passkey prompt was closed or timed out, so nothing was created or signed in. If you already have a Resonate passkey, use Sign in; otherwise select Create account again and confirm with your face, fingerprint or PIN.";
   }
 
   return message;
@@ -297,12 +307,19 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       console.log("[Auth] Using self-hosted Passkey server (no ZeroDev Project ID)");
     }
 
+    const hint = passkeyHint();
+
     const buildAccount = async (webAuthnMode: WebAuthnMode) => {
       const webAuthnKey = await toWebAuthnKey({
-        passkeyName: "Resonate",
+        // #2875: a new passkey carries when it was made, so the device never
+        // lists two identical entries; sign-in asks for the passkey used last.
+        passkeyName: newPasskeyName(),
         passkeyServerUrl,
         mode: webAuthnMode,
         rpID: getPasskeyRpId(),
+        ...(webAuthnMode === passkey.WebAuthnMode.Login && hint
+          ? { passkeyServerHeaders: { [PASSKEY_HINT_HEADER]: hint } }
+          : {}),
       });
 
       const passkeyValidator = await toPasskeyValidator(publicClient, {
@@ -324,12 +341,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     try {
       result = await buildAccount(mode);
     } catch (error) {
-      if (mode === passkey.WebAuthnMode.Register && isRetryablePasskeyRegistrationError(error)) {
-        console.warn("[Auth] Registration could not create a new passkey; retrying with the existing passkey.");
-        result = await buildAccount(passkey.WebAuthnMode.Login);
-      } else {
-        throw error;
+      // #2875: never fall back to another passkey on our own. A failed
+      // "Create account" says so; a failed remembered passkey lets the person
+      // choose from all their passkeys on the next try.
+      if (mode === passkey.WebAuthnMode.Login && hint) {
+        skipPasskeyHintOnce();
+        throw new RememberedPasskeyError(error);
       }
+      throw error;
     }
 
     if (
@@ -401,6 +420,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       }
 
       const authAddress = result.address ?? saAddress;
+      rememberPasskey(webAuthnKey?.authenticatorId, saAddress);
       localStorage.setItem(TOKEN_KEY, result.accessToken);
       localStorage.setItem(ADDRESS_KEY, authAddress.toLowerCase());
       // Store the actual SA address (used for on-chain transactions) separately
@@ -511,6 +531,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const disconnect = useCallback(() => {
     clearStoredAuthSession();
     clearEmbeddedAccount();
+    forgetPasskey();
     clearAuthState();
     setError(undefined);
     setErrorCode(undefined);
