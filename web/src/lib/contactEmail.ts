@@ -87,6 +87,8 @@ export const CONTACT_EMAIL_ERROR_MESSAGES = {
     "The mail server refused that address. Check it, then try again or use Resend.",
   invalid_or_expired:
     "This confirmation link has expired or was already used. Ask for a new one in Settings.",
+  address_in_use:
+    "This address is already confirmed on another Resonate account. Sign in to that account, or add a different address in Settings.",
   invalid: "This unsubscribe link is not valid. You can change your email notices in Settings.",
 } as const;
 

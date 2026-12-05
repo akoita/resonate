@@ -28,6 +28,7 @@ import { signUnsubscribeToken } from "../modules/email/email_tokens";
 import { LogEmailTransport, PermanentEmailError, TransientEmailError } from "../modules/email/email_transport";
 import { NoticeService } from "../modules/notifications/notice.service";
 import { EventBus } from "../modules/shared/event_bus";
+import { ensureConfirmedAddressIndex } from "./contact_email_index";
 
 const TEST_PREFIX = `email_notices_${Date.now()}_`;
 const SECRET = "integration-signing-secret";
@@ -148,6 +149,7 @@ describe("email notices integration", () => {
   beforeAll(async () => {
     // Structured logs and audit lines are noise here; log content is asserted in unit specs.
     jest.spyOn(console, "info").mockImplementation(() => undefined);
+    await ensureConfirmedAddressIndex();
     process.env.ADMIN_ADDRESSES = U.admin;
     process.env.OPERATOR_ADDRESSES = `${U.operator},${OPERATOR_WALLET}`;
 
@@ -229,6 +231,40 @@ describe("email notices integration", () => {
       expect(await contacts.getState(U.bare)).toMatchObject({ status: "confirmed" });
       await expectRejects(contacts.confirm(token), BadRequestException);
       await expect(contacts.confirm(token)).rejects.toMatchObject({ response: { code: "invalid_or_expired" } });
+    });
+
+    it("confirms an address on one account only; a second account is told to sign in or use another (#2881)", async () => {
+      const first = name("one_email_first");
+      const second = name("one_email_second");
+      const shared = addressOf("one_email_shared");
+      await prisma.user.createMany({
+        data: [first, second].map((id) => ({ id, email: `${id}@wallet.placeholder` })),
+      });
+      try {
+        // Both may type the address: a pending address reserves nothing.
+        await contacts.setAddress(first, shared);
+        const firstToken = lastTokenIn(transport.sent[transport.sent.length - 1], "email/confirm");
+        await contacts.setAddress(second, shared.toUpperCase());
+        const secondToken = lastTokenIn(transport.sent[transport.sent.length - 1], "email/confirm");
+
+        await expect(contacts.confirm(firstToken)).resolves.toEqual({ status: "confirmed" });
+        await expectRejects(contacts.confirm(secondToken), ConflictException);
+        await expect(contacts.confirm(secondToken)).rejects.toMatchObject({ response: { code: "address_in_use" } });
+        expect(await contacts.getState(second)).toMatchObject({ status: "pending" });
+
+        // The database refuses it too, whatever the code path.
+        await expect(
+          prisma.contactEmail.update({ where: { userId: second }, data: { status: "confirmed" } }),
+        ).rejects.toMatchObject({ code: "P2002" });
+
+        // Once the first account lets go of the address, the second can confirm it.
+        await contacts.remove(first);
+        await expect(contacts.confirm(secondToken)).resolves.toEqual({ status: "confirmed" });
+      } finally {
+        await prisma.notice.deleteMany({ where: { recipientUserId: { in: [first, second] } } });
+        await prisma.contactEmail.deleteMany({ where: { userId: { in: [first, second] } } });
+        await prisma.user.deleteMany({ where: { id: { in: [first, second] } } });
+      }
     });
 
     it("rejects an expired or unknown token", async () => {

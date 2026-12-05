@@ -49,7 +49,9 @@ export type AuthInviteStatus =
   | "invite_invalid"
   | "invite_expired"
   | "invite_used"
-  | "invite_artist_cap_reached";
+  | "invite_artist_cap_reached"
+  /** #2881: the invitation was emailed to an address that already has an account. */
+  | "invite_existing_account";
 
 /** Welcome test money for newcomers on test networks (staging only). */
 export type WelcomeFundsStatus = {
