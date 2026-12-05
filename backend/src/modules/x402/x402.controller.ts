@@ -55,6 +55,10 @@ import {
 import { X402_SMART_ACCOUNT_RECEIPT_TIMEOUT_MS } from './x402.smart-account';
 import { knownStemFileExtension } from '../shared/stem-media';
 import { STEM_SOURCE_HOLD_REFUSAL } from '../catalog/remix-source-hold';
+import {
+  FULLY_AI_NOT_PAID_REFUSAL,
+  isEarningEligible,
+} from '../catalog/ai-disclosure.policy';
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 
 /**
@@ -1462,6 +1466,10 @@ export class X402Controller {
     }
     if (stem.track?.release?.sourceHoldReason) {
       throw new ConflictException(STEM_SOURCE_HOLD_REFUSAL);
+    }
+    // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold.
+    if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
+      throw new ConflictException(FULLY_AI_NOT_PAID_REFUSAL);
     }
     if (stem.isCurrent === false) {
       throw new ConflictException({

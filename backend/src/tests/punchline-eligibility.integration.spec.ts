@@ -13,6 +13,7 @@
  *   (e) unpublished (processing) release → track_not_published
  *   (f) low-trust rights route (LIMITED_MONITORING) → rights_not_allowed
  *   (g) missing track → track_not_found (no track snapshot)
+ *   (i) fully AI-generated track → fully_ai_not_paid (ADR-BM-5 amendment)
  *
  * Run: npx jest --runInBand --forceExit --config jest.integration.config.js \
  *        --testPathPattern='punchline-eligibility'
@@ -296,6 +297,25 @@ describe("Punchline eligibility (integration)", () => {
 
     expect(result.eligible).toBe(false);
     expect(codesOf(result)).toContain("rights_not_allowed");
+  });
+
+  it("(i) denies a fully AI-generated track with fully_ai_not_paid (ADR-BM-5 amendment)", async () => {
+    const trackId = `${ELIGIBLE}_track`;
+    const original = await prisma.track.findUniqueOrThrow({
+      where: { id: trackId },
+      select: { aiDisclosureLevel: true },
+    });
+    await prisma.track.update({ where: { id: trackId }, data: { aiDisclosureLevel: "ALL" } });
+    try {
+      const result = await service.checkEligibility(trackId);
+      expect(result.eligible).toBe(false);
+      expect(codesOf(result)).toEqual(["fully_ai_not_paid"]);
+    } finally {
+      await prisma.track.update({
+        where: { id: trackId },
+        data: { aiDisclosureLevel: original.aiDisclosureLevel },
+      });
+    }
   });
 
   it("(g) reports track_not_found for a missing track and omits the snapshot", async () => {

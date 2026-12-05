@@ -6,6 +6,7 @@ import { MintAuthorizationService } from "../modules/contracts/mint-authorizatio
 import { UploadRightsRoutingService } from "../modules/rights/upload-rights-routing.service";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
 import { PayoutEligibilityService } from "../modules/trust/payout-eligibility.service";
+import { StemPricingService } from "../modules/pricing/stem-pricing.service";
 
 /**
  * Payout Eligibility — Integration (Testcontainers, real Prisma) (#1498).
@@ -163,6 +164,53 @@ describe("Payout eligibility gate (integration)", () => {
       caught instanceof ForbiddenException ? caught.getResponse() : null;
     expect((response as { code?: string })?.code).toBe("payout_not_eligible");
     expect(reasonCodes(caught)).toContain("human_verification_required");
+  });
+
+  it("never mints or prices a fully AI-generated track (ADR-BM-5 amendment)", async () => {
+    const original = await prisma.track.findUniqueOrThrow({
+      where: { id: trackId },
+      select: { aiDisclosureLevel: true },
+    });
+    await prisma.track.update({ where: { id: trackId }, data: { aiDisclosureLevel: "ALL" } });
+    try {
+      let caught: unknown;
+      try {
+        await mintAuthorization.createAuthorization(
+          artistUserId,
+          { stemId, chainId: 31337, minterAddress: MINTER_ADDRESS } as never,
+          "http://localhost:3000",
+        );
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(ForbiddenException);
+      const response =
+        caught instanceof ForbiddenException ? caught.getResponse() : null;
+      expect((response as { code?: string })?.code).toBe("fully_ai_not_paid");
+
+      const pricing = new StemPricingService();
+      let pricingError: unknown;
+      try {
+        await pricing.upsertPricing(stemId, artistUserId, {
+          basePlayPriceUsd: 0.05,
+          remixLicenseUsd: 5,
+          commercialLicenseUsd: 25,
+        } as never);
+      } catch (error) {
+        pricingError = error;
+      }
+      expect(pricingError).toBeInstanceOf(ForbiddenException);
+      const byRelease = await pricing.batchUpdateByRelease(releaseId, artistUserId, {
+        basePlayPriceUsd: 0.05,
+      } as never);
+      expect(byRelease.updated).toBe(0);
+      expect(await prisma.stemPricing.count({ where: { stemId } })).toBe(0);
+    } finally {
+      await prisma.track.update({
+        where: { id: trackId },
+        data: { aiDisclosureLevel: original.aiDisclosureLevel },
+      });
+    }
   });
 
   it("does NOT gate an operator-designated beneficiary", async () => {

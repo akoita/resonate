@@ -1367,12 +1367,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Available", "Catalog, search, artist pages, playlists, direct links, playback and Browse stems."],
               ["Left out", "Personalized recommendations, AI DJ picks, Trending and the activity that ranks Top Artists."],
+              ["Never sold or paid", "No marketplace listing, stem sale, paid licence or payout."],
             ],
           },
           {
             kind: "list",
             items: [
-              "AI-assisted tracks stay eligible everywhere and keep their label.",
+              "AI-assisted tracks stay eligible everywhere, earn as usual and keep their label.",
             ],
           },
           {
@@ -3668,7 +3669,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Generate original tracks from a text prompt and publish them to your catalog, with AI provenance recorded automatically.",
     category: "create",
     audiences: ["artist"],
-    keywords: ["create", "generate", "ai music", "lyria", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance"],
+    keywords: ["create", "generate", "ai music", "lyria", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated"],
     sections: [
       {
         id: "generate",
@@ -3728,6 +3729,34 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "It is recorded in the credit ledger and the audit log, and notifies the requester.",
               "A request is resolved once, and never by the person who made it. The Resolved tab keeps the history.",
             ],
+          },
+        ],
+      },
+      {
+        id: "generated-music-never-paid",
+        heading: "Generated music is for fun, not for sale",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["With a generated track you can", "You can't"],
+            rows: [
+              ["Keep it, play it and share it", "Sell it, mint it or list it in the marketplace"],
+              ["Publish it with its AI-generated label", "License it for a fee, or earn from plays"],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Credits pay for the tool, like studio time. No one is paid for the music it makes, and Resonate takes no cut of it.",
+              "AI-assisted work still earns: a human recording or a remix of licensed stems where AI helped with a part.",
+              "Artists can still sell licences of their own songs to people who remix them, with or without AI.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Why",
+            text: "Resonate puts human artists first. Music made from a prompt shouldn't compete with them for money or attention.",
           },
         ],
       },
@@ -7597,6 +7626,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Nothing you type is kept.",
               "A play an assistant starts counts toward an artist's earnings only after you confirm it on your own Resonate.",
               "Each artist's choices for agents are followed: an artist can keep their music out of focus sessions or refuse any AI use.",
+              "Fully AI-generated music is never bought, sold or paid.",
             ],
           },
         ],

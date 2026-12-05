@@ -232,12 +232,46 @@ artist discovery:
 - Trending rankings;
 - engagement used to rank Top Artists.
 
-This is a promotion rule, not a delisting or monetization ban. Fully
-AI-generated tracks remain available through direct catalog/search, artist
-pages, owned playlists, release links, playback, and labeled marketplace
-discovery. `PARTLY` tracks remain promotion-eligible with disclosure.
+This promotion rule is not a delisting. Fully AI-generated tracks remain
+available through direct catalog/search, artist pages, owned playlists,
+release links and playback. Since 2026-12-05 they are also never paid (see
+[Never paid](#never-paid-fully-ai-generated-music)). `PARTLY` tracks remain
+promotion-eligible with disclosure.
 `UNDECLARED` legacy tracks remain available and honestly labeled while the
 migration and later integrity work continue.
+
+## Never paid: fully AI-generated music
+
+The [ADR-BM-5 amendment of 2026-12-05](../strategy/business-model-phase0-decisions.md#adr-bm-5-amendment--fully-ai-generated-music-is-never-paid-2026-12-05)
+makes AI disclosure an input to monetization. Music generated from a prompt is
+a hobby and a personal creation tool on Resonate, not a competitor to human
+craft:
+
+| Level | Earns money? |
+| --- | --- |
+| Human-made (`NONE`), legacy (`UNDECLARED`) | Yes, under the usual payout rules. |
+| AI-assisted (`PARTLY`) | Yes. Human work where AI helped with a part, including remixes built on licensed human stems (source share per ADR-LD-1). |
+| Fully AI-generated (`ALL`) | **Never.** No marketplace mint or listing, no agent purchase, no paid licence, no listener payout. |
+
+- Resonate earns from the AI **tools** (generation credits, ADR-BM-3), never
+  from generated music.
+- An artist can still sell licences of their own human-made work to people
+  who then use AI on it; that money goes to the human whose work was used.
+- The policy is `isEarningEligible` in
+  `backend/src/modules/catalog/ai-disclosure.policy.ts`. Refusals use the
+  stable code `fully_ai_not_paid` (`FULLY_AI_NOT_PAID_REFUSAL`) at:
+  marketplace mint authorization
+  (`backend/src/modules/contracts/mint-authorization.service.ts`), stem
+  pricing writes (`backend/src/modules/pricing/stem-pricing.service.ts`), and
+  agent stem purchases over x402 (`x402.middleware.ts`, and the stem quote in
+  `x402.controller.ts`). Crate quotes need a marketplace listing, so fully
+  AI-generated tracks no longer reach them.
+- A purchase already settled stays honoured: buyers keep what they bought.
+
+Not yet done (tracked in the follow-up issue linked from the PR): opening
+generation tools to listeners without an artist profile, the creator tier
+price for AI tools, removing listings minted before this rule, and a
+declaration dispute path for a track wrongly declared as human-made.
 
 ## Payout boundary
 
@@ -322,8 +356,8 @@ Tracked by the [AI Music Integrity epic
   artist identity, project files/stems, session evidence, or third-party
   verification), planned separately under the epic;
 - general-purpose DDEX XML import/export;
-- any future policy decision that makes AI disclosure an input to payout
-  eligibility.
+- listener access to generation tools, the creator-tier price, and removal of
+  marketplace listings minted before the 2026-12-05 never-paid rule.
 
 ## References
 
