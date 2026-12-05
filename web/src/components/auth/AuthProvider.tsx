@@ -24,7 +24,6 @@ import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy
 import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
 import {
   PASSKEY_HINT_HEADER,
-  forgetPasskey,
   newPasskeyName,
   passkeyHint,
   rememberPasskey,
@@ -531,7 +530,6 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const disconnect = useCallback(() => {
     clearStoredAuthSession();
     clearEmbeddedAccount();
-    forgetPasskey();
     clearAuthState();
     setError(undefined);
     setErrorCode(undefined);
