@@ -1,0 +1,49 @@
+# TEMPORARY (#2876): runs the hosted-signer check on Base Sepolia from the
+# working branch, because cloud sessions cannot reach the test network. Remove
+# this file before the branch is merged.
+name: TMP hosted signer check
+on:
+  push:
+    branches: [claude/project-thread-z9ci8w]
+    paths:
+      - experiments/second-signer-spike/**
+      - .github/workflows/tmp-hosted-signer-check.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: contracts-staging
+    timeout-minutes: 20
+    env:
+      RPC_URL: ${{ secrets.BASE_SEPOLIA_RPC_URL || vars.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org' }}
+      BUNDLER_URL: https://staging.resonate.pydes.xyz/api/bundler
+      API_BASE: ${{ vars.STAGING_API_BASE }}
+      PAYMENT_TOKEN: ${{ vars.PAYMENT_TOKEN }}
+      FUNDER_PRIVATE_KEY: ${{ secrets.SMOKE_WALLET_PRIVATE_KEY }}
+      HOSTED_PROJECT_ID: ${{ vars.NEXT_PUBLIC_ZERODEV_PROJECT_ID }}
+      HOSTED_SIGNER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - name: Prepare
+        working-directory: experiments/second-signer-spike
+        run: |
+          set -o pipefail
+          trap 'echo "::error title=prepare failed::$(tail -c 900 prep.log 2>/dev/null | tr "\n" " ")"' ERR
+          for v in RPC_URL API_BASE PAYMENT_TOKEN FUNDER_PRIVATE_KEY HOSTED_PROJECT_ID; do [ -n "${!v}" ] && echo "::notice title=env::$v set" || echo "::warning title=env::$v missing"; done
+          mkdir -p vendor/auth vendor/shared
+          cp ../../backend/src/modules/auth/{wallet_signature_check,kernel_passkey_signature,passkey_signature}.ts vendor/auth/
+          cp ../../backend/src/modules/shared/local_signature_validator.ts vendor/shared/
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm i --ignore-scripts --no-audit --no-fund @zerodev/sdk@5.5.10 @zerodev/ecdsa-validator@5.4.9 @zerodev/passkey-validator@5.6.0 @zerodev/webauthn-key@5.5.0 @zerodev/wallet-core@0.0.7 viem@2.56.0 tslib@2 tsx@4 esbuild@0.25.12 playwright@1.63.0 > prep.log 2>&1
+          node node_modules/esbuild/install.js >> prep.log 2>&1
+          npx playwright install --with-deps chromium >> prep.log 2>&1
+      - name: Run check
+        working-directory: experiments/second-signer-spike
+        run: |
+          set -o pipefail
+          npx tsx spike.ts 2>&1 | tee run.log || { echo "::error title=run failed::$(grep -v '^::' run.log | tail -c 900 | tr '\n' ' ')"; exit 1; }
