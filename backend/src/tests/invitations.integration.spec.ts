@@ -177,6 +177,31 @@ describe("InvitationsService (integration)", () => {
     expect(notifyOperatorsOfWaitlistEntry).toHaveBeenCalledTimes(1);
   });
 
+  it("emails the invitation code when an operator invites a waiting-list entry", async () => {
+    const transport = new LogEmailTransport();
+    const config = { isAvailable: () => true, frontendUrl: "https://app.test", footerText: "" } as unknown as EmailConfig;
+    const withEmail = new InvitationsService(transport, config);
+    const email = `${TEST_PREFIX}invite-me@example.com`;
+    waitlistEmails.push(email.toLowerCase());
+    await withEmail.joinWaitlist({ email, kind: "listener", consent: true });
+    const entry = await prisma.waitlistEntry.findUniqueOrThrow({ where: { emailNormalized: email.toLowerCase() } });
+    transport.sent.length = 0;
+
+    const invited = await withEmail.inviteWaitlistEntry(OPERATOR, entry.id);
+    invitationIds.push(invited.id);
+    expect(invited.emailed).toBe(true);
+    expect(transport.sent).toHaveLength(1);
+    expect(transport.sent[0].to).toBe(email);
+    expect(transport.sent[0].text).toContain(invited.code);
+    expect(transport.sent[0].text).toContain(`https://app.test/?invite=${encodeURIComponent(invited.code)}`);
+
+    transport.failWith = new Error("smtp down");
+    const again = await withEmail.inviteWaitlistEntry(OPERATOR, entry.id);
+    invitationIds.push(again.id);
+    expect(again.emailed).toBe(false);
+    expect(again.code).toBeTruthy();
+  });
+
   it("still joins the list when the email cannot be sent", async () => {
     const transport = new LogEmailTransport();
     transport.failWith = new Error("smtp down");

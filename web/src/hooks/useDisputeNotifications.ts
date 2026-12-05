@@ -7,6 +7,7 @@ import {
   markAllWalletNotificationsRead,
   markWalletNotificationRead,
 } from "../lib/walletNotifications";
+import { announceNotificationArrived } from "../lib/notificationEvents";
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
@@ -301,6 +302,7 @@ export function useDisputeNotifications(walletAddress?: string, token?: string |
         if (activeWalletAddressRef.current !== normalizedWalletAddress
           || activeSessionScopeRef.current !== sessionScope) return;
         setSnapshot((prev) => prependWalletNotification(prev, normalizedWalletAddress, notification, sessionScope));
+        announceNotificationArrived(notification.type);
       },
       onDisputeStatus: (update) => {
         if (activeWalletAddressRef.current !== normalizedWalletAddress

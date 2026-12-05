@@ -9,7 +9,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { EmailConfig } from "../email/email_config";
-import { renderWaitlistReceiptEmail } from "../email/email_templates";
+import { renderWaitlistInvitationEmail, renderWaitlistReceiptEmail } from "../email/email_templates";
 import { EMAIL_TRANSPORT, emailErrorCode, type EmailTransport } from "../email/email_transport";
 import { NotificationService } from "../notifications/notification.service";
 import { writeStructuredLog } from "../shared/structured_logging";
@@ -436,6 +436,26 @@ export class InvitationsService {
     }
   }
 
+  /** Email the new code to the person. Never fails the invite; the operator still sees the code. */
+  private async sendWaitlistInvitation(
+    address: string,
+    input: { code: string; kind: InvitationRole; expiresAt: Date | null },
+  ): Promise<boolean> {
+    if (!this.transport || !this.emailConfig || !this.waitlistEmailAvailable()) return false;
+    try {
+      await this.transport.send(renderWaitlistInvitationEmail(address, input, this.emailConfig));
+      return true;
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "waitlist.invitation_send_failed",
+        message: "Could not email a waiting-list invitation",
+        errorCode: emailErrorCode(error),
+      });
+      return false;
+    }
+  }
+
   /** In-app notice to operators. Carries the role only, never the address. */
   private async notifyOperatorsOfWaitlistEntry(kind: InvitationRole): Promise<void> {
     if (!this.notifications) return;
@@ -499,6 +519,11 @@ export class InvitationsService {
       now,
     );
     await prisma.waitlistEntry.update({ where: { id }, data: { invitedAt: now } });
-    return { ...created, email: entry.email };
+    const emailed = await this.sendWaitlistInvitation(entry.email, {
+      code: created.code,
+      kind: entry.kind === "artist" ? "artist" : "listener",
+      expiresAt: created.expiresAt ? new Date(created.expiresAt) : null,
+    });
+    return { ...created, email: entry.email, emailed };
   }
 }
