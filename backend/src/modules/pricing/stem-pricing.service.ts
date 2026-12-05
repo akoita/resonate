@@ -8,6 +8,10 @@ import {
 import { prisma } from "../../db/prisma";
 import { calculatePrice, PricingInput } from "../../pricing/pricing";
 import { resolveStemSource, type StemSourceValue } from "../shared/stem-source";
+import {
+  FULLY_AI_NOT_PAID_REFUSAL,
+  isEarningEligible,
+} from "../catalog/ai-disclosure.policy";
 
 export interface StemPricingDto {
   basePlayPriceUsd: number;
@@ -278,6 +282,8 @@ export class StemPricingService {
 
     const stemIds: string[] = [];
     for (const track of release.tracks) {
+      // Fully AI-generated tracks are never priced (ADR-BM-5 amendment).
+      if (!isEarningEligible(track.aiDisclosureLevel)) continue;
       for (const stem of track.stems) {
         stemIds.push(stem.id);
       }
@@ -338,6 +344,8 @@ export class StemPricingService {
     // Collect all valid stem IDs from this release
     const validStemIds = new Set<string>();
     for (const track of release.tracks) {
+      // Fully AI-generated tracks are never priced (ADR-BM-5 amendment).
+      if (!isEarningEligible(track.aiDisclosureLevel)) continue;
       for (const stem of track.stems) {
         validStemIds.add(stem.id);
       }
@@ -380,7 +388,7 @@ export class StemPricingService {
   private async validateCurrentStemForPricing(stemId: string): Promise<void> {
     const stem = await prisma.stem.findUnique({
       where: { id: stemId },
-      select: { isCurrent: true },
+      select: { isCurrent: true, track: { select: { aiDisclosureLevel: true } } },
     });
 
     if (!stem) {
@@ -390,6 +398,10 @@ export class StemPricingService {
       throw new ConflictException(
         `Historical stem ${stemId} cannot receive new pricing`,
       );
+    }
+    // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold.
+    if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
+      throw new ForbiddenException(FULLY_AI_NOT_PAID_REFUSAL);
     }
   }
 

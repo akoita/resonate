@@ -66,6 +66,12 @@ export const AGENT_RULES: readonly AgentRule[] = [
     title: "Agents follow each artist's choices",
     text: "Each artist chooses whether agents may play their music in focus sessions, find it for licensing on request, or ask to use it with AI. An artist who chose never is never asked.",
   },
+  {
+    id: "fully-ai-never-paid",
+    source: "ADR-BM-5",
+    title: "Fully AI-generated music is never paid",
+    text: "Music generated from a prompt is free to make, play and share, but no one can buy, sell or license it, and it earns no payout. Human work made with AI help earns as usual.",
+  },
 ] as const;
 
 /** Public page with the same rules, relative to the web app. */

@@ -8,6 +8,10 @@ import { X402PaymentService } from './x402.payment.service';
 import { writeStructuredLog } from '../shared/structured_logging';
 import { SMART_ACCOUNT_PROOF_REFUSAL, isSmartAccountPaymentProof } from './x402.payer-binding';
 import { STEM_SOURCE_HOLD_REFUSAL } from '../catalog/remix-source-hold';
+import {
+  FULLY_AI_NOT_PAID_REFUSAL,
+  isEarningEligible,
+} from '../catalog/ai-disclosure.policy';
 
 /**
  * X402Middleware — NestJS adapter for the x402 Express payment middleware.
@@ -116,6 +120,12 @@ export class X402Middleware implements NestMiddleware {
       return res.status(409).json(STEM_SOURCE_HOLD_REFUSAL);
     }
 
+    // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold.
+    // Settled purchases above stay honoured; no new challenge or settlement.
+    if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
+      return res.status(409).json(FULLY_AI_NOT_PAID_REFUSAL);
+    }
+
     const listedSettlementCheck = await this.validateListedStemSettlementRequest(req, stemId);
     if (!listedSettlementCheck.ok) {
       return res.status(listedSettlementCheck.status).json({
@@ -215,7 +225,12 @@ export class X402Middleware implements NestMiddleware {
         uri: true,
         mimeType: true,
         isCurrent: true,
-        track: { select: { release: { select: { sourceHoldReason: true } } } },
+        track: {
+          select: {
+            aiDisclosureLevel: true,
+            release: { select: { sourceHoldReason: true } },
+          },
+        },
       },
     });
   }

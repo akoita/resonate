@@ -54,10 +54,10 @@ function getPresentation(
         label: "AI-generated",
         title:
           disclosure.source === "resonate_native"
-            ? "Resonate recorded this music as fully AI-generated from platform provenance."
+            ? "Resonate recorded this music as fully AI-generated from platform provenance. It is free to play and share, and never sold or paid."
             : disclosure.source === "remix_derived"
-              ? "Resonate derived that this remix is fully AI-generated from its creation mode."
-              : "The uploader declared that this music is fully AI-generated.",
+              ? "Resonate derived that this remix is fully AI-generated from its creation mode. It is free to play and share, and never sold or paid."
+              : "The uploader declared that this music is fully AI-generated. It is free to play and share, and never sold or paid.",
         color: "#ddd6fe",
         background: "rgba(124, 58, 237, 0.14)",
         border: "rgba(124, 58, 237, 0.34)",

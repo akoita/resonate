@@ -3,6 +3,10 @@ import { ConfigService } from "@nestjs/config";
 import { prisma } from "../../db/prisma";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import {
+  FULLY_AI_NOT_PAID_REFUSAL,
+  isEarningEligible,
+} from "../catalog/ai-disclosure.policy";
+import {
   PUNCHLINE_PUBLISHED_RELEASE_STATUSES,
   PUNCHLINE_RIGHTS_LABEL,
   PUNCHLINE_RIGHTS_SUMMARY,
@@ -47,7 +51,9 @@ export type PunchlineEligibilityReasonCode =
   | "no_vocals_stem"
   | "content_quarantined"
   | "content_removed"
-  | "rights_not_allowed";
+  | "rights_not_allowed"
+  /** ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold. */
+  | "fully_ai_not_paid";
 
 export interface PunchlineEligibilityResult {
   /** True only when no gate produced a reason. */
@@ -143,6 +149,7 @@ export class PunchlineEligibilityService {
         releaseId: true,
         contentStatus: true,
         rightsRoute: true,
+        aiDisclosureLevel: true,
         release: {
           select: {
             status: true,
@@ -257,6 +264,15 @@ export class PunchlineEligibilityService {
         code: "rights_not_allowed",
         message:
           "This track's catalog rights are not verified for publication. Punchline Drops require a trusted or standard rights route.",
+      });
+    }
+
+    // 5) Fully AI-generated music is never sold or paid (ADR-BM-5 amendment).
+    if (!isEarningEligible(track.aiDisclosureLevel)) {
+      reasons.push({
+        code: FULLY_AI_NOT_PAID_REFUSAL.code,
+        message:
+          "This track is fully AI-generated. It can be played and shared, but it can't be sold as a Punchline Drop.",
       });
     }
 

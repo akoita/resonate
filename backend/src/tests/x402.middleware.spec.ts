@@ -428,6 +428,68 @@ describe('X402Middleware', () => {
       expect(res.status).toHaveBeenCalledWith(403);
     });
 
+    describe('a fully AI-generated track (ADR-BM-5 amendment, never paid)', () => {
+      const aiStem = {
+        id: 'stem_1',
+        uri: 'https://example.com/stem.mp3',
+        mimeType: 'audio/mpeg',
+        isCurrent: true,
+        track: { aiDisclosureLevel: 'ALL', release: { sourceHoldReason: null } },
+      };
+      const mocks = () =>
+        (jest.requireMock('../db/prisma') as {
+          prisma: { stem: { findUnique: jest.Mock }; x402Settlement: { findUnique: jest.Mock } };
+        }).prisma;
+
+      it('issues no payment challenge', async () => {
+        mocks().stem.findUnique.mockResolvedValue(aiStem);
+        mocks().x402Settlement.findUnique.mockResolvedValue(null);
+        const middleware = createMiddleware(createMockConfig());
+        const req = createMockReq('/api/stems/stem_1/x402');
+        const { res } = createMockRes();
+        const next = jest.fn();
+
+        await middleware.use(req as Request, res as Response, next);
+
+        expect(next).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(409);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 'fully_ai_not_paid' }));
+      });
+
+      it('settles no payment', async () => {
+        mocks().stem.findUnique.mockResolvedValue(aiStem);
+        mocks().x402Settlement.findUnique.mockResolvedValue(null);
+        const config = createMockConfig();
+        const paymentService = new X402PaymentService(config);
+        const verifyAndSettle = jest.spyOn(paymentService, 'verifyAndSettle');
+        const middleware = createMiddleware(config, paymentService);
+        const req = createMockReq('/api/stems/stem_1/x402', { 'x-payment': 'new-payment' });
+        const { res } = createMockRes();
+        const next = jest.fn();
+
+        await middleware.use(req as Request, res as Response, next);
+
+        expect(verifyAndSettle).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(409);
+      });
+
+      it('still allows an AI-assisted track', async () => {
+        mocks().stem.findUnique.mockResolvedValue({
+          ...aiStem,
+          track: { aiDisclosureLevel: 'PARTLY', release: { sourceHoldReason: null } },
+        });
+        mocks().x402Settlement.findUnique.mockResolvedValue(null);
+        const middleware = createMiddleware(createMockConfig());
+        const req = createMockReq('/api/stems/stem_1/x402');
+        const { res } = createMockRes();
+        const next = jest.fn();
+
+        await middleware.use(req as Request, res as Response, next);
+
+        expect(res.json).not.toHaveBeenCalledWith(expect.objectContaining({ code: 'fully_ai_not_paid' }));
+      });
+    });
+
     describe('a published remix on a source hold (#2601)', () => {
       const heldStem = {
         id: 'stem_1',
