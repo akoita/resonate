@@ -6,6 +6,10 @@ import { AuditService } from "../audit/audit.service";
 import { parseEnvList } from "../../config/env";
 import { normalizeUserId } from "../identity/user_id";
 
+export type SignInMethods = {
+  passkeys: Array<{ id: string; addedAt: string; lastUsedAt: string }>;
+};
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -141,6 +145,26 @@ export class AuthService {
     }
     const user = await prisma.user.findUnique({ where: { id: input.userId.toLowerCase() }, select: { id: true } });
     return user !== null;
+  }
+
+  /**
+   * The ways the signed-in person can sign in (#2877). Today that is the
+   * passkeys recorded for the account; `lastUsedAt` is the last sign-in that
+   * proved the passkey. Never returns key material.
+   */
+  async listSignInMethods(userId: string): Promise<SignInMethods> {
+    const passkeys = await prisma.passkeyIdentity.findMany({
+      where: { userId: userId.toLowerCase() },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, createdAt: true, updatedAt: true },
+    });
+    return {
+      passkeys: passkeys.map((passkey) => ({
+        id: passkey.id,
+        addedAt: passkey.createdAt.toISOString(),
+        lastUsedAt: passkey.updatedAt.toISOString(),
+      })),
+    };
   }
 
   async upsertWalletIdentity(input: {

@@ -10,6 +10,7 @@ import { PrivacyModule } from "../privacy/privacy.module";
 import { SharedModule } from "../shared/shared.module";
 import { AuthController } from "./auth.controller";
 import { WelcomeFundsController } from "./welcome_funds.controller";
+import { SignInMethodsController } from "./sign_in_methods.controller";
 import { AuthNonceService } from "./auth_nonce.service";
 import { AuthService } from "./auth.service";
 import { JwtStrategy } from "./jwt.strategy";
@@ -113,7 +114,7 @@ function getChainFromConfig(config: ConfigService): { chain: Chain; transport: R
       },
     }),
   ],
-  controllers: [AuthController, WelcomeFundsController],
+  controllers: [AuthController, WelcomeFundsController, SignInMethodsController],
   providers: [
     AuthService,
     AuthNonceService,
