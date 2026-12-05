@@ -36,7 +36,7 @@ function Invitations() {
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [newCode, setNewCode] = useState<{ code: string; role: InvitationRole; email?: string; emailed?: boolean } | null>(null);
+  const [newCode, setNewCode] = useState<{ code: string; role: InvitationRole; email?: string; emailed?: boolean; existingAccount?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [newRole, setNewRole] = useState<InvitationRole>("listener");
@@ -163,6 +163,9 @@ function Invitations() {
               {newCode.emailed
                 ? " We emailed it to them with a sign-up link. It is shown here only once."
                 : " It is shown only once: copy it now and send it to them."}
+              {newCode.existingAccount
+                ? " This address already has an account: the code is for that account to use after signing in, not for a new one."
+                : ""}
             </p>
             <div className={styles.codeRow}>
               <code>{newCode.code}</code>
@@ -231,7 +234,7 @@ function Invitations() {
                         onClick={() => token && void run(async () => {
                           const created = await inviteWaitlistEntry(token, entry.id);
                           setCopied(false);
-                          setNewCode({ code: created.code, role: created.role, email: created.email, emailed: created.emailed === true });
+                          setNewCode({ code: created.code, role: created.role, email: created.email, emailed: created.emailed === true, existingAccount: created.existingAccount === true });
                         })}
                       >
                         {entry.invitedAt ? "New code" : "Invite"}

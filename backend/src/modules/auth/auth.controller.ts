@@ -241,7 +241,7 @@ export class AuthController {
           return { status: "invite_required" as const };
         }
         try {
-          reservation = await this.invitations.reserve(input.inviteCode);
+          reservation = await this.invitations.reserve(input.inviteCode, new Date(), { newAccount: true });
         } catch (error) {
           if (error instanceof InvitationRefusedError) {
             return { status: `invite_${error.status}` as const };

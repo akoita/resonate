@@ -12,6 +12,8 @@ export const INVITE_STATUS_MESSAGES: Record<AuthInviteStatus, string> = {
   invite_used: "That invitation code has already been used.",
   invite_artist_cap_reached:
     "All founding-artist places are taken for now. Join the waiting list and we'll let you know when there is room.",
+  invite_existing_account:
+    "This invitation was sent to an email address that already has a Resonate account. Choose Sign in instead of creating a second account.",
 };
 
 export function isInviteStatus(value: unknown): value is AuthInviteStatus {

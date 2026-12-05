@@ -163,6 +163,12 @@ changes). `terms` and `account` notices are **required** and are always
 emailed to a confirmed address; `policy`, `incident`, `moderation` and `refund`
 can be turned off. Exported as `EMAIL_REQUIRED_NOTICE_CATEGORIES`.
 
+A confirmed address belongs to one account (#2881). An unconfirmed address
+reserves nothing; confirming one that another account has already confirmed
+answers 409 `address_in_use`. A partial unique index on confirmed addresses
+enforces it (Prisma cannot declare it, so integration suites apply the
+migration's statement through `tests/contact_email_index.ts`).
+
 How it works:
 
 - `NoticeService` is unchanged. A scheduled job,

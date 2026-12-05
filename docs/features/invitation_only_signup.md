@@ -65,12 +65,18 @@ checks a code before the passkey prompt.
 - When the code made for an entry is used, the entry is linked to the new
   account, so it is included in that account's data export and deleted by
   account erasure.
+- One email, one account (#2881). When an entry's address is already a
+  confirmed contact address on an account, Invite makes no listener code and
+  emails a reminder to sign in instead. An artist entry still gets a code,
+  with wording that asks the person to sign in and enter it in artist
+  onboarding. A code made for such an entry does not open a new account.
 
 ## Sign-in answers
 
 `POST /auth/verify` answers a refused registration with one of
-`invite_required`, `invite_invalid`, `invite_expired`, `invite_used` or
-`invite_artist_cap_reached`. A use of a code is counted before the account is
+`invite_required`, `invite_invalid`, `invite_expired`, `invite_used`,
+`invite_artist_cap_reached` or `invite_existing_account` (the code was emailed
+to an address that already has an account, #2881). A use of a code is counted before the account is
 created and given back if creating it fails.
 
 ## Routes
