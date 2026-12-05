@@ -5,6 +5,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { AUTH_COPY } from "../../lib/authCopy";
 import InviteSignupDialog from "./InviteSignupDialog";
+import EmailSignInDialog from "./EmailSignInDialog";
+import { emailSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl } from "../../lib/invitationCopy";
 import SignedInChip, { ACCOUNT_CHIP_FALLBACK } from "./SignedInChip";
@@ -27,6 +29,9 @@ export default function ConnectButton() {
   // that needed a code.
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
+  // #2876: email sign-in, shown only where the deployment or this browser turned it on.
+  const [emailOpen, setEmailOpen] = useState(false);
+  const emailEnabled = useSyncExternalStore(subscribe, () => emailSignInEnabled(), () => false);
 
   useEffect(() => {
     if (!sessionChecked || status === "authenticated") return;
@@ -137,6 +142,17 @@ export default function ConnectButton() {
         </button>
       </div>
 
+      {emailEnabled ? (
+        <button
+          type="button"
+          className="wallet-email-link"
+          onClick={() => setEmailOpen(true)}
+          disabled={status === "loading"}
+        >
+          Continue with email
+        </button>
+      ) : null}
+
       <p className={`wallet-legal-links${registrationMode === "invite" ? " wallet-legal-links--in-dialog" : ""}`}>
         By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
         the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
@@ -156,6 +172,13 @@ export default function ConnectButton() {
         </div>
       ) : null}
     </div>
+    {emailEnabled ? (
+      <EmailSignInDialog
+        open={emailOpen}
+        initialInviteCode={inviteCode || readRememberedInvite(sessionStorageOrNull())}
+        onClose={() => setEmailOpen(false)}
+      />
+    ) : null}
     <InviteSignupDialog
       open={inviteOpen}
       initialCode={inviteCode}

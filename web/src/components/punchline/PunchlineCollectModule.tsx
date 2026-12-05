@@ -46,6 +46,7 @@ import {
 } from "./punchlineCollectHelpers";
 import "../../styles/punchline.css";
 import { useSurfaceEnabled } from "../../hooks/useProductSurfaces";
+import { EMAIL_QUICK_CHECKOUT_MESSAGE, signedInWithEmail } from "../../lib/hostedKernelAccount";
 
 /**
  * Fan-facing "Collect moments" module (#486), rendered on the release page for
@@ -302,6 +303,8 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
   // collect result shape as the free path so success handling is shared.
   const runPaidCollect = useCallback(
     async (moment: PunchlineMoment): Promise<PunchlineCollectResult> => {
+      // #2876: no passkey prompt for a person who signed in with email.
+      if (signedInWithEmail()) throw new Error(EMAIL_QUICK_CHECKOUT_MESSAGE);
       let key = webAuthnKey;
       let session = { token, userId, addresses: [userId, authAddress, smartAccountAddress] };
       if (!key || authStatus !== "authenticated" || !token || !userId) {
