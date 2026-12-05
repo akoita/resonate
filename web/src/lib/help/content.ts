@@ -721,7 +721,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "The page also shows how many founding-artist places are taken, and the waiting list. Export it as a spreadsheet, choose Invite to make a single-use code for one person (it is emailed to them with a sign-up link), or Remove to take someone off the list when they ask. Each new sign-up also shows in your notifications bell, and the list updates by itself.",
+            text: "The page also shows founding-artist places taken and the waiting list. Invite emails one person a single-use code with a sign-up link. Remove takes someone off the list when they ask. Export saves the list as a spreadsheet. New sign-ups show in your notifications bell, and the list updates by itself.",
           },
         ],
       },
