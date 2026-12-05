@@ -523,6 +523,37 @@ async function hostedChecks(
     await hosted.setOutage(false);
   }
 
+  // H6. A brand-new account whose main key is the hosted signer (the "continue with email" path):
+  // sign in before the account exists on chain, then make a first payment that deploys it.
+  try {
+    const hostedValidator = await signerToEcdsaValidator(publicClient, { signer: hosted.account, entryPoint: ENTRY_POINT, kernelVersion: "0.3.1" });
+    const fresh = await createKernelAccount(publicClient, { plugins: { sudo: hostedValidator }, ...KERNEL });
+    const { message, nonce } = await signInMessage(fresh.address);
+    const signature = await fresh.signMessage({ message });
+    const proven = await provenSignInAddress(publicClient as never, { address: fresh.address, message, signature });
+    const deployedBefore = !!(await publicClient.getCode({ address: fresh.address }));
+    record(
+      "H6 new account signs in before it exists on chain",
+      proven?.toLowerCase() === fresh.address.toLowerCase() && !deployedBefore,
+      `account ${fresh.address}, on chain before: ${deployedBefore}; backend provenSignInAddress: ${proven ?? "null"}; staging: ${await stagingVerify(fresh.address, message, signature, nonce)}`,
+    );
+    const funder = createWalletClient({ account: privateKeyToAccount(FUNDER_KEY), chain: baseSepolia, transport: http(RPC_URL) });
+    const fundTx = await funder.sendTransaction({ to: fresh.address, value: parseEther("0.0005") });
+    await publicClient.waitForTransactionReceipt({ hash: fundTx });
+    const r = await send("first payment", fresh, [{ to: beneficiary, value: 1n }]);
+    const { message: m2 } = await signInMessage(fresh.address);
+    const proven2 = await provenSignInAddress(publicClient as never, { address: fresh.address, message: m2, signature: await fresh.signMessage({ message: m2 }) });
+    record("H7 new account pays and signs in after deployment", proven2?.toLowerCase() === fresh.address.toLowerCase(), `first payment tx ${r.tx}, gas ${r.gasCostEth} ETH; sign-in after: ${proven2 ?? "null"}`);
+    try {
+      const left = await publicClient.getBalance({ address: fresh.address });
+      if (left > parseEther("0.0002")) await send("refund new", fresh, [{ to: beneficiary, value: left - parseEther("0.0002") }]);
+    } catch {
+      // Best effort only.
+    }
+  } catch (error) {
+    record("H6 new account with the hosted signer as main key", false, short(error));
+  }
+
   // H4. After sign-out the provider refuses to sign for this session.
   const back = await hosted.signRaw(keccak256("0x02"));
   const out = await hosted.logout();
