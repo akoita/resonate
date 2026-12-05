@@ -54,20 +54,7 @@ export function skipPasskeyHintOnce(s: Stores | null = stores()): void {
   s?.session.setItem(SKIP_HINT_KEY, "1");
 }
 
-/**
- * Request headers for a passkey sign-in or signature prompt: they ask the
- * device for the remembered passkey, or nothing when there is none.
- */
-export function passkeyHintHeaders(s: Stores | null = stores()): Record<string, string> {
-  const hint = passkeyHint(s);
-  return hint ? { [PASSKEY_HINT_HEADER]: hint } : {};
-}
-
-/**
- * Drops the remembered passkey. Not called on sign-out: the id is public and
- * the same person usually signs back in; closing the prompt once is the way to
- * choose another passkey.
- */
+/** Signing out: the next person on this browser chooses their own passkey. */
 export function forgetPasskey(s: Stores | null = stores()): void {
   if (!s) return;
   s.local.removeItem(LAST_PASSKEY_KEY);
