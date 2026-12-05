@@ -11,6 +11,8 @@ describe("notification routing", () => {
     for (const role of ["operator", "admin"]) {
       expect(getNotificationHref(notification("credits_requested"), role)).toBe("/admin/credit-requests");
       expect(getNotificationActionHint(notification("credits_requested"), role)).toBe("Review credit requests →");
+      expect(getNotificationHref(notification("waitlist_joined"), role)).toBe("/admin/invitations");
+      expect(getNotificationActionHint(notification("waitlist_joined"), role)).toBe("Open the waiting list →");
     }
   });
 

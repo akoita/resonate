@@ -33,7 +33,8 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
   const [kind, setKind] = useState<InvitationRole>("listener");
   const [consent, setConsent] = useState(false);
   const [joining, setJoining] = useState(false);
-  const [joined, setJoined] = useState(false);
+  const [joined, setJoined] = useState<{ email: string; emailSent: boolean } | null>(null);
+  const joinedRef = useRef<HTMLDivElement>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,14 +71,20 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
     setJoining(true);
     setJoinError(null);
     try {
-      await joinWaitlist({ email: email.trim(), kind, consent });
-      setJoined(true);
+      const result = await joinWaitlist({ email: email.trim(), kind, consent });
+      setJoined({ email: email.trim(), emailSent: result?.confirmationEmail === true });
     } catch (error) {
       setJoinError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
     } finally {
       setJoining(false);
     }
   };
+
+  // The form, and the button that had focus, are replaced by the
+  // confirmation: move focus there so it is seen and announced.
+  useEffect(() => {
+    if (joined) joinedRef.current?.focus();
+  }, [joined]);
 
   const valid = check?.status === "valid";
 
@@ -129,9 +136,20 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
 
       <h3 className={styles.subtitle}>No invitation yet?</h3>
       {joined ? (
-        <p className={`${styles.message} ${styles.ok}`} role="status">
-          You&rsquo;re on the waiting list. We&rsquo;ll write to you when there is room.
-        </p>
+        <div ref={joinedRef} className={styles.joined} role="status" tabIndex={-1}>
+          <p className={styles.joinedTitle}>
+            <span aria-hidden="true" className={styles.joinedIcon}>✓</span> You&rsquo;re on the waiting list
+          </p>
+          <p className={styles.joinedText}>
+            {joined.emailSent
+              ? <>We&rsquo;ve sent a confirmation to <strong>{joined.email}</strong>. </>
+              : <>We saved <strong>{joined.email}</strong>. </>}
+            We&rsquo;ll write to you there with an invitation code when there is room.
+          </p>
+          {joined.emailSent ? (
+            <p className={styles.joinedHint}>No email in a few minutes? Check your spam folder.</p>
+          ) : null}
+        </div>
       ) : (
         <form className={styles.form} onSubmit={submitWaitlist}>
           <label className={styles.label} htmlFor={`${ids}-email`}>Email address</label>

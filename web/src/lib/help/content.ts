@@ -97,7 +97,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "No code yet? In the same window, leave your email address, say whether you listen or make music, and join the waiting list. We only use the address to write to you about your invitation, and you can ask for it to be removed at any time.",
+            text: "No code yet? In the same window, leave your email address, say whether you listen or make music, and join the waiting list. A confirmation appears in the window and is emailed to you. We only use the address to write to you about your invitation, and you can ask for it to be removed at any time.",
           },
           {
             kind: "callout",
@@ -721,7 +721,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "The page also shows how many founding-artist places are taken, and the waiting list. Export it as a spreadsheet, choose Invite to make a single-use code for one person, or Remove to take someone off the list when they ask.",
+            text: "The page also shows how many founding-artist places are taken, and the waiting list. Export it as a spreadsheet, choose Invite to make a single-use code for one person, or Remove to take someone off the list when they ask. Each new sign-up also shows in your notifications bell.",
           },
         ],
       },

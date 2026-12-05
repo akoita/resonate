@@ -169,3 +169,52 @@
   max-width: none;
   text-align: left;
 }
+
+/* Waiting-list confirmation: replaces the form, so it must be unmistakable. */
+.joined {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid rgb(123 224 164 / 0.45);
+  border-radius: 12px;
+  background: rgb(123 224 164 / 0.08);
+}
+
+.joined:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.joinedTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #7be0a4;
+}
+
+.joinedIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #7be0a4;
+  color: #08080f;
+  font-size: 13px;
+}
+
+.joinedText,
+.joinedHint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.joinedHint {
+  font-size: 13px;
+  color: var(--color-muted);
+}

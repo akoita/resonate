@@ -389,3 +389,63 @@ export function renderSupportReceiptEmail(
   });
   return { to, subject: "[Resonate] We received your message", text, html };
 }
+
+const WHY_RECEIVED_WAITLIST =
+  "You are receiving this because this address was put on the Resonate waiting list. We use it only to write to you about your invitation.";
+
+/**
+ * Confirmation for joining the waiting list (#2662). Fixed wording only, so a
+ * stranger typing someone else's address cannot make Resonate send chosen words.
+ */
+export function renderWaitlistReceiptEmail(
+  to: string,
+  kind: "listener" | "artist",
+  settings: Pick<EmailLinkSettings, "frontendUrl" | "footerText">,
+): EmailMessage {
+  const privacyUrl = `${settings.frontendUrl}/privacy`;
+  const supportUrl = `${settings.frontendUrl}/support`;
+  const heading = "You're on the waiting list";
+  const intro = `Thank you for your interest in Resonate. You joined the waiting list as ${kind === "artist" ? "an artist" : "a listener"}.`;
+  const next =
+    "Resonate is open by invitation during the preview. When there is room, we will send you an invitation code at this address. There is nothing else to do for now.";
+  const remove = "To be taken off the list, write to us from the support page.";
+  const ignore = "If you did not ask to join, ignore this email and we will not write again unless there is an invitation.";
+  const operatorLine = (settings.footerText ?? "").trim();
+
+  const text = [
+    "Resonate",
+    "",
+    heading,
+    "",
+    intro,
+    "",
+    next,
+    "",
+    remove,
+    ignore,
+    "",
+    "--",
+    WHY_RECEIVED_WAITLIST,
+    `Support: ${supportUrl}`,
+    `Privacy policy: ${privacyUrl}`,
+    ...(operatorLine ? ["", operatorLine] : []),
+  ].join("\n");
+
+  const html = layoutHtml({
+    title: heading,
+    heading,
+    contentHtml:
+      paragraphsHtml(intro) +
+      paragraphsHtml(next) +
+      paragraphsHtml(remove) +
+      paragraphsHtml(ignore, `margin:0 0 20px;font-size:14px;line-height:1.55;color:${MUTED_COLOR}`),
+    footerHtml:
+      footerParagraph(escapeHtml(WHY_RECEIVED_WAITLIST)) +
+      footerLinksHtml([
+        ["Support", supportUrl],
+        ["Privacy policy", privacyUrl],
+      ]) +
+      operatorFooterHtml(settings.footerText),
+  });
+  return { to, subject: "[Resonate] You're on the waiting list", text, html };
+}

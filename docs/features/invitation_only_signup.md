@@ -48,6 +48,14 @@ checks a code before the passkey prompt.
   listener or an artist, and agrees to be written to about their invitation.
   The consent wording version and date are stored.
 - The form answers the same whether or not the address was already listed.
+- The dialog replaces the form with a clear confirmation and moves focus to
+  it. When platform email is configured, a fixed-wording confirmation email
+  goes to the address (at most one per address per day; a send failure never
+  fails the sign-up), and the dialog says so.
+- Each new entry adds a "Waiting-list request" notice to every operator's and
+  admin's notifications bell, leading to `/admin/invitations`. It names the
+  role only, never the address, and a burst of sign-ups adds at most one
+  unread notice per operator every ten minutes.
 - Operators see the list at `/admin/invitations`, export it as CSV, make a
   single-use code for an entry (to send themselves), or remove an entry on
   request.
