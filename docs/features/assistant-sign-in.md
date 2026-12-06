@@ -132,7 +132,33 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 - Code: `backend/src/modules/assistant_auth/`, `backend/src/modules/mcp/mcp_tool_scopes.ts`,
   `backend/src/modules/mcp/mcp-listener-tools.service.ts`, `backend/src/modules/mcp/mcp-card.ts`,
   `web/src/components/assistants/`, `web/src/components/settings/ConnectedAssistantsPanel.tsx`.
-- Help: `/help` article `connected-assistants`.
+- Help: `/help` articles `connected-assistants` and `try-in-claude-or-chatgpt`.
+
+## Working in ChatGPT (#2903)
+
+ChatGPT adds Resonate as a custom MCP server (Plugins → Add → Add custom MCP
+server, OAuth). Plan limits are ChatGPT's: Business, Enterprise and Edu
+workspaces get every tool; Pro allows read-only tools; Free, Go and Plus
+cannot add a server yet. The server meets ChatGPT's requirements this way:
+
+- Tool names: `/mcp` lists each tool as `area_action` (`catalog_search`),
+  because model providers refuse dots in tool names. `tools/call` accepts both
+  spellings; scopes, metrics and code keep the dotted name
+  (`backend/src/modules/mcp/mcp_wire_names.ts`). Descriptions, schemas and the
+  initialize instructions name tools the listed way. The card calls the listed
+  names. `/mcp/pro` is unchanged.
+- Each listed tool carries `securitySchemes`: `noauth` plus `oauth2` for
+  public tools, `oauth2` with its one scope for the others.
+- Sign-in: ChatGPT registers by DCR (its redirect is
+  `https://chatgpt.com/connector_platform_oauth_redirect`), may request only
+  the advertised OpenID scopes, and may send the server address with a
+  trailing slash as `resource`. A sign-in request that names no listener scope
+  is completed with the free scopes (the consent page already lists them all),
+  and `…/mcp/` is read as `…/mcp`. The authorization response carries `iss`
+  (RFC 9207), which ChatGPT checks.
+- Not done: Client ID Metadata Documents (ChatGPT prefers them where offered;
+  oidc-provider support is still experimental). DCR works meanwhile.
+- Help: `/help` article `try-in-claude-or-chatgpt`.
 
 ## How to test
 
@@ -144,7 +170,10 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
   tracks (a non-public track or someone else's playlist changes nothing),
   `playback.play` with no player (`NO_ACTIVE_DEVICE`) and with one (confirmation
   required, agent markers set), `403` for a write tool on a read-only token, and
-  the per-tool counts.
+  the per-tool counts. A ChatGPT-shaped client (confidential DCR, OpenID-only
+  scope, slash-ended resource) signs in and calls `library_playlists`.
+  `mcp_wire_names.spec.ts` and `mcp.controller.http.spec.ts` cover the listed
+  names, both spellings and `securitySchemes`.
 - The same spec reads the card resource (MIME type, CSP) and checks track and
   release cards; `mcp_card.spec.ts` checks the card loads no external code,
   parses no catalog text as HTML, has no payment action, calls only

@@ -12,7 +12,7 @@ signed.
   `https`; see [environment variables](../deployment/environment.md)). The
   environment address and how to reach it are in the deployment repository's
   runbook, not here.
-- An AI assistant that can add a remote MCP server with OAuth. One that supports
+- An AI assistant that can add a remote MCP server with OAuth (Claude on any plan, ChatGPT on Business, Enterprise, Edu or Pro; steps in the `/help` article Try Resonate in Claude or ChatGPT). One that supports
   MCP Apps shows the Resonate card; any other shows the same thing as text.
 - A listener account with a few saved tracks, signed in to Resonate in a browser
   tab you can show on screen.

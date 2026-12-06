@@ -7553,9 +7553,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             caption: "Where to add the address",
             columns: ["App", "What to do"],
             rows: [
-              ["Claude (web, desktop, Cowork)", "Settings, Connectors, Add custom connector. Name it Resonate and paste the address. Authentication: Sign in now. OAuth client: Register automatically. Then Add and Connect."],
+              ["Claude (web, desktop, Cowork)", "Customize → Connectors → + Add → Add custom connector. Name it Resonate and paste the address. Authentication: Sign in now. OAuth client: Register automatically. Then Add and Connect. Step by step: see Try Resonate in Claude or ChatGPT."],
               ["Claude Code", "Run claude mcp add --transport http resonate followed by the address, then type /mcp and choose resonate to sign in."],
-              ["ChatGPT", "Settings, Apps and connectors, Advanced settings: turn on Developer mode. Then Create, name it Resonate, paste the address and choose OAuth."],
+              ["ChatGPT", "Plugins → Add → Add custom MCP server, on chatgpt.com in a browser. Name it Resonate, paste the address and choose OAuth. Not every ChatGPT plan allows it: see Try Resonate in Claude or ChatGPT."],
               ["Codex", "Run codex mcp add resonate --url followed by the address, then codex mcp login resonate."],
               ["VS Code and Cursor", "Use Add to VS Code or Add to Cursor in Settings, under Connected assistants, then choose Install."],
               ["Gemini CLI", "Run gemini mcp add --transport http resonate followed by the address, then /mcp auth resonate."],
@@ -7697,6 +7697,190 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { label: "Connected assistants", href: "/settings?section=assistants", description: "Copy the address for assistants, and see or disconnect the ones you allowed." },
       { label: "Rules our agents follow", href: "/agent-rules", description: "The public rules the AI DJ and connected assistants follow." },
     ],
-    related: ["settings-privacy"],
+    related: ["settings-privacy", "try-in-claude-or-chatgpt"],
+  },
+  {
+    slug: "try-in-claude-or-chatgpt",
+    title: "Try Resonate in Claude or ChatGPT",
+    summary:
+      "Add Resonate to your own Claude or ChatGPT in five minutes: find music, see it as a card that plays in the chat, and build a playlist by asking.",
+    category: "account",
+    audiences: ["everyone", "listener"],
+    status: "available",
+    keywords: ["claude", "chatgpt", "openai", "try", "demo", "connector", "custom connector", "plugin", "custom mcp server", "mcp", "address", "invitation", "invite code", "sign in", "allow", "catalog", "assistant"],
+    sections: [
+      {
+        id: "what-you-need",
+        heading: "What you need",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "A Resonate account. Accounts are by invitation during the preview: see Step 1.",
+              "Claude or ChatGPT on a plan that lets you add your own connector (table below), in a web browser or the desktop app.",
+            ],
+          },
+          {
+            kind: "table",
+            caption: "Who can add Resonate today",
+            columns: ["App", "Plans", "What works"],
+            rows: [
+              ["Claude", "Free, Pro, Max, Team and Enterprise. Free allows one custom connector; on Team and Enterprise an owner adds it.", "Everything: search, cards that play in the chat, saving, playlists, playing on your devices."],
+              ["ChatGPT", "Business, Enterprise and Edu (an admin may need to allow it), and Pro.", "Business, Enterprise and Edu: everything. Pro: looking up music and cards only; saving and playlists are refused by ChatGPT."],
+              ["ChatGPT Free, Go and Plus", "Not possible yet: ChatGPT does not let these plans add their own connector.", "Use Claude, or Resonate itself."],
+            ],
+          },
+        ],
+      },
+      {
+        id: "invitation",
+        heading: "Step 1: Get an invitation and an account",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Open Resonate and choose Create account. Enter your invitation code, or open the invitation link, which fills it in.",
+              "Approve the passkey. You are signed in.",
+              "No code? Join the waiting list in the same window. See Getting started.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "copy-address",
+        heading: "Step 2: Copy Resonate's address",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Go to Settings → Connected assistants.",
+              "Pick Claude or ChatGPT. The exact steps appear with the address filled in.",
+              "Choose Copy. The address ends in /mcp.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/connect-chatgpt.png`,
+              alt: "Settings, Connected assistants, with ChatGPT picked: four short steps and Resonate's address with a Copy button.",
+              caption: "Pick your app, then Copy. You never paste a password or key.",
+              width: 779,
+              height: 591,
+            },
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Why not search for Resonate in the app?",
+            text: "Resonate is not listed in the Claude or ChatGPT directories yet, so you add it by its address once. After that it stays in your account.",
+          },
+        ],
+      },
+      {
+        id: "add-claude",
+        heading: "Step 3a: Add it to Claude",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "On claude.ai or the desktop app: Customize → Connectors → + Add → Add custom connector.",
+              "Name: Resonate. Paste the address.",
+              "Authentication: Sign in now. OAuth client: Register automatically. Choose Add.",
+              "Choose Connect. Go to Step 4.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "No sign-in detected?",
+            text: "Claude may say so because anyone can browse the catalog without signing in. Choose Sign in now anyway, or your library and playback stay out of reach.",
+          },
+        ],
+      },
+      {
+        id: "add-chatgpt",
+        heading: "Step 3b: Add it to ChatGPT",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "On chatgpt.com in a browser (not the phone app): Plugins in the sidebar → Add → Add custom MCP server.",
+              "Name: Resonate. Connection: Server URL, and paste the address.",
+              "Authentication: OAuth. Tick I understand and want to continue, then create it.",
+              "Sign in and Allow (Step 4), then Install the plugin.",
+              "In a new chat, type @ and pick Resonate, or say \"on Resonate\" in your request.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "tip",
+            title: "On a ChatGPT workspace",
+            text: "Don't see Add custom MCP server? Your workspace admin adds it under Plugins in the admin console, or gives you the permission.",
+          },
+        ],
+      },
+      {
+        id: "sign-in",
+        heading: "Step 4: Sign in and Allow",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "A Resonate page opens. Sign in with your passkey if asked.",
+              "Check it names the app you just set up, and read what it may do.",
+              "Choose Allow. You return to the chat.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Free actions only",
+            text: "No assistant can buy, pay or move money on Resonate. You can disconnect it at any time in Settings → Connected assistants.",
+          },
+        ],
+      },
+      {
+        id: "try-it",
+        heading: "Step 5: Try it",
+        blocks: [
+          {
+            kind: "table",
+            caption: "Things to ask",
+            columns: ["Ask", "What you get"],
+            rows: [
+              ["Find me something calm and acoustic on Resonate", "A few tracks, each with its artist."],
+              ["Show me the first one", "A Resonate card. Play plays it right in the chat."],
+              ["Save it, and make a playlist called Sunday morning with it", "Done in your library. ChatGPT asks you to confirm each change."],
+              ["What do you know about my taste?", "A short summary of your genres and moods, never a listening history."],
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "The assistant sees the same catalog you see in Resonate. Some artists share their music only with invited listeners: if you can't find them in Resonate, the assistant can't either.",
+          },
+        ],
+      },
+      {
+        id: "troubleshooting",
+        heading: "If something goes wrong",
+        blocks: [
+          {
+            kind: "definitions",
+            items: [
+              { term: "The sign-in page says the request expired", description: "Start again from the app's connector settings and finish within 10 minutes." },
+              { term: "ChatGPT says it can't add a server", description: "Your plan doesn't allow it (see What you need), or your workspace admin hasn't allowed it." },
+              { term: "Saving or playlists fail in ChatGPT Pro", description: "ChatGPT Pro allows read-only tools only. Searching and cards still work." },
+              { term: "The card shows as text", description: "The app doesn't show cards there. Everything else works the same." },
+              { term: "Resonate changed and the app hasn't noticed", description: "In ChatGPT, open the plugin and choose Refresh, then start a new chat." },
+            ],
+          },
+        ],
+      },
+    ],
+    appLinks: [
+      { label: "Connected assistants", href: "/settings?section=assistants", description: "Copy Resonate's address and the steps for your app." },
+      { label: "Rules our agents follow", href: "/agent-rules", description: "What every connected assistant may and may not do." },
+    ],
+    related: ["connected-assistants", "getting-started"],
   },
 ];

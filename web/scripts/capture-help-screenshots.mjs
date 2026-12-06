@@ -289,6 +289,21 @@ const AUTH_TARGETS = [
     },
   }],
   ["/create", "create.png"],
+  ["/settings?section=assistants", "connect-chatgpt.png", {
+    // Try Resonate in Claude or ChatGPT: the connect steps with ChatGPT
+    // picked. The connections list is mocked empty so no backend is needed.
+    beforeGoto: async (page) => {
+      await page.route("**/assistant-auth/connections", (request) =>
+        request.fulfill({ json: { available: true, connections: [] } }));
+    },
+    selectors: ["[data-testid='assistant-server-address']"],
+    screenshotSelector: "[data-testid='connected-assistants']",
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("button", { name: "ChatGPT", exact: true }).click();
+      await page.mouse.move(0, 0);
+    },
+  }],
   ["/settings", "settings.png", {
     // #2006: the Taste Memory section with the "Tell us what you want more or
     // less of" box and a previewed edit, drawn from a fixed taste memory so the
@@ -869,6 +884,7 @@ async function capture(page, targets, passName) {
         },
       }));
     }
+    if (ready?.beforeGoto) await ready.beforeGoto(page);
     // Reset per target so one tall capture doesn't leak into the next.
     await page.setViewportSize({ width: 1440, height: ready?.viewportHeight ?? 900 });
     await page.emulateMedia({ reducedMotion: ready?.reducedMotion ? "reduce" : "no-preference" });

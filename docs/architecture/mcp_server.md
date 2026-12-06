@@ -14,6 +14,12 @@ Resonate exposes two Model Context Protocol endpoints (#2821):
 A session id belongs to the endpoint that opened it; the other endpoint
 answers `404` for it.
 
+**Listed names (#2903).** This page names tools `area.action`. `/mcp` lists
+them as `area_action` (`catalog_search`), the form every model provider
+accepts, with a `securitySchemes` entry each, and `tools/call` accepts both
+spellings. `/mcp/pro` lists the dotted names. See
+[Working in ChatGPT](../features/assistant-sign-in.md#working-in-chatgpt-2903).
+
 Setup, permissions, privacy and the test cases for assistant directories are
 in [Use Resonate from an assistant](mcp_directory_review.md) (#2822). Every
 tool on both endpoints has a title, all four hints, an output schema and a
