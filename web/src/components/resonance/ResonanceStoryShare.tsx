@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { YearRecap } from "../../lib/api";
 import { RESONATE_TAGLINE, type ResonanceCardKind } from "../../lib/resonance";
 import { socialShareTargets } from "../../lib/resonanceSocial";
+import { pageShareFonts } from "../../lib/resonanceShareImage";
 import { storyImageModel } from "../../lib/resonanceStory";
+import { canRecordClips, type ClipFormat, hasClip, recordStoryClip } from "../../lib/resonanceStoryClip";
 import type { StoryImageFormat } from "../../lib/resonanceStoryImage";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
@@ -43,6 +45,8 @@ export function ResonanceStoryShare({
   const { addToast } = useToast();
   const { link, loaded, busy, create, urlFor } = useResonanceShareLink(recap.year);
   const [downloading, setDownloading] = useState<StoryImageFormat | null>(null);
+  const [recording, setRecording] = useState<{ format: ClipFormat; share: number } | null>(null);
+  const [clipsSupported, setClipsSupported] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const url = urlFor(kind);
   const text = storyShareText(recap, kind);
@@ -50,7 +54,32 @@ export function ResonanceStoryShare({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal?.();
+    // Feature checks need the browser, so they run after the first render.
+    setClipsSupported(canRecordClips());
   }, []);
+
+  const downloadClip = async (format: ClipFormat) => {
+    setRecording({ format, share: 0 });
+    try {
+      const { blob, extension } = await recordStoryClip(recap, kind, {
+        format,
+        fonts: pageShareFonts(),
+        host: window.location.host,
+        onProgress: (share) => setRecording((current) => (current ? { ...current, share } : current)),
+      });
+      const href = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.download = `resonance-${recap.year}-${kind}-${format}.${extension}`;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      addToast({ type: "success", title: "Clip saved", message: "A silent clip, ready to post." });
+    } catch {
+      addToast({ type: "error", title: "Couldn't make the clip", message: "Please try again, with this tab open." });
+    } finally {
+      setRecording(null);
+    }
+  };
 
   const download = async (format: StoryImageFormat) => {
     if (!token) return;
@@ -127,6 +156,31 @@ export function ResonanceStoryShare({
           ))}
         </div>
       </section>
+
+      {clipsSupported && hasClip(kind) && (
+        <section className="rz-story-share-part" aria-labelledby="rz-story-clip">
+          <h3 id="rz-story-clip">Download as a clip</h3>
+          <div className="rz-share-formats">
+            {(["story", "square"] as const).map((format) => (
+              <button
+                key={format}
+                type="button"
+                className="rz-chip"
+                onClick={() => void downloadClip(format)}
+                disabled={recording !== null || downloading !== null}
+                aria-busy={recording?.format === format}
+              >
+                {recording?.format === format
+                  ? `Recording… ${Math.round(recording.share * 100)}%`
+                  : format === "story"
+                    ? "Story clip"
+                    : "Square clip"}
+              </button>
+            ))}
+          </div>
+          <p className="rz-note">A 7-second silent video of this story, made in your browser. Keep this tab open while it records.</p>
+        </section>
+      )}
 
       <section className="rz-story-share-part" aria-labelledby="rz-story-link">
         <h3 id="rz-story-link">Link to this story</h3>

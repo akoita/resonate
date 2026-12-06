@@ -46,6 +46,11 @@ restates the at-least-85%-to-the-artist rule.
   download that story as an image (story, square or wide) and, with a public
   link, copy or post a link that opens on that story
   (`/resonance/s/<token>/<story>`) with that story as its preview.
+- **Story clips**: on the time, first song and top artists stories the same
+  dialog offers **Story clip** (9:16) and **Square clip**, a 7-second silent
+  animation (MP4, WebM where the browser can't record MP4) drawn on a canvas
+  and recorded in the browser (`web/src/lib/resonanceStoryClip.ts`). Numbers
+  and names only, no covers or audio. Hidden where the browser can't record.
 - Artists: `/resonance/artist`, with a profile and year switch.
 - User Guide article: `/help/resonance`.
 
@@ -212,8 +217,8 @@ See [assistant-sign-in.md](assistant-sign-in.md).
 
 ## Limits and follow-ups
 
-- Video: a short animated clip of a story is a follow-up; images and links
-  ship first.
+- Clips cover three stories (time, first song, top artists); the others
+  export as images only.
 - The public link's signature is seeded by the link, so it differs from the
   one the listener sees on their own screen.
 - No in-app notification when the season opens; the Home banner and sidebar
