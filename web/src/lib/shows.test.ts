@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getCampaignForViewer,
+  listCampaignsForViewer,
   discoverShowCampaignOnChain,
   buildCatalogArtistCandidates,
   campaignArtistHref,
@@ -538,6 +540,40 @@ describe("listCampaigns viewer session (#2836)", () => {
     await listCampaigns();
 
     expect(sentHeaders(fetchMock)).not.toHaveProperty("Authorization");
+  });
+
+  it("re-reads the list for the viewer and gives null, not samples, when the API is down", async () => {
+    stubStorage("viewer-token");
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })) as unknown as typeof fetch;
+
+    expect(await listCampaignsForViewer()).toBeNull();
+    expect(await getCampaignForViewer("sennarin-paris")).toBeNull();
+  });
+
+  it("reads a restricted artist's campaign with the viewer's session", async () => {
+    stubStorage("viewer-token");
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        id: "c-1",
+        slug: "tiken-brooklyn",
+        artistDisplayName: "Test Artist",
+        title: "Test Artist in Brooklyn",
+        city: "New York",
+        country: "US",
+        deadline: "2099-09-01T00:00:00.000Z",
+        goalAmountUnits: "1000000",
+        raisedAmountUnits: "0",
+        currency: "USD",
+        status: "active",
+      }),
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const campaign = await getCampaignForViewer("tiken-brooklyn");
+
+    expect(campaign?.artistName).toBe("Test Artist");
+    expect(sentHeaders(fetchMock)).toMatchObject({ Authorization: "Bearer viewer-token" });
   });
 });
 

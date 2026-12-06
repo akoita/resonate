@@ -60,6 +60,12 @@ Nothing changes while no artist is restricted (the default).
   stem prices and quotes) add it through `viewerAuthHeaders()` in
   `web/src/lib/api.ts`; a new public read must do the same, or a restricted
   artist's shows and stems vanish for admins and approved accounts too.
+- Server-rendered pages have no session (the token lives in the browser), so
+  they read the open catalog only. `/shows` re-reads its list in the browser
+  once a viewer is signed in (`ShowsExplorer`), and a campaign page or draft
+  edit page the server cannot find is looked up again with the viewer's
+  session (`CampaignViewerLookup`) before it says the campaign isn't
+  available. A new server-rendered catalog page needs the same treatment.
 
 ## Known limits
 
