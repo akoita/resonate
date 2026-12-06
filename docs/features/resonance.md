@@ -60,8 +60,10 @@ restates the at-least-85%-to-the-artist rule.
     (`complete`/`replay` AgentSignals, consent-gated, taste reset honoured),
     aggregated by `aggregateListeningStats` over 1 January to now (or the year's
     end). 15-minute UTC slots go to the browser, which builds local months,
-    active days and the best streak. Top artists carry their share of the
-    year's listened minutes.
+    active days and the best streak. Top artists are ranked by plays and carry
+    their plays and share of the year's listened minutes; every surface (cards,
+    story images, the `resonance.year` tool text) shows plays first and says
+    the list is ranked by plays.
   - First play of the year (with its release cover, for the listener only), and the soundtrack: the most played streamable
     track with up to four stems (drums, bass, other/piano/guitar, vocals).
   - Support: artists followed, stems bought (by the account's wallet

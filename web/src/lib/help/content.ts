@@ -2832,7 +2832,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/resonance.png`,
-              alt: "The Resonance story on a laptop: a card titled Your year reached 38 artists, with the top five artists as records and their share of your listening, a card counter and sound, pause and close buttons at the top, and back and next arrows around the progress dots at the bottom.",
+              alt: "The Resonance story on a laptop: a card titled Your year reached 38 artists, with the top five artists as records, ranked by plays, with their plays and listening time, a card counter and sound, pause and close buttons at the top, and back and next arrows around the progress dots at the bottom.",
               caption: "Where your listening went, one of the story cards.",
               width: 1440,
               height: 900,

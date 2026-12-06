@@ -1064,6 +1064,8 @@ describe("assistant sign-in (integration)", () => {
       expect(card.structuredContent.topTracks[0]).toMatchObject({ trackId: TRACK_ID, plays: 2, artist: "Night Signals" });
       expect(card.structuredContent.topArtists[0]).toMatchObject({ name: "Night Signals" });
       expect(card.content[0].text).toContain("Top tracks:");
+      // The list says what it is ranked by, and shows that number (ABO-94).
+      expect(card.content[0].text).toMatch(/Top artists \(ranked by plays\):\n1\. Night Signals · \d+ plays? · \d+ min/);
 
       const stats = await call("listening.stats", { days: 7 });
       expect(stats.structuredContent).toMatchObject({ days: 7, listening: { plays: 3 } });
