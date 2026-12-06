@@ -162,7 +162,7 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
     case "first": {
       const first = recap.firstPlay!;
       const cover =
-        listening.topTracks.find((track) => track.trackId === first.trackId)?.artworkUrl ?? null;
+        first.artworkUrl ?? listening.topTracks.find((track) => track.trackId === first.trackId)?.artworkUrl ?? null;
       const day = formatDay(first.playedAt.slice(0, 10), { weekday: "short", day: "numeric", month: "short" });
       return (
         <div className="rz-body rz-first">

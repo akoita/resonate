@@ -62,7 +62,7 @@ restates the at-least-85%-to-the-artist rule.
     end). 15-minute UTC slots go to the browser, which builds local months,
     active days and the best streak. Top artists carry their share of the
     year's listened minutes.
-  - First play of the year, and the soundtrack: the most played streamable
+  - First play of the year (with its release cover, for the listener only), and the soundtrack: the most played streamable
     track with up to four stems (drums, bass, other/piano/guitar, vocals).
   - Support: artists followed, stems bought (by the account's wallet
     addresses) and the artists behind them, show pledges submitted, confirmed

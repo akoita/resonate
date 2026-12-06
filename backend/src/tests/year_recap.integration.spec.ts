@@ -109,6 +109,7 @@ describe("YearRecapService (integration)", () => {
     expect(recap.listening.newArtists).toBe(1);
     expect(recap.listening.topArtists[0]).toMatchObject({ name: "Nia Sol", plays: 3, share: 0.75 });
     expect(recap.firstPlay?.trackId).toBe(main.trackId);
+    expect(recap.firstPlay).toHaveProperty("artworkUrl");
     expect(recap.soundtrack?.trackId).toBe(main.trackId);
     expect(recap.soundtrack?.stems.map((stem) => stem.type)).toEqual(["drums", "bass", "other", "vocals"]);
     expect(recap.support).toMatchObject({ followed: 1, followedArtists: ["Nia Sol"], stemsBought: 0, showsBacked: 0 });
@@ -190,6 +191,7 @@ describe("YearRecapService (integration)", () => {
     expect(shared.listening.plays).toBe(4);
     expect(shared.listening.topArtists[0]).toMatchObject({ name: "Nia Sol", artworkUrl: null });
     expect(shared.soundtrack).toBeNull();
+    expect(shared.firstPlay?.artworkUrl ?? null).toBeNull();
     expect(shared.support.followedArtists).toEqual([]);
     expect(shared.making.remixedArtists).toEqual([]);
     expect(shared.earlyEar).toEqual({ releases: 1, picks: [] });
