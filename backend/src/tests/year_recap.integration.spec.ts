@@ -28,7 +28,7 @@ async function seedTrack(name: string, artistId: string, createdAt = ago(30 * DA
   return { releaseId, trackId };
 }
 
-async function play(userId: string, trackId: string, at: Date, sessionId?: string) {
+async function play(userId: string, trackId: string, at: Date, sessionId?: string, agentSessionId?: string) {
   await prisma.agentSignal.create({
     data: {
       userId,
@@ -37,7 +37,7 @@ async function play(userId: string, trackId: string, at: Date, sessionId?: strin
       weight: 1,
       createdAt: at,
       sessionId,
-      metadata: { localHourBucket: "evening", outcome: { durationMs: 180_000, completionRatio: 1, playedThrough: true } },
+      metadata: { localHourBucket: "evening", ...(agentSessionId ? { agentSessionId } : {}), outcome: { durationMs: 180_000, completionRatio: 1, playedThrough: true } },
     },
   });
 }
@@ -65,7 +65,8 @@ describe("YearRecapService (integration)", () => {
     const session = await prisma.session.create({ data: { userId: LISTENER, budgetCapUsd: 0, startedAt: ago(5 * DAY) } });
     await play(LISTENER, main.trackId, ago(20 * DAY));
     await play(LISTENER, main.trackId, ago(10 * DAY), session.id);
-    await play(LISTENER, main.trackId, ago(5 * DAY), session.id);
+    // Browser playback carries the DJ set in its metadata, never in sessionId.
+    await play(LISTENER, main.trackId, ago(5 * DAY), undefined, session.id);
     await play(LISTENER, second.trackId, ago(2 * DAY));
     // Last year: neither in this recap nor new this year.
     await play(LISTENER, second.trackId, new Date("2025-07-01T00:00:00Z"));
@@ -109,6 +110,7 @@ describe("YearRecapService (integration)", () => {
     expect(recap.listening.newArtists).toBe(1);
     expect(recap.listening.topArtists[0]).toMatchObject({ name: "Nia Sol", plays: 3, share: 0.75 });
     expect(recap.firstPlay?.trackId).toBe(main.trackId);
+    expect(recap.firstPlay).toMatchObject({ artworkUrl: null, hasUploadedArtwork: false });
     expect(recap.soundtrack?.trackId).toBe(main.trackId);
     expect(recap.soundtrack?.stems.map((stem) => stem.type)).toEqual(["drums", "bass", "other", "vocals"]);
     expect(recap.support).toMatchObject({ followed: 1, followedArtists: ["Nia Sol"], stemsBought: 0, showsBacked: 0 });
@@ -190,6 +192,7 @@ describe("YearRecapService (integration)", () => {
     expect(shared.listening.plays).toBe(4);
     expect(shared.listening.topArtists[0]).toMatchObject({ name: "Nia Sol", artworkUrl: null });
     expect(shared.soundtrack).toBeNull();
+    expect(shared.firstPlay?.artworkUrl ?? null).toBeNull();
     expect(shared.support.followedArtists).toEqual([]);
     expect(shared.making.remixedArtists).toEqual([]);
     expect(shared.earlyEar).toEqual({ releases: 1, picks: [] });

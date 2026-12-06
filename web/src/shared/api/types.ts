@@ -6074,7 +6074,7 @@ export interface YearRecap {
     moods: ListeningStatsTag[];
     moments: Record<ListeningMoment, number>;
   };
-  firstPlay: { trackId: string; title: string; artistName: string; releaseId: string; playedAt: string } | null;
+  firstPlay: { trackId: string; title: string; artistName: string; releaseId: string; artworkUrl?: string | null; hasUploadedArtwork?: boolean; artworkRevision?: number; playedAt: string } | null;
   soundtrack: YearRecapSoundtrack | null;
   support: {
     followed: number;

@@ -4733,6 +4733,14 @@ export async function getYearRecap(token: string, options: { year?: number } = {
       topTracks: recap.listening.topTracks.map(resolveStatsArtwork),
     },
     soundtrack: recap.soundtrack ? resolveStatsArtwork(recap.soundtrack) : null,
+    firstPlay: recap.firstPlay
+      ? resolveStatsArtwork({
+          ...recap.firstPlay,
+          artworkUrl: recap.firstPlay.artworkUrl ?? null,
+          hasUploadedArtwork: recap.firstPlay.hasUploadedArtwork ?? false,
+          artworkRevision: recap.firstPlay.artworkRevision ?? 0,
+        })
+      : null,
     earlyEar: { ...recap.earlyEar, picks: recap.earlyEar.picks.map(resolveStatsArtwork) },
   };
 }

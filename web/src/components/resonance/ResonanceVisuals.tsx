@@ -46,15 +46,20 @@ export function Tag({ children }: { children: ReactNode }) {
   return <p className="rz-tag">{children}</p>;
 }
 
-/** A vinyl record with a label in the middle. Turns only while `spinning`. */
+/**
+ * A vinyl record with a label in the middle. Turns only while `spinning`. `readout` (numbers,
+ * words) sits over the label but outside the turning platter, so text never rotates.
+ */
 export function Disc({
   label,
+  readout,
   size = "md",
   spinning = false,
   ring,
   className = "",
 }: {
   label: ReactNode;
+  readout?: ReactNode;
   size?: "sm" | "md" | "lg";
   spinning?: boolean;
   ring?: "violet" | "coral";
@@ -68,6 +73,7 @@ export function Disc({
       <span className="rz-disc-platter">
         <span className="rz-disc-label">{label}</span>
       </span>
+      {readout ? <span className="rz-disc-readout">{readout}</span> : null}
     </span>
   );
 }
@@ -487,7 +493,7 @@ export function Patchbay({ started, published }: { started: number; published: n
 export function Decks({ left, right, spinning }: { left: ReactNode; right: ReactNode; spinning: boolean }) {
   return (
     <div className="rz-decks" aria-hidden="true">
-      <Disc size="md" ring="violet" spinning={spinning} label={left} />
+      <Disc size="md" ring="violet" spinning={spinning} label={null} readout={left} />
       <span className="rz-fader">
         <span className="rz-fader-track">
           <span className="rz-fader-knob">Blend</span>
@@ -497,7 +503,7 @@ export function Decks({ left, right, spinning }: { left: ReactNode; right: React
           <span>B</span>
         </span>
       </span>
-      <Disc size="md" ring="coral" spinning={spinning} label={right} />
+      <Disc size="md" ring="coral" spinning={spinning} label={null} readout={right} />
     </div>
   );
 }

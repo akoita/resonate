@@ -226,6 +226,11 @@
   text-underline-offset: 3px;
 }
 
+/* Cards are centred; their one link follows, except on the two-column close. */
+.rz-body:not(.rz-outro) > .rz-inline-link {
+  align-self: center;
+}
+
 button.rz-inline-link {
   padding: 0;
   border: 0;
@@ -398,9 +403,14 @@ button.rz-inline-link:disabled {
 }
 
 .rz-early-list .rz-cover-md {
-  width: 100%;
+  width: min(100%, 15cqh);
   height: auto;
   aspect-ratio: 1;
+  align-self: center;
+}
+
+.rz-early-list li {
+  text-align: center;
 }
 
 /* ── Caption (text for the sound) ─────────────────────── */
@@ -1218,6 +1228,11 @@ button.rz-inline-link {
   width: min(320px, 64cqi, 38cqh);
 }
 
+/* Discoveries with early picks carries an orbit and a row of sleeves: keep both on the stage. */
+.rz-body:has(.rz-early) .rz-orbit {
+  width: min(280px, 56cqi, 30cqh);
+}
+
 .rz-month-dial svg,
 .rz-moment-dial svg,
 .rz-orbit svg,
@@ -1393,6 +1408,15 @@ button.rz-inline-link {
   border-radius: 50%;
   background: var(--rz-surface);
   transform: translate(-50%, -50%);
+}
+
+/* Text on a record stays upright: it sits above the platter, not on it. */
+.rz-disc-readout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 
 .rz-cover-label {

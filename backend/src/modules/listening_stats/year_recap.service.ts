@@ -188,6 +188,9 @@ export class YearRecapService {
               title: firstInfo.title,
               artistName: firstInfo.artistName,
               releaseId: firstInfo.releaseId,
+              artworkUrl: firstInfo.artworkUrl,
+              hasUploadedArtwork: firstInfo.hasUploadedArtwork,
+              artworkRevision: firstInfo.artworkRevision,
               playedAt: firstRow.createdAt.toISOString(),
             }
           : null,
@@ -195,7 +198,7 @@ export class YearRecapService {
       support,
       making,
       earlyEar,
-      dj: { sessions: djSessions, plays: plays.filter((row) => row.sessionId).length },
+      dj: { sessions: djSessions, plays: plays.filter(isDjPlay).length },
     };
   }
 
@@ -572,4 +575,17 @@ export class YearRecapService {
 
 function toShareLink(row: { token: string; year: number; createdAt: Date }): ResonanceShareLink {
   return { token: row.token, year: row.year, createdAt: row.createdAt.toISOString() };
+}
+
+/**
+ * A play inside an AI DJ set. Browser playback signals never carry a `sessionId` (browser
+ * sessions are analytics context, not Session rows), so the DJ set rides in the metadata's
+ * `agentSessionId`; older or agent-side signals may still set `sessionId`.
+ */
+function isDjPlay(row: { sessionId: string | null; metadata: Prisma.JsonValue }): boolean {
+  if (row.sessionId) return true;
+  const metadata = row.metadata;
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return false;
+  const id = (metadata as Record<string, unknown>).agentSessionId;
+  return typeof id === "string" && id.trim().length > 0;
 }

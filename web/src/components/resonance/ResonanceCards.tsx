@@ -162,7 +162,7 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
     case "first": {
       const first = recap.firstPlay!;
       const cover =
-        listening.topTracks.find((track) => track.trackId === first.trackId)?.artworkUrl ?? null;
+        first.artworkUrl ?? listening.topTracks.find((track) => track.trackId === first.trackId)?.artworkUrl ?? null;
       const day = formatDay(first.playedAt.slice(0, 10), { weekday: "short", day: "numeric", month: "short" });
       return (
         <div className="rz-body rz-first">
@@ -384,8 +384,14 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
           </h2>
           <Decks
             spinning={playing}
-            left={<span className="rz-deck-text">{recap.dj.sessions.toLocaleString("en")}<small>sets</small></span>}
-            right={<span className="rz-deck-text">{recap.dj.plays.toLocaleString("en")}<small>songs</small></span>}
+            left={<span className="rz-deck-text">{recap.dj.sessions.toLocaleString("en")}<small>{recap.dj.sessions === 1 ? "set" : "sets"}</small></span>}
+            right={
+              recap.dj.plays > 0 ? (
+                <span className="rz-deck-text">{recap.dj.plays.toLocaleString("en")}<small>{recap.dj.plays === 1 ? "song" : "songs"}</small></span>
+              ) : (
+                <span className="rz-deck-text"><small>Next set</small></span>
+              )
+            }
           />
           {recap.dj.plays > 0 && (
             <p className="rz-cue">{pluralize(recap.dj.plays, "song")} played, each one counted for its artist</p>

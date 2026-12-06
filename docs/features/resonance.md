@@ -62,7 +62,7 @@ restates the at-least-85%-to-the-artist rule.
     end). 15-minute UTC slots go to the browser, which builds local months,
     active days and the best streak. Top artists carry their share of the
     year's listened minutes.
-  - First play of the year, and the soundtrack: the most played streamable
+  - First play of the year (with its release cover, for the listener only), and the soundtrack: the most played streamable
     track with up to four stems (drums, bass, other/piano/guitar, vocals).
   - Support: artists followed, stems bought (by the account's wallet
     addresses) and the artists behind them, show pledges submitted, confirmed
@@ -70,7 +70,8 @@ restates the at-least-85%-to-the-artist rule.
   - Making: remix projects started and published, and the source artists.
   - Early ear: first-listener placements of new releases the listener then
     played.
-  - AI DJ: sessions started and the plays inside them.
+  - AI DJ: sessions started and the plays inside them (a play belongs to a set by its
+    `sessionId` or, for browser playback, the `agentSessionId` in its metadata).
 - `GET /listening/recap/artist?year=&artistId=` (JWT): the artist profiles the
   account owns or manages; 404 when it runs none or asks for another account's
   profile. Counts only: plays, listened time, distinct listeners, saves, top

@@ -77,6 +77,10 @@ export interface RecapFirstPlay {
   title: string;
   artistName: string;
   releaseId: string;
+  /** The release's cover, for the listener's own screen; never in a public copy. */
+  artworkUrl: string | null;
+  hasUploadedArtwork: boolean;
+  artworkRevision: number;
   playedAt: string;
 }
 
@@ -318,7 +322,7 @@ export function toPublicRecap(recap: YearRecap): YearRecap {
       topTracks: recap.listening.topTracks.map((track) => ({ ...track, ...noArtwork })),
     },
     firstPlay: recap.firstPlay
-      ? { ...recap.firstPlay, playedAt: `${recap.firstPlay.playedAt.slice(0, 10)}T12:00:00.000Z` }
+      ? { ...recap.firstPlay, ...noArtwork, playedAt: `${recap.firstPlay.playedAt.slice(0, 10)}T12:00:00.000Z` }
       : null,
     soundtrack: null,
     support: { ...recap.support, followedArtists: [] },
