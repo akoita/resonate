@@ -1078,6 +1078,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  /* Never shrink below the label + count: on touch screens the global
+   * 44px touch-target min-width replaces min-width: auto, which let the
+   * tabs squeeze and their counts spill over the next tab. The bar
+   * scrolls sideways instead. */
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: color 0.2s ease, background 0.2s ease;
 }
 
@@ -1339,7 +1345,7 @@
   .home-ng .ng-catalog-footer .ng-btn,
   .home-ng .ng-catalog-actions .ng-section-link { justify-content: center; }
   .home-ng .ng-segmented { display: flex; width: 100%; }
-  .home-ng .ng-segmented__item { flex: 1; padding-inline: 8px; }
+  .home-ng .ng-segmented__item { flex: 1 0 auto; padding-inline: 8px; }
   .home-ng .ng-release-thumb { width: 56px; height: 56px; font-size: 20px; }
   .home-ng .ng-release-thumb--small { width: 46px; height: 46px; }
   .home-ng .ng-uploader-row,
