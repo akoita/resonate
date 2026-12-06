@@ -8,6 +8,7 @@ import {
   newPasskeyName,
   passkeyHint,
   rememberPasskey,
+  rememberedPasskeyKey,
   skipPasskeyHintOnce,
   withPasskeyHint,
 } from "./passkeyDevice";
@@ -87,5 +88,50 @@ describe("passkey remembered on this device (#2875)", () => {
     expect(withPasskeyHint(options, "bad id!")).toBe(options);
     expect(withPasskeyHint('{"error":"nope"}', ID)).toBe('{"error":"nope"}');
     expect(withPasskeyHint("not json", ID)).toBe("not json");
+  });
+});
+
+describe("one unlock with the remembered public key (#2875)", () => {
+  const key = {
+    pubX: BigInt("0x" + "1".repeat(64)),
+    pubY: BigInt(7),
+    authenticatorId: ID,
+    authenticatorIdHash: ("0x" + "AB".repeat(32)) as `0x${string}`,
+    rpID: "",
+  };
+
+  it("keeps the public key with the passkey and gives it back for the account kit", () => {
+    const s = { local: memory(), session: memory() };
+    rememberPasskey(ID, "0xABC", s, key);
+    expect(rememberedPasskeyKey(undefined, s)).toEqual({
+      ...key,
+      authenticatorIdHash: "0x" + "ab".repeat(32),
+    });
+    expect(passkeyHint(s)).toBe(ID);
+  });
+
+  it("only answers for the account the passkey opened", () => {
+    const s = { local: memory(), session: memory() };
+    rememberPasskey(ID, "0xABC", s, key);
+    expect(rememberedPasskeyKey("0xAbC", s)).not.toBeNull();
+    expect(rememberedPasskeyKey("0xdef", s)).toBeNull();
+  });
+
+  it("has no key after a sign-in that did not supply one, and none while the person is choosing again", () => {
+    const s = { local: memory(), session: memory() };
+    rememberPasskey(ID, "0xabc", s);
+    expect(rememberedPasskeyKey(undefined, s)).toBeNull();
+    rememberPasskey(ID, "0xabc", s, key);
+    skipPasskeyHintOnce(s);
+    expect(rememberedPasskeyKey(undefined, s)).toBeNull();
+  });
+
+  it("ignores a stored key that is not well formed", () => {
+    const s = { local: memory(), session: memory() };
+    rememberPasskey(ID, "0xabc", s, { ...key, pubX: "12" });
+    expect(rememberedPasskeyKey(undefined, s)).toBeNull();
+    s.local.setItem(LAST_PASSKEY_KEY, JSON.stringify({ credentialId: ID, address: "0xabc", pubX: "0x12", pubY: "zz", idHash: 4 }));
+    expect(rememberedPasskeyKey(undefined, s)).toBeNull();
+    expect(passkeyHint(s)).toBe(ID);
   });
 });

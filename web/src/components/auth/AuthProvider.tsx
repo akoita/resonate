@@ -27,6 +27,7 @@ import {
   newPasskeyName,
   passkeyHint,
   rememberPasskey,
+  rememberedPasskeyKey,
   skipPasskeyHintOnce,
 } from "../../lib/passkeyDevice";
 
@@ -307,9 +308,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     }
 
     const hint = passkeyHint();
+    // #2875: when this browser already knows the passkey's public key, finding
+    // the passkey needs no prompt; the only unlock left is the signature.
+    const knownKey = mode === passkey.WebAuthnMode.Login ? rememberedPasskeyKey() : null;
 
     const buildAccount = async (webAuthnMode: WebAuthnMode) => {
-      const webAuthnKey = await toWebAuthnKey({
+      const webAuthnKey = webAuthnMode === passkey.WebAuthnMode.Login && knownKey ? knownKey : await toWebAuthnKey({
         // #2875: a new passkey carries when it was made, so the device never
         // lists two identical entries; sign-in asks for the passkey used last.
         passkeyName: newPasskeyName(),
@@ -369,6 +373,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     setStatus("loading");
     setError(undefined);
     setErrorCode(undefined);
+    let signed = false;
     try {
       const connectResult = await getOrConnectAccount(mode);
       // getOrConnectAccount returns { account, webAuthnKey } for real passkeys, or just the account for mock
@@ -396,6 +401,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
       // Sign
       const signature = await signVerifiableMessage(account as SigningAccount, message);
+      signed = true;
 
       // Send P-256 public key alongside signature so the backend can persist it
       // for future cross-device off-chain verification
@@ -419,7 +425,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       }
 
       const authAddress = result.address ?? saAddress;
-      rememberPasskey(webAuthnKey?.authenticatorId, saAddress);
+      rememberPasskey(webAuthnKey?.authenticatorId, saAddress, undefined, webAuthnKey);
       localStorage.setItem(TOKEN_KEY, result.accessToken);
       localStorage.setItem(ADDRESS_KEY, authAddress.toLowerCase());
       // Store the actual SA address (used for on-chain transactions) separately
@@ -480,6 +486,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       };
 
     } catch (err) {
+      // #2875: the passkey this browser remembered did not sign (closed prompt,
+      // or the passkey is gone from the device). Let the person choose from all
+      // their passkeys on the next try instead of asking for the same one again.
+      if (!signed && mode !== "register" && rememberedPasskeyKey()) {
+        skipPasskeyHintOnce();
+        setActiveAccount(null);
+      }
       const message = formatPasskeyAuthError(err);
       console.warn("[Auth] Authentication failed:", message);
       setError(message);

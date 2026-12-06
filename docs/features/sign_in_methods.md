@@ -39,5 +39,10 @@ payout or price changes.
   (#2878).
 - Showing which device holds a passkey.
 
-Related: the sign-in prompt asks for the passkey used last (#2875); see the
+Related: the sign-in prompt asks for the passkey used last (#2875), and asks
+once: the browser keeps that passkey's public key (nothing secret) next to its
+id, so signing in again or approving a wallet action after a reload needs only
+the signature prompt. The first sign-in in a browser still asks twice (find the
+passkey, then sign). The server checks every signature against the account
+itself, whatever the browser remembered. See the
 [sprint plan](../sprints/2026-12-05-vision-sprint-68-sign-in-and-get-back-in.md).
