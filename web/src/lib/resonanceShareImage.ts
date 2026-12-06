@@ -52,14 +52,14 @@ export function shareCardLines(recap: YearRecap): ShareCardLine[] {
   return lines.slice(0, 4);
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+export function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let cut = text;
   while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
   return `${cut.trimEnd()}…`;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -70,7 +70,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** The flat stage the story plays on: ink edge, surface card, one soft violet glow. */
-function drawStage(ctx: CanvasRenderingContext2D, width: number, height: number, inset: number, radius: number) {
+export function drawStage(ctx: CanvasRenderingContext2D, width: number, height: number, inset: number, radius: number) {
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, width, height);
   roundRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radius);
@@ -91,7 +91,7 @@ function drawStage(ctx: CanvasRenderingContext2D, width: number, height: number,
 }
 
 /** The Resonant R, from the brand mark's own paths (64-unit box). */
-function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+export function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 64, size / 64);
@@ -111,7 +111,7 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 }
 
 /** A Tomato tag with mono ink, like the cards' chapter tags. Returns its width. */
-function drawTag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, mono: string, align: "left" | "center") {
+export function drawTag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, mono: string, align: "left" | "center") {
   ctx.font = `500 ${px}px ${mono}`;
   const label = text.toUpperCase();
   const padX = px * 0.9;
@@ -222,6 +222,20 @@ export interface ShareFonts {
   sans: string;
   serif: string;
   mono: string;
+}
+
+/** Reads the font stacks the Resonance page has loaded, so canvas text matches the screen. */
+export function pageShareFonts(): ShareFonts {
+  if (typeof document === "undefined") return { sans: "sans-serif", serif: "Georgia, serif", mono: "monospace" };
+  const body = getComputedStyle(document.body);
+  const page = document.querySelector(".rz-page");
+  const serif = page ? getComputedStyle(page).getPropertyValue("--font-rz-serif").trim() : "";
+  const mono = body.getPropertyValue("--font-mono").trim();
+  return {
+    sans: body.fontFamily || "sans-serif",
+    serif: serif ? `${serif}, Georgia, serif` : "Georgia, serif",
+    mono: mono ? `${mono}, monospace` : "monospace",
+  };
 }
 
 /**
