@@ -153,6 +153,15 @@ make local-aa-down   # Stop Anvil + Alto
 
 ---
 
+## 🙏 Credits
+
+Among other tools, the UI/UX and branding were shaped with help from two Google
+Labs experiments: [Stitch](https://stitch.google.com/) (UI and UX design) and
+[Pomelli](https://labs.google.com/pomelli/) (brand book draft). See the
+[brand guide](docs/brand/README.md#8-credits).
+
+---
+
 ## 📄 License
 
 Copyright © 2024-2026 Aboubakar Koïta. All rights reserved. The source is public to read, not licensed for reuse. See [LICENSE](LICENSE); third-party components keep their own licences ([NOTICE](NOTICE)).
