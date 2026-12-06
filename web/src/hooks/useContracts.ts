@@ -37,6 +37,11 @@ import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
 import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
 import { passkeyHintHeaders, rememberedPasskeyKey } from "../lib/passkeyDevice";
+import {
+  EMAIL_SESSION_EXPIRED_MESSAGE,
+  restoreHostedKernelAccount,
+  signedInWithEmail,
+} from "../lib/hostedKernelAccount";
 import { buildDirectMarketplaceBuyPlan } from "../lib/onchainCheckout";
 import { postNotifyListing } from "../lib/listingTiers";
 import {
@@ -327,6 +332,18 @@ async function ensureLocalFunding(
  * - Testnet/production: passkey-signed UserOp → configured bundler,
  *   optionally with paymaster sponsorship when enabled by environment config.
  */
+/**
+ * #2876: a person who signed in with email has no passkey to prompt for. After
+ * a reload their account comes back from the email session, or they are asked
+ * to sign in again.
+ */
+async function emailAccountAfterReload(publicClient: PublicClient, chainId: number) {
+  if (!signedInWithEmail()) return null;
+  const account = await restoreHostedKernelAccount(publicClient, chainId);
+  if (!account) throw new Error(EMAIL_SESSION_EXPIRED_MESSAGE);
+  return account;
+}
+
 async function sendContractTransaction(
   publicClient: PublicClient,
   chainId: number,
@@ -340,7 +357,7 @@ async function sendContractTransaction(
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
 
-  let account = kernelAccount;
+  let account = kernelAccount ?? (await emailAccountAfterReload(publicClient, chainId));
 
   if (!account) {
     // Fallback: create a new passkey validator (requires user interaction)
@@ -2176,7 +2193,7 @@ export async function sendBatchContractTransactions(
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
 
-  let account = kernelAccount;
+  let account = kernelAccount ?? (await emailAccountAfterReload(publicClient, chainId));
 
   if (!account) {
     const projectId = getZeroDevProjectId();

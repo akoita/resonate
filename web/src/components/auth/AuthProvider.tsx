@@ -1,7 +1,7 @@
 "use client";
 
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fetchNonce, fetchWallet, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
@@ -23,6 +23,19 @@ import { useToast } from "../ui/Toast";
 import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy";
 import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
 import {
+  EMAIL_SESSION_EXPIRED_MESSAGE,
+  buildHostedKernelAccount,
+  rememberSignInMethod,
+  restoreHostedKernelAccount,
+  signedInWithEmail,
+} from "../../lib/hostedKernelAccount";
+import {
+  sendEmailCode,
+  signOutHostedWallet,
+  verifyEmailCode,
+  type EmailCodeChallenge,
+} from "../../lib/hostedWallet";
+import {
   PASSKEY_HINT_HEADER,
   newPasskeyName,
   passkeyHint,
@@ -30,6 +43,11 @@ import {
   rememberedPasskeyKey,
   skipPasskeyHintOnce,
 } from "../../lib/passkeyDevice";
+
+/** #2876: how an email sign-in attempt ended. `errorCode` starts with `invite_` when a new account needs an invitation code. */
+export type EmailSignInResult =
+  | { ok: true }
+  | { ok: false; message: string; errorCode?: string };
 
 type AuthState = {
   status: "idle" | "loading" | "authenticated" | "error";
@@ -56,6 +74,12 @@ type AuthState = {
   /** The actual on-chain Smart Account address (may differ from auth address) */
   smartAccountAddress: string | null;
   connect: () => Promise<void>;
+  /** #2876: send a sign-in code to an email address. Throws `HostedWalletError`. */
+  emailSendCode: (email: string) => Promise<EmailCodeChallenge>;
+  /** #2876: check the code, then sign in or create the account. Throws `HostedWalletError` on a bad code. */
+  emailVerify: (challenge: EmailCodeChallenge, code: string, inviteCode?: string) => Promise<EmailSignInResult>;
+  /** #2876: retry the last verified email sign-in with an invitation code. */
+  emailFinish: (inviteCode?: string) => Promise<EmailSignInResult>;
   // Returns the freshly-built kernel account and the webAuthnKey for callers
   // that need to operate on a different chain (e.g. x402 builds a parallel
   // Base Sepolia account from the same passkey). The return is null on error.
@@ -252,6 +276,21 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     setSessionChecked(true);
   }, [clearAuthState, resolveAuth]);
 
+  // #2876: after a reload, bring back the account of an email session so
+  // wallet actions never fall back to a passkey prompt. No prompt is shown.
+  useEffect(() => {
+    if (status !== "authenticated" || activeAccount || !signedInWithEmail()) return;
+    let cancelled = false;
+    void restoreHostedKernelAccount(publicClient, chainId)
+      .then((account) => {
+        if (!cancelled && account) setActiveAccount(account);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [status, activeAccount, publicClient, chainId]);
+
   useEffect(() => {
     const handleInvalidated = () => {
       clearEmbeddedAccount();
@@ -288,6 +327,15 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     // If we have an active account in memory, check if it matches the stored address
     // (Simple check: if we have one, use it. In mock mode this is vital.)
     if (activeAccount) return activeAccount;
+
+    // #2876: a signed-in email account is rebuilt from the provider session
+    // this browser still holds, never from a passkey prompt.
+    if (signedInWithEmail() && localStorage.getItem(TOKEN_KEY)) {
+      const restored = await restoreHostedKernelAccount(publicClient, chainId);
+      if (!restored) throw new Error(EMAIL_SESSION_EXPIRED_MESSAGE);
+      setActiveAccount(restored);
+      return { account: restored, webAuthnKey: undefined };
+    }
 
     const sdk = await import("@zerodev/sdk");
     const { createKernelAccount } = sdk;
@@ -368,14 +416,16 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, [projectId, publicClient, chainId, activeAccount]);
 
 
-  const authenticate = useCallback(async (mode: WebAuthnMode, inviteCode?: string) => {
+  const authenticate = useCallback(async (mode: WebAuthnMode, inviteCode?: string, preset?: { account: unknown }) => {
     console.log("[Auth] Starting authentication...", { mode, chainId, projectId });
     setStatus("loading");
     setError(undefined);
     setErrorCode(undefined);
     let signed = false;
+    let failureCode: string | undefined;
     try {
-      const connectResult = await getOrConnectAccount(mode);
+      // #2876: an email sign-in arrives with its account already built.
+      const connectResult = preset ?? (await getOrConnectAccount(mode));
       // getOrConnectAccount returns { account, webAuthnKey } for real passkeys, or just the account for mock
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const parsed = connectResult as Record<string, any>;
@@ -389,7 +439,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         throw new Error("Calculated Smart Account address is zero.");
       }
 
-      const recoverableAddress = getRecoverableSmartAccountAddress();
+      // The saved-account check guards passkey choice; an email sign-in has no passkey to pick.
+      const recoverableAddress = preset ? null : getRecoverableSmartAccountAddress();
       if (recoverableAddress && saAddress.toLowerCase() !== recoverableAddress) {
         throw new Error(
           `That passkey opens ${shortAddress(saAddress)}, but this browser is trying to recover ${shortAddress(recoverableAddress)}. Choose the passkey for the saved account or clear the saved account before creating a new one.`,
@@ -418,6 +469,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
       if (!("accessToken" in result)) {
         if (isInviteStatus(result.status)) {
+          failureCode = result.status;
           setErrorCode(result.status);
           throw new Error(INVITE_STATUS_MESSAGES[result.status]);
         }
@@ -426,6 +478,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
       const authAddress = result.address ?? saAddress;
       rememberPasskey(webAuthnKey?.authenticatorId, saAddress, undefined, webAuthnKey);
+      rememberSignInMethod(preset ? "email" : "passkey");
       localStorage.setItem(TOKEN_KEY, result.accessToken);
       localStorage.setItem(ADDRESS_KEY, authAddress.toLowerCase());
       // Store the actual SA address (used for on-chain transactions) separately
@@ -449,7 +502,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           authMode: mode === "register" ? "register" : "login",
           chainId,
           hasSignupFaucet: Boolean(result.signupFaucet),
-          walletProvider: "zerodev_passkey",
+          walletProvider: preset ? "zerodev_email" : "zerodev_passkey",
         },
       });
 
@@ -489,7 +542,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       // #2875: the passkey this browser remembered did not sign (closed prompt,
       // or the passkey is gone from the device). Let the person choose from all
       // their passkeys on the next try instead of asking for the same one again.
-      if (!signed && mode !== "register" && rememberedPasskeyKey()) {
+      if (!preset && !signed && mode !== "register" && rememberedPasskeyKey()) {
         skipPasskeyHintOnce();
         setActiveAccount(null);
       }
@@ -497,9 +550,36 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       console.warn("[Auth] Authentication failed:", message);
       setError(message);
       setStatus("error");
-      return { account: null, webAuthnKey: null };
+      return { account: null, webAuthnKey: null, error: message, errorCode: failureCode };
     }
   }, [getOrConnectAccount, chainId, projectId, resolveAuth, addToast]);
+
+  // #2876: sign in or sign up with a code sent by email. The server decides
+  // whether the address already has an account; a new one may need an
+  // invitation code, which `emailFinish` supplies without a second email.
+  const pendingEmailAccount = useRef<unknown>(null);
+
+  const emailSendCode = useCallback((email: string) => sendEmailCode(email), []);
+
+  const emailFinish = useCallback(async (inviteCode?: string): Promise<EmailSignInResult> => {
+    const account = pendingEmailAccount.current;
+    if (!account) return { ok: false, message: "Please start again with your email address." };
+    const { WebAuthnMode } = await import("@zerodev/passkey-validator");
+    const outcome = await authenticate(WebAuthnMode.Login, inviteCode, { account });
+    if (outcome.account) {
+      pendingEmailAccount.current = null;
+      setActiveAccount(account);
+      return { ok: true };
+    }
+    const failed = outcome as { error?: string; errorCode?: string };
+    return { ok: false, message: failed.error ?? "Sign-in failed. Please try again.", errorCode: failed.errorCode };
+  }, [authenticate]);
+
+  const emailVerify = useCallback(async (challenge: EmailCodeChallenge, code: string, inviteCode?: string): Promise<EmailSignInResult> => {
+    const signer = await verifyEmailCode(challenge, code);
+    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer);
+    return emailFinish(inviteCode);
+  }, [publicClient, chainId, emailFinish]);
 
   const signMessage = useCallback(async (message: string) => {
     // Default to Login mode for signing (as we assume user is registered)
@@ -543,6 +623,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const disconnect = useCallback(() => {
     clearStoredAuthSession();
     clearEmbeddedAccount();
+    // #2876: end the provider session too, so the next person cannot sign with it.
+    if (signedInWithEmail()) void signOutHostedWallet();
+    rememberSignInMethod("passkey");
+    pendingEmailAccount.current = null;
+    setActiveAccount(null);
     clearAuthState();
     setError(undefined);
     setErrorCode(undefined);
@@ -571,8 +656,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       disconnect,
       refreshWallet,
       signMessage,
+      emailSendCode,
+      emailVerify,
+      emailFinish,
     }),
-    [status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
+    [emailSendCode, emailVerify, emailFinish, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
   );
 
 

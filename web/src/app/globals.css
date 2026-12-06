@@ -3629,6 +3629,35 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
   cursor: pointer;
 }
 
+/* #2876: the email way in, under the two passkey buttons. */
+.wallet-email-link {
+  align-self: center;
+  border: 0;
+  padding: 4px 6px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.wallet-email-link:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.wallet-email-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.wallet-email-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 
 /* Auth Panel for gates */
 .auth-panel {

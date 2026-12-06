@@ -58,6 +58,7 @@ import {
   type DeliveryConsentState,
 } from "../consent/deliveryConsent";
 import "../../styles/license-terms.css";
+import { EMAIL_QUICK_CHECKOUT_MESSAGE, signedInWithEmail } from "../../lib/hostedKernelAccount";
 
 type X402StatusPhase = "challenging" | "signing" | "settling" | "downloading";
 
@@ -535,6 +536,8 @@ export function BuyModal({
     setX402Result(null);
     setX402Payer(null);
     try {
+      // #2876: no passkey prompt for a person who signed in with email.
+      if (signedInWithEmail()) throw new Error(EMAIL_QUICK_CHECKOUT_MESSAGE);
       let key = webAuthnKey;
       let session = { token, userId, addresses: [userId, authAddress, smartAccountAddress] };
       if (!key || authStatus !== "authenticated" || !token || !userId) {

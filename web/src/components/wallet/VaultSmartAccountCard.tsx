@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { EMAIL_SESSION_EXPIRED_MESSAGE, restoreHostedKernelAccount, signedInWithEmail } from "../../lib/hostedKernelAccount";
 import {
     enableSmartAccount,
     refreshSmartAccount,
@@ -97,7 +98,7 @@ function AddressValue({ value, href, badge }: {
 }
 
 export default function VaultSmartAccountCard({ wallet, address, isDeployed, recheck }: Props) {
-    const { token, refreshWallet, webAuthnKey } = useAuth();
+    const { token, refreshWallet, webAuthnKey, kernelAccount } = useAuth();
     const { publicClient, chainId } = useZeroDev();
     const { assets: paymentAssets, loading: paymentAssetsLoading } = usePaymentAssets(chainId);
     const { options: fundingOptions } = useFundingOptions({ chainId, wallet: address });
@@ -151,7 +152,15 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
             throw new Error("No account or public client available. Please sign in first.");
         }
 
-        if (!webAuthnKey) {
+        // #2876: an email sign-in has no passkey; its account comes from the email session.
+        const emailAccount = signedInWithEmail()
+            ? kernelAccount ?? (await restoreHostedKernelAccount(publicClient, chainId))
+            : null;
+        if (signedInWithEmail() && !emailAccount) {
+            throw new Error(EMAIL_SESSION_EXPIRED_MESSAGE);
+        }
+
+        if (!emailAccount && !webAuthnKey) {
             throw new Error(
                 "No Passkey key available. This happens after a page refresh. " +
                 "Please sign out and sign back in, then try Deploy again."
@@ -169,22 +178,22 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
         const { createKernelAccount, createKernelAccountClient } = await import("@zerodev/sdk");
         const { http, parseGwei } = await import("viem");
         const { sepolia } = await import("viem/chains");
-        const chainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 11155111);
-        const accountConfig = getKernelAccountConfig(chainId);
+        const deployChainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 11155111);
+        const accountConfig = getKernelAccountConfig(deployChainId);
         const { entryPoint, kernelVersion } = accountConfig;
 
         const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL || "/api/bundler";
 
         // Build the Passkey validator from the stored webAuthnKey
-        const validator = await toPasskeyValidator(publicClient, {
-            webAuthnKey,
-            kernelVersion,
-            validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
-            entryPoint,
-        });
-
-        const account = await createKernelAccount(publicClient, {
-            plugins: { sudo: validator },
+        const account = emailAccount ?? await createKernelAccount(publicClient, {
+            plugins: {
+                sudo: await toPasskeyValidator(publicClient, {
+                    webAuthnKey,
+                    kernelVersion,
+                    validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
+                    entryPoint,
+                }),
+            },
             ...accountConfig,
         });
 
@@ -223,7 +232,7 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
         });
 
         console.log(`[Deploy] Smart account deployed at ${account.address}, tx: ${txHash}`);
-    }, [address, publicClient, webAuthnKey]);
+    }, [address, publicClient, webAuthnKey, kernelAccount, chainId]);
 
     return (
         <div className="vault-card">
