@@ -247,6 +247,11 @@ describe("InvitationsService (integration)", () => {
       expect(transport.sent[0].text).toContain("You already have a Resonate account");
       expect(transport.sent[0].text).toContain("https://app.test/artist/onboarding");
 
+      // The sign-up screen learns it before a passkey is made; a plain check still says valid.
+      await expect(withEmail.check(invited.code, new Date(), { newAccount: true })).resolves.toEqual({
+        status: "existing_account",
+      });
+      await expect(withEmail.check(invited.code)).resolves.toEqual({ status: "valid", role: "artist" });
       await expect(withEmail.reserve(invited.code, new Date(), { newAccount: true })).rejects.toEqual(
         new InvitationRefusedError("existing_account"),
       );
