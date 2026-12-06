@@ -189,6 +189,8 @@ export class YearRecapService {
               artistName: firstInfo.artistName,
               releaseId: firstInfo.releaseId,
               artworkUrl: firstInfo.artworkUrl,
+              hasUploadedArtwork: firstInfo.hasUploadedArtwork,
+              artworkRevision: firstInfo.artworkRevision,
               playedAt: firstRow.createdAt.toISOString(),
             }
           : null,
