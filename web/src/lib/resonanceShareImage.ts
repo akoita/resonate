@@ -316,7 +316,7 @@ export function drawShareCard(
   ctx.fillText("Resonate", headX, footY);
   ctx.fillStyle = MUTED;
   ctx.font = `500 ${story ? 26 : 18}px ${sans}`;
-  ctx.fillText("Fair music, from stem to stage.", headX, footY + (story ? 38 : 26));
+  ctx.fillText("A music streaming app in development", headX, footY + (story ? 38 : 26));
   ctx.textAlign = "right";
   ctx.fillStyle = VIOLET_TEXT;
   ctx.font = `500 ${story ? 24 : 18}px ${mono}`;

@@ -362,7 +362,7 @@ export function StoryImage({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <div style={{ display: "flex", fontWeight: 800, fontSize: (wide ? 24 : 38) * scale }}>Resonate</div>
-            <div style={{ display: "flex", color: MUTED, fontSize: (wide ? 17 : 26) * scale }}>Fair music, from stem to stage.</div>
+            <div style={{ display: "flex", color: MUTED, fontSize: (wide ? 17 : 26) * scale }}>A music streaming app in development</div>
           </div>
           <div style={{ display: "flex", fontFamily: MONO, color: VIOLET_TEXT, fontSize: (wide ? 16 : 24) * scale }}>{site}</div>
         </div>

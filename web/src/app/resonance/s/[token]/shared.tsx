@@ -10,7 +10,7 @@ import "../../../../styles/resonance.css";
 
 const FALLBACK = {
   title: "Resonance",
-  description: "A year in music on Resonate, the music app where every play counts for the artist you hear.",
+  description: "A year in music on Resonate, a music streaming app in development.",
 };
 
 /** Metadata for a public Resonance link: the year (or one story) as the preview. Never indexed. */
