@@ -113,6 +113,7 @@ model User {
   noticesReceived             Notice[]                      @relation("NoticeRecipient")
   noticeReads                 NoticeRead[]
   contactEmail                ContactEmail?
+  payeeVerification           PayeeVerification?
   showInterests               ShowInterest[]
   invitationsCreated          Invitation[]                  @relation("InvitationCreatedBy")
   invitationRedemptions       InvitationRedemption[]
@@ -3929,6 +3930,29 @@ model ContactEmail {
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([addressNormalized])
+  @@index([status])
+}
+
+/// #2895 payee verification: the identity and tax check a payment provider
+/// runs before an account may earn money. Resonate keeps only the provider's
+/// account id, the status and the country the person chose; legal name, tax
+/// number, documents and bank details stay with the provider.
+model PayeeVerification {
+  id                String    @id @default(uuid())
+  userId            String    @unique
+  /// stripe_connect
+  provider          String    @db.VarChar(32)
+  providerAccountId String    @unique
+  /// pending | verified | needs_more | refused
+  status            String    @default("pending") @db.VarChar(16)
+  /// ISO 3166-1 alpha-2, chosen before onboarding (the provider fixes it).
+  country           String    @db.Char(2)
+  verifiedAt        DateTime?
+  lastSyncedAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
   @@index([status])
 }
 

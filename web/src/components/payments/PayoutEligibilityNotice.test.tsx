@@ -75,4 +75,22 @@ describe("PayoutEligibilityNotice", () => {
     );
     expect(withoutHandler).not.toContain("payout-eligibility-verify-human");
   });
+
+  it("links the identity check to Settings → Get paid (#2895)", () => {
+    const html = renderToStaticMarkup(
+      <PayoutEligibilityNotice
+        eligibility={{
+          ...blocked,
+          reasons: [
+            {
+              code: "identity_verification_required",
+              message: "Your identity and tax details are not verified yet.",
+              resolution: "Open Settings → Get paid and complete the payment provider's identity check.",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(html).toContain('href="/settings?section=get-paid"');
+  });
 });

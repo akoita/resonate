@@ -21,13 +21,32 @@ function codes(input: PayoutEligibilityInput): string[] {
 }
 
 describe("evaluatePayoutEligibility (pure policy)", () => {
-  it("exports the four stable reason codes", () => {
+  it("exports the five stable reason codes", () => {
     expect([...PAYOUT_ELIGIBILITY_REASON_CODES]).toEqual([
       "human_verification_required",
       "rights_review_required",
       "payout_release_blocked",
       "payouts_restricted",
+      "identity_verification_required",
     ]);
+  });
+
+  describe("payee identity rule (#2895)", () => {
+    it("blocks an otherwise eligible payee whose identity is not verified", () => {
+      const result = evaluatePayoutEligibility({ ...ELIGIBLE_BASE, payeeVerificationState: "not_verified" });
+      expect(result.eligible).toBe(false);
+      expect(result.reasons.map((reason) => reason.code)).toEqual(["identity_verification_required"]);
+      expect(result.reasons[0].resolution).toMatch(/Get paid/);
+    });
+
+    it("passes when the identity is verified", () => {
+      expect(evaluatePayoutEligibility({ ...ELIGIBLE_BASE, payeeVerificationState: "verified" }).eligible).toBe(true);
+    });
+
+    it("leaves the rule out when the deployment does not require it, or the caller predates it", () => {
+      expect(evaluatePayoutEligibility({ ...ELIGIBLE_BASE, payeeVerificationState: "not_required" }).eligible).toBe(true);
+      expect(evaluatePayoutEligibility(ELIGIBLE_BASE).eligible).toBe(true);
+    });
   });
 
   describe("eligible happy paths", () => {

@@ -135,3 +135,65 @@ export function createStripeGateway(config: BillingConfig): StripeGateway | null
     },
   };
 }
+
+/**
+ * #2895: the narrow slice of Stripe Connect that payee verification needs.
+ * Kept apart from {@link StripeGateway} because it works with only a secret
+ * key (no Artist Pro prices), and so a payee check never depends on billing
+ * being configured.
+ */
+export type StripeConnectAccount = Stripe.Account;
+
+export interface StripeConnectGateway {
+  /** A connected account whose onboarding collects identity and tax details. */
+  createAccount(
+    params: { country: string; metadata: Record<string, string> },
+    idempotencyKey: string,
+  ): Promise<{ id: string }>;
+  retrieveAccount(id: string): Promise<StripeConnectAccount>;
+  /** A short-lived link to the provider-hosted onboarding form. */
+  createOnboardingLink(params: { account: string; refreshUrl: string; returnUrl: string }): Promise<{ url: string }>;
+  /** Verifies the `Stripe-Signature` header over the raw body; throws when it does not match. */
+  constructEvent(rawBody: Buffer, signature: string, secret: string): StripeEvent;
+}
+
+/** The real Connect gateway, or null without a key. Callers decide whether a live key is allowed. */
+export function createStripeConnectGateway(secretKey: string): StripeConnectGateway | null {
+  if (!secretKey) return null;
+  const stripe = new Stripe(secretKey, {
+    apiVersion: STRIPE_API_VERSION,
+    maxNetworkRetries: 2,
+    timeout: 20_000,
+    appInfo: { name: "resonate" },
+  });
+  return {
+    async createAccount(params, idempotencyKey) {
+      const account = await stripe.accounts.create(
+        {
+          type: "express",
+          country: params.country,
+          capabilities: { transfers: { requested: true } },
+          metadata: params.metadata,
+        },
+        { idempotencyKey },
+      );
+      return { id: account.id };
+    },
+    retrieveAccount(id) {
+      return stripe.accounts.retrieve(id);
+    },
+    async createOnboardingLink(params) {
+      const link = await stripe.accountLinks.create({
+        account: params.account,
+        refresh_url: params.refreshUrl,
+        return_url: params.returnUrl,
+        type: "account_onboarding",
+        collection_options: { fields: "eventually_due" },
+      });
+      return { url: link.url };
+    },
+    constructEvent(rawBody, signature, secret) {
+      return stripe.webhooks.constructEvent(rawBody, signature, secret);
+    },
+  };
+}

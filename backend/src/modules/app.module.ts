@@ -45,6 +45,7 @@ import { PreviewMeasuresModule } from "./preview_measures/preview_measures.modul
 import { SearchModule } from "./search/search.module";
 import { CompositionModule } from "./composition/composition.module";
 import { TrustModule } from "./trust/trust.module";
+import { PayeeVerificationModule } from "./payee_verification/payee_verification.module";
 import { NotificationModule } from "./notifications/notification.module";
 import { EmailModule } from "./email/email.module";
 import { StorefrontModule } from "./storefront/storefront.module";
@@ -125,6 +126,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     SearchModule,
     CompositionModule,
     TrustModule,
+    PayeeVerificationModule,
     NotificationModule,
     EmailModule,
     StorefrontModule,
