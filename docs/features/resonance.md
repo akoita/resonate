@@ -166,6 +166,12 @@ restates the at-least-85%-to-the-artist rule.
   playing (and each stem as it joins), keyboard controls, a pause button, no
   auto-advance under reduced motion. Labels are 12 px or larger. Loops animate
   transform/opacity only; nothing inside an SVG moves.
+- Share images follow the same look: a flat stage, the chapter tag, serif
+  titles and mono labels. Satori story images load Playfair italic 700 and
+  JetBrains Mono 500 next to Be Vietnam Pro from `public/fonts/og` (OFL, see
+  its `NOTICE.md`) and draw the month dial, needle drop, records, cue sheet
+  and stem chips as images. The canvas year card reads the page's serif and
+  mono stacks and draws the framed signature and stat tiles.
 - Home banner (`ResonanceHomeBanner.tsx`, `resonance-banner.css`): still rings,
   mono kicker, serif title, Play your year and Not now.
 
@@ -198,5 +204,3 @@ See [assistant-sign-in.md](assistant-sign-in.md).
 - No in-app notification when the season opens; the Home banner and sidebar
   item carry it.
 - Artist recap has no share image yet (copy message only).
-- Share images (story, square, wide) still use the earlier look; restyling
-  them to match the redesign is a follow-up.
