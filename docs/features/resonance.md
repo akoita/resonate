@@ -88,6 +88,10 @@ restates the at-least-85%-to-the-artist rule.
 
 ### Public links
 
+- A public link is read as the listener lived the year (`runUnscoped`), not
+  in the signed-out visitor's catalog scope: with restricted artists the
+  visitor's scope would drop them from the counts and top lists. Only names
+  and numbers of tracks the listener played are shown; no artwork or audio.
 - Table `ResonanceShare` (token, userId, year; unique per user and year,
   cascades on account deletion). Tokens are 16 random bytes, base64url.
 - `POST|GET|DELETE /listening/recap/share?year=` (JWT, the caller's own link
