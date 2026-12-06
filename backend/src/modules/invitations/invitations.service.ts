@@ -139,12 +139,26 @@ export class InvitationsService {
     return tx.invitation.findUnique({ where: { codeHash: hashInvitationCode(normalized) } });
   }
 
-  /** Read-only check of a code, for the sign-up screen. Consumes nothing. */
-  async check(code: unknown, now = new Date()): Promise<InvitationCheck> {
+  /**
+   * Read-only check of a code. Consumes nothing. With `newAccount` (the
+   * sign-up screen) it also gives the answer {@link reserve} would give for a
+   * code emailed to an address that already has an account, so the person
+   * learns it before anything is created on their device.
+   */
+  async check(code: unknown, now = new Date(), options: { newAccount?: boolean } = {}): Promise<InvitationCheck> {
     const row = await this.findByCode(prisma, code);
     const refusal = refusalFor(row, now);
     if (refusal || !row) return { status: refusal ?? "invalid" };
     const role = asRole(row.role);
+    if (options.newAccount && row.waitlistEntryId) {
+      const entry = await prisma.waitlistEntry.findUnique({
+        where: { id: row.waitlistEntryId },
+        select: { emailNormalized: true },
+      });
+      if (entry && (await emailHasAccount(prisma, entry.emailNormalized))) {
+        return { status: "existing_account" };
+      }
+    }
     if (role === "artist") {
       const cap = resolveFoundingArtistCap();
       if (cap !== null && (await this.foundingArtistCount(prisma)) >= cap) {

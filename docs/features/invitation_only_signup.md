@@ -111,3 +111,9 @@ Vision-neutral infrastructure. No fee, split, price or payout change.
   invitation mode.
 - `backend/src/tests/invitations.controller.http.spec.ts`: route access,
   validation and the audit record.
+
+### Checked before anything is created (#2881)
+
+The sign-up dialog's code check gives the same answer account creation would
+for a code emailed to an address that already has an account: it says to sign
+in instead, before a passkey is made on the device.
