@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { NotificationService } from "../notifications/notification.service";
+import { writeStructuredLog } from "../shared/structured_logging";
 import { basePrisma } from "../../db/prisma";
 import {
   CATALOG_VISIBILITY_RESTRICTED,
@@ -36,6 +38,8 @@ export interface CatalogAccessView {
 export class CatalogAccessService {
   private restrictedCache: { value: boolean; at: number } | null = null;
   private grantCache = new Map<string, { value: boolean; at: number }>();
+
+  constructor(@Optional() private readonly notifications?: NotificationService) {}
 
   async restrictedContentExists(): Promise<boolean> {
     const now = Date.now();
@@ -91,8 +95,24 @@ export class CatalogAccessService {
         create: { userId, status: "requested", requestedAt: new Date() },
         update: { status: "requested", requestedAt: new Date(), decidedAt: null, decidedBy: null },
       });
+      await this.notifyAdmins();
     }
     return this.getMine(userId, role);
+  }
+
+  /** Bell notice to admins; a failure never fails the request. */
+  private async notifyAdmins(): Promise<void> {
+    if (!this.notifications) return;
+    try {
+      await this.notifications.notifyAdminsOfCatalogAccessRequest();
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "catalog_access.admin_notice_failed",
+        message: "Could not notify admins of a catalog access request",
+        errorCode: error instanceof Error ? error.name : "unknown",
+      });
+    }
   }
 
   async listRequests() {

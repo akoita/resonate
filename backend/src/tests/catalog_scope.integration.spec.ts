@@ -144,6 +144,19 @@ describe("catalog scope (integration)", () => {
     await expect(service.decide(`${P}missing`, "approve", ids.owner)).rejects.toThrow("not found");
   });
 
+  it("tells admins about a new request, once", async () => {
+    const notifyAdminsOfCatalogAccessRequest = jest.fn().mockResolvedValue(1);
+    const service = new CatalogAccessService({ notifyAdminsOfCatalogAccessRequest } as any);
+    await service.request(ids.viewer, "listener");
+    await service.request(ids.viewer, "listener");
+    expect(notifyAdminsOfCatalogAccessRequest).toHaveBeenCalledTimes(1);
+
+    notifyAdminsOfCatalogAccessRequest.mockRejectedValueOnce(new Error("down"));
+    await service.decide(ids.viewer, "decline", ids.owner);
+    await expect(service.request(ids.viewer, "listener")).resolves.toMatchObject({ status: "requested" });
+    expect(notifyAdminsOfCatalogAccessRequest).toHaveBeenCalledTimes(2);
+  });
+
   it("sets an artist's visibility, and nothing is scoped once nothing is restricted", async () => {
     const service = new CatalogAccessService();
     const before = await prisma.artist.count({ where: { catalogVisibility: "restricted" } });
