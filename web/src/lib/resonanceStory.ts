@@ -5,7 +5,7 @@
  * listener is.
  */
 import type { YearRecap } from "./api";
-import { formatListeningTime } from "./listeningStats";
+import { formatListeningTime, MOMENT_LABELS, topMoment } from "./listeningStats";
 import {
   buildResonanceCards,
   formatShare,
@@ -15,6 +15,7 @@ import {
   resonanceArchetype,
   type ResonanceCardKind,
   stemLabel,
+  yearDays,
 } from "./resonance";
 
 /** Story kinds that can open on their own from a link, in story order. */
@@ -47,8 +48,8 @@ export function availableStoryKinds(recap: YearRecap): ResonanceCardKind[] {
 
 export type StoryVisual =
   | { kind: "signature"; months: number[] }
-  | { kind: "months"; months: number[]; peak: number | null }
-  | { kind: "planets"; artists: Array<{ name: string; share: string; weight: number }> }
+  | { kind: "months"; months: number[]; peak: number | null; centre: { year: string; label: string } }
+  | { kind: "planets"; artists: Array<{ name: string; share: string; detail?: string; weight: number }> }
   | { kind: "list"; items: Array<{ title: string; detail: string }> }
   | { kind: "words"; words: string[] }
   | { kind: "none" };
@@ -61,6 +62,10 @@ export interface StoryImageModel {
   big: string | null;
   title: string;
   lines: string[];
+  /** A short Tomato label under the drawing, as on the card (the peak month, the ranking). */
+  cue?: string | null;
+  /** A quiet sentence under the cue. */
+  note?: string | null;
   /** Faint word behind the story. */
   backdrop: string;
   visual: StoryVisual;
@@ -72,8 +77,20 @@ function plural(count: number, one: string, many = `${one}s`) {
   return `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 }
 
-/** The facts one story shows, or the year's summary when the story has no data this year. */
-export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): StoryImageModel {
+function percentOf(part: number, total: number) {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+/**
+ * The facts one story shows, or the year's summary when the story has no data this year.
+ * `days` adds the days-with-music line; leave it off for a public link, whose activity is
+ * folded to one slot per month and has no days to count.
+ */
+export function storyImageModel(
+  recap: YearRecap,
+  kind: ResonanceCardKind,
+  options: { days?: boolean } = {},
+): StoryImageModel {
   const { listening, year } = recap;
   const months = monthlyMinutes(recap);
   const time = formatListeningTime(listening.minutes);
@@ -111,22 +128,42 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
       };
     case "time": {
       const peak = peakMonth(months);
+      const total = months.reduce((sum, value) => sum + value, 0);
+      const days = options.days ? yearDays(recap) : null;
       return {
         ...base,
-        eyebrow: "Time together",
+        eyebrow: `${plural(listening.plays, "play")}${peak ? ` · peak in ${peak.name}` : ""}`,
         big: time.text,
-        title: `of music in ${year}`,
-        lines: [`${plural(listening.plays, "play")}${peak ? ` · it bloomed in ${peak.name}` : ""}`],
+        title: `of music together in ${year}`,
+        lines: [],
+        cue: peak
+          ? `${peak.name} · ${formatListeningTime(peak.minutes).text} (${percentOf(peak.minutes, total)}% of my year)`
+          : null,
+        note:
+          days && days.activeDays > 0
+            ? `Music on ${plural(days.activeDays, "day")}${days.longestStreakDays > 1 ? `, with a run of ${days.longestStreakDays} days in a row` : ""}.`
+            : null,
         backdrop: String(year),
-        visual: { kind: "months", months, peak: peak?.index ?? null },
+        visual: {
+          kind: "months",
+          months,
+          peak: peak?.index ?? null,
+          centre: { year: String(year), label: plural(listening.plays, "play") },
+        },
         alt: `${time.text} of music in ${year}`,
       };
     }
     case "first": {
       const first = recap.firstPlay!;
+      const day = new Date(first.playedAt).toLocaleDateString("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      });
       return {
         ...base,
-        eyebrow: "Where it began",
+        eyebrow: `${day.replace(",", "")} · First needle drop`,
         big: first.title,
         title: `My first song of ${year}`,
         lines: [`by ${first.artistName}`],
@@ -155,11 +192,17 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
         eyebrow: "Where my listening went",
         big: null,
         title: `My year reached ${plural(listening.artists, "artist")}`,
-        lines: ["My top artists, ranked by plays."],
+        lines: [],
+        cue: `Ranked by plays${listening.artists > top.length ? ` · and ${plural(listening.artists - top.length, "more artist")}` : ""}`,
         backdrop: "fair",
         visual: {
           kind: "planets",
-          artists: top.map((artist) => ({ name: artist.name, share: plural(artist.plays, "play"), weight: artist.plays })),
+          artists: top.map((artist) => ({
+            name: artist.name,
+            share: plural(artist.plays, "play"),
+            detail: formatListeningTime(artist.minutes).text,
+            weight: artist.plays,
+          })),
         },
         alt: `My ${year} reached ${plural(listening.artists, "artist")}, led by ${top.map((a) => a.name).join(", ")}`,
       };
@@ -175,7 +218,7 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
         backdrop: "repeat",
         visual: {
           kind: "list",
-          items: tracks.map((track) => ({ title: track.title, detail: track.artistName })),
+          items: tracks.map((track) => ({ title: track.title, detail: `${track.artistName} · ${plural(track.plays, "play")}` })),
         },
         alt: `My songs of ${year}: ${tracks.map((t) => `${t.title} by ${t.artistName}`).join("; ")}`,
       };
@@ -195,6 +238,8 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
     }
     case "sound": {
       const persona = momentPersona(listening.moments);
+      const top = topMoment(listening.moments);
+      const momentTotal = Object.values(listening.moments).reduce((sum, value) => sum + value, 0);
       const words = [
         ...listening.genres.slice(0, 3).map((genre) => genre.name),
         ...listening.moods.slice(0, 4).map((mood) => mood.name),
@@ -205,6 +250,9 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
         big: null,
         title: persona ? `I was ${persona.persona}` : "How my year sounded",
         lines: persona ? [`Most of my plays came in the ${persona.label.toLowerCase()}.`] : [],
+        cue: top
+          ? `Peak: ${MOMENT_LABELS[top].label.toLowerCase()}, ${MOMENT_LABELS[top].hours} · ${percentOf(listening.moments[top], momentTotal)}% of plays`
+          : null,
         backdrop: "sound",
         visual: { kind: "words", words },
         alt: `My sound of ${year}: ${words.join(", ")}`,
@@ -225,6 +273,7 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
           recap.earlyEar.releases > 0
             ? [`One of the first listeners of ${plural(recap.earlyEar.releases, "new release")}.`]
             : [],
+        cue: recap.earlyEar.picks.length > 0 ? recap.earlyEar.picks.map((pick) => pick.releaseTitle).join(" · ") : null,
         backdrop: "new",
         visual: { kind: "none" },
         alt: `${plural(listening.newArtists, "new artist")} discovered in ${year}`,
