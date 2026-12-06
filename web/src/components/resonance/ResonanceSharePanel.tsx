@@ -3,16 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { YearRecap } from "../../lib/api";
 import { RESONANCE_HREF, type ResonanceArchetype, shareText } from "../../lib/resonance";
-import { canvasToBlob, drawShareCard, SHARE_FORMATS, type ShareFormat } from "../../lib/resonanceShareImage";
+import { canvasToBlob, drawShareCard, SHARE_FORMATS, type ShareFonts, type ShareFormat } from "../../lib/resonanceShareImage";
 import { type SocialTarget, socialShareTargets } from "../../lib/resonanceSocial";
 import { useToast } from "../ui/Toast";
 import { useResonanceShareLink } from "./useResonanceShareLink";
 
 const FORMAT_ORDER: ShareFormat[] = ["story", "square", "wide"];
 
-function pageFont(): string {
-  if (typeof document === "undefined") return "sans-serif";
-  return getComputedStyle(document.body).fontFamily || "sans-serif";
+/** The page's own font stacks, so the card draws in the brand faces once they load. */
+function pageFonts(): ShareFonts {
+  if (typeof document === "undefined") return { sans: "sans-serif", serif: "Georgia, serif", mono: "monospace" };
+  const body = getComputedStyle(document.body);
+  const page = document.querySelector(".rz-page");
+  const serif = page ? getComputedStyle(page).getPropertyValue("--font-rz-serif").trim() : "";
+  const mono = body.getPropertyValue("--font-mono").trim();
+  return {
+    sans: body.fontFamily || "sans-serif",
+    serif: serif ? `${serif}, Georgia, serif` : "Georgia, serif",
+    mono: mono ? `${mono}, monospace` : "monospace",
+  };
 }
 
 /**
@@ -42,7 +51,7 @@ export function ResonanceSharePanel({
       if (cancelled || !canvasRef.current) return;
       drawShareCard(canvasRef.current, recap, archetype, {
         format,
-        fontFamily: pageFont(),
+        fonts: pageFonts(),
         seed,
         host: window.location.host,
       });

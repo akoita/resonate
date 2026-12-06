@@ -19,25 +19,28 @@ export function isStoryImageFormat(value: unknown): value is StoryImageFormat {
 }
 
 const INK = "#08080F";
+const SURFACE = "#12111A";
+const SURFACE_HIGH = "#1B1A26";
+const HAIRLINE = "rgba(244,242,255,0.12)";
 const VIOLET = "#7C5CFF";
+const VIOLET_TEXT = "#B7A6FF";
 const CORAL = "#FF6B4A";
+const CORAL_INK = "#1A0700";
 const TEXT = "#F4F2FF";
 const MUTED = "rgba(244,242,255,0.7)";
+const SERIF = "'Playfair', Georgia, serif";
+const MONO = "'JetBrains Mono', monospace";
+const SANS = "'Be Vietnam Pro', sans-serif";
 
-/** Per-story colour world, matching the cards on screen. */
-const WORLDS: Record<string, [string, string]> = {
-  time: ["#2A1A5E", "#5A2A3A"],
-  first: ["#1D2350", "#3B1F4A"],
-  "top-artist": ["#3A1838", "#1C1650"],
-  "fair-share": ["#1E1750", "#3A2030"],
-  tracks: ["#1A2148", "#341A44"],
-  stems: ["#14283A", "#2D1A4A"],
-  sound: ["#33183F", "#1A2650"],
-  discovery: ["#101C3C", "#2E1648"],
-  support: ["#3A1E24", "#1E1A4A"],
-  making: ["#2A1240", "#3E2018"],
-  dj: ["#16224A", "#3A1A3A"],
-};
+/** The brand mark (the Resonant R), drawn without the file's metadata. */
+const MARK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none"><path d="M17 10V54" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round"/><path d="M17 10H24A14 14 0 0 1 24 38H17" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 19A5 5 0 0 1 24 29" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="4" stroke-linecap="round"/><path d="M31 41L46 54" stroke="#FF6B4A" stroke-width="7" stroke-linecap="round"/></svg>';
+
+function svgData(svg: string): string {
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+
+const MARK = svgData(MARK_SVG);
 
 function signatureSvg(months: number[], seed: string, size: number): string {
   const rings = signatureRings(months, seed, 400);
@@ -48,118 +51,207 @@ function signatureSvg(months: number[], seed: string, size: number): string {
         `<path d="${ring.d}" fill="none" stroke="url(#g)" stroke-width="${ring.width}" stroke-linejoin="round" opacity="${ring.opacity}"/>`,
     )
     .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs>${paths}<circle cx="200" cy="200" r="5" fill="${TEXT}"/></svg>`;
-  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs>${paths}<circle cx="200" cy="200" r="5" fill="${TEXT}"/></svg>`,
+  );
+}
+
+/** The month dial: twelve radial bars, the loudest month in Tomato. */
+function monthDialSvg(months: number[], peak: number | null, size: number): string {
+  const max = Math.max(...months, 1);
+  const bars = months
+    .map((minutes, index) => {
+      const angle = (index / 12) * Math.PI * 2 - Math.PI / 2;
+      const inner = 112;
+      const outer = inner + 14 + (minutes / max) * 62;
+      const x1 = 200 + Math.cos(angle) * inner;
+      const y1 = 200 + Math.sin(angle) * inner;
+      const x2 = 200 + Math.cos(angle) * outer;
+      const y2 = 200 + Math.sin(angle) * outer;
+      const colour = index === peak ? CORAL : VIOLET;
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colour}" stroke-width="13" stroke-linecap="round"/>`;
+    })
+    .join("");
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" fill="${SURFACE_HIGH}"/><circle cx="200" cy="200" r="98" fill="none" stroke="${HAIRLINE}" stroke-width="2"/><circle cx="200" cy="200" r="186" fill="none" stroke="${HAIRLINE}" stroke-width="2" stroke-dasharray="2 8"/>${bars}</svg>`,
+  );
+}
+
+/** A record with a turntable arm: the needle drop. */
+function needleSvg(size: number): string {
+  const grooves = [150, 128, 106, 84]
+    .map((r) => `<circle cx="190" cy="210" r="${r}" fill="none" stroke="rgba(244,242,255,0.08)" stroke-width="2"/>`)
+    .join("");
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs><circle cx="190" cy="210" r="172" fill="#0B0A12" stroke="${HAIRLINE}" stroke-width="2"/>${grooves}<circle cx="190" cy="210" r="58" fill="url(#l)"/><circle cx="190" cy="210" r="6" fill="${INK}"/><circle cx="350" cy="58" r="20" fill="#D9D4F2"/><line x1="350" y1="58" x2="262" y2="250" stroke="#B9B3D6" stroke-width="12" stroke-linecap="round"/><rect x="246" y="240" width="30" height="22" rx="4" fill="${CORAL}" transform="rotate(25 261 251)"/></svg>`,
+  );
+}
+
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/** A record row: one disc per artist, sized by share, the leader ringed in Tomato. */
+function Records({ artists, scale, wide }: { artists: Array<{ name: string; share: string; weight: number }>; scale: number; wide: boolean }) {
+  const max = Math.max(...artists.map((a) => a.weight), 0.01);
+  const base = (wide ? 70 : 150) * scale;
+  return (
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: (wide ? 8 : 18) * scale }}>
+      {artists.map((artist, index) => {
+        const size = Math.round(base * (0.62 + 0.38 * Math.sqrt(artist.weight / max)));
+        return (
+          <div key={artist.name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 * scale, width: base + 10 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: size,
+                height: size,
+                borderRadius: 999,
+                background: "radial-gradient(circle, #1A1924 0%, #0B0A12 70%)",
+                border: index === 0 ? `3px solid ${CORAL}` : `2px solid ${HAIRLINE}`,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: size * 0.42,
+                  height: size * 0.42,
+                  borderRadius: 999,
+                  background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})`,
+                  color: TEXT,
+                  fontWeight: 800,
+                  fontSize: size * 0.14,
+                }}
+              >
+                {initials(artist.name)}
+              </div>
+            </div>
+            <div style={{ display: "flex", fontSize: (wide ? 14 : 26) * scale, fontWeight: 700, maxWidth: base + 10, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+              {artist.name}
+            </div>
+            <div style={{ display: "flex", fontFamily: MONO, fontSize: (wide ? 13 : 22) * scale, color: index === 0 ? CORAL : MUTED }}>{artist.share}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function Visual({
   visual,
+  kind,
   seed,
   scale,
   wide,
-  signatureSize,
+  objectSize,
 }: {
   visual: StoryVisual;
+  kind: string;
   seed: string;
   scale: number;
   wide: boolean;
-  signatureSize: number;
+  objectSize: number;
 }) {
   switch (visual.kind) {
     case "signature": {
-      const size = signatureSize;
-      // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
-      return <img src={signatureSvg(visual.months, seed, size)} width={size} height={size} alt="" />;
-    }
-    case "months": {
-      const max = Math.max(...visual.months, 1);
-      const height = (wide ? 240 : 420) * scale;
+      const size = objectSize;
       return (
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 10 * scale, height }}>
-          {visual.months.map((minutes, index) => (
-            <div
-              key={index}
-              style={{
-                display: "flex",
-                width: (wide ? 22 : 46) * scale,
-                height: Math.max(6, (minutes / max) * height),
-                borderRadius: 999,
-                background:
-                  index === visual.peak
-                    ? `linear-gradient(180deg, ${CORAL}, ${VIOLET})`
-                    : "linear-gradient(180deg, rgba(124,92,255,0.85), rgba(124,92,255,0.25))",
-              }}
-            />
-          ))}
+        <div
+          style={{
+            display: "flex",
+            padding: 20 * scale,
+            borderRadius: 32 * scale,
+            border: `2px solid ${HAIRLINE}`,
+            background: "#0B0A12",
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+          <img src={signatureSvg(visual.months, seed, size)} width={size} height={size} alt="" />
         </div>
       );
     }
-    case "planets": {
-      const max = Math.max(...visual.artists.map((a) => a.weight), 0.01);
-      const colours = [VIOLET, CORAL, "#B7A6FF", "#FFB199", "#5B3DE0"];
+    case "months":
+      // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+      return <img src={monthDialSvg(visual.months, visual.peak, objectSize)} width={objectSize} height={objectSize} alt="" />;
+    case "planets":
+      return <Records artists={visual.artists} scale={scale} wide={wide} />;
+    case "list":
       return (
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 28 * scale }}>
-          {visual.artists.map((artist, index) => {
-            const size = Math.round((wide ? 70 : 120) * scale * (0.55 + 0.75 * Math.sqrt(artist.weight / max)));
+        <div style={{ display: "flex", flexDirection: "column", width: "100%", maxWidth: wide ? 520 : 860 * scale }}>
+          {visual.items.map((item, index) => {
+            const numbered = !/^\d/.test(item.title);
             return (
-              <div key={artist.name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 * scale }}>
-                <div
-                  style={{
-                    display: "flex",
-                    width: size,
-                    height: size,
-                    borderRadius: 999,
-                    background: `radial-gradient(circle at 32% 30%, rgba(255,255,255,0.75), ${colours[index % colours.length]} 38%, rgba(8,8,15,0.9) 100%)`,
-                  }}
-                />
-                <div style={{ display: "flex", fontSize: (wide ? 20 : 30) * scale, fontWeight: 700, maxWidth: 260 * scale }}>
-                  {artist.name}
+              <div
+                key={`${item.title}-${index}`}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 24 * scale,
+                  padding: `${(wide ? 10 : 20) * scale}px ${(wide ? 12 : 24) * scale}px`,
+                  borderRadius: 18 * scale,
+                  border: index === 0 && numbered ? `2px solid ${CORAL}` : `2px solid ${HAIRLINE}`,
+                  background: SURFACE_HIGH,
+                  marginBottom: (wide ? 8 : 14) * scale,
+                }}
+              >
+                <div style={{ display: "flex", fontFamily: MONO, color: CORAL, fontSize: (wide ? 20 : 30) * scale, minWidth: (wide ? 34 : 52) * scale }}>
+                  {numbered ? String(index + 1).padStart(2, "0") : item.title}
                 </div>
-                <div style={{ display: "flex", fontSize: (wide ? 18 : 26) * scale, color: MUTED }}>{artist.share}</div>
+                <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
+                  {numbered && (
+                    <div style={{ display: "flex", fontSize: (wide ? 24 : 40) * scale, fontWeight: 700 }}>{item.title}</div>
+                  )}
+                  <div style={{ display: "flex", fontSize: (wide ? 18 : numbered ? 28 : 36) * scale, color: numbered ? MUTED : TEXT, fontWeight: numbered ? 400 : 700 }}>
+                    {item.detail}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    case "words": {
+      const stems = kind === "stems";
+      const dots = [CORAL, VIOLET, VIOLET_TEXT, "#FFB199", "#5B3DE0"];
+      return (
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: wide ? "flex-start" : "center", gap: 16 * scale, maxWidth: wide ? 520 : 880 * scale }}>
+          {visual.words.map((word, index) => {
+            const lead = index === 0 && !stems;
+            return (
+              <div
+                key={word}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12 * scale,
+                  padding: `${12 * scale}px ${26 * scale}px`,
+                  borderRadius: 999,
+                  fontSize: (wide ? 22 : 36) * scale,
+                  fontWeight: 700,
+                  color: lead ? CORAL_INK : TEXT,
+                  background: lead ? CORAL : SURFACE_HIGH,
+                  border: `2px solid ${lead ? CORAL : HAIRLINE}`,
+                }}
+              >
+                {stems && (
+                  <div style={{ display: "flex", width: 14 * scale, height: 14 * scale, borderRadius: 999, background: dots[index % dots.length] }} />
+                )}
+                {word}
               </div>
             );
           })}
         </div>
       );
     }
-    case "list":
-      return (
-        <div style={{ display: "flex", flexDirection: "column", gap: (wide ? 10 : 22) * scale, width: "100%" }}>
-          {visual.items.map((item, index) => (
-            <div key={`${item.title}-${index}`} style={{ display: "flex", alignItems: "baseline", gap: 18 * scale }}>
-              <div style={{ display: "flex", color: CORAL, fontWeight: 800, fontSize: (wide ? 26 : 44) * scale, minWidth: 40 * scale }}>
-                {visual.items.length > 1 && !/^\d/.test(item.title) ? String(index + 1) : ""}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", fontSize: (wide ? 28 : 48) * scale, fontWeight: 700 }}>{item.title}</div>
-                <div style={{ display: "flex", fontSize: (wide ? 20 : 32) * scale, color: MUTED }}>{item.detail}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      );
-    case "words":
-      return (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16 * scale }}>
-          {visual.words.map((word, index) => (
-            <div
-              key={word}
-              style={{
-                display: "flex",
-                padding: `${10 * scale}px ${24 * scale}px`,
-                borderRadius: 999,
-                fontSize: (wide ? 26 : 44) * scale * (index === 0 ? 1.25 : 1),
-                fontWeight: index === 0 ? 800 : 600,
-                color: index === 0 ? INK : TEXT,
-                background: index === 0 ? CORAL : "rgba(124,92,255,0.28)",
-                border: "1px solid rgba(244,242,255,0.18)",
-              }}
-            >
-              {word}
-            </div>
-          ))}
-        </div>
-      );
+    case "none":
+      // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+      return kind === "first" ? <img src={needleSvg(objectSize)} width={objectSize} height={objectSize} alt="" /> : null;
     default:
       return null;
   }
@@ -179,37 +271,48 @@ export function StoryImage({
 }) {
   const { width, height } = STORY_IMAGE_SIZES[format];
   const wide = format === "wide";
-  const scale = format === "story" ? 1 : format === "square" ? 0.8 : 1;
-  const [from, to] = WORLDS[model.kind] ?? ["#1C1650", "#3A1838"];
-  const bigSize = (model.big && model.big.length > 14 ? (wide ? 72 : 110) : wide ? 110 : 190) * scale;
+  const scale = format === "story" ? 1 : format === "square" ? 0.78 : 1;
+  const objectSize = format === "story" ? 600 : format === "square" ? 360 : 300;
+  const align = wide ? "flex-start" : "center";
+  const textAlign = wide ? "left" : "center";
+  const long = (value: string) => value.length > 16;
+  const bigSize = (model.big && long(model.big) ? (wide ? 64 : 104) : wide ? 104 : 180) * scale;
+  const titleSize = (model.big ? (wide ? 36 : 60) : long(model.title) ? (wide ? 50 : 84) : wide ? 60 : 100) * scale;
 
   const text = (
-    <div style={{ display: "flex", flexDirection: "column", gap: (wide ? 10 : 22) * scale, maxWidth: wide ? 640 : width - 160 }}>
-      <div style={{ display: "flex", color: CORAL, fontSize: (wide ? 22 : 34) * scale, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase" }}>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: align, textAlign, gap: (wide ? 12 : 26) * scale, maxWidth: wide ? 560 : width - 200 * scale }}>
+      <div
+        style={{
+          display: "flex",
+          padding: `${(wide ? 6 : 10) * scale}px ${(wide ? 14 : 24) * scale}px`,
+          borderRadius: 999,
+          background: CORAL,
+          color: CORAL_INK,
+          fontFamily: MONO,
+          fontSize: (wide ? 17 : 26) * scale,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+        }}
+      >
         {model.eyebrow}
       </div>
       {model.big && (
-        <div style={{ display: "flex", fontSize: bigSize, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.03em" }}>{model.big}</div>
+        <div style={{ display: "flex", fontFamily: SERIF, fontStyle: "italic", fontSize: bigSize, fontWeight: 700, lineHeight: 1.02 }}>
+          {model.big}
+        </div>
       )}
-      <div style={{ display: "flex", fontSize: (wide ? 48 : 76) * scale, fontWeight: 800, lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+      <div style={{ display: "flex", fontFamily: SERIF, fontStyle: "italic", fontSize: titleSize, fontWeight: 700, lineHeight: 1.08 }}>
         {model.title}
       </div>
       {model.lines.map((line) => (
-        <div key={line} style={{ display: "flex", fontSize: (wide ? 24 : 38) * scale, color: MUTED, lineHeight: 1.35 }}>
+        <div key={line} style={{ display: "flex", fontSize: (wide ? 22 : 34) * scale, color: MUTED, lineHeight: 1.4 }}>
           {line}
         </div>
       ))}
     </div>
   );
-  const visual = model.visual.kind === "none" ? null : (
-      <Visual
-        visual={model.visual}
-        seed={seed}
-        scale={scale}
-        wide={wide}
-        signatureSize={format === "story" ? 620 : format === "square" ? 340 : 380}
-      />
-    );
+  const drawn = <Visual visual={model.visual} kind={model.kind} seed={seed} scale={scale} wide={wide} objectSize={objectSize} />;
+  const hasVisual = model.visual.kind !== "none" || model.kind === "first";
 
   return (
     <div
@@ -217,56 +320,52 @@ export function StoryImage({
         width,
         height,
         display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: wide ? "48px 64px" : `${90 * scale}px ${80 * scale}px`,
-        color: TEXT,
-        fontFamily: "'Be Vietnam Pro', sans-serif",
+        padding: wide ? 24 : 40 * scale,
         backgroundColor: INK,
-        backgroundImage: `radial-gradient(circle at 18% 12%, ${from} 0%, transparent 60%), radial-gradient(circle at 88% 92%, ${to} 0%, transparent 62%)`,
-        position: "relative",
+        color: TEXT,
+        fontFamily: SANS,
       }}
     >
       <div
         style={{
-          position: "absolute",
           display: "flex",
-          right: wide ? -20 : -40,
-          bottom: wide ? -60 : -80,
-          fontSize: wide ? 300 : 460 * scale,
-          fontWeight: 900,
-          color: "rgba(244,242,255,0.05)",
-          letterSpacing: "-0.04em",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          flexGrow: 1,
+          padding: wide ? "28px 44px" : `${56 * scale}px ${60 * scale}px`,
+          borderRadius: (wide ? 28 : 48) * scale,
+          border: `2px solid ${HAIRLINE}`,
+          backgroundColor: SURFACE,
+          backgroundImage: "radial-gradient(circle at 50% 46%, rgba(124,92,255,0.16) 0%, transparent 62%)",
         }}
       >
-        {model.backdrop}
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: (wide ? 22 : 32) * scale, letterSpacing: "0.18em", fontWeight: 700 }}>
-        <div style={{ display: "flex", color: MUTED }}>
-          RESONANCE&nbsp;<span style={{ color: CORAL }}>{model.year}</span>
-        </div>
-      </div>
-
-      {wide ? (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 40 }}>
-          {text}
-          {visual && <div style={{ display: "flex", maxWidth: 440, justifyContent: "center" }}>{visual}</div>}
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: (format === "square" ? 40 : 70) * scale, flexGrow: 1, justifyContent: "center" }}>
-          {text}
-          {visual && <div style={{ display: "flex", justifyContent: "center" }}>{visual}</div>}
-        </div>
-      )}
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", fontSize: (wide ? 20 : 30) * scale }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <div style={{ display: "flex", fontWeight: 800, fontSize: (wide ? 26 : 40) * scale }}>
-            <span style={{ color: VIOLET }}>R</span>&nbsp;Resonate
+        <div style={{ display: "flex", alignItems: "center", gap: 14 * scale, fontFamily: MONO, fontSize: (wide ? 18 : 28) * scale, letterSpacing: "0.16em", color: MUTED }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+          <img src={MARK} width={(wide ? 34 : 52) * scale} height={(wide ? 34 : 52) * scale} alt="" />
+          <div style={{ display: "flex" }}>
+            RESONANCE&nbsp;<span style={{ color: CORAL }}>{model.year}</span>
           </div>
-          <div style={{ display: "flex", color: MUTED }}>Fair music, from stem to stage.</div>
         </div>
-        <div style={{ display: "flex", color: MUTED }}>{site}</div>
+
+        {wide ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 36 }}>
+            {text}
+            {hasVisual && <div style={{ display: "flex", maxWidth: 440, flexShrink: 0, justifyContent: "center" }}>{drawn}</div>}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: (format === "square" ? 36 : 64) * scale, flexGrow: 1, justifyContent: "center" }}>
+            {text}
+            {hasVisual && <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>{drawn}</div>}
+          </div>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ display: "flex", fontWeight: 800, fontSize: (wide ? 24 : 38) * scale }}>Resonate</div>
+            <div style={{ display: "flex", color: MUTED, fontSize: (wide ? 17 : 26) * scale }}>Fair music, from stem to stage.</div>
+          </div>
+          <div style={{ display: "flex", fontFamily: MONO, color: VIOLET_TEXT, fontSize: (wide ? 16 : 24) * scale }}>{site}</div>
+        </div>
       </div>
     </div>
   );

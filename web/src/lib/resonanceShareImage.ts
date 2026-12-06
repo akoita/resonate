@@ -17,10 +17,15 @@ export const SHARE_FORMATS: Record<ShareFormat, { width: number; height: number;
 };
 
 const INK = "#08080F";
+const SURFACE = "#12111A";
+const SURFACE_HIGH = "#1B1A26";
+const HAIRLINE = "rgba(244, 242, 255, 0.12)";
 const VIOLET = "#7C5CFF";
+const VIOLET_TEXT = "#B7A6FF";
 const CORAL = "#FF6B4A";
+const CORAL_INK = "#1A0700";
 const TEXT = "#F4F2FF";
-const MUTED = "rgba(244, 242, 255, 0.66)";
+const MUTED = "rgba(244, 242, 255, 0.7)";
 
 export interface ShareCardLine {
   label: string;
@@ -54,26 +59,94 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number):
   return `${cut.trimEnd()}…`;
 }
 
-function drawBackground(ctx: CanvasRenderingContext2D, width: number, height: number) {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** The flat stage the story plays on: ink edge, surface card, one soft violet glow. */
+function drawStage(ctx: CanvasRenderingContext2D, width: number, height: number, inset: number, radius: number) {
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, width, height);
-  const glowA = ctx.createRadialGradient(width * 0.2, height * 0.15, 0, width * 0.2, height * 0.15, Math.max(width, height) * 0.7);
-  glowA.addColorStop(0, "rgba(124, 92, 255, 0.45)");
-  glowA.addColorStop(1, "rgba(124, 92, 255, 0)");
-  ctx.fillStyle = glowA;
+  roundRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radius);
+  ctx.fillStyle = SURFACE;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  const glow = ctx.createRadialGradient(width / 2, height * 0.46, 0, width / 2, height * 0.46, Math.max(width, height) * 0.55);
+  glow.addColorStop(0, "rgba(124, 92, 255, 0.16)");
+  glow.addColorStop(1, "rgba(124, 92, 255, 0)");
+  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
-  const glowB = ctx.createRadialGradient(width * 0.9, height * 0.95, 0, width * 0.9, height * 0.95, Math.max(width, height) * 0.6);
-  glowB.addColorStop(0, "rgba(255, 107, 74, 0.35)");
-  glowB.addColorStop(1, "rgba(255, 107, 74, 0)");
-  ctx.fillStyle = glowB;
-  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+  roundRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radius);
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+/** The Resonant R, from the brand mark's own paths (64-unit box). */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 64, size / 64);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = VIOLET;
+  ctx.stroke(new Path2D("M17 10V54"));
+  ctx.stroke(new Path2D("M17 10H24A14 14 0 0 1 24 38H17"));
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.stroke(new Path2D("M24 19A5 5 0 0 1 24 29"));
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = CORAL;
+  ctx.stroke(new Path2D("M31 41L46 54"));
+  ctx.restore();
+}
+
+/** A Tomato tag with mono ink, like the cards' chapter tags. Returns its width. */
+function drawTag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, mono: string, align: "left" | "center") {
+  ctx.font = `500 ${px}px ${mono}`;
+  const label = text.toUpperCase();
+  const padX = px * 0.9;
+  const w = ctx.measureText(label).width + padX * 2 + label.length * px * 0.12;
+  const h = px * 1.9;
+  const left = align === "center" ? x - w / 2 : x;
+  roundRect(ctx, left, y, w, h, h / 2);
+  ctx.fillStyle = CORAL;
+  ctx.fill();
+  ctx.fillStyle = CORAL_INK;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  let cursor = left + padX;
+  for (const char of label) {
+    ctx.fillText(char, cursor, y + h / 2 + px * 0.05);
+    cursor += ctx.measureText(char).width + px * 0.12;
+  }
+  ctx.textBaseline = "alphabetic";
+  return w;
 }
 
 function drawSignature(ctx: CanvasRenderingContext2D, recap: YearRecap, seed: string, x: number, y: number, size: number) {
+  // Framed like the closing card's signature.
+  roundRect(ctx, x, y, size, size, size * 0.06);
+  ctx.fillStyle = "#0B0A12";
+  ctx.fill();
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const pad = size * 0.08;
+  const inner = size - pad * 2;
   const rings = signatureRings(monthlyMinutes(recap), seed, 400);
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / 400, size / 400);
+  ctx.translate(x + pad, y + pad);
+  ctx.scale(inner / 400, inner / 400);
   const gradient = ctx.createLinearGradient(0, 0, 400, 400);
   gradient.addColorStop(0, VIOLET);
   gradient.addColorStop(1, CORAL);
@@ -92,86 +165,162 @@ function drawSignature(ctx: CanvasRenderingContext2D, recap: YearRecap, seed: st
   ctx.restore();
 }
 
-interface Layout {
-  signature: { x: number; y: number; size: number };
-  text: { x: number; y: number; width: number; align: CanvasTextAlign };
-  scale: number;
+/** One stat tile: a mono label over a bold value, the first value in Tomato. */
+function drawTile(
+  ctx: CanvasRenderingContext2D,
+  line: ShareCardLine,
+  box: { x: number; y: number; w: number; h: number },
+  px: number,
+  fonts: { sans: string; mono: string },
+  accent: boolean,
+) {
+  roundRect(ctx, box.x, box.y, box.w, box.h, px * 0.5);
+  ctx.fillStyle = SURFACE_HIGH;
+  ctx.fill();
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const padX = px * 0.7;
+  ctx.textAlign = "left";
+  ctx.fillStyle = accent ? CORAL : TEXT;
+  ctx.font = `700 ${px}px ${fonts.sans}`;
+  ctx.fillText(fitText(ctx, line.value, box.w - padX * 2), box.x + padX, box.y + box.h * 0.5);
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 ${px * 0.46}px ${fonts.mono}`;
+  ctx.fillText(fitText(ctx, line.label.toUpperCase(), box.w - padX * 2), box.x + padX, box.y + box.h * 0.8);
 }
 
-function layoutFor(format: ShareFormat): Layout {
-  switch (format) {
-    case "story":
-      return { signature: { x: 190, y: 190, size: 700 }, text: { x: 540, y: 1010, width: 900, align: "center" }, scale: 1 };
-    case "square":
-      return { signature: { x: 60, y: 200, size: 520 }, text: { x: 600, y: 300, width: 430, align: "left" }, scale: 0.78 };
-    case "wide":
-      return { signature: { x: 50, y: 85, size: 460 }, text: { x: 560, y: 150, width: 590, align: "left" }, scale: 0.62 };
+/** The archetype in the serif, shrunk to fit and wrapped onto two lines at most. */
+function drawName(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, maxWidth: number, px: number, serif: string, align: CanvasTextAlign) {
+  ctx.textAlign = align;
+  ctx.fillStyle = TEXT;
+  let size = px;
+  const font = () => `italic 700 ${size}px ${serif}`;
+  ctx.font = font();
+  while (size > px * 0.6 && ctx.measureText(name).width > maxWidth * 1.9) {
+    size -= 4;
+    ctx.font = font();
   }
+  const words = name.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (current && ctx.measureText(next).width > maxWidth) {
+      lines.push(current);
+      current = word;
+    } else current = next;
+  }
+  if (current) lines.push(current);
+  const shown = lines.slice(0, 2);
+  shown.forEach((line, index) => ctx.fillText(fitText(ctx, line, maxWidth), x, y + index * size * 1.1));
+  return y + (shown.length - 1) * size * 1.1;
+}
+
+/** The page's font stacks: brand sans, the Resonance serif and the mono. */
+export interface ShareFonts {
+  sans: string;
+  serif: string;
+  mono: string;
 }
 
 /**
- * Draws one share card. `fontFamily` is the page's own font stack, so the card
- * uses the brand typeface once it has loaded.
+ * Draws one share card in the story's look: a flat stage, a Tomato tag, the
+ * year's name in the serif, the framed signature and stat tiles.
  */
 export function drawShareCard(
   canvas: HTMLCanvasElement,
   recap: YearRecap,
   archetype: ResonanceArchetype,
-  options: { format: ShareFormat; fontFamily: string; seed: string; host: string },
+  options: { format: ShareFormat; fonts: ShareFonts; seed: string; host: string },
 ) {
   const { width, height } = SHARE_FORMATS[options.format];
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const layout = layoutFor(options.format);
-  const font = (weight: number, px: number) => `${weight} ${Math.round(px * layout.scale)}px ${options.fontFamily}`;
+  const { sans, serif, mono } = options.fonts;
+  const story = options.format === "story";
+  const wide = options.format === "wide";
+  const inset = story ? 40 : wide ? 22 : 32;
+  drawStage(ctx, width, height, inset, story ? 48 : 32);
 
-  drawBackground(ctx, width, height);
-  drawSignature(ctx, recap, options.seed, layout.signature.x, layout.signature.y, layout.signature.size);
-
-  const { x, width: textWidth, align } = layout.text;
-  let y = layout.text.y;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-
-  ctx.fillStyle = CORAL;
-  ctx.font = font(700, 34);
-  ctx.fillText(fitText(ctx, `MY ${recap.year} IN RESONANCE`, textWidth), x, y);
-  y += 96 * layout.scale;
-
-  ctx.fillStyle = TEXT;
-  // The name shrinks to fit rather than being cut.
-  let namePx = 84;
-  ctx.font = font(800, namePx);
-  while (namePx > 48 && ctx.measureText(archetype.name).width > textWidth) {
-    namePx -= 4;
-    ctx.font = font(800, namePx);
-  }
-  ctx.fillText(fitText(ctx, archetype.name, textWidth), x, y);
-  y += 90 * layout.scale;
-
-  for (const line of shareCardLines(recap)) {
-    ctx.fillStyle = MUTED;
-    ctx.font = font(500, 30);
-    ctx.fillText(fitText(ctx, line.label, textWidth), x, y);
-    y += 50 * layout.scale;
-    ctx.fillStyle = TEXT;
-    ctx.font = font(700, 48);
-    ctx.fillText(fitText(ctx, line.value, textWidth), x, y);
-    y += 74 * layout.scale;
-  }
-
-  // Footer: wordmark and tagline, bottom corner.
-  ctx.textAlign = options.format === "story" ? "center" : "left";
-  const footerX = options.format === "story" ? width / 2 : layout.text.x;
-  const footerY = height - (options.format === "story" ? 120 : 52);
-  ctx.fillStyle = TEXT;
-  ctx.font = font(800, 40);
-  ctx.fillText("Resonate", footerX, footerY);
+  // Header: mark and "RESONANCE <year>".
+  const headX = inset + (story ? 56 : 40);
+  const headY = inset + (story ? 56 : wide ? 30 : 40);
+  const markSize = story ? 52 : 40;
+  drawMark(ctx, headX, headY, markSize);
+  ctx.textAlign = "left";
+  ctx.font = `500 ${story ? 28 : 22}px ${mono}`;
   ctx.fillStyle = MUTED;
-  ctx.font = font(500, 26);
-  ctx.fillText(fitText(ctx, `Fair music, from stem to stage · ${options.host}`, textWidth), footerX, footerY + 40 * layout.scale);
+  const brand = "RESONANCE ";
+  ctx.fillText(brand, headX + markSize + 14, headY + markSize * 0.68);
+  ctx.fillStyle = CORAL;
+  ctx.fillText(String(recap.year), headX + markSize + 14 + ctx.measureText(brand).width, headY + markSize * 0.68);
+
+  const lines = shareCardLines(recap);
+  const tag = `My ${recap.year} in Resonance`;
+
+  if (story) {
+    drawTag(ctx, tag, width / 2, 330, 26, mono, "center");
+    const nameEnd = drawName(ctx, archetype.name, width / 2, 480, 860, 96, serif, "center");
+    const sigSize = 600;
+    const sigY = nameEnd + 70;
+    drawSignature(ctx, recap, options.seed, (width - sigSize) / 2, sigY, sigSize);
+    const tileW = 420;
+    const tileH = 140;
+    const gap = 20;
+    const left = (width - tileW * 2 - gap) / 2;
+    lines.forEach((line, index) => {
+      drawTile(
+        ctx,
+        line,
+        { x: left + (index % 2) * (tileW + gap), y: sigY + sigSize + 50 + Math.floor(index / 2) * (tileH + gap), w: tileW, h: tileH },
+        46,
+        { sans, mono },
+        index === 0,
+      );
+    });
+  } else {
+    const sigSize = wide ? 400 : 460;
+    const sigX = inset + (wide ? 40 : 58);
+    const sigY = wide ? (height - sigSize) / 2 + 14 : 270;
+    drawSignature(ctx, recap, options.seed, sigX, sigY, sigSize);
+    const textX = sigX + sigSize + (wide ? 40 : 48);
+    const textW = width - inset - (wide ? 40 : 58) - textX;
+    const top = wide ? 130 : 270;
+    drawTag(ctx, tag, textX, top, wide ? 17 : 20, mono, "left");
+    const nameEnd = drawName(ctx, archetype.name, textX, top + (wide ? 92 : 110), textW, wide ? 50 : 60, serif, "left");
+    const tileH = wide ? 86 : 96;
+    const gap = wide ? 12 : 14;
+    const columns = wide ? 2 : 1;
+    const tileW = (textW - gap * (columns - 1)) / columns;
+    const tilesTop = nameEnd + (wide ? 36 : 44);
+    lines.forEach((line, index) => {
+      drawTile(
+        ctx,
+        line,
+        { x: textX + (index % columns) * (tileW + gap), y: tilesTop + Math.floor(index / columns) * (tileH + gap), w: tileW, h: tileH },
+        wide ? 28 : 32,
+        { sans, mono },
+        index === 0,
+      );
+    });
+  }
+
+  // Footer: wordmark, tagline and host.
+  const footY = height - inset - (story ? 64 : wide ? 34 : 44);
+  ctx.textAlign = "left";
+  ctx.fillStyle = TEXT;
+  ctx.font = `800 ${story ? 38 : 26}px ${sans}`;
+  ctx.fillText("Resonate", headX, footY);
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 ${story ? 26 : 18}px ${sans}`;
+  ctx.fillText("Fair music, from stem to stage.", headX, footY + (story ? 38 : 26));
+  ctx.textAlign = "right";
+  ctx.fillStyle = VIOLET_TEXT;
+  ctx.font = `500 ${story ? 24 : 18}px ${mono}`;
+  ctx.fillText(fitText(ctx, options.host, width / 2), width - headX, footY + (story ? 38 : 26));
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {

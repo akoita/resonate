@@ -13,25 +13,30 @@ export function imageSiteHost(requestHost?: string | null): string {
   return requestHost || new URL(SITE_URL).host;
 }
 
-type OgFont = { name: string; data: Buffer; weight: 400 | 700 | 800; style: "normal" };
+type OgFont = { name: string; data: Buffer; weight: 400 | 500 | 700 | 800; style: "normal" | "italic" };
 let fonts: Promise<OgFont[]> | null = null;
 
 /**
- * The brand face (Be Vietnam Pro, OFL, latin and latin-ext subsets in `public/fonts/og`).
+ * The brand face (Be Vietnam Pro, latin and latin-ext subsets), plus the
+ * Resonance serif and mono, all OFL, in `public/fonts/og`.
  * `public/` ships with the standalone server, so it is read from disk; if it
  * is missing the image still renders in the default face.
  */
 function brandFonts(): Promise<OgFont[]> {
-  fonts ??= Promise.all(
-    (["latin", "latin-ext"] as const).flatMap((subset) =>
-      ([400, 700, 800] as const).map(async (weight) => ({
+  const read = (file: string) => readFile(join(process.cwd(), "public", "fonts", "og", file));
+  fonts ??= Promise.all([
+    ...(["latin", "latin-ext"] as const).flatMap((subset) =>
+      ([400, 700, 800] as const).map(async (weight): Promise<OgFont> => ({
         name: "Be Vietnam Pro",
         weight,
-        style: "normal" as const,
-        data: await readFile(join(process.cwd(), "public", "fonts", "og", `be-vietnam-pro-${subset}-${weight}-normal.woff`)),
+        style: "normal",
+        data: await read(`be-vietnam-pro-${subset}-${weight}-normal.woff`),
       })),
     ),
-  ).catch(() => []);
+    // Resonance titles and labels, as on screen (OFL, see NOTICE.md).
+    read("playfair-700-italic.woff").then((data): OgFont => ({ name: "Playfair", weight: 700, style: "italic", data })),
+    read("jetbrains-mono-500-normal.woff").then((data): OgFont => ({ name: "JetBrains Mono", weight: 500, style: "normal", data })),
+  ]).catch(() => []);
   return fonts;
 }
 
