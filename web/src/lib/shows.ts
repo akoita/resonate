@@ -1518,6 +1518,23 @@ export async function listCampaigns(options: CampaignListOptions = {}): Promise<
   return campaigns.map(mapBackendCampaign);
 }
 
+/**
+ * The campaign list as the signed-in viewer may see it, read from the browser
+ * with their session (#2836): a server render has no session, so it lists only
+ * the open catalog. `null` when the API cannot be reached, so the caller keeps
+ * what it already shows instead of falling back to samples.
+ */
+export async function listCampaignsForViewer(options: CampaignListOptions = {}): Promise<Campaign[] | null> {
+  const campaigns = await fetchShowsApi<BackendShowCampaign[]>(showsCampaignListPath(options));
+  return campaigns === null ? null : campaigns.map(mapBackendCampaign);
+}
+
+/** One campaign as the signed-in viewer may see it; `null` when not found or unreachable. */
+export async function getCampaignForViewer(id: string): Promise<Campaign | null> {
+  const campaign = await fetchShowsApi<BackendShowCampaign>(`/shows/campaigns/${encodeURIComponent(id)}`);
+  return campaign ? mapBackendCampaign(campaign) : null;
+}
+
 export async function getCampaign(id: string): Promise<Campaign | null> {
   const campaign = await fetchShowsApi<BackendShowCampaign>(`/shows/campaigns/${encodeURIComponent(id)}`);
   if (campaign) {
