@@ -51,3 +51,14 @@ export function readRememberedInvite(storage: Pick<Storage, "getItem"> | null): 
     return "";
   }
 }
+
+/**
+ * Whether Create account opens the invitation window rather than starting a
+ * passkey sign-up straight away. Only a server that said sign-up is open
+ * skips the window: when the mode cannot be read (a deploy, a network blip),
+ * the window still opens, because the plain path can land on a passkey
+ * prompt for an account this browser already knows.
+ */
+export function signupStartsWithDialog(mode: string | null | undefined): boolean {
+  return mode !== "open";
+}

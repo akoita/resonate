@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { describeInvitationCheck, isInviteStatus, readRememberedInvite, rememberInviteFromUrl } from "./invitationCopy";
+import {
+  describeInvitationCheck,
+  isInviteStatus,
+  readRememberedInvite,
+  rememberInviteFromUrl,
+  signupStartsWithDialog,
+} from "./invitationCopy";
 
 describe("invitation copy (#2662)", () => {
   it("knows the sign-in refusals that need a code", () => {
@@ -20,5 +26,14 @@ describe("invitation copy (#2662)", () => {
     expect(rememberInviteFromUrl("?invite=ABCD-EFGH-JKMN", storage)).toBe("ABCD-EFGH-JKMN");
     expect(readRememberedInvite(storage)).toBe("ABCD-EFGH-JKMN");
     expect(rememberInviteFromUrl("?other=1", storage)).toBeNull();
+  });
+});
+
+describe("signupStartsWithDialog", () => {
+  it("skips the invitation window only when the server said sign-up is open", () => {
+    expect(signupStartsWithDialog("open")).toBe(false);
+    expect(signupStartsWithDialog("invite")).toBe(true);
+    expect(signupStartsWithDialog(null)).toBe(true);
+    expect(signupStartsWithDialog(undefined)).toBe(true);
   });
 });

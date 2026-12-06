@@ -8,7 +8,7 @@ import InviteSignupDialog from "./InviteSignupDialog";
 import EmailSignInDialog from "./EmailSignInDialog";
 import { emailSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
-import { readRememberedInvite, rememberInviteFromUrl } from "../../lib/invitationCopy";
+import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
 import SignedInChip, { ACCOUNT_CHIP_FALLBACK } from "./SignedInChip";
 
 function sessionStorageOrNull(): Storage | null {
@@ -58,15 +58,16 @@ export default function ConnectButton() {
   }, [sessionChecked, status]);
 
   const startSignup = async () => {
+    let mode: string | null = null;
     try {
-      const registration = await getRegistrationStatus();
-      if (registration.mode === "invite") {
-        setInviteCode(readRememberedInvite(sessionStorageOrNull()));
-        setInviteOpen(true);
-        return;
-      }
+      mode = (await getRegistrationStatus()).mode;
     } catch {
-      // If the mode cannot be read, try the plain sign-up; the server still decides.
+      // Unknown mode: handled below.
+    }
+    if (signupStartsWithDialog(mode ?? registrationMode)) {
+      setInviteCode(readRememberedInvite(sessionStorageOrNull()));
+      setInviteOpen(true);
+      return;
     }
     await signup();
   };
