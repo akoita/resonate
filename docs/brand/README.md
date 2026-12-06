@@ -169,9 +169,21 @@ of the R already is one).
 
 ## 7. History
 
-- **2026-11:** first brand book. A generated draft supplied the palette,
+- **2026-11:** first brand book. A draft generated with
+  [Pomelli](https://labs.google.com/pomelli/) (Google Labs) supplied the palette,
   typeface and voice (it codified what the app already used). Its logo page
   showed a generic house glyph, not a usable mark, so the Resonant R was
   designed in-house and the book was finished around it. Rollout: tokens,
   Be Vietnam Pro for headings (Space Grotesk and Inter retired), the new
   logo, favicon and app icons, manifest, social card and README banner.
+
+## 8. Credits
+
+Resonate's UI/UX and branding were shaped with help from, among other tools,
+two Google Labs experiments:
+
+- [Stitch](https://stitch.google.com/): UI and UX design explorations.
+- [Pomelli](https://labs.google.com/pomelli/): the first brand book draft
+  (palette, typeface and voice).
+
+The Resonant R logo and the final designs were made in-house.
