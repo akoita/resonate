@@ -31,6 +31,13 @@ const REMIX_SOURCE_HOLD_OUTLOOK: Record<string, string> = {
   source_under_review: "It comes back by itself if the review clears the track. ",
 };
 
+/** What an account is told when an admin decides on its catalog access (#2836). */
+const CATALOG_ACCESS_DECISION_COPY: Record<"approved" | "declined" | "revoked", { title: string; message: string }> = {
+  approved: { title: "Full catalog unlocked", message: "Your request was approved. You can now see the whole catalog." },
+  declined: { title: "Catalog access request declined", message: "Your request for the full catalog was declined. You can ask again later." },
+  revoked: { title: "Full catalog access ended", message: "You now see the open catalog. You can ask for full access again." },
+};
+
 /** Window in which a repeat credit request from the same user is coalesced. */
 const CREDIT_REQUEST_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
 /** Window in which further waiting-list sign-ups add no new unread notice (#2662). */
@@ -410,6 +417,20 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
       if (created) notified += 1;
     }
     return notified;
+  }
+
+  /**
+   * Tell an account an admin decided on its full catalog access (#2836).
+   * Only ids that are wallet addresses have an inbox; others are skipped.
+   */
+  async notifyCatalogAccessDecision(userId: string, status: "approved" | "declined" | "revoked") {
+    const walletAddress = notifiableWalletForUserId(userId);
+    if (!walletAddress) {
+      this.logger.log(`Catalog access decision for ${userId} not notified — user id is not a wallet address`);
+      return null;
+    }
+    const copy = CATALOG_ACCESS_DECISION_COPY[status];
+    return this.createNotification({ walletAddress, type: `catalog_access_${status}`, ...copy });
   }
 
   private resolveOperatorWallets(): string[] {

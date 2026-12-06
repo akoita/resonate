@@ -571,7 +571,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Hide an artist from everyone else", "Choose Restrict on their row."],
               ["Hide every artist there is today", "Choose Restrict all current artists. Artists created later stay open."],
-              ["Answer a request", "Choose Approve or Decline. It takes effect within a minute."],
+              ["Answer a request", "Choose Approve or Decline. It takes effect within a minute, and the account gets a bell notice."],
               ["Take access back", "Choose Revoke on an approved row."],
             ],
           },
@@ -1150,7 +1150,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Signed out: choose Sign in.",
               "Choose Request access. The banner says your request was sent.",
-              "Once an admin approves it, the rest of the catalog appears everywhere: Home, Catalog, search, charts and the AI DJ.",
+              "Once an admin approves it, the bell tells you and the rest of the catalog appears everywhere: Home, Catalog, search, charts and the AI DJ. The bell also tells you if the request is declined or your access ends.",
             ],
           },
         ],
