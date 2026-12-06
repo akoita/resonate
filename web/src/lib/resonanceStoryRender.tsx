@@ -48,8 +48,9 @@ export async function renderStoryImage(
   seed: string,
   site: string,
   headers?: Record<string, string>,
+  options: { days?: boolean } = {},
 ): Promise<ImageResponse> {
-  const model = storyImageModel(recap, kind);
+  const model = storyImageModel(recap, kind, options);
   return new ImageResponse(<StoryImage model={model} seed={seed} format={format} site={site} />, {
     ...STORY_IMAGE_SIZES[format],
     fonts: await brandFonts(),

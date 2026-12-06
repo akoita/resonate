@@ -200,15 +200,11 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
       const rest = Math.max(0, listening.artists - top.length);
       return (
         <div className="rz-body rz-fair-card">
-          <Tag>Fair by design · {pluralize(listening.artists, "artist")}</Tag>
+          <Tag>Where it went · {pluralize(listening.artists, "artist")}</Tag>
           <h2 className="rz-title">Your year reached {pluralize(listening.artists, "artist")}</h2>
           <RecordRow artists={top} />
           <p className="rz-cue">
-            Ranked by plays{rest > 0 ? ` · and ${pluralize(rest, "more artist")}, each counted on their own` : ""}
-          </p>
-          <p className="rz-note">
-            On Resonate your listening counts for the artists you actually play, never pooled with everyone
-            else&apos;s.
+            Ranked by plays{rest > 0 ? ` · and ${pluralize(rest, "more artist")}` : ""}
           </p>
         </div>
       );

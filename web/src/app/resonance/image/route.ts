@@ -52,5 +52,5 @@ export async function GET(request: NextRequest) {
   return renderStoryImage(recap, story, format, seed, imageSiteHost(request.headers.get("host")), {
     "Content-Disposition": `attachment; filename="resonance-${recap.year}-${story}-${format}.png"`,
     "Cache-Control": "private, no-store",
-  });
+  }, { days: !token });
 }

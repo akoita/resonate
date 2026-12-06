@@ -180,7 +180,12 @@ restates the at-least-85%-to-the-artist rule.
   titles and mono labels. Satori story images load Playfair italic 700 and
   JetBrains Mono 500 next to Be Vietnam Pro from `public/fonts/og` (OFL, see
   its `NOTICE.md`) and draw the month dial, needle drop, records, cue sheet
-  and stem chips as images. The canvas year card reads the page's serif and
+  and stem chips as images. Each story image carries what its card shows,
+  covers aside: the month dial with month labels, the year and plays in its
+  centre, the peak-month line and (own downloads only, not public links) the
+  days-with-music line; the dated needle drop with a violet-ringed record and
+  a plain gradient sleeve; vinyl records with plays and listening time; the
+  "ranked by plays" line; plays per song; the listening peak; early picks. The canvas year card reads the page's serif and
   mono stacks and draws the framed signature and stat tiles.
 - Home banner (`ResonanceHomeBanner.tsx`, `resonance-banner.css`): still rings,
   mono kicker, serif title, Play your year and Not now.
