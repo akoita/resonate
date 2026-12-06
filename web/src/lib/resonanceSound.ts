@@ -190,6 +190,20 @@ export class ResonanceSound {
     });
   }
 
+  /**
+   * Plays one stem on its own (`index`), or every stem again (`null`). Soloing
+   * ends the one-by-one build-up: every stem counts as in from then on.
+   */
+  soloStem(index: number | null) {
+    if (!this.stemsReady || this.stems.length === 0) return;
+    this.stemTimers.forEach(clearTimeout);
+    this.stemTimers = [];
+    this.stemsEntered = this.stems.length;
+    this.stems.forEach((voice, i) => {
+      fade(voice.audio, index === null || index === i ? LEVEL : 0, FADE_OUT_MS, voice.fade);
+    });
+  }
+
   pause() {
     if (this.paused) return;
     this.paused = true;

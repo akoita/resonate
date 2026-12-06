@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { isResonanceSeason, RESONANCE_HREF, seasonYear } from "../../lib/resonance";
-import { ResonanceSignature } from "./ResonanceSignature";
+import { resonanceSerif } from "../../lib/resonanceFont";
 import "../../styles/resonance-banner.css";
 
 const HIDDEN_KEY = "resonate.resonance.bannerHidden";
-/** A gentle rise and fall: the banner's signature before any data is read. */
-const TEASER_MONTHS = [3, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15];
 
 function readHidden(year: number) {
   try {
@@ -17,6 +15,25 @@ function readHidden(year: number) {
   } catch {
     return false;
   }
+}
+
+/** Still rings: the story's opening image, without the motion. */
+function BannerRings() {
+  return (
+    <svg className="rzb-rings" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="rzb-ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#9880FF" />
+          <stop offset="1" stopColor="#FF6B4A" />
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(152,128,255,0.35)" strokeDasharray="1 3" />
+      <circle cx="50" cy="50" r="38" fill="none" stroke="url(#rzb-ring)" strokeWidth="2.4" />
+      <circle cx="49" cy="51" r="27" fill="none" stroke="url(#rzb-ring)" strokeWidth="1.6" opacity="0.8" />
+      <circle cx="51" cy="50" r="16" fill="none" stroke="#FF6B4A" strokeWidth="1.2" opacity="0.7" />
+      <circle cx="50" cy="50" r="3" fill="#F4F2FF" />
+    </svg>
+  );
 }
 
 /**
@@ -45,25 +62,33 @@ export function ResonanceHomeBanner() {
   };
 
   return (
-    <section className="ng-section rzb" aria-labelledby="rzb-title">
+    <section className={`ng-section rzb ${resonanceSerif.variable}`} aria-labelledby="rzb-title">
       <div className="rzb-card">
-        <ResonanceSignature months={TEASER_MONTHS} seed={`resonance-${year}`} pulse className="rzb-signature" />
+        <BannerRings />
         <div className="rzb-text">
-          <p className="rzb-kicker">Resonance {year}</p>
+          <p className="rzb-kicker">
+            Resonance <span className="rzb-year">{year}</span> · Ready to play
+          </p>
           <h2 id="rzb-title" className="rzb-title">
-            Your year in music is ready
+            Your year in resonance is ready
           </h2>
           <p className="rzb-body">
             The artists your listening reached, your #1 song taken apart into stems, and a card to share. With sound.
           </p>
-          <div className="rzb-actions">
-            <Link href={RESONANCE_HREF} className="rzb-cta">
-              Play your year
-            </Link>
-            <button type="button" className="rzb-hide" onClick={hide}>
-              Not now
-            </button>
-          </div>
+        </div>
+        <div className="rzb-actions">
+          <Link href={RESONANCE_HREF} className="rzb-cta">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path
+                d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"
+                fill="currentColor"
+              />
+            </svg>
+            Play your year
+          </Link>
+          <button type="button" className="rzb-hide" onClick={hide}>
+            Not now
+          </button>
         </div>
       </div>
     </section>

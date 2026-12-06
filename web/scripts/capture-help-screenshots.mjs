@@ -341,7 +341,7 @@ const AUTH_TARGETS = [
       await page.getByRole("button", { name: "Play silently" }).click();
       // Time together, Where it began, Your artist, then Where it went.
       for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowRight");
-      await page.locator(".rz-fair-ring").waitFor();
+      await page.locator(".rz-record-row").waitFor();
       await page.mouse.move(0, 0);
     },
   }],

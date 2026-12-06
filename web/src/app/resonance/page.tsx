@@ -6,6 +6,7 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { ResonanceStory } from "../../components/resonance/ResonanceStory";
 import { getYearRecap, type YearRecap } from "../../lib/api";
 import { markResonanceSeen } from "../../lib/resonanceSeen";
+import { resonanceSerif } from "../../lib/resonanceFont";
 import "../../styles/resonance.css";
 
 function useYearRecap(year: number | null) {
@@ -63,7 +64,7 @@ export default function ResonancePage() {
 
   return (
     <AuthGate title="Sign in to hear your year in Resonance.">
-      <main className="rz-page">
+      <main className={`rz-page ${resonanceSerif.variable}`}>
         <h1 className="visually-hidden">Resonance: your year in music</h1>
         {error && (
           <div className="rz-error" role="alert">
