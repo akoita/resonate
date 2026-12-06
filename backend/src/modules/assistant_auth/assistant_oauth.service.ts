@@ -365,6 +365,8 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
 
     app.use(mountPath, (req: Request, res: Response, next: NextFunction) => {
       normalizeRegistrationScope(req);
+      normalizeResourceIndicator(req, this.config.resource);
+      normalizeAuthorizationScope(req);
       void this.limitOAuthRequest(req, res)
         .then((allowed) => (allowed ? handler(req, res) : undefined))
         .catch(next);
@@ -860,3 +862,71 @@ export function normalizeRegistrationScope(req: { method?: string; path?: string
   else delete body.scope;
 }
 
+
+/**
+ * Some MCP clients send the server address the person typed as the
+ * `resource` indicator, which may end in a slash (`…/mcp/`). Tokens are
+ * minted for the one canonical resource, so a trailing-slash spelling of it
+ * is read as the resource itself rather than refused as an unknown target.
+ * Any other value is left for oidc-provider to refuse. oidc-provider reads
+ * the query from `req.url` and a form body from the parsed `req.body`.
+ */
+export function normalizeResourceIndicator(req: { url?: string; body?: unknown }, resource: string) {
+  const canonical = (input: string) =>
+    input !== resource && input.replace(/\/+$/, "") === resource ? resource : input;
+
+  if (typeof req.url === "string" && req.url.includes("resource=")) {
+    const queryAt = req.url.indexOf("?");
+    if (queryAt >= 0) {
+      const params = new URLSearchParams(req.url.slice(queryAt + 1));
+      const values = params.getAll("resource");
+      const fixed = values.map(canonical);
+      if (fixed.some((value, index) => value !== values[index])) {
+        params.delete("resource");
+        for (const value of fixed) params.append("resource", value);
+        req.url = `${req.url.slice(0, queryAt)}?${params.toString()}`;
+      }
+    }
+  }
+
+  if (req.body && typeof req.body === "object") {
+    const body = req.body as Record<string, unknown>;
+    if (typeof body.resource === "string") body.resource = canonical(body.resource);
+    else if (Array.isArray(body.resource)) {
+      body.resource = body.resource.map((value) => (typeof value === "string" ? canonical(value) : value));
+    }
+  }
+}
+
+/**
+ * An assistant that names no listener permission in its sign-in request (for
+ * example ChatGPT, which asks for the advertised OpenID scopes only) is asking
+ * for the whole free set: the consent page lists it in full, and the token
+ * must then carry what the listener allowed. oidc-provider only puts requested
+ * scopes in a token, so the request is completed with the free scopes here.
+ * A request naming any listener scope is left exactly as sent.
+ */
+export function normalizeAuthorizationScope(req: { method?: string; path?: string; url?: string; body?: unknown }) {
+  if (!/^\/auth\/?$/.test(req.path ?? "")) return;
+  const complete = (scope: unknown): string | undefined => {
+    const requested = typeof scope === "string" ? scope.split(/\s+/).filter(Boolean) : [];
+    if (requested.some((value) => (ASSISTANT_SCOPES as readonly string[]).includes(value))) return undefined;
+    return [...requested, ...ASSISTANT_SCOPES].join(" ");
+  };
+
+  if (req.method === "GET" && typeof req.url === "string") {
+    const queryAt = req.url.indexOf("?");
+    const params = new URLSearchParams(queryAt >= 0 ? req.url.slice(queryAt + 1) : "");
+    // A request object or pushed request carries its own parameters.
+    if (params.has("request") || params.has("request_uri")) return;
+    const scope = complete(params.get("scope"));
+    if (scope === undefined) return;
+    params.set("scope", scope);
+    req.url = `${queryAt >= 0 ? req.url.slice(0, queryAt) : req.url}?${params.toString()}`;
+  } else if (req.method === "POST" && req.body && typeof req.body === "object") {
+    const body = req.body as Record<string, unknown>;
+    if (body.request || body.request_uri) return;
+    const scope = complete(body.scope);
+    if (scope !== undefined) body.scope = scope;
+  }
+}

@@ -26,7 +26,7 @@ export function assistantApps(address: string): AssistantApp[] {
       id: "claude",
       name: "Claude",
       steps: [
-        "On claude.ai, the desktop app or Cowork: Settings, Connectors, Add custom connector.",
+        "On claude.ai or the desktop app: Customize, Connectors, then + Add and Add custom connector.",
         "Name it Resonate and paste the address.",
         "Authentication: Sign in now. OAuth client: Register automatically.",
         "Choose Add, then Connect, and Allow on the Resonate page.",
@@ -43,9 +43,10 @@ export function assistantApps(address: string): AssistantApp[] {
       id: "chatgpt",
       name: "ChatGPT",
       steps: [
-        "Settings, Apps and connectors, Advanced settings: turn on Developer mode.",
-        "Back in Apps and connectors, choose Create, name it Resonate and paste the address.",
-        "Authentication: OAuth. Then sign in and Allow on the Resonate page.",
+        "On chatgpt.com in a browser: Plugins in the sidebar, then Add, then Add custom MCP server.",
+        "Name it Resonate and paste the address. Authentication: OAuth.",
+        "Tick I understand and want to continue, create it, then sign in and Allow on the Resonate page.",
+        "Install the plugin. In a new chat, type @ and pick Resonate.",
       ],
       copy: { label: "Address", value: address },
     },

@@ -252,7 +252,7 @@ const CARD_SCRIPT = `
     var duration = ms(audio.duration);
     if (position !== undefined) args.positionMs = position;
     if (duration !== undefined) args.durationMs = duration;
-    request("tools/call", { name: "player.report", arguments: args }).catch(function () {});
+    request("tools/call", { name: "player_report", arguments: args }).catch(function () {});
   }
   function renderQueue() {
     var list = $("queue");
@@ -383,7 +383,7 @@ const CARD_SCRIPT = `
     return added;
   }
   function takeQueue() {
-    return callServer("player.take_queue", {}).then(function (result) {
+    return callServer("player_take_queue", {}).then(function (result) {
       return result && !result.isError && result.structuredContent ? appendQueued(result.structuredContent.tracks) : 0;
     }, function () { return 0; });
   }
@@ -397,7 +397,7 @@ const CARD_SCRIPT = `
     }
     if (Date.now() > watchUntil) return;
     if (document.visibilityState === "hidden") return;
-    callServer("player.state", {}).then(function (result) {
+    callServer("player_state", {}).then(function (result) {
       // Without the playback permission, or on any error, the card stops asking.
       if (!result || result.isError) { watchUntil = 0; return; }
       var now = result.structuredContent && result.structuredContent.nowPlaying;
@@ -434,7 +434,7 @@ const CARD_SCRIPT = `
     var button = $("play");
     button.disabled = true;
     setStatus("Loading\u2026");
-    callServer("player.load", { trackIds: card.playTrackIds }).then(function (result) {
+    callServer("player_load", { trackIds: card.playTrackIds }).then(function (result) {
       var tracks = result && result.structuredContent && result.structuredContent.tracks;
       if (!result || result.isError || !Array.isArray(tracks) || tracks.length === 0) {
         setStatus(resultText(result) + " You can still use Play here.");
@@ -522,7 +522,7 @@ const CARD_SCRIPT = `
   });
   $("play").addEventListener("click", loadAndPlay);
   $("remote").addEventListener("click", function () {
-    if (card) callTool($("remote"), "playback.play", { trackIds: card.playTrackIds }, "Asking your Resonate to play\\u2026");
+    if (card) callTool($("remote"), "playback_play", { trackIds: card.playTrackIds }, "Asking your Resonate to play\\u2026");
   });
   $("toggle-more").addEventListener("click", function () {
     var more = $("more");
@@ -531,7 +531,7 @@ const CARD_SCRIPT = `
     reportSize();
   });
   $("save").addEventListener("click", function () {
-    if (card) callTool($("save"), "library.save_track", { trackId: card.saveTrackId }, "Saving\\u2026");
+    if (card) callTool($("save"), "library_save_track", { trackId: card.saveTrackId }, "Saving\\u2026");
   });
   $("support").addEventListener("click", function () { if (card && card.artist) openLink(card.artist.url); });
   $("artist").addEventListener("click", function () { if (card && card.artist) openLink(card.artist.url); });

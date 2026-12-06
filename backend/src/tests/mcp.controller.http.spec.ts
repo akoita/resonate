@@ -237,9 +237,9 @@ describe("McpController (HTTP)", () => {
       .send({ jsonrpc: "2.0", id: 41, method: "tools/list" })
       .expect(200);
     const names = tools.body.result.tools.map((tool: { name: string }) => tool.name);
-    expect(names).toContain("catalog.search");
-    expect(names).not.toContain("stem.quote");
-    expect(names).not.toContain("stem.download");
+    expect(names).toContain("catalog_search");
+    expect(names).not.toContain("stem_quote");
+    expect(names).not.toContain("stem_download");
 
     const quote = await request(app.getHttpServer())
       .post("/mcp")
@@ -262,6 +262,48 @@ describe("McpController (HTTP)", () => {
       .set("Accept", "application/json, text/event-stream")
       .send({ jsonrpc: "2.0", id: 43, method: "tools/list" })
       .expect(404);
+  });
+
+  it("lists listener tools under names every assistant accepts and answers both spellings (ChatGPT)", async () => {
+    const send = (body: unknown, sessionId?: string) => {
+      const req = request(app.getHttpServer()).post("/mcp").set("Accept", "application/json, text/event-stream");
+      return (sessionId ? req.set("mcp-session-id", sessionId) : req).send(body as object);
+    };
+    const init = await send({
+      jsonrpc: "2.0",
+      id: 60,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "openai-mcp", version: "1.0.0" } },
+    }).expect(200);
+    const sessionId = init.headers["mcp-session-id"];
+    // The instructions name tools the way the list does.
+    expect(init.body.result.instructions).toContain("catalog_search");
+    expect(init.body.result.instructions).not.toMatch(/\bcatalog\.search\b/);
+    await send({ jsonrpc: "2.0", method: "notifications/initialized" }, sessionId).expect(202);
+
+    const list = await send({ jsonrpc: "2.0", id: 61, method: "tools/list" }, sessionId).expect(200);
+    const tools = list.body.result.tools as Array<{ name: string; description: string; securitySchemes: unknown }>;
+    expect(tools.map((tool) => tool.name).sort()).toEqual(
+      (MCP_TOOL_NAMES as readonly string[])
+        .filter((name) => tools.some((tool) => tool.name === name.replace(/\./g, "_")))
+        .map((name) => name.replace(/\./g, "_"))
+        .sort(),
+    );
+    for (const tool of tools) {
+      expect(tool.name).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
+      expect(tool.description).not.toMatch(/\b(catalog|track)\.(search|about|card)\b/);
+    }
+    const search = tools.find((tool) => tool.name === "catalog_search")!;
+    expect(search.securitySchemes).toEqual([{ type: "noauth" }, { type: "oauth2", scopes: [] }]);
+
+    for (const [id, name] of [[62, "catalog_search"], [63, "catalog.search"]] as const) {
+      const call = await send(
+        { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: { query: "horizon", limit: 1 } } },
+        sessionId,
+      ).expect(200);
+      expect(call.body.result.isError).toBeFalsy();
+      expect(call.body.result.structuredContent.items[0].id).toBe("rel_1");
+    }
   });
 
   it("serves the model vocabulary without sign-in on both endpoints (#2851)", async () => {
@@ -355,7 +397,7 @@ describe("McpController (HTTP)", () => {
     expect(tools.body.result.tools).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          name: "catalog.search",
+          name: "catalog_search",
           annotations: expect.objectContaining({ readOnlyHint: true }),
         }),
       ]),

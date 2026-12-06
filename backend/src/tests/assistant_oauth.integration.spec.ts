@@ -346,6 +346,84 @@ describe("assistant sign-in (integration)", () => {
     expect(res.headers["www-authenticate"]).toContain(
       'resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource/mcp"',
     );
+    // The listed spelling is checked the same way.
+    const listed = await callTool(sessionId, "library_playlists").expect(401);
+    expect(listed.headers["www-authenticate"]).toContain('scope="library:read"');
+  });
+
+  it("signs in a ChatGPT-shaped client: confidential registration, OpenID scopes, slash-ended resource, iss on return", async () => {
+    // ChatGPT registers once per connection with its fixed redirect, may ask
+    // for a client secret, requests the advertised OpenID scopes, and may send
+    // the address the person typed (with a trailing slash) as the resource.
+    const CHATGPT_REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect";
+    const reg = await request(app.getHttpServer())
+      .post("/oauth/reg")
+      .send({
+        client_name: "ChatGPT",
+        redirect_uris: [CHATGPT_REDIRECT],
+        token_endpoint_auth_method: "client_secret_post",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        scope: "openid offline_access catalog:read library:read library:write playback taste:read listening:read",
+      })
+      .expect(201);
+    clientIds.push(reg.body.client_id);
+    expect(reg.body.client_secret).toEqual(expect.any(String));
+
+    const agent = request.agent(app.getHttpServer());
+    const { verifier, challenge } = pkcePair();
+    const authorize = await agent
+      .get("/oauth/auth")
+      .query({
+        client_id: reg.body.client_id,
+        response_type: "code",
+        redirect_uri: CHATGPT_REDIRECT,
+        scope: "openid offline_access",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        resource: `${RESOURCE}/`,
+        state: "chatgpt-state",
+      })
+      .expect(303);
+    const entry = await agent.get(pathOf(new URL(authorize.headers.location, "http://localhost:3000").toString())).expect(303);
+    const uid = new URL(entry.headers.location).searchParams.get("uid")!;
+    const details = await request(app.getHttpServer())
+      .get(`/assistant-auth/interactions/${uid}`)
+      .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+      .expect(200);
+    expect(details.body.client).toMatchObject({ name: "ChatGPT", redirectHost: "chatgpt.com" });
+    // Naming no listener scope asks for the whole free set, listed in full.
+    expect(details.body.scopes.map((s: { scope: string }) => s.scope)).toContain("library:read");
+
+    const allowed = await request(app.getHttpServer())
+      .post(`/assistant-auth/interactions/${uid}/allow`)
+      .set("Authorization", `Bearer ${authToken(USER_ID)}`)
+      .expect(201);
+    const finished = await agent.get(pathOf(allowed.body.redirectTo)).expect(303);
+    const resumed = await agent.get(pathOf(new URL(finished.headers.location, "http://localhost:3000").toString())).expect(303);
+    const callback = new URL(resumed.headers.location);
+    expect(`${callback.origin}${callback.pathname}`).toBe(CHATGPT_REDIRECT);
+    // RFC 9207: ChatGPT rejects a response whose iss differs from the issuer.
+    expect(callback.searchParams.get("iss")).toBe("http://localhost:3000/oauth");
+
+    const token = await request(app.getHttpServer())
+      .post("/oauth/token")
+      .type("form")
+      .send({
+        grant_type: "authorization_code",
+        code: callback.searchParams.get("code"),
+        redirect_uri: CHATGPT_REDIRECT,
+        client_id: reg.body.client_id,
+        client_secret: reg.body.client_secret,
+        code_verifier: verifier,
+        resource: `${RESOURCE}/`,
+      })
+      .expect(200);
+    expect(token.body.refresh_token).toBeTruthy();
+
+    const sessionId = await mcpSession(token.body.access_token);
+    const call = await callTool(sessionId, "library_playlists", token.body.access_token).expect(200);
+    expect(call.body.result.isError).toBeFalsy();
   });
 
   it("signs in with PKCE, calls a scoped tool, refreshes, and stops at disconnect", async () => {
@@ -705,7 +783,7 @@ describe("assistant sign-in (integration)", () => {
     it("links the card tool to its MCP Apps resource and serves the card with a strict CSP", async () => {
       const sessionId = await mcpSession();
       const tools = await rpc(sessionId, "tools/list", {});
-      const card = tools.body.result.tools.find((tool: { name: string }) => tool.name === "catalog.card");
+      const card = tools.body.result.tools.find((tool: { name: string }) => tool.name === "catalog_card");
       expect(card._meta).toEqual({ ui: { resourceUri: MCP_CARD_RESOURCE_URI }, "ui/resourceUri": MCP_CARD_RESOURCE_URI });
       // The address changes with the card's content, so assistants never show a stale copy.
       expect(MCP_CARD_RESOURCE_URI).toMatch(/^ui:\/\/resonate\/card-[0-9a-f]{12}\.html$/);

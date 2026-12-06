@@ -1,3 +1,4 @@
+import { installWireToolNames, normalizeToolCallNames, wireText } from "./mcp_wire_names";
 import { MODEL_VOCABULARY } from "../shared/model_vocabulary";
 import { Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
 import { randomUUID } from "crypto";
@@ -240,6 +241,8 @@ export class McpService implements OnModuleDestroy {
     try {
       // Assistant sign-in guards the listener endpoint only; the producer
       // endpoint has no listener tools and pays per call with x402.
+      // Hosts list our tools as `catalog_search`; scopes and tools use `catalog.search`.
+      if (surface === "listener") normalizeToolCallNames(req.body);
       if (surface === "listener" && !(await this.authorizeRequest(req, res))) {
         return;
       }
@@ -345,7 +348,10 @@ export class McpService implements OnModuleDestroy {
         tools: {},
       },
       // The published agent rules (#2811), in every initialize response.
-      instructions: agentRulesInstructions(undefined, surface),
+      instructions:
+        surface === "listener"
+          ? wireText(agentRulesInstructions(undefined, surface))
+          : agentRulesInstructions(undefined, surface),
     });
 
     server.registerTool(
@@ -446,6 +452,7 @@ export class McpService implements OnModuleDestroy {
         this.listenerTools.registerSignedInTools(server);
       }
     }
+    installWireToolNames(server);
 
     return server;
   }

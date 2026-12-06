@@ -5,6 +5,7 @@
  * spec lists the tools both endpoints really serve (through an MCP client) and
  * fails when a new or changed tool breaks one of those rules.
  */
+import { internalToolName } from "../modules/mcp/mcp_wire_names";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -72,7 +73,8 @@ async function listTools(surface: "listener" | "pro"): Promise<ListedTool[]> {
   const { tools } = await client.listTools();
   await client.close();
   await server.close();
-  return tools as ListedTool[];
+  // The listener endpoint lists `area_action` names (ChatGPT); rules are written with the dotted names.
+  return (tools as ListedTool[]).map((tool) => ({ ...tool, name: internalToolName(tool.name) }));
 }
 
 describe("MCP tool rules for directory review (#2822)", () => {

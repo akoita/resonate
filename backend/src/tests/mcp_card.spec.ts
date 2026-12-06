@@ -42,7 +42,7 @@ describe("MCP card", () => {
 
   it("calls only the free listener tools and opens links through the host", () => {
     const tools = Array.from(html.matchAll(/callTool\([^,]+,\s*"([a-z._]+)"/g)).map((m) => m[1]);
-    expect(tools.sort()).toEqual(["library.save_track", "playback.play"]);
+    expect(tools.sort()).toEqual(["library_save_track", "playback_play"]);
     expect(html).toContain('"ui/open-link"');
     expect(html).toContain('"ui/initialize"');
   });
@@ -51,8 +51,8 @@ describe("MCP card", () => {
     expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="here"'));
     expect(html).toMatch(/openLink\(card\.playHereUrl\)/);
     // The in-chat player loads and reports through the host, and plays only after a click.
-    expect(html).toContain('callServer("player.load"');
-    expect(html).toContain('name: "player.report"');
+    expect(html).toContain('callServer("player_load"');
+    expect(html).toContain('name: "player_report"');
     expect(html).toContain('<audio id="audio" preload="none">');
     expect(html).not.toMatch(/autoplay/i);
     expect(html).toContain('$("play").addEventListener("click", loadAndPlay)');
@@ -61,7 +61,7 @@ describe("MCP card", () => {
   it("keeps the assistant informed of what is playing, and asks only on a click", () => {
     expect(html).toContain('"ui/update-model-context"');
     // Other players are watched through an app-only tool, for a bounded time and only while visible.
-    expect(html).toContain('callServer("player.state"');
+    expect(html).toContain('callServer("player_state"');
     expect(html).toMatch(/WATCH_FOR_MS = 10 \* 60 \* 1000/);
     expect(html).toContain('document.visibilityState === "hidden"');
     // Requests reach the chat as the listener's message only from their buttons.
@@ -75,7 +75,7 @@ describe("MCP card", () => {
     expect(html).toContain('id="loop"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('id="segment-clear"');
-    expect(html).toContain('callServer("player.take_queue"');
+    expect(html).toContain('callServer("player_take_queue"');
     // Raw server errors are never shown to the listener.
     expect(html).not.toContain('"Could not reach Resonate: " + error.message');
   });
