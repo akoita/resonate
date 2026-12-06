@@ -37,7 +37,7 @@ export function internalToolName(name: string): string {
 const DOTTED_NAME_PATTERN = new RegExp(
   `(?<![\\w.])(${[...LISTENER_TOOLS]
     .sort((a, b) => b.length - a.length)
-    .map((name) => name.replace(/\./g, "\\."))
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|")})(?![\\w])`,
   "g",
 );

@@ -872,8 +872,14 @@ export function normalizeRegistrationScope(req: { method?: string; path?: string
  * the query from `req.url` and a form body from the parsed `req.body`.
  */
 export function normalizeResourceIndicator(req: { url?: string; body?: unknown }, resource: string) {
+  // A loop, not a regular expression: the value comes from the request.
+  const withoutTrailingSlashes = (input: string) => {
+    let end = input.length;
+    while (end > 0 && input.charCodeAt(end - 1) === 47) end -= 1;
+    return input.slice(0, end);
+  };
   const canonical = (input: string) =>
-    input !== resource && input.replace(/\/+$/, "") === resource ? resource : input;
+    input !== resource && withoutTrailingSlashes(input) === resource ? resource : input;
 
   if (typeof req.url === "string" && req.url.includes("resource=")) {
     const queryAt = req.url.indexOf("?");
