@@ -70,7 +70,8 @@ restates the at-least-85%-to-the-artist rule.
   - Making: remix projects started and published, and the source artists.
   - Early ear: first-listener placements of new releases the listener then
     played.
-  - AI DJ: sessions started and the plays inside them.
+  - AI DJ: sessions started and the plays inside them (a play belongs to a set by its
+    `sessionId` or, for browser playback, the `agentSessionId` in its metadata).
 - `GET /listening/recap/artist?year=&artistId=` (JWT): the artist profiles the
   account owns or manages; 404 when it runs none or asks for another account's
   profile. Counts only: plays, listened time, distinct listeners, saves, top

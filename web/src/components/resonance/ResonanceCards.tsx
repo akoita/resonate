@@ -384,8 +384,14 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
           </h2>
           <Decks
             spinning={playing}
-            left={<span className="rz-deck-text">{recap.dj.sessions.toLocaleString("en")}<small>sets</small></span>}
-            right={<span className="rz-deck-text">{recap.dj.plays.toLocaleString("en")}<small>songs</small></span>}
+            left={<span className="rz-deck-text">{recap.dj.sessions.toLocaleString("en")}<small>{recap.dj.sessions === 1 ? "set" : "sets"}</small></span>}
+            right={
+              recap.dj.plays > 0 ? (
+                <span className="rz-deck-text">{recap.dj.plays.toLocaleString("en")}<small>{recap.dj.plays === 1 ? "song" : "songs"}</small></span>
+              ) : (
+                <span className="rz-deck-text"><small>Next set</small></span>
+              )
+            }
           />
           {recap.dj.plays > 0 && (
             <p className="rz-cue">{pluralize(recap.dj.plays, "song")} played, each one counted for its artist</p>

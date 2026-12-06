@@ -28,7 +28,7 @@ async function seedTrack(name: string, artistId: string, createdAt = ago(30 * DA
   return { releaseId, trackId };
 }
 
-async function play(userId: string, trackId: string, at: Date, sessionId?: string) {
+async function play(userId: string, trackId: string, at: Date, sessionId?: string, agentSessionId?: string) {
   await prisma.agentSignal.create({
     data: {
       userId,
@@ -37,7 +37,7 @@ async function play(userId: string, trackId: string, at: Date, sessionId?: strin
       weight: 1,
       createdAt: at,
       sessionId,
-      metadata: { localHourBucket: "evening", outcome: { durationMs: 180_000, completionRatio: 1, playedThrough: true } },
+      metadata: { localHourBucket: "evening", ...(agentSessionId ? { agentSessionId } : {}), outcome: { durationMs: 180_000, completionRatio: 1, playedThrough: true } },
     },
   });
 }
@@ -65,7 +65,8 @@ describe("YearRecapService (integration)", () => {
     const session = await prisma.session.create({ data: { userId: LISTENER, budgetCapUsd: 0, startedAt: ago(5 * DAY) } });
     await play(LISTENER, main.trackId, ago(20 * DAY));
     await play(LISTENER, main.trackId, ago(10 * DAY), session.id);
-    await play(LISTENER, main.trackId, ago(5 * DAY), session.id);
+    // Browser playback carries the DJ set in its metadata, never in sessionId.
+    await play(LISTENER, main.trackId, ago(5 * DAY), undefined, session.id);
     await play(LISTENER, second.trackId, ago(2 * DAY));
     // Last year: neither in this recap nor new this year.
     await play(LISTENER, second.trackId, new Date("2025-07-01T00:00:00Z"));
