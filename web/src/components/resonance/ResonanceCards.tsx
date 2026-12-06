@@ -184,8 +184,8 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
             <h2 className="rz-title">{artist.name}</h2>
           </StagePoster>
           <p className="rz-lede">
-            Your artist of the year: <strong>{formatShare(artist.share)}</strong> of everything you played, across{" "}
-            <strong>{pluralize(artist.tracks, "song")}</strong>.
+            Your artist of the year: <strong>{pluralize(artist.plays, "play")}</strong> across{" "}
+            <strong>{pluralize(artist.tracks, "song")}</strong>, {formatShare(artist.share)} of your listening time.
           </p>
           {artist.artistId && (
             <Link className="rz-inline-link" href={artistProfileHref(artist.artistId)}>
@@ -203,7 +203,9 @@ export function ResonanceCardContent({ kind, ctx }: { kind: ResonanceCardKind; c
           <Tag>Fair by design · {pluralize(listening.artists, "artist")}</Tag>
           <h2 className="rz-title">Your year reached {pluralize(listening.artists, "artist")}</h2>
           <RecordRow artists={top} />
-          {rest > 0 && <p className="rz-cue">And {pluralize(rest, "more artist")}, each counted on their own</p>}
+          <p className="rz-cue">
+            Ranked by plays{rest > 0 ? ` · and ${pluralize(rest, "more artist")}, each counted on their own` : ""}
+          </p>
           <p className="rz-note">
             On Resonate your listening counts for the artists you actually play, never pooled with everyone
             else&apos;s.

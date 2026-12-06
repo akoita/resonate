@@ -9,7 +9,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { YearRecap } from "../../lib/api";
 import { formatListeningTime, MOMENT_LABELS, MOMENT_ORDER } from "../../lib/listeningStats";
-import { formatShare, MONTH_NAMES, stemLabel } from "../../lib/resonance";
+import { MONTH_NAMES, stemLabel } from "../../lib/resonance";
 
 const VIOLET = "#7C5CFF";
 const VIOLET_SOFT = "#B7A6FF";
@@ -244,13 +244,13 @@ export function StagePoster({ name, cover, children }: { name: string; cover: st
   );
 }
 
-/** Where the listening went: the top artists as records, sized by share. */
+/** Where the listening went: the top artists as records, ranked and sized by plays. */
 export function RecordRow({ artists }: { artists: YearRecap["listening"]["topArtists"] }) {
-  const max = Math.max(...artists.map((artist) => artist.share), 0.01);
+  const max = Math.max(...artists.map((artist) => artist.plays), 1);
   return (
     <ol className="rz-record-row">
       {artists.map((artist, index) => (
-        <li key={`${artist.name}-${index}`} style={{ "--rz-scale": (0.7 + 0.3 * Math.sqrt(artist.share / max)).toFixed(3) } as CSSProperties}>
+        <li key={`${artist.name}-${index}`} style={{ "--rz-scale": (0.7 + 0.3 * Math.sqrt(artist.plays / max)).toFixed(3) } as CSSProperties}>
           <Disc
             size="md"
             ring={index === 0 ? "coral" : undefined}
@@ -258,8 +258,9 @@ export function RecordRow({ artists }: { artists: YearRecap["listening"]["topArt
           />
           <span className="rz-record-name">{artist.name}</span>
           <span className="rz-record-meta">
-            {formatShare(artist.share)} · {formatListeningTime(artist.minutes).text}
+            {artist.plays.toLocaleString("en")} {artist.plays === 1 ? "play" : "plays"}
           </span>
+          <span className="rz-record-meta is-time">{formatListeningTime(artist.minutes).text}</span>
         </li>
       ))}
     </ol>

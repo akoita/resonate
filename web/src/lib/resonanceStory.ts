@@ -142,7 +142,7 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
         eyebrow: "My artist of the year",
         big: artist.name,
         title: `${formatListeningTime(artist.minutes).text} together`,
-        lines: [`${formatShare(artist.share)} of everything I played, across ${plural(artist.tracks, "song")}`],
+        lines: [`${plural(artist.plays, "play")} across ${plural(artist.tracks, "song")}, ${formatShare(artist.share)} of my listening time`],
         backdrop: "Nº1",
         visual: { kind: "none" },
         alt: `My artist of ${year}: ${artist.name}`,
@@ -155,11 +155,11 @@ export function storyImageModel(recap: YearRecap, kind: ResonanceCardKind): Stor
         eyebrow: "Where my listening went",
         big: null,
         title: `My year reached ${plural(listening.artists, "artist")}`,
-        lines: ["My top artists by listening time."],
+        lines: ["My top artists, ranked by plays."],
         backdrop: "fair",
         visual: {
           kind: "planets",
-          artists: top.map((artist) => ({ name: artist.name, share: formatShare(artist.share), weight: artist.share })),
+          artists: top.map((artist) => ({ name: artist.name, share: plural(artist.plays, "play"), weight: artist.plays })),
         },
         alt: `My ${year} reached ${plural(listening.artists, "artist")}, led by ${top.map((a) => a.name).join(", ")}`,
       };

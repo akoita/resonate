@@ -852,12 +852,14 @@ export class McpListenerToolsService {
         );
         if (!result.isError) {
           const out = result.structuredContent as McpCard & ReturnType<typeof listeningLists>;
-          const artists = out.topArtists.slice(0, 5).map((a, i) => `${i + 1}. ${a.name} (${Math.round(a.minutes)} min)`);
+          const artists = out.topArtists
+            .slice(0, 5)
+            .map((a, i) => `${i + 1}. ${a.name} · ${countLabel(a.plays, "play")} · ${Math.round(a.minutes)} min`);
           const tracks = out.topTracks.slice(0, 5).map((t, i) => `${i + 1}. ${t.title} by ${t.artist}`);
           result.content = [
             {
               type: "text",
-              text: [cardText(out), ...(artists.length ? ["Top artists:", ...artists] : []), ...(tracks.length ? ["Top tracks:", ...tracks] : [])].join("\n"),
+              text: [cardText(out), ...(artists.length ? ["Top artists (ranked by plays):", ...artists] : []), ...(tracks.length ? ["Top tracks:", ...tracks] : [])].join("\n"),
             },
           ];
         }
