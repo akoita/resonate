@@ -14,22 +14,18 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { Roles } from "../auth/roles.decorator";
 import { SessionKeyService } from "./session_key.service";
-import { SocialRecoveryService } from "./social_recovery.service";
 import { normalizeUserId } from "./user_id";
 import {
   ActivateAgentSessionKeyDto,
   AgentPurchaseDto,
-  ApproveRecoveryDto,
   ConfigurePaymasterDto,
   CreateSessionKeyDto,
   DisableAgentWalletDto,
   EnableAgentWalletDto,
   FundWalletDto,
   RefreshWalletDto,
-  RequestRecoveryDto,
   ResetPaymasterDto,
   RotateAgentKeyDto,
-  SetGuardiansDto,
   SetWalletBudgetDto,
   SetWalletProviderDto,
   ValidateSessionKeyDto,
@@ -37,8 +33,7 @@ import {
 import { WalletService } from "./wallet.service";
 import { AgentWalletService } from "../agents/agent_wallet.service";
 import { AgentPurchaseService } from "../agents/agent_purchase.service";
-import { AdminAudit, auditBody, auditCount, auditNumber, auditRef } from "../admin_audit/admin_audit.interceptor";
-import { RequireStepUp } from "../admin_step_up/require_step_up.decorator";
+import { AdminAudit, auditBody, auditNumber, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 
@@ -47,7 +42,6 @@ export class WalletController {
   constructor(
     private readonly walletService: WalletService,
     private readonly sessionKeyService: SessionKeyService,
-    private readonly recoveryService: SocialRecoveryService,
     @Inject(forwardRef(() => AgentWalletService))
     private readonly agentWalletService: AgentWalletService,
     @Inject(forwardRef(() => AgentPurchaseService))
@@ -183,33 +177,6 @@ export class WalletController {
   @Roles("admin")
   validateSessionKey(@Body() body: ValidateSessionKeyDto) {
     return this.sessionKeyService.validate(body.token, body.scope);
-  }
-
-  @Post("guardians")
-  @UseGuards(AuthGuard("jwt"))
-  @Roles("admin")
-  @RequireStepUp()
-  @AdminAudit("wallet.guardians_set", (c) => ({ targetUserId: auditRef(auditBody(c).userId) ?? null, detail: { guardianCount: auditCount(auditBody(c).guardians), required: auditNumber(auditBody(c).required) } }))
-  setGuardians(@Body() body: SetGuardiansDto) {
-    return this.recoveryService.setGuardians(body.userId, body.guardians, body.required);
-  }
-
-  @Post("recovery/request")
-  @UseGuards(AuthGuard("jwt"))
-  @Roles("admin")
-  @RequireStepUp()
-  @AdminAudit("wallet.recovery_requested", (c) => ({ targetUserId: auditRef(auditBody(c).userId) ?? null, detail: { newOwner: auditRef(auditBody(c).newOwner), required: auditNumber(auditBody(c).required) } }))
-  requestRecovery(@Body() body: RequestRecoveryDto) {
-    return this.recoveryService.requestRecovery(body);
-  }
-
-  @Post("recovery/approve")
-  @UseGuards(AuthGuard("jwt"))
-  @Roles("admin")
-  @RequireStepUp()
-  @AdminAudit("wallet.recovery_approved", (c) => ({ detail: { requestId: auditRef(auditBody(c).requestId) } }))
-  approveRecovery(@Body() body: ApproveRecoveryDto) {
-    return this.recoveryService.approveRecovery(body);
   }
 
   // ============ Agent Wallet Endpoints ============

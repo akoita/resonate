@@ -481,8 +481,7 @@ and codes only (a report, request, campaign, settlement or credit id; an outcome
 decision or action code; an amount in cents; a count), and `targetUserId` is set
 only where the action is about one account (`credits.granted`,
 `credit_request.granted` and `.dismissed`, and the `wallet.*` actions that name
-a user). Wallet addresses that appear in `detail` (`wallet.recovery_requested`'s
-new owner, `x402_refund.marked_refunded`'s refund hash, `indexer.tx_reindexed`'s
+a user). Wallet addresses that appear in `detail` (`x402_refund.marked_refunded`'s refund hash, `indexer.tx_reindexed`'s
 transaction hash) are on-chain identifiers, not free text. Nothing an operator
 types (credit reasons, review notes, dispute notes, moderation notes) is stored. Each row has an
 `outcome` (`success` or `denied`). **An operator's free-text note and the text of

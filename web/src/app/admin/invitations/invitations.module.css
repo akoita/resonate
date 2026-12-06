@@ -130,3 +130,9 @@
   display: flex;
   gap: 8px;
 }
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

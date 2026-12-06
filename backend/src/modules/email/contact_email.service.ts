@@ -283,17 +283,34 @@ export class ContactEmailService {
       status: "pending" as const,
       confirmTokenExpiresAt: { gt: now },
     };
-    const target = await prisma.contactEmail.findFirst({ where, select: { id: true, userId: true } });
-    if (!target) throw invalidOrExpired();
-    const result = await prisma.contactEmail.updateMany({
-      where: { ...where, id: target.id },
-      data: {
-        status: "confirmed",
-        confirmedAt: now,
-        confirmTokenHash: null,
-        confirmTokenExpiresAt: null,
-      },
+    const target = await prisma.contactEmail.findFirst({
+      where,
+      select: { id: true, userId: true, addressNormalized: true },
     });
+    if (!target) throw invalidOrExpired();
+    // #2881: a confirmed address belongs to one account. Only someone who
+    // opened the link sent to that address reaches this answer.
+    const holder = await prisma.contactEmail.findFirst({
+      where: { addressNormalized: target.addressNormalized, status: "confirmed", NOT: { id: target.id } },
+      select: { id: true },
+    });
+    if (holder) throw addressOnAnotherAccount();
+    let result: { count: number };
+    try {
+      result = await prisma.contactEmail.updateMany({
+        where: { ...where, id: target.id },
+        data: {
+          status: "confirmed",
+          confirmedAt: now,
+          confirmTokenHash: null,
+          confirmTokenExpiresAt: null,
+        },
+      });
+    } catch (error) {
+      // Two confirmations of one address at the same moment: the index decides.
+      if ((error as { code?: string } | null)?.code === "P2002") throw addressOnAnotherAccount();
+      throw error;
+    }
     if (result.count !== 1) throw invalidOrExpired();
     // #2430: best effort; a failure leaves the billing row stale and the
     // retention job pushes the address later. Never fails the confirmation.
@@ -429,6 +446,13 @@ function rateLimited(retryAfterMs: number): HttpException {
     },
     429,
   );
+}
+
+function addressOnAnotherAccount(): ConflictException {
+  return new ConflictException({
+    code: "address_in_use",
+    message: "This address is already confirmed on another Resonate account. Sign in to that account, or use a different address here.",
+  });
 }
 
 function invalidOrExpired(): BadRequestException {

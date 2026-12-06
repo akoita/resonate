@@ -189,7 +189,6 @@ and counts, never free text.
 | `POST /admin/stems/backfill-audio-features`, `/embeddings/backfill` | `maintenance.stem_features_backfill_run`, `maintenance.track_embeddings_backfill_run` | no |
 | `POST /admin/analytics/warehouse/load`, `/backfill`; `/community/cohorts/generate` | `maintenance.analytics_warehouse_loaded`, `maintenance.analytics_warehouse_backfilled`, `maintenance.community_cohorts_generated` | no |
 | `POST /metadata/indexer/reset`, `/indexer/reindex-tx` | `indexer.reset`, `indexer.tx_reindexed` | yes |
-| `POST /wallet/guardians`, `/recovery/request`, `/recovery/approve` | `wallet.guardians_set`, `wallet.recovery_requested`, `wallet.recovery_approved` | yes |
 | `POST /wallet/provider`, `/refresh`, `/paymaster`, `/paymaster/reset`, `/session-key` | `wallet.provider_set`, `wallet.refreshed`, `wallet.paymaster_configured`, `wallet.paymaster_reset`, `wallet.session_key_issued` | no |
 | `POST /api/trust/:artistId/verify` | `trust.artist_verified` | no |
 | `PATCH /catalog/credits/:creditId/identity` | `catalog_credit.identity_reviewed` | no |

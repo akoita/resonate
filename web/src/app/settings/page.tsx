@@ -14,6 +14,7 @@ import CommunityProfileSettingsPanel from "../../components/settings/CommunityPr
 import ConnectedAssistantsPanel from "../../components/settings/ConnectedAssistantsPanel";
 import DataExportPanel from "../../components/settings/DataExportPanel";
 import EmailNoticesPanel from "../../components/settings/EmailNoticesPanel";
+import SignInMethodsPanel from "../../components/settings/SignInMethodsPanel";
 import EmailPromptCard from "../../components/email/EmailPromptCard";
 import FeatureTipsSettingsPanel from "../../components/settings/FeatureTipsSettingsPanel";
 import TasteMemorySettingsPanel from "../../components/settings/TasteMemorySettingsPanel";
@@ -42,7 +43,7 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 
-type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "email" | "tips" | "troubleshooting";
+type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "tips" | "troubleshooting";
 
 const SETTINGS_SECTIONS: Array<{
     id: SettingsSectionId;
@@ -115,6 +116,12 @@ const SETTINGS_SECTIONS: Array<{
         label: "Notifications",
         eyebrow: "Alerts",
         description: "Disputes, marketplace, and realtime delivery.",
+    },
+    {
+        id: "sign-in",
+        label: "Sign-in methods",
+        eyebrow: "Account access",
+        description: "How you sign in, and what to keep safe.",
     },
     {
         id: "email",
@@ -666,6 +673,21 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                                 <NotificationPreferences />
+                            </div>
+                        ) : null}
+
+                        {activeSection === "sign-in" ? (
+                            <div className="settings-section">
+                                <div className="settings-section-header">
+                                    <div>
+                                        <span className="settings-kicker">Account access</span>
+                                        <h2 className="settings-section-title">Sign-in methods</h2>
+                                        <p className="settings-copy">
+                                            What this account signs in with, when it was added and when it was last used.
+                                        </p>
+                                    </div>
+                                </div>
+                                <SignInMethodsPanel token={token} onOpenEmail={() => setActiveSection("email")} />
                             </div>
                         ) : null}
 

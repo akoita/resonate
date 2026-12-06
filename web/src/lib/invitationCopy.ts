@@ -12,6 +12,8 @@ export const INVITE_STATUS_MESSAGES: Record<AuthInviteStatus, string> = {
   invite_used: "That invitation code has already been used.",
   invite_artist_cap_reached:
     "All founding-artist places are taken for now. Join the waiting list and we'll let you know when there is room.",
+  invite_existing_account:
+    "This invitation was sent to an email address that already has a Resonate account. Choose Sign in instead of creating a second account.",
 };
 
 export function isInviteStatus(value: unknown): value is AuthInviteStatus {
@@ -48,4 +50,15 @@ export function readRememberedInvite(storage: Pick<Storage, "getItem"> | null): 
   } catch {
     return "";
   }
+}
+
+/**
+ * Whether Create account opens the invitation window rather than starting a
+ * passkey sign-up straight away. Only a server that said sign-up is open
+ * skips the window: when the mode cannot be read (a deploy, a network blip),
+ * the window still opens, because the plain path can land on a passkey
+ * prompt for an account this browser already knows.
+ */
+export function signupStartsWithDialog(mode: string | null | undefined): boolean {
+  return mode !== "open";
 }

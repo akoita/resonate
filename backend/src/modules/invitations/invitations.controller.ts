@@ -23,7 +23,8 @@ export class InvitationsController {
   @Post("auth/invitations/check")
   @Throttle({ default: { limit: 10, ttl: seconds(60) } })
   check(@Body() body: InvitationCodeDto) {
-    return this.invitations.check(body.code);
+    // The public check serves the sign-up screen: answer as account creation would.
+    return this.invitations.check(body.code, new Date(), { newAccount: true });
   }
 
   /** A signed-in account uses an artist code (how a listener becomes a founding artist). */

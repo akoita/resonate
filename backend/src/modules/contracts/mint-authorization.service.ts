@@ -28,6 +28,10 @@ import { prisma } from "../../db/prisma";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { RemixEligibilityService } from "../remix/remix-eligibility.service";
 import { PayoutEligibilityService } from "../trust/payout-eligibility.service";
+import {
+  FULLY_AI_NOT_PAID_REFUSAL,
+  isEarningEligible,
+} from "../catalog/ai-disclosure.policy";
 
 const MINT_AUTHORIZATION_DOMAIN = {
   name: "Resonate StemNFT",
@@ -298,6 +302,11 @@ export class MintAuthorizationService {
     const ownerUserId = stem.track?.release?.artist?.userId;
     if (!ownerUserId || ownerUserId !== userId) {
       throw new ForbiddenException("You do not own this stem");
+    }
+    // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never
+    // sold or paid, so it is never minted for the marketplace.
+    if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
+      throw new ForbiddenException(FULLY_AI_NOT_PAID_REFUSAL);
     }
     await this.uploadRightsRoutingService.assertMarketplaceAllowedForStem(input.stemId);
     // #1498 (ADR-BM-5): minting lists the stem for sale, so its proceeds flow to

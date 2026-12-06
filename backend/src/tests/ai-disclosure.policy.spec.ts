@@ -4,6 +4,8 @@ import {
   normalizeAiDisclosureSource,
   deriveReleaseAiDisclosureSummary,
   deriveRemixAiDisclosure,
+  FULLY_AI_NOT_PAID_REFUSAL,
+  isEarningEligible,
   isPromotionEligible,
   normalizeAiDisclosureInput,
   toAiDisclosureRecord,
@@ -90,6 +92,16 @@ describe("AI disclosure policy", () => {
       facets: [],
       label: "AI disclosure unavailable",
     });
+  });
+
+  it("never pays fully AI-generated tracks (ADR-BM-5 amendment)", () => {
+    expect(isEarningEligible("NONE")).toBe(true);
+    expect(isEarningEligible("PARTLY")).toBe(true);
+    expect(isEarningEligible("UNDECLARED")).toBe(true);
+    expect(isEarningEligible(null)).toBe(true);
+    expect(isEarningEligible("ALL")).toBe(false);
+    expect(isEarningEligible(" all ")).toBe(false);
+    expect(FULLY_AI_NOT_PAID_REFUSAL.code).toBe("fully_ai_not_paid");
   });
 
   it("only excludes fully AI-generated tracks from promotion", () => {

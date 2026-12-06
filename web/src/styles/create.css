@@ -64,6 +64,17 @@
   letter-spacing: 0.1em;
 }
 
+/* ADR-BM-5 amendment: generated music is a hobby tool, never paid. */
+.create-header p.create-policy-note {
+  max-width: 60ch;
+  margin: 12px auto 0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
 /* 3. The Console Card */
 .create-card {
   background: #09090B;

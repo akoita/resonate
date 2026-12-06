@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import AuthProvider, {
   formatPasskeyAuthError,
-  isRetryablePasskeyRegistrationError,
+  RememberedPasskeyError,
   readStoredSession,
   useAuth,
 } from "./AuthProvider";
@@ -15,13 +15,25 @@ vi.mock("./ZeroDevProviderClient", () => ({
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
 describe("AuthProvider passkey errors", () => {
-  it("treats WebAuthn NotAllowed registration failures as retryable", () => {
+  it("says a closed prompt created nothing, and never signs in with another passkey (#2875)", () => {
     const error = new DOMException(
       "The operation either timed out or was not allowed.",
       "NotAllowedError",
     );
 
-    expect(isRetryablePasskeyRegistrationError(error)).toBe(true);
+    expect(formatPasskeyAuthError(error)).toContain("nothing was created or signed in");
+  });
+
+  it("offers every passkey after the remembered one was not used (#2875)", () => {
+    const message = formatPasskeyAuthError(new RememberedPasskeyError(new Error("NotAllowedError")));
+
+    expect(message).toContain("Select Sign in again to choose from all your passkeys.");
+  });
+
+  it("points to Sign in when the device already holds the passkey (#2875)", () => {
+    expect(
+      formatPasskeyAuthError(new Error("The authenticator was previously registered")),
+    ).toContain("Select Sign in to use it.");
   });
 
   it("formats blocked passkey prompts as actionable auth copy", () => {
@@ -29,7 +41,7 @@ describe("AuthProvider passkey errors", () => {
       new Error("NotAllowedError: The operation either timed out or was not allowed."),
     );
 
-    expect(message).toContain("Passkey access was blocked or timed out.");
+    expect(message).toContain("The passkey prompt was closed or timed out");
     expect(message).toContain("use Sign in");
   });
 

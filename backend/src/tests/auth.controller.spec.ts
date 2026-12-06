@@ -470,7 +470,7 @@ describe('verify() in invitation mode', () => {
   it('creates the account with a valid code and ties the code to it', async () => {
     const result = await makeGatedController().verify(body({ inviteCode: 'ABCD-EFGH-JKMN' }));
     expect(result).toEqual({ accessToken: 'tok-addr' });
-    expect(invitations.reserve).toHaveBeenCalledWith('ABCD-EFGH-JKMN');
+    expect(invitations.reserve).toHaveBeenCalledWith('ABCD-EFGH-JKMN', expect.any(Date), { newAccount: true });
     expect(invitations.complete).toHaveBeenCalledWith({ invitationId: 'inv-1', role: 'listener' }, '0xsmartaccount');
   });
 

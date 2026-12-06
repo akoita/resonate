@@ -452,9 +452,14 @@ start/finish-issue workflows). Decision record:
 2. **AI involvement is declared and labeled end to end**: `ai_generated`
    release typing, metadata aligned with the DDEX AI-disclosure standard,
    listener-facing labels.
-3. **Fully-AI content gets a distinct monetization policy** — marketplace
-   allowed with disclosure, excluded from human-artist promotional surfaces
-   (precedents: Deezer recommendation exclusion, Tidal royalty-ineligibility).
+3. **Fully AI-generated music is never paid** (amended 2026-12-05). A track
+   marked *Fully AI-generated* (`ALL`) cannot be minted, listed, sold to an
+   agent or licensed for a fee, and never receives a listener payout. It
+   stays playable, shareable and labeled, and is excluded from human-artist
+   promotional surfaces. Resonate earns from AI **tools** (generation
+   credits, §Layer 2b allowance), never from generated music. AI-assisted
+   human work (`PARTLY`) earns as usual, and licences of an artist's own
+   human-made work may be sold to people who use AI on it (§5d).
 4. **Distributors are never required**; the trusted-source fast path stays
    optional.
 

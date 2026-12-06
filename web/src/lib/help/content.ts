@@ -113,7 +113,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Choose Sign in and approve the same passkey. On a brand-new device, sign in with the passkey you saved (most phones and browsers sync passkeys for you), then continue where you left off.",
+            text: "Choose Sign in and approve the same passkey.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Your browser asks for the passkey it used last, and asks once.",
+              "The first sign-in in a new browser asks twice: once to find your passkey, once to sign in.",
+              "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
+              "New passkeys are named with the date they were made, so you can tell them apart.",
+              "On a new device, use the passkey you saved; most phones and browsers sync passkeys for you.",
+              "Settings → Sign-in methods shows your passkey, when it was added and when you last signed in.",
+            ],
           },
           {
             kind: "callout",
@@ -721,7 +732,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "The page also shows how many founding-artist places are taken, and the waiting list. Export it as a spreadsheet, choose Invite to make a single-use code for one person, or Remove to take someone off the list when they ask. Each new sign-up also shows in your notifications bell.",
+            text: "The page also shows founding-artist places taken and the waiting list. Invite emails one person a single-use code with a sign-up link. Remove takes someone off the list when they ask. Export saves the list as a spreadsheet. New sign-ups show in your notifications bell, and the list updates by itself.",
           },
         ],
       },
@@ -1025,7 +1036,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Passkey signer — your passkey is what authorizes transactions.",
-              "Recovery — you can add trusted recovery options so you never lose access if a device is gone.",
+              "Recovery — your passkey is the only way in for now. Keep passkey sync on in your password manager: an account whose passkey is lost can't be recovered yet.",
               "Spending caps — when you let an AI agent spend on your behalf, you set a budget cap it can never exceed.",
             ],
           },
@@ -1367,12 +1378,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Available", "Catalog, search, artist pages, playlists, direct links, playback and Browse stems."],
               ["Left out", "Personalized recommendations, AI DJ picks, Trending and the activity that ranks Top Artists."],
+              ["Never sold or paid", "No marketplace listing, stem sale, paid licence or payout."],
             ],
           },
           {
             kind: "list",
             items: [
-              "AI-assisted tracks stay eligible everywhere and keep their label.",
+              "AI-assisted tracks stay eligible everywhere, earn as usual and keep their label.",
             ],
           },
           {
@@ -3703,7 +3715,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Generate original tracks from a text prompt and publish them to your catalog, with AI provenance recorded automatically.",
     category: "create",
     audiences: ["artist"],
-    keywords: ["create", "generate", "ai music", "lyria", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance"],
+    keywords: ["create", "generate", "ai music", "lyria", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated"],
     sections: [
       {
         id: "generate",
@@ -3763,6 +3775,34 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "It is recorded in the credit ledger and the audit log, and notifies the requester.",
               "A request is resolved once, and never by the person who made it. The Resolved tab keeps the history.",
             ],
+          },
+        ],
+      },
+      {
+        id: "generated-music-never-paid",
+        heading: "Generated music is for fun, not for sale",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["With a generated track you can", "You can't"],
+            rows: [
+              ["Keep it, play it and share it", "Sell it, mint it or list it in the marketplace"],
+              ["Publish it with its AI-generated label", "License it for a fee, or earn from plays"],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Credits pay for the tool, like studio time. No one is paid for the music it makes, and Resonate takes no cut of it.",
+              "AI-assisted work still earns: a human recording or a remix of licensed stems where AI helped with a part.",
+              "Artists can still sell licences of their own songs to people who remix them, with or without AI.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Why",
+            text: "Resonate puts human artists first. Music made from a prompt shouldn't compete with them for money or attention.",
           },
         ],
       },
@@ -7632,6 +7672,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Nothing you type is kept.",
               "A play an assistant starts counts toward an artist's earnings only after you confirm it on your own Resonate.",
               "Each artist's choices for agents are followed: an artist can keep their music out of focus sessions or refuse any AI use.",
+              "Fully AI-generated music is never bought, sold or paid.",
             ],
           },
         ],

@@ -177,6 +177,105 @@ describe("InvitationsService (integration)", () => {
     expect(notifyOperatorsOfWaitlistEntry).toHaveBeenCalledTimes(1);
   });
 
+  it("emails the invitation code when an operator invites a waiting-list entry", async () => {
+    const transport = new LogEmailTransport();
+    const config = { isAvailable: () => true, frontendUrl: "https://app.test", footerText: "" } as unknown as EmailConfig;
+    const withEmail = new InvitationsService(transport, config);
+    const email = `${TEST_PREFIX}invite-me@example.com`;
+    waitlistEmails.push(email.toLowerCase());
+    await withEmail.joinWaitlist({ email, kind: "listener", consent: true });
+    const entry = await prisma.waitlistEntry.findUniqueOrThrow({ where: { emailNormalized: email.toLowerCase() } });
+    transport.sent.length = 0;
+
+    const invited = await withEmail.inviteWaitlistEntry(OPERATOR, entry.id);
+    invitationIds.push(invited.id);
+    expect(invited.emailed).toBe(true);
+    expect(transport.sent).toHaveLength(1);
+    expect(transport.sent[0].to).toBe(email);
+    expect(transport.sent[0].text).toContain(invited.code);
+    expect(transport.sent[0].text).toContain(`https://app.test/?invite=${encodeURIComponent(invited.code)}`);
+
+    transport.failWith = new Error("smtp down");
+    const again = await withEmail.inviteWaitlistEntry(OPERATOR, entry.id);
+    invitationIds.push(again.id);
+    expect(again.emailed).toBe(false);
+    expect(again.code).toBeTruthy();
+  });
+
+  describe("one email, one account (#2881)", () => {
+    const config = { isAvailable: () => true, frontendUrl: "https://app.test", footerText: "" } as unknown as EmailConfig;
+
+    async function accountWithConfirmedEmail(id: string, email: string) {
+      await seedUser(id);
+      await prisma.contactEmail.create({
+        data: { userId: id, address: email, addressNormalized: email.toLowerCase(), status: "confirmed", confirmedAt: new Date() },
+      });
+    }
+
+    it("sends a sign-in reminder, not a code, to a listener address that already has an account", async () => {
+      const transport = new LogEmailTransport();
+      const withEmail = new InvitationsService(transport, config);
+      const email = `${TEST_PREFIX}Member@example.com`;
+      waitlistEmails.push(email.toLowerCase());
+      await accountWithConfirmedEmail(`${TEST_PREFIX}member`, email);
+      await withEmail.joinWaitlist({ email, kind: "listener", consent: true });
+      const entry = await prisma.waitlistEntry.findUniqueOrThrow({ where: { emailNormalized: email.toLowerCase() } });
+      transport.sent.length = 0;
+
+      await expect(withEmail.inviteWaitlistEntry(OPERATOR, entry.id)).rejects.toThrow(/already has an account/);
+      expect(transport.sent).toHaveLength(1);
+      expect(transport.sent[0].subject).toBe("[Resonate] You already have an account");
+      expect(transport.sent[0].text).not.toContain("invitation code");
+      expect(await prisma.invitation.count({ where: { waitlistEntryId: entry.id } })).toBe(0);
+    });
+
+    it("lets an artist with an account redeem the emailed code, and refuses a second account with it", async () => {
+      delete process.env.FOUNDING_ARTIST_CAP;
+      const transport = new LogEmailTransport();
+      const withEmail = new InvitationsService(transport, config);
+      const email = `${TEST_PREFIX}artist-member@example.com`;
+      const member = `${TEST_PREFIX}artist_member`;
+      waitlistEmails.push(email);
+      await accountWithConfirmedEmail(member, email);
+      await withEmail.joinWaitlist({ email, kind: "artist", consent: true });
+      const entry = await prisma.waitlistEntry.findUniqueOrThrow({ where: { emailNormalized: email } });
+      transport.sent.length = 0;
+
+      const invited = await withEmail.inviteWaitlistEntry(OPERATOR, entry.id);
+      invitationIds.push(invited.id);
+      expect(invited.existingAccount).toBe(true);
+      expect(transport.sent[0].text).toContain("You already have a Resonate account");
+      expect(transport.sent[0].text).toContain("https://app.test/artist/onboarding");
+
+      // The sign-up screen learns it before a passkey is made; a plain check still says valid.
+      await expect(withEmail.check(invited.code, new Date(), { newAccount: true })).resolves.toEqual({
+        status: "existing_account",
+      });
+      await expect(withEmail.check(invited.code)).resolves.toEqual({ status: "valid", role: "artist" });
+      await expect(withEmail.reserve(invited.code, new Date(), { newAccount: true })).rejects.toEqual(
+        new InvitationRefusedError("existing_account"),
+      );
+      expect((await prisma.invitation.findUniqueOrThrow({ where: { id: invited.id } })).useCount).toBe(0);
+      await expect(withEmail.redeemForExistingAccount(member, invited.code)).resolves.toEqual({
+        status: "redeemed",
+        role: "artist",
+      });
+    });
+
+    it("still opens a new account with a code emailed to an address nobody confirmed", async () => {
+      const email = `${TEST_PREFIX}newcomer@example.com`;
+      waitlistEmails.push(email);
+      await service.joinWaitlist({ email, kind: "listener", consent: true });
+      const entry = await prisma.waitlistEntry.findUniqueOrThrow({ where: { emailNormalized: email } });
+      const invited = await service.inviteWaitlistEntry(OPERATOR, entry.id);
+      invitationIds.push(invited.id);
+      expect(invited.existingAccount).toBe(false);
+      await expect(service.reserve(invited.code, new Date(), { newAccount: true })).resolves.toMatchObject({
+        role: "listener",
+      });
+    });
+  });
+
   it("still joins the list when the email cannot be sent", async () => {
     const transport = new LogEmailTransport();
     transport.failWith = new Error("smtp down");

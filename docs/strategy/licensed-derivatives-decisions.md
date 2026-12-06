@@ -62,6 +62,12 @@ The others are vision-neutral trust and quality infrastructure.
      work (backlog E3, #1431) ships, the source share is settled from an
      auditable off-chain ledger keyed on the published lineage, and moved
      on-chain afterwards.
+  5. **Amended 2026-12-05 (ADR-BM-5 amendment):** a derivative that is
+     *Fully AI-generated* (a prompt-only remix with no source audio) earns
+     nobody anything and cannot be sold. Derivatives built on licensed human
+     stems are *AI-assisted* at most and earn as above, with the source share.
+     The licence fee an artist charges for remix or AI use of their own work
+     stays theirs to sell.
 - **Why:** "the original artist gets paid" is the headline expectation of the
   category. Today Resonate pays the source artist only on the first stem sale.
   Anything after that pays the remixer only.

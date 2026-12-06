@@ -4143,6 +4143,15 @@ export function startPayeeOnboarding(token: string, country: string) {
   );
 }
 
+/** How the signed-in person can sign in (#2877). */
+export type SignInMethodsState = {
+  passkeys: Array<{ id: string; addedAt: string; lastUsedAt: string }>;
+};
+
+export function getSignInMethods(token: string) {
+  return apiRequest<SignInMethodsState>("/me/sign-in-methods", { cache: "no-store" }, token);
+}
+
 export function getContactEmail(token: string) {
   return apiRequest<ContactEmailState>("/me/contact-email", { cache: "no-store" }, token);
 }
@@ -4634,7 +4643,7 @@ export async function listWaitlist(token: string) {
 }
 
 export async function inviteWaitlistEntry(token: string, id: string) {
-  return apiRequest<CreatedInvitation & { email: string }>(
+  return apiRequest<CreatedInvitation & { email: string; emailed?: boolean; existingAccount?: boolean }>(
     `/admin/waitlist/${encodeURIComponent(id)}/invite`,
     { method: "POST" },
     token,

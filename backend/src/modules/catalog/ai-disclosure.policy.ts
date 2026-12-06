@@ -236,6 +236,25 @@ export function isPromotionEligible(level: unknown): boolean {
 }
 
 /**
+ * ADR-BM-5 amendment (2026-12-05): fully AI-generated music (`ALL`) is a
+ * hobby and personal creation tool, never a paid product. It cannot be
+ * minted, listed, sold to an agent or licensed for a fee, and never receives
+ * a payout. Human-made, legacy and AI-assisted (`PARTLY`) tracks earn as
+ * usual. Resonate earns from the AI tools (generation credits), not from the
+ * generated music.
+ */
+export function isEarningEligible(level: unknown): boolean {
+  return typeof level !== "string" || level.trim().toUpperCase() !== "ALL";
+}
+
+/** Stable refusal for every sale or payout seam that meets an `ALL` track. */
+export const FULLY_AI_NOT_PAID_REFUSAL = {
+  code: "fully_ai_not_paid",
+  message:
+    "Fully AI-generated music is free to make, play and share on Resonate, but it is never sold or paid.",
+} as const;
+
+/**
  * AI disclosure of a published remix from its draft grounding. `aiParts`
  * (#1901): the render mixed at least one AI-generated instrument part, so
  * the remix declares AI at least PARTLY with the `instruments` facet, even

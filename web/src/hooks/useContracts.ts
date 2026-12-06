@@ -36,6 +36,12 @@ import { getKernelAccountConfig } from "../lib/accountAbstraction";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
 import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
+import { passkeyHintHeaders, rememberedPasskeyKey } from "../lib/passkeyDevice";
+import {
+  EMAIL_SESSION_EXPIRED_MESSAGE,
+  restoreHostedKernelAccount,
+  signedInWithEmail,
+} from "../lib/hostedKernelAccount";
 import { buildDirectMarketplaceBuyPlan } from "../lib/onchainCheckout";
 import { postNotifyListing } from "../lib/listingTiers";
 import {
@@ -326,6 +332,18 @@ async function ensureLocalFunding(
  * - Testnet/production: passkey-signed UserOp → configured bundler,
  *   optionally with paymaster sponsorship when enabled by environment config.
  */
+/**
+ * #2876: a person who signed in with email has no passkey to prompt for. After
+ * a reload their account comes back from the email session, or they are asked
+ * to sign in again.
+ */
+async function emailAccountAfterReload(publicClient: PublicClient, chainId: number) {
+  if (!signedInWithEmail()) return null;
+  const account = await restoreHostedKernelAccount(publicClient, chainId);
+  if (!account) throw new Error(EMAIL_SESSION_EXPIRED_MESSAGE);
+  return account;
+}
+
 async function sendContractTransaction(
   publicClient: PublicClient,
   chainId: number,
@@ -339,7 +357,7 @@ async function sendContractTransaction(
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
 
-  let account = kernelAccount;
+  let account = kernelAccount ?? (await emailAccountAfterReload(publicClient, chainId));
 
   if (!account) {
     // Fallback: create a new passkey validator (requires user interaction)
@@ -352,11 +370,15 @@ async function sendContractTransaction(
 
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
-    const webAuthnKey = await toWebAuthnKey({
+    // #2875: with the remembered public key the only unlock is the signature.
+    const knownKey = rememberedPasskeyKey(userAddress);
+    const webAuthnKey = knownKey ?? await toWebAuthnKey({
       passkeyName: "Resonate",
       passkeyServerUrl,
       mode: passkey.WebAuthnMode.Login,
       rpID: getPasskeyRpId(),
+      // #2875: ask for the passkey this browser signed in with, not the whole list.
+      passkeyServerHeaders: passkeyHintHeaders(),
     });
 
     const passkeyValidator = await toPasskeyValidator(publicClient, {
@@ -2171,7 +2193,7 @@ export async function sendBatchContractTransactions(
   const sdk = await import("@zerodev/sdk");
   const { createKernelAccountClient } = sdk;
 
-  let account = kernelAccount;
+  let account = kernelAccount ?? (await emailAccountAfterReload(publicClient, chainId));
 
   if (!account) {
     const projectId = getZeroDevProjectId();
@@ -2183,11 +2205,15 @@ export async function sendBatchContractTransactions(
 
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
-    const webAuthnKey = await toWebAuthnKey({
+    // #2875: with the remembered public key the only unlock is the signature.
+    const knownKey = rememberedPasskeyKey(userAddress);
+    const webAuthnKey = knownKey ?? await toWebAuthnKey({
       passkeyName: "Resonate",
       passkeyServerUrl,
       mode: passkey.WebAuthnMode.Login,
       rpID: getPasskeyRpId(),
+      // #2875: ask for the passkey this browser signed in with, not the whole list.
+      passkeyServerHeaders: passkeyHintHeaders(),
     });
 
     const passkeyValidator = await toPasskeyValidator(publicClient, {

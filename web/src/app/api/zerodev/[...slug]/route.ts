@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PASSKEY_HINT_HEADER, withPasskeyHint } from "../../../../lib/passkeyDevice";
 
 /**
  * Catch-all proxy for Passkey server requests.
@@ -70,7 +71,14 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ sl
             body,
         });
 
-        const responseText = await response.text();
+        let responseText = await response.text();
+
+        // #2875: when the browser remembers the passkey it used last, sign-in asks
+        // the device for that one instead of listing every passkey for the app.
+        const passkeyHint = req.headers.get(PASSKEY_HINT_HEADER);
+        if (passkeyHint && response.ok && req.method === "POST" && slug.slice(-2).join("/") === "login/options") {
+            responseText = withPasskeyHint(responseText, passkeyHint);
+        }
 
         return new NextResponse(responseText, {
             status: response.status,

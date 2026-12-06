@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   BadRequestException,
   ForbiddenException,
   Inject,
@@ -9,7 +10,11 @@ import {
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { EmailConfig } from "../email/email_config";
-import { renderWaitlistReceiptEmail } from "../email/email_templates";
+import {
+  renderWaitlistAlreadyMemberEmail,
+  renderWaitlistInvitationEmail,
+  renderWaitlistReceiptEmail,
+} from "../email/email_templates";
 import { EMAIL_TRANSPORT, emailErrorCode, type EmailTransport } from "../email/email_transport";
 import { NotificationService } from "../notifications/notification.service";
 import { writeStructuredLog } from "../shared/structured_logging";
@@ -34,7 +39,7 @@ export const INVITATION_ROLES: readonly InvitationRole[] = ["listener", "artist"
  * Why a code cannot be used. `invalid` covers an unknown and a revoked code
  * alike, so a check never tells a guesser that a code once existed.
  */
-export type InvitationRefusal = "invalid" | "expired" | "used" | "artist_cap_reached";
+export type InvitationRefusal = "invalid" | "expired" | "used" | "artist_cap_reached" | "existing_account";
 
 export type InvitationCheck =
   | { status: "valid"; role: InvitationRole }
@@ -58,6 +63,15 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Tx = Prisma.TransactionClient;
 
+/** #2881: whether a confirmed contact address already ties this email to an account. */
+async function emailHasAccount(tx: Tx | typeof prisma, emailNormalized: string): Promise<boolean> {
+  const holder = await tx.contactEmail.findFirst({
+    where: { addressNormalized: emailNormalized, status: "confirmed" },
+    select: { id: true },
+  });
+  return holder !== null;
+}
+
 type InvitationRow = {
   id: string;
   role: string;
@@ -65,6 +79,7 @@ type InvitationRow = {
   useCount: number;
   expiresAt: Date | null;
   revokedAt: Date | null;
+  waitlistEntryId?: string | null;
 };
 
 function asRole(value: string): InvitationRole {
@@ -124,12 +139,26 @@ export class InvitationsService {
     return tx.invitation.findUnique({ where: { codeHash: hashInvitationCode(normalized) } });
   }
 
-  /** Read-only check of a code, for the sign-up screen. Consumes nothing. */
-  async check(code: unknown, now = new Date()): Promise<InvitationCheck> {
+  /**
+   * Read-only check of a code. Consumes nothing. With `newAccount` (the
+   * sign-up screen) it also gives the answer {@link reserve} would give for a
+   * code emailed to an address that already has an account, so the person
+   * learns it before anything is created on their device.
+   */
+  async check(code: unknown, now = new Date(), options: { newAccount?: boolean } = {}): Promise<InvitationCheck> {
     const row = await this.findByCode(prisma, code);
     const refusal = refusalFor(row, now);
     if (refusal || !row) return { status: refusal ?? "invalid" };
     const role = asRole(row.role);
+    if (options.newAccount && row.waitlistEntryId) {
+      const entry = await prisma.waitlistEntry.findUnique({
+        where: { id: row.waitlistEntryId },
+        select: { emailNormalized: true },
+      });
+      if (entry && (await emailHasAccount(prisma, entry.emailNormalized))) {
+        return { status: "existing_account" };
+      }
+    }
     if (role === "artist") {
       const cap = resolveFoundingArtistCap();
       if (cap !== null && (await this.foundingArtistCount(prisma)) >= cap) {
@@ -144,12 +173,28 @@ export class InvitationsService {
    * code cannot be used. The increment is conditional, so a code with one use
    * left is taken by exactly one of two simultaneous callers.
    */
-  async reserve(code: unknown, now = new Date()): Promise<InvitationReservation> {
+  async reserve(
+    code: unknown,
+    now = new Date(),
+    options: { newAccount?: boolean } = {},
+  ): Promise<InvitationReservation> {
     return prisma.$transaction(async (tx) => {
       const row = await this.findByCode(tx, code);
       const refusal = refusalFor(row, now);
       if (refusal || !row) throw new InvitationRefusedError(refusal ?? "invalid");
       const role = asRole(row.role);
+
+      // #2881: a code emailed to an address that already has an account does
+      // not open a second account. That account can still redeem it.
+      if (options.newAccount && row.waitlistEntryId) {
+        const entry = await tx.waitlistEntry.findUnique({
+          where: { id: row.waitlistEntryId },
+          select: { emailNormalized: true },
+        });
+        if (entry && (await emailHasAccount(tx, entry.emailNormalized))) {
+          throw new InvitationRefusedError("existing_account");
+        }
+      }
 
       if (role === "artist") {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(2662, 1)::text AS locked`;
@@ -436,6 +481,43 @@ export class InvitationsService {
     }
   }
 
+  /** Email the new code to the person. Never fails the invite; the operator still sees the code. */
+  private async sendWaitlistInvitation(
+    address: string,
+    input: { code: string; kind: InvitationRole; expiresAt: Date | null; existingAccount?: boolean },
+  ): Promise<boolean> {
+    if (!this.transport || !this.emailConfig || !this.waitlistEmailAvailable()) return false;
+    try {
+      await this.transport.send(renderWaitlistInvitationEmail(address, input, this.emailConfig));
+      return true;
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "waitlist.invitation_send_failed",
+        message: "Could not email a waiting-list invitation",
+        errorCode: emailErrorCode(error),
+      });
+      return false;
+    }
+  }
+
+  /** #2881: tell a waiting-list address that it already has an account. Never fails the call. */
+  private async sendWaitlistAlreadyMember(address: string): Promise<boolean> {
+    if (!this.transport || !this.emailConfig || !this.waitlistEmailAvailable()) return false;
+    try {
+      await this.transport.send(renderWaitlistAlreadyMemberEmail(address, this.emailConfig));
+      return true;
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "waitlist.already_member_send_failed",
+        message: "Could not email a waiting-list sign-in reminder",
+        errorCode: emailErrorCode(error),
+      });
+      return false;
+    }
+  }
+
   /** In-app notice to operators. Carries the role only, never the address. */
   private async notifyOperatorsOfWaitlistEntry(kind: InvitationRole): Promise<void> {
     if (!this.notifications) return;
@@ -492,6 +574,19 @@ export class InvitationsService {
         data: { revokedAt: entry.invitation.revokedAt ?? now, waitlistEntryId: null },
       });
     }
+    // #2881: the address may already belong to an account. A listener then
+    // needs no code, only a reminder to sign in; an artist gets the code with
+    // a note to redeem it from the account they have.
+    const existingAccount = await emailHasAccount(prisma, entry.emailNormalized);
+    if (existingAccount && entry.kind !== "artist") {
+      const reminded = await this.sendWaitlistAlreadyMember(entry.email);
+      await prisma.waitlistEntry.update({ where: { id }, data: { invitedAt: now } });
+      throw new ConflictException(
+        reminded
+          ? "This address already has an account, so no code was made. We emailed them a reminder to sign in."
+          : "This address already has an account, so no code was made.",
+      );
+    }
     const created = await this.create(
       operatorUserId,
       { role: entry.kind === "artist" ? "artist" : "listener", maxUses: 1, expiresInDays: 30, waitlistEntryId: entry.id },
@@ -499,6 +594,12 @@ export class InvitationsService {
       now,
     );
     await prisma.waitlistEntry.update({ where: { id }, data: { invitedAt: now } });
-    return { ...created, email: entry.email };
+    const emailed = await this.sendWaitlistInvitation(entry.email, {
+      code: created.code,
+      kind: entry.kind === "artist" ? "artist" : "listener",
+      expiresAt: created.expiresAt ? new Date(created.expiresAt) : null,
+      existingAccount,
+    });
+    return { ...created, email: entry.email, emailed, existingAccount };
   }
 }

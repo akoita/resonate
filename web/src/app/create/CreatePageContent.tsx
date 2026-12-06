@@ -317,6 +317,10 @@ export default function CreatePageContent() {
         <div className="create-header">
           <h1>✨ Create with AI</h1>
           <p>Describe the track you want and Lyria 3 Pro will generate up to a 3-minute track.</p>
+          <p className="create-policy-note">
+            Made for fun, not for sale: generated tracks are yours to keep, play and share with an
+            AI-generated label, but they are never sold or paid on Resonate.
+          </p>
         </div>
 
         <div className="create-card">

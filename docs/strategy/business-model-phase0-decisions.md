@@ -143,10 +143,10 @@ reconciled into `docs/rfc/business-model.md` as the single canonical source.
   2. AI involvement is **declared and labeled** end to end: keep
      `ai_generated` release typing, align metadata with the **DDEX
      AI-disclosure standard**, show listener-facing labels.
-  3. Fully-AI content gets a **distinct monetization policy** (marketplace
-     allowed with disclosure; excluded from human-artist promotional surfaces;
-     policy precedents: Deezer exclusion from recommendations, Tidal
-     royalty-ineligibility).
+  3. Fully-AI content gets a **distinct monetization policy**: excluded from
+     human-artist promotional surfaces and, since the 2026-12-05 amendment
+     below, **never paid** (it can no longer be sold on the marketplace).
+     The original 2026-07 wording allowed marketplace sales with disclosure.
   4. Distributors are never required; the trusted-source fast path remains
      optional.
 - **Why:** 44% of daily uploads industry-wide are now fully AI-generated
@@ -155,6 +155,51 @@ reconciled into `docs/rfc/business-model.md` as the single canonical source.
 - **Consequences:** feeds the AI Music Integrity epic (#1164); verification
   states already exist (`approved_with_limits`, `rights_verified`) — wire
   payout gating to them.
+
+### ADR-BM-5 amendment — Fully AI-generated music is never paid (2026-12-05)
+
+> **Status: ACCEPTED — 2026-12-05, decided by @akoita** after major platforms
+> moved to ban fully AI-generated tracks or cut them out of payouts. Revenue
+> lines (2) Artist Pro + generation credits and (3) marketplace take-rate.
+> This amendment replaces item 3 above where the two differ.
+
+- **Decision (accepted):**
+  1. **Generated music is a hobby, not a competitor.** Music generated from a
+     prompt (a track marked *Fully AI-generated*, `aiDisclosureLevel = ALL`)
+     never earns anyone money on Resonate: it cannot be minted or listed for
+     sale, sold to an agent, or licensed for a fee, and it will never receive
+     a listener payout (Listener Pro) or a share of any pool. This holds
+     whoever made it, artist or listener.
+  2. **It stays welcome, labeled and free.** People can make it, keep it, play
+     it, share it and publish it with its label. It is still excluded from
+     human-artist promotional surfaces (recommendations, AI DJ picks,
+     Trending, Top Artists). Resonate does not ban it or delete it.
+  3. **Resonate earns from the tools, never from the generated music.** AI
+     tools are open to listeners and artists. Resonate charges for the tool
+     (generation credits, ADR-BM-3, and the creator tier that bundles them),
+     the way a studio charges for studio time. The platform takes no cut of
+     plays or sales of generated music, because there are none.
+  4. **Human work made with AI still earns.** *AI-assisted* work
+     (`PARTLY`: a human recording or remix where AI helped with a part) is
+     monetizable under the usual rules (ADR-BM-4, ADR-BM-5 items 1-2). A
+     remix built on licensed human stems pays its source artist (ADR-LD-1).
+     A prompt-only remix with no source audio is *Fully AI-generated* and
+     earns nothing.
+  5. **Artists can earn from licences of their own work.** An artist may sell
+     remix or AI-use licences of their human-made work (ADR-LD-2, ADR-LD-3),
+     including to people who then use AI on it. The money goes to the human
+     whose work was used; the generated result itself still earns nothing.
+- **Why:** artists first. Resonate cannot defend human craft while paying for
+  music made with one prompt, and generated tracks are a known fraud vector
+  in streaming payouts. Keeping generation as a paid tool (not a paid
+  catalog) lets music lovers enjoy AI creation without making it compete
+  with artists for money or attention.
+- **Consequences:** marketplace minting and agent stem purchases refuse
+  fully AI-generated tracks with the stable code `fully_ai_not_paid`. Upload,
+  `/create`, the User Guide, the agent rules and the feature pages say so.
+  Listener access to generation tools and the creator tier price are tracked
+  as follow-up work. Feature page:
+  [`docs/features/ai_music_integrity.md`](../features/ai_music_integrity.md).
 
 ## ADR-BM-6 — Revenue-line sequencing & billing stack
 

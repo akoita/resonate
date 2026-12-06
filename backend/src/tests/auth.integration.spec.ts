@@ -140,6 +140,18 @@ describe('AuthService wallet identity persistence (integration)', () => {
     });
   });
 
+  it('lists the passkeys of an account without exposing key material (#2877)', async () => {
+    const methods = await service.listSignInMethods(EXISTING_USER_ID.toUpperCase());
+
+    expect(methods.passkeys).toHaveLength(1);
+    const [passkey] = methods.passkeys;
+    expect(Object.keys(passkey).sort()).toEqual(['addedAt', 'id', 'lastUsedAt']);
+    expect(Date.parse(passkey.lastUsedAt)).toBeGreaterThanOrEqual(Date.parse(passkey.addedAt));
+
+    // An account that never signed in with a passkey has none to show.
+    expect(await service.listSignInMethods(USER_ID)).toEqual({ passkeys: [] });
+  });
+
   it('authorizes JWT subjects and persisted linked wallet or owner addresses', async () => {
     expect(await service.isAddressForUser(USER_ID, USER_ID.toUpperCase())).toBe(true);
 

@@ -1,4 +1,10 @@
-import { renderConfirmationEmail, renderNoticeEmail, renderWaitlistReceiptEmail } from "../modules/email/email_templates";
+import {
+  renderConfirmationEmail,
+  renderNoticeEmail,
+  renderWaitlistAlreadyMemberEmail,
+  renderWaitlistInvitationEmail,
+  renderWaitlistReceiptEmail,
+} from "../modules/email/email_templates";
 
 const settings = {
   frontendUrl: "https://app.example.test",
@@ -203,5 +209,52 @@ describe("renderWaitlistReceiptEmail", () => {
   it("links only to the support and privacy pages, with no unsubscribe header", () => {
     expect(urlsIn(mail.html).sort()).toEqual([PRIVACY_URL, "https://app.example.test/support"].sort());
     expect(mail).not.toHaveProperty("headers");
+  });
+});
+
+describe("renderWaitlistInvitationEmail", () => {
+  const mail = renderWaitlistInvitationEmail(
+    "fan@b.example",
+    { code: "ABCD-EFGH-JKMN", kind: "artist", expiresAt: new Date("2027-01-04T10:00:00.000Z") },
+    { frontendUrl: settings.frontendUrl },
+  );
+
+  it("carries the code, its expiry and a sign-up link with the code filled in, in both parts", () => {
+    expect(mail.subject).toBe("[Resonate] Your invitation");
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain("ABCD-EFGH-JKMN");
+      expect(part).toContain("2027-01-04");
+      expect(part).toContain("founding-artist");
+    }
+    expect(urlsIn(mail.html)).toContain("https://app.example.test/?invite=ABCD-EFGH-JKMN");
+  });
+
+  it("tells an address that already has an account to sign in and enter the code there (#2881)", () => {
+    const existing = renderWaitlistInvitationEmail(
+      "fan@b.example",
+      { code: "ABCD-EFGH-JKMN", kind: "artist", expiresAt: null, existingAccount: true },
+      { frontendUrl: settings.frontendUrl },
+    );
+    for (const part of [existing.text, existing.html]) {
+      expect(part).toContain("ABCD-EFGH-JKMN");
+      expect(part).toContain("You already have a Resonate account");
+      expect(part).not.toContain("?invite=");
+    }
+    expect(urlsIn(existing.html)).toContain("https://app.example.test/artist/onboarding");
+  });
+});
+
+describe("renderWaitlistAlreadyMemberEmail (#2881)", () => {
+  const mail = renderWaitlistAlreadyMemberEmail("fan@b.example", { frontendUrl: settings.frontendUrl });
+
+  it("asks the person to sign in and carries no code or sign-up link", () => {
+    expect(mail.subject).toBe("[Resonate] You already have an account");
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain("choose Sign in");
+      expect(part).not.toContain("invitation code");
+      expect(part).not.toContain("?invite=");
+    }
+    expect(urlsIn(mail.html)).toContain("https://app.example.test/");
+    expect(urlsIn(mail.html)).toContain(PRIVACY_URL);
   });
 });

@@ -1,6 +1,5 @@
 import { Type } from "class-transformer";
 import {
-  IsArray,
   IsBoolean,
   IsNumber,
   IsObject,
@@ -82,37 +81,6 @@ export class ValidateSessionKeyDto {
 
   @IsString()
   scope!: string;
-}
-
-export class SetGuardiansDto {
-  @IsString()
-  userId!: string;
-
-  @IsArray()
-  @IsString({ each: true })
-  guardians!: string[];
-
-  @IsNumber()
-  required!: number;
-}
-
-export class RequestRecoveryDto {
-  @IsString()
-  userId!: string;
-
-  @IsString()
-  newOwner!: string;
-
-  @IsNumber()
-  required!: number;
-}
-
-export class ApproveRecoveryDto {
-  @IsString()
-  requestId!: string;
-
-  @IsString()
-  guardian!: string;
 }
 
 export class AgentWalletPermissionsDto {

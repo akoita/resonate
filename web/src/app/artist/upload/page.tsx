@@ -83,7 +83,7 @@ const AI_DISCLOSURE_OPTIONS: Array<{
   {
     level: "all",
     label: "Fully AI-generated",
-    description: "Available in the catalog, but not promoted as human-artist work.",
+    description: "Playable and shareable, but never sold or paid, and not promoted as human-artist work.",
   },
 ];
 const AI_FACET_OPTIONS: Array<{ facet: AiDisclosureFacet; label: string }> = [

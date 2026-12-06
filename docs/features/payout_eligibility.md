@@ -117,12 +117,14 @@ Tracked on [#1164](https://github.com/akoita/resonate/issues/1164) and linked
 follow-up issues:
 
 - `payoutRelease === "held"` timed escrow-days release semantics.
-- Any future decision to make AI disclosure a payout-policy input. The
-  [AI Music Integrity](ai_music_integrity.md) slice adds DDEX-aligned labeling
-  and fully-AI promotion exclusions, but intentionally does not change this
-  payout gate.
+- AI disclosure is now a monetization input (ADR-BM-5 amendment,
+  2026-12-05): fully AI-generated tracks are never paid. That rule is
+  per track and lives beside this per-artist gate, not inside it; see
+  [AI Music Integrity: Never paid](ai_music_integrity.md#never-paid-fully-ai-generated-music).
 - Any future money-bearing seam (new payout destinations) must call
-  `PayoutEligibilityService.assertEligible` at its earliest control point.
+  `PayoutEligibilityService.assertEligible` at its earliest control point,
+  and any seam that sells or pays for a track must also refuse fully
+  AI-generated tracks (`isEarningEligible`).
 
 ## Code references
 

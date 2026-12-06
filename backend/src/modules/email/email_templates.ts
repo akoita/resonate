@@ -449,3 +449,137 @@ export function renderWaitlistReceiptEmail(
   });
   return { to, subject: "[Resonate] You're on the waiting list", text, html };
 }
+
+/**
+ * The invitation an operator sends to a waiting-list entry (#2662). The person
+ * asked to be written to about their invitation when they joined, so this is
+ * the email they consented to. Carries the single-use code and a link that
+ * opens sign-up with it filled in.
+ */
+export function renderWaitlistInvitationEmail(
+  to: string,
+  input: { code: string; kind: "listener" | "artist"; expiresAt: Date | null; existingAccount?: boolean },
+  settings: Pick<EmailLinkSettings, "frontendUrl" | "footerText">,
+): EmailMessage {
+  const privacyUrl = `${settings.frontendUrl}/privacy`;
+  const supportUrl = `${settings.frontendUrl}/support`;
+  const link = input.existingAccount
+    ? `${settings.frontendUrl}/artist/onboarding`
+    : `${settings.frontendUrl}/?invite=${encodeURIComponent(input.code)}`;
+  const heading = "Your Resonate invitation";
+  const intro =
+    input.kind === "artist"
+      ? "There is room for you on Resonate. Here is your founding-artist invitation."
+      : "There is room for you on Resonate. Here is your invitation.";
+  const codeLine = `Your invitation code: ${input.code}`;
+  // #2881: an address that already has an account redeems the code from that account.
+  const how = input.existingAccount
+    ? "You already have a Resonate account with this email address. Sign in to it first, then open the link below and enter the code there. Please don't create a second account."
+    : "Open the link below, or choose Create account on Resonate and enter the code. Your account is protected by a passkey on your device: no password, nothing to install.";
+  const action = input.existingAccount ? "Set up your artist profile" : "Create your account";
+  const expiry = input.expiresAt
+    ? `The code works once and expires on ${input.expiresAt.toISOString().slice(0, 10)}.`
+    : "The code works once.";
+  const ignore = "If you did not ask to join Resonate, ignore this email.";
+  const operatorLine = (settings.footerText ?? "").trim();
+
+  const text = [
+    "Resonate",
+    "",
+    heading,
+    "",
+    intro,
+    "",
+    codeLine,
+    expiry,
+    "",
+    how,
+    "",
+    `${action}: ${link}`,
+    "",
+    ignore,
+    "",
+    "--",
+    WHY_RECEIVED_WAITLIST,
+    `Support: ${supportUrl}`,
+    `Privacy policy: ${privacyUrl}`,
+    ...(operatorLine ? ["", operatorLine] : []),
+  ].join("\n");
+
+  const html = layoutHtml({
+    title: heading,
+    heading,
+    contentHtml:
+      paragraphsHtml(intro) +
+      paragraphsHtml(`${codeLine}\n${expiry}`) +
+      paragraphsHtml(how) +
+      buttonHtml(link, action) +
+      paragraphsHtml(ignore, `margin:0 0 20px;font-size:14px;line-height:1.55;color:${MUTED_COLOR}`),
+    footerHtml:
+      footerParagraph(escapeHtml(WHY_RECEIVED_WAITLIST)) +
+      footerLinksHtml([
+        ["Support", supportUrl],
+        ["Privacy policy", privacyUrl],
+      ]) +
+      operatorFooterHtml(settings.footerText),
+  });
+  return { to, subject: "[Resonate] Your invitation", text, html };
+}
+
+/**
+ * #2881: sent instead of a listener code when the waiting-list address
+ * already has an account. No code: the person only needs to sign in.
+ */
+export function renderWaitlistAlreadyMemberEmail(
+  to: string,
+  settings: Pick<EmailLinkSettings, "frontendUrl" | "footerText">,
+): EmailMessage {
+  const privacyUrl = `${settings.frontendUrl}/privacy`;
+  const supportUrl = `${settings.frontendUrl}/support`;
+  const link = `${settings.frontendUrl}/`;
+  const heading = "You already have a Resonate account";
+  const intro =
+    "You asked to join Resonate with this email address. Good news: an account already uses it, so you don't need an invitation.";
+  const how =
+    "Open Resonate and choose Sign in, with the passkey you created for that account. Please don't create a second account.";
+  const ignore = "If you can't sign in, write to us from the Support page and we will help.";
+  const operatorLine = (settings.footerText ?? "").trim();
+
+  const text = [
+    "Resonate",
+    "",
+    heading,
+    "",
+    intro,
+    "",
+    how,
+    "",
+    `Open Resonate: ${link}`,
+    "",
+    ignore,
+    "",
+    "--",
+    WHY_RECEIVED_WAITLIST,
+    `Support: ${supportUrl}`,
+    `Privacy policy: ${privacyUrl}`,
+    ...(operatorLine ? ["", operatorLine] : []),
+  ].join("\n");
+
+  const html = layoutHtml({
+    title: heading,
+    heading,
+    contentHtml:
+      paragraphsHtml(intro) +
+      paragraphsHtml(how) +
+      buttonHtml(link, "Open Resonate") +
+      paragraphsHtml(ignore, `margin:0 0 20px;font-size:14px;line-height:1.55;color:${MUTED_COLOR}`),
+    footerHtml:
+      footerParagraph(escapeHtml(WHY_RECEIVED_WAITLIST)) +
+      footerLinksHtml([
+        ["Support", supportUrl],
+        ["Privacy policy", privacyUrl],
+      ]) +
+      operatorFooterHtml(settings.footerText),
+  });
+  return { to, subject: "[Resonate] You already have an account", text, html };
+}

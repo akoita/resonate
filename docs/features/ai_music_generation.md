@@ -25,10 +25,15 @@ the artist to submit manual proof-of-control evidence for marketplace rights:
 the platform already knows the generation provider, prompt, job, timestamp, and
 track origin.
 
-AI-generated-work financial policy remains separate from creator
-proof-of-control. The current implementation grants standard-escrow marketplace
-access from system provenance, while future policy work can add dedicated
-payout or licensing rules for AI works.
+Generated music is a hobby and personal creation tool, never a paid product
+(ADR-BM-5 amendment, 2026-12-05). A generated track is recorded as *Fully
+AI-generated*, so it can be kept, played, shared and published with its
+label, but it is never minted, sold, licensed for a fee or paid out, and it
+is not promoted as human-artist work. Resonate earns from the tool itself
+(generation credits, ADR-BM-3), not from the music it makes. See
+[AI Music Integrity: Never paid](ai_music_integrity.md#never-paid-fully-ai-generated-music).
+System provenance still records the release's rights route, but the
+never-paid rule refuses every sale path before that route is consulted.
 
 ## How To Use
 

@@ -142,7 +142,9 @@ court.
 
 You must declare AI involvement in what you upload where the product asks you
 to. Misrepresenting AI-generated material as human-performed is a breach of
-these terms.
+these terms. Music declared or recorded as fully AI-generated may be published and
+shared with its label, but it cannot be sold, licensed for a fee or earn any
+payout on the platform; AI-assisted work is not affected.
 
 ## 7. Licensing stems
 

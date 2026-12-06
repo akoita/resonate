@@ -14,6 +14,7 @@ import {
   type InvitationSummary,
   type WaitlistEntry,
 } from "../../../lib/api";
+import { onNotificationArrived } from "../../../lib/notificationEvents";
 import { waitlistToCsv } from "./waitlistCsv";
 import styles from "./invitations.module.css";
 
@@ -35,7 +36,7 @@ function Invitations() {
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [newCode, setNewCode] = useState<{ code: string; role: InvitationRole; email?: string } | null>(null);
+  const [newCode, setNewCode] = useState<{ code: string; role: InvitationRole; email?: string; emailed?: boolean; existingAccount?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [newRole, setNewRole] = useState<InvitationRole>("listener");
@@ -52,6 +53,20 @@ function Invitations() {
   useEffect(() => {
     if (!token || !allowed) return;
     refresh().catch((caught: unknown) => setError(messageOf(caught)));
+  }, [token, allowed, refresh]);
+
+  // New sign-ups appear without a reload: when the bell receives a
+  // waiting-list notice, and when the operator comes back to the tab.
+  useEffect(() => {
+    if (!token || !allowed) return;
+    const reload = () => { refresh().catch((caught: unknown) => setError(messageOf(caught))); };
+    const onVisible = () => { if (document.visibilityState === "visible") reload(); };
+    const stop = onNotificationArrived(["waitlist_joined"], reload);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [token, allowed, refresh]);
 
   const run = async (work: () => Promise<void>) => {
@@ -144,7 +159,13 @@ function Invitations() {
           <div className={styles.code} role="status">
             <p>
               New {newCode.role === "artist" ? "founding-artist" : "listener"} code
-              {newCode.email ? ` for ${newCode.email}` : ""}. It is shown only once: copy it now.
+              {newCode.email ? ` for ${newCode.email}` : ""}.
+              {newCode.emailed
+                ? " We emailed it to them with a sign-up link. It is shown here only once."
+                : " It is shown only once: copy it now and send it to them."}
+              {newCode.existingAccount
+                ? " This address already has an account: the code is for that account to use after signing in, not for a new one."
+                : ""}
             </p>
             <div className={styles.codeRow}>
               <code>{newCode.code}</code>
@@ -188,7 +209,10 @@ function Invitations() {
       <section className={styles.card} aria-labelledby="waiting-list">
         <div className={styles.sectionHeader}>
           <h2 id="waiting-list" className={styles.heading}>Waiting list ({waitlist.length})</h2>
-          <button type="button" onClick={exportCsv} disabled={waitlist.length === 0}>Export CSV</button>
+          <div className={styles.headerActions}>
+            <button type="button" disabled={busy} onClick={() => void run(async () => {})}>Refresh</button>
+            <button type="button" onClick={exportCsv} disabled={waitlist.length === 0}>Export CSV</button>
+          </div>
         </div>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -210,7 +234,7 @@ function Invitations() {
                         onClick={() => token && void run(async () => {
                           const created = await inviteWaitlistEntry(token, entry.id);
                           setCopied(false);
-                          setNewCode({ code: created.code, role: created.role, email: created.email });
+                          setNewCode({ code: created.code, role: created.role, email: created.email, emailed: created.emailed === true, existingAccount: created.existingAccount === true });
                         })}
                       >
                         {entry.invitedAt ? "New code" : "Invite"}

@@ -8,7 +8,11 @@ import { join } from "path";
 import { AGENT_RULES, agentRulesInstructions, buildAgentRules } from "../modules/mcp/agent_rules";
 
 const REPO = join(__dirname, "..", "..", "..");
-const ADRS = readFileSync(join(REPO, "docs/strategy/taste-engine-decisions.md"), "utf8");
+const ADR_DOCS: Record<string, string> = {
+  TE: readFileSync(join(REPO, "docs/strategy/taste-engine-decisions.md"), "utf8"),
+  // ADR-BM-5 and its 2026-12-05 never-paid amendment.
+  BM: readFileSync(join(REPO, "docs/strategy/business-model-phase0-decisions.md"), "utf8"),
+};
 
 /** Each rule, and the ADR wording that must still be there for it. */
 const ANCHORS: Record<string, { adr: string; phrases: string[] }> = {
@@ -20,9 +24,11 @@ const ANCHORS: Record<string, { adr: string; phrases: string[] }> = {
   "permission-and-free-actions": { adr: "ADR-TE-9", phrases: ["No permission can", "buy, pay, sign or move funds"] },
   "assistant-plays-checked": { adr: "ADR-TE-9", phrases: ["Plays started by an outside assistant are flagged and count toward no", "payout until they pass a check"] },
   "artist-choices": { adr: "ADR-TE-9", phrases: ["Each artist chooses what agents may do with their music", "an artist who chose never is never asked"] },
+  "fully-ai-never-paid": { adr: "ADR-BM-5", phrases: ["never earns anyone money on Resonate", "sold to an agent, or licensed for a fee", "**Human work made with AI still earns.**"] },
 };
 
 function adrSection(id: string): string {
+  const ADRS = ADR_DOCS[id.split("-")[1]];
   const start = ADRS.indexOf(`## ${id} —`);
   expect(start).toBeGreaterThanOrEqual(0);
   const next = ADRS.indexOf("\n## ", start + 4);
@@ -40,7 +46,7 @@ function webRules(): Array<Record<string, string>> {
 }
 
 describe("published agent rules", () => {
-  it("cover exactly the rules ADR-TE-9.3 asks to publish, each tied to its ADR", () => {
+  it("cover the rules ADR-TE-9.3 asks to publish plus the never-paid rule, each tied to its ADR", () => {
     expect(AGENT_RULES.map((rule) => rule.id).sort()).toEqual(Object.keys(ANCHORS).sort());
     for (const rule of AGENT_RULES) {
       const anchor = ANCHORS[rule.id];
