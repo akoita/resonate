@@ -92,7 +92,7 @@ describe("Payee verification (integration, #2895)", () => {
     expect(await service.startOnboarding(userId, "fr")).toEqual({ url: "https://connect.example/onboarding" });
     expect(gateway.createAccount).toHaveBeenCalledWith(
       { country: "FR", metadata: { resonateUserId: userId } },
-      `payee-account-${userId}`,
+      `payee-account-${userId}-FR`,
     );
     expect(gateway.createOnboardingLink).toHaveBeenCalledWith({
       account: accountId,

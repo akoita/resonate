@@ -111,7 +111,9 @@ export class PayeeVerificationService {
       try {
         const account = await this.gateway.createAccount(
           { country, metadata: { resonateUserId: userId } },
-          `payee-account-${userId}`,
+          // The country is part of the key: a retry after "country not
+          // supported" with another country must not replay the refusal.
+          `payee-account-${userId}-${country}`,
         );
         accountId = account.id;
       } catch (error) {

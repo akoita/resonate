@@ -28,7 +28,7 @@ Listeners who only listen are never asked.
    the country they live in (the provider fixes it) and presses **Start
    identity check**.
 2. `POST /payee-verification/onboarding` creates one Stripe Express connected
-   account per person (idempotency key `payee-account-<userId>`) with the
+   account per person (idempotency key `payee-account-<userId>-<country>`) with the
    `transfers` capability requested, and returns a provider-hosted onboarding
    link. A second call resumes the same account.
 3. The provider sends the person back to `/settings?section=get-paid`.
