@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { PayoutEligibility } from "../../lib/api";
 
 /**
@@ -39,8 +40,8 @@ export function PayoutEligibilityNotice({
           color: "#065f46",
         }}
       >
-        <strong>Payouts enabled.</strong> This account is human-verified and its
-        catalog rights allow payouts.
+        <strong>Payouts enabled.</strong> This account meets every payout
+        rule: verified, and its catalog rights allow payouts.
       </div>
     );
   }
@@ -81,6 +82,14 @@ export function PayoutEligibilityNotice({
               >
                 {reason.resolution}
               </button>
+            ) : reason.code === "identity_verification_required" ? (
+              <Link
+                href="/settings?section=get-paid"
+                data-testid="payout-eligibility-get-paid"
+                style={{ color: "#b45309", textDecoration: "underline" }}
+              >
+                {reason.resolution}
+              </Link>
             ) : (
               <span style={{ opacity: 0.9 }}>{reason.resolution}</span>
             )}

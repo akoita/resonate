@@ -3528,7 +3528,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "marketplace",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["sell", "list", "listing", "official stems", "withdraw official stem", "remove official stem", "lossless", "wav", "flac", "upload stems", "mint", "manage listings", "relist", "cancel listing", "edit listing", "change price", "unlist", "stop selling", "expire", "price", "license tier", "several tiers", "multiple licenses", "editions", "personal", "remix license", "commercial license", "marketplace", "payout", "verified human", "eligible for payouts"],
+    keywords: ["sell", "list", "listing", "official stems", "withdraw official stem", "remove official stem", "lossless", "wav", "flac", "upload stems", "mint", "manage listings", "relist", "cancel listing", "edit listing", "change price", "unlist", "stop selling", "expire", "price", "license tier", "several tiers", "multiple licenses", "editions", "personal", "remix license", "commercial license", "marketplace", "payout", "verified human", "eligible for payouts", "get paid", "identity check", "kyc", "tax details", "legal name"],
     sections: [
       {
         id: "listing",
@@ -3572,8 +3572,43 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Payouts need a verified-human account",
-            text: "Because a sale sends money to you, minting a stem for sale requires your account to be human-verified and your catalog rights to allow payouts. Run the human-verification check on your artist profile first; if you're not eligible yet, the app tells you exactly what's missing.",
+            title: "Payouts need a verified account",
+            text: "Because a sale sends money to you, minting a stem for sale requires a human-verified account and catalog rights that allow payouts. Where it's required, you also complete the identity check in Settings → Get paid (see Get paid below). If anything is missing, the app tells you what.",
+          },
+        ],
+      },
+      {
+        id: "get-paid",
+        heading: "Get paid: the identity check",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Before you can earn money, our payment provider checks who you are. It's a one-time check, the same whether buyers pay by card or in crypto. Listening never needs it.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Open Settings → Get paid.",
+              "Choose the country you live in. You can't change it afterwards.",
+              "Choose Start identity check and complete the provider's form: legal name, ID document, tax details.",
+              "You come back to Get paid. Unfinished? Choose Continue identity check.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Status", "What it means"],
+            rows: [
+              ["In progress", "You started but haven't finished the provider's form."],
+              ["Needs more", "The provider wants another document or detail. Selling is paused until then."],
+              ["Verified", "You're done. Nothing else to do."],
+              ["Not verified", "The provider refused the check. Contact support to review it."],
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "What Resonate keeps",
+            text: "Your name, ID document, tax number and bank details go to the payment provider, not to Resonate. We keep only whether you're verified, your country and the dates.",
           },
         ],
       },

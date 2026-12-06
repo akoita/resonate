@@ -630,6 +630,14 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       + "the dates and the categories they turned off. The confirmation token hash is redacted.",
   },
   {
+    model: "PayeeVerification",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note:
+      "Added by #2895. Whether the payment provider verified this person's identity for payouts, the country "
+      + "they chose and the dates. The identity details themselves are held by the provider, not by Resonate.",
+  },
+  {
     model: "ShowInterest",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],

@@ -247,6 +247,7 @@ import type {
   ArtistYearRecap,
   YearRecap,
   OfficialStemType,
+  PayeeVerificationState,
   ReleaseContentProtectionData,
   ReleaseRightsUpgradeRequestRecord,
   RemixPartsGenerateResult,
@@ -4121,6 +4122,23 @@ export function setSupportRequestStatus(token: string, id: string, status: Suppo
   return apiRequest<{ id: string; status: SupportRequestStatus; statusChangedAt: string | null }>(
     `/admin/support/requests/${encodeURIComponent(id)}`,
     { method: "PATCH", body: JSON.stringify({ status }) },
+    token,
+  );
+}
+
+/** #2895: the caller's identity check with the payment provider. */
+export function getPayeeVerification(token: string) {
+  return apiRequest<PayeeVerificationState>("/payee-verification/me", { cache: "no-store" }, token);
+}
+
+/**
+ * #2895: start or resume the payment provider's identity check. Returns the
+ * provider's link; the browser goes there and comes back to Settings → Get paid.
+ */
+export function startPayeeOnboarding(token: string, country: string) {
+  return apiRequest<{ url: string }>(
+    "/payee-verification/onboarding",
+    { method: "POST", body: JSON.stringify({ country }) },
     token,
   );
 }

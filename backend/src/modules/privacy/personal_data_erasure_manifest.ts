@@ -986,6 +986,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "notices; it has no retention basis once the account is erased.",
   },
   {
+    model: "PayeeVerification",
+    disposition: "delete",
+    reason:
+      "The link to the payment provider's identity check (#2895): status and country only. The provider keeps its "
+      + "own identity records under its own legal obligations; this row has no retention basis once the account is erased.",
+  },
+  {
     model: "ShowInterest",
     disposition: "delete",
     reason:

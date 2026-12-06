@@ -28,7 +28,7 @@ lever is refusing to authorize a payout to an ineligible destination.
   beneficiaries are intentionally not gated by this check.
 - **Backend/frontend developers** wiring new payout-bearing seams.
 
-## The four rules (all must hold)
+## The rules (all must hold)
 
 The pure policy `evaluatePayoutEligibility` (in
 `backend/src/modules/rights/payout-eligibility.policy.ts`) fails closed unless
@@ -40,6 +40,11 @@ The pure policy `evaluatePayoutEligibility` (in
    has a release whose rights review reached the standard or trusted route.
 3. `payoutRelease !== "none"` — the route releases payouts.
 4. `!rightsFlags.includes("RESTRICT_PAYOUTS")` — no open payout restriction.
+5. `payeeVerificationState !== "not_verified"` — where the deployment requires
+   it (`PAYEE_VERIFICATION_MODE=required`, always with real money), the payment
+   provider has verified the payee's identity and tax details
+   ([payee verification](payee_verification.md), #2895). Reason code
+   `identity_verification_required`, linked to Settings → Get paid.
 
 Each failing rule returns a stable reason `code`, a plain-language `message`,
 and a `resolution` naming the exact unblock step:

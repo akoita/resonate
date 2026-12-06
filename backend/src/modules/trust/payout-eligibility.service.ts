@@ -15,6 +15,7 @@ import {
   type PayoutEligibilityReasonCode,
   type PayoutEligibilityResult,
 } from "../rights/payout-eligibility.policy";
+import { resolvePayeeVerificationState } from "../payee_verification/payee_verification.service";
 
 /**
  * Reason codes surfaced by the service. Extends the pure policy's codes with
@@ -67,6 +68,8 @@ export interface PayoutEligibilityInputsUsed {
   rightsReviewState: RightsReviewState;
   payoutRelease: UploadRightsActionProfile["payoutRelease"];
   rightsFlags: string[];
+  /** #2895 provider identity check: verified, not_verified, or not_required here. */
+  payeeVerificationState: "verified" | "not_verified" | "not_required";
   /** Most-permissive route the artist has a release under, or null if none. */
   rightsRoute: UploadRightsRoute | null;
   /** Whether the artist has any release at all. */
@@ -141,6 +144,13 @@ export class PayoutEligibilityService {
     const humanVerificationState = await this.resolveHumanVerificationState(
       artistId,
     );
+    const owner = await prisma.artist.findUnique({
+      where: { id: artistId },
+      select: { userId: true },
+    });
+    const payeeVerificationState = await resolvePayeeVerificationState(
+      owner?.userId,
+    );
     const releases = await this.loadReleaseRightsSnapshots(artistId);
 
     // No release ⇒ no route can carry a payout. Report rights-review-required
@@ -151,6 +161,7 @@ export class PayoutEligibilityService {
         rightsReviewState: "not_reviewed",
         payoutRelease: "held",
         rightsFlags: [],
+        payeeVerificationState,
         rightsRoute: null,
         hasReleases: false,
       };
@@ -168,7 +179,11 @@ export class PayoutEligibilityService {
     } | null = null;
 
     for (const snapshot of releases) {
-      const inputs = this.buildInputs(humanVerificationState, snapshot);
+      const inputs = this.buildInputs(
+        humanVerificationState,
+        payeeVerificationState,
+        snapshot,
+      );
       const result = evaluatePayoutEligibility(inputs);
       if (result.eligible) {
         return { artistId, ...result, inputs };
@@ -204,6 +219,7 @@ export class PayoutEligibilityService {
 
   private buildInputs(
     humanVerificationState: HumanVerificationState,
+    payeeVerificationState: PayoutEligibilityInputsUsed["payeeVerificationState"],
     snapshot: ReleaseRightsSnapshot,
   ): PayoutEligibilityInputsUsed {
     const actions: UploadRightsActionProfile | null = snapshot.route
@@ -216,6 +232,7 @@ export class PayoutEligibilityService {
         : "not_reviewed",
       payoutRelease: actions?.payoutRelease ?? "none",
       rightsFlags: snapshot.flags,
+      payeeVerificationState,
       rightsRoute: snapshot.route,
       hasReleases: true,
     };

@@ -37,6 +37,13 @@ last activity to the day only. When an operator opens your account record, or
 suspends or closes your account, we log who did it, when, and (for a restriction)
 the reason category. That log never contains the operator's free-text notes.
 
+**Getting paid.** If you want to earn money on Resonate, our payment provider
+checks your identity before you can sell: your legal name, an identity
+document, your tax details and, where needed, your bank details. You give these
+to the provider in its own form, not to us. We keep only whether you are
+verified, the country you chose, the provider's reference for your account and
+the dates. Listening never requires this.
+
 **Optional email address for notices.** You can add an email address in
 Settings so that we also send you the platform notices that are shown in the
 app (for example a change to the terms, or a statement of reasons when an
@@ -228,7 +235,8 @@ We use service providers who process data on our instructions. At publication
 this list will name each provider, what it does, and where it processes:
 cloud infrastructure and the data warehouse, AI generation and analysis, the
 account-abstraction bundler and smart-account infrastructure, IPFS storage,
-human-verification, audio processing, and observability tooling.
+human-verification, the payment provider that verifies people who get paid,
+audio processing, and observability tooling.
 
 Some are established outside the European Economic Area. Where that is so,
 transfers rely on the European Commission's standard contractual clauses or

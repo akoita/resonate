@@ -21,7 +21,8 @@ import type { UploadRightsActionProfile } from "./upload-rights-policy";
  *   3. the route's payout-release action profile;
  *   4. the RESTRICT_PAYOUTS rights flag.
  *
- * ALL four rules must hold. Every failing rule contributes one explainable
+ * ALL rules must hold (the fifth, payee identity, only where the deployment
+ * requires it, #2895). Every failing rule contributes one explainable
  * reason with a stable machine `code`, a plain-language `message`, and a
  * `resolution` naming the exact unblock step — so the UI can show an honest
  * "here's why, here's how to fix it" without re-deriving policy.
@@ -38,6 +39,7 @@ export const PAYOUT_ELIGIBILITY_REASON_CODES = [
   "rights_review_required",
   "payout_release_blocked",
   "payouts_restricted",
+  "identity_verification_required",
 ] as const;
 
 export type PayoutEligibilityReasonCode =
@@ -63,6 +65,13 @@ export interface PayoutEligibilityInput {
   rightsReviewState: RightsReviewState;
   payoutRelease: UploadRightsActionProfile["payoutRelease"];
   rightsFlags: string[];
+  /**
+   * #2895: whether the payment provider verified the payee's identity and tax
+   * details. `not_required` when the deployment does not require the check
+   * (`PAYEE_VERIFICATION_MODE=off`, never with real money). Absent means
+   * `not_required`, for callers that predate the rule.
+   */
+  payeeVerificationState?: "verified" | "not_verified" | "not_required";
 }
 
 export interface PayoutEligibilityResult {
@@ -118,6 +127,16 @@ export function evaluatePayoutEligibility(
         "Payouts are restricted on your catalog while a rights review is pending.",
       resolution:
         "Resolve the open rights review that set the payout restriction (RESTRICT_PAYOUTS) with the rights team, then re-check eligibility.",
+    });
+  }
+
+  if ((input.payeeVerificationState ?? "not_required") === "not_verified") {
+    reasons.push({
+      code: "identity_verification_required",
+      message:
+        "Your identity and tax details are not verified yet, so this account cannot earn money.",
+      resolution:
+        "Open Settings → Get paid and complete the payment provider's identity check.",
     });
   }
 

@@ -19,6 +19,7 @@ import EmailPromptCard from "../../components/email/EmailPromptCard";
 import FeatureTipsSettingsPanel from "../../components/settings/FeatureTipsSettingsPanel";
 import TasteMemorySettingsPanel from "../../components/settings/TasteMemorySettingsPanel";
 import UsageBillingPanel from "../../components/settings/UsageBillingPanel";
+import GetPaidPanel from "../../components/settings/GetPaidPanel";
 import { useToast } from "../../components/ui/Toast";
 import { SessionResetDialog } from "../../components/system/SessionResetDialog";
 import { resetLocalAppState } from "../../lib/authSession";
@@ -42,7 +43,7 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 
-type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "notifications" | "sign-in" | "email" | "tips" | "troubleshooting";
+type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "tips" | "troubleshooting";
 
 const SETTINGS_SECTIONS: Array<{
     id: SettingsSectionId;
@@ -103,6 +104,12 @@ const SETTINGS_SECTIONS: Array<{
         label: "Usage & Billing",
         eyebrow: "Credits & limits",
         description: "Plan, generation credits, usage limits, spend by action, and history.",
+    },
+    {
+        id: "get-paid",
+        label: "Get paid",
+        eyebrow: "Earnings",
+        description: "The identity check our payment provider runs before you can earn money.",
     },
     {
         id: "notifications",
@@ -636,6 +643,22 @@ export default function SettingsPage() {
 
                         {activeSection === "usage" ? (
                             <UsageBillingPanel token={token} addToast={addToast} />
+                        ) : null}
+
+                        {activeSection === "get-paid" ? (
+                            <div className="settings-section">
+                                <div className="settings-section-header">
+                                    <div>
+                                        <span className="settings-kicker">Earnings</span>
+                                        <h2 className="settings-section-title">Get paid</h2>
+                                        <p className="settings-copy">
+                                            Before anyone can earn money on Resonate, our payment provider checks who
+                                            they are. Listeners who only listen never need this.
+                                        </p>
+                                    </div>
+                                </div>
+                                <GetPaidPanel token={token} />
+                            </div>
                         ) : null}
 
                         {activeSection === "notifications" ? (

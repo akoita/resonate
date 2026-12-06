@@ -3253,6 +3253,7 @@ export type PayoutEligibilityReasonCode =
   | "rights_review_required"
   | "payout_release_blocked"
   | "payouts_restricted"
+  | "identity_verification_required"
   | "artist_profile_required";
 
 export type PayoutEligibilityReason = {
@@ -3269,8 +3270,25 @@ export type PayoutEligibilityInputs = {
   rightsReviewState: string;
   payoutRelease: "none" | "held" | "standard" | "trusted";
   rightsFlags: string[];
+  /** #2895: the payment provider's identity check, or not_required on this deployment. */
+  payeeVerificationState?: "verified" | "not_verified" | "not_required";
   rightsRoute: string | null;
   hasReleases: boolean;
+};
+
+// ========== Payee verification (#2895) ==========
+
+export type PayeeVerificationStatus = "not_started" | "pending" | "verified" | "needs_more" | "refused";
+
+/** Settings → Get paid: the identity check a payment provider runs before anyone earns. */
+export type PayeeVerificationState = {
+  /** Whether a verified identity is required to earn on this deployment. */
+  required: boolean;
+  /** Whether the check can be started here. */
+  available: boolean;
+  status: PayeeVerificationStatus;
+  country: string | null;
+  verifiedAt: string | null;
 };
 
 export type PayoutEligibility = {
