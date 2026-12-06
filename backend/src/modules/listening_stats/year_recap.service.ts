@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { runUnscoped } from "../../db/catalog_scope";
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { classifyTrackAvailability } from "../catalog/track-availability";
@@ -554,7 +555,12 @@ export class YearRecapService {
       this.publicCache.delete(token);
       throw new NotFoundException("This Resonance link doesn't exist.");
     }
-    const recap = toPublicRecap(await this.getRecap(row.userId, { year: row.year, now }));
+    // Read as the listener lived it, not as the signed-out visitor: with a
+    // restricted catalog the visitor's scope would drop every restricted
+    // artist the listener played, and their counts and top lists with it.
+    // Only tracks the listener actually played are read, and the public copy
+    // keeps names and numbers only (no artwork, no audio).
+    const recap = toPublicRecap(await runUnscoped(() => this.getRecap(row.userId, { year: row.year, now })));
     if (this.publicCache.size >= PUBLIC_RECAP_CACHE_LIMIT) {
       const oldest = this.publicCache.keys().next().value;
       if (oldest !== undefined) this.publicCache.delete(oldest);

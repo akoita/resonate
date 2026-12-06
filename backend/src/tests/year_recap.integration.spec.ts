@@ -1,3 +1,4 @@
+import { runInCatalogScope } from "../db/catalog_scope";
 import { prisma } from "../db/prisma";
 import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics_consent.service";
 import { YearRecapService } from "../modules/listening_stats/year_recap.service";
@@ -158,6 +159,24 @@ describe("YearRecapService (integration)", () => {
     await expect(service.getArtistRecap(ARTIST_USER, { year: 2026, artistId: SECOND, now: NOW })).rejects.toThrow(
       "No artist profile",
     );
+  });
+
+  it("reads a public link as the listener lived it, even when the visitor's catalog is restricted", async () => {
+    const own = await service.getRecap(LISTENER, { year: 2026, now: NOW });
+    const link = await service.createShare(LISTENER, 2026);
+    await prisma.artist.update({ where: { id: ARTIST }, data: { catalogVisibility: "restricted" } });
+    try {
+      // A signed-out visitor without catalog access, as the interceptor scopes them.
+      const shared = await runInCatalogScope({ viewerUserId: null, restricted: true }, () =>
+        service.getPublicShare(link.token, new Date(NOW.getTime() + 1)),
+      );
+      expect(shared.listening.artists).toBe(own.listening.artists);
+      expect(shared.listening.topArtists.map((artist) => artist.name)).toEqual(own.listening.topArtists.map((artist) => artist.name));
+      expect(shared.listening.topTracks).toHaveLength(own.listening.topTracks.length);
+    } finally {
+      await prisma.artist.update({ where: { id: ARTIST }, data: { catalogVisibility: "public" } });
+      await service.revokeShare(LISTENER, 2026);
+    }
   });
 
   it("makes one public link per year, shows a reduced year, and stops when revoked", async () => {
