@@ -32,7 +32,7 @@ export function SharedResonance({
         <a href={showcase} {...(showcase.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}>
           Resonate
         </a>
-        , the music app where every play counts for the artist you hear.
+        , a music streaming app in development.
       </p>
     </>
   );

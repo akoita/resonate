@@ -282,7 +282,7 @@ export function signatureRings(months: number[], seedText: string, size = 400, r
  * One line that tells newcomers what Resonate is, for the end of a post.
  * Most people who see a post have never heard of Resonate.
  */
-export const RESONATE_TAGLINE = "Made on Resonate, the music app where every play counts for the artist you hear.";
+export const RESONATE_TAGLINE = "Made on Resonate, a music streaming app in development.";
 
 /** A few words that say how a year sounded: hours, top artist, archetype, then what Resonate is. */
 export function shareText(recap: YearRecap, archetype: ResonanceArchetype): string {

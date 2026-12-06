@@ -115,7 +115,10 @@ restates the at-least-85%-to-the-artist rule.
   (`?token=` for a public link, or the listener's own `Authorization` header
   and `?year=`).
 - Post text ends with one line on what Resonate is, since most people who see
-  a post have never heard of it.
+  a post have never heard of it. Everything that leaves the app (post text,
+  share and story images, the public page and its preview) describes Resonate
+  neutrally ("a music streaming app in development") and makes no claims about
+  the business model, which is not final.
 
 ### Year playlist
 
