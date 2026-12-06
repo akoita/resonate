@@ -1,48 +1,55 @@
 /* Home's seasonal Resonance banner. Brand-dark in both themes. */
 
 .rzb-card {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(120px, 200px) 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--r-lg);
   padding: var(--r-lg) var(--r-xl);
-  border-radius: var(--r-radius-hero);
+  border-radius: 20px;
   border: 1px solid rgba(244, 242, 255, 0.14);
   background:
-    radial-gradient(90% 140% at 0% 50%, rgba(124, 92, 255, 0.45) 0%, transparent 60%),
-    radial-gradient(70% 120% at 100% 100%, rgba(255, 107, 74, 0.3) 0%, transparent 60%),
-    #08080f;
+    radial-gradient(60% 160% at 0% 50%, rgba(124, 92, 255, 0.2) 0%, transparent 60%),
+    #0d0c15;
   color: #f4f2ff;
 }
 
-.rzb-signature {
-  width: 100%;
+.rzb-rings {
+  display: block;
+  width: 88px;
+  height: 88px;
+}
+
+.rzb-text {
+  min-width: 0;
 }
 
 .rzb-kicker {
-  margin: 0 0 4px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  margin: 0 0 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: #b7a6ff;
+}
+
+.rzb-year {
   color: #ff6b4a;
 }
 
 .rzb-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-family: var(--font-rz-serif), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
 }
 
 .rzb-body {
-  margin: 8px 0 0;
-  max-width: 52ch;
+  margin: 6px 0 0;
+  max-width: 60ch;
   color: rgba(244, 242, 255, 0.72);
   line-height: 1.5;
 }
@@ -52,30 +59,35 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-top: 16px;
 }
 
 .rzb-cta {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
   padding: 0 20px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #ff6b4a 0%, #ff8f6b 100%);
-  color: #1a0800;
-  font-weight: 800;
+  background: #ff6b4a;
+  color: #1a0700;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .rzb-hide {
   min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  color: rgba(244, 242, 255, 0.72);
+  padding: 0 18px;
+  border: 1px solid rgba(244, 242, 255, 0.16);
+  border-radius: 9999px;
+  background: rgba(244, 242, 255, 0.06);
+  color: #f4f2ff;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.rzb-hide:hover {
+  background: rgba(244, 242, 255, 0.1);
 }
 
 .rzb-cta:focus-visible,
@@ -84,14 +96,24 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
+  .rzb-card {
+    grid-template-columns: auto 1fr;
+  }
+
+  .rzb-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
   .rzb-card {
     grid-template-columns: 1fr;
-    justify-items: start;
     padding: var(--r-lg);
   }
 
-  .rzb-signature {
-    width: 120px;
+  .rzb-rings {
+    width: 64px;
+    height: 64px;
   }
 }

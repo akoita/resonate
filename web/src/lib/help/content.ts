@@ -2815,7 +2815,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "library",
     audiences: ["listener", "artist"],
     status: "available",
-    keywords: ["resonance", "year in review", "year in music", "recap", "yearly recap", "annual", "wrapped", "rewind", "share", "story", "top artist", "top songs", "artist recap", "end of year", "year playlist", "save top songs"],
+    keywords: ["resonance", "year in review", "year in music", "recap", "yearly recap", "annual", "wrapped", "rewind", "share", "story", "top artist", "top songs", "artist recap", "end of year", "year playlist", "save top songs", "solo stem", "month dial"],
     sections: [
       {
         id: "open",
@@ -2832,7 +2832,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/resonance.png`,
-              alt: "The Resonance story on a laptop: a tall card titled Your year reached 38 artists, with a ring split between the top artists and everyone else, a progress bar of cards at the top, sound and pause buttons, and arrows on each side.",
+              alt: "The Resonance story on a laptop: a card titled Your year reached 38 artists, with the top five artists as records and their share of your listening, a card counter and sound, pause and close buttons at the top, and back and next arrows around the progress dots at the bottom.",
               caption: "Where your listening went, one of the story cards.",
               width: 1440,
               height: 900,
@@ -2849,8 +2849,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Choose Play with sound, or Play silently.",
-              "The cards move on by themselves. Tap the right side, press →, or use the arrow buttons to skip ahead; the left side or ← goes back.",
+              "The cards move on by themselves. Press → or the next arrow at the bottom to skip ahead; ← or the back arrow goes back.",
               "With sound on, your own top songs play under the cards. On Taken apart, your top song's stems join one by one. A caption names what is playing.",
+              "On Taken apart, with sound on, tap a stem (Drums, Bass, Melody, Vocals) to hear it alone. Tap it again to bring the others back.",
             ],
           },
           {
@@ -2878,7 +2879,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Card", "What it shows"],
             rows: [
-              ["Time together", "Hours listened, days with music, your best streak, your loudest month."],
+              ["Time together", "Hours listened, days with music, your best streak, and a dial of your months. Pick a month to see its time."],
               ["Your artist", "Your top artist and their share of your listening."],
               ["Where it went", "How your listening split across artists. It counts for the artists you play, never a shared pool."],
               ["Taken apart", "Your top song's stems, layer by layer."],

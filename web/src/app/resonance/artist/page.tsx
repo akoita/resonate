@@ -8,6 +8,7 @@ import { useToast } from "../../../components/ui/Toast";
 import { type ArtistYearRecap, getArtistYearRecap } from "../../../lib/api";
 import { formatListeningTime, MOMENT_LABELS, MOMENT_ORDER, pluralize, topMoment } from "../../../lib/listeningStats";
 import { artistShareText, countOrFew, RESONANCE_HREF } from "../../../lib/resonance";
+import { resonanceSerif } from "../../../lib/resonanceFont";
 import "../../../styles/resonance.css";
 
 function Cover({ src, name }: { src: string | null; name: string }) {
@@ -68,7 +69,7 @@ export default function ArtistResonancePage() {
 
   return (
     <AuthGate title="Sign in to see your artist recap.">
-      <main className="rz-page rz-artist-page" aria-busy={state === "loading"}>
+      <main className={`rz-page rz-artist-page ${resonanceSerif.variable}`} aria-busy={state === "loading"}>
         <header className="rz-artist-hero">
           <p className="rz-kicker">Resonance for artists</p>
           <h1 className="rz-title">{recap ? `${recap.artist.name}'s ${recap.year}` : "Your year as an artist"}</h1>

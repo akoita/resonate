@@ -21,6 +21,8 @@ import { useToast } from "../ui/Toast";
 import { ResonanceCardContent, type ResonanceCardContext } from "./ResonanceCards";
 import { ResonanceSharePanel } from "./ResonanceSharePanel";
 import { ResonanceStoryShare } from "./ResonanceStoryShare";
+import { BRAND_MARK_SRC } from "../../lib/brand";
+import { resonanceSerif } from "../../lib/resonanceFont";
 import { libraryPlaylistHref, useResonancePlaylist } from "./useResonancePlaylist";
 
 /** How long a card stays before the story moves on, in seconds. */
@@ -79,6 +81,12 @@ const ICON = {
       <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
     </>
   ),
+  replay: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+      <path d="M4 4v4h4" />
+    </>
+  ),
   close: (
     <>
       <path d="m6 6 12 12" />
@@ -134,6 +142,7 @@ export function ResonanceStory({
   const [soundOn, setSoundOn] = useState(false);
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [stemsIn, setStemsIn] = useState(0);
+  const [soloStem, setSoloStem] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const soundRef = useRef<ResonanceSound | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -159,6 +168,7 @@ export function ResonanceStory({
   const activeKey =
     active.kind === "track" ? `track:${active.track.trackId}` : active.kind === "stems" ? `stems:${index}` : "none";
   useEffect(() => {
+    setSoloStem(null);
     if (!started || !soundOn) return;
     setStemsIn(0);
     if (active.kind === "track") {
@@ -320,7 +330,7 @@ export function ResonanceStory({
       <button type="button" className="rz-button rz-button-primary" onClick={() => begin(false)}>
         <Icon name="play" /> Watch the story
       </button>
-      <p className="rz-hint">Use the arrow keys or tap the sides to move between cards.</p>
+      <p className="rz-hint">Use the arrow keys or the arrows at the bottom to move between cards.</p>
     </div>
   ) : !started ? (
     <div className="rz-start">
@@ -330,7 +340,7 @@ export function ResonanceStory({
       <button type="button" className="rz-button" onClick={() => begin(false)}>
         Play silently
       </button>
-      <p className="rz-hint">Use the arrow keys or tap the sides to move between cards.</p>
+      <p className="rz-hint">Use the arrow keys or the arrows at the bottom to move between cards.</p>
     </div>
   ) : null;
 
@@ -401,6 +411,12 @@ export function ResonanceStory({
     archetype,
     stemsIn,
     soundOn,
+    playing: soundOn && !paused,
+    soloStem,
+    onSoloStem: (stem: number | null) => {
+      setSoloStem(stem);
+      soundRef.current?.soloStem(stem);
+    },
     onPlayYear: () => void playYear(),
     saveYearAction,
     outroActions,
@@ -411,16 +427,7 @@ export function ResonanceStory({
   const seconds = card.kind === "stems" ? STEMS_CARD_SECONDS : CARD_SECONDS;
 
   return (
-    <div className="rz-shell">
-      <button
-        type="button"
-        className="rz-side rz-side-prev"
-        onClick={() => go(index - 1)}
-        disabled={!started || index === 0}
-        aria-label="Previous card"
-      >
-        <Icon name="prev" />
-      </button>
+    <div className={`rz-shell ${resonanceSerif.variable}`}>
       <div
         ref={stageRef}
         className={`rz-stage is-${card.kind}`}
@@ -430,26 +437,18 @@ export function ResonanceStory({
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <div className="rz-stage-glow" aria-hidden="true" />
-        {started && (
-          <div className="rz-progress" aria-hidden="true">
-            {cards.map((item, i) => (
-              <span key={`${item.kind}-${i}`} className={i < index ? "is-done" : i === index ? "is-current" : ""}>
-                {i === index && (
-                  <span
-                    className={`rz-progress-fill${autoAdvance ? " is-running" : ""}`}
-                    style={{ animationDuration: `${seconds}s` }}
-                    onAnimationEnd={() => go(index + 1)}
-                  />
-                )}
-              </span>
-            ))}
-          </div>
-        )}
         <div className="rz-controls">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG mark */}
+          <img className="rz-mark" src={BRAND_MARK_SRC} alt="" width={28} height={28} />
           <span className="rz-brand">
             Resonance <strong>{recap.year}</strong>
+            {started && <span className="rz-brand-chapter"> · {card.label}</span>}
           </span>
+          {started && (
+            <span className="rz-counter" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")} / {String(cards.length).padStart(2, "0")}
+            </span>
+          )}
           {started && !shared && (
             <button
               type="button"
@@ -468,16 +467,16 @@ export function ResonanceStory({
           {started && (
             <>
               {!shared && (
-              <button
-                type="button"
-                className="rz-icon-button"
-                onClick={toggleSound}
-                aria-pressed={soundOn}
-                aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
-                title={soundOn ? "Sound off (M)" : "Sound on (M)"}
-              >
-                <Icon name={soundOn ? "soundOn" : "soundOff"} />
-              </button>
+                <button
+                  type="button"
+                  className="rz-icon-button"
+                  onClick={toggleSound}
+                  aria-pressed={soundOn}
+                  aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
+                  title={soundOn ? "Sound off (M)" : "Sound on (M)"}
+                >
+                  <Icon name={soundOn ? "soundOn" : "soundOff"} />
+                </button>
               )}
               {!last && !reducedMotion && (
                 <button
@@ -513,6 +512,41 @@ export function ResonanceStory({
           <button type="button" className="rz-tap rz-tap-next" onClick={() => go(index + 1)} aria-label="Next card" tabIndex={-1} />
         )}
 
+        {started && (
+          <div className="rz-transport">
+            <button
+              type="button"
+              className="rz-icon-button"
+              onClick={() => go(index - 1)}
+              disabled={index === 0}
+              aria-label="Previous card"
+            >
+              <Icon name="prev" />
+            </button>
+            <div className="rz-progress" aria-hidden="true">
+              {cards.map((item, i) => (
+                <span key={`${item.kind}-${i}`} className={i < index ? "is-done" : i === index ? "is-current" : ""}>
+                  {i === index && (
+                    <span
+                      className={`rz-progress-fill${autoAdvance ? " is-running" : ""}`}
+                      style={{ animationDuration: `${seconds}s` }}
+                      onAnimationEnd={() => go(index + 1)}
+                    />
+                  )}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="rz-icon-button"
+              onClick={() => (last ? replay() : go(index + 1))}
+              aria-label={last ? "Watch again" : "Next card"}
+            >
+              <Icon name={last ? "replay" : "next"} />
+            </button>
+          </div>
+        )}
+
         {storySharing && (
           <ResonanceStoryShare
             recap={recap}
@@ -541,15 +575,6 @@ export function ResonanceStory({
           ) : null}
         </p>
       </div>
-      <button
-        type="button"
-        className="rz-side rz-side-next"
-        onClick={() => go(index + 1)}
-        disabled={!started || last}
-        aria-label="Next card"
-      >
-        <Icon name="next" />
-      </button>
     </div>
   );
 }

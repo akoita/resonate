@@ -25,8 +25,9 @@ restates the at-least-85%-to-the-artist rule.
   (`Resonance <year>`, after Library) in December and January, and all year
   from the account menu (**Your year in Resonance**) and **Your listening**.
 - Choose **Play with sound** or **Play silently**. Cards move on by themselves
-  (7 s, 12 s for the stems card); tap the sides, use the arrow buttons or
-  ←/→. Space pauses, M toggles sound.
+  (7 s, 12 s for the stems card); use the arrows at the bottom or ←/→.
+  Space pauses, M toggles sound. With sound on, a stem on Taken apart can be
+  played alone.
 - The last card names the year (an archetype), offers **Share your year**
   (story 9:16, square, wide images; Share, Download, Copy caption), **Play your
   year** (queues the top songs), **Watch again**, a year switch and, for
@@ -143,17 +144,30 @@ restates the at-least-85%-to-the-artist rule.
   LinkedIn, Facebook, WhatsApp and Telegram compose pages
   (`web/src/lib/resonanceSocial.ts`); the click copies the image to the
   clipboard, or saves it, since those pages can't take an image by link.
-- Art direction (`ResonanceCards.tsx`, `resonance.css`): each card is a poster
-  with its own colour world, an outlined backdrop word and one drawn object:
-  the year as a bloom of monthly petals, the top artist's cover as a blurred
-  aura with a record that turns while sound plays, the artists as a small sky
-  (top five as planets sized by share, one star per other artist), genres and
-  moods set as poster type, and a starfield of new artists. Printed grain sits
-  over every card. Loops move transform or opacity only.
+- Art direction ("living instrument"): `ResonanceStory.tsx` (shell),
+  `ResonanceCards.tsx` (cards), `ResonanceVisuals.tsx` (drawn objects),
+  `resonance.css`. One flat stage with a chapter header (mark, chapter,
+  counter, share/sound/pause/close) and a transport (back, progress dots,
+  next or replay). Each card has a Tomato tag, a serif italic title
+  (Playfair via `web/src/lib/resonanceFont.ts`, Resonance only; everything
+  else stays in the brand face, numbers in the mono) and one instrument:
+  rings for the intro, a month dial with month chips (time), a needle drop
+  (first song), a screen-printed poster (top artist), a row of records sized
+  by share (where it went), a record crate that becomes a cue sheet on narrow
+  screens (songs), a turntable with stem chips (taken apart), a 24-hour dial
+  (sound), an orbit (discoveries), a patchbay (made), two decks and a
+  crossfader (AI DJ), and a two-column close with the sonic signature card.
+  Drawings size by the stage (container query units), so a card fits without
+  scrolling on laptops and phones. Records turn only while sound plays.
+- Stem solo: with sound on, the stem chips on Taken apart are toggle buttons
+  (`aria-pressed`); one mutes the others (`ResonanceSound.soloStem`), pressing
+  it again brings them back. Moving to another card resets it.
 - Accessibility: a live region announces each card, a caption names what is
   playing (and each stem as it joins), keyboard controls, a pause button, no
-  auto-advance under reduced motion, tap zones sit under the card's own
-  controls. Loops animate transform/opacity only; nothing inside an SVG moves.
+  auto-advance under reduced motion. Labels are 12 px or larger. Loops animate
+  transform/opacity only; nothing inside an SVG moves.
+- Home banner (`ResonanceHomeBanner.tsx`, `resonance-banner.css`): still rings,
+  mono kicker, serif title, Play your year and Not now.
 
 ### In a connected assistant
 
@@ -184,3 +198,5 @@ See [assistant-sign-in.md](assistant-sign-in.md).
 - No in-app notification when the season opens; the Home banner and sidebar
   item carry it.
 - Artist recap has no share image yet (copy message only).
+- Share images (story, square, wide) still use the earlier look; restyling
+  them to match the redesign is a follow-up.

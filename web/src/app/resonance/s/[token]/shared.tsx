@@ -5,6 +5,7 @@ import { resonanceArchetype, type ResonanceCardKind } from "../../../../lib/reso
 import { fetchSharedResonance, resonanceSharePath, sharedSeed } from "../../../../lib/resonancePublic";
 import { availableStoryKinds, isStoryKind, storyImageModel } from "../../../../lib/resonanceStory";
 import { publicMetadata } from "../../../../lib/seo";
+import { resonanceSerif } from "../../../../lib/resonanceFont";
 import "../../../../styles/resonance.css";
 
 const FALLBACK = {
@@ -45,7 +46,7 @@ export async function SharedResonancePage({ token, story }: { token: string; sto
     start = story;
   }
   return (
-    <main className="rz-page">
+    <main className={`rz-page ${resonanceSerif.variable}`}>
       <h1 className="visually-hidden">A {recap.year} in Resonance, shared by a Resonate listener</h1>
       <SharedResonance recap={recap} token={token} seed={sharedSeed(token, recap.year)} start={start} />
     </main>
