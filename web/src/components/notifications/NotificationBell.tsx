@@ -29,6 +29,7 @@ const typeIcon = (type: string) => {
     case "credits_requested": return "\ud83e\ude99";
     case "credits_granted": return "\u2728";
     case "waitlist_joined": return "\u270b";
+    case "catalog_access_requested": return "\ud83d\udd13";
     case "remix_source_hold": return "\u23f8";
     case "remix_source_hold_lifted": return "\u25b6";
     case "remix_draft_removed": return "\ud83c\udf9b";
@@ -65,6 +66,10 @@ export function getNotificationHref(notification: DisputeNotification, role: str
 
   if (notification.type === "waitlist_joined") {
     return "/admin/invitations";
+  }
+
+  if (notification.type === "catalog_access_requested") {
+    return "/admin/catalog-access";
   }
 
   if (notification.type === "credits_granted") {
@@ -123,6 +128,10 @@ export function getNotificationActionHint(notification: DisputeNotification, rol
 
   if (notification.type === "waitlist_joined") {
     return "Open the waiting list \u2192";
+  }
+
+  if (notification.type === "catalog_access_requested") {
+    return "Review catalog access \u2192";
   }
 
   if (notification.type === "credits_granted") {

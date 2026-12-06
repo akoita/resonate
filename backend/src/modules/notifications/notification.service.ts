@@ -382,6 +382,36 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     return notified;
   }
 
+  /**
+   * Tell admins someone asked for full catalog access (#2836). Carries no
+   * account detail; the bell opens the Catalog access page. Coalesced like the
+   * waiting-list notice so repeated requests cannot flood the bell.
+   */
+  async notifyAdminsOfCatalogAccessRequest() {
+    const admins = parseEnvList(process.env.ADMIN_ADDRESSES, { lowercase: true });
+    if (admins.length === 0) {
+      this.logger.warn("Catalog access request received but no ADMIN_ADDRESSES configured — nobody to notify");
+      return 0;
+    }
+    const since = new Date(Date.now() - WAITLIST_NOTICE_COALESCE_MS);
+    let notified = 0;
+    for (const walletAddress of admins) {
+      const recent = await prisma.notification.findFirst({
+        where: { walletAddress, type: "catalog_access_requested", read: false, createdAt: { gte: since } },
+        select: { id: true },
+      });
+      if (recent) continue;
+      const created = await this.createNotification({
+        walletAddress,
+        type: "catalog_access_requested",
+        title: "Catalog access request",
+        message: "Someone asked for access to the full catalog.",
+      });
+      if (created) notified += 1;
+    }
+    return notified;
+  }
+
   private resolveOperatorWallets(): string[] {
     const operators = parseEnvList(process.env.OPERATOR_ADDRESSES, { lowercase: true });
     const admins = parseEnvList(process.env.ADMIN_ADDRESSES, { lowercase: true });

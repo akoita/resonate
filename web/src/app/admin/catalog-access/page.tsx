@@ -14,6 +14,7 @@ import {
   type CatalogAccessStatus,
   type CatalogVisibility,
 } from "../../../lib/api";
+import { onNotificationArrived } from "../../../lib/notificationEvents";
 import styles from "../invitations/invitations.module.css";
 
 function messageOf(error: unknown) {
@@ -56,6 +57,20 @@ function CatalogAccess() {
   useEffect(() => {
     if (!token || !allowed) return;
     refresh().catch((caught: unknown) => setError(messageOf(caught)));
+  }, [token, allowed, refresh]);
+
+  // New requests appear without a reload: when the bell receives a catalog
+  // access notice, and when the admin comes back to the tab.
+  useEffect(() => {
+    if (!token || !allowed) return;
+    const reload = () => { refresh().catch((caught: unknown) => setError(messageOf(caught))); };
+    const onVisible = () => { if (document.visibilityState === "visible") reload(); };
+    const stop = onNotificationArrived(["catalog_access_requested"], reload);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [token, allowed, refresh]);
 
   const run = async (work: () => Promise<void>) => {
