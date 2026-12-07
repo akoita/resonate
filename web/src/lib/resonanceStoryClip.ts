@@ -19,7 +19,7 @@ export const CLIP_SIZES: Record<ClipFormat, { width: number; height: number }> =
 };
 
 /** The stories that move enough to be worth a clip. */
-export const CLIP_KINDS: readonly ResonanceCardKind[] = ["time", "first", "fair-share"];
+export const CLIP_KINDS: readonly ResonanceCardKind[] = ["time", "first", "fair-share", "stems", "discovery", "dj"];
 
 export function hasClip(kind: ResonanceCardKind): boolean {
   return CLIP_KINDS.includes(kind);
@@ -466,10 +466,388 @@ function drawRecords(
   return y - top - rowGap;
 }
 
+const CHIP_DOTS = [CORAL, VIOLET, VIOLET_TEXT, "#FFB199", "#5B3DE0"];
+
+/** Stem chips, wrapped and centred, each fading in after the last. Returns their height. */
+function drawChips(ctx: CanvasRenderingContext2D | null, words: string[], l: Layout, top: number, t: number, fonts: ShareFonts, measure: CanvasRenderingContext2D): number {
+  const s = l.scale;
+  const px = 36 * s;
+  const padX = 26 * s;
+  const dot = 14 * s;
+  const h = px * 1.9;
+  const gap = 16 * s;
+  const maxWidth = l.width - 200 * s;
+  measure.font = `700 ${px}px ${fonts.sans}`;
+  const widths = words.map((w) => measure.measureText(w).width + padX * 2 + dot + 12 * s);
+  const rows: number[][] = [[]];
+  let rowW = 0;
+  widths.forEach((w, i) => {
+    if (rowW > 0 && rowW + gap + w > maxWidth) {
+      rows.push([]);
+      rowW = 0;
+    }
+    rows[rows.length - 1].push(i);
+    rowW += (rowW > 0 ? gap : 0) + w;
+  });
+  if (ctx) {
+    rows.forEach((row, r) => {
+      const total = row.reduce((sum, i) => sum + widths[i], 0) + gap * (row.length - 1);
+      let x = (l.width - total) / 2;
+      const y = top + r * (h + gap);
+      row.forEach((i) => {
+        const appear = step(t, 0.35 + i * 0.06, 0.5 + i * 0.06);
+        ctx.save();
+        ctx.globalAlpha = appear;
+        roundRect(ctx, x, y + (1 - appear) * 16 * s, widths[i], h, h / 2);
+        ctx.fillStyle = SURFACE_HIGH;
+        ctx.fill();
+        ctx.strokeStyle = HAIRLINE;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + padX + dot / 2, y + h / 2 + (1 - appear) * 16 * s, dot / 2, 0, Math.PI * 2);
+        ctx.fillStyle = CHIP_DOTS[i % CHIP_DOTS.length];
+        ctx.fill();
+        ctx.font = `700 ${px}px ${fonts.sans}`;
+        ctx.fillStyle = TEXT;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(words[i], x + padX + dot + 12 * s, y + h / 2 + (1 - appear) * 16 * s);
+        ctx.textBaseline = "alphabetic";
+        ctx.restore();
+        x += widths[i] + gap;
+      });
+    });
+  }
+  return rows.length * h + (rows.length - 1) * gap;
+}
+
+/** A round label: the cover cropped to a circle, else initials on the brand gradient. */
+function drawLabel(ctx: CanvasRenderingContext2D, r: number, cover: CanvasImageSource | null, text: string, fonts: ShareFonts) {
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  const g = ctx.createLinearGradient(-r, -r, r, r);
+  g.addColorStop(0, VIOLET);
+  g.addColorStop(1, CORAL);
+  ctx.fillStyle = g;
+  ctx.fill();
+  if (cover) {
+    ctx.save();
+    ctx.clip();
+    drawCoverFill(ctx, cover, -r, -r, r * 2);
+    ctx.restore();
+  } else {
+    ctx.font = `800 ${r * 0.7}px ${fonts.sans}`;
+    ctx.fillStyle = TEXT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 0, 0);
+    ctx.textBaseline = "alphabetic";
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(4, r * 0.06), 0, Math.PI * 2);
+  ctx.fillStyle = "#08080F";
+  ctx.fill();
+}
+
+/** The stems turntable: the record fades in and spins, the rings turn, the arm swings on. */
+function drawTurntable(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, t: number, cover: CanvasImageSource | null, initials: string, fonts: ShareFonts) {
+  const u = size / 400;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const show = step(t, 0.1, 0.28);
+  const spin = Math.max(0, t - 0.3) * 16;
+  ctx.save();
+  ctx.globalAlpha = show;
+  ctx.translate(cx, cy);
+  ctx.scale(0.85 + 0.15 * show, 0.85 + 0.15 * show);
+  ctx.beginPath();
+  ctx.arc(0, 0, 196 * u, 0, Math.PI * 2);
+  ctx.fillStyle = "#15141d";
+  ctx.fill();
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2 * u;
+  ctx.stroke();
+  // The Tomato dashes drift one way, the violet dots the other.
+  ctx.save();
+  ctx.rotate(t * 1.2);
+  ctx.setLineDash([16 * u, 10 * u]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 182 * u, 0, Math.PI * 2);
+  ctx.strokeStyle = CORAL;
+  ctx.lineWidth = 4 * u;
+  ctx.stroke();
+  ctx.restore();
+  const vinyl = ctx.createRadialGradient(-40 * u, -50 * u, 0, 0, 0, 170 * u);
+  vinyl.addColorStop(0, "#22202e");
+  vinyl.addColorStop(0.75, "#0b0a12");
+  ctx.beginPath();
+  ctx.arc(0, 0, 170 * u, 0, Math.PI * 2);
+  ctx.fillStyle = vinyl;
+  ctx.fill();
+  ctx.save();
+  ctx.rotate(-t * 1.6);
+  ctx.setLineDash([2 * u, 7 * u]);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(0, 0, 164 * u, 0, Math.PI * 2);
+  ctx.strokeStyle = VIOLET;
+  ctx.lineWidth = 3 * u;
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.rotate(spin);
+  [160, 136, 112].forEach((r, i) => {
+    ctx.setLineDash(i < 2 ? [10 * u, 8 * u] : []);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * u, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(244, 242, 255, 0.08)";
+    ctx.lineWidth = 2 * u;
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 150 * u, -0.5, 0.25);
+  ctx.strokeStyle = "rgba(244, 242, 255, 0.12)";
+  ctx.lineWidth = 12 * u;
+  ctx.stroke();
+  drawLabel(ctx, 72 * u, cover, initials, fonts);
+  ctx.restore();
+  ctx.restore();
+  // The arm swings from its rest onto the record.
+  const pivotX = x + 352 * u;
+  const pivotY = y + 40 * u;
+  const down = Math.atan2(230 - 40, 290 - 352);
+  const rest = down - 0.45;
+  const angle = rest + (down - rest) * step(t, 0.22, 0.4);
+  const length = Math.hypot(290 - 352, 230 - 40) * u;
+  const endX = pivotX + Math.cos(angle) * length;
+  const endY = pivotY + Math.sin(angle) * length;
+  ctx.save();
+  ctx.globalAlpha = show;
+  ctx.strokeStyle = "#B9B3D6";
+  ctx.lineWidth = 12 * u;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(pivotX, pivotY);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(endX, endY);
+  ctx.rotate(angle - Math.PI / 2);
+  roundRect(ctx, -15 * u, -4 * u, 30 * u, 20 * u, 4 * u);
+  ctx.fillStyle = CORAL;
+  ctx.fill();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(pivotX, pivotY, 20 * u, 0, Math.PI * 2);
+  ctx.fillStyle = "#D9D4F2";
+  ctx.fill();
+  ctx.restore();
+}
+
+/** One deck: a spinning record ringed in its colour, the number upright on its label. */
+function drawDeck(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, ring: string, value: string, label: string, t: number, appear: number, fonts: ShareFonts) {
+  const r = size / 2;
+  ctx.save();
+  ctx.globalAlpha = appear;
+  ctx.translate(cx, cy);
+  ctx.save();
+  ctx.rotate(Math.max(0, t - 0.25) * 12);
+  const vinyl = ctx.createRadialGradient(-r * 0.3, -r * 0.4, 0, 0, 0, r);
+  vinyl.addColorStop(0, "#2a2836");
+  vinyl.addColorStop(0.7, "#0b0a12");
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
+  ctx.fillStyle = vinyl;
+  ctx.fill();
+  for (const f of [0.84, 0.72, 0.6]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * f, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(244, 242, 255, 0.07)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.88, -0.4, 0.3);
+  ctx.strokeStyle = "rgba(244, 242, 255, 0.12)";
+  ctx.lineWidth = r * 0.06;
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.97, 0, Math.PI * 2);
+  ctx.strokeStyle = ring;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = "#14131C";
+  ctx.fill();
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = TEXT;
+  ctx.font = `800 ${r * 0.3}px ${fonts.sans}`;
+  ctx.fillText(countUp(value, step(t, 0.2, MOTION_END)), 0, r * 0.06);
+  ctx.font = `500 ${r * 0.11}px ${fonts.mono}`;
+  ctx.fillStyle = MUTED;
+  spacedText(ctx, label.toUpperCase(), 0, r * 0.22, r * 0.012, "center");
+  ctx.restore();
+}
+
+/** The AI DJ decks: both records spin, the BLEND fader glides from A to B. Returns the height. */
+function drawDecks(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryImageModel["visual"], { kind: "decks" }>, l: Layout, top: number, t: number, fonts: ShareFonts): number {
+  const deck = l.object * 0.46;
+  const fader = deck * 0.5;
+  const gap = deck * 0.06;
+  const total = deck * 2 + fader + gap * 2;
+  if (!ctx) return deck;
+  const x0 = (l.width - total) / 2;
+  const cy = top + deck / 2;
+  drawDeck(ctx, x0 + deck / 2, cy, deck, VIOLET, visual.left.value, visual.left.label, t, step(t, 0.12, 0.3), fonts);
+  drawDeck(ctx, x0 + deck * 1.5 + fader + gap * 2, cy, deck, CORAL, visual.right.value, visual.right.label, t, step(t, 0.18, 0.36), fonts);
+  const fx = x0 + deck + gap;
+  const font = Math.max(11, deck * 0.07);
+  const appear = step(t, 0.25, 0.4);
+  ctx.save();
+  ctx.globalAlpha = appear;
+  roundRect(ctx, fx, cy - 3, fader, 6, 3);
+  ctx.fillStyle = HAIRLINE;
+  ctx.fill();
+  // The fader crosses once and settles in the middle, a blend of both decks.
+  const swing = Math.sin(step(t, 0.3, MOTION_END) * Math.PI * 2) * 0.35;
+  ctx.font = `500 ${font}px ${fonts.mono}`;
+  const pillW = ctx.measureText("BLEND").width + font * 1.9;
+  const pillH = font * 1.6;
+  const px = fx + fader / 2 + swing * (fader - pillW) - pillW / 2;
+  roundRect(ctx, px, cy - pillH / 2, pillW, pillH, pillH / 2);
+  ctx.fillStyle = CORAL;
+  ctx.fill();
+  ctx.fillStyle = "#1A0700";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  spacedText(ctx, "BLEND", px + pillW / 2, cy + 1, font * 0.08, "center");
+  ctx.fillStyle = MUTED;
+  ctx.fillText("A", fx + font * 0.4, cy + font * 1.6);
+  ctx.fillText("B", fx + fader - font * 0.4, cy + font * 1.6);
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+  return deck;
+}
+
+/** The discoveries orbit: dots circle on their rings, the count climbs, the picks rise in. Returns the height. */
+function drawOrbit(ctx: CanvasRenderingContext2D | null, visual: Extract<StoryImageModel["visual"], { kind: "orbit" }>, l: Layout, top: number, t: number, fonts: ShareFonts, covers?: ClipCovers): number {
+  const s = l.scale;
+  const size = visual.count > 0 ? l.object * (visual.picks.length > 0 ? 0.78 : 1) : 0;
+  const tile = 200 * s;
+  const picksH = visual.picks.length > 0 ? tile + 10 * s + 28 * 1.3 * s + 24 * 1.3 * s : 0;
+  const gap = size && picksH ? 28 * s : 0;
+  if (!ctx) return size + gap + picksH;
+  if (size) {
+    const u = size / 400;
+    const cx = l.width / 2;
+    const cy = top + size / 2;
+    const appear = step(t, 0.1, 0.3);
+    ctx.save();
+    ctx.globalAlpha = appear;
+    ctx.translate(cx, cy);
+    const rings = [0.46, 0.36, 0.26];
+    rings.forEach((f, i) => {
+      ctx.save();
+      if (i === 0) {
+        ctx.rotate(t * 0.6);
+        ctx.setLineDash([3 * u, 9 * u]);
+        ctx.lineCap = "round";
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, f * 400 * u, 0, Math.PI * 2);
+      ctx.strokeStyle = i === 0 ? VIOLET : HAIRLINE;
+      ctx.lineWidth = 2 * u;
+      ctx.stroke();
+      ctx.restore();
+    });
+    const shown = Math.min(Math.max(visual.count, 0), 36);
+    for (let i = 0; i < shown; i++) {
+      const ring = i % 3;
+      const born = step(t, 0.15 + (i / shown) * 0.35, 0.25 + (i / shown) * 0.35);
+      if (born <= 0) continue;
+      // Inner rings turn faster, like planets.
+      const angle = (i * 137.5 * Math.PI) / 180 + t * (0.9 + ring * 0.6);
+      const r = rings[ring] * 400 * u;
+      const dot = (i === 0 ? 11 : 4 + ((i * 7) % 5)) * u;
+      ctx.beginPath();
+      ctx.arc(Math.cos(angle) * r, Math.sin(angle) * r, dot * born, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? CORAL : i % 4 === 1 ? VIOLET_TEXT : i % 4 === 2 ? VIOLET : "rgba(244, 242, 255, 0.55)";
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 78 * u, 0, Math.PI * 2);
+    ctx.fillStyle = "#0B0A12";
+    ctx.fill();
+    ctx.strokeStyle = HAIRLINE;
+    ctx.lineWidth = 2 * u;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = TEXT;
+    ctx.font = `800 ${size * 0.11}px ${fonts.sans}`;
+    ctx.fillText(countUp(visual.value, step(t, 0.15, MOTION_END)), 0, size * 0.02);
+    ctx.font = `500 ${size * 0.035}px ${fonts.mono}`;
+    ctx.fillStyle = VIOLET_TEXT;
+    spacedText(ctx, visual.label.toUpperCase(), 0, size * 0.075, size * 0.003, "center");
+    ctx.restore();
+  }
+  if (picksH) {
+    const picks = visual.picks.slice(0, 3);
+    const cell = tile + 24 * s;
+    const startX = (l.width - (picks.length * cell + (picks.length - 1) * 24 * s)) / 2;
+    const y = top + size + gap;
+    picks.forEach((pick, i) => {
+      const appear = step(t, 0.45 + i * 0.06, 0.6 + i * 0.06);
+      const x = startX + i * (cell + 24 * s) + (cell - tile) / 2;
+      ctx.save();
+      ctx.globalAlpha = appear;
+      ctx.translate(0, (1 - appear) * 30 * s);
+      roundRect(ctx, x, y, tile, tile, 14 * s);
+      const g = ctx.createLinearGradient(x, y, x + tile, y + tile);
+      g.addColorStop(0, VIOLET);
+      g.addColorStop(1, CORAL);
+      ctx.fillStyle = g;
+      ctx.fill();
+      const image = coverOf(covers, pick.cover);
+      ctx.textAlign = "center";
+      if (image) {
+        ctx.save();
+        ctx.clip();
+        drawCoverFill(ctx, image, x, y, tile);
+        ctx.restore();
+      } else {
+        ctx.font = `800 ${tile * 0.3}px ${fonts.sans}`;
+        ctx.fillStyle = TEXT;
+        ctx.textBaseline = "middle";
+        ctx.fillText(storyInitials(pick.title), x + tile / 2, y + tile / 2);
+        ctx.textBaseline = "alphabetic";
+      }
+      ctx.fillStyle = TEXT;
+      ctx.font = `700 ${28 * s}px ${fonts.sans}`;
+      ctx.fillText(fitText(ctx, pick.title, cell), x + tile / 2, y + tile + 10 * s + 28 * s);
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 ${24 * s}px ${fonts.sans}`;
+      ctx.fillText(fitText(ctx, pick.detail, cell), x + tile / 2, y + tile + 10 * s + 28 * 1.3 * s + 24 * s);
+      ctx.restore();
+    });
+  }
+  return size + gap + picksH;
+}
+
 /** Height the drawing takes, so the story can be centred before drawing it. */
-function visualHeight(model: StoryImageModel, l: Layout, fonts: ShareFonts, t: number): number {
-  if (model.visual.kind === "months" || model.kind === "first") return l.object;
-  if (model.visual.kind === "planets") return drawRecords(null, model.visual, l, 0, t, fonts);
+function visualHeight(ctx: CanvasRenderingContext2D, model: StoryImageModel, l: Layout, fonts: ShareFonts, t: number): number {
+  const v = model.visual;
+  if (v.kind === "months" || model.kind === "first") return l.object;
+  if (v.kind === "planets") return drawRecords(null, v, l, 0, t, fonts);
+  if (v.kind === "turntable") return l.object * 0.82 + 36 * l.scale + drawChips(null, v.words, l, 0, t, fonts, ctx);
+  if (v.kind === "decks") return drawDecks(null, v, l, 0, t, fonts);
+  if (v.kind === "orbit") return drawOrbit(null, v, l, 0, t, fonts);
   return 0;
 }
 
@@ -478,6 +856,12 @@ function drawVisual(ctx: CanvasRenderingContext2D, model: StoryImageModel, l: La
   if (model.visual.kind === "months") drawMonths(ctx, model.visual, x, top, l.object, t, fonts);
   else if (model.kind === "first") drawNeedle(ctx, x, top, l.object, t, coverOf(covers, model.cover));
   else if (model.visual.kind === "planets") drawRecords(ctx, model.visual, l, top, t, fonts, covers);
+  else if (model.visual.kind === "turntable") {
+    const size = l.object * 0.82;
+    drawTurntable(ctx, (l.width - size) / 2, top, size, t, coverOf(covers, model.visual.cover), model.visual.initials, fonts);
+    drawChips(ctx, model.visual.words, l, top + size + 36 * l.scale, t, fonts, ctx);
+  } else if (model.visual.kind === "decks") drawDecks(ctx, model.visual, l, top, t, fonts);
+  else if (model.visual.kind === "orbit") drawOrbit(ctx, model.visual, l, top, t, fonts, covers);
 }
 
 /** Draws the story at time `t` (0 to 1 of the clip). */
@@ -525,7 +909,7 @@ export function drawStoryFrame(
   const rowGap = (options.format === "square" ? 18 : 26) * s;
   const blockGap = (options.format === "square" ? 36 : 64) * s;
   const textH = rows.reduce((sum, row) => sum + row.height, 0) + rowGap * (rows.length - 1);
-  const visualH = visualHeight(model, l, fonts, t);
+  const visualH = visualHeight(ctx, model, l, fonts, t);
   const afterH = after.reduce((sum, row) => sum + row.height, 0) + 10 * s * Math.max(0, after.length - 1);
   const total = textH + (visualH ? blockGap + visualH : 0) + (after.length ? 36 * s + afterH : 0);
   const areaTop = headY + 52 * s;
@@ -577,6 +961,8 @@ export function canRecordClips(): boolean {
 function modelCoverUrls(model: StoryImageModel): string[] {
   const urls = [model.cover];
   if (model.visual.kind === "planets") urls.push(...model.visual.artists.map((a) => a.cover));
+  if (model.visual.kind === "turntable") urls.push(model.visual.cover);
+  if (model.visual.kind === "orbit") urls.push(...model.visual.picks.map((p) => p.cover));
   return [...new Set(urls.filter((url): url is string => Boolean(url)))];
 }
 

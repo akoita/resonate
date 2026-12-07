@@ -2928,7 +2928,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               { term: "Public link", description: "On the share screen, choose Make a public link. Anyone with it can watch your year, without signing in. Posts then show your card as the preview." },
               { term: "One story", description: "Press the share button on any card. Download that story as an image, or copy or post a link that opens on that story." },
-              { term: "Story clip", description: "On the time, first song and top artists stories, the share button also offers a 7-second silent video, as a story or a square. Your browser makes it, so keep the tab open while it records." },
+              { term: "Story clip", description: "On the stories that move (time, first song, top artists, stems, discoveries and AI DJ), the share button also offers a 7-second silent video, as a story or a square. Your browser makes it, so keep the tab open while it records." },
               { term: "Stop sharing", description: "Choose Stop sharing next to the link. It stops working at once." },
             ],
           },
