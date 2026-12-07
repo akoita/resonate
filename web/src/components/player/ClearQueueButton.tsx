@@ -28,22 +28,25 @@ export interface ClearQueueButtonViewProps {
   undoCount: number | null;
   onClear: () => void;
   onUndo: () => void;
+  /** An icon button with its name as a tooltip, for the console's Up next header. */
+  compact?: boolean;
 }
 
 /**
  * Clear queue chip for the console Queue header. It is a fragment so it shares the
  * chip row with Save queue / View playlist, and its Undo line wraps below.
  */
-export function ClearQueueButtonView({ clearableCount, undoCount, onClear, onUndo }: ClearQueueButtonViewProps) {
+export function ClearQueueButtonView({ clearableCount, undoCount, onClear, onUndo, compact = false }: ClearQueueButtonViewProps) {
   return <>
     {clearableCount > 0 && (
       <button
         type="button"
-        className="player-action-chip player-action-chip--available"
+        className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`}
         onClick={onClear}
-        title="Remove every track except the one playing"
+        aria-label={compact ? "Clear queue" : undefined}
+        title={compact ? "Clear queue: remove every track except the one playing" : "Remove every track except the one playing"}
       >
-        <ClearQueueIcon />Clear queue
+        <ClearQueueIcon />{compact ? null : "Clear queue"}
       </button>
     )}
     {undoCount !== null && (
@@ -55,7 +58,7 @@ export function ClearQueueButtonView({ clearableCount, undoCount, onClear, onUnd
   </>;
 }
 
-export function ClearQueueButton() {
+export function ClearQueueButton({ compact = false }: { compact?: boolean } = {}) {
   const { queue, currentIndex, queueSource, finiteRepeat, clearFiniteRepeat, removeQueueTracks, restoreQueue } = usePlayer();
   const [cleared, setCleared] = useState<ClearedQueue | null>(null);
   const kept = currentIndex >= 0 && currentIndex < queue.length ? queue[currentIndex] : null;
@@ -64,6 +67,7 @@ export function ClearQueueButton() {
   const undoable = cleared && canUndoQueueClear(cleared.keptTrackId, queue) ? cleared : null;
 
   return <ClearQueueButtonView
+    compact={compact}
     clearableCount={clearableCount}
     undoCount={undoable ? undoable.removedCount : null}
     onClear={() => {

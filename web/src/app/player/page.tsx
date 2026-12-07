@@ -31,6 +31,7 @@ import { useIdleReveal } from "../../lib/useIdleReveal";
 
 import { ClearQueueButton } from "../../components/player/ClearQueueButton";
 import { SaveQueuePlaylist } from "../../components/player/SaveQueuePlaylist";
+import { QueuePlace } from "../../components/player/SessionDock";
 import { PlayerDjQueueHeader, isDjSetTrack } from "../../components/player/PlayerDjQueueHeader";
 import { PlayerQueueDjMark } from "../../components/player/PlayerQueueDjMark";
 import { getDjSet, useDjSet } from "../../lib/agentDjSet";
@@ -758,36 +759,41 @@ function PlayerContent() {
         )}
 
         {actionTrackId ? (
-          <TrackAboutPanel
-            trackId={actionTrackId}
-            sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
-            token={token}
-            source="now_playing_about"
-          />
-        ) : null}
-
-        {actionTrackId ? (
-          <AskDjBox
-            token={token}
-            sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
-            currentTrackId={actionTrackId}
-            sessionTrackIds={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.trackIds : []}
-            surface="now_playing"
-            onHandOff={(intent, text) => {
-              handOffToDj({ intent, text });
-              router.push("/dj");
-            }}
-          />
-        ) : null}
-
-        <div className="queue-section" style={{ display: "flex", flexDirection: "column", flex: "0 0 auto" }}>
-          <div className="studio-label" style={{ marginBottom: "var(--space-2)" }}>Queue</div>
-          <PlayerDjQueueHeader queue={queue} />
-          <div className="queue-manifest-actions">
-            <SaveQueuePlaylist />
-            <ClearQueueButton />
+          // About this track and Ask the DJ start as two closed rows side by side; an
+          // opened one takes the full width, so the queue keeps the room.
+          <div className="player-track-extras">
+            <TrackAboutPanel
+              trackId={actionTrackId}
+              sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
+              token={token}
+              source="now_playing_about"
+            />
+            <AskDjBox
+              token={token}
+              sessionId={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.sessionId : null}
+              currentTrackId={actionTrackId}
+              sessionTrackIds={djSet && djSet.trackIds.includes(actionTrackId) ? djSet.trackIds : []}
+              surface="now_playing"
+              collapsible
+              onHandOff={(intent, text) => {
+                handOffToDj({ intent, text });
+                router.push("/dj");
+              }}
+            />
           </div>
-          <ListeningControls key={currentTrack?.id} />
+        ) : null}
+
+        <div className="queue-section" style={{ display: "flex", flexDirection: "column" }}>
+          {/* One line, like the Session dock: Up next, where the queue stands, and two quiet icon actions. */}
+          <div className="player-queue-head">
+            <span className="studio-label">Up next</span>
+            <QueuePlace />
+            <div className="queue-manifest-actions">
+              <SaveQueuePlaylist compact />
+              <ClearQueueButton compact />
+            </div>
+          </div>
+          <PlayerDjQueueHeader queue={queue} />
           <TrackSelectionBar
             compact
             count={queueSelection.selected.length}
@@ -878,11 +884,16 @@ function PlayerContent() {
               </div>
             )}
           </div>
+          {/* Under the queue, as in the Session dock: a closed row until it is needed. */}
+          <ListeningControls key={currentTrack?.id} />
         </div>
 
         {currentTrack ? (
-        <div className="player-share-section" style={{ marginTop: "auto", paddingTop: "var(--space-2)", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-          <div className="studio-label" style={{ marginBottom: "var(--space-2)" }}>Share</div>
+        <details className="player-share-section player-share-disclosure">
+          <summary className="lc-kicker-row player-share-disclosure__summary">
+            <span className="studio-label">Share</span>
+            <span className="lc-caret" aria-hidden="true" />
+          </summary>
           <SocialShare
             track={shareTrack}
             // A catalog track whose release id arrives with its actions: keep
@@ -890,7 +901,7 @@ function PlayerContent() {
             // "not shareable" note, which would resize the console.
             pending={!shareTrack.releaseId && Boolean(actionTrackId) && !visibleTrackActions && !actionsFailed}
           />
-        </div>
+        </details>
         ) : null}
 
         {consoleLayout.dock === "floating" && !consoleLayout.minimized && (

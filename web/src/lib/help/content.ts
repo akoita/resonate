@@ -1480,11 +1480,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               {
                 term: "Save queue as playlist",
-                description: "Beside the Queue heading. Keeps the whole queue in order, played tracks included, under a name and folder you choose. Review any tracks that can't be saved before confirming. An unchanged playlist offers View playlist instead; a changed one saves as new, leaving the original alone.",
+                description: "The first icon beside the Up next heading. Keeps the whole queue in order, played tracks included, under a name and folder you choose. Review any tracks that can't be saved before confirming. An unchanged playlist offers View playlist instead; a changed one saves as new, leaving the original alone.",
               },
               {
                 term: "Clear queue",
-                description: "Beside the Queue heading. Removes every track except the one playing, which keeps playing. Undo puts them back, until you add or play something else.",
+                description: "The second icon beside the Up next heading. Removes every track except the one playing, which keeps playing. Undo puts them back, until you add or play something else.",
               },
             ],
           },
@@ -1643,7 +1643,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           { kind: "subheading", text: "Ask the DJ" },
           {
             kind: "paragraph",
-            text: "Under About this track, Ask the DJ takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and it answers from the same facts, with their sources. What you type is not saved.",
+            text: "Under About this track, open Ask the DJ (it starts closed and stays open once you open it). It takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and it answers from the same facts, with their sources. What you type is not saved.",
           },
           {
             kind: "list",
@@ -1662,7 +1662,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Your browser does the listening and may use its maker's speech service. Resonate never receives the audio.",
-              "The first time, your browser asks for the microphone. If you blocked it, allow it in your browser's site settings.",
+              "The first time, Resonate says where your voice goes, then your browser asks for the microphone. If you blocked it, allow it in your browser's site settings.",
               "Where the browser can't do this, there is no microphone button; type as usual.",
             ],
           },
@@ -1704,7 +1704,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "AI-contribution badge", description: "Shows the artist's AI-use declaration without leaving the player." },
               { term: "Licensing", description: "Shown when a stem can be collected or licensed in Browse stems." },
               { term: "Support a show", description: "Shown when the artist has a live campaign. Opens the campaign so you can review it before pledging." },
-              { term: "Share", description: "In the console's Share section. Links to the track's release page with its cover. Tracks with a public Resonate release can be shared; files from your device can't." },
+              { term: "Share", description: "Open Share at the bottom of the console. Links to the track's release page with its cover. Tracks with a public Resonate release can be shared; files from your device can't." },
             ],
           },
           {

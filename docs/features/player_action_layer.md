@@ -407,6 +407,19 @@ playing track) and offers Remove from queue. The library track list keeps its
 earlier checkbox selection; moving it to the shared model is a follow-up.
 
 
+### A calmer `/player` console
+
+The `/player` console follows the Session Dock's calm: the queue is the main
+event, the rest is one quiet line until asked. About this track and Ask the DJ
+are two closed rows side by side (an opened one takes the full width; Ask the
+DJ starts closed and this device remembers it open, `resonate.askDj.open.v1`).
+Ask the DJ keeps one short hint; the microphone notice shows once, before the
+first use of voice (`resonate.askDj.voiceNotice.v1`), instead of under the box
+every time. The queue heading reads **Up next** with the place and minutes
+left, and Save queue as playlist and Clear queue become icon buttons on that
+line. Queue rows show the title over the artist, Loop and repeat sits under
+the queue, and Share is a closed row. Styles: `web/src/styles/player-calm.css`.
+
 ### Session Dock on every page (#2699)
 
 Off `/player`, the same console layout carries a compact **Session Dock**
