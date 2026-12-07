@@ -244,3 +244,11 @@
 .lost p {
   margin: 6px 0 0;
 }
+
+/* What the code email looks like, so it is recognised in the inbox. */
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}

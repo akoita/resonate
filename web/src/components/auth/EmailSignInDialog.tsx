@@ -275,6 +275,10 @@ export function EmailSignInView({
       <p className={styles.lead}>
         Enter the code we sent to <strong>{sentTo}</strong>. It can take a minute; check your spam folder too.
       </p>
+      <p className={styles.hint}>
+        The email comes from our sign-in provider: look for a sender named &quot;Notifications&quot; and a
+        subject that starts with the code.
+      </p>
       <form className={styles.form} onSubmit={onCheckCode}>
         <label className={styles.label} htmlFor={`${ids}-code`}>{EMAIL_CODE_LENGTH}-digit code</label>
         <div className={styles.row}>
