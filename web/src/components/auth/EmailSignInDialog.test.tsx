@@ -73,6 +73,34 @@ describe("EmailSignInView", () => {
   });
 });
 
+describe("EmailSignInView passkey choice", () => {
+  it("offers a passkey only on request, under the email form, with what to do when it is lost", () => {
+    const html = render({ step: "email", onPasskey: vi.fn() });
+    expect(html.indexOf("Send code")).toBeLessThan(html.indexOf("Sign in with a passkey"));
+    expect(html).toContain("Lost your passkey or device?");
+    expect(render({ step: "email" })).not.toContain("passkey");
+  });
+
+  it("words the passkey choice for a new account", () => {
+    const html = render({ step: "email", intent: "create", onPasskey: vi.fn() });
+    expect(html).toContain("Create an account with a passkey");
+    expect(html).not.toContain("Lost your passkey");
+  });
+
+  it("drops the passkey choice once the code is on its way", () => {
+    expect(render({ step: "code", onPasskey: vi.fn() })).not.toContain("with a passkey");
+  });
+});
+
+describe("EmailSignInView waiting list", () => {
+  it("points a person without a code to the waiting list, before and after the email step", () => {
+    expect(render({ step: "email", intent: "create", onWaitlist: vi.fn() })).toContain("Join the waiting list");
+    expect(render({ step: "invite", onWaitlist: vi.fn() })).toContain("Join the waiting list");
+    expect(render({ step: "email", intent: "sign-in", onWaitlist: vi.fn() })).not.toContain("waiting list");
+    expect(render({ step: "invite" })).not.toContain("waiting list");
+  });
+});
+
 describe("afterEmailSignIn", () => {
   it("closes when the person is signed in", () => {
     expect(afterEmailSignIn({ ok: true }, "code")).toEqual({ close: true });

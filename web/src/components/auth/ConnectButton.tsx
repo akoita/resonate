@@ -5,8 +5,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { AUTH_COPY } from "../../lib/authCopy";
 import InviteSignupDialog from "./InviteSignupDialog";
-import EmailSignInDialog from "./EmailSignInDialog";
-import { emailSignInEnabled } from "../../lib/hostedKernelAccount";
+import EmailSignInDialog, { type SignInIntent } from "./EmailSignInDialog";
+import { OPEN_SIGN_IN_EVENT, emailSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
 import SignedInChip, { ACCOUNT_CHIP_FALLBACK } from "./SignedInChip";
@@ -22,7 +22,7 @@ function sessionStorageOrNull(): Storage | null {
 const subscribe = () => () => { };
 
 export default function ConnectButton() {
-  const { status, sessionChecked, address, login, signup, disconnect, error, errorCode } = useAuth();
+  const { status, sessionChecked, address, login, loginWithPasskey, signup, disconnect, error, errorCode } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
   // #2662: invitation-only sign-up. The dialog opens from Create account when the
   // server is in invitation mode, from an `?invite=` link, or after a sign-in
@@ -31,6 +31,7 @@ export default function ConnectButton() {
   const [inviteCode, setInviteCode] = useState("");
   // #2876: email sign-in, shown only where the deployment or this browser turned it on.
   const [emailOpen, setEmailOpen] = useState(false);
+  const [signInIntent, setSignInIntent] = useState<SignInIntent>("sign-in");
   const emailEnabled = useSyncExternalStore(subscribe, () => emailSignInEnabled(), () => false);
 
   useEffect(() => {
@@ -39,9 +40,15 @@ export default function ConnectButton() {
     if (fromUrl) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setInviteCode(fromUrl);
-      setInviteOpen(true);
+      // #2876: an invitation link opens the email-first window where it is on.
+      if (emailEnabled) {
+        setSignInIntent("create");
+        setEmailOpen(true);
+      } else {
+        setInviteOpen(true);
+      }
     }
-  }, [sessionChecked, status]);
+  }, [sessionChecked, status, emailEnabled]);
 
   // #2663 follow-up: on phones the three-line legal note made the signed-out top
   // bar 150px tall. When sign-up goes through the invitation dialog, the dialog
@@ -70,6 +77,29 @@ export default function ConnectButton() {
       return;
     }
     await signup();
+  };
+
+  // #2876: anything that asks for a sign-in in a browser with no remembered
+  // passkey opens the sign-in window instead of the device's passkey list.
+  useEffect(() => {
+    if (!emailEnabled) return;
+    const open = () => {
+      setSignInIntent("sign-in");
+      setEmailOpen(true);
+    };
+    window.addEventListener(OPEN_SIGN_IN_EVENT, open);
+    return () => window.removeEventListener(OPEN_SIGN_IN_EVENT, open);
+  }, [emailEnabled]);
+
+  const startCreate = () => {
+    if (!emailEnabled) return void startSignup();
+    setSignInIntent("create");
+    setEmailOpen(true);
+  };
+
+  const usePasskey = (intent: SignInIntent) => {
+    if (intent === "create") void startSignup();
+    else void loginWithPasskey();
   };
 
   const createWithCode = (code: string) => {
@@ -127,7 +157,7 @@ export default function ConnectButton() {
 
         <button
           className="wallet-connect-btn signup"
-          onClick={() => void startSignup()}
+          onClick={startCreate}
           disabled={status === "loading"}
         >
           <span className="wallet-connect-btn-glow" />
@@ -142,17 +172,6 @@ export default function ConnectButton() {
           </span>
         </button>
       </div>
-
-      {emailEnabled ? (
-        <button
-          type="button"
-          className="wallet-email-link"
-          onClick={() => setEmailOpen(true)}
-          disabled={status === "loading"}
-        >
-          Continue with email
-        </button>
-      ) : null}
 
       <p className={`wallet-legal-links${registrationMode === "invite" ? " wallet-legal-links--in-dialog" : ""}`}>
         By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
@@ -177,6 +196,9 @@ export default function ConnectButton() {
       <EmailSignInDialog
         open={emailOpen}
         initialInviteCode={inviteCode || readRememberedInvite(sessionStorageOrNull())}
+        intent={signInIntent}
+        onPasskey={usePasskey}
+        onWaitlist={registrationMode === "invite" ? () => setInviteOpen(true) : undefined}
         onClose={() => setEmailOpen(false)}
       />
     ) : null}

@@ -11,7 +11,7 @@ Issue [#2876](https://github.com/akoita/resonate/issues/2876), part of Vision
 Sprint 68. Vision-neutral infrastructure/quality (ADR-BM-6): no fee, split,
 payout or price changes.
 
-## What ships now (preview)
+## What ships now
 
 - **Continue with email** under the Sign in / Create account buttons. The
   person types their address, receives a 6-digit code and types it in. One
@@ -30,11 +30,21 @@ payout or price changes.
 - The server side is unchanged: sign-in is proven with the same signed message
   and the same account checks as a passkey sign-in.
 
+## The sign-in window
+
+Sign in and Create account open one window with email first. A passkey is
+offered below it and the device's passkey list opens only when the person
+chooses it. Any screen that asks for a sign-in follows the same rule: a browser
+that has signed in with a passkey before goes straight to that passkey; any
+other browser gets the window. The window also says what to do about a lost
+passkey, and leads a person without an invitation code to the waiting list.
+
 ## How it is switched on
 
-Hidden by default. `NEXT_PUBLIC_EMAIL_SIGN_IN=true` shows it to everyone;
-without it, a browser opts in by opening any page with
-`?preview=email-sign-in` (`?preview=off` leaves). See
+On wherever the hosted wallet is configured (`NEXT_PUBLIC_ZERODEV_PROJECT_ID`).
+`NEXT_PUBLIC_EMAIL_SIGN_IN=false` turns it off and restores the passkey-only
+buttons; `true` forces it on. A browser can override either way with
+`?preview=email-sign-in` or `?preview=off`. See
 [environment](../deployment/environment.md).
 
 ## Not yet
@@ -46,7 +56,7 @@ without it, a browser opts in by opening any page with
 | Quick checkout for email accounts (they use the standard checkout) | #2876 |
 | Key export, and email as a second method on a passkey account | #2877, #2878 |
 | Spending caps for single-method accounts | #2879 |
-| User Guide article and walk-through, once it is on for everyone | #2880 |
+| Walk-through of the first sign-in | #2880 |
 
 Settings → Sign-in methods does not list the email method yet (#2877).
 

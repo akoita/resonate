@@ -6,6 +6,7 @@
 import type { LocalAccount, PublicClient } from "viem";
 import { getKernelAccountConfig } from "./accountAbstraction";
 import { restoreHostedSigner, type HostedWalletLoader } from "./hostedWallet";
+import { getZeroDevProjectId } from "./passkeyConfig";
 
 /** Which kind of key this browser last signed in with. Absent means passkey. */
 export const SIGN_IN_METHOD_KEY = "resonate.signInMethod";
@@ -33,20 +34,30 @@ export function rememberSignInMethod(method: "email" | "passkey", s: KeyValue | 
 }
 
 /**
- * Email sign-in is shown when the deployment turns it on, or in a browser that
- * opted in to the preview by opening any page with `?preview=email-sign-in`
- * (`?preview=off` leaves it).
+ * Email-first sign-in is on wherever the hosted wallet is configured, unless
+ * the deployment sets `NEXT_PUBLIC_EMAIL_SIGN_IN=false` (`true` forces it on).
+ * A browser can override either way by opening any page with
+ * `?preview=email-sign-in` or `?preview=off`.
  */
 export function emailSignInEnabled(
   env: string | undefined = process.env.NEXT_PUBLIC_EMAIL_SIGN_IN,
   s: KeyValue | null = storage(),
   search: string = typeof window === "undefined" ? "" : window.location.search,
+  configured: boolean = Boolean(getZeroDevProjectId()),
 ): boolean {
   const preview = new URLSearchParams(search).get("preview");
   if (preview === "email-sign-in") s?.setItem(PREVIEW_KEY, "1");
-  if (preview === "off") s?.removeItem(PREVIEW_KEY);
-  return env === "true" || s?.getItem(PREVIEW_KEY) === "1";
+  if (preview === "off") s?.setItem(PREVIEW_KEY, "0");
+  const choice = s?.getItem(PREVIEW_KEY);
+  if (choice === "1") return true;
+  if (choice === "0") return false;
+  if (env === "true") return true;
+  if (env === "false") return false;
+  return configured;
 }
+
+/** Asks the sign-in window to open; the top bar listens for it. */
+export const OPEN_SIGN_IN_EVENT = "resonate:open-sign-in";
 
 /** Builds the Kernel account that `signer` controls as its main key. */
 export async function buildHostedKernelAccount(publicClient: PublicClient, chainId: number, signer: LocalAccount) {
