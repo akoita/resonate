@@ -33,6 +33,11 @@ Nothing changes while no artist is restricted (the default).
 3. Listeners see a banner on Home and Catalog with **Request access**.
 4. Admin: **Approve**, **Decline**, or later **Revoke** each request. A change
    takes effect within 30 seconds on every backend instance.
+5. The account gets a bell notice for each decision that changes its access
+   (`catalog_access_approved`, `catalog_access_declined` or
+   `catalog_access_revoked`), which opens the catalog. A banner that is open
+   when the notice arrives reloads at once. Only accounts whose id is a
+   wallet address have a bell inbox; other accounts get no notice.
 
 ## How it works
 

@@ -6,6 +6,9 @@
  */
 export const NOTIFICATION_ARRIVED_EVENT = "resonate:notification-arrived";
 
+/** The notices an account gets when an admin decides on its catalog access (#2836). */
+export const CATALOG_ACCESS_DECISION_TYPES = ["catalog_access_approved", "catalog_access_declined", "catalog_access_revoked"] as const;
+
 export type NotificationArrivedDetail = { type: string };
 
 export function announceNotificationArrived(type: string, target: EventTarget | null = typeof window === "undefined" ? null : window) {

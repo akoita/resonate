@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { getCatalogAccess, requestCatalogAccess, type CatalogAccessView } from "../../lib/api";
+import { CATALOG_ACCESS_DECISION_TYPES, onNotificationArrived } from "../../lib/notificationEvents";
 import styles from "./CatalogAccessNotice.module.css";
 
 /**
@@ -19,15 +20,21 @@ export function CatalogAccessNotice({ className }: { className?: string }) {
   useEffect(() => {
     if (!sessionChecked) return;
     let cancelled = false;
-    getCatalogAccess(token)
-      .then((view) => {
-        if (!cancelled) setAccess(view);
-      })
-      .catch(() => {
-        if (!cancelled) setAccess(null);
-      });
+    const load = () => {
+      getCatalogAccess(token)
+        .then((view) => {
+          if (!cancelled) setAccess(view);
+        })
+        .catch(() => {
+          if (!cancelled) setAccess(null);
+        });
+    };
+    load();
+    // An admin's decision arrives on the bell; reload so the notice follows it at once.
+    const stop = onNotificationArrived(CATALOG_ACCESS_DECISION_TYPES, load);
     return () => {
       cancelled = true;
+      stop();
     };
   }, [token, sessionChecked]);
 
