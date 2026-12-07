@@ -126,7 +126,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
               "New passkeys are named with the date they were made, so you can tell them apart.",
               "On a new device, use the passkey you saved; most phones and browsers sync passkeys for you.",
-              "Settings → Sign-in methods shows your passkey, when it was added and when you last signed in.",
+              "Settings → Sign-in methods shows how you sign in. With only a passkey, choose Add email sign-in there: a lost passkey then no longer loses your account.",
             ],
           },
           {

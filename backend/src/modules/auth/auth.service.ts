@@ -8,6 +8,8 @@ import { normalizeUserId } from "../identity/user_id";
 
 export type SignInMethods = {
   passkeys: Array<{ id: string; addedAt: string; lastUsedAt: string }>;
+  /** Email sign-ins added next to a passkey. The address itself is not known here. */
+  emails: Array<{ id: string; addedAt: string }>;
 };
 
 @Injectable()
@@ -158,12 +160,18 @@ export class AuthService {
       orderBy: { createdAt: "asc" },
       select: { id: true, createdAt: true, updatedAt: true },
     });
+    const emails = await prisma.emailSignInSigner.findMany({
+      where: { userId: userId.toLowerCase() },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, createdAt: true },
+    });
     return {
       passkeys: passkeys.map((passkey) => ({
         id: passkey.id,
         addedAt: passkey.createdAt.toISOString(),
         lastUsedAt: passkey.updatedAt.toISOString(),
       })),
+      emails: emails.map((email) => ({ id: email.id, addedAt: email.createdAt.toISOString() })),
     };
   }
 

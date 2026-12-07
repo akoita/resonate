@@ -51,4 +51,23 @@ describe("SignInMethodsView", () => {
   it("ignores a date it cannot read", () => {
     expect(formatSignInDate("not a date")).toBeNull();
   });
+
+  it("lists an added email, drops the single-method warning and the add block (#2877)", () => {
+    const methods = { passkeys: [PASSKEY], emails: [{ id: "em-1", addedAt: "2026-12-07T03:00:00.000Z" }] };
+    const html = renderToStaticMarkup(
+      <SignInMethodsView load={{ status: "ready", methods }} onRetry={vi.fn()} onOpenEmail={vi.fn()} addEmail={<p>ADD BLOCK</p>} />,
+    );
+    expect(html).toContain("Email code");
+    expect(html).toContain("You have two ways in");
+    expect(html).not.toContain("cannot be recovered");
+    expect(html).not.toContain("ADD BLOCK");
+  });
+
+  it("offers to add an email while the passkey is the only method", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsView load={{ status: "ready", methods: { passkeys: [PASSKEY] } }} onRetry={vi.fn()} onOpenEmail={vi.fn()} addEmail={<p>ADD BLOCK</p>} />,
+    );
+    expect(html).toContain("ADD BLOCK");
+    expect(html).toContain("cannot be recovered");
+  });
 });

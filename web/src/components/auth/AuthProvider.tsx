@@ -2,7 +2,7 @@
 
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { fetchNonce, fetchWallet, verifySignature, type WalletRecord } from "../../lib/api";
+import { fetchNonce, fetchWallet, lookupEmailSigner, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
 import { useZeroDev } from "./ZeroDevProviderClient";
@@ -27,6 +27,9 @@ import {
   OPEN_SIGN_IN_EVENT,
   emailSignInEnabled,
   buildHostedKernelAccount,
+  parseEmailSignerTarget,
+  rememberEmailSignerTarget,
+  type EmailSignerTarget,
   rememberSignInMethod,
   restoreHostedKernelAccount,
   signedInWithEmail,
@@ -580,6 +583,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // whether the address already has an account; a new one may need an
   // invitation code, which `emailFinish` supplies without a second email.
   const pendingEmailAccount = useRef<unknown>(null);
+  const pendingEmailTarget = useRef<EmailSignerTarget | null>(null);
 
   // A closed passkey prompt leaves its message on the page. Once the person
   // turns to the sign-in window or to email, that message is about a try they
@@ -601,6 +605,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
     const outcome = await authenticate(WebAuthnMode.Login, inviteCode, { account });
     if (outcome.account) {
+      rememberEmailSignerTarget(pendingEmailTarget.current);
+      pendingEmailTarget.current = null;
       pendingEmailAccount.current = null;
       setActiveAccount(account);
       return { ok: true };
@@ -611,7 +617,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
   const emailVerify = useCallback(async (challenge: EmailCodeChallenge, code: string, inviteCode?: string): Promise<EmailSignInResult> => {
     const signer = await verifyEmailCode(challenge, code);
-    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer);
+    // #2877: an email added to a passkey account opens that account; any
+    // other address opens (or creates) the account it is the main key of.
+    const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
+    pendingEmailTarget.current = target;
+    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer, target);
     return emailFinish(inviteCode);
   }, [publicClient, chainId, emailFinish]);
 

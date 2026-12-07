@@ -344,7 +344,7 @@ async function emailAccountAfterReload(publicClient: PublicClient, chainId: numb
   return account;
 }
 
-async function sendContractTransaction(
+export async function sendContractTransaction(
   publicClient: PublicClient,
   chainId: number,
   to: Address,

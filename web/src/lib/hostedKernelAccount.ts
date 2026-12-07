@@ -29,8 +29,12 @@ export function signedInWithEmail(s: KeyValue | null = storage()): boolean {
 
 export function rememberSignInMethod(method: "email" | "passkey", s: KeyValue | null = storage()): void {
   if (!s) return;
-  if (method === "email") s.setItem(SIGN_IN_METHOD_KEY, "email");
-  else s.removeItem(SIGN_IN_METHOD_KEY);
+  if (method === "email") {
+    s.setItem(SIGN_IN_METHOD_KEY, "email");
+  } else {
+    s.removeItem(SIGN_IN_METHOD_KEY);
+    s.removeItem("resonate.emailAccount");
+  }
 }
 
 /**
@@ -59,19 +63,93 @@ export function emailSignInEnabled(
 /** Asks the sign-in window to open; the top bar listens for it. */
 export const OPEN_SIGN_IN_EVENT = "resonate:open-sign-in";
 
-/** Builds the Kernel account that `signer` controls as its main key. */
-export async function buildHostedKernelAccount(publicClient: PublicClient, chainId: number, signer: LocalAccount) {
-  const [{ createKernelAccount }, { signerToEcdsaValidator }] = await Promise.all([
-    import("@zerodev/sdk"),
-    import("@zerodev/ecdsa-validator"),
-  ]);
+/**
+ * #2877: a passkey account the email sign-in was added to. The email signer is
+ * a second key of that account, so the account is rebuilt at its own address
+ * with the passkey's public key as its main key. Nothing here is secret.
+ */
+export type EmailSignerTarget = {
+  accountAddress: string;
+  passkey: { pubX: string; pubY: string; idHash: string };
+};
+
+const EMAIL_TARGET_KEY = "resonate.emailAccount";
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const COORDINATE = /^[0-9a-f]{64}$/;
+const HASH = /^0x[0-9a-f]{64}$/;
+
+export function parseEmailSignerTarget(value: unknown): EmailSignerTarget | null {
+  const target = value as Partial<EmailSignerTarget> | null;
+  const passkey = target?.passkey;
+  if (!target || typeof target.accountAddress !== "string" || !ADDRESS.test(target.accountAddress)) return null;
+  if (!passkey || typeof passkey.pubX !== "string" || typeof passkey.pubY !== "string" || typeof passkey.idHash !== "string") return null;
+  if (!COORDINATE.test(passkey.pubX) || !COORDINATE.test(passkey.pubY) || !HASH.test(passkey.idHash)) return null;
+  return {
+    accountAddress: target.accountAddress.toLowerCase(),
+    passkey: { pubX: passkey.pubX, pubY: passkey.pubY, idHash: passkey.idHash },
+  };
+}
+
+/** Remembers (or forgets, with null) which account this browser's email session opens. */
+export function rememberEmailSignerTarget(target: EmailSignerTarget | null, s: KeyValue | null = storage()): void {
+  if (!s) return;
+  if (target) s.setItem(EMAIL_TARGET_KEY, JSON.stringify(target));
+  else s.removeItem(EMAIL_TARGET_KEY);
+}
+
+export function rememberedEmailSignerTarget(s: KeyValue | null = storage()): EmailSignerTarget | null {
+  try {
+    return parseEmailSignerTarget(JSON.parse(s?.getItem(EMAIL_TARGET_KEY) ?? "null"));
+  } catch {
+    return null;
+  }
+}
+
+/** The validator that lets `signer` act for a Kernel account. */
+export async function hostedSignerValidator(publicClient: PublicClient, chainId: number, signer: LocalAccount) {
+  const { signerToEcdsaValidator } = await import("@zerodev/ecdsa-validator");
   const accountConfig = getKernelAccountConfig(chainId);
-  const validator = await signerToEcdsaValidator(publicClient, {
+  return signerToEcdsaValidator(publicClient, {
     signer,
     entryPoint: accountConfig.entryPoint,
     kernelVersion: accountConfig.kernelVersion,
   });
-  return createKernelAccount(publicClient, { plugins: { sudo: validator }, ...accountConfig });
+}
+
+/**
+ * Builds the Kernel account `signer` signs for: its own account, where it is
+ * the main key, or with `target` the passkey account it was added to.
+ */
+export async function buildHostedKernelAccount(
+  publicClient: PublicClient,
+  chainId: number,
+  signer: LocalAccount,
+  target?: EmailSignerTarget | null,
+) {
+  const { createKernelAccount } = await import("@zerodev/sdk");
+  const accountConfig = getKernelAccountConfig(chainId);
+  const validator = await hostedSignerValidator(publicClient, chainId, signer);
+  if (!target) return createKernelAccount(publicClient, { plugins: { sudo: validator }, ...accountConfig });
+
+  const { toPasskeyValidator, PasskeyValidatorContractVersion } = await import("@zerodev/passkey-validator");
+  const passkeyValidator = await toPasskeyValidator(publicClient, {
+    // The passkey never signs here: its public key only describes the account.
+    webAuthnKey: {
+      pubX: BigInt(`0x${target.passkey.pubX}`),
+      pubY: BigInt(`0x${target.passkey.pubY}`),
+      authenticatorId: "",
+      authenticatorIdHash: target.passkey.idHash as `0x${string}`,
+      rpID: "",
+    },
+    entryPoint: accountConfig.entryPoint,
+    kernelVersion: accountConfig.kernelVersion,
+    validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
+  });
+  return createKernelAccount(publicClient, {
+    plugins: { sudo: passkeyValidator, regular: validator },
+    ...accountConfig,
+    address: target.accountAddress as `0x${string}`,
+  });
 }
 
 /**
@@ -81,7 +159,7 @@ export async function buildHostedKernelAccount(publicClient: PublicClient, chain
  */
 export async function restoreHostedKernelAccount(publicClient: PublicClient, chainId: number, load?: HostedWalletLoader) {
   const signer = await restoreHostedSigner(load);
-  return signer ? buildHostedKernelAccount(publicClient, chainId, signer) : null;
+  return signer ? buildHostedKernelAccount(publicClient, chainId, signer, rememberedEmailSignerTarget()) : null;
 }
 
 export const EMAIL_SESSION_EXPIRED_MESSAGE = "Your email sign-in has expired. Please sign in again.";

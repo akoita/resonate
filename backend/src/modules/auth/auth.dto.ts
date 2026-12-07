@@ -54,3 +54,33 @@ export class AuthVerifyDto {
   @MaxLength(64)
   inviteCode?: string;
 }
+
+/** #2877: record an email sign-in the person's passkey has just approved. */
+export class AddEmailSignerDto {
+  @IsString()
+  @MaxLength(42)
+  signerAddress!: string;
+
+  @IsString()
+  @MaxLength(64)
+  passkeyPubX!: string;
+
+  @IsString()
+  @MaxLength(64)
+  passkeyPubY!: string;
+
+  @IsString()
+  @MaxLength(66)
+  passkeyIdHash!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(42)
+  ownAccountAddress?: string;
+}
+
+export class EmailSignerLookupDto {
+  @IsString()
+  @MaxLength(42)
+  signerAddress!: string;
+}

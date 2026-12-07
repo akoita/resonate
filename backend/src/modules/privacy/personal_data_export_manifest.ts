@@ -241,6 +241,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "Existence of a passkey identity; the key hash itself is redacted.",
   },
   {
+    model: "EmailSignInSigner",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "An email sign-in added next to the passkey: when it was added and the signer address the email unlocks.",
+  },
+  {
     model: "Artist",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
