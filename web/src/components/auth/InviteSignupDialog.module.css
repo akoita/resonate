@@ -247,7 +247,7 @@
 
 /* What the code email looks like, so it is recognised in the inbox. */
 .hint {
-  margin: 0;
+  margin: -12px 0 20px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-muted);
