@@ -10,6 +10,12 @@ type Props = {
   open: boolean;
   /** An invitation code already known for this tab (from an invitation link). */
   initialInviteCode?: string;
+  /** Which button opened the window; only the wording of the passkey choice differs. */
+  intent?: SignInIntent;
+  /** The person chose a passkey instead. The window closes first. */
+  onPasskey?: (intent: SignInIntent) => void;
+  /** The person has no invitation code and wants the waiting list. The window closes first. */
+  onWaitlist?: () => void;
   onClose: () => void;
 };
 
@@ -26,7 +32,7 @@ function problemText(error: unknown): string {
  * last step, without a second email. A native modal `<dialog>`, like the
  * invitation dialog whose styles it shares.
  */
-export default function EmailSignInDialog({ open, initialInviteCode = "", onClose }: Props) {
+export default function EmailSignInDialog({ open, initialInviteCode = "", intent = "sign-in", onPasskey, onWaitlist, onClose }: Props) {
   const { emailSendCode, emailVerify, emailFinish } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const ids = useId();
@@ -120,7 +126,7 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", onClos
   return (
     <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={`${ids}-title`} onClose={close}>
       <div className={styles.header}>
-        <h2 id={`${ids}-title`} className={styles.title}>Continue with email</h2>
+        <h2 id={`${ids}-title`} className={styles.title}>{intent === "create" ? "Create your account" : "Sign in to Resonate"}</h2>
         <button type="button" className={styles.close} onClick={close} aria-label="Close">×</button>
       </div>
 
@@ -143,12 +149,16 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", onClos
         onStartOver={reset}
         onCheckCode={checkCode}
         onFinish={finishWithInvite}
+        intent={intent}
+        onPasskey={onPasskey ? () => { close(); onPasskey(intent); } : undefined}
+        onWaitlist={onWaitlist ? () => { close(); onWaitlist(); } : undefined}
       />
     </dialog>
   );
 }
 
 export type EmailSignInStep = "email" | "code" | "invite";
+export type SignInIntent = "sign-in" | "create";
 
 /**
  * What the dialog does with the outcome of a sign-in attempt: close, or stay
@@ -180,12 +190,18 @@ export type EmailSignInViewProps = {
   onStartOver: () => void;
   onCheckCode: (event: FormEvent) => void;
   onFinish: (event: FormEvent) => void;
+  intent?: SignInIntent;
+  /** Absent hides the passkey choice. */
+  onPasskey?: () => void;
+  /** Absent hides the way to the waiting list. */
+  onWaitlist?: () => void;
 };
 
 /** The three steps, without state: email address, code, invitation code. */
 export function EmailSignInView({
   ids, step, email, code, inviteCode, sentTo, busy, problem, resent, fieldRef,
   onEmail, onCode, onInviteCode, onSendCode, onResend, onStartOver, onCheckCode, onFinish,
+  intent = "sign-in", onPasskey, onWaitlist,
 }: EmailSignInViewProps) {
   return (
     <>
@@ -218,6 +234,39 @@ export function EmailSignInView({
           the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
         </p>
       </form>
+      {intent === "create" && onWaitlist ? (
+        <p className={styles.lead}>
+          New accounts need an invitation code during the preview. No code yet?{" "}
+          <button type="button" className="wallet-error-action" onClick={onWaitlist} disabled={busy}>
+            Join the waiting list
+          </button>
+        </p>
+      ) : null}
+      {onPasskey ? (
+        <>
+          <hr className={styles.divider} />
+          <h3 className={styles.subtitle}>
+            {intent === "create" ? "Prefer a passkey?" : "Have a passkey?"}
+          </h3>
+          <p className={styles.lead}>
+            {intent === "create"
+              ? "Use your face, fingerprint or device PIN instead of email. The passkey is saved on this device."
+              : "Your device will show the passkeys saved for Resonate. Pick the one for your account."}
+          </p>
+          <button type="button" className={styles.secondary} onClick={onPasskey} disabled={busy}>
+            {intent === "create" ? "Create an account with a passkey" : "Sign in with a passkey"}
+          </button>
+          {intent === "sign-in" ? (
+            <details className={styles.lost}>
+              <summary>Lost your passkey or device?</summary>
+              <p>
+                Passkeys usually sync through your phone&rsquo;s or browser&rsquo;s password manager: try a device
+                signed in to it. A passkey that is gone everywhere cannot be replaced yet.
+              </p>
+            </details>
+          ) : null}
+        </>
+      ) : null}
     </>
   ) : null}
 
@@ -286,6 +335,14 @@ export function EmailSignInView({
           </button>
         </div>
       </form>
+      {onWaitlist ? (
+        <p className={styles.lead}>
+          No invitation yet?{" "}
+          <button type="button" className="wallet-error-action" onClick={onWaitlist} disabled={busy}>
+            Join the waiting list
+          </button>
+        </p>
+      ) : null}
     </>
   ) : null}
 

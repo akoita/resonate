@@ -22,14 +22,20 @@ describe("email sign-in account helpers (#2876)", () => {
     expect(signedInWithEmail(null)).toBe(false);
   });
 
-  it("is off by default, on for the deployment, or on for a browser that opted in", () => {
+  it("follows the deployment: on where the hosted wallet is configured, unless switched off", () => {
+    expect(emailSignInEnabled(undefined, memory(), "", false)).toBe(false);
+    expect(emailSignInEnabled(undefined, memory(), "", true)).toBe(true);
+    expect(emailSignInEnabled("false", memory(), "", true)).toBe(false);
+    expect(emailSignInEnabled("true", memory(), "", false)).toBe(true);
+    expect(emailSignInEnabled("1", memory(), "", false)).toBe(false);
+  });
+
+  it("lets a browser opt in or out, and remembers it", () => {
     const s = memory();
-    expect(emailSignInEnabled(undefined, s, "")).toBe(false);
-    expect(emailSignInEnabled("true", s, "")).toBe(true);
-    expect(emailSignInEnabled("1", s, "")).toBe(false);
-    expect(emailSignInEnabled(undefined, s, "?preview=email-sign-in")).toBe(true);
-    expect(emailSignInEnabled(undefined, s, "")).toBe(true);
-    expect(emailSignInEnabled(undefined, s, "?preview=off")).toBe(false);
-    expect(emailSignInEnabled(undefined, s, "?preview=something-else")).toBe(false);
+    expect(emailSignInEnabled(undefined, s, "?preview=email-sign-in", false)).toBe(true);
+    expect(emailSignInEnabled(undefined, s, "", false)).toBe(true);
+    expect(emailSignInEnabled("true", s, "?preview=off", true)).toBe(false);
+    expect(emailSignInEnabled("true", s, "", true)).toBe(false);
+    expect(emailSignInEnabled(undefined, memory(), "?preview=something-else", false)).toBe(false);
   });
 });

@@ -24,6 +24,8 @@ import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy
 import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
 import {
   EMAIL_SESSION_EXPIRED_MESSAGE,
+  OPEN_SIGN_IN_EVENT,
+  emailSignInEnabled,
   buildHostedKernelAccount,
   rememberSignInMethod,
   restoreHostedKernelAccount,
@@ -84,6 +86,8 @@ type AuthState = {
   // that need to operate on a different chain (e.g. x402 builds a parallel
   // Base Sepolia account from the same passkey). The return is null on error.
   login: () => Promise<LoginResult | null>;
+  /** Sign in with a passkey, whatever this browser remembers. Opens the device's passkey prompt. */
+  loginWithPasskey: () => Promise<LoginResult | null>;
   /** Create an account. In invitation mode a new account needs `inviteCode` (#2662). */
   signup: (inviteCode?: string) => Promise<void>;
   connectPrivy: () => Promise<void>;
@@ -592,10 +596,22 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     return signVerifiableMessage(account as SigningAccount, message);
   }, [getOrConnectAccount]);
 
-  const login = useCallback(async () => {
+  const loginWithPasskey = useCallback(async () => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
     return authenticate(WebAuthnMode.Login);
   }, [authenticate]);
+
+  // #2876: the device's passkey list never opens on its own. A browser that
+  // has not signed in with a passkey before is shown the sign-in window
+  // (email first, passkey on request); one that has goes straight to its
+  // remembered passkey.
+  const login = useCallback(async () => {
+    if (emailSignInEnabled() && !passkeyHint()) {
+      window.dispatchEvent(new Event(OPEN_SIGN_IN_EVENT));
+      return null;
+    }
+    return loginWithPasskey();
+  }, [loginWithPasskey]);
 
   const signup = useCallback(async (inviteCode?: string) => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
@@ -650,6 +666,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       smartAccountAddress,
       connect,
       login,
+      loginWithPasskey,
       signup,
       connectPrivy,
       connectEmbedded,
@@ -660,7 +677,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       emailVerify,
       emailFinish,
     }),
-    [emailSendCode, emailVerify, emailFinish, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
+    [loginWithPasskey, emailSendCode, emailVerify, emailFinish, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
   );
 
 

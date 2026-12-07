@@ -62,7 +62,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open Resonate and select Create account in the top-right corner.",
-              "When your device prompts you, approve the passkey with Face ID, your fingerprint, or your device PIN.",
+              "Type your email address and choose Send code, then enter the 6-digit code we email you. No password.",
+              "Prefer a passkey? Choose Create an account with a passkey and approve it with Face ID, your fingerprint, or your device PIN.",
               "That's it — your account and a personal wallet (your 'smart account') are created together.",
             ],
           },
@@ -90,9 +91,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Select Create account at the top of the page. A window asks for your invitation code (a link with the code fills it in for you).",
-              "Enter it and choose Check code.",
-              "If it is valid, choose Create account and approve the passkey.",
+              "Select Create account at the top of the page, or open your invitation link (it fills the code in for you).",
+              "With email: confirm your address with the 6-digit code, then enter your invitation code when asked.",
+              "With a passkey: enter the code, choose Check code, then Create account and approve the passkey.",
             ],
           },
           {
@@ -113,12 +114,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Choose Sign in and approve the same passkey.",
+            text: "Choose Sign in. Use the same way in as when you created the account: the same email address, or the same passkey.",
           },
           {
             kind: "list",
             items: [
-              "Your browser asks for the passkey it used last, and asks once.",
+              "Email: type your address and the code we send. The same address always opens the same account.",
+              "Passkey, in a browser you used before: it asks for the passkey it used last, and asks once.",
+              "Passkey, in a new browser: choose Sign in with a passkey and pick yours from the list your device shows.",
               "The first sign-in in a new browser asks twice: once to find your passkey, once to sign in.",
               "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
               "New passkeys are named with the date they were made, so you can tell them apart.",
