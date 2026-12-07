@@ -563,7 +563,19 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // invitation code, which `emailFinish` supplies without a second email.
   const pendingEmailAccount = useRef<unknown>(null);
 
-  const emailSendCode = useCallback((email: string) => sendEmailCode(email), []);
+  // A closed passkey prompt leaves its message on the page. Once the person
+  // turns to the sign-in window or to email, that message is about a try they
+  // have left behind, so it goes.
+  const clearSignInError = useCallback(() => {
+    setError(undefined);
+    setErrorCode(undefined);
+    setStatus((current) => (current === "error" ? "idle" : current));
+  }, []);
+
+  const emailSendCode = useCallback((email: string) => {
+    clearSignInError();
+    return sendEmailCode(email);
+  }, [clearSignInError]);
 
   const emailFinish = useCallback(async (inviteCode?: string): Promise<EmailSignInResult> => {
     const account = pendingEmailAccount.current;
@@ -607,11 +619,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // remembered passkey.
   const login = useCallback(async () => {
     if (emailSignInEnabled() && !passkeyHint()) {
+      clearSignInError();
       window.dispatchEvent(new Event(OPEN_SIGN_IN_EVENT));
       return null;
     }
     return loginWithPasskey();
-  }, [loginWithPasskey]);
+  }, [loginWithPasskey, clearSignInError]);
 
   const signup = useCallback(async (inviteCode?: string) => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");

@@ -166,7 +166,8 @@
 }
 
 /* The same note as the top bar, which phones drop while sign-up is by invitation. */
-.legal {
+/* Two classes, so this wins over the global centred rule whatever the order. */
+.dialog .legal {
   margin: 4px 0 0;
   max-width: none;
   text-align: left;
