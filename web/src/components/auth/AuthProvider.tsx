@@ -474,7 +474,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       if (!("accessToken" in result)) {
         if (isInviteStatus(result.status)) {
           failureCode = result.status;
-          setErrorCode(result.status);
+          if (!preset) setErrorCode(result.status);
           throw new Error(INVITE_STATUS_MESSAGES[result.status]);
         }
         throw new Error(result.status);
@@ -552,8 +552,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       }
       const message = formatPasskeyAuthError(err);
       console.warn("[Auth] Authentication failed:", message);
-      setError(message);
-      setStatus("error");
+      // The email window shows its own message next to the field that fixes
+      // it; repeating it on the top bar and the page said it three times.
+      if (preset) {
+        setStatus("idle");
+      } else {
+        setError(message);
+        setStatus("error");
+      }
       return { account: null, webAuthnKey: null, error: message, errorCode: failureCode };
     }
   }, [getOrConnectAccount, chainId, projectId, resolveAuth, addToast]);
