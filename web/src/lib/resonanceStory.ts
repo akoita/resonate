@@ -54,8 +54,14 @@ export type StoryVisual =
   | { kind: "words"; words: string[] }
   /** The #1 song on a record, its stems as chips under it. */
   | { kind: "turntable"; words: string[]; cover?: string | null; initials: string }
-  /** The artist of the year as a record under a spotlight. */
-  | { kind: "spotlight"; cover?: string | null; initials: string }
+  /** The artist of the year as a framed poster with a name plate, over a print of the name. */
+  | { kind: "poster"; cover?: string | null; initials: string; name: string }
+  /** The day as a 24 h dial, the peak moment lit, with genre chips under it. */
+  | { kind: "moment"; shares: Record<"morning" | "afternoon" | "evening" | "night", number>; top: "morning" | "afternoon" | "evening" | "night" | null; label: string; percent: number; words: string[] }
+  /** Remix inputs patched into the published output. */
+  | { kind: "patchbay"; started: number; published: number }
+  /** Big numbered tiles. */
+  | { kind: "readouts"; items: Array<{ value: string; label: string }> }
   /** New artists as an orbit, with the early-ear releases under it. */
   | { kind: "orbit"; count: number; value: string; label: string; picks: Array<{ title: string; detail: string; cover?: string | null }> }
   /** Two decks with a number on each (AI DJ sets and songs, remixes started and published). */
@@ -115,6 +121,13 @@ export function storyInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] ?? "?").slice(0, 2);
   return letters.toUpperCase();
+}
+
+function listNames(names: string[], total: number) {
+  if (names.length === 0) return "";
+  const rest = total - names.length;
+  const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return rest > 0 ? `${names.join(", ")} and ${rest.toLocaleString("en")} more` : joined;
 }
 
 function percentOf(part: number, total: number) {
@@ -226,12 +239,13 @@ export function storyImageModel(
       const artist = listening.topArtists[0];
       return {
         ...base,
-        eyebrow: "My artist of the year",
-        big: artist.name,
-        title: `${formatListeningTime(artist.minutes).text} together`,
-        lines: [`${plural(artist.plays, "play")} across ${plural(artist.tracks, "song")}, ${formatShare(artist.share)} of my listening time`],
+        eyebrow: `Nº 1 · ${formatListeningTime(artist.minutes).text} together`,
+        big: null,
+        title: "My artist of the year",
+        lines: [],
+        note: `${plural(artist.plays, "play")} across ${plural(artist.tracks, "song")}, ${formatShare(artist.share)} of my listening time.`,
         backdrop: "Nº1",
-        visual: { kind: "spotlight", cover: cover(artist), initials: storyInitials(artist.name) },
+        visual: { kind: "poster", cover: cover(artist), initials: storyInitials(artist.name), name: artist.name },
         alt: `My artist of ${year}: ${artist.name}`,
       };
     }
@@ -315,7 +329,16 @@ export function storyImageModel(
           ? `Peak: ${MOMENT_LABELS[top].label.toLowerCase()}, ${MOMENT_LABELS[top].hours} · ${percentOf(listening.moments[top], momentTotal)}% of plays`
           : null,
         backdrop: "sound",
-        visual: { kind: "words", words },
+        visual: top
+          ? {
+              kind: "moment",
+              shares: listening.moments,
+              top,
+              label: MOMENT_LABELS[top].label,
+              percent: percentOf(listening.moments[top], momentTotal),
+              words,
+            }
+          : { kind: "words", words },
         alt: `My sound of ${year}: ${words.join(", ")}`,
       };
     }
@@ -362,8 +385,9 @@ export function storyImageModel(
         big: null,
         title: "I backed artists directly",
         lines: [],
+        note: support.followedArtists.length > 0 ? `Following ${listNames(support.followedArtists, support.followed)}.` : null,
         backdrop: "direct",
-        visual: { kind: "list", items },
+        visual: { kind: "readouts", items: items.map((item) => ({ value: item.title, label: item.detail })) },
         alt: `How I backed artists directly in ${year}`,
       };
     }
@@ -379,12 +403,11 @@ export function storyImageModel(
             : "Every stem I reshape keeps its original artist's credit.",
         ],
         backdrop: "remix",
-        visual: {
-          kind: "decks",
-          left: { value: recap.making.remixesStarted.toLocaleString("en"), label: "started" },
-          right: { value: recap.making.remixesPublished.toLocaleString("en"), label: "published" },
-          link: "cable",
-        },
+        cue:
+          recap.making.remixedArtists.length > 0
+            ? `Built on music by ${listNames(recap.making.remixedArtists, recap.making.remixedArtists.length)}`
+            : null,
+        visual: { kind: "patchbay", started: recap.making.remixesStarted, published: recap.making.remixesPublished },
         alt: `${plural(recap.making.remixesStarted, "remix", "remixes")} started in ${year}`,
       };
     case "dj":

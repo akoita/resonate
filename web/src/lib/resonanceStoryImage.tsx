@@ -135,17 +135,55 @@ function turntableSvg(size: number): string {
   );
 }
 
+function polar(cx: number, cy: number, r: number, angleDeg: number) {
+  const a = ((angleDeg - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+}
+
+function arcPath(cx: number, cy: number, r: number, from: number, to: number) {
+  const start = polar(cx, cy, r, from);
+  const end = polar(cx, cy, r, to);
+  const large = to - from > 180 ? 1 : 0;
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+}
+
+/** The card's moment dial (same geometry): four arcs of the day, the peak in the brand gradient. */
+function momentSvg(shares: Record<"morning" | "afternoon" | "evening" | "night", number>, top: string | null, size: number): string {
+  const order = ["morning", "afternoon", "evening", "night"] as const;
+  const start: Record<string, number> = { night: 0, morning: 90, afternoon: 180, evening: 270 };
+  const total = order.reduce((sum, m) => sum + (shares[m] ?? 0), 0) || 1;
+  const arcs = order
+    .map((m) => {
+      const share = (shares[m] ?? 0) / total;
+      const isTop = m === top;
+      return `<path d="${arcPath(200, 200, 142, start[m] + 4, start[m] + 86)}" fill="none" stroke="${isTop ? "url(#m)" : VIOLET}" stroke-opacity="${isTop ? 1 : (0.25 + share).toFixed(2)}" stroke-width="${(6 + share * 26).toFixed(1)}" stroke-linecap="round"/>`;
+    })
+    .join("");
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${VIOLET}"/><stop offset="100%" stop-color="${CORAL}"/></linearGradient></defs><circle cx="200" cy="200" r="170" fill="rgba(8,8,15,0.55)" stroke="${HAIRLINE}"/><circle cx="200" cy="200" r="112" fill="none" stroke="${HAIRLINE}"/>${arcs}<circle cx="200" cy="200" r="64" fill="#16141F" stroke="${VIOLET}" stroke-width="2"/></svg>`,
+  );
+}
+
+/** The card's patchbay (same geometry): remix inputs wired into the published output. */
+function patchbaySvg(started: number, published: number, width: number): string {
+  const inputs = Math.min(5, Math.max(1, started));
+  const drafts = Math.max(0, started - published);
+  const wires = Array.from({ length: inputs }, (_, index) => {
+    const y = 30 + index * (160 / Math.max(1, inputs - 1 || 1));
+    const isDraft = index >= inputs - Math.min(inputs, drafts) && published > 0;
+    const stroke = index % 2 ? VIOLET_TEXT : index === 0 ? VIOLET : CORAL;
+    return `<path d="M 52 ${y} C 190 ${y}, 220 110, 318 110" fill="none" stroke="${stroke}" stroke-width="2.5" ${isDraft ? 'stroke-dasharray="5 6"' : ""} stroke-opacity="${isDraft ? 0.55 : 0.95}"/><circle cx="42" cy="${y}" r="9" fill="#16141F" stroke="${index % 2 ? VIOLET_TEXT : VIOLET}" stroke-width="2.5"/>`;
+  }).join("");
+  const height = (width * 220) / 400;
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 400 220">${wires}<circle cx="340" cy="110" r="40" fill="#16141F" stroke="${CORAL}" stroke-width="2.5"/><circle cx="340" cy="110" r="50" fill="none" stroke="${CORAL}" stroke-opacity="0.35"/></svg>`,
+  );
+}
+
 /** The tonearm alone, on the turntable's 400 grid. */
 function armSvg(size: number): string {
   return svgData(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="352" cy="40" r="20" fill="#D9D4F2"/><line x1="352" y1="40" x2="290" y2="230" stroke="#B9B3D6" stroke-width="12" stroke-linecap="round"/><rect x="276" y="222" width="30" height="20" rx="4" fill="${CORAL}" transform="rotate(18 290 232)"/></svg>`,
-  );
-}
-
-/** A soft cone of light from above onto the record. */
-function spotlightSvg(size: number): string {
-  return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${VIOLET}" stop-opacity="0.55"/><stop offset="100%" stop-color="${VIOLET}" stop-opacity="0"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0%" stop-color="${CORAL}" stop-opacity="0.35"/><stop offset="100%" stop-color="${CORAL}" stop-opacity="0"/></radialGradient></defs><polygon points="170,0 230,0 380,330 20,330" fill="url(#b)"/><ellipse cx="200" cy="230" rx="190" ry="170" fill="url(#g)"/><rect x="160" y="0" width="80" height="10" rx="4" fill="#D9D4F2" opacity="0.8"/></svg>`,
   );
 }
 
@@ -198,12 +236,12 @@ function Spindle({ size, centre }: { size: number; centre: number }) {
 }
 
 /** One deck: a record with a number and a word on its label. */
-function Deck({ size, value, label, lead }: { size: number; value: string; label: string; lead: boolean }) {
-  const inner = size * 0.46;
+function Deck({ size, value, label, ring }: { size: number; value: string; label: string; ring: string }) {
+  const inner = size * 0.42;
   return (
     <div style={{ display: "flex", position: "relative", width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
-      <img src={vinylSvg(size, lead ? CORAL : VIOLET)} width={size} height={size} alt="" />
+      <img src={vinylSvg(size, ring)} width={size} height={size} alt="" />
       <div
         style={{
           position: "absolute",
@@ -216,13 +254,13 @@ function Deck({ size, value, label, lead }: { size: number; value: string; label
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: lead ? CORAL : SURFACE_HIGH,
-          border: `2px solid ${lead ? CORAL : HAIRLINE}`,
-          color: lead ? CORAL_INK : TEXT,
+          background: "#14131C",
+          border: `2px solid ${HAIRLINE}`,
+          color: TEXT,
         }}
       >
         <div style={{ display: "flex", fontWeight: 800, fontSize: inner * 0.34, lineHeight: 1 }}>{value}</div>
-        <div style={{ display: "flex", fontFamily: MONO, fontSize: inner * 0.12, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: inner * 0.04 }}>{label}</div>
+        <div style={{ display: "flex", fontFamily: MONO, fontSize: inner * 0.13, color: MUTED, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: inner * 0.04 }}>{label}</div>
       </div>
     </div>
   );
@@ -509,22 +547,126 @@ function Visual({
         </div>
       );
     }
-    case "spotlight": {
-      const size = objectSize;
-      const label = size * 0.42;
+    case "poster": {
+      // As on the card: the name printed behind, a framed cover, a plate with the name.
+      const side = Math.round(objectSize * (wide ? 0.8 : 0.72));
+      const plateFont = Math.round(side * 0.09);
+      const row = Array.from({ length: 6 }, () => visual.name).join(" · ");
       return (
-        <div style={{ display: "flex", position: "relative", width: size, height: size }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
-          <img src={spotlightSvg(size)} width={size} height={size} alt="" />
-          <div style={{ display: "flex", position: "absolute", left: size * 0.12, top: size * 0.16, width: size * 0.76, height: size * 0.76 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
-            <img src={vinylSvg(size * 0.76, CORAL)} width={size * 0.76} height={size * 0.76} alt="" />
-            <Label size={label} left={(size * 0.76 - label) / 2} top={(size * 0.76 - label) / 2} cover={visual.cover} text={visual.initials} />
-            <Spindle size={size} centre={(size * 0.76) / 2} />
+        <div style={{ display: "flex", position: "relative", alignItems: "center", justifyContent: "center", width: wide ? side * 1.3 : objectSize * 1.4, height: side * 1.08, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: 0, top: 0, display: "flex", flexDirection: "column", width: "100%", height: "100%", justifyContent: "space-around", opacity: 0.22 }}>
+            {[0, 1, 2, 3].map((line) => (
+              <div
+                key={line}
+                style={{ display: "flex", whiteSpace: "nowrap", fontFamily: SERIF, fontStyle: "italic", fontWeight: 700, fontSize: side * 0.13, color: line % 2 ? CORAL : VIOLET_TEXT, marginLeft: line % 2 ? -side * 0.4 : 0 }}
+              >
+                {row}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", position: "relative", width: side, height: side, borderRadius: side * 0.06, border: `3px solid ${CORAL}`, overflow: "hidden", background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})` }}>
+            {visual.cover ? (
+              // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+              <img src={visual.cover} width={side} height={side} alt="" style={{ width: side, height: side, objectFit: "cover" }} />
+            ) : (
+              <div style={{ display: "flex", width: side, height: side, alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: side * 0.3, color: TEXT }}>{visual.initials}</div>
+            )}
+            <div
+              style={{
+                position: "absolute",
+                left: side * 0.08,
+                right: side * 0.08,
+                bottom: side * 0.07,
+                display: "flex",
+                justifyContent: "center",
+                padding: `${plateFont * 0.35}px ${plateFont * 0.6}px`,
+                borderRadius: side * 0.04,
+                background: "rgba(8,8,15,0.82)",
+                border: `1px solid ${HAIRLINE}`,
+                fontFamily: SERIF,
+                fontStyle: "italic",
+                fontWeight: 700,
+                fontSize: plateFont,
+                color: TEXT,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+              }}
+            >
+              {visual.name}
+            </div>
           </div>
         </div>
       );
     }
+    case "moment": {
+      const size = Math.round(objectSize * (wide ? 0.45 : 0.78));
+      return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 30 * scale }}>
+          <div style={{ display: "flex", position: "relative", width: size, height: size }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+            <img src={momentSvg(visual.shares, visual.top, size)} width={size} height={size} alt="" />
+            {[
+              ["MIDNIGHT", 0],
+              ["6 AM", 90],
+              ["NOON", 180],
+              ["6 PM", 270],
+            ].map(([label, angle]) => {
+              const a = ((Number(angle) - 90) * Math.PI) / 180;
+              const font = size * 0.034;
+              const x = size / 2 + Math.cos(a) * size * 0.475;
+              const y = size / 2 + Math.sin(a) * size * 0.475;
+              return (
+                <div key={label} style={{ position: "absolute", left: x - font * 3, top: y - font * 0.7, width: font * 6, display: "flex", justifyContent: "center", fontFamily: MONO, fontSize: font, color: MUTED, letterSpacing: "0.08em" }}>
+                  {label}
+                </div>
+              );
+            })}
+            <div style={{ position: "absolute", left: 0, top: 0, width: size, height: size, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ display: "flex", fontFamily: MONO, fontSize: size * 0.04, color: CORAL, letterSpacing: "0.08em", textTransform: "uppercase" }}>{visual.label}</div>
+              <div style={{ display: "flex", fontWeight: 800, fontSize: size * 0.08 }}>{`${visual.percent}%`}</div>
+            </div>
+          </div>
+          {visual.words.length > 0 && <Visual visual={{ kind: "words", words: visual.words }} kind={kind} seed={seed} scale={scale} wide={wide} objectSize={objectSize} />}
+        </div>
+      );
+    }
+    case "patchbay": {
+      const width = Math.round(objectSize * (wide ? 1 : 1.2));
+      const height = Math.round((width * 220) / 400);
+      const out = visual.published > 0 ? visual.published : visual.started;
+      return (
+        <div style={{ display: "flex", position: "relative", width, height }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+          <img src={patchbaySvg(visual.started, visual.published, width)} width={width} height={height} alt="" />
+          <div style={{ position: "absolute", left: (width * 300) / 400, top: (height * 70) / 220, width: (width * 80) / 400, height: (height * 80) / 220, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ display: "flex", fontFamily: MONO, fontSize: width * 0.022, color: CORAL, letterSpacing: "0.08em" }}>{visual.published > 0 ? "PUBLISHED" : "STARTED"}</div>
+            <div style={{ display: "flex", fontWeight: 800, fontSize: width * 0.06 }}>{out.toLocaleString("en")}</div>
+          </div>
+        </div>
+      );
+    }
+    case "readouts":
+      return (
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 20 * scale, maxWidth: wide ? 520 : 820 * scale }}>
+          {visual.items.map((item, index) => (
+            <div
+              key={item.label}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                padding: `${(wide ? 14 : 26) * scale}px ${(wide ? 18 : 32) * scale}px`,
+                minWidth: (wide ? 140 : 300) * scale,
+                borderRadius: 20 * scale,
+                border: `2px solid ${HAIRLINE}`,
+                background: SURFACE_HIGH,
+              }}
+            >
+              <div style={{ display: "flex", fontWeight: 800, fontSize: (wide ? 40 : 84) * scale, color: index === 0 ? CORAL : TEXT, lineHeight: 1.05 }}>{item.value}</div>
+              <div style={{ display: "flex", fontFamily: MONO, fontSize: (wide ? 14 : 24) * scale, color: MUTED, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: 8 * scale }}>{item.label}</div>
+            </div>
+          ))}
+        </div>
+      );
     case "orbit": {
       const size = Math.round(objectSize * (visual.picks.length > 0 ? (wide ? 0.5 : 0.78) : 1));
       return (
@@ -540,29 +682,75 @@ function Visual({
             </div>
           )}
           {visual.picks.length > 0 && (
-            <Visual
-              visual={{ kind: "list", items: visual.picks.slice(0, wide ? 2 : 3).map((pick) => ({ title: pick.title, detail: pick.detail, cover: pick.cover })) }}
-              kind={kind}
-              seed={seed}
-              scale={scale * (wide ? 0.7 : 0.8)}
-              wide={wide}
-              objectSize={objectSize}
-            />
+            <div style={{ display: "flex", gap: (wide ? 12 : 24) * scale, justifyContent: "center" }}>
+              {visual.picks.slice(0, 3).map((pick) => {
+                const tile = (wide ? 80 : 200) * scale;
+                return (
+                  <div key={`${pick.title}-${pick.detail}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: tile + 20 * scale }}>
+                    <div style={{ display: "flex", width: tile, height: tile, borderRadius: 14 * scale, overflow: "hidden", alignItems: "center", justifyContent: "center", background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})`, fontWeight: 800, fontSize: tile * 0.3 }}>
+                      {pick.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+                        <img src={pick.cover} width={tile} height={tile} alt="" style={{ width: tile, height: tile, objectFit: "cover" }} />
+                      ) : (
+                        initials(pick.title)
+                      )}
+                    </div>
+                    <div style={{ display: "flex", marginTop: 10 * scale, fontWeight: 700, fontSize: (wide ? 14 : 28) * scale, maxWidth: tile + 20 * scale, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{pick.title}</div>
+                    <div style={{ display: "flex", fontSize: (wide ? 12 : 24) * scale, color: MUTED, maxWidth: tile + 20 * scale, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{pick.detail}</div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       );
     }
     case "decks": {
       const size = Math.round(objectSize * (wide ? 0.62 : 0.6));
+      if (visual.link === "crossfader") {
+        // As on the card: violet deck A, the BLEND fader between, Tomato deck B.
+        const deck = Math.round(objectSize * (wide ? 0.5 : 0.46));
+        const fader = deck * 0.5;
+        const font = Math.max(11, deck * 0.07);
+        return (
+          <div style={{ display: "flex", alignItems: "center", gap: deck * 0.06 }}>
+            <Deck size={deck} value={visual.left.value} label={visual.left.label} ring={VIOLET} />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: fader }}>
+              <div style={{ display: "flex", position: "relative", alignItems: "center", justifyContent: "center", width: fader, height: font * 2 }}>
+                <div style={{ position: "absolute", left: 0, top: font - 3, width: fader, height: 6, borderRadius: 3, background: HAIRLINE }} />
+                <div
+                  style={{
+                    display: "flex",
+                    padding: `${font * 0.3}px ${font * 0.8}px`,
+                    borderRadius: 999,
+                    background: CORAL,
+                    color: CORAL_INK,
+                    fontFamily: MONO,
+                    fontSize: font,
+                    letterSpacing: "0.08em",
+                  }}
+                >
+                  BLEND
+                </div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", width: fader, fontFamily: MONO, fontSize: font, color: MUTED, marginTop: font * 0.4 }}>
+                <div style={{ display: "flex" }}>A</div>
+                <div style={{ display: "flex" }}>B</div>
+              </div>
+            </div>
+            <Deck size={deck} value={visual.right.value} label={visual.right.label} ring={CORAL} />
+          </div>
+        );
+      }
       const gap = size * 0.34;
       return (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap }}>
-            <Deck size={size} value={visual.left.value} label={visual.left.label} lead />
-            <Deck size={size} value={visual.right.value} label={visual.right.label} lead={false} />
+            <Deck size={size} value={visual.left.value} label={visual.left.label} ring={CORAL} />
+            <Deck size={size} value={visual.right.value} label={visual.right.label} ring={VIOLET} />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
-          <img src={linkSvg(visual.link, size * 2 + gap, size * 0.34)} width={size * 2 + gap} height={size * 0.34} alt="" />
+          <img src={linkSvg("cable", size * 2 + gap, size * 0.34)} width={size * 2 + gap} height={size * 0.34} alt="" />
         </div>
       );
     }

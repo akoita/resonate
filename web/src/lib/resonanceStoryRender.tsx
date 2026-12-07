@@ -88,7 +88,7 @@ async function inlineCovers(model: StoryImageModel, apiBase: string): Promise<St
       next.visual = { ...visual, picks: await Promise.all(visual.picks.map(async (p) => ({ ...p, cover: await get(p.cover) }))) };
       break;
     case "turntable":
-    case "spotlight":
+    case "poster":
       next.visual = { ...visual, cover: await get(visual.cover) };
       break;
   }
