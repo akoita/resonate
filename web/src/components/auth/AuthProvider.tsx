@@ -420,7 +420,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, [projectId, publicClient, chainId, activeAccount]);
 
 
-  const authenticate = useCallback(async (mode: WebAuthnMode, inviteCode?: string, preset?: { account: unknown }) => {
+  const authenticate = useCallback(async (
+    mode: WebAuthnMode,
+    inviteCode?: string,
+    preset?: { account: unknown },
+    // Create account on a browser that already holds an account re-opens that
+    // account; only then must the passkey match the saved one.
+    recoveringSavedAccount = false,
+  ) => {
     console.log("[Auth] Starting authentication...", { mode, chainId, projectId });
     setStatus("loading");
     setError(undefined);
@@ -443,11 +450,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         throw new Error("Calculated Smart Account address is zero.");
       }
 
-      // The saved-account check guards passkey choice; an email sign-in has no passkey to pick.
-      const recoverableAddress = preset ? null : getRecoverableSmartAccountAddress();
+      // A plain sign-in opens whichever account the chosen passkey belongs
+      // to: on a shared or test device the person may pick another one, and
+      // the server still proves the signature. The saved-account check only
+      // guards the Create account path that re-opens a saved account.
+      const recoverableAddress = recoveringSavedAccount ? getRecoverableSmartAccountAddress() : null;
       if (recoverableAddress && saAddress.toLowerCase() !== recoverableAddress) {
         throw new Error(
-          `That passkey opens ${shortAddress(saAddress)}, but this browser is trying to recover ${shortAddress(recoverableAddress)}. Choose the passkey for the saved account or clear the saved account before creating a new one.`,
+          `That passkey belongs to another account (${shortAddress(saAddress)}). This browser already has an account (${shortAddress(recoverableAddress)}): choose Sign in to open either one.`,
         );
       }
 
@@ -546,8 +556,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       // #2875: the passkey this browser remembered did not sign (closed prompt,
       // or the passkey is gone from the device). Let the person choose from all
       // their passkeys on the next try instead of asking for the same one again.
-      if (!preset && !signed && mode !== "register" && rememberedPasskeyKey()) {
-        skipPasskeyHintOnce();
+      if (!preset && !signed) {
+        if (mode !== "register" && rememberedPasskeyKey()) skipPasskeyHintOnce();
+        // Never keep the account of a failed try: the next Sign in must ask
+        // the device again instead of repeating the same failure silently.
         setActiveAccount(null);
       }
       const message = formatPasskeyAuthError(err);
@@ -635,7 +647,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const signup = useCallback(async (inviteCode?: string) => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
     if (getRecoverableSmartAccountAddress()) {
-      await authenticate(WebAuthnMode.Login, inviteCode);
+      await authenticate(WebAuthnMode.Login, inviteCode, undefined, true);
       return;
     }
     await authenticate(WebAuthnMode.Register, inviteCode);
