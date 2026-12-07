@@ -2915,7 +2915,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "What a share reveals",
-            text: "The image shows only the numbers and names on it. Without a public link, the link opens the viewer's own Resonance, never yours.",
+            text: "A downloaded image or clip shows the numbers, names and covers on it. A public link shows numbers and names only. Without a public link, the link opens the viewer's own Resonance, never yours.",
           },
         ],
       },

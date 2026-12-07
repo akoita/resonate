@@ -2,13 +2,14 @@
  * A Resonance story as a short silent clip: the story image's layout, drawn
  * on a canvas frame by frame, with the card's motion (bars grow, the record
  * spins and the arm drops, records roll in, numbers count up), recorded in
- * the browser with MediaRecorder. Numbers and names only, like the images:
- * no catalog artwork and no catalog audio (the clip is silent).
+ * the browser with MediaRecorder. Like the downloaded images it shows numbers,
+ * names and the listener's covers; it is silent, so no catalog audio.
  */
 import type { YearRecap } from "./api";
 import type { ResonanceCardKind } from "./resonance";
 import { drawMark, drawStage, drawTag, fitText, roundRect, type ShareFonts } from "./resonanceShareImage";
-import { storyImageModel, type StoryImageModel } from "./resonanceStory";
+import { API_BASE } from "./api";
+import { storyImageModel, storyInitials, type StoryImageModel } from "./resonanceStory";
 
 export type ClipFormat = "story" | "square";
 
@@ -242,7 +243,7 @@ function drawMonths(ctx: CanvasRenderingContext2D, visual: Extract<StoryImageMod
 }
 
 /** The needle drop: the sleeve slides in, the record spins up, the arm swings onto it. */
-function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, t: number) {
+function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, t: number, cover?: CanvasImageSource | null) {
   const u = size / 400;
   const rx = x + 232 * u;
   const ry = y + 200 * u;
@@ -304,6 +305,13 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   roundRect(ctx, -94 * u, -94 * u, 188 * u, 188 * u, 12 * u);
   ctx.fillStyle = sleeve;
   ctx.fill();
+  if (cover) {
+    ctx.save();
+    ctx.clip();
+    drawCoverFill(ctx, cover, -94 * u, -94 * u, 188 * u);
+    ctx.restore();
+    roundRect(ctx, -94 * u, -94 * u, 188 * u, 188 * u, 12 * u);
+  }
   ctx.strokeStyle = CORAL;
   ctx.lineWidth = 3 * u;
   ctx.stroke();
@@ -339,11 +347,18 @@ function drawNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   ctx.restore();
 }
 
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] ?? "?").slice(0, 2);
-  return letters.toUpperCase();
+/** Draws a cover into a square, cropped to fill it. */
+function drawCoverFill(ctx: CanvasRenderingContext2D, image: CanvasImageSource, x: number, y: number, side: number) {
+  const w = "width" in image ? Number(image.width) : side;
+  const h = "height" in image ? Number(image.height) : side;
+  const crop = Math.min(w, h) || side;
+  ctx.drawImage(image, (w - crop) / 2, (h - crop) / 2, crop, crop, x, y, side, side);
 }
+
+/** Covers loaded for one clip, by URL. */
+export type ClipCovers = Map<string, CanvasImageSource>;
+
+const coverOf = (covers: ClipCovers | undefined, url?: string | null) => (url && covers?.get(url)) || null;
 
 /** The records row: each record rolls in, spinning, and its plays count up. Returns its height. */
 function drawRecords(
@@ -353,6 +368,7 @@ function drawRecords(
   top: number,
   t: number,
   fonts: ShareFonts,
+  covers?: ClipCovers,
 ): number {
   const s = l.scale;
   const base = 200 * s;
@@ -405,15 +421,29 @@ function drawRecords(
       ctx.arc(0, 0, size * 0.2, 0, Math.PI * 2);
       ctx.fillStyle = label;
       ctx.fill();
+      const image = coverOf(covers, artist.cover);
+      if (image) {
+        // The cover turns with its record.
+        ctx.save();
+        ctx.clip();
+        drawCoverFill(ctx, image, -size * 0.2, -size * 0.2, size * 0.4);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.02, 0, Math.PI * 2);
+        ctx.fillStyle = "#08080F";
+        ctx.fill();
+      }
       ctx.restore();
-      // The initials stay upright, like the deck numbers in the app.
       ctx.save();
       ctx.globalAlpha = enter;
-      ctx.font = `800 ${size * 0.136}px ${fonts.sans}`;
       ctx.fillStyle = TEXT;
       ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(initials(artist.name), cx + (1 - enter) * 60 * s, cy);
+      if (!image) {
+        // The initials stay upright, like the deck numbers in the app.
+        ctx.font = `800 ${size * 0.136}px ${fonts.sans}`;
+        ctx.textBaseline = "middle";
+        ctx.fillText(storyInitials(artist.name), cx + (1 - enter) * 60 * s, cy);
+      }
       ctx.textBaseline = "alphabetic";
       let ty = y + rowDisc + 8 * s;
       ctx.font = `700 ${30 * s}px ${fonts.sans}`;
@@ -443,18 +473,18 @@ function visualHeight(model: StoryImageModel, l: Layout, fonts: ShareFonts, t: n
   return 0;
 }
 
-function drawVisual(ctx: CanvasRenderingContext2D, model: StoryImageModel, l: Layout, top: number, t: number, fonts: ShareFonts) {
+function drawVisual(ctx: CanvasRenderingContext2D, model: StoryImageModel, l: Layout, top: number, t: number, fonts: ShareFonts, covers?: ClipCovers) {
   const x = (l.width - l.object) / 2;
   if (model.visual.kind === "months") drawMonths(ctx, model.visual, x, top, l.object, t, fonts);
-  else if (model.kind === "first") drawNeedle(ctx, x, top, l.object, t);
-  else if (model.visual.kind === "planets") drawRecords(ctx, model.visual, l, top, t, fonts);
+  else if (model.kind === "first") drawNeedle(ctx, x, top, l.object, t, coverOf(covers, model.cover));
+  else if (model.visual.kind === "planets") drawRecords(ctx, model.visual, l, top, t, fonts, covers);
 }
 
 /** Draws the story at time `t` (0 to 1 of the clip). */
 export function drawStoryFrame(
   ctx: CanvasRenderingContext2D,
   model: StoryImageModel,
-  options: { format: ClipFormat; fonts: ShareFonts; host: string; t: number },
+  options: { format: ClipFormat; fonts: ShareFonts; host: string; t: number; covers?: ClipCovers },
 ) {
   const l = layoutFor(options.format);
   const { fonts, t } = options;
@@ -513,7 +543,7 @@ export function drawStoryFrame(
   });
   y += blockGap - rowGap;
   if (visualH) {
-    drawVisual(ctx, model, l, y, t, fonts);
+    drawVisual(ctx, model, l, y, t, fonts, options.covers);
     y += visualH + 36 * s;
   }
   after.forEach((row) => {
@@ -543,6 +573,33 @@ export function canRecordClips(): boolean {
   return typeof document !== "undefined" && "captureStream" in HTMLCanvasElement.prototype && clipMimeType() !== null;
 }
 
+/** Every cover a model draws. */
+function modelCoverUrls(model: StoryImageModel): string[] {
+  const urls = [model.cover];
+  if (model.visual.kind === "planets") urls.push(...model.visual.artists.map((a) => a.cover));
+  return [...new Set(urls.filter((url): url is string => Boolean(url)))];
+}
+
+/**
+ * Loads covers with CORS so the canvas stays recordable. A cover that can't be
+ * read is left out and its drawn label shows instead.
+ */
+async function loadCovers(urls: string[]): Promise<ClipCovers> {
+  const covers: ClipCovers = new Map();
+  await Promise.all(
+    urls.map(async (url) => {
+      try {
+        const res = await fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(5000) });
+        if (!res.ok) return;
+        covers.set(url, await createImageBitmap(await res.blob()));
+      } catch {
+        // Drawn label instead.
+      }
+    }),
+  );
+  return covers;
+}
+
 /**
  * Plays the story on an off-screen canvas in real time and records it.
  * Resolves with the video and its file extension.
@@ -554,7 +611,8 @@ export async function recordStoryClip(
 ): Promise<{ blob: Blob; extension: "mp4" | "webm" }> {
   const type = clipMimeType();
   if (!type) throw new Error("This browser can't record video");
-  const model = storyImageModel(recap, kind, { days: true });
+  const model = storyImageModel(recap, kind, { days: true, coverBase: API_BASE });
+  const covers = await loadCovers(modelCoverUrls(model));
   const { width, height } = CLIP_SIZES[options.format];
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -562,7 +620,7 @@ export async function recordStoryClip(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No canvas");
   await document.fonts?.ready;
-  drawStoryFrame(ctx, model, { ...options, t: 0 });
+  drawStoryFrame(ctx, model, { ...options, t: 0, covers });
 
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 8_000_000 });
@@ -578,7 +636,7 @@ export async function recordStoryClip(
   await new Promise<void>((resolve) => {
     const frame = () => {
       const t = Math.min(1, (performance.now() - started) / (CLIP_SECONDS * 1000));
-      drawStoryFrame(ctx, model, { ...options, t });
+      drawStoryFrame(ctx, model, { ...options, t, covers });
       options.onProgress?.(t);
       if (t < 1) requestAnimationFrame(frame);
       else resolve();

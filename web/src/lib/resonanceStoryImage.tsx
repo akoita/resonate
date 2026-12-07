@@ -4,7 +4,7 @@
  * reads inline styles only and every box needs `display: flex`.
  */
 import { signatureRings } from "./resonance";
-import type { StoryImageModel, StoryVisual } from "./resonanceStory";
+import { storyInitials, type StoryImageModel, type StoryVisual } from "./resonanceStory";
 
 export type StoryImageFormat = "story" | "square" | "wide";
 
@@ -79,7 +79,8 @@ function monthDialSvg(months: number[], peak: number | null, size: number): stri
 
 /**
  * The needle drop as on the card: a record ringed in violet, its sleeve leaning
- * in front (a plain gradient sleeve, never catalog artwork) and the arm on it.
+ * in front (a gradient sleeve; `Needle` lays the cover over it when there is one)
+ * and the arm on it.
  */
 function needleSvg(size: number): string {
   const grooves = [118, 100, 82]
@@ -90,10 +91,163 @@ function needleSvg(size: number): string {
   );
 }
 
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] ?? "?").slice(0, 2);
-  return letters.toUpperCase();
+/** The needle drop, with the first song's cover on the sleeve when the download has one. */
+function Needle({ size, cover }: { size: number; cover?: string | null }) {
+  const u = size / 400;
+  const side = 188 * u;
+  return (
+    <div style={{ display: "flex", position: "relative", width: size, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+      <img src={needleSvg(size)} width={size} height={size} alt="" />
+      {cover && (
+        // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+        <img
+          src={cover}
+          width={side}
+          height={side}
+          alt=""
+          style={{
+            position: "absolute",
+            left: 34 * u,
+            top: 120 * u,
+            width: side,
+            height: side,
+            objectFit: "cover",
+            borderRadius: 12 * u,
+            border: `${Math.max(2, 3 * u)}px solid ${CORAL}`,
+            transform: "rotate(-8deg)",
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const initials = storyInitials;
+
+/** A record for the stems turntable: violet dotted and Tomato dashed rings, grooves, and the arm. */
+function turntableSvg(size: number): string {
+  const grooves = [0.4, 0.34, 0.28]
+    .map((f) => `<circle cx="200" cy="200" r="${f * 400}" fill="none" stroke="rgba(244,242,255,0.08)" stroke-width="2" stroke-dasharray="${f > 0.3 ? "10 8" : "none"}"/>`)
+    .join("");
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><radialGradient id="v" cx="0.4" cy="0.35" r="0.8"><stop offset="0%" stop-color="#22202e"/><stop offset="75%" stop-color="#0b0a12"/></radialGradient></defs><circle cx="200" cy="200" r="196" fill="#15141d" stroke="${HAIRLINE}" stroke-width="2"/><circle cx="200" cy="200" r="182" fill="none" stroke="${CORAL}" stroke-width="4" stroke-dasharray="16 10"/><circle cx="200" cy="200" r="170" fill="url(#v)"/><circle cx="200" cy="200" r="164" fill="none" stroke="${VIOLET}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>${grooves}</svg>`,
+  );
+}
+
+/** The tonearm alone, on the turntable's 400 grid. */
+function armSvg(size: number): string {
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><circle cx="352" cy="40" r="20" fill="#D9D4F2"/><line x1="352" y1="40" x2="290" y2="230" stroke="#B9B3D6" stroke-width="12" stroke-linecap="round"/><rect x="276" y="222" width="30" height="20" rx="4" fill="${CORAL}" transform="rotate(18 290 232)"/></svg>`,
+  );
+}
+
+/** A soft cone of light from above onto the record. */
+function spotlightSvg(size: number): string {
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${VIOLET}" stop-opacity="0.55"/><stop offset="100%" stop-color="${VIOLET}" stop-opacity="0"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0%" stop-color="${CORAL}" stop-opacity="0.35"/><stop offset="100%" stop-color="${CORAL}" stop-opacity="0"/></radialGradient></defs><polygon points="170,0 230,0 380,330 20,330" fill="url(#b)"/><ellipse cx="200" cy="230" rx="190" ry="170" fill="url(#g)"/><rect x="160" y="0" width="80" height="10" rx="4" fill="#D9D4F2" opacity="0.8"/></svg>`,
+  );
+}
+
+/** What joins two decks: a crossfader for the DJ, a patch cable for remixes. */
+function linkSvg(link: "crossfader" | "cable", width: number, height: number): string {
+  const w = 400;
+  const h = (400 * height) / width;
+  const body =
+    link === "crossfader"
+      ? `<rect x="120" y="${h / 2 - 3}" width="160" height="6" rx="3" fill="${HAIRLINE}"/><rect x="186" y="${h / 2 - 12}" width="28" height="24" rx="5" fill="${CORAL}"/>`
+      : `<path d="M 80 2 C 80 ${h}, 320 ${h}, 320 2" fill="none" stroke="${CORAL}" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="4" r="7" fill="${CORAL}"/><circle cx="320" cy="4" r="7" fill="${VIOLET}"/>`;
+  return svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${w} ${h.toFixed(1)}">${body}</svg>`);
+}
+
+/** A record label: the cover when there is one, else initials on the brand gradient. */
+function Label({ size, left, top, cover, text }: { size: number; left: number; top: number; cover?: string | null; text: string }) {
+  if (cover) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+      <img src={cover} width={size} height={size} alt="" style={{ position: "absolute", left, top, width: size, height: size, borderRadius: 999, objectFit: "cover" }} />
+    );
+  }
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left,
+        top,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: size,
+        height: size,
+        borderRadius: 999,
+        background: `linear-gradient(135deg, ${VIOLET}, ${CORAL})`,
+        color: TEXT,
+        fontWeight: 800,
+        fontSize: size * 0.34,
+      }}
+    >
+      {text}
+    </div>
+  );
+}
+
+/** The spindle dot on a label. */
+function Spindle({ size, centre }: { size: number; centre: number }) {
+  const dot = Math.max(6, size * 0.025);
+  return <div style={{ position: "absolute", left: centre - dot / 2, top: centre - dot / 2, width: dot, height: dot, borderRadius: 999, background: INK }} />;
+}
+
+/** One deck: a record with a number and a word on its label. */
+function Deck({ size, value, label, lead }: { size: number; value: string; label: string; lead: boolean }) {
+  const inner = size * 0.46;
+  return (
+    <div style={{ display: "flex", position: "relative", width: size, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+      <img src={vinylSvg(size, lead ? CORAL : VIOLET)} width={size} height={size} alt="" />
+      <div
+        style={{
+          position: "absolute",
+          left: (size - inner) / 2,
+          top: (size - inner) / 2,
+          width: inner,
+          height: inner,
+          borderRadius: 999,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          background: lead ? CORAL : SURFACE_HIGH,
+          border: `2px solid ${lead ? CORAL : HAIRLINE}`,
+          color: lead ? CORAL_INK : TEXT,
+        }}
+      >
+        <div style={{ display: "flex", fontWeight: 800, fontSize: inner * 0.34, lineHeight: 1 }}>{value}</div>
+        <div style={{ display: "flex", fontFamily: MONO, fontSize: inner * 0.12, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: inner * 0.04 }}>{label}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Deterministic dots around the orbit, one per new artist up to a cap. */
+function orbitSvg(count: number, size: number): string {
+  const rings = [0.46, 0.36, 0.26];
+  const ringSvg = rings
+    .map((f, i) => `<circle cx="200" cy="200" r="${f * 400}" fill="none" stroke="${i === 0 ? VIOLET : HAIRLINE}" stroke-width="2" ${i === 0 ? 'stroke-dasharray="3 9" stroke-linecap="round"' : ""}/>`)
+    .join("");
+  const dots: string[] = [];
+  const shown = Math.min(Math.max(count, 0), 36);
+  for (let i = 0; i < shown; i++) {
+    const ring = rings[i % 3];
+    const angle = (i * 137.5 * Math.PI) / 180;
+    const x = 200 + Math.cos(angle) * ring * 400;
+    const y = 200 + Math.sin(angle) * ring * 400;
+    const r = i === 0 ? 11 : 4 + ((i * 7) % 5);
+    const fill = i === 0 ? CORAL : i % 4 === 1 ? VIOLET_TEXT : i % 4 === 2 ? VIOLET : "rgba(244,242,255,0.55)";
+    dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`);
+  }
+  return svgData(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 400 400">${ringSvg}<circle cx="200" cy="200" r="78" fill="#0B0A12" stroke="${HAIRLINE}" stroke-width="2"/>${dots.join("")}</svg>`,
+  );
 }
 
 /** A vinyl record (grooves, no label): the label sits on top as a box. */
@@ -108,7 +262,7 @@ function vinylSvg(size: number, ring: string | null): string {
 }
 
 /** A record row: one vinyl per artist, sized by plays, the leader ringed in Tomato. */
-function Records({ artists, scale, wide }: { artists: Array<{ name: string; share: string; detail?: string; weight: number }>; scale: number; wide: boolean }) {
+function Records({ artists, scale, wide }: { artists: Array<{ name: string; share: string; detail?: string; weight: number; cover?: string | null }>; scale: number; wide: boolean }) {
   const max = Math.max(...artists.map((a) => a.weight), 0.01);
   // Tall formats get bigger records, three over two; the wide preview keeps one row.
   const base = (wide ? 70 : 200) * scale;
@@ -123,6 +277,16 @@ function Records({ artists, scale, wide }: { artists: Array<{ name: string; shar
             <div style={{ display: "flex", position: "relative", width: size, height: size }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
               <img src={vinylSvg(size, index === 0 ? CORAL : null)} width={size} height={size} alt="" />
+              {artist.cover ? (
+                // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+                <img
+                  src={artist.cover}
+                  width={label}
+                  height={label}
+                  alt=""
+                  style={{ position: "absolute", left: (size - label) / 2, top: (size - label) / 2, width: label, height: label, borderRadius: 999, objectFit: "cover" }}
+                />
+              ) : (
               <div
                 style={{
                   position: "absolute",
@@ -142,6 +306,7 @@ function Records({ artists, scale, wide }: { artists: Array<{ name: string; shar
               >
                 {initials(artist.name)}
               </div>
+              )}
             </div>
             <div style={{ display: "flex", marginTop: 6 * scale, fontSize: (wide ? 14 : 30) * scale, fontWeight: 700, maxWidth: cell, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
               {artist.name}
@@ -164,7 +329,9 @@ function Visual({
   scale,
   wide,
   objectSize,
+  cover,
 }: {
+  cover?: string | null;
   visual: StoryVisual;
   kind: string;
   seed: string;
@@ -267,6 +434,16 @@ function Visual({
                 <div style={{ display: "flex", fontFamily: MONO, color: CORAL, fontSize: (wide ? 20 : 30) * scale, minWidth: (wide ? 34 : 52) * scale }}>
                   {numbered ? String(index + 1).padStart(2, "0") : item.title}
                 </div>
+                {item.cover && (
+                  // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
+                  <img
+                    src={item.cover}
+                    width={(wide ? 44 : 84) * scale}
+                    height={(wide ? 44 : 84) * scale}
+                    alt=""
+                    style={{ width: (wide ? 44 : 84) * scale, height: (wide ? 44 : 84) * scale, borderRadius: 10 * scale, objectFit: "cover", flexShrink: 0 }}
+                  />
+                )}
                 <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
                   {numbered && (
                     <div style={{ display: "flex", fontSize: (wide ? 24 : 40) * scale, fontWeight: 700 }}>{item.title}</div>
@@ -313,9 +490,84 @@ function Visual({
         </div>
       );
     }
+    case "turntable": {
+      // Leaves room for the chips under it.
+      const size = Math.round(objectSize * (wide ? 0.62 : 0.82));
+      const label = size * 0.36;
+      return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 36 * scale }}>
+          <div style={{ display: "flex", position: "relative", width: size, height: size }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+            <img src={turntableSvg(size)} width={size} height={size} alt="" />
+            <Label size={label} left={(size - label) / 2} top={(size - label) / 2} cover={visual.cover} text={visual.initials} />
+            <Spindle size={size} centre={size / 2} />
+            {/* The arm sits over the label, drawn on its own layer. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+            <img src={armSvg(size)} width={size} height={size} alt="" style={{ position: "absolute", left: 0, top: 0 }} />
+          </div>
+          <Visual visual={{ kind: "words", words: visual.words }} kind={kind} seed={seed} scale={scale} wide={wide} objectSize={objectSize} />
+        </div>
+      );
+    }
+    case "spotlight": {
+      const size = objectSize;
+      const label = size * 0.42;
+      return (
+        <div style={{ display: "flex", position: "relative", width: size, height: size }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+          <img src={spotlightSvg(size)} width={size} height={size} alt="" />
+          <div style={{ display: "flex", position: "absolute", left: size * 0.12, top: size * 0.16, width: size * 0.76, height: size * 0.76 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+            <img src={vinylSvg(size * 0.76, CORAL)} width={size * 0.76} height={size * 0.76} alt="" />
+            <Label size={label} left={(size * 0.76 - label) / 2} top={(size * 0.76 - label) / 2} cover={visual.cover} text={visual.initials} />
+            <Spindle size={size} centre={(size * 0.76) / 2} />
+          </div>
+        </div>
+      );
+    }
+    case "orbit": {
+      const size = Math.round(objectSize * (visual.picks.length > 0 ? (wide ? 0.5 : 0.78) : 1));
+      return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 28 * scale, width: "100%" }}>
+          {visual.count > 0 && (
+            <div style={{ display: "flex", position: "relative", width: size, height: size }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+              <img src={orbitSvg(visual.count, size)} width={size} height={size} alt="" />
+              <div style={{ position: "absolute", left: 0, top: 0, width: size, height: size, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ display: "flex", fontWeight: 800, fontSize: size * 0.11, lineHeight: 1 }}>{visual.value}</div>
+                <div style={{ display: "flex", fontFamily: MONO, fontSize: size * 0.035, color: VIOLET_TEXT, letterSpacing: "0.08em", textTransform: "uppercase", marginTop: size * 0.015 }}>{visual.label}</div>
+              </div>
+            </div>
+          )}
+          {visual.picks.length > 0 && (
+            <Visual
+              visual={{ kind: "list", items: visual.picks.slice(0, wide ? 2 : 3).map((pick) => ({ title: pick.title, detail: pick.detail, cover: pick.cover })) }}
+              kind={kind}
+              seed={seed}
+              scale={scale * (wide ? 0.7 : 0.8)}
+              wide={wide}
+              objectSize={objectSize}
+            />
+          )}
+        </div>
+      );
+    }
+    case "decks": {
+      const size = Math.round(objectSize * (wide ? 0.62 : 0.6));
+      const gap = size * 0.34;
+      return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap }}>
+            <Deck size={size} value={visual.left.value} label={visual.left.label} lead />
+            <Deck size={size} value={visual.right.value} label={visual.right.label} lead={false} />
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image */}
+          <img src={linkSvg(visual.link, size * 2 + gap, size * 0.34)} width={size * 2 + gap} height={size * 0.34} alt="" />
+        </div>
+      );
+    }
     case "none":
-      // eslint-disable-next-line @next/next/no-img-element -- Satori draws <img>, not next/image
-      return kind === "first" ? <img src={needleSvg(objectSize)} width={objectSize} height={objectSize} alt="" /> : null;
+      return kind === "first" ? <Needle size={objectSize} cover={cover} /> : null;
     default:
       return null;
   }
@@ -375,7 +627,7 @@ export function StoryImage({
       ))}
     </div>
   );
-  const visual = <Visual visual={model.visual} kind={model.kind} seed={seed} scale={scale} wide={wide} objectSize={objectSize} />;
+  const visual = <Visual visual={model.visual} kind={model.kind} seed={seed} scale={scale} wide={wide} objectSize={objectSize} cover={model.cover} />;
   const after = (model.cue || model.note) && (
     <div style={{ display: "flex", flexDirection: "column", alignItems: wide ? "flex-start" : "center", gap: 10 * scale, maxWidth: wide ? 520 : width - 200 * scale }}>
       {model.cue && (
