@@ -25,6 +25,8 @@ import "../styles/track-about.css";
 import "../styles/focus-banner.css";
 import "../styles/track-artist-note.css";
 import "../styles/ask-dj.css";
+// The calm /player console (Session dock as the reference); last so it wins.
+import "../styles/player-calm.css";
 import AppShell from "../components/layout/AppShell";
 import AuthProvider from "../components/auth/AuthProvider";
 import SignupEmailPrompt from "../components/auth/SignupEmailPrompt";

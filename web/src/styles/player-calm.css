@@ -1,0 +1,181 @@
+/* ======================================================================
+ * A calmer /player console, with the Session dock as the reference: the
+ * queue is the main event, everything else is one quiet line until asked.
+ *
+ * - About this track and Ask the DJ: two closed rows side by side; the one
+ *   opened takes the full width.
+ * - Up next header on one line: label, place in the queue, icon actions.
+ * - Two-line queue rows (title over artist), like the dock.
+ * - Loop and repeat under the queue; Share is a closed row.
+ *
+ * Loaded last, scoped to the console.
+ * ==================================================================== */
+
+/* The header no longer carries the old two-line block's padding and rule. */
+.player-floating-console .player-status-area {
+  margin-bottom: 4px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.player-floating-console .player-action-panel {
+  margin: 4px 0 8px;
+  padding: 10px 0;
+}
+
+/* ---- About this track + Ask the DJ ------------------------------------ */
+
+.player-track-extras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+  margin: 0 0 8px;
+}
+
+.player-track-extras > .track-about,
+.player-track-extras > .ask-dj {
+  margin: 0;
+  min-width: 0;
+}
+
+.player-track-extras > [open] {
+  grid-column: 1 / -1;
+}
+
+.player-track-extras .track-about__summary,
+.player-track-extras .ask-dj__summary {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.player-track-extras .track-about__summary > span,
+.player-track-extras .ask-dj__summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Too narrow for two: stack them. */
+@container (max-width: 300px) {
+  .player-track-extras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Up next header ---------------------------------------------------- */
+
+.player-queue-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin-bottom: 6px;
+}
+
+.player-queue-head .queue-manifest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 auto;
+}
+
+.player-action-chip.player-action-chip--icon {
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--r-on-surface-variant);
+}
+
+.player-action-chip.player-action-chip--icon:hover,
+.player-action-chip.player-action-chip--icon:focus-visible {
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+}
+
+/* The Undo line after Clear queue wraps under the header. */
+.player-queue-head .queue-clear-status {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+/* ---- Two-line queue rows, like the dock -------------------------------- */
+
+.player-floating-console .queue-item-left {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.player-floating-console .queue-item-left > * {
+  max-width: 100%;
+}
+
+/* The list takes the room the calmer header gives back. */
+aside.player-floating-console > .queue-section {
+  flex: 1 1 0;
+  min-height: 260px;
+}
+
+aside.player-floating-console .queue-list {
+  max-height: none;
+  min-height: 120px;
+  flex: 1 1 auto;
+}
+
+.player-floating-console .queue-section > details.listening-controls {
+  margin: 8px 0 0;
+  padding: 10px 0 0;
+  border-bottom: 0;
+}
+
+/* ---- Share: a closed row ----------------------------------------------- */
+
+.player-share-disclosure {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--r-chrome-border);
+}
+
+.player-share-disclosure[open] .lc-caret {
+  transform: rotate(45deg);
+}
+
+.player-share-disclosure[open] > .player-share-disclosure__summary {
+  margin-bottom: 8px;
+}
+
+.player-share-disclosure__summary:focus-visible {
+  outline: 2px solid var(--brand-hyacinth-text);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.player-share-disclosure__summary .lc-caret {
+  margin-left: auto;
+}
+
+/* "Playlist saved" after Save queue also wraps under the header. */
+.player-queue-head .lc-status {
+  flex-basis: 100%;
+}
+
+.player-queue-head .queue-save {
+  display: contents;
+}
+
+/* Loop and repeat opened: the queue gives back room and the console scrolls,
+ * so its fields are never squeezed out of reach. */
+aside.player-floating-console > .queue-section:has(> details.listening-controls[open]) {
+  flex: 0 0 auto;
+}
+
+aside.player-floating-console > .queue-section:has(> details.listening-controls[open]) .queue-list {
+  flex: 0 0 auto;
+  max-height: 30vh;
+}

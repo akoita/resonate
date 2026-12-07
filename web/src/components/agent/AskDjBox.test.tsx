@@ -24,7 +24,19 @@ describe("AskDjBox (#2773)", () => {
     expect(html).toContain("Ask the DJ");
     expect(html).toContain('maxLength="200"');
     expect(html).toContain('enterKeyHint="send"');
-    expect(html).toMatch(/What you type isn(&#x27;|')t saved/);
+    expect(html).toContain("Nothing you type is kept.");
+  });
+
+  it("starts closed in Now Playing, with one short hint and no voice notice", () => {
+    const html = renderToStaticMarkup(
+      <AskDjBox token="t" sessionId={null} currentTrackId="trk-1" surface="now_playing" collapsible />,
+    );
+    expect(html).toMatch(/^<details class="ask-dj ask-dj--collapsible"/);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).toContain('<summary class="ask-dj__summary">');
+    expect(html).toContain('aria-label="Ask the DJ"');
+    expect(html).not.toContain("speech recognition");
+    expect(html.match(/class="ask-dj__hint"/g)).toHaveLength(1);
   });
 
   it("hides the microphone where speech recognition is not available (#2774)", () => {
