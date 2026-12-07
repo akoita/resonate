@@ -205,6 +205,16 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "resolve the erased account, and an anonymized identity is a live credential with a fake owner.",
   },
   {
+    model: "EmailSignInSigner",
+    disposition: "delete",
+    reason:
+      "The directory from an email signer to the smart account it was added to; keeping it would "
+      + "let a later email sign-in resolve the erased account.",
+    note:
+      "The signer stays installed on the smart account on chain, which this database cannot change; "
+      + "the person removes it with their own keys.",
+  },
+  {
     model: "WebAuthnCredential",
     disposition: "delete",
     reason:

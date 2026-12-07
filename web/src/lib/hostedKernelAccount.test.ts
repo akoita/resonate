@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { SIGN_IN_METHOD_KEY, emailSignInEnabled, rememberSignInMethod, signedInWithEmail } from "./hostedKernelAccount";
+import {
+  SIGN_IN_METHOD_KEY,
+  emailSignInEnabled,
+  parseEmailSignerTarget,
+  rememberEmailSignerTarget,
+  rememberSignInMethod,
+  rememberedEmailSignerTarget,
+  signedInWithEmail,
+} from "./hostedKernelAccount";
 
 function memory() {
   const map = new Map<string, string>();
@@ -37,5 +45,40 @@ describe("email sign-in account helpers (#2876)", () => {
     expect(emailSignInEnabled("true", s, "?preview=off", true)).toBe(false);
     expect(emailSignInEnabled("true", s, "", true)).toBe(false);
     expect(emailSignInEnabled(undefined, memory(), "?preview=something-else", false)).toBe(false);
+  });
+});
+
+describe("email signer target (#2877)", () => {
+  const target = {
+    accountAddress: "0xAbCd000000000000000000000000000000000001",
+    passkey: { pubX: "a".repeat(64), pubY: "b".repeat(64), idHash: `0x${"c".repeat(64)}` },
+  };
+
+  it("accepts a well-formed target and normalises the address", () => {
+    expect(parseEmailSignerTarget({ ...target, chainId: 84532 })).toEqual({
+      accountAddress: target.accountAddress.toLowerCase(),
+      passkey: target.passkey,
+    });
+  });
+
+  it("refuses anything malformed", () => {
+    expect(parseEmailSignerTarget(null)).toBeNull();
+    expect(parseEmailSignerTarget({ ...target, accountAddress: "0x12" })).toBeNull();
+    expect(parseEmailSignerTarget({ ...target, passkey: { ...target.passkey, pubX: "zz" } })).toBeNull();
+    expect(parseEmailSignerTarget({ accountAddress: target.accountAddress })).toBeNull();
+  });
+
+  it("is remembered for the email session and forgotten with it", () => {
+    const data = new Map<string, string>();
+    const store = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+      removeItem: (key: string) => void data.delete(key),
+    };
+    rememberSignInMethod("email", store);
+    rememberEmailSignerTarget(parseEmailSignerTarget(target), store);
+    expect(rememberedEmailSignerTarget(store)?.accountAddress).toBe(target.accountAddress.toLowerCase());
+    rememberSignInMethod("passkey", store);
+    expect(rememberedEmailSignerTarget(store)).toBeNull();
   });
 });

@@ -22,21 +22,54 @@ payout or price changes.
 - An account with no recorded passkey gets a short explanation instead of an
   empty list.
 
+- **Add email sign-in** (shown while the passkey is the only method, where
+  email sign-in is on): the person proves an email address with a code, then
+  their passkey approves once. From then on a code sent to that address opens
+  the same account, at the same address, so a lost passkey no longer loses the
+  account. The page then lists "Email code" and replaces the single-method
+  warning.
+- One email, one account: an address that already signs in to its own account,
+  or is already a method of another account, is refused before the passkey is
+  asked for anything.
+
+## How adding an email works
+
+- The email signer is the key the wallet provider holds for that address (see
+  [Email sign-in](email_sign_in.md)); Resonate never holds it.
+- The browser sends one transaction from the person's smart account to itself,
+  signed by the passkey: Kernel `installModule` with the ECDSA validator and the
+  signer as its owner, allowed to call `execute`
+  (`web/src/lib/addEmailSignIn.ts`). The account pays its own network fee.
+- `POST /me/sign-in-methods/email/check` runs every refusal that needs no chain
+  read; `POST /me/sign-in-methods/email` records the method only after the
+  validator's storage on chain shows that signer for the caller's own account
+  (`EmailSignInSignerService`, table `EmailSignInSigner`).
+- Sign-in: after the code, the browser asks the public
+  `POST /auth/email-signer/lookup` which account the signer was added to and
+  signs in to that address with the email signer. The lookup grants nothing:
+  `/auth/verify` proves the signature against the account as for any sign-in.
+- The second method is a full second key: it can sign in and pay. Limits and a
+  waiting period for changes are tracked in #2878 and #2879 and come before
+  real money.
+
 ## How it works
 
 - `GET /me/sign-in-methods` (signed-in) returns
-  `{ passkeys: [{ id, addedAt, lastUsedAt }] }` from `PasskeyIdentity`. It never
+  `{ passkeys: [{ id, addedAt, lastUsedAt }], emails: [{ id, addedAt }] }`
+  from `PasskeyIdentity` and `EmailSignInSigner`. It never
   returns key material. `lastUsedAt` is the record's last update, which each
   passkey sign-in refreshes.
 - Web: `SignInMethodsPanel.tsx` (presentational `SignInMethodsView` plus the
   loader), wired into `web/src/app/settings/page.tsx`.
-- Tests: `auth.integration.spec.ts`, `SignInMethodsPanel.test.tsx`.
+- Tests: `auth.integration.spec.ts`, `email_sign_in_signer.integration.spec.ts`,
+  `SignInMethodsPanel.test.tsx`, `AddEmailSignIn.test.tsx`,
+  `addEmailSignIn.test.ts`.
 
 ## Not yet (tracked in #2877 and the sprint plan)
 
-- Adding a second sign-in method, renaming and removing one. These depend on
-  the additional sign-in methods (#2876) and the waiting period for changes
-  (#2878).
+- Removing or replacing the email method, and renaming a passkey. Removal
+  comes with the waiting period for changes (#2878).
+- Quick checkout when signed in with email (standard checkout works).
 - Showing which device holds a passkey.
 
 Related: the sign-in prompt asks for the passkey used last (#2875), and asks
