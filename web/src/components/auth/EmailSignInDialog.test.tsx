@@ -61,11 +61,18 @@ describe("EmailSignInView", () => {
   });
 
   it("asks a new account for its invitation code as the last step", () => {
-    const html = render({ step: "invite", inviteCode: "ABCD", problem: "Sign-up is by invitation." });
+    const html = render({ step: "invite", intent: "create", inviteCode: "ABCD", problem: "Sign-up is by invitation." });
     expect(html).toContain("Your email is confirmed.");
     expect(html).toContain("Invitation code");
     expect(html).toContain("Create account");
     expect(html).toContain("Sign-up is by invitation.");
+  });
+
+  it("tells a sign-in with an unknown address that no account uses it, and offers the passkey", () => {
+    const html = render({ step: "invite", intent: "sign-in", onPasskey: () => {} });
+    expect(html).toContain("no Resonate account signs in with this address yet");
+    expect(html).toContain("Sign in with your passkey");
+    expect(html).toContain("Invitation code");
   });
 
   it("announces a new code in the status line", () => {
@@ -108,6 +115,9 @@ describe("afterEmailSignIn", () => {
 
   it("moves to the invitation step when a new account needs a code", () => {
     expect(afterEmailSignIn({ ok: false, message: "By invitation.", errorCode: "invite_required" }, "code"))
+      .toEqual({ close: false, step: "invite", problem: "" });
+    // A refused code on the invitation step itself is a problem to show.
+    expect(afterEmailSignIn({ ok: false, message: "By invitation.", errorCode: "invite_required" }, "invite"))
       .toEqual({ close: false, step: "invite", problem: "By invitation." });
     expect(afterEmailSignIn({ ok: false, message: "Not valid.", errorCode: "invite_invalid" }, "invite"))
       .toEqual({ close: false, step: "invite", problem: "Not valid." });

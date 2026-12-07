@@ -168,7 +168,11 @@ export function afterEmailSignIn(result: EmailSignInResult, step: EmailSignInSte
   | { close: true }
   | { close: false; step: EmailSignInStep; problem: string } {
   if (result.ok) return { close: true };
-  return { close: false, step: result.errorCode?.startsWith("invite_") ? "invite" : step, problem: result.message };
+  const needsInvite = Boolean(result.errorCode?.startsWith("invite_"));
+  // Arriving at the invitation step, the step's own text already says a code
+  // is needed; the same sentence in red right under it read as a failure.
+  const arriving = needsInvite && step !== "invite" && result.errorCode === "invite_required";
+  return { close: false, step: needsInvite ? "invite" : step, problem: arriving ? "" : result.message };
 }
 
 export type EmailSignInViewProps = {
@@ -275,6 +279,10 @@ export function EmailSignInView({
       <p className={styles.lead}>
         Enter the code we sent to <strong>{sentTo}</strong>. It can take a minute; check your spam folder too.
       </p>
+      <p className={styles.hint}>
+        The email comes from our sign-in provider: look for a sender named &quot;Notifications&quot; and a
+        subject that starts with the code.
+      </p>
       <form className={styles.form} onSubmit={onCheckCode}>
         <label className={styles.label} htmlFor={`${ids}-code`}>{EMAIL_CODE_LENGTH}-digit code</label>
         <div className={styles.row}>
@@ -310,9 +318,28 @@ export function EmailSignInView({
 
   {step === "invite" ? (
     <>
-      <p className={styles.lead}>
-        Your email is confirmed. Resonate is open by invitation during the preview, so a new account needs an invitation code.
-      </p>
+      {intent === "sign-in" ? (
+        <>
+          <p className={styles.lead}>
+            Your email is confirmed, but no Resonate account signs in with this address yet.
+          </p>
+          {onPasskey ? (
+            <p className={styles.lead}>
+              Created your account with a passkey?{" "}
+              <button type="button" className="wallet-error-action" onClick={onPasskey} disabled={busy}>
+                Sign in with your passkey
+              </button>
+            </p>
+          ) : null}
+          <p className={styles.lead}>
+            New here? Resonate is open by invitation during the preview: enter your invitation code to create an account.
+          </p>
+        </>
+      ) : (
+        <p className={styles.lead}>
+          Your email is confirmed. Resonate is open by invitation during the preview, so a new account needs an invitation code.
+        </p>
+      )}
       <form className={styles.form} onSubmit={onFinish}>
         <label className={styles.label} htmlFor={`${ids}-invite`}>Invitation code</label>
         <div className={styles.row}>

@@ -475,7 +475,7 @@ export function renderWaitlistInvitationEmail(
   // #2881: an address that already has an account redeems the code from that account.
   const how = input.existingAccount
     ? "You already have a Resonate account with this email address. Sign in to it first, then open the link below and enter the code there. Please don't create a second account."
-    : "Open the link below, or choose Create account on Resonate and enter the code. Your account is protected by a passkey on your device: no password, nothing to install.";
+    : "Open the link below, or choose Create account on Resonate and enter the code. There is no password to remember and nothing to install.";
   const action = input.existingAccount ? "Set up your artist profile" : "Create your account";
   const expiry = input.expiresAt
     ? `The code works once and expires on ${input.expiresAt.toISOString().slice(0, 10)}.`
