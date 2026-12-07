@@ -29,8 +29,9 @@ describe("Resonance story links and images", () => {
   it("speaks in the first person, from the year's numbers", () => {
     const recap = full();
     const top = storyImageModel(recap, "top-artist");
-    expect(top.big).toBe(recap.listening.topArtists[0].name);
-    expect(top.eyebrow).toBe("My artist of the year");
+    expect(top.title).toBe("My artist of the year");
+    expect(top.eyebrow).toMatch(/^Nº 1 · /);
+    expect(top.visual).toMatchObject({ kind: "poster", name: recap.listening.topArtists[0].name, cover: null });
     const tracks = storyImageModel(recap, "tracks");
     expect(tracks.visual.kind).toBe("list");
     expect(tracks.alt).toContain(recap.listening.topTracks[0].title);

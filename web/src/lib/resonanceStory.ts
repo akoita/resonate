@@ -1,8 +1,8 @@
 /**
  * One Resonance story as words and shapes, for its share image and its link
- * preview. First person, because the listener is the one posting it. Drawn
- * from numbers and names only: no catalog artwork, and nothing about who the
- * listener is.
+ * preview. First person, because the listener is the one posting it. Nothing
+ * about who the listener is. Covers appear only in the listener's own
+ * downloads (`coverBase`); public links and their previews carry none.
  */
 import type { YearRecap } from "./api";
 import { formatListeningTime, MOMENT_LABELS, topMoment } from "./listeningStats";
@@ -49,9 +49,23 @@ export function availableStoryKinds(recap: YearRecap): ResonanceCardKind[] {
 export type StoryVisual =
   | { kind: "signature"; months: number[] }
   | { kind: "months"; months: number[]; peak: number | null; centre: { year: string; label: string } }
-  | { kind: "planets"; artists: Array<{ name: string; share: string; detail?: string; weight: number }> }
-  | { kind: "list"; items: Array<{ title: string; detail: string }> }
+  | { kind: "planets"; artists: Array<{ name: string; share: string; detail?: string; weight: number; cover?: string | null }> }
+  | { kind: "list"; items: Array<{ title: string; detail: string; cover?: string | null }> }
   | { kind: "words"; words: string[] }
+  /** The #1 song on a record, its stems as chips under it. */
+  | { kind: "turntable"; words: string[]; cover?: string | null; initials: string }
+  /** The artist of the year as a framed poster with a name plate, over a print of the name. */
+  | { kind: "poster"; cover?: string | null; initials: string; name: string }
+  /** The day as a 24 h dial, the peak moment lit, with genre chips under it. */
+  | { kind: "moment"; shares: Record<"morning" | "afternoon" | "evening" | "night", number>; top: "morning" | "afternoon" | "evening" | "night" | null; label: string; percent: number; words: string[] }
+  /** Remix inputs patched into the published output. */
+  | { kind: "patchbay"; started: number; published: number }
+  /** Big numbered tiles. */
+  | { kind: "readouts"; items: Array<{ value: string; label: string }> }
+  /** New artists as an orbit, with the early-ear releases under it. */
+  | { kind: "orbit"; count: number; value: string; label: string; picks: Array<{ title: string; detail: string; cover?: string | null }> }
+  /** Two decks with a number on each (AI DJ sets and songs, remixes started and published). */
+  | { kind: "decks"; left: { value: string; label: string }; right: { value: string; label: string }; link: "crossfader" | "cable" }
   | { kind: "none" };
 
 export interface StoryImageModel {
@@ -68,6 +82,8 @@ export interface StoryImageModel {
   note?: string | null;
   /** Faint word behind the story. */
   backdrop: string;
+  /** The first song's cover, for its sleeve, when covers were asked for. */
+  cover?: string | null;
   visual: StoryVisual;
   /** Short alt text for the image. */
   alt: string;
@@ -75,6 +91,43 @@ export interface StoryImageModel {
 
 function plural(count: number, one: string, many = `${one}s`) {
   return `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
+}
+
+interface CoverSource {
+  releaseId: string;
+  artworkUrl: string | null;
+  hasUploadedArtwork: boolean;
+  artworkRevision: number;
+}
+
+/**
+ * Where a release's cover can be fetched: its own URL, else the uploaded artwork
+ * on the API at `base`. Null when the release has none.
+ */
+export function storyCoverUrl(item: CoverSource | null | undefined, base: string): string | null {
+  if (!item) return null;
+  const root = base.replace(/\/$/, "");
+  if (item.artworkUrl) {
+    if (/^https?:\/\//.test(item.artworkUrl)) return item.artworkUrl;
+    if (item.artworkUrl.startsWith("/")) return `${root}${item.artworkUrl}`;
+    return null;
+  }
+  if (!item.hasUploadedArtwork || !item.releaseId) return null;
+  const revision = Number.isInteger(item.artworkRevision) && item.artworkRevision > 0 ? `/v${item.artworkRevision}` : "";
+  return `${root}/catalog/releases/${encodeURIComponent(item.releaseId)}/artwork${revision}`;
+}
+
+export function storyInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? `${words[0][0]}${words[1][0]}` : (words[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function listNames(names: string[], total: number) {
+  if (names.length === 0) return "";
+  const rest = total - names.length;
+  const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return rest > 0 ? `${names.join(", ")} and ${rest.toLocaleString("en")} more` : joined;
 }
 
 function percentOf(part: number, total: number) {
@@ -89,7 +142,7 @@ function percentOf(part: number, total: number) {
 export function storyImageModel(
   recap: YearRecap,
   kind: ResonanceCardKind,
-  options: { days?: boolean } = {},
+  options: { days?: boolean; coverBase?: string } = {},
 ): StoryImageModel {
   const { listening, year } = recap;
   const months = monthlyMinutes(recap);
@@ -97,6 +150,9 @@ export function storyImageModel(
   const archetype = resonanceArchetype(recap);
   const has = availableStoryKinds(recap).includes(kind);
   const base = { kind, year };
+  // Covers only when the caller asks (own downloads); a public link never carries artwork.
+  const cover = (item: CoverSource | null | undefined) =>
+    options.coverBase === undefined ? null : storyCoverUrl(item, options.coverBase);
 
   const outro = (): StoryImageModel => ({
     ...base,
@@ -168,6 +224,13 @@ export function storyImageModel(
         title: `My first song of ${year}`,
         lines: [`by ${first.artistName}`],
         backdrop: "first",
+        cover:
+          cover({
+            releaseId: first.releaseId,
+            artworkUrl: first.artworkUrl ?? null,
+            hasUploadedArtwork: first.hasUploadedArtwork ?? false,
+            artworkRevision: first.artworkRevision ?? 0,
+          }) ?? cover(listening.topTracks.find((track) => track.trackId === first.trackId)),
         visual: { kind: "none" },
         alt: `My first song of ${year}: ${first.title} by ${first.artistName}`,
       };
@@ -176,12 +239,13 @@ export function storyImageModel(
       const artist = listening.topArtists[0];
       return {
         ...base,
-        eyebrow: "My artist of the year",
-        big: artist.name,
-        title: `${formatListeningTime(artist.minutes).text} together`,
-        lines: [`${plural(artist.plays, "play")} across ${plural(artist.tracks, "song")}, ${formatShare(artist.share)} of my listening time`],
+        eyebrow: `Nº 1 · ${formatListeningTime(artist.minutes).text} together`,
+        big: null,
+        title: "My artist of the year",
+        lines: [],
+        note: `${plural(artist.plays, "play")} across ${plural(artist.tracks, "song")}, ${formatShare(artist.share)} of my listening time.`,
         backdrop: "Nº1",
-        visual: { kind: "none" },
+        visual: { kind: "poster", cover: cover(artist), initials: storyInitials(artist.name), name: artist.name },
         alt: `My artist of ${year}: ${artist.name}`,
       };
     }
@@ -202,6 +266,7 @@ export function storyImageModel(
             share: plural(artist.plays, "play"),
             detail: formatListeningTime(artist.minutes).text,
             weight: artist.plays,
+            cover: cover(artist),
           })),
         },
         alt: `My ${year} reached ${plural(listening.artists, "artist")}, led by ${top.map((a) => a.name).join(", ")}`,
@@ -218,7 +283,11 @@ export function storyImageModel(
         backdrop: "repeat",
         visual: {
           kind: "list",
-          items: tracks.map((track) => ({ title: track.title, detail: `${track.artistName} · ${plural(track.plays, "play")}` })),
+          items: tracks.map((track) => ({
+            title: track.title,
+            detail: `${track.artistName} · ${plural(track.plays, "play")}`,
+            cover: cover(track),
+          })),
         },
         alt: `My songs of ${year}: ${tracks.map((t) => `${t.title} by ${t.artistName}`).join("; ")}`,
       };
@@ -227,12 +296,18 @@ export function storyImageModel(
       const track = recap.soundtrack!;
       return {
         ...base,
-        eyebrow: "Taken apart",
+        eyebrow: `Taken apart · My #1 in ${plural(track.stems.length, "piece")}`,
         big: track.title,
         title: "My #1, layer by layer",
         lines: [`by ${track.artistName}`],
+        cue: "Every song on Resonate opens up into stems",
         backdrop: "layers",
-        visual: { kind: "words", words: track.stems.map((stem) => stemLabel(stem.type)) },
+        visual: {
+          kind: "turntable",
+          words: track.stems.map((stem) => stemLabel(stem.type)),
+          cover: cover(track),
+          initials: storyInitials(track.title),
+        },
         alt: `My top song ${track.title}, in stems`,
       };
     }
@@ -254,28 +329,47 @@ export function storyImageModel(
           ? `Peak: ${MOMENT_LABELS[top].label.toLowerCase()}, ${MOMENT_LABELS[top].hours} · ${percentOf(listening.moments[top], momentTotal)}% of plays`
           : null,
         backdrop: "sound",
-        visual: { kind: "words", words },
+        visual: top
+          ? {
+              kind: "moment",
+              shares: listening.moments,
+              top,
+              label: MOMENT_LABELS[top].label,
+              percent: percentOf(listening.moments[top], momentTotal),
+              words,
+            }
+          : { kind: "words", words },
         alt: `My sound of ${year}: ${words.join(", ")}`,
       };
     }
     case "discovery":
       return {
         ...base,
-        eyebrow: "Discoveries",
-        big: listening.newArtists > 0 ? listening.newArtists.toLocaleString("en") : null,
+        eyebrow: `Discoveries${recap.earlyEar.releases > 0 ? ` · Early ear on ${plural(recap.earlyEar.releases, "release")}` : ""}`,
+        big: null,
         title:
           listening.newArtists > 0
             ? listening.newArtists === 1
-              ? "new artist met this year"
-              : "new artists met this year"
+              ? "One new voice met"
+              : `${listening.newArtists.toLocaleString("en")} new voices met`
             : "I heard it first",
-        lines:
+        lines: [],
+        note:
           recap.earlyEar.releases > 0
-            ? [`One of the first listeners of ${plural(recap.earlyEar.releases, "new release")}.`]
-            : [],
-        cue: recap.earlyEar.picks.length > 0 ? recap.earlyEar.picks.map((pick) => pick.releaseTitle).join(" · ") : null,
+            ? `One of the first listeners of ${plural(recap.earlyEar.releases, "new release")}.`
+            : null,
         backdrop: "new",
-        visual: { kind: "none" },
+        visual: {
+          kind: "orbit",
+          count: listening.newArtists,
+          value: listening.newArtists.toLocaleString("en"),
+          label: listening.newArtists === 1 ? "new artist" : "new artists",
+          picks: recap.earlyEar.picks.slice(0, 3).map((pick) => ({
+            title: pick.releaseTitle,
+            detail: pick.artistName,
+            cover: cover(pick),
+          })),
+        },
         alt: `${plural(listening.newArtists, "new artist")} discovered in ${year}`,
       };
     case "support": {
@@ -291,34 +385,49 @@ export function storyImageModel(
         big: null,
         title: "I backed artists directly",
         lines: [],
+        note: support.followedArtists.length > 0 ? `Following ${listNames(support.followedArtists, support.followed)}.` : null,
         backdrop: "direct",
-        visual: { kind: "list", items },
+        visual: { kind: "readouts", items: items.map((item) => ({ value: item.title, label: item.detail })) },
         alt: `How I backed artists directly in ${year}`,
       };
     }
     case "making":
       return {
         ...base,
-        eyebrow: "I made music too",
-        big: recap.making.remixesStarted.toLocaleString("en"),
-        title: recap.making.remixesStarted === 1 ? "remix started" : "remixes started",
-        lines:
+        eyebrow: `${plural(recap.making.remixesStarted, "remix", "remixes")} started${recap.making.remixesPublished > 0 ? ` · ${recap.making.remixesPublished.toLocaleString("en")} published` : ""}`,
+        big: null,
+        title: "From listener to maker",
+        lines: [
           recap.making.remixesPublished > 0
-            ? [`${plural(recap.making.remixesPublished, "remix", "remixes")} published, credited to the original artists.`]
-            : [],
+            ? "Every stem I reshaped kept its original artist's credit."
+            : "Every stem I reshape keeps its original artist's credit.",
+        ],
         backdrop: "remix",
-        visual: { kind: "none" },
+        cue:
+          recap.making.remixedArtists.length > 0
+            ? `Built on music by ${listNames(recap.making.remixedArtists, recap.making.remixedArtists.length)}`
+            : null,
+        visual: { kind: "patchbay", started: recap.making.remixesStarted, published: recap.making.remixesPublished },
         alt: `${plural(recap.making.remixesStarted, "remix", "remixes")} started in ${year}`,
       };
     case "dj":
       return {
         ...base,
-        eyebrow: "My AI DJ",
-        big: recap.dj.sessions.toLocaleString("en"),
-        title: recap.dj.sessions === 1 ? "set built around my taste" : "sets built around my taste",
-        lines: recap.dj.plays > 0 ? [`${plural(recap.dj.plays, "song")} played in them.`] : [],
+        eyebrow: `My AI DJ · ${plural(recap.dj.sessions, "set")}`,
+        big: null,
+        title:
+          recap.dj.sessions === 1
+            ? "One set built around my taste"
+            : `${recap.dj.sessions.toLocaleString("en")} sets built around my taste`,
+        lines: [],
+        cue: recap.dj.plays > 0 ? `${plural(recap.dj.plays, "song")} played in them` : null,
         backdrop: "dj",
-        visual: { kind: "none" },
+        visual: {
+          kind: "decks",
+          left: { value: recap.dj.sessions.toLocaleString("en"), label: recap.dj.sessions === 1 ? "set" : "sets" },
+          right: { value: recap.dj.plays.toLocaleString("en"), label: recap.dj.plays === 1 ? "song" : "songs" },
+          link: "crossfader",
+        },
         alt: `${plural(recap.dj.sessions, "AI DJ set")} in ${year}`,
       };
     default:

@@ -49,8 +49,14 @@ restates the at-least-85%-to-the-artist rule.
 - **Story clips**: on the time, first song and top artists stories the same
   dialog offers **Story clip** (9:16) and **Square clip**, a 7-second silent
   animation (MP4, WebM where the browser can't record MP4) drawn on a canvas
-  and recorded in the browser (`web/src/lib/resonanceStoryClip.ts`). Numbers
-  and names only, no covers or audio. Hidden where the browser can't record.
+  and recorded in the browser (`web/src/lib/resonanceStoryClip.ts`). Covers
+  load with CORS so the canvas stays recordable; a cover that can't load falls
+  back to the drawn label. No audio. Hidden where the browser can't record.
+- **Covers in downloads** (owner decision, 2026-12-07): the listener's own
+  downloads (images and clips) show release covers on the first-song sleeve,
+  record labels, song rows and early-ear picks. The image route inlines them
+  server-side, only from the API's own origins, PNG/JPEG under 3 MB. Public
+  links and their previews stay cover-free (the public recap carries no artwork).
 - Artists: `/resonance/artist`, with a profile and year switch.
 - User Guide article: `/help/resonance`.
 
@@ -186,11 +192,14 @@ restates the at-least-85%-to-the-artist rule.
   JetBrains Mono 500 next to Be Vietnam Pro from `public/fonts/og` (OFL, see
   its `NOTICE.md`) and draw the month dial, needle drop, records, cue sheet
   and stem chips as images. Each story image carries what its card shows,
-  covers aside: the month dial with month labels, the year and plays in its
-  centre, the peak-month line and (own downloads only, not public links) the
-  days-with-music line; the dated needle drop with a violet-ringed record and
-  a plain gradient sleeve; vinyl records with plays and listening time; the
-  "ranked by plays" line; plays per song; the listening peak; early picks. The canvas year card reads the page's serif and
+  (covers only in own downloads): the month dial with month labels, the year
+  and plays in its centre, the peak-month line and (own downloads only, not
+  public links) the days-with-music line; the dated needle drop with a
+  violet-ringed record and its sleeve; vinyl records with plays and listening
+  time; the "ranked by plays" line; plays per song; the stems turntable with
+  its chips; the artist of the year under a spotlight; the discoveries orbit
+  with early-ear picks; the AI DJ decks with a crossfader and the remix decks
+  joined by a patch cable; the listening peak. The canvas year card reads the page's serif and
   mono stacks and draws the framed signature and stat tiles.
 - Home banner (`ResonanceHomeBanner.tsx`, `resonance-banner.css`): still rings,
   mono kicker, serif title, Play your year and Not now.
