@@ -123,7 +123,7 @@ import {
     type QueueBatchResult,
     type ShuffleCycleState,
 } from "./playerQueue";
-import { setPlayerVolume, togglePlayerMute } from "./playerVolume";
+import { MIXER_MASTER_SILENT_VOLUME, setPlayerVolume, togglePlayerMute } from "./playerVolume";
 import { decideDjIntro, djIntroLabel, DJ_INTRO_TIMEOUT_MS, loadDjIntroPlan, readDjIntrosEnabled, recordDjIntroOutcome, saveDjIntroPlan, type DjIntroOutcome, type DjIntroPlan } from "./djIntros";
 
 import { queueSourceKind, validateSegment, createFiniteRepeat, consumeRepeat, scheduleTrackRepeat, scheduledRepeatFor, takeScheduledRepeat, type SegmentLoop, type FiniteRepeat, type QueueSource, type QueuePlayOptions, type ScheduledRepeats } from "./listeningSession";
@@ -689,7 +689,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             const hasStems = currentTrack?.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
             const shouldMute = mixerMode && hasStems && mixerAudioActive;
             devLog('[Volume Effect] mixerMode:', mixerMode, 'hasStems:', hasStems, 'shouldMute:', shouldMute);
-            audioRef.current.volume = shouldMute ? 0 : volume;
+            audioRef.current.volume = shouldMute ? MIXER_MASTER_SILENT_VOLUME : volume;
         }
     }, [volume, mixerMode, mixerAudioActive, currentTrack?.id, currentTrack?.stems]);
 
@@ -816,7 +816,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             devLog("playTrack: same track and resolved URL, resuming playback", track.id);
             if (audioRef.current) {
                 const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-                audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? 0 : volume;
+                audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
             }
             if (audioRef.current && audioRef.current.currentTime >= audioRef.current.duration) {
                 audioRef.current.currentTime = 0;
@@ -872,7 +872,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (currentSrcNormalized === urlNormalized || currentTrackUrlRef.current === url) {
             devLog("playTrack: src already set, skipping", url.substring(0, 50));
             const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-            audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? 0 : volume;
+            audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
             setArtworkUrl(art || null);
             if (currentTrackIdRef.current !== track.id) {
                 playbackCompletedTrackRef.current = null;
@@ -924,7 +924,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
         // Mute main audio if mixer mode is active and track has stems
         const hasStems = track.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-        audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? 0 : volume;
+        audioRef.current.volume = (mixerModeRef.current && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
         devLog('[playTrack] Setting volume:', audioRef.current.volume, 'mixerModeRef:', mixerModeRef.current, 'hasStems:', hasStems);
         setArtworkUrl(art || null);
         currentTrackIdRef.current = track.id;
@@ -1486,7 +1486,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         mixerAudioActiveRef.current = true;
         setMixerAudioActive(true);
         if (mixerModeRef.current && audioRef.current) {
-            audioRef.current.volume = 0;
+            audioRef.current.volume = MIXER_MASTER_SILENT_VOLUME;
         }
     }, [volume]);
 
@@ -1599,7 +1599,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setMuted(next.muted);
         setVolumeState(next.volume);
         if (audioRef.current) {
-            audioRef.current.volume = mixerMode && mixerAudioActiveRef.current ? 0 : nextVolume;
+            audioRef.current.volume = mixerMode && mixerAudioActiveRef.current ? MIXER_MASTER_SILENT_VOLUME : nextVolume;
         }
         if (mixerMode) {
             Object.entries(mixerVolumes).forEach(([type, vol]) => {
@@ -1770,7 +1770,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             // Synchronously update master volume to prevent leakage/phase issues
             if (audioRef.current) {
                 const hasStems = currentTrack?.stems?.some(s => s.type.toUpperCase() !== 'ORIGINAL');
-                const newVolume = (nextMode && hasStems && mixerAudioActiveRef.current) ? 0 : volume;
+                const newVolume = (nextMode && hasStems && mixerAudioActiveRef.current) ? MIXER_MASTER_SILENT_VOLUME : volume;
                 const isActuallyPlaying = !audioRef.current.paused;
                 devLog('[toggleMixerMode] Setting main audio volume to', newVolume, 'hasStems:', hasStems, 'mixerAudioActive:', mixerAudioActiveRef.current, 'isActuallyPlaying:', isActuallyPlaying);
                 audioRef.current.volume = newVolume;
@@ -1803,7 +1803,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             });
             mixerAudioActiveRef.current = hasAudiblePlayingStem;
             setMixerAudioActive(hasAudiblePlayingStem);
-            audioRef.current.volume = hasAudiblePlayingStem ? 0 : volume;
+            audioRef.current.volume = hasAudiblePlayingStem ? MIXER_MASTER_SILENT_VOLUME : volume;
         }
     }, [volume]);
 
