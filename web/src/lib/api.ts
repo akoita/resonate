@@ -4198,6 +4198,19 @@ export function getContactEmail(token: string) {
 }
 
 /**
+ * #2876: after an email sign-in, lets the server ask the sign-in provider
+ * which address the session belongs to and keep it as the notice address.
+ * `saved` is false when the account already has an address.
+ */
+export function saveSignInEmailAsContact(token: string, proof: { authorization: string; stamp: string; timestamp: string }) {
+  return apiRequest<{ saved: boolean }>(
+    "/me/contact-email/from-sign-in",
+    { method: "POST", body: JSON.stringify(proof) },
+    token,
+  );
+}
+
+/**
  * Sets or changes the address and sends the confirmation email. Fails with
  * code `email_unavailable` (503) when email is off or our mail service is
  * failing (the address is kept pending, so Resend works later), or

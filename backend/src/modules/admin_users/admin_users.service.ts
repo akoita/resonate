@@ -47,6 +47,15 @@ export type AdminUsersPage = { items: AdminUserRow[]; page: number; pageSize: nu
 export type AdminUserDetail = AdminUserRow & {
   wallet: { address: string; ownerAddress: string | null; accountType: string; chainId: number } | null;
   passkeyCount: number;
+  /**
+   * The notice address on file (#2876). For an account opened with an emailed
+   * code it is the address the person signs in with, once the sign-in provider
+   * has vouched for it. Only on the audited record view, never in lists, and
+   * the address itself only for an admin: an operator sees that one exists.
+   */
+  contactEmail: { address: string | null; status: string } | null;
+  /** An email sign-in was added next to a passkey (#2877). */
+  emailSignInAdded: boolean;
   status: {
     /** Effective status: a suspension past its end date reads as active. */
     accountStatus: AdminUserStatus;
@@ -206,7 +215,12 @@ export class AdminUsersService {
   }
 
   /** 404 when unknown or erased. Writes exactly one audit event per successful view. */
-  async detail(actorUserId: string, id: string, now: Date = new Date()): Promise<AdminUserDetail> {
+  async detail(
+    actorUserId: string,
+    id: string,
+    now: Date = new Date(),
+    options: { showEmailAddress?: boolean } = {},
+  ): Promise<AdminUserDetail> {
     const user = await prisma.user.findFirst({
       where: { id, erasedAt: null },
       select: {
@@ -231,11 +245,13 @@ export class AdminUsersService {
     const addresses = this.walletAddresses(user);
     const purchaseAddresses = purchaseAddressVariants(addresses);
 
-    const [counts, duplicates, passkeyCount, recentPurchases, recentPledges, recentReleases, noticesReceived, actions, closure] =
+    const [counts, duplicates, passkeyCount, contactEmail, emailSigners, recentPurchases, recentPledges, recentReleases, noticesReceived, actions, closure] =
       await Promise.all([
         this.countsFor([user]),
         this.duplicateKeysFor([user]),
         prisma.passkeyIdentity.count({ where: { userId: user.id } }),
+        prisma.contactEmail.findUnique({ where: { userId: user.id }, select: { address: true, status: true } }),
+        prisma.emailSignInSigner.count({ where: { userId: user.id } }),
         purchaseAddresses.length
           ? prisma.stemPurchase.findMany({
               where: { buyerAddress: { in: purchaseAddresses } },
@@ -300,6 +316,10 @@ export class AdminUsersService {
           }
         : null,
       passkeyCount,
+      contactEmail: contactEmail
+        ? { address: options.showEmailAddress ? contactEmail.address : null, status: contactEmail.status }
+        : null,
+      emailSignInAdded: emailSigners > 0,
       status: {
         accountStatus: status,
         reason: restricted ? (user.accountStatusReason ?? null) : null,

@@ -291,6 +291,8 @@ export function EmailSignInView({
         <p className={`wallet-legal-links ${styles.legal}`}>
           By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
           the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
+          We use this address for required notices about your account, never marketing. You can change or
+          remove it in Settings.
         </p>
       </form>
       {intent === "create" && onWaitlist ? (
