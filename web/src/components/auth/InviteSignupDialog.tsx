@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { checkInvitationCode, joinWaitlist, type InvitationCheck, type InvitationRole } from "../../lib/api";
-import { describeInvitationCheck } from "../../lib/invitationCopy";
+import { describeInvitationCheck, looksLikeSignInCode, NOT_AN_INVITATION_CODE } from "../../lib/invitationCopy";
 import styles from "./InviteSignupDialog.module.css";
 
 type Props = {
@@ -44,6 +44,17 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // The dialog stays mounted between openings. Each opening starts fresh, so
+  // an earlier "You're on the waiting list" does not outlive the entry (an
+  // operator may have removed it) and the form is there to join again.
+  useEffect(() => {
+    if (!open) return;
+    setJoined(null);
+    setJoinError(null);
+    setCheck(null);
+    setCodeError(null);
+  }, [open]);
+
   useEffect(() => {
     if (open && initialCode) setCode(initialCode);
   }, [open, initialCode]);
@@ -52,6 +63,11 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
     event.preventDefault();
     if (check?.status === "valid") {
       onCreateAccount(code.trim());
+      return;
+    }
+    if (looksLikeSignInCode(code)) {
+      setCheck(null);
+      setCodeError(NOT_AN_INVITATION_CODE);
       return;
     }
     setChecking(true);
@@ -149,6 +165,9 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
           {joined.emailSent ? (
             <p className={styles.joinedHint}>No email in a few minutes? Check your spam folder.</p>
           ) : null}
+          <button type="button" className={styles.linkButton} onClick={() => setJoined(null)}>
+            Use another address
+          </button>
         </div>
       ) : (
         <form className={styles.form} onSubmit={submitWaitlist}>

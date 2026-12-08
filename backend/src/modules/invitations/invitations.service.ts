@@ -552,10 +552,21 @@ export class InvitationsService {
     }));
   }
 
-  async deleteWaitlistEntry(id: string) {
-    const result = await prisma.waitlistEntry.deleteMany({ where: { id } });
-    if (result.count === 0) throw new NotFoundException("Waiting-list entry not found");
-    return { deleted: true };
+  /**
+   * Remove an entry. An unused code sent to it stops working too, so the
+   * address can join again and get a fresh invitation instead of a code that
+   * outlived the entry it was made for.
+   */
+  async deleteWaitlistEntry(id: string, now = new Date()) {
+    return prisma.$transaction(async (tx) => {
+      await tx.invitation.updateMany({
+        where: { waitlistEntryId: id, useCount: 0, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      const result = await tx.waitlistEntry.deleteMany({ where: { id } });
+      if (result.count === 0) throw new NotFoundException("Waiting-list entry not found");
+      return { deleted: true };
+    });
   }
 
   /**

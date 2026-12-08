@@ -62,6 +62,13 @@ checks a code before the passkey prompt.
   on request. When platform email is configured, Invite emails the code to
   the entry's address with a link that opens sign-up with the code filled
   in; otherwise (or if sending fails) the operator sends the code shown.
+  Removing an entry also stops its unused code, so the address can join
+  again and get a fresh invitation.
+- The sign-up window starts fresh each time it opens: an earlier "You're on
+  the waiting list" confirmation does not stay on screen after the entry is
+  removed, and "Use another address" goes back to the form. A six-digit
+  number typed as an invitation code is answered with a hint that it is an
+  email sign-in code, not an invitation.
 - When the code made for an entry is used, the entry is linked to the new
   account, so it is included in that account's data export and deleted by
   account erasure.
