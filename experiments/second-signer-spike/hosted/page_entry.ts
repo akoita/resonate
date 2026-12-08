@@ -19,8 +19,7 @@ async function guarded<T>(run: () => Promise<T>): Promise<{ ok: true; value: T }
     return { ok: true, value: await run() };
   } catch (error) {
     const e = error as { message?: string; status?: number; url?: string };
-    // Project and organization ids are deployment values: keep them out of the log.
-    const where = e.url ? ` at ${new URL(e.url).pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id")}` : "";
+    const where = e.url ? ` at ${new URL(e.url).pathname}` : "";
     return { ok: false, error: `${e.message ?? String(error)}${where}`.slice(0, 500) };
   }
 }

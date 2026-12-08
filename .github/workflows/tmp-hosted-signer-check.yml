@@ -42,15 +42,6 @@ jobs:
           npm i --ignore-scripts --no-audit --no-fund @zerodev/sdk@5.5.10 @zerodev/ecdsa-validator@5.4.9 @zerodev/passkey-validator@5.6.0 @zerodev/webauthn-key@5.5.0 @zerodev/wallet-core@0.0.7 viem@2.56.0 tslib@2 tsx@4 esbuild@0.25.12 playwright@1.63.0 > prep.log 2>&1
           node node_modules/esbuild/install.js >> prep.log 2>&1
           npx playwright install --with-deps chromium >> prep.log 2>&1
-      - name: Access diagnosis
-        run: |
-          id="$HOSTED_PROJECT_ID"
-          [ -n "$id" ] || id=$(curl -s https://staging.resonate.pydes.xyz/ | grep -oE 'projectId[\\]?":[\\]?"[0-9a-f-]{36}' | head -1 | grep -oE '[0-9a-f-]{36}$')
-          [ -n "$id" ] || { echo "::warning title=diagnosis::no project id found"; exit 0; }
-          a=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'origin: https://staging.resonate.pydes.xyz' -d '{}' "https://passkeys.zerodev.app/api/v3/$id/login/options")
-          b=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "https://passkeys.zerodev.app/api/v3/$id/login/options")
-          c=$(curl -s -o /dev/null -w '%{http_code}' -H 'origin: https://staging.resonate.pydes.xyz' "https://kms.zerodev.app/api/v1/$id/auth/proxy-config" || true)
-          echo "::notice title=diagnosis::passkey service with app origin: $a; without origin: $b; wallet service GET with app origin: $c"
       - name: Run check
         working-directory: experiments/second-signer-spike
         run: |
