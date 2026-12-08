@@ -94,7 +94,8 @@ The logo is deliberately swappable. To change it everywhere:
    elsewhere) and network access to Google Fonts for the card text.
 3. Commit the SVGs and the regenerated files: `web/src/app/icon.svg`,
    `web/src/app/apple-icon.png`, `web/public/brand/icon-*.png`,
-   `web/public/brand/og-default.png`, `docs/brand/assets/readme-banner.png`,
+   `web/public/brand/og-default.png`, `web/public/brand/email-logo.png`,
+   `docs/brand/assets/readme-banner.png`,
    `desktop/build/icon.png`.
 
 No component hardcodes the logo: the sidebar reads `BRAND_MARK_SRC` from
@@ -160,6 +161,7 @@ Fonts; the app loads it with `next/font` (weights 300 to 800).
 | Installed app | `web/src/app/manifest.ts` + `web/public/brand/icon-*.png` |
 | Browser chrome colour | `viewport.themeColor` in `web/src/app/layout.tsx` (Jet Black) |
 | Default social card (Open Graph / X) | `web/public/brand/og-default.png` (generated), via `DEFAULT_SOCIAL_IMAGE` |
+| Logo in emails sent by a provider (sign-in code) | `web/public/brand/email-logo.png` (generated, 680x248 on white; paste its public address in the provider's branding settings) |
 | GitHub README | `docs/brand/assets/readme-banner.png` (generated) |
 | Desktop app icon | `desktop/build/icon.png` (generated; electron-builder makes the .ico/.icns) |
 
