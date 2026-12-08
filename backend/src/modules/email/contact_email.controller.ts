@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Post, Put, Req, ServiceUnavailableException, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { AllowWhileSuspended } from "../accounts/allow_while_suspended.decorator";
 import { hours, trackByUser } from "../shared/rate_limits";
 import { ContactEmailService } from "./contact_email.service";
-import { ContactEmailPreferencesDto, SetContactEmailDto } from "./email.dto";
+import { ContactEmailPreferencesDto, SetContactEmailDto, SignInEmailProofDto } from "./email.dto";
+import { emailOfSignIn, signInEmailProofConfig } from "./sign_in_email_proof";
 
 /**
  * Tracked per person (see `trackByUser`). These limits are a second layer; the
@@ -35,6 +36,26 @@ export class ContactEmailController {
   @Throttle({ default: { limit: 5, ttl: hours(1), getTracker: perUser } })
   set(@Req() req: any, @Body() body: SetContactEmailDto) {
     return this.contactEmail.setAddress(req.user.userId, body.address);
+  }
+
+  /**
+   * #2876: an account opened with an emailed code gets that address as its
+   * notice address, with no second email. The provider, not the browser, says
+   * which address the sign-in belongs to. Answers `{ saved }` only: the address
+   * itself is read back through `GET`, and a refused proof looks like any
+   * other "nothing saved".
+   */
+  @Post("from-sign-in")
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: hours(1), getTracker: perUser } })
+  async fromSignIn(@Req() req: any, @Body() body: SignInEmailProofDto) {
+    const config = signInEmailProofConfig();
+    if (!config) {
+      throw new ServiceUnavailableException({ code: "not_configured", message: "Not available on this deployment" });
+    }
+    const outcome = await emailOfSignIn(config, body);
+    if (!outcome.ok) return { saved: false };
+    return { saved: (await this.contactEmail.confirmFromSignIn(req.user.userId, outcome.email)) === "saved" };
   }
 
   @Post("resend")

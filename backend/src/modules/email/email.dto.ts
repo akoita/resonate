@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsString, MaxLength, isEmail, registerDecorator, type ValidationOptions } from "class-validator";
+import { ArrayMaxSize, IsArray, IsString, Matches, MaxLength, MinLength, isEmail, registerDecorator, type ValidationOptions } from "class-validator";
 
 /** Accepts an address with surrounding spaces; the service stores it trimmed. */
 function IsTrimmedEmail(options?: ValidationOptions) {
@@ -30,4 +30,20 @@ export class EmailTokenDto {
   @IsString()
   @MaxLength(1024)
   token!: string;
+}
+
+/** #2876: one read request the browser authorised with its sign-in provider session. */
+export class SignInEmailProofDto {
+  @IsString()
+  @MaxLength(4200)
+  authorization!: string;
+
+  @IsString()
+  @MinLength(16)
+  @MaxLength(8192)
+  stamp!: string;
+
+  @IsString()
+  @Matches(/^\d{10,16}$/)
+  timestamp!: string;
 }

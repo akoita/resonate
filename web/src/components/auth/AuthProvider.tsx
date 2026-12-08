@@ -3,7 +3,7 @@
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { rememberSignIn } from "../../lib/rememberedAccount";
-import { fetchNonce, fetchWallet, lookupEmailSigner, verifySignature, type WalletRecord } from "../../lib/api";
+import { fetchNonce, fetchWallet, lookupEmailSigner, saveSignInEmailAsContact, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
 import { useZeroDev } from "./ZeroDevProviderClient";
@@ -37,6 +37,7 @@ import {
 } from "../../lib/hostedKernelAccount";
 import {
   sendEmailCode,
+  signInEmailProof,
   signOutHostedWallet,
   verifyEmailCode,
   type EmailCodeChallenge,
@@ -225,6 +226,17 @@ export function formatPasskeyAuthError(error: unknown): string {
   }
 
   return message;
+}
+
+/** How long sign-in may wait for the notice address to be saved. */
+const KEEP_SIGN_IN_EMAIL_TIMEOUT_MS = 6000;
+
+async function keepSignInEmailForNotices(accessToken: string): Promise<void> {
+  const work = (async () => {
+    const proof = await signInEmailProof();
+    if (proof) await saveSignInEmailAsContact(accessToken, proof);
+  })().catch(() => undefined);
+  await Promise.race([work, new Promise<void>((resolve) => setTimeout(resolve, KEEP_SIGN_IN_EMAIL_TIMEOUT_MS))]);
 }
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -502,6 +514,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       localStorage.setItem(ADDRESS_KEY, authAddress.toLowerCase());
       // Store the actual SA address (used for on-chain transactions) separately
       localStorage.setItem(SA_ADDRESS_KEY, saAddress.toLowerCase());
+
+      // #2876: an account opened with an emailed code uses that address for
+      // its notices. Done before the session shows, so the page never invites
+      // the person to add an address they have just proved. A failure costs
+      // nothing: the invitation simply stays.
+      if (preset) await keepSignInEmailForNotices(result.accessToken);
 
       const { role: r, userId: u } = resolveAuth(result.accessToken);
       setToken(result.accessToken);

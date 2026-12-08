@@ -5355,6 +5355,10 @@ export type AdminUsersQuery = {
 export type AdminUserDetail = AdminUserRow & {
   wallet: { address: string; ownerAddress: string | null; accountType: string; chainId: number } | null;
   passkeyCount: number;
+  /** The notice address on file; for an email account, the address it signs in with. `address` is null for an operator. */
+  contactEmail: { address: string | null; status: string } | null;
+  /** An email sign-in was added next to a passkey. */
+  emailSignInAdded: boolean;
   /** `accountStatus` is the effective status: an expired suspension reads as "active". */
   status: {
     accountStatus: AccountStatusValue;

@@ -15,7 +15,18 @@ import { EmailConfig } from "../modules/email/email_config";
 import { EmailDeliveryService } from "../modules/email/email_delivery.service";
 import { EmailPublicController } from "../modules/email/email_public.controller";
 import { EmailSnsService } from "../modules/email/email_sns.service";
+import { emailOfSignIn, signInEmailProofConfig } from "../modules/email/sign_in_email_proof";
 import { authToken, createControllerTestApp } from "./e2e-helpers";
+
+// The provider is an external service; its own behaviour is in sign_in_email_proof.spec.ts.
+jest.mock("../modules/email/sign_in_email_proof", () => ({
+  signInEmailProofConfig: jest.fn(),
+  emailOfSignIn: jest.fn(),
+}));
+const mockProofConfig = signInEmailProofConfig as jest.Mock;
+const mockEmailOfSignIn = emailOfSignIn as jest.Mock;
+const PROOF = { authorization: `Bearer ${"a".repeat(40)}`, stamp: "s".repeat(64), timestamp: "1796000000000" };
+const PROOF_CONFIG = { projectId: "00000000-0000-4000-8000-000000000000", origin: "https://app.example.test" };
 
 const STATE = {
   available: true,
@@ -32,6 +43,7 @@ const mockContacts = {
   resend: jest.fn().mockResolvedValue(STATE),
   remove: jest.fn().mockResolvedValue(undefined),
   setPreferences: jest.fn().mockResolvedValue(STATE),
+  confirmFromSignIn: jest.fn().mockResolvedValue("saved"),
   confirm: jest.fn().mockResolvedValue({ status: "confirmed" }),
   unsubscribe: jest.fn().mockResolvedValue({ category: "policy", status: "unsubscribed" }),
 };
@@ -119,6 +131,67 @@ describe("Email notices (http)", () => {
     ])("rejects %s with 400", async (_name, body) => {
       await request(server()).put("/me/contact-email").set(bearer()).send(body).expect(400);
       expect(mockContacts.setAddress).not.toHaveBeenCalled();
+    });
+
+    describe("from-sign-in (#2876)", () => {
+      beforeEach(() => {
+        mockProofConfig.mockReturnValue(PROOF_CONFIG);
+        mockEmailOfSignIn.mockResolvedValue({ ok: true, email: "me@example.test" });
+        mockContacts.confirmFromSignIn.mockResolvedValue("saved");
+        mockAccounts.getEffective.mockResolvedValue({ status: "active", until: null });
+      });
+      afterEach(() => mockAccounts.getEffective.mockResolvedValue({ status: "suspended", until: null }));
+
+      it("is not open to a suspended account: it changes nothing a restricted person needs", async () => {
+        mockAccounts.getEffective.mockResolvedValue({ status: "suspended", until: null });
+        await post(PROOF).expect(403);
+        expect(mockEmailOfSignIn).not.toHaveBeenCalled();
+      });
+      const post = (body: object, userId = "user-7") =>
+        request(server()).post("/me/contact-email/from-sign-in").set(bearer(userId)).send(body);
+
+      it("requires a JWT", async () => {
+        await request(server()).post("/me/contact-email/from-sign-in").send(PROOF).expect(401);
+        expect(mockEmailOfSignIn).not.toHaveBeenCalled();
+      });
+
+      it("saves the address the provider names for the caller, never one from the body", async () => {
+        const res = await post({ ...PROOF, email: "someone-else@example.test" }).expect(200);
+        expect(res.body).toEqual({ saved: true });
+        expect(mockEmailOfSignIn).toHaveBeenCalledWith(PROOF_CONFIG, expect.objectContaining(PROOF));
+        expect(mockContacts.confirmFromSignIn).toHaveBeenCalledWith("user-7", "me@example.test");
+      });
+
+      it("saves nothing when the provider does not vouch for the request", async () => {
+        mockEmailOfSignIn.mockResolvedValue({ ok: false, reason: "refused" });
+        const res = await post(PROOF).expect(200);
+        expect(res.body).toEqual({ saved: false });
+        expect(mockContacts.confirmFromSignIn).not.toHaveBeenCalled();
+      });
+
+      it("answers saved: false when the account already has an address or the address is taken", async () => {
+        for (const outcome of ["kept", "in_use"]) {
+          mockContacts.confirmFromSignIn.mockResolvedValueOnce(outcome);
+          expect((await post(PROOF).expect(200)).body).toEqual({ saved: false });
+        }
+      });
+
+      it("answers 503 not_configured without the provider project", async () => {
+        mockProofConfig.mockReturnValue(null);
+        const res = await post(PROOF).expect(503);
+        expect(res.body.code).toBe("not_configured");
+        expect(mockEmailOfSignIn).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["a missing stamp", { authorization: PROOF.authorization, timestamp: PROOF.timestamp }],
+        ["a short stamp", { ...PROOF, stamp: "short" }],
+        ["a non-numeric timestamp", { ...PROOF, timestamp: "now" }],
+        ["a non-string authorization", { ...PROOF, authorization: 5 }],
+      ])("rejects %s with 400", async (_name, body) => {
+        await post(body).expect(400);
+        expect(mockEmailOfSignIn).not.toHaveBeenCalled();
+      });
     });
 
     it("rejects preferences that are not an array of strings with 400", async () => {

@@ -62,7 +62,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open Resonate and select Create account in the top-right corner.",
-              "Type your email address and choose Send code, then enter the 6-digit code we email you. No password.",
+              "Type your email address and choose Send code, then enter the 6-digit code we email you. No password. Required notices about your account (terms, account decisions, purchases) go to this address; change or remove it in Settings → Email notices.",
               "Prefer a passkey? Choose Create an account with a passkey and approve it with Face ID, your fingerprint, or your device PIN.",
               "That's it — your account and a personal wallet (your 'smart account') are created together.",
             ],
