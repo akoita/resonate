@@ -120,7 +120,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Email: type your address and the code we send. The same address always opens the same account.",
-              "Passkey, in a browser you used before: it asks for the passkey it used last, and asks once.",
+              "In a browser you used before, the window offers the account used last (Continue with your passkey, or Continue as your email). Another account is always one line below.",
+              "On a shared computer, choose Forget this account on this browser in that window.",
               "Passkey, in a new browser: choose Sign in with a passkey and pick yours from the list your device shows.",
               "The first sign-in in a new browser asks twice: once to find your passkey, once to sign in.",
               "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",

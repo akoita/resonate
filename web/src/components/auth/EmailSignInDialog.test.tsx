@@ -128,3 +128,31 @@ describe("afterEmailSignIn", () => {
       .toEqual({ close: false, step: "code", problem: "Try again." });
   });
 });
+
+describe("EmailSignInView remembered account", () => {
+  const passkey = { kind: "passkey" as const, address: "0x1234567890abcdef1234567890abcdef12345678", label: "0x1234…5678" };
+  const email = { kind: "email" as const, email: "kira@example.org", label: "k•••@example.org" };
+
+  it("offers the last account first and keeps every other way in", () => {
+    const html = render({ remembered: passkey, onContinue: () => {}, onForget: () => {}, onPasskey: () => {} });
+    expect(html).toContain("Continue with your passkey");
+    expect(html).toContain("Account 0x1234…5678");
+    expect(html).toContain("Use another account");
+    expect(html).toContain("Email address");
+    expect(html).toContain("Sign in with another passkey");
+    expect(html).toContain("Forget this account on this browser");
+    expect(html.indexOf("Continue with")).toBeLessThan(html.indexOf("Email address"));
+  });
+
+  it("offers a remembered email masked, and still the passkey choice", () => {
+    const html = render({ remembered: email, onContinue: () => {}, onPasskey: () => {} });
+    expect(html).toContain("Continue as k•••@example.org");
+    expect(html).not.toContain("kira@example.org");
+    expect(html).toContain("Sign in with a passkey");
+  });
+
+  it("offers nothing remembered when creating an account or when the browser knows none", () => {
+    expect(render({ intent: "create", remembered: passkey, onContinue: () => {} })).not.toContain("Continue with your passkey");
+    expect(render({ remembered: null, onContinue: () => {} })).not.toContain("Continue as");
+  });
+});

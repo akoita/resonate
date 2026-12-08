@@ -252,3 +252,11 @@
   line-height: 1.5;
   color: var(--color-muted);
 }
+
+/* Under "Continue as …": what the button does, and the way to forget it. */
+.rememberedHint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}

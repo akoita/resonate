@@ -68,3 +68,15 @@ Settings → Sign-in methods does not list the email method yet (#2877).
 - `web/src/components/auth/EmailSignInDialog.tsx`: the three steps.
 - `web/src/components/auth/AuthProvider.tsx`: `emailSendCode`, `emailVerify`,
   `emailFinish`.
+
+## Several accounts in one browser
+
+Sign in always opens the window, never the device's passkey prompt directly.
+When the browser remembers an account, the window offers it first ("Continue
+with your passkey" or "Continue as k•••@example.org") and keeps "Use another
+account" under it: the email form and "Sign in with another passkey", which
+shows the device's whole list. "Forget this account on this browser" removes
+the hint. The browser keeps only public hints (`web/src/lib/rememberedAccount.ts`):
+the method used last, the passkey account's address and the email address
+typed. None of them signs in.
+
