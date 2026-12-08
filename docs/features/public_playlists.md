@@ -50,6 +50,13 @@ playlists are re-resolved through the public endpoint on every read, so owner
 edits propagate and a source that goes private or is deleted surfaces as
 **unavailable** instead of stale data.
 
+A listener can also save from the catalog without opening the playlist: the
+card menu of a public playlist (its cover button or a right-click, on `/catalog`
+and the Home catalog section) offers **Add to Library**, or **Remove from
+Library** once saved. Your own playlists don't offer it. One saved-playlist
+list per session (`web/src/lib/savedPlaylistIndex.ts`) tells every card its
+state and refreshes on `notifySavedPlaylistsChanged`.
+
 ### Discovery in the global catalog
 
 Public playlists are a first-class content type in the catalog, alongside

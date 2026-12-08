@@ -3199,7 +3199,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Make it private again and it leaves the catalog.",
+            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Its card menu (the button on the cover, or a right-click) offers Add to Library, or Remove from Library once saved. Make it private again and it leaves the catalog.",
           },
           {
             kind: "callout",

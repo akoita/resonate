@@ -12,6 +12,7 @@ vi.mock("../../lib/useQueueActions", () => ({
   useQueueActions: () => ({ queue: vi.fn(), contextMenuItems: vi.fn(), actionMenuItems: vi.fn() }),
 }));
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
+vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ token: null, userId: null }) }));
 
 function makeRelease(overrides: Partial<Release> = {}): Release {
   return {
@@ -43,8 +44,8 @@ function links(html: string) {
   return html.match(/<a [\s\S]*?<\/a>/g) ?? [];
 }
 
-function queueButton(html: string, title: string) {
-  const match = html.match(new RegExp(`<button[^>]*aria-label="Queue ${title}"[^>]*>`));
+function queueButton(html: string, title: string, prefix = "Queue") {
+  const match = html.match(new RegExp(`<button[^>]*aria-label="${prefix} ${title}"[^>]*>`));
   expect(match).not.toBeNull();
   return match![0];
 }
@@ -102,11 +103,13 @@ describe("queue from cards", () => {
       trackCount: 3,
       coverArtworkUrls: [],
     } as unknown as PublicPlaylistSummary;
-    queueButton(renderToStaticMarkup(<CatalogPlaylistCard playlist={playlist} queueable />), "Night Drive");
+    // The playlist menu also offers Add to Library, so the button names options.
+    queueButton(renderToStaticMarkup(<CatalogPlaylistCard playlist={playlist} queueable />), "Night Drive", "Options for");
     const empty = renderToStaticMarkup(
       <CatalogPlaylistCard playlist={{ ...playlist, trackCount: 0 }} queueable />,
     );
-    expect(empty).not.toContain("Queue Night Drive");
+    expect(empty).not.toContain("Options for Night Drive");
+    expect(empty).not.toContain("data-card-queue");
   });
 
   it("adds a queue button to home tiles given a target", () => {
