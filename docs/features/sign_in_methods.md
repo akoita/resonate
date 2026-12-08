@@ -19,8 +19,12 @@ payout or price changes.
 - The page says plainly that the passkey is the only way into the account, that
   a lost passkey cannot be recovered, and that the notice email is not a way to
   sign in. It links to Settings → Email notices.
-- An account with no recorded passkey gets a short explanation instead of an
-  empty list.
+- An account opened with an emailed code is described as that: the code is the
+  way in, the mailbox must be kept secure, and nothing mentions a passkey. The
+  wallet page's Security card follows the same rule. The browser knows which
+  method opened the session; the server does not record it.
+- Any other account with no recorded passkey gets a short explanation instead
+  of an empty list.
 
 - **Add email sign-in** (shown while the passkey is the only method, where
   email sign-in is on): the person proves an email address with a code, then

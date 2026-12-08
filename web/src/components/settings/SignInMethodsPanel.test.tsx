@@ -42,10 +42,44 @@ describe("SignInMethodsView", () => {
     expect(html).toContain("Manage email notices");
   });
 
-  it("explains an account with no recorded passkey", () => {
+  it("explains an account with no recorded passkey, without warning about a passkey it does not have", () => {
     const html = render({ status: "ready", methods: { passkeys: [] } });
     expect(html).toContain("No passkey is recorded");
     expect(html).toContain('data-state="none"');
+    expect(html).not.toContain("Your passkey is the only way");
+  });
+
+  it("describes an account opened with an emailed code as what it is (#2876)", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsView
+        load={{ status: "ready", methods: { passkeys: [] } }}
+        onRetry={vi.fn()}
+        onOpenEmail={vi.fn()}
+        emailAccount={{ label: "k•••@example.org" }}
+        addEmail={<p>ADD BLOCK</p>}
+      />,
+    );
+    expect(html).toContain('data-state="email"');
+    expect(html).toContain("Email code");
+    expect(html).toContain("Sent to k•••@example.org");
+    expect(html).toContain("Whoever can read that mailbox can sign in");
+    expect(html).not.toContain("passkey is the only way");
+    expect(html).not.toContain("No passkey is recorded");
+    expect(html).not.toContain("not a way to sign in");
+    expect(html).not.toContain("ADD BLOCK");
+    const unknown = renderToStaticMarkup(
+      <SignInMethodsView load={{ status: "ready", methods: { passkeys: [] } }} onRetry={vi.fn()} onOpenEmail={vi.fn()} emailAccount={{ label: null }} />,
+    );
+    expect(unknown).toContain("Sent to the address you signed up with");
+  });
+
+  it("keeps the passkey view for a passkey account even when this session used the emailed code", () => {
+    const methods = { passkeys: [PASSKEY], emails: [{ id: "em-1", addedAt: "2026-12-07T03:00:00.000Z" }] };
+    const html = renderToStaticMarkup(
+      <SignInMethodsView load={{ status: "ready", methods }} onRetry={vi.fn()} onOpenEmail={vi.fn()} emailAccount={{ label: null }} />,
+    );
+    expect(html).toContain('data-state="passkey"');
+    expect(html).toContain("You have two ways in");
   });
 
   it("ignores a date it cannot read", () => {

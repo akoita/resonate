@@ -1,13 +1,39 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { signedInWithEmail } from "../../lib/hostedKernelAccount";
 import { useIsDeployed } from "../../hooks/useIsDeployed";
+
+const subscribeNothing = () => () => {};
+
+/** What signs for the account, in words. An emailed-code account has no passkey (#2876). */
+export function signerCopy(byEmail: boolean, active: boolean): { title: string; status: string; recovery: string } {
+    if (byEmail) {
+        return {
+            title: "Email sign-in",
+            status: active
+                ? "Active — the key is held by our sign-in provider and unlocked by the code we email you"
+                : "Sign in to activate it",
+            recovery:
+                "The code we email you is the way into this account, so keep that mailbox secure. If you lose access to the mailbox, the account cannot be recovered yet.",
+        };
+    }
+    return {
+        title: "Passkey Signer",
+        status: active ? "Active — WebAuthn passkey controls your Smart Account" : "Connect to activate your passkey",
+        recovery:
+            "Your passkey is the only way into this account. If you lose every device that holds it, the account cannot be recovered yet, so keep passkey sync turned on in your password manager.",
+    };
+}
 
 export default function VaultSecurityCard() {
     const { status, wallet, address } = useAuth();
     const isAuthenticated = status === "authenticated";
     const { isDeployed } = useIsDeployed(address);
-    const hasPasskey = isAuthenticated; // ZeroDev passkey is the signer
+    const hasPasskey = isAuthenticated; // a signer is active for the session
+    const byEmail = useSyncExternalStore(subscribeNothing, () => signedInWithEmail(), () => false);
+    const copy = signerCopy(isAuthenticated && byEmail, isAuthenticated);
 
     return (
         <div className="vault-card">
@@ -30,11 +56,9 @@ export default function VaultSecurityCard() {
                         </svg>
                     </div>
                     <div className="vault-security-info">
-                        <div className="vault-security-title">Passkey Signer</div>
+                        <div className="vault-security-title">{copy.title}</div>
                         <div className="vault-security-desc">
-                            {hasPasskey
-                                ? "Active — WebAuthn passkey controls your Smart Account"
-                                : "Connect to activate your passkey"}
+                            {copy.status}
                         </div>
                     </div>
                     <span className={`vault-status-badge ${hasPasskey ? "vault-status-badge--active" : "vault-status-badge--locked"}`}>
@@ -95,7 +119,7 @@ export default function VaultSecurityCard() {
                     <line x1="12" y1="16" x2="12" y2="12" />
                     <line x1="12" y1="8" x2="12.01" y2="8" />
                 </svg>
-                Your passkey is the only way into this account. If you lose every device that holds it, the account cannot be recovered yet, so keep passkey sync turned on in your password manager.
+                {copy.recovery}
             </div>
         </div>
     );
