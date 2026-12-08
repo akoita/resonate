@@ -15,6 +15,8 @@
  *   web/public/brand/icon-512.png
  *   web/public/brand/icon-maskable-512.png
  *   web/public/brand/og-default.png   1200x630 default social preview
+ *   web/public/brand/email-logo.png   680x248 logo for emails sent by providers
+ *                                     that take a PNG URL (shown at 340x124)
  *   docs/brand/assets/readme-banner.png  GitHub README header (1600x480)
  *   desktop/build/icon.png            1024x1024 desktop app icon (electron-builder
  *                                     derives .ico/.icns from it)
@@ -74,6 +76,15 @@ ${tagline ? `<div class="tagline">${tagline}</div>` : ""}
 ${subline ? `<div class="subline">${subline}</div>` : ""}
 </body></html>`;
 
+/**
+ * The light lockup centred on white, with the clear space the brand book asks
+ * for. White rather than transparent: mail apps in dark mode would otherwise
+ * put the ink wordmark on a dark panel.
+ */
+const emailLogoHtml = (lockup, width, height) => `<!doctype html><html><body style="margin:0;width:${width}px;height:${height}px;
+background:${BRAND.white};display:flex;align-items:center;justify-content:center">
+<img src="${lockup}" style="display:block;height:${Math.round(height * 0.5)}px"></body></html>`;
+
 // Tagline approved with the brand book (docs/brand/README.md).
 const TAGLINE = "Fair music, from stem to stage.";
 const SUBLINE = "Streaming · Stem licensing · Remixes · Fan-funded shows";
@@ -104,6 +115,9 @@ try {
   await mkdir(desktopBuild, { recursive: true });
   await shot(browser, iconHtml(appIcon, 1024), { width: 1024, height: 1024, out: path.join(desktopBuild, "icon.png"), transparent: true });
   await shot(browser, iconHtml(maskable, 512), { width: 512, height: 512, out: path.join(brandDir, "icon-maskable-512.png") });
+
+  await shot(browser, emailLogoHtml(await svgDataUrl("resonate-lockup-on-light.svg"), 680, 248),
+    { width: 680, height: 248, out: path.join(brandDir, "email-logo.png") });
 
   await shot(browser, cardHtml({ lockup, width: 1200, height: 630, lockupHeight: 120, tagline: TAGLINE, subline: SUBLINE }),
     { width: 1200, height: 630, out: path.join(brandDir, "og-default.png") });
