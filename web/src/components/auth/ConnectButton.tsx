@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { skipPasskeyHintOnce } from "../../lib/passkeyDevice";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { AUTH_COPY } from "../../lib/authCopy";
@@ -108,9 +109,11 @@ export default function ConnectButton() {
     setEmailOpen(true);
   };
 
-  const usePasskey = (intent: SignInIntent) => {
-    if (intent === "create") void startSignup();
-    else void loginWithPasskey();
+  const usePasskey = (intent: SignInIntent, options?: { another?: boolean }) => {
+    if (intent === "create") return void startSignup();
+    // "Another passkey": show the device's whole list, not the remembered one.
+    if (options?.another) skipPasskeyHintOnce();
+    void loginWithPasskey();
   };
 
   const createWithCode = async (code: string) => {

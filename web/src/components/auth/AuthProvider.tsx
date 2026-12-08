@@ -2,6 +2,7 @@
 
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { rememberSignIn } from "../../lib/rememberedAccount";
 import { fetchNonce, fetchWallet, lookupEmailSigner, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
@@ -496,6 +497,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       const authAddress = result.address ?? saAddress;
       rememberPasskey(webAuthnKey?.authenticatorId, saAddress, undefined, webAuthnKey);
       rememberSignInMethod(preset ? "email" : "passkey");
+      if (!preset) rememberSignIn({ kind: "passkey" });
       localStorage.setItem(TOKEN_KEY, result.accessToken);
       localStorage.setItem(ADDRESS_KEY, authAddress.toLowerCase());
       // Store the actual SA address (used for on-chain transactions) separately
@@ -584,6 +586,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // invitation code, which `emailFinish` supplies without a second email.
   const pendingEmailAccount = useRef<unknown>(null);
   const pendingEmailTarget = useRef<EmailSignerTarget | null>(null);
+  const pendingEmailAddress = useRef<string | null>(null);
 
   // A closed passkey prompt leaves its message on the page. Once the person
   // turns to the sign-in window or to email, that message is about a try they
@@ -606,6 +609,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     const outcome = await authenticate(WebAuthnMode.Login, inviteCode, { account });
     if (outcome.account) {
       rememberEmailSignerTarget(pendingEmailTarget.current);
+      if (pendingEmailAddress.current) rememberSignIn({ kind: "email", email: pendingEmailAddress.current });
       pendingEmailTarget.current = null;
       pendingEmailAccount.current = null;
       setActiveAccount(account);
@@ -617,6 +621,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
   const emailVerify = useCallback(async (challenge: EmailCodeChallenge, code: string, inviteCode?: string): Promise<EmailSignInResult> => {
     const signer = await verifyEmailCode(challenge, code);
+    pendingEmailAddress.current = challenge.email;
     // #2877: an email added to a passkey account opens that account; any
     // other address opens (or creates) the account it is the main key of.
     const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
@@ -646,7 +651,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // (email first, passkey on request); one that has goes straight to its
   // remembered passkey.
   const login = useCallback(async () => {
-    if (emailSignInEnabled() && !passkeyHint()) {
+    // The window always comes first: it offers the account this browser
+    // remembers and, next to it, every other way in. Jumping straight to the
+    // remembered passkey left a second person on the same browser no way in.
+    if (emailSignInEnabled()) {
       clearSignInError();
       window.dispatchEvent(new Event(OPEN_SIGN_IN_EVENT));
       return null;
