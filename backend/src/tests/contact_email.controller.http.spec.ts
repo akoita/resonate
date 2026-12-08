@@ -138,6 +138,14 @@ describe("Email notices (http)", () => {
         mockProofConfig.mockReturnValue(PROOF_CONFIG);
         mockEmailOfSignIn.mockResolvedValue({ ok: true, email: "me@example.test" });
         mockContacts.confirmFromSignIn.mockResolvedValue("saved");
+        mockAccounts.getEffective.mockResolvedValue({ status: "active", until: null });
+      });
+      afterEach(() => mockAccounts.getEffective.mockResolvedValue({ status: "suspended", until: null }));
+
+      it("is not open to a suspended account: it changes nothing a restricted person needs", async () => {
+        mockAccounts.getEffective.mockResolvedValue({ status: "suspended", until: null });
+        await post(PROOF).expect(403);
+        expect(mockEmailOfSignIn).not.toHaveBeenCalled();
       });
       const post = (body: object, userId = "user-7") =>
         request(server()).post("/me/contact-email/from-sign-in").set(bearer(userId)).send(body);

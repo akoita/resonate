@@ -46,7 +46,6 @@ export class ContactEmailController {
    * other "nothing saved".
    */
   @Post("from-sign-in")
-  @AllowWhileSuspended()
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: hours(1), getTracker: perUser } })
   async fromSignIn(@Req() req: any, @Body() body: SignInEmailProofDto) {
