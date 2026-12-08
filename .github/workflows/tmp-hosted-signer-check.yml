@@ -55,5 +55,4 @@ jobs:
         working-directory: experiments/second-signer-spike
         run: |
           set -o pipefail
-          [ -n "$HOSTED_PROJECT_ID" ] || export HOSTED_PROJECT_ID=$(curl -s https://staging.resonate.pydes.xyz/ | grep -oE 'projectId[\\]?":[\\]?"[0-9a-f-]{36}' | head -1 | grep -oE '[0-9a-f-]{36}$')
-          npx tsx hosted/relay_probe.ts 2>&1 | tee run.log || { echo "::error title=run failed::$(grep -v '^::' run.log | tail -c 900 | tr '\n' ' ')"; exit 1; }
+          npx tsx spike.ts 2>&1 | tee run.log || { echo "::error title=run failed::$(grep -v '^::' run.log | tail -c 900 | tr '\n' ' ')"; exit 1; }

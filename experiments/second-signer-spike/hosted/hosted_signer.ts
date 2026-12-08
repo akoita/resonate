@@ -28,10 +28,6 @@ export type HostedSigner = {
   /** Exports the key in the provider's frame and returns only what it controls. */
   exportedAddress(): Promise<{ address: Address; signsAlone: boolean }>;
   logout(): Promise<Outcome<boolean>>;
-  /** One provider read made in the page, with the request it sent. */
-  captureRead(kind: "authenticators" | "wallet"): Promise<
-    Outcome<{ captured?: { url: string; method: string; headers: Record<string, string> }; body: unknown; tokenParts: number; stamperType: string }>
-  >;
   signRaw(hash: Hex): Promise<Outcome<Hex>>;
   close(): Promise<void>;
 };
@@ -136,7 +132,6 @@ export async function createHostedSigner(options: { projectId: string; origin: s
     },
     signRaw: (hash) => call<Hex>(page, "signMessage", { raw: hash }),
     logout: () => call<boolean>(page, "logout"),
-    captureRead: (kind) => call(page, "captureRead", { kind, projectId: options.projectId }),
     async exportedAddress() {
       unwrap(await call<boolean>(page, "exportKey"), "export the key");
       const frame = page.frames().find((f) => /turnkey\.com/.test(f.url()));
