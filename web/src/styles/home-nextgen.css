@@ -1781,11 +1781,32 @@
   pointer-events: none;
 }
 
-.home-ng .ng-cat-artist__queue .card-queue-btn {
-  position: absolute;
-  right: 6%;
-  bottom: 6%;
+/* The release card's button row, centred across the top of the round
+ * portrait (its corners fall outside the circle), and the play button on the
+ * portrait's lower-right edge. Shown on hover/focus, like on release cards. */
+.home-ng .ng-cat-artist__actions {
+  top: 6%;
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+
+.home-ng .ng-cat-artist__actions > *,
+.home-ng .ng-cat-artist__play {
   pointer-events: auto;
+}
+
+.home-ng .ng-cat-artist__play {
+  right: 4%;
+  bottom: 4%;
+}
+
+.home-ng .ng-cat-artist-wrap:hover .ng-cat-card__play,
+.home-ng .ng-cat-artist-wrap:focus-within .ng-cat-card__play,
+.home-ng .ng-cat-artist-wrap:hover .ng-cat-card__actions,
+.home-ng .ng-cat-artist-wrap:focus-within .ng-cat-card__actions {
+  opacity: 1;
+  transform: none;
 }
 
 .home-ng .ng-cat-artist__name,

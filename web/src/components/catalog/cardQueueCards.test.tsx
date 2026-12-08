@@ -12,7 +12,15 @@ vi.mock("../../lib/useQueueActions", () => ({
   useQueueActions: () => ({ queue: vi.fn(), contextMenuItems: vi.fn(), actionMenuItems: vi.fn() }),
 }));
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
-vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ token: null, userId: null }) }));
+const auth = { token: null as string | null, userId: null as string | null };
+let savedIndex = new Map<string, string>();
+vi.mock("../auth/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("../../lib/playerContext", () => ({ usePlayer: () => ({ playQueue: vi.fn() }) }));
+vi.mock("../library/useAddToPlaylist", () => ({ useAddToPlaylist: () => ({ openAddToPlaylist: vi.fn() }) }));
+vi.mock("../../lib/savedPlaylistIndex", () => ({
+  useSavedPlaylistIndex: () => savedIndex,
+  setSavedPlaylistEntry: vi.fn(),
+}));
 
 function makeRelease(overrides: Partial<Release> = {}): Release {
   return {
@@ -85,8 +93,17 @@ describe("queue from cards", () => {
       genres: new Set(["Pop"]),
       releases: [makeRelease()],
     };
-    const html = renderToStaticMarkup(<CatalogArtistCard artist={artist} queueable />);
+    const html = renderToStaticMarkup(
+      <CatalogArtistCard
+        artist={artist}
+        queueable
+        onPlay={() => {}}
+        actions={[{ icon: "library_add", label: "Save Nova's tracks to library", onClick: () => {} }]}
+      />,
+    );
     expect(html).toContain('class="ng-cat-artist-wrap" data-card-queue=""');
+    expect(html).toContain('aria-label="Save Nova&#x27;s tracks to library"');
+    expect(html).toContain('aria-label="Play Nova"');
     queueButton(html, "Nova");
     expect(links(html)).toHaveLength(1);
     expect(links(html)[0]).not.toContain("<button");
@@ -103,13 +120,36 @@ describe("queue from cards", () => {
       trackCount: 3,
       coverArtworkUrls: [],
     } as unknown as PublicPlaylistSummary;
-    // The playlist menu also offers Add to Library, so the button names options.
-    queueButton(renderToStaticMarkup(<CatalogPlaylistCard playlist={playlist} queueable />), "Night Drive", "Options for");
+    auth.token = null;
+    auth.userId = null;
+    savedIndex = new Map();
+    const html = renderToStaticMarkup(<CatalogPlaylistCard playlist={playlist} queueable />);
+    // The same buttons as a release card: queue menu, Add to playlist, Add to library, Play.
+    queueButton(html, "Night Drive");
+    expect(html).toContain('aria-label="Add Night Drive to playlist"');
+    expect(html).toContain('aria-label="Add Night Drive to library"');
+    expect(html).toContain('aria-label="Play Night Drive"');
     const empty = renderToStaticMarkup(
       <CatalogPlaylistCard playlist={{ ...playlist, trackCount: 0 }} queueable />,
     );
-    expect(empty).not.toContain("Options for Night Drive");
+    expect(empty).not.toContain("Queue Night Drive");
     expect(empty).not.toContain("data-card-queue");
+  });
+
+  it("turns Add to library into a pressed Remove once the playlist is saved", () => {
+    auth.token = "tok";
+    auth.userId = "me";
+    savedIndex = new Map([["pl-1", "sv-1"]]);
+    const playlist = { id: "pl-1", name: "Night Drive", ownerUserId: "u-1", trackCount: 3, coverArtworkUrls: [] } as unknown as PublicPlaylistSummary;
+    const html = renderToStaticMarkup(<CatalogPlaylistCard playlist={playlist} queueable />);
+    expect(html).toMatch(/aria-label="Remove Night Drive from library"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Remove Night Drive from library"/);
+    // The listener's own playlist is already theirs: no library button.
+    const own = renderToStaticMarkup(<CatalogPlaylistCard playlist={{ ...playlist, ownerUserId: "me" }} queueable />);
+    expect(own).not.toContain("from library");
+    expect(own).not.toContain("to library");
+    savedIndex = new Map();
+    auth.token = null;
+    auth.userId = null;
   });
 
   it("adds a queue button to home tiles given a target", () => {
