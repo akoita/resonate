@@ -25,9 +25,12 @@ import { offerQueueDrag } from "../../lib/queueDrag";
 export function CardQueueButton({
   target,
   className = "card-queue-btn",
+  extraItems = [],
 }: {
   target: CardQueueTarget;
   className?: string;
+  /** More actions for this card (e.g. Add to Library), below the queue items. */
+  extraItems?: ContextMenuItem[];
 }) {
   const { queue } = useQueueActions();
   const { addToast } = useToast();
@@ -93,9 +96,10 @@ export function CardQueueButton({
   const items: ContextMenuItem[] = [
     { label: "Play Next", icon: <PlayNextIcon />, onClick: () => void queueCard("next") },
     { label: "Add to Queue", icon: <AddToQueueIcon />, onClick: () => void queueCard("queue") },
+    ...(extraItems.length > 0 ? [{ separator: true, label: "", onClick: () => {} }, ...extraItems] : []),
   ];
 
-  const label = `Queue ${target.title}`;
+  const label = extraItems.length > 0 ? `Options for ${target.title}` : `Queue ${target.title}`;
 
   return (
     <>
@@ -134,7 +138,7 @@ export function CardQueueButton({
           items={items}
           onClose={() => setMenu(null)}
           openerRef={menu.fromButton ? buttonRef : undefined}
-          ariaLabel={`Queue options for ${target.title}`}
+          ariaLabel={extraItems.length > 0 ? `Options for ${target.title}` : `Queue options for ${target.title}`}
         />
       )}
     </>
