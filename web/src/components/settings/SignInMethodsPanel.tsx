@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { emailSignInEnabled } from "../../lib/hostedKernelAccount";
+import { emailSignInEnabled, signedInWithEmail } from "../../lib/hostedKernelAccount";
+import { rememberedAccount } from "../../lib/rememberedAccount";
 import AddEmailSignIn from "./AddEmailSignIn";
 import { getSignInMethods, type SignInMethodsState } from "../../lib/api";
 import { Button } from "../ui/Button";
@@ -23,6 +24,11 @@ export type SignInMethodsViewProps = {
   onOpenEmail: () => void;
   /** The "Add email sign-in" block, where this account can add one. */
   addEmail?: ReactNode;
+  /**
+   * Set when this session was opened with an emailed code. `label` is the
+   * masked address this browser remembers, when it has one.
+   */
+  emailAccount?: { label: string | null };
 };
 
 export function formatSignInDate(iso: string, withTime = false): string | null {
@@ -32,7 +38,7 @@ export function formatSignInDate(iso: string, withTime = false): string | null {
 }
 
 /** Settings → Sign-in methods (#2877): what this account signs in with today. */
-export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail }: SignInMethodsViewProps) {
+export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailAccount }: SignInMethodsViewProps) {
   if (load.status === "loading") {
     return (
       <div className="usage-empty" role="status">
@@ -54,6 +60,41 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail }: Sign
 
   const { passkeys } = load.methods;
   const emails = load.methods.emails ?? [];
+
+  // An account opened with an emailed code has no passkey: the code is its way in.
+  if (passkeys.length === 0 && emailAccount) {
+    return (
+      <div className="email-notices" data-state="email">
+        <ul className="sign-in-methods__list">
+          <li className="email-notices__address">
+            <span className="email-notices__address-text">Email code</span>
+            <span className="email-notices__hint">
+              {emailAccount.label ? `Sent to ${emailAccount.label}` : "Sent to the address you signed up with"}
+            </span>
+          </li>
+        </ul>
+        <p className="email-notices__note">
+          You sign in with a 6-digit code we email you. There is no password and no passkey on this
+          account. The same address always opens this account.
+        </p>
+        <p className="email-notices__warning">
+          Whoever can read that mailbox can sign in here, so protect it with a strong password and
+          two-step verification. If you lose access to the mailbox, you lose the way into this
+          account.
+        </p>
+        <p className="email-notices__hint">
+          The code always goes to the address you signed up with. Changing your address for notices
+          does not change it.
+        </p>
+        <div className="email-notices__actions">
+          <Button variant="ghost" onClick={onOpenEmail}>
+            Manage email notices
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="email-notices" data-state={passkeys.length > 0 ? "passkey" : "none"}>
       {passkeys.length > 0 ? (
@@ -89,7 +130,7 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail }: Sign
           No passkey is recorded for this account. It signs in with the wallet it was created with.
         </p>
       )}
-      {emails.length > 0 ? (
+      {passkeys.length === 0 ? null : emails.length > 0 ? (
         <p className="email-notices__note">
           You have two ways in. If you lose your passkey, choose Sign in, enter your email address
           and use the code we send. Either method can sign in and pay, so keep both safe.
@@ -102,7 +143,9 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail }: Sign
         </p>
       )}
       {emails.length === 0 ? addEmail : null}
-      <p className="email-notices__hint">Your email address for notices is not a way to sign in.</p>
+      {emails.length === 0 ? (
+        <p className="email-notices__hint">Your email address for notices is not a way to sign in.</p>
+      ) : null}
       <div className="email-notices__actions">
         <Button variant="ghost" onClick={onOpenEmail}>
           Manage email notices
@@ -118,6 +161,16 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
   const [load, setLoad] = useState<SignInMethodsLoad>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const emailEnabled = useSyncExternalStore(subscribeNothing, () => emailSignInEnabled(), () => false);
+  // Read as a string so the snapshot is stable between renders.
+  const emailSession = useSyncExternalStore(
+    subscribeNothing,
+    () => {
+      if (!signedInWithEmail()) return "";
+      const last = rememberedAccount();
+      return last?.kind === "email" ? `email:${last.label}` : "email:";
+    },
+    () => "",
+  );
 
   useEffect(() => {
     if (!token) return;
@@ -147,6 +200,7 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
       load={load}
       onRetry={retry}
       onOpenEmail={onOpenEmail}
+      emailAccount={emailSession ? { label: emailSession.slice("email:".length) || null } : undefined}
       addEmail={canAddEmail && token ? <AddEmailSignIn token={token} onAdded={() => setAttempt((n) => n + 1)} /> : undefined}
     />
   );
