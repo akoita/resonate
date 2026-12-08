@@ -12,6 +12,7 @@ import {
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { HomeReleaseArtwork } from "../home/HomeReleaseArtwork";
 import { CardQueueButton } from "../ui/CardQueueButton";
+import type { CardQueueTarget } from "../../lib/cardQueue";
 
 /*
  * Action icons are rendered as literal ligatures so the Material Symbols subset
@@ -20,6 +21,7 @@ import { CardQueueButton } from "../ui/CardQueueButton";
  */
 const CATALOG_CARD_ACTION_ICONS = {
   library_add: <span className="ms-icon" aria-hidden>library_add</span>,
+  library_add_check: <span className="ms-icon" data-fill="1" aria-hidden>library_add_check</span>,
   playlist_add: <span className="ms-icon" aria-hidden>playlist_add</span>,
 };
 
@@ -31,6 +33,8 @@ export type CatalogCardAction = {
   onClick: () => void;
   disabled?: boolean;
   busy?: boolean;
+  /** For a toggle (e.g. a playlist already in the library): its on state. */
+  pressed?: boolean;
 };
 
 const CARD_ARTWORK_SIZES = "(max-width: 640px) 50vw, 220px";
@@ -70,44 +74,11 @@ export function CatalogReleaseCard({
         <span className="ng-cat-card__media">
           <CatalogReleaseArtwork release={release} />
         </span>
-        {((actions && actions.length > 0) || queueable) && (
-          <div className="ng-cat-card__actions">
-            {queueable && (
-              <CardQueueButton
-                className="ng-cat-card__action"
-                target={{ kind: "release", title: release.title, release }}
-              />
-            )}
-            {actions?.map((action) => (
-              <button
-                key={action.label}
-                type="button"
-                className="ng-cat-card__action"
-                onClick={action.onClick}
-                disabled={action.disabled || action.busy}
-                aria-label={action.label}
-                title={action.label}
-              >
-                {action.busy ? (
-                  <span className="ms-icon" aria-hidden>progress_activity</span>
-                ) : (
-                  CATALOG_CARD_ACTION_ICONS[action.icon]
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-        {canPlay && (
-          <button
-            type="button"
-            className="ng-cat-card__play"
-            onClick={() => onPlay?.(release)}
-            aria-label={`Play ${release.title}`}
-            title={`Play ${release.title}`}
-          >
-            <span className="ms-icon" data-fill="1" aria-hidden>play_arrow</span>
-          </button>
-        )}
+        <CatalogCardActions
+          queueTarget={queueable ? { kind: "release", title: release.title, release } : undefined}
+          actions={actions}
+        />
+        {canPlay && <CatalogCardPlayButton title={release.title} onPlay={() => onPlay?.(release)} />}
       </div>
       <div className="ng-cat-card__body">
         <h3 className="ng-cat-card__title">
@@ -124,6 +95,75 @@ export function CatalogReleaseCard({
         <AiDisclosureBadge disclosure={release.aiDisclosure} className="ng-cat-card__ai" />
       </div>
     </article>
+  );
+}
+
+/**
+ * The icon buttons over a catalog card's artwork: the queue menu (Play Next /
+ * Add to Queue) and the card's own actions (Add to playlist, Add to library).
+ * Release, playlist and artist cards all use this row, so every catalog card
+ * offers its actions the same way.
+ */
+export function CatalogCardActions({
+  queueTarget,
+  actions,
+  className = "ng-cat-card__actions",
+}: {
+  queueTarget?: CardQueueTarget;
+  actions?: CatalogCardAction[];
+  className?: string;
+}) {
+  if (!queueTarget && !actions?.length) return null;
+  return (
+    <div className={className}>
+      {queueTarget && <CardQueueButton className="ng-cat-card__action" target={queueTarget} />}
+      {actions?.map((action) => (
+        <button
+          key={action.icon}
+          type="button"
+          className="ng-cat-card__action"
+          onClick={action.onClick}
+          disabled={action.disabled || action.busy}
+          aria-label={action.label}
+          aria-pressed={action.pressed}
+          aria-busy={action.busy || undefined}
+          title={action.label}
+        >
+          {action.busy ? (
+            <span className="ms-icon" aria-hidden>progress_activity</span>
+          ) : (
+            CATALOG_CARD_ACTION_ICONS[action.icon]
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The round play button in the corner of a catalog card's artwork. */
+export function CatalogCardPlayButton({
+  title,
+  onPlay,
+  busy = false,
+  className = "ng-cat-card__play",
+}: {
+  title: string;
+  onPlay: () => void;
+  busy?: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={onPlay}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      aria-label={`Play ${title}`}
+      title={`Play ${title}`}
+    >
+      <span className="ms-icon" data-fill="1" aria-hidden>{busy ? "progress_activity" : "play_arrow"}</span>
+    </button>
   );
 }
 

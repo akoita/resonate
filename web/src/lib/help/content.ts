@@ -1316,9 +1316,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "definitions",
             items: [
               { term: "Releases", description: "A grid of covers with title, artist, type, genre and when it was added. Press a cover's play button to listen (always shown on a phone), or the title for the release page. Genre chips narrow the grid and work with search. AI labels stay visible." },
-              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre." },
+              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre. Point at a portrait for the same buttons as a release: queue, Add to playlist, Save to library (all their tracks) and Play." },
               { term: "Stems", description: "Grouped by track: each row lists the parts it offers (Full mix, Vocals, Drums, Bass…) and opens the release mixer." },
-              { term: "Playlists", description: "Open one to press Play or add it to your library." },
+              { term: "Playlists", description: "Point at a cover for the same buttons as a release: queue, Add to playlist, Add to library (press again to remove it) and Play. Or open it." },
             ],
           },
           {
@@ -3199,7 +3199,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Its card menu (the button on the cover, or a right-click) offers Add to Library, or Remove from Library once saved. Make it private again and it leaves the catalog.",
+            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Point at its cover and press Add to library (press again to remove it). Make it private again and it leaves the catalog.",
           },
           {
             kind: "callout",

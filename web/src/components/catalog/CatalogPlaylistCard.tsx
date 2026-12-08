@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { API_BASE, type PublicPlaylistSummary, type PublicPlaylistTrack } from "../../lib/api";
 import { formatCount } from "../../lib/catalogDisplay";
-import { CardQueueButton } from "../ui/CardQueueButton";
-import { usePlaylistLibraryItem } from "./usePlaylistLibraryItem";
+import { CatalogCardActions, CatalogCardPlayButton } from "./CatalogReleaseCard";
+import { usePlaylistCardActions } from "./usePlaylistCardActions";
 
 /**
  * A public playlist as it appears in catalog/discovery grids. Uses the same
@@ -17,7 +17,7 @@ export function CatalogPlaylistCard({
 }: {
   playlist: PublicPlaylistSummary;
   onSelect?: (playlist: PublicPlaylistSummary) => void;
-  /** Offer Play Next / Add to Queue / Add to Library from the card. Needs the player and auth providers. */
+  /** Offer the release card's buttons (queue menu, Add to playlist, Add to library, Play). Needs the player and auth providers. */
   queueable?: boolean;
 }) {
   const owner = playlist.ownerDisplayName?.trim();
@@ -36,16 +36,14 @@ function QueueablePlaylistCard({
   onSelect?: (playlist: PublicPlaylistSummary) => void;
   owner: string | undefined;
 }) {
-  const libraryItem = usePlaylistLibraryItem(playlist);
+  const { actions, play, playing } = usePlaylistCardActions(playlist);
   return (
     <PlaylistCardShell playlist={playlist} onSelect={onSelect} owner={owner}>
-      <div className="ng-cat-card__actions">
-        <CardQueueButton
-          className="ng-cat-card__action"
-          target={{ kind: "playlist", title: playlist.name, playlistId: playlist.id }}
-          extraItems={libraryItem ? [libraryItem] : []}
-        />
-      </div>
+      <CatalogCardActions
+        queueTarget={{ kind: "playlist", title: playlist.name, playlistId: playlist.id }}
+        actions={actions}
+      />
+      <CatalogCardPlayButton title={playlist.name} onPlay={play} busy={playing} />
     </PlaylistCardShell>
   );
 }
