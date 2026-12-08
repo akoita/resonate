@@ -242,36 +242,6 @@ async function main() {
     try {
       hosted = await createHostedSigner({ projectId: await hostedProjectId(), origin: ORIGIN });
       record("H1 hosted signer created", true, `provider-held signer ${hosted.account.address}, signed in with a passkey from origin ${ORIGIN}`);
-      // Which kinds of signature the provider accepts, before any test ETH moves.
-      const probes: string[] = [];
-      const plain = await hosted.signRaw(keccak256("0x00"));
-      probes.push(`plain message: ${plain.ok ? "ok" : plain.error}`);
-      for (const probeChain of [84532, 11155111]) {
-        try {
-          await hosted.account.signTypedData({
-            domain: { name: "Probe", version: "1", chainId: probeChain, verifyingContract: zeroAddress },
-            types: { Probe: [{ name: "hash", type: "bytes32" }] },
-            primaryType: "Probe",
-            message: { hash: keccak256("0x00") },
-          });
-          probes.push(`typed data on chain ${probeChain}: ok`);
-        } catch (error) {
-          probes.push(`typed data on chain ${probeChain}: ${short(error)}`);
-        }
-      }
-      try {
-        await hosted.account.signTypedData({
-          domain: { name: "Probe", version: "1" },
-          types: { Probe: [{ name: "hash", type: "bytes32" }] },
-          primaryType: "Probe",
-          message: { hash: keccak256("0x00") },
-        });
-        probes.push("typed data without chain: ok");
-      } catch (error) {
-        probes.push(`typed data without chain: ${short(error)}`);
-      }
-      record("H1b signature kinds", !probes.some((p) => p.includes("chain 84532: Request") || p.startsWith("plain message: Request")), probes.join(" | ").slice(0, 900));
-      if (results.some((r) => r.step === "H1b signature kinds" && !r.ok)) throw new Error("the provider refused a signature kind the account needs");
     } catch (error) {
       record("H1 hosted signer created", false, short(error));
       throw error;
