@@ -314,4 +314,20 @@ describe("InvitationsService (integration)", () => {
     await service.deleteWaitlistEntry(rows[0].id);
     expect(await prisma.waitlistEntry.findUnique({ where: { id: rows[0].id } })).toBeNull();
   });
+
+  it("stops an unused code when its waiting-list entry is removed, and lets the address join again", async () => {
+    const email = `${TEST_PREFIX}removed@example.com`;
+    waitlistEmails.push(email);
+    await service.joinWaitlist({ email, kind: "listener", consent: true });
+    const entry = await prisma.waitlistEntry.findUniqueOrThrow({ where: { emailNormalized: email } });
+    const invited = await service.inviteWaitlistEntry(OPERATOR, entry.id);
+    invitationIds.push(invited.id);
+    expect(await service.check(invited.code)).toMatchObject({ status: "valid" });
+
+    await service.deleteWaitlistEntry(entry.id);
+    expect(await service.check(invited.code)).not.toMatchObject({ status: "valid" });
+
+    await service.joinWaitlist({ email, kind: "listener", consent: true });
+    expect(await prisma.waitlistEntry.count({ where: { emailNormalized: email } })).toBe(1);
+  });
 });

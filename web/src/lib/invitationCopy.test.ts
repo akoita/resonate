@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeInvitationCheck,
   isInviteStatus,
+  looksLikeSignInCode,
   readRememberedInvite,
   rememberInviteFromUrl,
   signupStartsWithDialog,
@@ -26,6 +27,15 @@ describe("invitation copy (#2662)", () => {
     expect(rememberInviteFromUrl("?invite=ABCD-EFGH-JKMN", storage)).toBe("ABCD-EFGH-JKMN");
     expect(readRememberedInvite(storage)).toBe("ABCD-EFGH-JKMN");
     expect(rememberInviteFromUrl("?other=1", storage)).toBeNull();
+  });
+});
+
+describe("looksLikeSignInCode", () => {
+  it("spots a six-digit email sign-in code typed as an invitation", () => {
+    expect(looksLikeSignInCode("521925")).toBe(true);
+    expect(looksLikeSignInCode(" 521 925 ")).toBe(true);
+    expect(looksLikeSignInCode("ABCD-EFGH-JKMN")).toBe(false);
+    expect(looksLikeSignInCode("1234-5678-9012")).toBe(false);
   });
 });
 
