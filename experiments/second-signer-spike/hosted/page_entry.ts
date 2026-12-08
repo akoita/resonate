@@ -49,6 +49,36 @@ const api = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   signTypedData: (typedData: any) => guarded(() => need(account, "account").signTypedData(typedData)),
   logout: () => guarded(() => need(sdk, "wallet").logout()),
+  /**
+   * Makes one provider read as the signed-in person and hands back the exact
+   * request (URL and headers), so the Node side can try sending it again from
+   * outside the browser, the way a server would.
+   */
+  captureRead: (input: { kind: "authenticators" | "wallet"; projectId: string }) =>
+    guarded(async () => {
+      const wallet = need(sdk, "wallet");
+      const session = await wallet.getSession();
+      if (!session) throw new Error("no session");
+      const original = window.fetch;
+      let captured: { url: string; method: string; headers: Record<string, string> } | undefined;
+      window.fetch = async (request: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof request === "string" ? request : request instanceof URL ? request.href : request.url;
+        const headers: Record<string, string> = {};
+        new Headers(init?.headers ?? (request instanceof Request ? request.headers : undefined)).forEach((v, k) => (headers[k] = v));
+        captured = { url, method: init?.method ?? "GET", headers };
+        return original(request, init);
+      };
+      try {
+        const args = { projectId: input.projectId, token: session.token };
+        const body =
+          input.kind === "authenticators"
+            ? await wallet.client.getAuthenticators({ ...args, subOrganizationId: session.organizationId })
+            : await wallet.client.getUserWallet({ ...args, organizationId: session.organizationId });
+        return { captured, body: body as unknown, tokenParts: session.token.split(".").length, stamperType: session.stamperType };
+      } finally {
+        window.fetch = original;
+      }
+    }),
   /** Shows the private key inside the provider's own frame; this page never sees it. */
   exportKey: () =>
     guarded(async () => {
