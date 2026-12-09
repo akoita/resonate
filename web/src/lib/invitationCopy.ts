@@ -30,6 +30,14 @@ export function describeInvitationCheck(check: InvitationCheck): string {
   return INVITE_STATUS_MESSAGES[`invite_${check.status}`];
 }
 
+export const NOT_AN_INVITATION_CODE =
+  "That looks like a sign-in code from an email. Invitation codes have 12 letters and numbers, like ABCD-EFGH-JKMN.";
+
+/** A six-digit number is an email sign-in code, never an invitation code. */
+export function looksLikeSignInCode(code: string): boolean {
+  return /^\d{6}$/.test(code.replace(/[\s-]/g, ""));
+}
+
 const INVITE_PARAM_KEY = "resonate.inviteCode";
 
 /** Keep a code that arrived in a `?invite=` link for the sign-up dialog, for this tab only. */

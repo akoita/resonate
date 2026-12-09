@@ -39,6 +39,26 @@ that has signed in with a passkey before goes straight to that passkey; any
 other browser gets the window. The window also says what to do about a lost
 passkey, and leads a person without an invitation code to the waiting list.
 
+## The sign-in address is the notice address
+
+An account opened with an emailed code uses that address for required notices
+(terms, account, purchases) without a second confirmation email (#2920).
+
+- The browser never tells the server the address. After sign-in it hands over
+  one read request it has already authorised with its provider session; the
+  server sends that request to the provider, for its own project only, and
+  takes the address from the answer.
+- It only fills an empty slot. An address the person set, changed or removed a
+  bounce from is left alone, and an address confirmed on another account stays
+  there (#2881).
+- Optional categories start off; the person turns them on in Settings → Email
+  notices, and can remove the address there.
+- An account that existed before this gets its address at its next email
+  sign-in.
+- The admin user record shows the email on file and how the person signs in.
+
+Needs `ZERODEV_PROJECT_ID` on the backend; without it nothing changes.
+
 ## How it is switched on
 
 On wherever the hosted wallet is configured (`NEXT_PUBLIC_ZERODEV_PROJECT_ID`).
@@ -51,7 +71,6 @@ buttons; `true` forces it on. A browser can override either way with
 
 | Gap | Tracking |
 | --- | --- |
-| Recording the proven address as the account's confirmed email | #2876 |
 | Google sign-in | #2876 |
 | Quick checkout for email accounts (they use the standard checkout) | #2876 |
 | Key export, and email as a second method on a passkey account | #2877, #2878 |
@@ -68,3 +87,15 @@ Settings → Sign-in methods does not list the email method yet (#2877).
 - `web/src/components/auth/EmailSignInDialog.tsx`: the three steps.
 - `web/src/components/auth/AuthProvider.tsx`: `emailSendCode`, `emailVerify`,
   `emailFinish`.
+
+## Several accounts in one browser
+
+Sign in always opens the window, never the device's passkey prompt directly.
+When the browser remembers an account, the window offers it first ("Continue
+with your passkey" or "Continue as k•••@example.org") and keeps "Use another
+account" under it: the email form and "Sign in with another passkey", which
+shows the device's whole list. "Forget this account on this browser" removes
+the hint. The browser keeps only public hints (`web/src/lib/rememberedAccount.ts`):
+the method used last, the passkey account's address and the email address
+typed. None of them signs in.
+

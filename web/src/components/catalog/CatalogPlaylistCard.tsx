@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { API_BASE, type PublicPlaylistSummary, type PublicPlaylistTrack } from "../../lib/api";
 import { formatCount } from "../../lib/catalogDisplay";
-import { CardQueueButton } from "../ui/CardQueueButton";
+import { CatalogCardActions, CatalogCardPlayButton } from "./CatalogReleaseCard";
+import { usePlaylistCardActions } from "./usePlaylistCardActions";
 
 /**
  * A public playlist as it appears in catalog/discovery grids. Uses the same
@@ -16,25 +17,56 @@ export function CatalogPlaylistCard({
 }: {
   playlist: PublicPlaylistSummary;
   onSelect?: (playlist: PublicPlaylistSummary) => void;
-  /** Offer Play Next / Add to Queue from the card. Needs the player provider. */
+  /** Offer the release card's buttons (queue menu, Add to playlist, Add to library, Play). Needs the player and auth providers. */
   queueable?: boolean;
 }) {
   const owner = playlist.ownerDisplayName?.trim();
+  if (queueable && playlist.trackCount > 0) {
+    return <QueueablePlaylistCard playlist={playlist} onSelect={onSelect} owner={owner} />;
+  }
+  return <PlaylistCardShell playlist={playlist} onSelect={onSelect} owner={owner} />;
+}
+
+function QueueablePlaylistCard({
+  playlist,
+  onSelect,
+  owner,
+}: {
+  playlist: PublicPlaylistSummary;
+  onSelect?: (playlist: PublicPlaylistSummary) => void;
+  owner: string | undefined;
+}) {
+  const { actions, play, playing } = usePlaylistCardActions(playlist);
+  return (
+    <PlaylistCardShell playlist={playlist} onSelect={onSelect} owner={owner}>
+      <CatalogCardActions
+        queueTarget={{ kind: "playlist", title: playlist.name, playlistId: playlist.id }}
+        actions={actions}
+      />
+      <CatalogCardPlayButton title={playlist.name} onPlay={play} busy={playing} />
+    </PlaylistCardShell>
+  );
+}
+
+function PlaylistCardShell({
+  playlist,
+  onSelect,
+  owner,
+  children,
+}: {
+  playlist: PublicPlaylistSummary;
+  onSelect?: (playlist: PublicPlaylistSummary) => void;
+  owner: string | undefined;
+  children?: ReactNode;
+}) {
 
   return (
-    <article className="ng-cat-card ng-cat-card--playlist" data-card-queue={queueable ? "" : undefined}>
+    <article className="ng-cat-card ng-cat-card--playlist" data-card-queue={children ? "" : undefined}>
       <div className="ng-cat-card__art">
         <span className="ng-cat-card__media">
           <CatalogPlaylistThumb playlist={playlist} />
         </span>
-        {queueable && playlist.trackCount > 0 && (
-          <div className="ng-cat-card__actions">
-            <CardQueueButton
-              className="ng-cat-card__action"
-              target={{ kind: "playlist", title: playlist.name, playlistId: playlist.id }}
-            />
-          </div>
-        )}
+        {children}
       </div>
       <div className="ng-cat-card__body">
         <h3 className="ng-cat-card__title">

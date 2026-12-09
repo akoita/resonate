@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type SyntheticEvent } from "react";
 import { askDj, previewTasteEdits, type AskDjAnswerLine, type AskDjResponse, type ProposedTasteEdit } from "../../lib/api";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
 import { createSessionPlaylist } from "../../lib/playlistStore";
@@ -36,8 +36,39 @@ type Props = {
   surface: "ai_dj" | "now_playing";
   /** Outside the AI DJ page: carry a start or steer sentence there. */
   onHandOff?: (intent: "start" | "steer", text: string) => void;
+  /**
+   * Now Playing: a closed "Ask the DJ" row, like About this track, so the console stays
+   * about the music. Opening it is remembered on this device.
+   */
+  collapsible?: boolean;
   className?: string;
 };
+
+/** This device remembers an opened Now Playing box (`collapsible`). */
+export const ASK_DJ_OPEN_KEY = "resonate.askDj.open.v1";
+/** Set once the listener has read the microphone notice and chosen to use it. */
+export const ASK_DJ_VOICE_NOTICE_KEY = "resonate.askDj.voiceNotice.v1";
+
+/** Shown once, before the first use of the microphone. */
+export const VOICE_NOTICE =
+  "The microphone uses your browser\u2019s own speech recognition, which may send your voice to the browser maker\u2019s speech service. Resonate never receives the audio, and nothing is sent until you press Ask.";
+
+function readFlag(key: string): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string, on: boolean) {
+  try {
+    if (on) window.localStorage.setItem(key, "1");
+    else window.localStorage.removeItem(key);
+  } catch {
+    // Private mode or storage off: the choice lasts for this page only.
+  }
+}
 
 const UNCLEAR =
   "I didn't catch that. Ask who this is or what key it's in, say \"a bit slower\" or \"no more drill\", or describe what you want to hear.";
@@ -78,9 +109,12 @@ export function AskDjBox({
   sessionTrackIds = [],
   surface,
   onHandOff,
+  collapsible = false,
   className = "",
 }: Props) {
   const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<AskDjReply | null>(null);
   const inputId = useId();
@@ -94,6 +128,39 @@ export function AskDjBox({
     onText: setText,
     onEnd: () => inputRef.current?.focus(),
   });
+
+  // Read after mount so the server render and the first client render match.
+  useEffect(() => {
+    if (collapsible && readFlag(ASK_DJ_OPEN_KEY)) setOpen(true);
+  }, [collapsible]);
+
+  const onToggle = (event: SyntheticEvent<HTMLDetailsElement>) => {
+    const nowOpen = event.currentTarget.open;
+    if (nowOpen === open) return;
+    setOpen(nowOpen);
+    writeFlag(ASK_DJ_OPEN_KEY, nowOpen);
+    if (nowOpen) requestAnimationFrame(() => inputRef.current?.focus());
+    else if (voice.listening) voice.cancel();
+  };
+
+  const onMic = () => {
+    if (voice.listening) {
+      voice.stop();
+      return;
+    }
+    // The first time, say where the voice goes before anything listens.
+    if (!readFlag(ASK_DJ_VOICE_NOTICE_KEY)) {
+      setVoiceNotice(true);
+      return;
+    }
+    voice.start();
+  };
+
+  const acceptVoiceNotice = () => {
+    writeFlag(ASK_DJ_VOICE_NOTICE_KEY, true);
+    setVoiceNotice(false);
+    voice.start();
+  };
 
   // Escape stops listening wherever focus is in the box (the input or the mic button).
   const onFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
@@ -186,67 +253,112 @@ export function AskDjBox({
     }
   };
 
-  return (
-    <div className={`ask-dj ${className}`.trim()} data-testid="ask-dj">
-      <form className="ask-dj__form" onSubmit={(event) => void submit(event)} onKeyDown={onFormKeyDown}>
+  const voiceStatus = voice.listening
+    ? "Listening\u2026 Check the words, then press Ask."
+    : voice.error
+      ? SPEECH_ERROR_TEXT[voice.error]
+      : "";
+
+  const form = (
+    <form className="ask-dj__form" onSubmit={(event) => void submit(event)} onKeyDown={onFormKeyDown}>
+      {collapsible ? null : (
         <label className="ask-dj__label" htmlFor={inputId}>
           Ask the DJ
         </label>
-        <div className="ask-dj__row">
-          <input
-            ref={inputRef}
-            id={inputId}
-            className="ask-dj__input"
-            type="text"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={ASK_DJ_MAX_LENGTH}
-            placeholder="who is this? a bit slower, save this as a playlist"
-            autoComplete="off"
-            enterKeyHint="send"
-            aria-describedby={voice.supported ? `${hintId} ${voiceHintId}` : hintId}
-            disabled={busy}
-          />
-          {voice.supported ? (
-            <button
-              type="button"
-              className="ask-dj__mic"
-              aria-pressed={voice.listening}
-              aria-label="Voice input"
-              aria-describedby={voiceHintId}
-              title={voice.listening ? "Stop listening (Escape)" : "Speak instead of typing"}
-              onClick={() => (voice.listening ? voice.stop() : voice.start())}
-              disabled={busy}
-            >
-              <MicIcon />
-            </button>
-          ) : null}
-          <button type="submit" className="ask-dj__send" disabled={busy || text.trim().length === 0} aria-busy={busy}>
-            {busy ? "Asking…" : "Ask"}
-          </button>
-        </div>
-        <p id={hintId} className="ask-dj__hint">
-          Ask about what&apos;s playing, steer the session, save it as a playlist, or tell the DJ something to remember.
-          What you type isn&apos;t saved.
-        </p>
+      )}
+      <div className="ask-dj__row">
+        <input
+          ref={inputRef}
+          id={inputId}
+          className="ask-dj__input"
+          type="text"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={ASK_DJ_MAX_LENGTH}
+          placeholder="Who is this? A bit slower…"
+          autoComplete="off"
+          enterKeyHint="send"
+          aria-label={collapsible ? "Ask the DJ" : undefined}
+          aria-describedby={hintId}
+          disabled={busy}
+        />
         {voice.supported ? (
-          <p id={voiceHintId} className="ask-dj__hint ask-dj__hint--voice" role="status">
-            {voice.listening
-              ? "Listening\u2026 Your words appear in the box. Check them, then press Ask."
-              : voice.error
-                ? SPEECH_ERROR_TEXT[voice.error]
-                : "The microphone uses your browser\u2019s own speech recognition, which may send your voice to the browser maker\u2019s speech service. Resonate never receives the audio, and nothing is sent until you press Ask."}
-          </p>
+          <button
+            type="button"
+            className="ask-dj__mic"
+            aria-pressed={voice.listening}
+            aria-label="Voice input"
+            aria-describedby={voiceHintId}
+            title={voice.listening ? "Stop listening (Escape)" : "Speak instead of typing"}
+            onClick={onMic}
+            disabled={busy}
+          >
+            <MicIcon />
+          </button>
         ) : null}
-      </form>
-      <AskDjReplyView
-        reply={reply}
-        token={token}
-        trackCount={sessionTrackIds.length}
-        onSave={() => void savePlaylist()}
-        onDismiss={() => setReply(null)}
-        addToast={addToast}
-      />
+        <button type="submit" className="ask-dj__send" disabled={busy || text.trim().length === 0} aria-busy={busy}>
+          {busy ? "Asking…" : "Ask"}
+        </button>
+      </div>
+      <p id={hintId} className="ask-dj__hint">
+        Ask about the track, steer the mix or save it as a playlist. Nothing you type is kept.
+      </p>
+      {voice.supported && voiceNotice ? (
+        <div className="ask-dj__voice-notice">
+          <p className="ask-dj__hint">{VOICE_NOTICE}</p>
+          <div className="ask-dj__actions">
+            <button type="button" className="ask-dj__secondary" onClick={acceptVoiceNotice}>
+              Use the microphone
+            </button>
+            <button type="button" className="ask-dj__link" onClick={() => setVoiceNotice(false)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {voice.supported ? (
+        <p id={voiceHintId} className="ask-dj__hint ask-dj__hint--voice" role="status">
+          {voiceStatus}
+        </p>
+      ) : null}
+    </form>
+  );
+
+  const replyView = (
+    <AskDjReplyView
+      reply={reply}
+      token={token}
+      trackCount={sessionTrackIds.length}
+      onSave={() => void savePlaylist()}
+      onDismiss={() => setReply(null)}
+      addToast={addToast}
+    />
+  );
+
+  if (collapsible) {
+    return (
+      <details
+        className={`ask-dj ask-dj--collapsible ${className}`.trim()}
+        data-testid="ask-dj"
+        open={open}
+        onToggle={onToggle}
+      >
+        <summary className="ask-dj__summary">
+          <ChatIcon />
+          <span>Ask the DJ</span>
+        </summary>
+        <div className="ask-dj__body">
+          {form}
+          {replyView}
+        </div>
+      </details>
+    );
+  }
+
+  return (
+    <div className={`ask-dj ${className}`.trim()} data-testid="ask-dj">
+      {form}
+      {replyView}
     </div>
   );
 }
@@ -312,6 +424,14 @@ export function AskDjReplyView({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function ChatIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+    </svg>
   );
 }
 

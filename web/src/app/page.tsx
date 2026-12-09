@@ -36,6 +36,7 @@ import {
   type CatalogArtistSummary,
   type CatalogStemSummary,
 } from "../lib/catalogDisplay";
+import { resolveCardQueueTracks } from "../lib/cardQueue";
 import { catalogArtistPlaybackTracks } from "../lib/catalogArtistPlayback";
 import { mapReleaseToLocalTracks } from "../lib/catalogReleaseTracks";
 import { CatalogArtistCard } from "../components/catalog/CatalogArtistCard";
@@ -346,7 +347,7 @@ export default function Home() {
   const { status, sessionChecked, token, userId } = useAuth();
   const { addToast } = useToast();
   const { playQueue } = usePlayer();
-  const { releaseActions } = useCatalogReleaseActions();
+  const { releaseActions, artistActions } = useCatalogReleaseActions();
   const activeFilterConfig = useMemo(
     () => FILTERS.find((filter) => filter.id === activeFilter) ?? FILTERS[0],
     [activeFilter],
@@ -814,6 +815,13 @@ export default function Home() {
     if (tracks.length > 0) void playQueue(tracks, 0);
   };
 
+  const handlePlayArtist = (artist: CatalogArtistSummary) => {
+    // Same tracks, in the same order, as the card's queue menu (each track once).
+    void resolveCardQueueTracks({ kind: "artist", title: artist.name, releases: artist.releases }).then((tracks) => {
+      if (tracks.length > 0) void playQueue(tracks, 0);
+    });
+  };
+
   return (
     <div className="home-ng">
       <main className="ng-main ng-main--v3">
@@ -1006,6 +1014,8 @@ export default function Home() {
                     <CatalogArtistCard
                       key={artist.key}
                       artist={artist}
+                      onPlay={handlePlayArtist}
+                      actions={artistActions(artist)}
                       queueable
                     />
                   ))}

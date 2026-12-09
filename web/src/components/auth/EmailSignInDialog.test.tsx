@@ -61,11 +61,18 @@ describe("EmailSignInView", () => {
   });
 
   it("asks a new account for its invitation code as the last step", () => {
-    const html = render({ step: "invite", inviteCode: "ABCD", problem: "Sign-up is by invitation." });
+    const html = render({ step: "invite", intent: "create", inviteCode: "ABCD", problem: "Sign-up is by invitation." });
     expect(html).toContain("Your email is confirmed.");
     expect(html).toContain("Invitation code");
     expect(html).toContain("Create account");
     expect(html).toContain("Sign-up is by invitation.");
+  });
+
+  it("tells a sign-in with an unknown address that no account uses it, and offers the passkey", () => {
+    const html = render({ step: "invite", intent: "sign-in", onPasskey: () => {} });
+    expect(html).toContain("no Resonate account signs in with this address yet");
+    expect(html).toContain("Sign in with your passkey");
+    expect(html).toContain("Invitation code");
   });
 
   it("announces a new code in the status line", () => {
@@ -108,6 +115,9 @@ describe("afterEmailSignIn", () => {
 
   it("moves to the invitation step when a new account needs a code", () => {
     expect(afterEmailSignIn({ ok: false, message: "By invitation.", errorCode: "invite_required" }, "code"))
+      .toEqual({ close: false, step: "invite", problem: "" });
+    // A refused code on the invitation step itself is a problem to show.
+    expect(afterEmailSignIn({ ok: false, message: "By invitation.", errorCode: "invite_required" }, "invite"))
       .toEqual({ close: false, step: "invite", problem: "By invitation." });
     expect(afterEmailSignIn({ ok: false, message: "Not valid.", errorCode: "invite_invalid" }, "invite"))
       .toEqual({ close: false, step: "invite", problem: "Not valid." });
@@ -116,5 +126,33 @@ describe("afterEmailSignIn", () => {
   it("stays on the same step for any other problem", () => {
     expect(afterEmailSignIn({ ok: false, message: "Try again." }, "code"))
       .toEqual({ close: false, step: "code", problem: "Try again." });
+  });
+});
+
+describe("EmailSignInView remembered account", () => {
+  const passkey = { kind: "passkey" as const, address: "0x1234567890abcdef1234567890abcdef12345678", label: "0x1234…5678" };
+  const email = { kind: "email" as const, email: "kira@example.org", label: "k•••@example.org" };
+
+  it("offers the last account first and keeps every other way in", () => {
+    const html = render({ remembered: passkey, onContinue: () => {}, onForget: () => {}, onPasskey: () => {} });
+    expect(html).toContain("Continue with your passkey");
+    expect(html).toContain("Account 0x1234…5678");
+    expect(html).toContain("Use another account");
+    expect(html).toContain("Email address");
+    expect(html).toContain("Sign in with another passkey");
+    expect(html).toContain("Forget this account on this browser");
+    expect(html.indexOf("Continue with")).toBeLessThan(html.indexOf("Email address"));
+  });
+
+  it("offers a remembered email masked, and still the passkey choice", () => {
+    const html = render({ remembered: email, onContinue: () => {}, onPasskey: () => {} });
+    expect(html).toContain("Continue as k•••@example.org");
+    expect(html).not.toContain("kira@example.org");
+    expect(html).toContain("Sign in with a passkey");
+  });
+
+  it("offers nothing remembered when creating an account or when the browser knows none", () => {
+    expect(render({ intent: "create", remembered: passkey, onContinue: () => {} })).not.toContain("Continue with your passkey");
+    expect(render({ remembered: null, onContinue: () => {} })).not.toContain("Continue as");
   });
 });

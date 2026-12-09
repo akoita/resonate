@@ -4146,7 +4146,48 @@ export function startPayeeOnboarding(token: string, country: string) {
 /** How the signed-in person can sign in (#2877). */
 export type SignInMethodsState = {
   passkeys: Array<{ id: string; addedAt: string; lastUsedAt: string }>;
+  /** Email sign-ins added next to a passkey (#2877). */
+  emails?: Array<{ id: string; addedAt: string }>;
 };
+
+export type EmailSignerRecord = {
+  signerAddress: string;
+  passkeyPubX: string;
+  passkeyPubY: string;
+  passkeyIdHash: string;
+  ownAccountAddress?: string;
+};
+
+/**
+ * Records an email sign-in the passkey has just approved on the account.
+ * Fails with a `code`: `not_installed` (the approval is not on the account
+ * yet), `email_has_account` or `email_in_use` (one email, one account),
+ * `passkey_mismatch`.
+ */
+export function addEmailSignInMethod(token: string, record: EmailSignerRecord) {
+  return apiRequest<{ id: string; addedAt: string }>(
+    "/me/sign-in-methods/email",
+    { method: "POST", body: JSON.stringify(record) },
+    token,
+  );
+}
+
+/** Same refusals as `addEmailSignInMethod`, except `not_installed`: asked before the passkey approves. */
+export function checkEmailSignInMethod(token: string, record: EmailSignerRecord) {
+  return apiRequest<{ ok: true }>(
+    "/me/sign-in-methods/email/check",
+    { method: "POST", body: JSON.stringify(record) },
+    token,
+  );
+}
+
+/** The passkey account an email signer was added to, or null. Public; grants nothing. */
+export async function lookupEmailSigner(signerAddress: string) {
+  const result = await apiRequest<{
+    account: { accountAddress: string; chainId: number; passkey: { pubX: string; pubY: string; idHash: string } } | null;
+  }>("/auth/email-signer/lookup", { method: "POST", body: JSON.stringify({ signerAddress }) });
+  return result.account;
+}
 
 export function getSignInMethods(token: string) {
   return apiRequest<SignInMethodsState>("/me/sign-in-methods", { cache: "no-store" }, token);
@@ -4154,6 +4195,19 @@ export function getSignInMethods(token: string) {
 
 export function getContactEmail(token: string) {
   return apiRequest<ContactEmailState>("/me/contact-email", { cache: "no-store" }, token);
+}
+
+/**
+ * #2876: after an email sign-in, lets the server ask the sign-in provider
+ * which address the session belongs to and keep it as the notice address.
+ * `saved` is false when the account already has an address.
+ */
+export function saveSignInEmailAsContact(token: string, proof: { authorization: string; stamp: string; timestamp: string }) {
+  return apiRequest<{ saved: boolean }>(
+    "/me/contact-email/from-sign-in",
+    { method: "POST", body: JSON.stringify(proof) },
+    token,
+  );
 }
 
 /**

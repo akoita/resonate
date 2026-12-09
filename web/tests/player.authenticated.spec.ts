@@ -36,7 +36,7 @@ test.describe("Authenticated Player", () => {
 
         // Since it's a mock ID that won't exist in actual DB, it might show "No track selected" 
         // or just the generic player UI. We check for a common element.
-        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Queue", { exact: true })).toBeVisible();
+        await expect(authenticatedPage.locator("#player-console .studio-label").getByText("Up next", { exact: true })).toBeVisible();
     });
 
     test("PLAYER-AUTH-04: Volume slider is interactive", async ({ authenticatedPage }) => {

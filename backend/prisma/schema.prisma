@@ -71,6 +71,7 @@ model User {
   sessions                    Session[]
   wallet                      Wallet?
   passkeyIdentities           PasskeyIdentity[]
+  emailSignInSigners          EmailSignInSigner[]
   sessionKeys                 SessionKey[]
   showCampaignEvents          ShowCampaignEvent[]           @relation("ShowCampaignEventActor")
   showCampaignDisputes        ShowCampaignDispute[]         @relation("ShowCampaignDisputeInitiator")
@@ -1091,6 +1092,25 @@ model PasskeyIdentity {
 
   @@index([userId])
   @@index([lastWalletAddress])
+}
+
+/// #2877: an email sign-in the person added next to their passkey. The signer
+/// is the address of the key their email unlocks at the wallet provider; the
+/// passkey columns are the public key of the passkey that approved it, which
+/// the browser needs to rebuild the same account when it signs in with email.
+model EmailSignInSigner {
+  id             String   @id @default(uuid())
+  userId         String
+  accountAddress String
+  chainId        Int
+  signerAddress  String   @unique
+  passkeyPubX    String
+  passkeyPubY    String
+  passkeyIdHash  String
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }
 
 model Artist {

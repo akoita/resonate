@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { forgetRememberedAccount, rememberedAccount, type RememberedAccount } from "../../lib/rememberedAccount";
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useAuth, type EmailSignInResult } from "./AuthProvider";
 import { EMAIL_CODE_LENGTH, type EmailCodeChallenge } from "../../lib/hostedWallet";
@@ -13,7 +14,7 @@ type Props = {
   /** Which button opened the window; only the wording of the passkey choice differs. */
   intent?: SignInIntent;
   /** The person chose a passkey instead. The window closes first. */
-  onPasskey?: (intent: SignInIntent) => void;
+  onPasskey?: (intent: SignInIntent, options?: { another?: boolean }) => void;
   /** The person has no invitation code and wants the waiting list. The window closes first. */
   onWaitlist?: () => void;
   onClose: () => void;
@@ -45,6 +46,11 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
   const [problem, setProblem] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const stepFieldRef = useRef<HTMLInputElement>(null);
+  // Read when the window opens: the hint can change between two openings.
+  const [remembered, setRemembered] = useState<RememberedAccount | null>(null);
+  useEffect(() => {
+    if (open) setRemembered(rememberedAccount());
+  }, [open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -111,6 +117,22 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
       setResent(true);
     });
 
+  const continueRemembered = () => {
+    if (!remembered) return;
+    if (remembered.kind === "passkey") {
+      close();
+      onPasskey?.("sign-in");
+      return;
+    }
+    const address = remembered.email;
+    setEmail(address);
+    void run(async () => {
+      setChallenge(await emailSendCode(address));
+      setCode("");
+      setStep("code");
+    });
+  };
+
   const checkCode = (event: FormEvent) => {
     event.preventDefault();
     if (!challenge) return;
@@ -150,7 +172,10 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
         onCheckCode={checkCode}
         onFinish={finishWithInvite}
         intent={intent}
-        onPasskey={onPasskey ? () => { close(); onPasskey(intent); } : undefined}
+        onPasskey={onPasskey ? () => { close(); onPasskey(intent, { another: remembered?.kind === "passkey" }); } : undefined}
+        remembered={remembered}
+        onContinue={continueRemembered}
+        onForget={() => { forgetRememberedAccount(); setRemembered(null); }}
         onWaitlist={onWaitlist ? () => { close(); onWaitlist(); } : undefined}
       />
     </dialog>
@@ -168,7 +193,11 @@ export function afterEmailSignIn(result: EmailSignInResult, step: EmailSignInSte
   | { close: true }
   | { close: false; step: EmailSignInStep; problem: string } {
   if (result.ok) return { close: true };
-  return { close: false, step: result.errorCode?.startsWith("invite_") ? "invite" : step, problem: result.message };
+  const needsInvite = Boolean(result.errorCode?.startsWith("invite_"));
+  // Arriving at the invitation step, the step's own text already says a code
+  // is needed; the same sentence in red right under it read as a failure.
+  const arriving = needsInvite && step !== "invite" && result.errorCode === "invite_required";
+  return { close: false, step: needsInvite ? "invite" : step, problem: arriving ? "" : result.message };
 }
 
 export type EmailSignInViewProps = {
@@ -193,6 +222,12 @@ export type EmailSignInViewProps = {
   intent?: SignInIntent;
   /** Absent hides the passkey choice. */
   onPasskey?: () => void;
+  /** The account this browser signed in to last, offered first on sign-in. */
+  remembered?: RememberedAccount | null;
+  /** Continue with the remembered account. */
+  onContinue?: () => void;
+  /** Stop offering the remembered account on this browser. */
+  onForget?: () => void;
   /** Absent hides the way to the waiting list. */
   onWaitlist?: () => void;
 };
@@ -201,12 +236,36 @@ export type EmailSignInViewProps = {
 export function EmailSignInView({
   ids, step, email, code, inviteCode, sentTo, busy, problem, resent, fieldRef,
   onEmail, onCode, onInviteCode, onSendCode, onResend, onStartOver, onCheckCode, onFinish,
-  intent = "sign-in", onPasskey, onWaitlist,
+  intent = "sign-in", onPasskey, onWaitlist, remembered, onContinue, onForget,
 }: EmailSignInViewProps) {
+  const offered = intent === "sign-in" && remembered && onContinue ? remembered : null;
   return (
     <>
   {step === "email" ? (
     <>
+      {offered ? (
+        <>
+          <p className={styles.lead}>Last time on this browser:</p>
+          <button type="button" className={styles.button} onClick={onContinue} disabled={busy}>
+            {offered.kind === "passkey" ? "Continue with your passkey" : `Continue as ${offered.label}`}
+          </button>
+          <p className={styles.rememberedHint}>
+            {offered.kind === "passkey"
+              ? `Account ${offered.label}. Your device asks for its passkey.`
+              : "We email a new code to that address."}
+            {onForget ? (
+              <>
+                {" "}
+                <button type="button" className="wallet-error-action" onClick={onForget} disabled={busy}>
+                  Forget this account on this browser
+                </button>
+              </>
+            ) : null}
+          </p>
+          <hr className={styles.divider} />
+          <h3 className={styles.subtitle}>Use another account</h3>
+        </>
+      ) : null}
       <p className={styles.lead}>
         We&rsquo;ll email you a {EMAIL_CODE_LENGTH}-digit code. No password. The same address always opens the same account.
       </p>
@@ -232,6 +291,8 @@ export function EmailSignInView({
         <p className={`wallet-legal-links ${styles.legal}`}>
           By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
           the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
+          We use this address for required notices about your account, never marketing. You can change or
+          remove it in Settings.
         </p>
       </form>
       {intent === "create" && onWaitlist ? (
@@ -246,7 +307,7 @@ export function EmailSignInView({
         <>
           <hr className={styles.divider} />
           <h3 className={styles.subtitle}>
-            {intent === "create" ? "Prefer a passkey?" : "Have a passkey?"}
+            {intent === "create" ? "Prefer a passkey?" : offered?.kind === "passkey" ? "A different passkey?" : "Have a passkey?"}
           </h3>
           <p className={styles.lead}>
             {intent === "create"
@@ -254,7 +315,9 @@ export function EmailSignInView({
               : "Your device will show the passkeys saved for Resonate. Pick the one for your account."}
           </p>
           <button type="button" className={styles.secondary} onClick={onPasskey} disabled={busy}>
-            {intent === "create" ? "Create an account with a passkey" : "Sign in with a passkey"}
+            {intent === "create"
+              ? "Create an account with a passkey"
+              : offered?.kind === "passkey" ? "Sign in with another passkey" : "Sign in with a passkey"}
           </button>
           {intent === "sign-in" ? (
             <details className={styles.lost}>
@@ -274,6 +337,10 @@ export function EmailSignInView({
     <>
       <p className={styles.lead}>
         Enter the code we sent to <strong>{sentTo}</strong>. It can take a minute; check your spam folder too.
+      </p>
+      <p className={styles.hint}>
+        The email comes from our sign-in provider: look for a sender named &quot;Notifications&quot; and a
+        subject that starts with the code.
       </p>
       <form className={styles.form} onSubmit={onCheckCode}>
         <label className={styles.label} htmlFor={`${ids}-code`}>{EMAIL_CODE_LENGTH}-digit code</label>
@@ -310,9 +377,28 @@ export function EmailSignInView({
 
   {step === "invite" ? (
     <>
-      <p className={styles.lead}>
-        Your email is confirmed. Resonate is open by invitation during the preview, so a new account needs an invitation code.
-      </p>
+      {intent === "sign-in" ? (
+        <>
+          <p className={styles.lead}>
+            Your email is confirmed, but no Resonate account signs in with this address yet.
+          </p>
+          {onPasskey ? (
+            <p className={styles.lead}>
+              Created your account with a passkey?{" "}
+              <button type="button" className="wallet-error-action" onClick={onPasskey} disabled={busy}>
+                Sign in with your passkey
+              </button>
+            </p>
+          ) : null}
+          <p className={styles.lead}>
+            New here? Resonate is open by invitation during the preview: enter your invitation code to create an account.
+          </p>
+        </>
+      ) : (
+        <p className={styles.lead}>
+          Your email is confirmed. Resonate is open by invitation during the preview, so a new account needs an invitation code.
+        </p>
+      )}
       <form className={styles.form} onSubmit={onFinish}>
         <label className={styles.label} htmlFor={`${ids}-invite`}>Invitation code</label>
         <div className={styles.row}>

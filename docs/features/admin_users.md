@@ -81,9 +81,11 @@ record's `status.accountStatus` is the effective status (an expired suspension
 reads as active) and `status.scheduledErasureAt` is the due date of a pending
 account closure, shown in the restriction panel.
 
-The UI never shows or asks for an email address: `User.email` holds placeholders
-for wallet accounts, and a confirmed contact address is added separately
-(#2169). Last active is shown to the day only; activity is recorded at most once
+Lists never show an email address, and the pages never ask for one:
+`User.email` holds placeholders for wallet accounts. The record shows the
+notice address on file (#2169; for an account opened with an emailed code, the
+address it signs in with, #2920) to an admin, and only that one exists, with its
+status, to an operator. It also says how the person signs in. Last active is shown to the day only; activity is recorded at most once
 an hour per person.
 
 ## Privacy and audit

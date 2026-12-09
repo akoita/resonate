@@ -62,7 +62,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open Resonate and select Create account in the top-right corner.",
-              "Type your email address and choose Send code, then enter the 6-digit code we email you. No password.",
+              "Type your email address and choose Send code, then enter the 6-digit code we email you. No password. Required notices about your account (terms, account decisions, purchases) go to this address; change or remove it in Settings → Email notices.",
               "Prefer a passkey? Choose Create an account with a passkey and approve it with Face ID, your fingerprint, or your device PIN.",
               "That's it — your account and a personal wallet (your 'smart account') are created together.",
             ],
@@ -120,13 +120,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Email: type your address and the code we send. The same address always opens the same account.",
-              "Passkey, in a browser you used before: it asks for the passkey it used last, and asks once.",
+              "In a browser you used before, the window offers the account used last (Continue with your passkey, or Continue as your email). Another account is always one line below.",
+              "On a shared computer, choose Forget this account on this browser in that window.",
               "Passkey, in a new browser: choose Sign in with a passkey and pick yours from the list your device shows.",
               "The first sign-in in a new browser asks twice: once to find your passkey, once to sign in.",
               "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
               "New passkeys are named with the date they were made, so you can tell them apart.",
               "On a new device, use the passkey you saved; most phones and browsers sync passkeys for you.",
-              "Settings → Sign-in methods shows your passkey, when it was added and when you last signed in.",
+              "Settings → Sign-in methods shows how you sign in. With only a passkey, choose Add email sign-in there: a lost passkey then no longer loses your account.",
             ],
           },
           {
@@ -574,7 +575,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Hide an artist from everyone else", "Choose Restrict on their row."],
               ["Hide every artist there is today", "Choose Restrict all current artists. Artists created later stay open."],
-              ["Answer a request", "Choose Approve or Decline. It takes effect within a minute."],
+              ["Answer a request", "Choose Approve or Decline. It takes effect within a minute, and the account gets a bell notice."],
               ["Take access back", "Choose Revoke on an approved row."],
             ],
           },
@@ -1153,7 +1154,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Signed out: choose Sign in.",
               "Choose Request access. The banner says your request was sent.",
-              "Once an admin approves it, the rest of the catalog appears everywhere: Home, Catalog, search, charts and the AI DJ.",
+              "Once an admin approves it, the bell tells you and the rest of the catalog appears everywhere: Home, Catalog, search, charts and the AI DJ. The bell also tells you if the request is declined or your access ends.",
             ],
           },
         ],
@@ -1315,9 +1316,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "definitions",
             items: [
               { term: "Releases", description: "A grid of covers with title, artist, type, genre and when it was added. Press a cover's play button to listen (always shown on a phone), or the title for the release page. Genre chips narrow the grid and work with search. AI labels stay visible." },
-              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre." },
+              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre. Point at a portrait for the same buttons as a release: queue, Add to playlist, Save to library (all their tracks) and Play." },
               { term: "Stems", description: "Grouped by track: each row lists the parts it offers (Full mix, Vocals, Drums, Bass…) and opens the release mixer." },
-              { term: "Playlists", description: "Open one to press Play or add it to your library." },
+              { term: "Playlists", description: "Point at a cover for the same buttons as a release: queue, Add to playlist, Add to library (press again to remove it) and Play. Or open it." },
             ],
           },
           {
@@ -1480,11 +1481,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               {
                 term: "Save queue as playlist",
-                description: "Beside the Queue heading. Keeps the whole queue in order, played tracks included, under a name and folder you choose. Review any tracks that can't be saved before confirming. An unchanged playlist offers View playlist instead; a changed one saves as new, leaving the original alone.",
+                description: "The first icon beside the Up next heading. Keeps the whole queue in order, played tracks included, under a name and folder you choose. Review any tracks that can't be saved before confirming. An unchanged playlist offers View playlist instead; a changed one saves as new, leaving the original alone.",
               },
               {
                 term: "Clear queue",
-                description: "Beside the Queue heading. Removes every track except the one playing, which keeps playing. Undo puts them back, until you add or play something else.",
+                description: "The second icon beside the Up next heading. Removes every track except the one playing, which keeps playing. Undo puts them back, until you add or play something else.",
               },
             ],
           },
@@ -1643,7 +1644,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           { kind: "subheading", text: "Ask the DJ" },
           {
             kind: "paragraph",
-            text: "Under About this track, Ask the DJ takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and it answers from the same facts, with their sources. What you type is not saved.",
+            text: "Under About this track, open Ask the DJ (it starts closed and stays open once you open it). It takes one sentence. Ask about the track (who is this, how fast is it, is it made with AI) and it answers from the same facts, with their sources. What you type is not saved.",
           },
           {
             kind: "list",
@@ -1662,7 +1663,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Your browser does the listening and may use its maker's speech service. Resonate never receives the audio.",
-              "The first time, your browser asks for the microphone. If you blocked it, allow it in your browser's site settings.",
+              "The first time, Resonate says where your voice goes, then your browser asks for the microphone. If you blocked it, allow it in your browser's site settings.",
               "Where the browser can't do this, there is no microphone button; type as usual.",
             ],
           },
@@ -1704,7 +1705,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "AI-contribution badge", description: "Shows the artist's AI-use declaration without leaving the player." },
               { term: "Licensing", description: "Shown when a stem can be collected or licensed in Browse stems." },
               { term: "Support a show", description: "Shown when the artist has a live campaign. Opens the campaign so you can review it before pledging." },
-              { term: "Share", description: "In the console's Share section. Links to the track's release page with its cover. Tracks with a public Resonate release can be shared; files from your device can't." },
+              { term: "Share", description: "Open Share at the bottom of the console. Links to the track's release page with its cover. Tracks with a public Resonate release can be shared; files from your device can't." },
             ],
           },
           {
@@ -3198,7 +3199,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Make it private again and it leaves the catalog.",
+            text: "Once a public playlist has at least one catalog track, it also appears in the catalog's Playlists tab, so listeners find it without a link. Point at its cover and press Add to library (press again to remove it). Make it private again and it leaves the catalog.",
           },
           {
             kind: "callout",

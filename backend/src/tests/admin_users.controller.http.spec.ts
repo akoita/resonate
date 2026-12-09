@@ -57,7 +57,8 @@ describe("AdminUsersController (http)", () => {
     expect(mockUsers.overview).toHaveBeenCalledTimes(1);
     expect(mockUsers.list).toHaveBeenCalledTimes(1);
     // The acting user, not a client-supplied value, is what the audit event names.
-    expect(mockUsers.detail).toHaveBeenCalledWith(`${role}-1`, "user-2");
+    // Only an admin is given the notice address itself (#2920).
+    expect(mockUsers.detail).toHaveBeenCalledWith(`${role}-1`, "user-2", expect.any(Date), { showEmailAddress: role === "admin" });
   });
 
   it("does not read `overview` as a user id", async () => {

@@ -34,6 +34,7 @@ export class AdminUsersController {
   @Roles("admin", "operator")
   @Get(":id")
   detail(@Req() req: any, @Param("id") id: string) {
-    return this.users.detail(req.user.userId as string, id);
+    // #2920: the address on file is for admins; an operator sees only that one exists.
+    return this.users.detail(req.user.userId as string, id, new Date(), { showEmailAddress: req.user.role === "admin" });
   }
 }

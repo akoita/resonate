@@ -71,6 +71,19 @@ function BackLink() {
   );
 }
 
+const EMAIL_STATUS_LABELS: Record<string, string> = {
+  confirmed: "Confirmed",
+  pending: "Waiting for confirmation",
+  disabled: "Stopped after a bounce or complaint",
+};
+
+/** How the person gets in, from what the server holds. An account opened with an emailed code has no passkey on record. */
+export function signInSummary(detail: Pick<AdminUserDetail, "passkeyCount" | "emailSignInAdded" | "contactEmail">): string {
+  if (detail.passkeyCount > 0) return detail.emailSignInAdded ? "Passkey, and an emailed code" : "Passkey";
+  if (detail.emailSignInAdded) return "Emailed code";
+  return detail.contactEmail?.status === "confirmed" ? "No passkey on record: emailed code" : "No passkey on record";
+}
+
 function Identity({ detail }: { detail: AdminUserDetail }) {
   const wallet = detail.wallet;
   return (
@@ -92,6 +105,21 @@ function Identity({ detail }: { detail: AdminUserDetail }) {
         <Fact label="Account type">{wallet ? wallet.accountType : <span className="admin-users-muted">None</span>}</Fact>
         <Fact label="Network">{wallet ? `Chain ${wallet.chainId}` : <span className="admin-users-muted">None</span>}</Fact>
         <Fact label="Passkeys">{pluralize(detail.passkeyCount, "passkey")}</Fact>
+        <Fact label="Email">
+          {detail.contactEmail ? (
+            <>
+              {detail.contactEmail.address ? (
+                <CopyableValue value={detail.contactEmail.address} subject="email address" />
+              ) : (
+                <span>On file (shown to admins) </span>
+              )}
+              <span className="admin-users-muted">{EMAIL_STATUS_LABELS[detail.contactEmail.status] ?? detail.contactEmail.status}</span>
+            </>
+          ) : (
+            <span className="admin-users-muted">None on file</span>
+          )}
+        </Fact>
+        <Fact label="Sign-in">{signInSummary(detail)}</Fact>
         <Fact label="Joined">{formatDay(detail.createdAt)}</Fact>
         <Fact label="Last sign-in">{formatDay(detail.lastSignInAt)}</Fact>
         <Fact label="Last active">{formatDay(detail.lastActiveDay)}</Fact>

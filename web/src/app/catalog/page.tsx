@@ -21,6 +21,7 @@ import {
   type PublicPlaylistSummary,
   type Release,
 } from "../../lib/api";
+import { resolveCardQueueTracks } from "../../lib/cardQueue";
 import { catalogArtistPlaybackTracks } from "../../lib/catalogArtistPlayback";
 import { usePlayer } from "../../lib/playerContext";
 import { CatalogArtistCard } from "../../components/catalog/CatalogArtistCard";
@@ -82,7 +83,7 @@ function GlobalCatalogPageContent() {
   }, []);
 
   const { playQueue } = usePlayer();
-  const { releaseActions } = useCatalogReleaseActions();
+  const { releaseActions, artistActions } = useCatalogReleaseActions();
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const artists = useMemo(() => summarizeCreditedArtists(releases), [releases]);
   const stems = useMemo(() => flattenCatalogStems(releases), [releases]);
@@ -144,6 +145,13 @@ function GlobalCatalogPageContent() {
   const handlePlayRelease = (release: Release) => {
     const tracks = catalogArtistPlaybackTracks([release]);
     if (tracks.length > 0) void playQueue(tracks, 0);
+  };
+
+  const handlePlayArtist = (artist: CatalogArtistSummary) => {
+    // Same tracks, in the same order, as the card's queue menu (each track once).
+    void resolveCardQueueTracks({ kind: "artist", title: artist.name, releases: artist.releases }).then((tracks) => {
+      if (tracks.length > 0) void playQueue(tracks, 0);
+    });
   };
 
   const clearFilters = () => {
@@ -285,7 +293,13 @@ function GlobalCatalogPageContent() {
                   filteredArtists.length > 0 ? (
                     <div className="ng-cat-grid">
                       {filteredArtists.map((artist) => (
-                        <CatalogArtistCard key={artist.key} artist={artist} queueable />
+                        <CatalogArtistCard
+                          key={artist.key}
+                          artist={artist}
+                          onPlay={handlePlayArtist}
+                          actions={artistActions(artist)}
+                          queueable
+                        />
                       ))}
                     </div>
                   ) : (

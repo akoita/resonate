@@ -11,6 +11,7 @@ import type { PlatformNotice } from "../../lib/api";
 import PlatformNoticeItems from "./PlatformNoticeItems";
 import EmailPromptCard from "../email/EmailPromptCard";
 import { selectStaleUnreadNotices } from "../../lib/emailPrompt";
+import { CATALOG_ACCESS_DECISION_TYPES } from "../../lib/notificationEvents";
 
 const typeIcon = (type: string) => {
   switch (type) {
@@ -30,6 +31,9 @@ const typeIcon = (type: string) => {
     case "credits_granted": return "\u2728";
     case "waitlist_joined": return "\u270b";
     case "catalog_access_requested": return "\ud83d\udd13";
+    case "catalog_access_approved": return "\ud83d\udd13";
+    case "catalog_access_declined": return "\ud83d\udd12";
+    case "catalog_access_revoked": return "\ud83d\udd12";
     case "remix_source_hold": return "\u23f8";
     case "remix_source_hold_lifted": return "\u25b6";
     case "remix_draft_removed": return "\ud83c\udf9b";
@@ -49,6 +53,10 @@ const timeAgo = (dateStr: string) => {
 };
 
 const subscribe = () => () => {};
+
+function isCatalogAccessDecision(type: string) {
+  return (CATALOG_ACCESS_DECISION_TYPES as readonly string[]).includes(type);
+}
 
 /**
  * Where a wallet notification leads (#1885 adds the credit-request types).
@@ -70,6 +78,10 @@ export function getNotificationHref(notification: DisputeNotification, role: str
 
   if (notification.type === "catalog_access_requested") {
     return "/admin/catalog-access";
+  }
+
+  if (isCatalogAccessDecision(notification.type)) {
+    return "/catalog";
   }
 
   if (notification.type === "credits_granted") {
@@ -132,6 +144,10 @@ export function getNotificationActionHint(notification: DisputeNotification, rol
 
   if (notification.type === "catalog_access_requested") {
     return "Review catalog access \u2192";
+  }
+
+  if (isCatalogAccessDecision(notification.type)) {
+    return "Open the catalog \u2192";
   }
 
   if (notification.type === "credits_granted") {

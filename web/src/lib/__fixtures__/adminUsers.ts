@@ -57,6 +57,8 @@ export function userDetail(overrides: Partial<AdminUserDetail> = {}): AdminUserD
       chainId: 11155111,
     },
     passkeyCount: 2,
+    contactEmail: null,
+    emailSignInAdded: false,
     status: { accountStatus: "active", reason: null, until: null, changedAt: null, scheduledErasureAt: null },
     activity: {
       recentPurchases: [{ id: "p1", purchasedAt: "2026-10-10T12:00:00.000Z", totalPaid: "4500000", assetSymbol: "USDC", assetDecimals: 6 }],

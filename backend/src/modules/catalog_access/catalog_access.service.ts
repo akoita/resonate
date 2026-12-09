@@ -72,8 +72,10 @@ export class CatalogAccessService {
 
   async getMine(userId: string | null, role?: string | null): Promise<CatalogAccessView> {
     const restrictedContent = await this.restrictedContentExists();
-    const fullAccess = await this.hasFullAccess(userId, role);
     const row = userId ? await basePrisma.catalogAccess.findUnique({ where: { userId } }) : null;
+    // Read from the row, not the grant cache: the banner reloads when a
+    // decision notice arrives, and must not lag behind it on another instance.
+    const fullAccess = !!userId && ((!!role && FULL_ACCESS_ROLES.has(role)) || row?.status === "approved");
     return {
       restrictedContent,
       fullAccess,
@@ -110,6 +112,21 @@ export class CatalogAccessService {
         level: "warn",
         event: "catalog_access.admin_notice_failed",
         message: "Could not notify admins of a catalog access request",
+        errorCode: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  }
+
+  /** Bell notice to the account; a failure never fails the decision. */
+  private async notifyDecision(userId: string, status: "approved" | "declined" | "revoked"): Promise<void> {
+    if (!this.notifications) return;
+    try {
+      await this.notifications.notifyCatalogAccessDecision(userId, status);
+    } catch (error) {
+      writeStructuredLog({
+        level: "warn",
+        event: "catalog_access.decision_notice_failed",
+        message: "Could not notify an account of a catalog access decision",
         errorCode: error instanceof Error ? error.name : "unknown",
       });
     }
@@ -160,6 +177,7 @@ export class CatalogAccessService {
       update: { status, decidedAt: now, decidedBy: actorUserId },
     });
     this.grantCache.delete(userId);
+    if (existing?.status !== status) await this.notifyDecision(userId, status);
     return { userId: row.userId, status: row.status as CatalogAccessStatus, decidedAt: now.toISOString() };
   }
 

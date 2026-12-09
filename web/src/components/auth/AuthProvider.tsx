@@ -2,7 +2,8 @@
 
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { fetchNonce, fetchWallet, verifySignature, type WalletRecord } from "../../lib/api";
+import { rememberSignIn } from "../../lib/rememberedAccount";
+import { fetchNonce, fetchWallet, lookupEmailSigner, saveSignInEmailAsContact, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
 import { useZeroDev } from "./ZeroDevProviderClient";
@@ -27,12 +28,16 @@ import {
   OPEN_SIGN_IN_EVENT,
   emailSignInEnabled,
   buildHostedKernelAccount,
+  parseEmailSignerTarget,
+  rememberEmailSignerTarget,
+  type EmailSignerTarget,
   rememberSignInMethod,
   restoreHostedKernelAccount,
   signedInWithEmail,
 } from "../../lib/hostedKernelAccount";
 import {
   sendEmailCode,
+  signInEmailProof,
   signOutHostedWallet,
   verifyEmailCode,
   type EmailCodeChallenge,
@@ -221,6 +226,17 @@ export function formatPasskeyAuthError(error: unknown): string {
   }
 
   return message;
+}
+
+/** How long sign-in may wait for the notice address to be saved. */
+const KEEP_SIGN_IN_EMAIL_TIMEOUT_MS = 6000;
+
+async function keepSignInEmailForNotices(accessToken: string): Promise<void> {
+  const work = (async () => {
+    const proof = await signInEmailProof();
+    if (proof) await saveSignInEmailAsContact(accessToken, proof);
+  })().catch(() => undefined);
+  await Promise.race([work, new Promise<void>((resolve) => setTimeout(resolve, KEEP_SIGN_IN_EMAIL_TIMEOUT_MS))]);
 }
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -420,7 +436,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, [projectId, publicClient, chainId, activeAccount]);
 
 
-  const authenticate = useCallback(async (mode: WebAuthnMode, inviteCode?: string, preset?: { account: unknown }) => {
+  const authenticate = useCallback(async (
+    mode: WebAuthnMode,
+    inviteCode?: string,
+    preset?: { account: unknown },
+    // Create account on a browser that already holds an account re-opens that
+    // account; only then must the passkey match the saved one.
+    recoveringSavedAccount = false,
+  ) => {
     console.log("[Auth] Starting authentication...", { mode, chainId, projectId });
     setStatus("loading");
     setError(undefined);
@@ -443,11 +466,14 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         throw new Error("Calculated Smart Account address is zero.");
       }
 
-      // The saved-account check guards passkey choice; an email sign-in has no passkey to pick.
-      const recoverableAddress = preset ? null : getRecoverableSmartAccountAddress();
+      // A plain sign-in opens whichever account the chosen passkey belongs
+      // to: on a shared or test device the person may pick another one, and
+      // the server still proves the signature. The saved-account check only
+      // guards the Create account path that re-opens a saved account.
+      const recoverableAddress = recoveringSavedAccount ? getRecoverableSmartAccountAddress() : null;
       if (recoverableAddress && saAddress.toLowerCase() !== recoverableAddress) {
         throw new Error(
-          `That passkey opens ${shortAddress(saAddress)}, but this browser is trying to recover ${shortAddress(recoverableAddress)}. Choose the passkey for the saved account or clear the saved account before creating a new one.`,
+          `That passkey belongs to another account (${shortAddress(saAddress)}). This browser already has an account (${shortAddress(recoverableAddress)}): choose Sign in to open either one.`,
         );
       }
 
@@ -474,7 +500,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       if (!("accessToken" in result)) {
         if (isInviteStatus(result.status)) {
           failureCode = result.status;
-          setErrorCode(result.status);
+          if (!preset) setErrorCode(result.status);
           throw new Error(INVITE_STATUS_MESSAGES[result.status]);
         }
         throw new Error(result.status);
@@ -483,10 +509,17 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       const authAddress = result.address ?? saAddress;
       rememberPasskey(webAuthnKey?.authenticatorId, saAddress, undefined, webAuthnKey);
       rememberSignInMethod(preset ? "email" : "passkey");
+      if (!preset) rememberSignIn({ kind: "passkey" });
       localStorage.setItem(TOKEN_KEY, result.accessToken);
       localStorage.setItem(ADDRESS_KEY, authAddress.toLowerCase());
       // Store the actual SA address (used for on-chain transactions) separately
       localStorage.setItem(SA_ADDRESS_KEY, saAddress.toLowerCase());
+
+      // #2876: an account opened with an emailed code uses that address for
+      // its notices. Done before the session shows, so the page never invites
+      // the person to add an address they have just proved. A failure costs
+      // nothing: the invitation simply stays.
+      if (preset) await keepSignInEmailForNotices(result.accessToken);
 
       const { role: r, userId: u } = resolveAuth(result.accessToken);
       setToken(result.accessToken);
@@ -546,14 +579,22 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       // #2875: the passkey this browser remembered did not sign (closed prompt,
       // or the passkey is gone from the device). Let the person choose from all
       // their passkeys on the next try instead of asking for the same one again.
-      if (!preset && !signed && mode !== "register" && rememberedPasskeyKey()) {
-        skipPasskeyHintOnce();
+      if (!preset && !signed) {
+        if (mode !== "register" && rememberedPasskeyKey()) skipPasskeyHintOnce();
+        // Never keep the account of a failed try: the next Sign in must ask
+        // the device again instead of repeating the same failure silently.
         setActiveAccount(null);
       }
       const message = formatPasskeyAuthError(err);
       console.warn("[Auth] Authentication failed:", message);
-      setError(message);
-      setStatus("error");
+      // The email window shows its own message next to the field that fixes
+      // it; repeating it on the top bar and the page said it three times.
+      if (preset) {
+        setStatus("idle");
+      } else {
+        setError(message);
+        setStatus("error");
+      }
       return { account: null, webAuthnKey: null, error: message, errorCode: failureCode };
     }
   }, [getOrConnectAccount, chainId, projectId, resolveAuth, addToast]);
@@ -562,8 +603,22 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // whether the address already has an account; a new one may need an
   // invitation code, which `emailFinish` supplies without a second email.
   const pendingEmailAccount = useRef<unknown>(null);
+  const pendingEmailTarget = useRef<EmailSignerTarget | null>(null);
+  const pendingEmailAddress = useRef<string | null>(null);
 
-  const emailSendCode = useCallback((email: string) => sendEmailCode(email), []);
+  // A closed passkey prompt leaves its message on the page. Once the person
+  // turns to the sign-in window or to email, that message is about a try they
+  // have left behind, so it goes.
+  const clearSignInError = useCallback(() => {
+    setError(undefined);
+    setErrorCode(undefined);
+    setStatus((current) => (current === "error" ? "idle" : current));
+  }, []);
+
+  const emailSendCode = useCallback((email: string) => {
+    clearSignInError();
+    return sendEmailCode(email);
+  }, [clearSignInError]);
 
   const emailFinish = useCallback(async (inviteCode?: string): Promise<EmailSignInResult> => {
     const account = pendingEmailAccount.current;
@@ -571,6 +626,9 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
     const outcome = await authenticate(WebAuthnMode.Login, inviteCode, { account });
     if (outcome.account) {
+      rememberEmailSignerTarget(pendingEmailTarget.current);
+      if (pendingEmailAddress.current) rememberSignIn({ kind: "email", email: pendingEmailAddress.current });
+      pendingEmailTarget.current = null;
       pendingEmailAccount.current = null;
       setActiveAccount(account);
       return { ok: true };
@@ -581,7 +639,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
   const emailVerify = useCallback(async (challenge: EmailCodeChallenge, code: string, inviteCode?: string): Promise<EmailSignInResult> => {
     const signer = await verifyEmailCode(challenge, code);
-    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer);
+    pendingEmailAddress.current = challenge.email;
+    // #2877: an email added to a passkey account opens that account; any
+    // other address opens (or creates) the account it is the main key of.
+    const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
+    pendingEmailTarget.current = target;
+    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer, target);
     return emailFinish(inviteCode);
   }, [publicClient, chainId, emailFinish]);
 
@@ -606,17 +669,21 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // (email first, passkey on request); one that has goes straight to its
   // remembered passkey.
   const login = useCallback(async () => {
-    if (emailSignInEnabled() && !passkeyHint()) {
+    // The window always comes first: it offers the account this browser
+    // remembers and, next to it, every other way in. Jumping straight to the
+    // remembered passkey left a second person on the same browser no way in.
+    if (emailSignInEnabled()) {
+      clearSignInError();
       window.dispatchEvent(new Event(OPEN_SIGN_IN_EVENT));
       return null;
     }
     return loginWithPasskey();
-  }, [loginWithPasskey]);
+  }, [loginWithPasskey, clearSignInError]);
 
   const signup = useCallback(async (inviteCode?: string) => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
     if (getRecoverableSmartAccountAddress()) {
-      await authenticate(WebAuthnMode.Login, inviteCode);
+      await authenticate(WebAuthnMode.Login, inviteCode, undefined, true);
       return;
     }
     await authenticate(WebAuthnMode.Register, inviteCode);

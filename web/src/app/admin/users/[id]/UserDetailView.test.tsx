@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../../components/auth/AuthProvider", () => ({ useAuth: () => ({ signMessage: vi.fn() }) }));
 vi.mock("../../../../components/ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
-import UserDetailView, { type UserDetailViewProps } from "./UserDetailView";
+import UserDetailView, { signInSummary, type UserDetailViewProps } from "./UserDetailView";
 import { userDetail } from "../../../../lib/__fixtures__/adminUsers";
 
 function render(overrides: Partial<UserDetailViewProps> = {}) {
@@ -147,6 +147,25 @@ describe("UserDetailView (#2166)", () => {
     });
     expect(html).toContain("No wallet");
     expect(html).toContain("0 passkeys");
+  });
+
+  it("shows the email on file and how the person signs in", () => {
+    expect(render()).toContain("None on file");
+    const html = render({
+      state: {
+        status: "ready",
+        detail: userDetail({ passkeyCount: 0, contactEmail: { address: "ada@example.test", status: "confirmed" } }),
+      },
+    });
+    expect(html).toContain("ada@example.test");
+    expect(html).toContain("Confirmed");
+    expect(html).toContain("No passkey on record: emailed code");
+    const forOperator = render({
+      state: { status: "ready", detail: userDetail({ contactEmail: { address: null, status: "confirmed" } }) },
+    });
+    expect(forOperator).toContain("On file (shown to admins)");
+    expect(signInSummary({ passkeyCount: 1, emailSignInAdded: true, contactEmail: null })).toBe("Passkey, and an emailed code");
+    expect(signInSummary({ passkeyCount: 0, emailSignInAdded: false, contactEmail: null })).toBe("No passkey on record");
   });
 
   it("shows a 404 state for an unknown or erased user", () => {

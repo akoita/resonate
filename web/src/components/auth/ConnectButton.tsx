@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { skipPasskeyHintOnce } from "../../lib/passkeyDevice";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { AUTH_COPY } from "../../lib/authCopy";
@@ -22,13 +23,18 @@ function sessionStorageOrNull(): Storage | null {
 const subscribe = () => () => { };
 
 export default function ConnectButton() {
-  const { status, sessionChecked, address, login, loginWithPasskey, signup, disconnect, error, errorCode } = useAuth();
+  const { status, sessionChecked, address, login, loginWithPasskey, signup, emailFinish, disconnect, error, errorCode } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
   // #2662: invitation-only sign-up. The dialog opens from Create account when the
   // server is in invitation mode, from an `?invite=` link, or after a sign-in
   // that needed a code.
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
+  // Whether a code typed in the invitation dialog creates a passkey account.
+  // Only the explicit "create an account with a passkey" choice does; every
+  // other way into that dialog (waiting list, "enter an invitation code")
+  // belongs to the email-first path where it is on.
+  const [inviteMakesPasskey, setInviteMakesPasskey] = useState(false);
   // #2876: email sign-in, shown only where the deployment or this browser turned it on.
   const [emailOpen, setEmailOpen] = useState(false);
   const [signInIntent, setSignInIntent] = useState<SignInIntent>("sign-in");
@@ -45,6 +51,7 @@ export default function ConnectButton() {
         setSignInIntent("create");
         setEmailOpen(true);
       } else {
+        setInviteMakesPasskey(true);
         setInviteOpen(true);
       }
     }
@@ -64,6 +71,11 @@ export default function ConnectButton() {
     return () => { cancelled = true; };
   }, [sessionChecked, status]);
 
+  const openInvite = (makesPasskey: boolean) => {
+    setInviteMakesPasskey(makesPasskey);
+    setInviteOpen(true);
+  };
+
   const startSignup = async () => {
     let mode: string | null = null;
     try {
@@ -73,7 +85,7 @@ export default function ConnectButton() {
     }
     if (signupStartsWithDialog(mode ?? registrationMode)) {
       setInviteCode(readRememberedInvite(sessionStorageOrNull()));
-      setInviteOpen(true);
+      openInvite(true);
       return;
     }
     await signup();
@@ -97,14 +109,27 @@ export default function ConnectButton() {
     setEmailOpen(true);
   };
 
-  const usePasskey = (intent: SignInIntent) => {
-    if (intent === "create") void startSignup();
-    else void loginWithPasskey();
+  const usePasskey = (intent: SignInIntent, options?: { another?: boolean }) => {
+    if (intent === "create") return void startSignup();
+    // "Another passkey": show the device's whole list, not the remembered one.
+    if (options?.another) skipPasskeyHintOnce();
+    void loginWithPasskey();
   };
 
-  const createWithCode = (code: string) => {
+  const createWithCode = async (code: string) => {
     setInviteOpen(false);
-    void signup(code);
+    if (!emailEnabled || inviteMakesPasskey) {
+      void signup(code);
+      return;
+    }
+    // #2876: the person came through email. Finish the account their email
+    // already proved; if that proof is gone, the window asks for the email
+    // again and keeps the code.
+    const result = await emailFinish(code);
+    if (result.ok) return;
+    setInviteCode(code);
+    setSignInIntent("create");
+    setEmailOpen(true);
   };
 
   if (hasMounted && status === "authenticated" && address) {
@@ -184,7 +209,7 @@ export default function ConnectButton() {
           {errorCode?.startsWith("invite_") ? (
             <>
               {" "}
-              <button type="button" className="wallet-error-action" onClick={() => setInviteOpen(true)}>
+              <button type="button" className="wallet-error-action" onClick={() => openInvite(true)}>
                 Enter an invitation code
               </button>
             </>
@@ -198,7 +223,7 @@ export default function ConnectButton() {
         initialInviteCode={inviteCode || readRememberedInvite(sessionStorageOrNull())}
         intent={signInIntent}
         onPasskey={usePasskey}
-        onWaitlist={registrationMode === "invite" ? () => setInviteOpen(true) : undefined}
+        onWaitlist={registrationMode === "invite" ? () => openInvite(false) : undefined}
         onClose={() => setEmailOpen(false)}
       />
     ) : null}

@@ -190,3 +190,13 @@ export function QueueIcon() {
     </Glyph>
   );
 }
+
+export function SaveToLibraryIcon() {
+  return (
+    <Glyph>
+      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
+      <line x1="12" y1="7" x2="12" y2="13" />
+      <line x1="9" y1="10" x2="15" y2="10" />
+    </Glyph>
+  );
+}

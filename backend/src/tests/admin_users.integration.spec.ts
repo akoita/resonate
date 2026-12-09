@@ -494,6 +494,8 @@ describe("AdminUsersService (integration)", () => {
         walletAddress: WALLET.alice,
         wallet: { address: WALLET.alice, ownerAddress: ALICE_OWNER, accountType: "erc4337", chainId: 31337 },
         passkeyCount: 1,
+        contactEmail: null,
+        emailSignInAdded: false,
         counts: { purchases: 4, pledges: 2, releases: 0 },
         status: { accountStatus: "active", reason: null, until: null },
       });
@@ -538,9 +540,24 @@ describe("AdminUsersService (integration)", () => {
       }
     });
 
-    it("returns no email, balances or session keys", async () => {
+    it("returns no placeholder email, balances or session keys", async () => {
       const text = JSON.stringify(await service.detail(ID.admin, ID.alice));
-      expect(text).not.toMatch(/@test\.resonate|email|balanceUsd|spentUsd|monthlyCapUsd|salt|agentPrivateKey/i);
+      expect(text).not.toMatch(/@test\.resonate|"email"|balanceUsd|spentUsd|monthlyCapUsd|salt|agentPrivateKey/i);
+    });
+
+    it("gives the notice address only when asked to, and its status either way (#2920)", async () => {
+      const address = `${TEST_PREFIX}alice@mail.example`;
+      await prisma.contactEmail.create({
+        data: { userId: ID.alice, address, addressNormalized: address.toLowerCase(), status: "confirmed", confirmedAt: new Date() },
+      });
+      try {
+        expect((await service.detail(ID.admin, ID.alice)).contactEmail).toEqual({ address: null, status: "confirmed" });
+        const shown = await service.detail(ID.admin, ID.alice, new Date(), { showEmailAddress: true });
+        expect(shown.contactEmail).toEqual({ address, status: "confirmed" });
+        expect(shown.emailSignInAdded).toBe(false);
+      } finally {
+        await prisma.contactEmail.deleteMany({ where: { userId: ID.alice } });
+      }
     });
 
     it("is a 404 and writes nothing for an unknown or an erased account", async () => {

@@ -168,7 +168,8 @@ function NowPlaying({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function QueuePlace() {
+/** "3 / 14 · 42 min": where the queue stands, shared with the /player console. */
+export function QueuePlace() {
   const { queue, currentIndex } = usePlayer();
   if (queue.length === 0) return null;
   const left = minutesLeft(queue, currentIndex);

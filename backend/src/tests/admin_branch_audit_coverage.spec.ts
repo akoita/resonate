@@ -118,6 +118,10 @@ const FILES: Record<string, Entry> = {
     count: 2,
     reason: "An admin or operator may become an artist without a founding-artist invitation; this skips the invitation gate on their own account and reads no one else's data.",
   },
+  "admin_users/admin_users.controller.ts": {
+    count: 1,
+    reason: "Inside the admin and operator record view, which writes user.detail_viewed for every call; the check only withholds the notice address from an operator (#2920).",
+  },
   "rights/trusted-source.service.ts": {
     count: 1,
     reason: "Reached with role \"admin\" only by the service's own calls after an admin review, which is recorded by @AdminAudit (trusted_source_link.*); no user-facing route passes a role.",

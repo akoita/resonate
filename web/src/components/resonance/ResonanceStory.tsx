@@ -148,7 +148,9 @@ export function ResonanceStory({
   const stageRef = useRef<HTMLDivElement>(null);
   const card = cards[Math.min(index, cards.length - 1)];
   const last = index >= cards.length - 1;
-  const autoAdvance = started && !paused && !reducedMotion && !last;
+  // Out of sight (screen off, another app): the card holds, the music plays on.
+  const [pageHidden, setPageHidden] = useState(false);
+  const autoAdvance = started && !paused && !pageHidden && !reducedMotion && !last;
 
   const sound = useCallback(() => {
     if (!soundRef.current) {
@@ -186,11 +188,10 @@ export function ResonanceStory({
     else if (soundOn) soundRef.current.resume();
   }, [paused, soundOn]);
 
-  // A hidden tab pauses the story and its music.
+  // A hidden page holds the current card but keeps its music playing, like
+  // any music app with the screen off. Pause stays the listener's choice.
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.hidden) setPaused(true);
-    };
+    const onVisibility = () => setPageHidden(document.hidden);
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);

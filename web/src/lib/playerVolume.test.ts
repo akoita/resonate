@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setPlayerVolume, togglePlayerMute } from "./playerVolume";
+import { MIXER_MASTER_SILENT_VOLUME, setPlayerVolume, togglePlayerMute } from "./playerVolume";
 
 describe("player volume state", () => {
   it("mutes without forgetting the previous audible level", () => {
@@ -21,5 +21,12 @@ describe("player volume state", () => {
       muted: true,
       previousNonZeroVolume: 0.7,
     });
+  });
+});
+
+describe("MIXER_MASTER_SILENT_VOLUME", () => {
+  it("is inaudible but never 0, so a hidden phone page keeps the mixer playing", () => {
+    expect(MIXER_MASTER_SILENT_VOLUME).toBeGreaterThan(0);
+    expect(MIXER_MASTER_SILENT_VOLUME).toBeLessThanOrEqual(0.001);
   });
 });

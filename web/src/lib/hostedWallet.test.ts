@@ -6,6 +6,7 @@ import {
   normalizeSignInEmail,
   restoreHostedSigner,
   sendEmailCode,
+  signInEmailProof,
   signOutHostedWallet,
   verifyEmailCode,
   type HostedWalletSdk,
@@ -105,5 +106,58 @@ describe("email sign-in through the hosted signer (#2876)", () => {
     const none = sdk({ getSession: vi.fn(async () => undefined) });
     await signOutHostedWallet(async () => none);
     expect(none.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe("handing the server one provider read (#2876)", () => {
+  const PROJECT = "00000000-0000-4000-8000-000000000000";
+  const session = { token: "session.jwt.value", organizationId: "org-1" };
+
+  function hostAnd(read: (host: { fetch: typeof fetch }) => Promise<unknown>) {
+    const sent: string[] = [];
+    const original = vi.fn(async (request: RequestInfo | URL) => {
+      sent.push(String(request));
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    const host = { fetch: original };
+    const wallet = sdk({
+      getSession: vi.fn(async () => session),
+      client: { getAuthenticators: vi.fn(async () => read(host)) },
+    });
+    return { host, original, wallet, sent };
+  }
+
+  it("keeps the three header values of the read and puts fetch back", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    const { host, original, wallet, sent } = hostAnd(async (h) => {
+      await h.fetch("https://example.test/other", { headers: { authorization: "Bearer other", "x-stamp": "no", "x-timestamp": "1" } });
+      return h.fetch(`https://kms.example.test/api/v1/${PROJECT}/authenticators`, {
+        headers: { Authorization: "Bearer session.jwt.value", "X-Stamp": "stamp-value", "X-Timestamp": "1796000000000" },
+      });
+    });
+    await expect(signInEmailProof(async () => wallet, host)).resolves.toEqual({
+      authorization: "Bearer session.jwt.value",
+      stamp: "stamp-value",
+      timestamp: "1796000000000",
+    });
+    expect(wallet.client?.getAuthenticators).toHaveBeenCalledWith({ projectId: PROJECT, token: session.token, subOrganizationId: "org-1" });
+    expect(sent).toHaveLength(2);
+    expect(host.fetch).toBe(original);
+    vi.unstubAllEnvs();
+  });
+
+  it("returns null, and restores fetch, when there is no session or the read fails", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    const none = hostAnd(async () => ({}));
+    (none.wallet.getSession as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+    await expect(signInEmailProof(async () => none.wallet, none.host)).resolves.toBeNull();
+    expect(none.wallet.client?.getAuthenticators).not.toHaveBeenCalled();
+
+    const failing = hostAnd(async () => {
+      throw new Error("offline");
+    });
+    await expect(signInEmailProof(async () => failing.wallet, failing.host)).resolves.toBeNull();
+    expect(failing.host.fetch).toBe(failing.original);
+    vi.unstubAllEnvs();
   });
 });

@@ -321,6 +321,66 @@ export class ContactEmailService {
     return { status: "confirmed" };
   }
 
+  /**
+   * #2876: save the address a person just signed in with as their confirmed
+   * notice address. The caller has already had the sign-in provider vouch for
+   * the address (`emailOfSignIn`), which proves the same thing as opening an
+   * emailed link, so no second email is sent.
+   *
+   * Only fills an empty slot: an address the person confirmed, changed to, or
+   * that was disabled after a bounce or complaint is theirs to manage and is
+   * left alone. Optional categories start off; the required ones (terms,
+   * account, purchase) are what "notices by default" means. An address already
+   * confirmed on another account is left there (#2881).
+   */
+  async confirmFromSignIn(userId: string, address: string): Promise<"saved" | "kept" | "in_use"> {
+    const trimmed = address.trim();
+    const normalized = normalizeAddress(trimmed);
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { erasedAt: true } });
+    if (!user || user.erasedAt) throw new NotFoundException("Account not found");
+
+    const existing = await prisma.contactEmail.findUnique({ where: { userId } });
+    // A pending row for this same address is the person waiting on a link they no longer need.
+    if (existing && !(existing.status === "pending" && existing.addressNormalized === normalized)) return "kept";
+
+    const holder = await prisma.contactEmail.findFirst({
+      where: { addressNormalized: normalized, status: "confirmed", NOT: { userId } },
+      select: { id: true },
+    });
+    if (holder) return "in_use";
+
+    const now = new Date();
+    const confirmed = { status: "confirmed", confirmedAt: now, confirmTokenHash: null, confirmTokenExpiresAt: null };
+    try {
+      if (existing) {
+        const result = await prisma.contactEmail.updateMany({
+          where: { id: existing.id, status: "pending", addressNormalized: normalized },
+          data: confirmed,
+        });
+        if (result.count !== 1) return "kept";
+      } else {
+        await prisma.contactEmail.create({
+          data: {
+            userId,
+            address: trimmed,
+            addressNormalized: normalized,
+            ...confirmed,
+            emailOptOuts: NOTICE_CATEGORIES.filter((category) => !isEmailRequiredCategory(category)),
+          },
+        });
+      }
+    } catch (error) {
+      // Lost a race: this account got a row, or another account confirmed the address.
+      if ((error as { code?: string } | null)?.code === "P2002") {
+        return (await prisma.contactEmail.findUnique({ where: { userId }, select: { id: true } })) ? "kept" : "in_use";
+      }
+      throw error;
+    }
+    await this.billing?.syncCustomerEmail(userId).catch(() => undefined);
+    await this.notices.notifyWelcome(userId).catch(() => undefined);
+    return "saved";
+  }
+
   // ============ Preferences ============
 
   async setPreferences(userId: string, optOuts: unknown): Promise<ContactEmailState> {

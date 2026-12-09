@@ -21,6 +21,13 @@ describe("notification routing", () => {
     expect(getNotificationActionHint(notification("credits_granted"), "user")).toBe("Start creating →");
   });
 
+  it("sends an account told of a catalog access decision to the catalog (#2836)", () => {
+    for (const type of ["catalog_access_approved", "catalog_access_declined", "catalog_access_revoked"]) {
+      expect(getNotificationHref(notification(type), "user")).toBe("/catalog");
+      expect(getNotificationActionHint(notification(type), "user")).toBe("Open the catalog →");
+    }
+  });
+
   it("sends a remix source hold, and its end, to the remix release (#2601)", () => {
     expect(getNotificationHref(notification("remix_source_hold", { releaseId: "r-1" }), "user")).toBe("/release/r-1");
     expect(getNotificationHref(notification("remix_source_hold_lifted", { releaseId: "r-1" }), "user"))

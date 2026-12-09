@@ -13,6 +13,7 @@ const ids = {
   owner: `${P}owner`,
   viewer: `${P}viewer`,
   granted: `${P}granted`,
+  notified: `${P}notified`,
   hiddenArtist: `${P}artist_hidden`,
   openArtist: `${P}artist_open`,
   hiddenRelease: `${P}rel_hidden`,
@@ -27,7 +28,7 @@ const restrictedViewer = (viewerUserId: string) => ({ viewerUserId, restricted: 
 
 describe("catalog scope (integration)", () => {
   beforeAll(async () => {
-    for (const id of [ids.owner, ids.viewer, ids.granted]) {
+    for (const id of [ids.owner, ids.viewer, ids.granted, ids.notified]) {
       await prisma.user.create({ data: { id, email: `${id}@test.resonate` } });
     }
     await prisma.artist.create({
@@ -155,6 +156,27 @@ describe("catalog scope (integration)", () => {
     await service.decide(ids.viewer, "decline", ids.owner);
     await expect(service.request(ids.viewer, "listener")).resolves.toMatchObject({ status: "requested" });
     expect(notifyAdminsOfCatalogAccessRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells the account about each decision that changes its access, and a failed notice never fails it", async () => {
+    const notifyCatalogAccessDecision = jest.fn().mockResolvedValue(null);
+    const service = new CatalogAccessService({
+      notifyAdminsOfCatalogAccessRequest: jest.fn().mockResolvedValue(1),
+      notifyCatalogAccessDecision,
+    } as any);
+    await service.request(ids.notified, "listener");
+    await service.decide(ids.notified, "approve", ids.owner);
+    // Approving again changes nothing, so nothing new is sent.
+    await service.decide(ids.notified, "approve", ids.owner);
+    notifyCatalogAccessDecision.mockRejectedValueOnce(new Error("down"));
+    await expect(service.decide(ids.notified, "revoke", ids.owner)).resolves.toMatchObject({ status: "revoked" });
+    await service.request(ids.notified, "listener");
+    await service.decide(ids.notified, "decline", ids.owner);
+    expect(notifyCatalogAccessDecision.mock.calls).toEqual([
+      [ids.notified, "approved"],
+      [ids.notified, "revoked"],
+      [ids.notified, "declined"],
+    ]);
   });
 
   it("sets an artist's visibility, and nothing is scoped once nothing is restricted", async () => {

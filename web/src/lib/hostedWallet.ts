@@ -14,7 +14,11 @@ import { getPasskeyRpId, getZeroDevProjectId } from "./passkeyConfig";
 export type HostedWalletSdk = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   auth: (params: any) => Promise<any>;
-  getSession: () => Promise<{ expiry?: number | string } | undefined>;
+  getSession: () => Promise<{ expiry?: number | string; token?: string; organizationId?: string } | undefined>;
+  client?: {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    getAuthenticators?: (params: any) => Promise<unknown>;
+  };
   toAccount: () => Promise<LocalAccount>;
   logout: (options?: { force?: boolean }) => Promise<boolean>;
 };
@@ -130,6 +134,62 @@ export async function verifyEmailCode(
     throw new HostedWalletError("unavailable", "We couldn't check the code. Please try again in a moment.", { cause: error });
   }
   return sdk.toAccount();
+}
+
+/** One read request this browser authorised with its provider session. */
+export type SignInEmailProof = { authorization: string; stamp: string; timestamp: string };
+
+type FetchHost = { fetch: typeof fetch };
+
+/**
+ * Lets our server ask the provider which address this sign-in belongs to.
+ *
+ * The browser makes the provider's own "who am I" read and keeps the three
+ * header values that authorise it. They allow that one read for a short time
+ * and nothing else: they cannot sign or move anything. Returns null when
+ * there is no session or the read was not seen; the caller then does nothing.
+ */
+export async function signInEmailProof(
+  load: HostedWalletLoader = loadHostedWallet,
+  host: FetchHost = globalThis as unknown as FetchHost,
+): Promise<SignInEmailProof | null> {
+  let restore: (() => void) | undefined;
+  try {
+    const projectId = getZeroDevProjectId();
+    const sdk = await load();
+    const session = await sdk.getSession();
+    const read = sdk.client?.getAuthenticators;
+    if (!projectId || !session?.token || !session.organizationId || !read) return null;
+
+    let proof: SignInEmailProof | null = null;
+    const original = host.fetch;
+    const watching: typeof fetch = (request, init) => {
+      try {
+        const url = typeof request === "string" ? request : request instanceof URL ? request.href : request.url;
+        if (new URL(url).pathname.endsWith(`/${projectId}/authenticators`)) {
+          const headers = new Headers(init?.headers ?? (typeof request === "object" && "headers" in request ? request.headers : undefined));
+          const authorization = headers.get("authorization");
+          const stamp = headers.get("x-stamp");
+          const timestamp = headers.get("x-timestamp");
+          if (authorization && stamp && timestamp) proof = { authorization, stamp, timestamp };
+        }
+      } catch {
+        // Not a request we can read; it goes out untouched.
+      }
+      return original.call(host, request, init);
+    };
+    host.fetch = watching;
+    restore = () => {
+      // Another wrapper may have been installed meanwhile; only undo our own.
+      if (host.fetch === watching) host.fetch = original;
+    };
+    await read({ projectId, token: session.token, subOrganizationId: session.organizationId });
+    return proof;
+  } catch {
+    return null;
+  } finally {
+    restore?.();
+  }
 }
 
 /** The signer of a session this browser still holds, or null. Never prompts. */

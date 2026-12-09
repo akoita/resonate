@@ -17,7 +17,8 @@ function QueueSaveIcon() {
   </svg>;
 }
 
-export function SaveQueuePlaylist() {
+/** `compact`: an icon button with its name as a tooltip, for the console's Up next header. */
+export function SaveQueuePlaylist({ compact = false }: { compact?: boolean } = {}) {
   const { queue, queueSource, queueSourceKind } = usePlayer();
   const [snapshot, setSnapshot] = useState<ReturnType<typeof queueSnapshot> & { tracks: LocalTrack[]; queueCount: number; sourceKind: "ad_hoc" | "modified_playlist" } | null>(null);
   const [name, setName] = useState("");
@@ -54,12 +55,12 @@ export function SaveQueuePlaylist() {
   return <div className="listening-controls queue-save">
     {/* Same chip grammar as the Now Playing action row directly above it. */}
     {queue.length > 0 && (queueSourceKind === "unchanged_playlist" && queueSource
-      ? <Link className="player-action-chip player-action-chip--available" href={queueSource.publicPlaylist ? `/playlist/${encodeURIComponent(queueSource.playlistId)}` : `/library?tab=playlists&playlist=${encodeURIComponent(queueSource.playlistId)}`}><QueueSaveIcon />View playlist</Link>
-      : <button type="button" className="player-action-chip player-action-chip--available" onClick={() => {
+      ? <Link className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`} href={queueSource.publicPlaylist ? `/playlist/${encodeURIComponent(queueSource.playlistId)}` : `/library?tab=playlists&playlist=${encodeURIComponent(queueSource.playlistId)}`} aria-label={compact ? "View playlist" : undefined} title={compact ? "View playlist" : undefined}><QueueSaveIcon />{compact ? null : "View playlist"}</Link>
+      : <button type="button" className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`} aria-label={compact ? "Save queue as playlist" : undefined} title={compact ? "Save queue as playlist" : undefined} onClick={() => {
         setSnapshot({ ...queueSnapshot(queue), tracks: [...queue], queueCount: queue.length, sourceKind: queueSourceKind === "modified_playlist" ? "modified_playlist" : "ad_hoc" });
         setName(""); setFolder(""); setConfirmed(false); setError(""); setSaved(null);
         void listFolders().then(setFolders).catch(() => setError("Could not load folders. You can still save in the root folder."));
-      }}><QueueSaveIcon />Save queue as playlist</button>)}
+      }}><QueueSaveIcon />{compact ? null : "Save queue as playlist"}</button>)}
     {saved && <p className="lc-status" role="status">Playlist saved. <Link href={`/library?tab=playlists&playlist=${encodeURIComponent(saved)}`}>Open playlist</Link></p>}
     {snapshot && createPortal(<div className="playlist-modal-overlay">
       <div className="playlist-modal redesigned listening-dialog listening-controls" ref={dialog} role="dialog" aria-modal="true" aria-label="Save queue as playlist">
