@@ -21,6 +21,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@sentry/browser": "11.22.0",
     "@walletconnect/modal": "^2.7.0",
     "@x402/core": "^2.29.0",
     "@x402/evm": "^2.29.0",

@@ -267,6 +267,31 @@ jobs:
           name: web-build-deployable
           path: ${{ runner.temp }}/web-build-deployable
 
+      # Sentry trial: give each browser chunk a debug id and upload its source
+      # map, so Sentry shows errors against the real code. Skipped unless the
+      # environment has a Sentry token. The maps are then deleted by the next
+      # step, so the image never serves them.
+      - name: Upload browser source maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_WEB_PROJECT }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+          STATIC_DIR: ${{ runner.temp }}/web-build-deployable/.next/static
+        run: |
+          set -euo pipefail
+          if [[ -z "${SENTRY_AUTH_TOKEN}" || -z "${SENTRY_ORG}" || -z "${SENTRY_PROJECT}" ]]; then
+            echo "Sentry is not configured for this environment; skipping source map upload."
+            exit 0
+          fi
+          if ! find "${STATIC_DIR}" -name '*.js.map' -print -quit | grep -q .; then
+            echo "No source maps in the build (NEXT_PUBLIC_SENTRY_DSN unset at build time); skipping."
+            exit 0
+          fi
+          [[ -n "${SENTRY_URL}" ]] || unset SENTRY_URL
+          npx --yes @sentry/cli@3.8.2 sourcemaps inject "${STATIC_DIR}"
+          npx --yes @sentry/cli@3.8.2 sourcemaps upload "${STATIC_DIR}"
+
       - name: Prepare frontend runtime image context
         run: |
           bash .github/scripts/prepare-frontend-runtime-context.sh \
