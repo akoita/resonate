@@ -4,7 +4,16 @@ import { useCallback, useState } from "react";
 import type { Release } from "../../lib/api";
 import type { CatalogArtistSummary } from "../../lib/catalogDisplay";
 import { mapReleaseToLocalTracks } from "../../lib/catalogReleaseTracks";
-import { saveTracksMetadata, type LocalTrack } from "../../lib/localLibrary";
+import { deleteTracks, saveTracksMetadata, type LocalTrack } from "../../lib/localLibrary";
+import {
+  addSavedTracks,
+  allTracksSaved,
+  readSavedTrackIndex,
+  removeSavedTracks,
+  savedRowIds,
+  useSavedTrackIndex,
+} from "../../lib/savedTrackIndex";
+import { useAuth } from "../auth/AuthProvider";
 import { useAddToPlaylist } from "../library/useAddToPlaylist";
 import { useToast } from "../ui/Toast";
 import type { CatalogCardAction } from "./CatalogReleaseCard";
@@ -22,12 +31,16 @@ export function artistLibraryTracks(artist: Pick<CatalogArtistSummary, "releases
 /**
  * The "Add to playlist" and "Save to library" overlay actions of catalog
  * release and artist cards, shared by `/catalog` and the home catalog snapshot
- * so the same card offers the same actions wherever it appears.
+ * so the same card offers the same actions wherever it appears. Like a public
+ * playlist card, Save to library is a toggle: once every track is in the
+ * library the button shows as saved and offers Remove from library.
  */
 export function useCatalogReleaseActions() {
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const { addToast } = useToast();
   const { openAddToPlaylist } = useAddToPlaylist();
+  const { token } = useAuth();
+  const saved = useSavedTrackIndex(token);
 
   const saveToLibrary = useCallback(
     async (key: string, title: string, tracks: LocalTrack[]) => {
@@ -42,7 +55,7 @@ export function useCatalogReleaseActions() {
 
       setSavingKey(key);
       try {
-        await saveTracksMetadata(tracks, "remote");
+        addSavedTracks(await saveTracksMetadata(tracks, "remote"));
         addToast({
           type: "success",
           title: "Saved to Library",
@@ -62,6 +75,48 @@ export function useCatalogReleaseActions() {
     [addToast],
   );
 
+  const removeFromLibrary = useCallback(
+    async (key: string, title: string, tracks: LocalTrack[]) => {
+      const ids = tracks.map((track) => track.id);
+      setSavingKey(key);
+      try {
+        await deleteTracks(savedRowIds(readSavedTrackIndex(), ids));
+        removeSavedTracks(ids);
+        addToast({ type: "success", title: "Removed", message: `${title} is no longer in your library.` });
+      } catch (error) {
+        console.error("Failed to remove catalog tracks from library:", error);
+        addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
+      } finally {
+        setSavingKey(null);
+      }
+    },
+    [addToast],
+  );
+
+  const libraryAction = useCallback(
+    (key: string, title: string, labelTitle: string, tracks: LocalTrack[], disabled: boolean): CatalogCardAction => {
+      const isSaved = allTracksSaved(saved, tracks.map((track) => track.id));
+      return isSaved
+        ? {
+            icon: "library_add_check",
+            label: `Remove ${labelTitle} from library`,
+            onClick: () => void removeFromLibrary(key, title, tracks),
+            disabled,
+            busy: savingKey === key,
+            pressed: true,
+          }
+        : {
+            icon: "library_add",
+            label: `Save ${labelTitle} to library`,
+            onClick: () => void saveToLibrary(key, title, tracks),
+            disabled,
+            busy: savingKey === key,
+            pressed: false,
+          };
+    },
+    [removeFromLibrary, saveToLibrary, saved, savingKey],
+  );
+
   const releaseActions = useCallback(
     (release: Release): CatalogCardAction[] => [
       {
@@ -74,15 +129,15 @@ export function useCatalogReleaseActions() {
           ),
         disabled: !release.tracks?.length,
       },
-      {
-        icon: "library_add",
-        label: `Save ${release.title} to library`,
-        onClick: () => void saveToLibrary(`release:${release.id}`, release.title, mapReleaseToLocalTracks(release)),
-        disabled: !release.tracks?.length,
-        busy: savingKey === `release:${release.id}`,
-      },
+      libraryAction(
+        `release:${release.id}`,
+        release.title,
+        release.title,
+        mapReleaseToLocalTracks(release),
+        !release.tracks?.length,
+      ),
     ],
-    [openAddToPlaylist, saveToLibrary, savingKey],
+    [libraryAction, openAddToPlaylist],
   );
 
   const artistActions = useCallback(
@@ -99,16 +154,10 @@ export function useCatalogReleaseActions() {
             ),
           disabled: empty,
         },
-        {
-          icon: "library_add",
-          label: `Save ${artist.name}'s tracks to library`,
-          onClick: () => void saveToLibrary(`artist:${artist.key}`, artist.name, artistLibraryTracks(artist)),
-          disabled: empty,
-          busy: savingKey === `artist:${artist.key}`,
-        },
+        libraryAction(`artist:${artist.key}`, artist.name, `${artist.name}'s tracks`, artistLibraryTracks(artist), empty),
       ];
     },
-    [openAddToPlaylist, saveToLibrary, savingKey],
+    [libraryAction, openAddToPlaylist],
   );
 
   return { releaseActions, artistActions };

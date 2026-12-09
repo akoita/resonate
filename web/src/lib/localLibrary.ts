@@ -33,6 +33,7 @@ import {
 } from "./api";
 import type { LocalTrack, TrackPlayback } from "../shared/player/track";
 import { sanitizeStemUrl } from "./urlUtils";
+import { notifyLibraryTracksChanged } from "./libraryTracksEvents";
 import { catalogTrackIdOf, isLocalFileTrack } from "./trackIdentity";
 
 const isMixerStemType = (type?: string | null) => {
@@ -501,6 +502,7 @@ export async function saveTrackMetadata(track: LocalTrack): Promise<LocalTrack> 
                 token,
                 localTrackToApi(track, track.source ?? "remote")
             );
+            notifyLibraryTracksChanged();
             return apiTrackToLocal(apiTrack);
         } catch (err) {
             console.warn("[Library] Failed to save track metadata to API:", err);
@@ -508,6 +510,7 @@ export async function saveTrackMetadata(track: LocalTrack): Promise<LocalTrack> 
     }
     // Fallback: save to IndexedDB
     await trackStore.setItem(track.id, track);
+    notifyLibraryTracksChanged();
     return track;
 }
 
@@ -520,6 +523,7 @@ export async function saveTrackMetadataAuthenticated(
         token,
         localTrackToApi(track, track.source ?? "remote"),
     );
+    notifyLibraryTracksChanged();
     return apiTrackToLocal(apiTrack);
 }
 
@@ -542,6 +546,7 @@ export async function saveTracksMetadata(
                 token,
                 catalogTracks.map((t) => localTrackToApi(t, source))
             );
+            notifyLibraryTracksChanged();
             return apiTracks.map(apiTrackToLocal);
         } catch (err) {
             console.warn("[Library] Failed to batch-save to API:", err);
@@ -551,6 +556,7 @@ export async function saveTracksMetadata(
     for (const track of tracks) {
         await trackStore.setItem(track.id, track);
     }
+    notifyLibraryTracksChanged();
     return tracks;
 }
 
@@ -947,6 +953,8 @@ export async function deleteTrack(id: string, knownTrack?: LocalTrack): Promise<
     } catch (error) {
         if (!token) throw error;
         console.warn("[Library] Server delete succeeded; local cache cleanup failed:", error);
+    } finally {
+        notifyLibraryTracksChanged();
     }
 }
 
@@ -987,6 +995,7 @@ export async function deleteTracks(ids: string[], knownTracks: LocalTrack[] = []
         if (key) await omissionStore.setItem(key, true);
     }));
     const cleanup = await Promise.allSettled(uniqueIds.map(removeCachedTrack));
+    notifyLibraryTracksChanged();
     const failure = cleanup.find((result): result is PromiseRejectedResult => result.status === "rejected");
     if (failure) {
         if (!token) throw failure.reason;
@@ -1007,6 +1016,7 @@ export async function clearLibrary(): Promise<void> {
     await omissionStore.clear();
     for (const { url } of trackUrlCache.values()) URL.revokeObjectURL(url);
     trackUrlCache.clear();
+    notifyLibraryTracksChanged();
 }
 
 /**

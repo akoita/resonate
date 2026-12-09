@@ -55,6 +55,11 @@ public playlist card carries the release card's buttons (on `/catalog` and the
 Home catalog section): the queue menu, **Add to playlist**, **Add to library**
 (a toggle, pressed once saved; left out on your own playlists) and **Play**.
 Artist cards carry the same row (Save to library saves all their tracks).
+Release and artist cards show the same saved state: once every track is in the
+library, Save to library turns into a pressed **Remove from library** toggle.
+One saved-track index (`web/src/lib/savedTrackIndex.ts`) reads the library once
+per session and refreshes whenever the library store saves or removes tracks
+(`notifyLibraryTracksChanged`).
 One saved-playlist list per session (`web/src/lib/savedPlaylistIndex.ts`)
 tells every card its state and refreshes on `notifySavedPlaylistsChanged`.
 
