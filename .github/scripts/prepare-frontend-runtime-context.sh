@@ -68,3 +68,7 @@ cp "${dockerfile_source}" "${output_dir}/Dockerfile"
 cp -R "${artifact_dir}/.next/standalone" "${output_dir}/.next/standalone"
 cp -R "${artifact_dir}/.next/static" "${output_dir}/.next/static"
 cp -R "${artifact_dir}/public" "${output_dir}/public"
+
+# Browser source maps (written when the Sentry trial is on) are uploaded to
+# Sentry before this step and must never be served to visitors.
+find "${output_dir}/.next/static" "${output_dir}/public" -type f -name '*.map' -delete

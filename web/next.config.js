@@ -70,8 +70,15 @@ function readCommitSha() {
 const appVersion = require("./package.json").version || "";
 const commitSha = readCommitSha();
 
+// Sentry trial: with a DSN, the build also writes source maps so errors can
+// be shown against the real code. They are uploaded to Sentry at release time
+// and removed before the image is built (.github/scripts/
+// prepare-frontend-runtime-context.sh), so visitors never download them.
+const sentrySourceMaps = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN);
+
 const nextConfig = {
   output: "standalone",
+  productionBrowserSourceMaps: sentrySourceMaps,
   // Don't advertise the framework in every response.
   poweredByHeader: false,
   images: {

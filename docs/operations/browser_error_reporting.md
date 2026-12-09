@@ -36,3 +36,6 @@ reports them itself, with no third-party service.
 
 Log event: `browser.error` (see the
 [observability contract](./production_observability_contract.md#web-security-events)).
+
+A Sentry trial (readable stacks, breadcrumbs, replay on error) can run next
+to this reporter; see [Sentry browser trial](./sentry_browser_trial.md).
