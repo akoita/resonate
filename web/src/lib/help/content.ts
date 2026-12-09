@@ -1316,7 +1316,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "definitions",
             items: [
               { term: "Releases", description: "A grid of covers with title, artist, type, genre and when it was added. Press a cover's play button to listen (always shown on a phone), or the title for the release page. Genre chips narrow the grid and work with search. AI labels stay visible." },
-              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre. Point at a portrait for the same buttons as a release: queue, Add to playlist, Save to library (all their tracks) and Play." },
+              { term: "Artists", description: "Latest cover, number of releases and stems, and main genre. Point at a portrait for the same buttons as a release: queue, Add to playlist, Save to library (all their tracks) and Play. Once saved, a release or artist shows a filled check: press it to remove." },
               { term: "Stems", description: "Grouped by track: each row lists the parts it offers (Full mix, Vocals, Drums, Bass…) and opens the release mixer." },
               { term: "Playlists", description: "Point at a cover for the same buttons as a release: queue, Add to playlist, Add to library (press again to remove it) and Play. Or open it." },
             ],
