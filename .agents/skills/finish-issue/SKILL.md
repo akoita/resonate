@@ -46,7 +46,7 @@ finalize work on the current branch, follow these steps.
 
 ## 2. Verify implementation coverage
 
-- **If an issue exists:** Fetch the issue details from GitHub using `issue_read` (owner: `akoita`, repo: `resonate`), re-read the acceptance criteria and scope, and review every modified/added file against the issue requirements. If anything is missing, implement it before proceeding.
+- **If an issue exists:** Read the issue with the available GitHub tools or `gh issue view`, re-read the acceptance criteria and scope, and review every modified/added file against the issue requirements. If anything is missing, implement it before proceeding.
 - **If no issue:** Review the modified/added files to confirm the intended change is complete.
 - **No silent partials:** If this PR intentionally implements only one slice of
   a larger feature, do not proceed until the remaining work is durable and
@@ -196,7 +196,7 @@ Resonate stack, threat surface, and house rules; the methodology lives in the sh
 
 - Think about whether this change introduces or modifies **architectural patterns** — new services, data flows, module boundaries, smart contract interactions, event flows, etc.
 - If the architecture has evolved:
-  - Search for **all related architecture docs** in `docs/`, `docs/rfc/`, `docs/phase*/`, and any architecture diagrams (Mermaid, draw.io, etc.)
+  - Search for **all related architecture docs** in `docs/`, `docs/rfc/`, and any architecture diagrams (Mermaid, draw.io, etc.)
   - Update them in-place to reflect the new state — keep diagrams, flow descriptions, and component lists current
   - If no existing doc covers the new architecture area, **create a new doc** in the appropriate location (e.g. `docs/architecture/agent_wallet.md`) with:
     - High-level overview and motivation
@@ -294,7 +294,9 @@ Run this step only when the user says `merge`, `you can merge`, or equivalent.
 
 ## Important rules
 
-- **NEVER push a file that contains clear private data** — no hardcoded credentials, API keys, passwords, private keys, or tokens in ANY file, regardless of file type. Scan every file before staging. This has happened before and must never happen again.
+- Never push a file that contains credentials, API keys, passwords, private keys,
+  or tokens, whatever its type. Scan every file before staging: a pushed secret
+  must be rotated and stays in Git history.
 - Commit/push requires user authorization; honor approval already given.
 - **NEVER force-push to `main`**
 - **NEVER delete `main`** — only delete feature and fix branches

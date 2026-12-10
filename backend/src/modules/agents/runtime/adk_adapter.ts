@@ -116,10 +116,7 @@ export class AdkAdapter implements AgentRuntimeAdapter {
     return this.parseResponse(finalText, input, latencyMs, offered);
   }
 
-  /**
-   * Parse the TRACK: / REASONING: output format.
-   * Identical logic to VertexAiAdapter.parseResponse.
-   */
+  /** Parse the TRACK: / REASONING: output format. */
   private parseResponse(
     text: string,
     input: AgentRuntimeInput,
