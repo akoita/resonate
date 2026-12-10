@@ -6,8 +6,6 @@
  * answer with what it already has.
  */
 export const MAX_TOOL_CALLS_PER_RUN = 24;
-/** Vertex only: function calls answered in a single model turn. */
-export const MAX_TOOL_CALLS_PER_ROUND = 8;
 
 export const TOOL_BUDGET_EXHAUSTED = { error: "tool_budget_exhausted" } as const;
 

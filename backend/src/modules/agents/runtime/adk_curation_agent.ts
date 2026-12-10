@@ -2,8 +2,7 @@
  * ADK-based music curation agent.
  *
  * Uses Google's Agent Development Kit to declaratively define tools and
- * system instructions. ADK handles the tool-calling loop, retries, and
- * response extraction natively — replacing the manual loop in VertexAiAdapter.
+ * system instructions. ADK handles the tool-calling loop and retries.
  */
 import { FunctionTool, LlmAgent } from "@google/adk";
 import { z } from "zod";

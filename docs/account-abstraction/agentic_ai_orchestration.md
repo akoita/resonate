@@ -54,18 +54,20 @@
 - Evaluation harness `/agents/evaluate` with replay metrics.
 - Embedding service + similarity scoring for selection ranking.
 - **ADK Runtime (default)**: Migrated from manual Vertex AI SDK to Google ADK (#321).
-  - `AdkCurationAgent`: Declarative `LlmAgent` with 4 `FunctionTool`s
-    (`catalog_search`, `pricing_quote`, `analytics_signal`, `embeddings_similarity`).
+  - `AdkCurationAgent`: Declarative `LlmAgent` with 5 `FunctionTool`s
+    (`catalog_search`, `semantic_search`, `pricing_quote`, `analytics_signal`,
+    `embeddings_similarity`).
   - `AdkAdapter`: Uses `InMemoryRunner` with event streaming and `TRACK:` response parsing.
   - ADK handles multi-turn tool calling, retries, and conversation state natively.
-  - Old `VertexAiAdapter` preserved as fallback (`AGENT_RUNTIME=vertex`).
+  - The Vertex AI and LangGraph runtimes were retired in #2754; any other
+    `AGENT_RUNTIME` value runs the deterministic orchestrator alone.
 - **On-chain purchase integration**: Negotiator looks up active `StemListing`
   records and routes purchases through `AgentPurchaseService` for real UserOps.
   Falls back to off-chain tracking for unlisted tracks (no marketplace listing).
 - **Listing is data, not a ranking input**: `catalog.search` annotates results
   with a `hasListing` flag so the negotiator and storefront filters can use it,
-  but it never orders results, and neither the selector nor the ADK/Vertex
-  prompts prefer listed tracks (ADR-TE-2 rule 6, #1456).
+  but it never orders results, and neither the selector nor the ADK
+  prompt prefers listed tracks (ADR-TE-2 rule 6, #1456).
 - **Self-healing listing lookup**: `recordPurchase` performs a fallback
   `StemListing` query when the upstream runtime (e.g. ADK adapter) doesn't
   provide listing data.
@@ -75,7 +77,6 @@
 ```mermaid
 graph TB
     A["AgentRuntimeService"] -->|"mode=adk (default)"| B["AdkAdapter"]
-    A -->|"mode=vertex"| V["VertexAiAdapter (deprecated)"]
     A -->|"mode=local"| O["AgentOrchestratorService"]
     B --> C["InMemoryRunner"]
     C --> D["LlmAgent (resonate_curation_agent)"]
@@ -83,7 +84,8 @@ graph TB
     D --> F["FunctionTool: pricing_quote"]
     D --> G["FunctionTool: analytics_signal"]
     D --> H["FunctionTool: embeddings_similarity"]
-    E & F & G & H --> I["ToolRegistry"]
+    D --> S["FunctionTool: semantic_search"]
+    E & F & G & H & S --> I["ToolRegistry"]
 ```
 
 ## Next Steps
@@ -91,5 +93,5 @@ graph TB
 - Auto-list stems after minting to close the listing gap.
 - Add vector similarity for mood/genre embeddings.
 - Expand evaluation harness with listing-hit-rate metric.
-- Remove deprecated `VertexAiAdapter` and `tool_declarations.ts` once ADK proves stable.
+- Remove `tool_declarations.ts` once nothing depends on it.
 - Explore multi-agent composition (Selector → Mixer → Negotiator as sub-agents).
