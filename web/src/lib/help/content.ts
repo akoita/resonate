@@ -937,6 +937,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Listeners who joined, and how many came back in each of their first four weeks.",
               "People using each feature per week.",
               "Support requests and the median time to an answer, uploads refused by a limit, and reports received.",
+              "Declared AI use: how the tracks added and the tracks played split between no AI, partly AI, fully AI-generated and not declared.",
             ],
           },
           {

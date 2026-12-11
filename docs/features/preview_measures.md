@@ -2,7 +2,8 @@
 
 Status: `available` ([#2670](https://github.com/akoita/resonate/issues/2670),
 Vision Sprint 60 "Ready to show"; stem previews
-[#2689](https://github.com/akoita/resonate/issues/2689), Vision Sprint 61).
+[#2689](https://github.com/akoita/resonate/issues/2689), Vision Sprint 61;
+declared AI use, part of [#1164](https://github.com/akoita/resonate/issues/1164)).
 
 Revenue line: vision-neutral operations. No fee, split, price or payout change.
 
@@ -18,6 +19,7 @@ period (at most 92 days, default the last 28):
 | People using each feature, per week | `Session` (AI DJ), `RemixProject`, `Crate`, `PunchlineCollectible` (Drops), `ShowInterest`, `LibraryTrack` with `source = local` | Distinct accounts per seven-day bucket from the start of the period. Stem previews (#2689) come from the consent-gated `marketplace.stem_previewed` product event in `AnalyticsEvent` (distinct pseudonymous `actorId`), so they count only accounts that allow product analytics; the row label says so. A table count was not used because previews are served to signed-out listeners too, without an account to count. |
 | Support requests opened, answered, median time to an answer | `SupportRequest` | Time to the request's last status change, which is the first answer for a request handled once. |
 | Uploads refused by a limit; takedown and community reports | `UploadLimitRefusal` (new, written when an upload limit refuses), `DmcaReport`, `CommunityModerationReport` | |
+| Declared AI use (#1164): tracks added in the period, and plays in the period, split by the track's AI declaration (no AI, partly, fully AI-generated, not declared) | `Track.aiDisclosureLevel` on tracks of `ready`/`published` releases created in the period; plays = `AgentSignal` with action `complete` or `replay` in the period, joined to the played track | Counts and shares only, never which tracks or who played them. When a level is hidden as "fewer than five", the total is hidden too, so it cannot be worked out by subtraction. This is the artist's declaration; detected AI use is not measured yet (no detector runs on uploads). |
 
 Everything comes from the application database; no warehouse.
 

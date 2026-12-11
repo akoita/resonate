@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { pseudonymousAnalyticsActorId } from "../analytics/analytics_identity";
+import { PLAY_ACTIONS } from "../listening_stats/listening_stats.aggregate";
 
 /**
  * Preview measures (#2670): what the operator needs to read whether artists
@@ -91,12 +92,13 @@ export const STEM_PREVIEW_EVENT = "marketplace.stem_previewed";
 export class PreviewMeasuresService {
   async measures(fromInput?: string, toInput?: string, now = new Date()) {
     const period = resolvePeriod(fromInput, toInput, now);
-    const [artists, listeners, features, support, safety] = await Promise.all([
+    const [artists, listeners, features, support, safety, aiDeclarations] = await Promise.all([
       this.artistActivation(period, now),
       this.listenerRetention(period, now),
       this.featureUse(period),
       this.supportFigures(period),
       this.safetyFigures(period),
+      this.aiDeclarationFigures(period),
     ]);
     return {
       period: { from: period.from.toISOString(), to: period.to.toISOString() },
@@ -107,6 +109,7 @@ export class PreviewMeasuresService {
       features,
       support,
       safety,
+      aiDeclarations,
     };
   }
 
@@ -303,4 +306,50 @@ export class PreviewMeasuresService {
       communityReports: guard(roomReports),
     };
   }
+
+  /**
+   * AI declarations (#1164, measurement): how the tracks added in the period
+   * were declared, and how the plays in the period split by the played
+   * track's declaration. Counts only, never which tracks or who played them.
+   */
+  async aiDeclarationFigures(period: MeasurePeriod) {
+    const [added, plays] = await Promise.all([
+      prisma.track.groupBy({
+        by: ["aiDisclosureLevel"],
+        where: {
+          createdAt: { gte: period.from, lt: period.to },
+          release: { status: { in: ["ready", "published"] } },
+        },
+        _count: { _all: true },
+      }),
+      prisma.$queryRaw<Array<{ level: string; plays: number }>>(Prisma.sql`
+        SELECT t."aiDisclosureLevel"::text AS level, COUNT(*)::int AS plays
+        FROM "AgentSignal" s
+        JOIN "Track" t ON t."id" = s."trackId"
+        WHERE s."action" IN (${Prisma.join([...PLAY_ACTIONS])})
+          AND s."createdAt" >= ${period.from} AND s."createdAt" < ${period.to}
+        GROUP BY 1
+      `),
+    ]);
+    const addedBy = new Map(added.map((row) => [row.aiDisclosureLevel as string, row._count._all]));
+    const playsBy = new Map(plays.map((row) => [row.level, row.plays]));
+    return {
+      tracksAdded: aiDeclarationRows(addedBy),
+      plays: aiDeclarationRows(playsBy),
+    };
+  }
+}
+
+/** The four declaration levels, in the order the upload form asks them. */
+export const AI_DECLARATION_LEVELS = ["NONE", "PARTLY", "ALL", "UNDECLARED"] as const;
+
+export function aiDeclarationRows(counts: Map<string, number>) {
+  const total = AI_DECLARATION_LEVELS.reduce((sum, level) => sum + (counts.get(level) ?? 0), 0);
+  const levels = AI_DECLARATION_LEVELS.map((level) => {
+    const count = counts.get(level) ?? 0;
+    return { level, count: guard(count), share: guardedShare(count, total) };
+  });
+  // A total next to a hidden level would give the hidden count away by subtraction.
+  const anyHidden = levels.some((row) => row.count === null);
+  return { total: anyHidden ? null : guard(total), levels };
 }

@@ -1,4 +1,5 @@
 import {
+  aiDeclarationLabel,
   formatCount,
   formatHours,
   formatShare,
@@ -108,6 +109,47 @@ export function PreviewMeasuresView({ data }: { data: PreviewMeasures }) {
           <dd>{formatCount(data.safety.communityReports)}</dd>
         </dl>
       </section>
+
+      {data.aiDeclarations && (
+        <section aria-labelledby="pm-ai" className="preview-measures__wide">
+          <h2 id="pm-ai">Declared AI use</h2>
+          <p>As artists declared it at upload. Plays are full or repeated listens of the track.</p>
+          <table className="preview-measures__table">
+            <thead>
+              <tr>
+                <th scope="col">Declaration</th>
+                <th scope="col">Tracks added</th>
+                <th scope="col">Share</th>
+                <th scope="col">Plays</th>
+                <th scope="col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.aiDeclarations.tracksAdded.levels.map((row, index) => {
+                const plays = data.aiDeclarations?.plays.levels[index];
+                return (
+                  <tr key={row.level}>
+                    <th scope="row">{aiDeclarationLabel(row.level)}</th>
+                    <td>{formatCount(row.count)}</td>
+                    <td>{formatShare(row.share)}</td>
+                    <td>{plays ? formatCount(plays.count) : "–"}</td>
+                    <td>{plays ? formatShare(plays.share) : "–"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">All</th>
+                <td>{formatCount(data.aiDeclarations.tracksAdded.total)}</td>
+                <td></td>
+                <td>{formatCount(data.aiDeclarations.plays.total)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+      )}
     </div>
   );
 }

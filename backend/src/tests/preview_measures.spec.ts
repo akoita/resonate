@@ -1,4 +1,4 @@
-import { guard, guardedShare, median, resolvePeriod, weekBuckets } from "../modules/preview_measures/preview_measures.service";
+import { aiDeclarationRows, guard, guardedShare, median, resolvePeriod, weekBuckets } from "../modules/preview_measures/preview_measures.service";
 
 describe("preview measures helpers (#2670)", () => {
   it("hides counts from 1 to 4", () => {
@@ -35,5 +35,31 @@ describe("preview measures helpers (#2670)", () => {
       "2026-11-15T00:00:00.000Z",
       "2026-11-17T00:00:00.000Z",
     ]);
+  });
+});
+
+describe("aiDeclarationRows (#1164)", () => {
+  it("lists every level in a fixed order and hides small groups", () => {
+    // The total is hidden too, or it would give the hidden ALL count away.
+    const rows = aiDeclarationRows(new Map([["NONE", 9], ["ALL", 3], ["UNDECLARED", 8]]));
+    expect(rows.total).toBeNull();
+    expect(rows.levels).toEqual([
+      { level: "NONE", count: 9, share: 45 },
+      { level: "PARTLY", count: 0, share: 0 },
+      { level: "ALL", count: null, share: null },
+      { level: "UNDECLARED", count: 8, share: 40 },
+    ]);
+  });
+
+  it("gives no share when the total is under five", () => {
+    const rows = aiDeclarationRows(new Map([["NONE", 2]]));
+    expect(rows.total).toBeNull();
+    expect(rows.levels[0]).toEqual({ level: "NONE", count: null, share: null });
+  });
+});
+
+describe("aiDeclarationRows totals (#1164)", () => {
+  it("shows the total when no level is hidden", () => {
+    expect(aiDeclarationRows(new Map([["NONE", 5], ["ALL", 5]])).total).toBe(10);
   });
 });

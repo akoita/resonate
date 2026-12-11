@@ -24,6 +24,24 @@ export interface PreviewMeasures {
   };
   support: { opened: GuardedCount; answered: GuardedCount; medianHoursToAnswer: number | null };
   safety: { uploadsRefusedByLimit: GuardedCount; takedownReports: GuardedCount; communityReports: GuardedCount };
+  /** #1164: declared AI use of tracks added in the period, and of the tracks played. Older servers omit it. */
+  aiDeclarations?: { tracksAdded: AiDeclarationSplit; plays: AiDeclarationSplit };
+}
+
+export interface AiDeclarationSplit {
+  total: GuardedCount;
+  levels: Array<{ level: string; count: GuardedCount; share: number | null }>;
+}
+
+const AI_DECLARATION_LABELS: Record<string, string> = {
+  NONE: "No AI used",
+  PARTLY: "Partly made with AI",
+  ALL: "Fully AI-generated",
+  UNDECLARED: "Not declared",
+};
+
+export function aiDeclarationLabel(level: string): string {
+  return AI_DECLARATION_LABELS[level] ?? level;
 }
 
 export function formatCount(value: GuardedCount): string {
