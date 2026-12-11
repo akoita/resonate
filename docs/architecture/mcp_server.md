@@ -11,8 +11,14 @@ Resonate exposes two Model Context Protocol endpoints (#2821):
   `stem.quote` and `stem.download`, with x402 inside the tool protocol for paid
   downloads. No user JWT or OAuth.
 
-A session id belongs to the endpoint that opened it; the other endpoint
-answers `404` for it.
+A session id belongs to the endpoint and the backend instance that opened it.
+A call that carries a session this instance does not hold (another instance
+made it, it expired or was evicted, or it belongs to the other endpoint), or
+no session at all, is answered on its own by a server made for that one
+request, with no `mcp-session-id` in the answer (#1536). Sessions hold no
+listener state (sign-in is checked on every request), so the answer is the
+same, and an assistant routed to another instance does not have to start over.
+`initialize` still opens a session.
 
 **Listed names (#2903).** This page names tools `area.action`. `/mcp` lists
 them as `area_action` (`catalog_search`), the form every model provider

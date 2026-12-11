@@ -256,13 +256,35 @@ describe("McpController (HTTP)", () => {
     expect(quote.body.error ?? quote.body.result?.isError).toBeTruthy();
     expect(mockStemService.quote).not.toHaveBeenCalled();
 
-    // A listener session id is unknown on the producer endpoint.
-    await request(app.getHttpServer())
+    // A listener session id is unknown on the producer endpoint: the call is
+    // answered on its own, with the producer endpoint's tools only (#1536).
+    const proTools = await request(app.getHttpServer())
       .post("/mcp/pro")
       .set("mcp-session-id", sessionId)
       .set("Accept", "application/json, text/event-stream")
       .send({ jsonrpc: "2.0", id: 43, method: "tools/list" })
-      .expect(404);
+      .expect(200);
+    const proNames = proTools.body.result.tools.map((tool: { name: string }) => tool.name);
+    expect(proNames).toContain("stem.quote");
+    expect(proNames).not.toContain("track_about");
+    expect(proTools.headers["mcp-session-id"]).toBeUndefined();
+  });
+
+  it("answers a call with no session, or a session another instance holds, on its own (#1536)", async () => {
+    const send = (sessionId?: string) => {
+      const req = request(app.getHttpServer()).post("/mcp").set("Accept", "application/json, text/event-stream");
+      return (sessionId ? req.set("mcp-session-id", sessionId) : req).send({
+        jsonrpc: "2.0",
+        id: 80,
+        method: "tools/call",
+        params: { name: "catalog_search", arguments: { query: "horizon" } },
+      });
+    };
+    for (const sessionId of [undefined, "made-on-another-instance"]) {
+      const res = await send(sessionId).expect(200);
+      expect(res.body.result.structuredContent.items[0]).toMatchObject({ id: "rel_1" });
+      expect(res.headers["mcp-session-id"]).toBeUndefined();
+    }
   });
 
   it("lists listener tools under names every assistant accepts and answers both spellings (ChatGPT)", async () => {
@@ -663,7 +685,8 @@ describe("McpController (HTTP)", () => {
       first.headers["mcp-session-id"],
     );
 
-    await request(app.getHttpServer())
+    // The evicted session's calls are still answered, one by one (#1536).
+    const evicted = await request(app.getHttpServer())
       .post("/mcp")
       .set("mcp-session-id", first.headers["mcp-session-id"])
       .set("Accept", "application/json, text/event-stream")
@@ -672,6 +695,8 @@ describe("McpController (HTTP)", () => {
         id: 12,
         method: "tools/list",
       })
-      .expect(404);
+      .expect(200);
+    expect(evicted.body.result.tools.length).toBeGreaterThan(0);
+    expect(evicted.headers["mcp-session-id"]).toBeUndefined();
   });
 });
