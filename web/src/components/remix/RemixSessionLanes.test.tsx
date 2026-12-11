@@ -515,7 +515,7 @@ describe("structure blocks (#1899)", () => {
     expect(html).toContain(
       'aria-label="Loop section 4 (starts 0:48, fades in, fades out, looks like a drop)"',
     );
-    expect(html).toContain('◢</span><span class="text-zinc-500">25</span>');
+    expect(html).toContain('◢</span><span class="text-zinc-400">25</span>');
     expect(html).toMatch(/remix-lane-section-bar[^"]*"><\/span><span aria-hidden="true" title="Fades out"[^>]*>◣<\/span><\/button>/);
     expect(isRepeatBlock(timeline.segments, 2)).toBe(true);
     expect(isRepeatBlock(timeline.segments, 1)).toBe(false);
@@ -901,7 +901,7 @@ describe("section kinds (#2941)", () => {
 
   it("lets the artist's outro cue name the last section", () => {
     const html = render({ cueSpans: { intro: null, outro: { startSec: 48, endSec: 64 } } });
-    expect(html).toContain('aria-label="Loop section 4 (starts 0:48, looks like the outro)"');
+    expect(html).toContain('aria-label="Loop section 4 (starts 0:48, your outro cue)"');
   });
 
   it("keeps plain sections and no legend without waveforms", () => {

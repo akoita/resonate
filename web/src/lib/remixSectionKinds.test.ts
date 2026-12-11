@@ -41,7 +41,8 @@ describe("guessSectionKinds (#2941)", () => {
   });
 
   it("calls a loud section carried by drums without vocals a drop", () => {
-    const vocals = fixture([0.2, 0.6, 0.0, 0.6, 0.0, 0.1]).peaks;
+    // The vocals stem only carries bleed in the drops: still a drop.
+    const vocals = fixture([0.2, 0.6, 0.05, 0.6, 0.05, 0.1]).peaks;
     const drums = fixture([0.1, 0.3, 1.0, 0.3, 1.0, 0.05]).peaks;
     const bass = fixture([0.1, 0.3, 0.9, 0.3, 0.9, 0.05]).peaks;
     expect(
@@ -63,6 +64,17 @@ describe("guessSectionKinds (#2941)", () => {
 
   it("keeps plain sections without waveforms or with fewer than three sections", () => {
     expect(guess([{ type: "vocals", peaks: null }], 6)).toEqual(Array(6).fill("section"));
+    // Waits for every stem, so names don't change as waveforms arrive.
+    const shape = fixture([0.1, 0.5, 0.9, 0.5, 0.9, 0.1]).peaks;
+    expect(
+      guess(
+        [
+          { type: "bass", peaks: shape },
+          { type: "vocals", peaks: null },
+        ],
+        6,
+      ),
+    ).toEqual(Array(6).fill("section"));
     const short = fixture([0.1, 0.9]).peaks;
     expect(guess([{ type: "vocals", peaks: short }], 2)).toEqual(["section", "section"]);
   });
@@ -102,6 +114,10 @@ describe("meanPeak and boldPeaks", () => {
   it("averages the buckets a span covers", () => {
     expect(meanPeak([0, 1, 1, 0], 4, { startSec: 1, endSec: 3 })).toBe(1);
     expect(meanPeak([], 4, { startSec: 0, endSec: 1 })).toBeNull();
+  });
+
+  it("scales to a shared reference so a quiet stem stays quiet", () => {
+    expect(boldPeaks([0.02, 0.02], 1)[0]).toBeLessThan(0.1);
   });
 
   it("normalizes to the loudest peak and lifts quiet ones", () => {

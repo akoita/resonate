@@ -1631,8 +1631,9 @@ from the JWT, never the request body.
   (space, tone, warmth) and Shape & beat (song length and shape, the beat
   maker, one-click arrangements). Each card header sums up what it changes
   in one line ("Slowed 0.85× · −1 key", or "Original"), and the tempo & key
-  preview line sits under the cards. Describe it stays above the cards. Still to come in the sprint: named and coloured sections (#2941),
-  full undo and redo (#2942) and snapshots A to D (#2943).
+  preview line sits under the cards. Describe it stays above the cards.
+  Still to come in the sprint: full undo and redo (#2942) and snapshots A
+  to D (#2943).
 - Named sections (Vision Sprint 70, #2941). The Session's ruler names and
   colours each section (intro, verse, chorus, drop, bridge, outro) with a
   colour key under the stems. There is no structure detector yet, so
@@ -1641,7 +1642,9 @@ from the JWT, never the request body.
   outro, the loudest sections the chorus, or the drop when the drums carry
   them without vocals, a quiet dip after the first chorus the bridge). A flat
   track stays plain "Section". The saved intro and outro cue loops win over
-  the guess. Waveforms are normalized per stem and drawn bolder, and the
+  the guess (the ruler then says "your outro cue"). The names wait until
+  every stem's waveform has loaded. Waveforms are scaled to the loudest stem
+  (so a quiet stem still looks quiet) and drawn bolder, and the
   ruler is a thin strip with a colour bar. No saved-project or render change.
 
 ## Planned Surfaces

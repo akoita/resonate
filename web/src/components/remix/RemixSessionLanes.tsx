@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   boldPeaks,
+  columnCueKinds,
   columnSectionKinds,
+  loudestPeak,
   guessSectionKinds,
   REMIX_SECTION_KIND_LABELS,
   REMIX_SECTION_KIND_STYLES,
@@ -354,9 +356,32 @@ export function isRepeatBlock(
   );
 }
 
-/** The guessed kind as a note for the ruler's label: "looks like a chorus". */
-function kindNote(kind: RemixSectionKind | undefined): string | null {
+/** Bold peaks per peaks list and reference level (#2941), kept while the list lives. */
+const BOLD_PEAKS_CACHE = new WeakMap<readonly number[], { reference: number; bold: number[] }>();
+
+/**
+ * Bolder waveforms per stem (#2941), scaled to the loudest stem so quiet
+ * stems still look quiet. Each stem's list is computed once per level.
+ */
+function boldStemPeaksFor(stems: readonly LaneStem[]): Map<string, number[]> {
+  const reference = loudestPeak(stems.map((stem) => stem.peaks));
+  const result = new Map<string, number[]>();
+  for (const stem of stems) {
+    if (!stem.peaks) continue;
+    let cached = BOLD_PEAKS_CACHE.get(stem.peaks);
+    if (!cached || cached.reference !== reference) {
+      cached = { reference, bold: boldPeaks(stem.peaks, reference) };
+      BOLD_PEAKS_CACHE.set(stem.peaks, cached);
+    }
+    result.set(stem.stemId, cached.bold);
+  }
+  return result;
+}
+
+/** The kind as a note for the ruler's label: "looks like a chorus", or "your outro cue". */
+function kindNote(kind: RemixSectionKind | undefined, fromCue = false): string | null {
   if (!kind || kind === "section") return null;
+  if (fromCue) return `your ${kind} cue`;
   return `looks like ${kind === "intro" || kind === "outro" ? "the" : "a"} ${REMIX_SECTION_KIND_LABELS[kind].toLowerCase()}`;
 }
 
@@ -642,9 +667,14 @@ export function RemixSessionLanes({
       })
     : [];
   const columnKinds = columnSectionKinds(columns, sectionKinds, cueSpans);
+  const cueKinds = columnCueKinds(columns, cueSpans);
   const kindsShown = REMIX_SECTION_KINDS.filter(
     (kind) => kind !== "section" && columnKinds.includes(kind),
   );
+  const anyGuessed = columnKinds.some(
+    (kind, index) => kind !== "section" && cueKinds[index] === null,
+  );
+  const boldStemPeaks = boldStemPeaksFor(stems);
   const timelineStyle =
     grid && blockCount > 0
       ? { minWidth: `${blockCount * LANE_MIN_SECTION_PX}px` }
@@ -940,7 +970,7 @@ export function RemixSessionLanes({
                     column.fadeIn ? "fades in" : null,
                     column.fadeOut ? "fades out" : null,
                     column.buildUp ? "builds up" : null,
-                    kindNote(columnKinds[index]),
+                    kindNote(columnKinds[index], cueKinds[index] !== null),
                   ].filter((note): note is string => note !== null);
                   const kind = columnKinds[index] ?? "section";
                   const menuOpen = openMenu?.index === index;
@@ -994,7 +1024,7 @@ export function RemixSessionLanes({
                             ↗
                           </span>
                         )}
-                        <span className={kind === "section" ? undefined : "text-zinc-500"}>
+                        <span className={kind === "section" || looped ? undefined : "text-zinc-400"}>
                           {labels[column.section]}
                         </span>
                         {kind !== "section" && (
@@ -1296,7 +1326,7 @@ export function RemixSessionLanes({
                       <path
                         d={peaksToSvgPath(
                           slicePeaks(
-                            boldPeaks(stem.peaks ?? []),
+                            boldStemPeaks.get(stem.stemId) ?? [],
                             grid.durationSeconds,
                             column.srcStartSec,
                             column.srcEndSec,
@@ -1325,7 +1355,7 @@ export function RemixSessionLanes({
                       vectorEffect="non-scaling-stroke"
                     />
                     <path
-                      d={peaksToSvgPath(boldPeaks(stem.peaks), 1000, 100)}
+                      d={peaksToSvgPath(boldStemPeaks.get(stem.stemId) ?? stem.peaks, 1000, 100)}
                       className={grid ? "fill-white/60" : "fill-purple-200/90"}
                     />
                   </svg>
@@ -1432,7 +1462,9 @@ export function RemixSessionLanes({
           role="note"
           aria-label="Section colours"
         >
-          <span className="text-zinc-500">Sections, guessed from how loud they are:</span>
+          <span className="text-zinc-400">
+            {anyGuessed ? "Sections, guessed from how loud they are:" : "Sections, from your cues:"}
+          </span>
           {kindsShown.map((kind) => (
             <span key={kind} className="inline-flex items-center gap-1">
               <span

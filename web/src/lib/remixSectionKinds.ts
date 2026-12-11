@@ -100,6 +100,8 @@ export type SectionKindStem = {
 const QUIET = 0.6;
 /** At or above this share of the loudest section, a section is a peak. */
 const LOUD = 0.85;
+/** Below this share of a section's level, the vocals sit out. */
+const VOCALS_OUT_SHARE = 0.15;
 /** Sections closer than this in loudness read as a flat track. */
 const FLAT_SPREAD = 0.15;
 
@@ -127,6 +129,8 @@ function stemEnergy(
   durationSeconds: number,
   sections: readonly SectionInterval[],
 ): number[] | null {
+  // Wait for every stem, so the names don't change as waveforms arrive.
+  if (stems.length === 0 || stems.some((stem) => stem.peaks === null)) return null;
   const loaded = stems.filter((stem) => stem.peaks && stem.peaks.length > 0);
   if (loaded.length === 0) return null;
   return sections.map((section) =>
@@ -170,7 +174,9 @@ export function guessSectionKinds(input: {
   const drums = drumStems.length > 0 ? stemEnergy(drumStems, durationSeconds, sections) : null;
   const vocals = vocalStems.length > 0 ? stemEnergy(vocalStems, durationSeconds, sections) : null;
   const drumsRel = drums ? relative(drums) : null;
-  const vocalsRel = vocals ? relative(vocals) : null;
+  // Vocal presence against the whole mix, so bleed in a vocals stem of an
+  // instrumental doesn't count as singing.
+  const vocalShare = vocals ? vocals.map((value, index) => (total[index] > 0 ? value / total[index] : 0)) : null;
 
   const kinds: RemixSectionKind[] = sections.map(() => "verse");
   const edgeLimit = Math.max(1, Math.floor(count / 4));
@@ -191,7 +197,7 @@ export function guessSectionKinds(input: {
     if (rel[index] < LOUD) continue;
     if (firstPeak < 0) firstPeak = index;
     const drumHeavy = drumsRel ? drumsRel[index] >= LOUD : false;
-    const vocalsOut = vocalsRel ? vocalsRel[index] < 0.4 : true;
+    const vocalsOut = vocalShare ? vocalShare[index] < VOCALS_OUT_SHARE : true;
     kinds[index] = drumHeavy && vocalsOut ? "drop" : "chorus";
   }
 
@@ -220,28 +226,51 @@ function mostlyInside(span: SectionInterval, cue: SectionInterval): boolean {
  * section, unless the artist's intro or outro cue covers most of the block
  * (#2941). Cue spans and columns are both in timeline seconds.
  */
+export function columnCueKinds(
+  columns: readonly { outStartSec: number; outEndSec: number }[],
+  cues?: { intro: SectionInterval | null; outro: SectionInterval | null } | null,
+): (RemixSectionKind | null)[] {
+  return columns.map((column) => {
+    const span = { startSec: column.outStartSec, endSec: column.outEndSec };
+    if (cues?.intro && mostlyInside(span, cues.intro)) return "intro";
+    if (cues?.outro && mostlyInside(span, cues.outro)) return "outro";
+    return null;
+  });
+}
+
 export function columnSectionKinds(
   columns: readonly { section: number; outStartSec: number; outEndSec: number }[],
   sectionKinds: readonly RemixSectionKind[],
   cues?: { intro: SectionInterval | null; outro: SectionInterval | null } | null,
 ): RemixSectionKind[] {
-  return columns.map((column) => {
-    const span = { startSec: column.outStartSec, endSec: column.outEndSec };
-    if (cues?.intro && mostlyInside(span, cues.intro)) return "intro";
-    if (cues?.outro && mostlyInside(span, cues.outro)) return "outro";
-    return sectionKinds[column.section] ?? "section";
-  });
+  const fromCues = columnCueKinds(columns, cues);
+  return columns.map(
+    (column, index) => fromCues[index] ?? sectionKinds[column.section] ?? "section",
+  );
 }
 
 /**
- * Peaks scaled for a bolder waveform (#2941): normalized to the loudest
- * peak, then lifted (a 0.7 power) so quiet passages stay visible.
+ * Peaks scaled for a bolder waveform (#2941): normalized to `reference`
+ * (the loudest peak across the session's stems, so a quiet stem still looks
+ * quiet; its own loudest peak when absent), then lifted (a 0.7 power).
  */
-export function boldPeaks(peaks: readonly number[]): number[] {
-  let max = 0;
-  for (const peak of peaks) if (Number.isFinite(peak) && peak > max) max = peak;
+export function boldPeaks(peaks: readonly number[], reference?: number): number[] {
+  let max = reference ?? 0;
+  if (reference === undefined) {
+    for (const peak of peaks) if (Number.isFinite(peak) && peak > max) max = peak;
+  }
   if (!(max > 0)) return peaks.map(() => 0);
   return peaks.map((peak) =>
     Number.isFinite(peak) && peak > 0 ? Math.pow(Math.min(1, peak / max), 0.7) : 0,
   );
+}
+
+/** The loudest finite peak across several peak lists; 0 when none. */
+export function loudestPeak(lists: readonly (readonly number[] | null)[]): number {
+  let max = 0;
+  for (const list of lists) {
+    if (!list) continue;
+    for (const peak of list) if (Number.isFinite(peak) && peak > max) max = peak;
+  }
+  return max;
 }
