@@ -5,50 +5,18 @@
 import { API_BASE, ApiRequestError, getReleaseArtworkUrl, viewerAuthHeaders } from "./api";
 import { artistProfileHref, catalogArtistHref } from "./artistRoutes";
 
-export const SEARCH_MIN_QUERY_LENGTH = 2;
-export const SEARCH_DEBOUNCE_MS = 250;
-
-/**
- * `profile`: an artist account, opened by id. `credit`: a name credited on
- * releases with no account behind it (an imported catalog's artist), opened
- * on the catalog page for that name.
- */
-export type SearchArtist = {
-  kind: "profile" | "credit";
-  id: string | null;
-  displayName: string;
-  imageUrl: string | null;
-};
-export type SearchRelease = {
-  id: string;
-  title: string;
-  type: string;
-  artistName: string;
-  hasArtwork: boolean;
-  artworkRevision: number;
-};
-export type SearchTrack = {
-  id: string;
-  title: string;
-  artistName: string;
-  releaseId: string;
-  releaseTitle: string;
-  hasArtwork: boolean;
-  artworkRevision: number;
-};
-export type SearchPlaylist = {
-  id: string;
-  name: string;
-  ownerDisplayName: string | null;
-  playableTrackCount: number;
-};
-export type SearchResults = {
-  query: string;
-  artists: SearchArtist[];
-  releases: SearchRelease[];
-  tracks: SearchTrack[];
-  playlists: SearchPlaylist[];
-};
+export {
+  SEARCH_DEBOUNCE_MS,
+  SEARCH_MIN_QUERY_LENGTH,
+  normalizeQuery,
+  shouldSearch,
+  type SearchArtist,
+  type SearchPlaylist,
+  type SearchRelease,
+  type SearchResults,
+  type SearchTrack,
+} from "../shared/api/search";
+import { normalizeQuery, type SearchResults } from "../shared/api/search";
 
 export type SearchGroupKey = "artists" | "releases" | "tracks" | "playlists";
 
@@ -69,14 +37,6 @@ export type SearchOption = {
   href: string;
   imageUrl: string | null;
 };
-
-export function normalizeQuery(raw: string): string {
-  return raw.replace(/\s+/g, " ").trim();
-}
-
-export function shouldSearch(raw: string): boolean {
-  return normalizeQuery(raw).length >= SEARCH_MIN_QUERY_LENGTH;
-}
 
 function releaseTypeLabel(type: string): string {
   if (type === "ep") return "EP";
