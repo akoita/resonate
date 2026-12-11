@@ -1,5 +1,14 @@
 import { test, expect } from "./auth.setup";
 import { MASHUP_TRACK_ID, PROJECT_ID, mockRemixApi } from "./fixtures/remix-studio-mock.mjs";
+import type { Page } from "@playwright/test";
+
+/** Opens one of the Create panel's cards (#2940); only one is open at a time. */
+async function openCreateCard(page: Page, name: "Vibe" | "Feel" | "Space & tone" | "Shape & beat") {
+  const toggle = page
+    .locator(".remix-create-card-toggle")
+    .filter({ has: page.getByText(name, { exact: true }) });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
 
 /**
  * Remix Studio session view (#1879): lanes, transport, and autosave against a
@@ -88,6 +97,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(page.getByText(/policy/i)).toHaveCount(0);
 
     // One-click arrangement: Instrumental mutes the vocals → autosaved.
+    await openCreateCard(page, "Shape & beat");
     await page.getByRole("button", { name: "Instrumental" }).click();
     await expect(page.getByRole("button", { name: "Mute Vocals" })).toHaveAttribute(
       "aria-pressed",
@@ -293,6 +303,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(page.getByTitle(/Repeat of bar 17/).first()).toBeVisible();
 
     // One-click Short edit: shorter and fades out.
+    await openCreateCard(page, "Shape & beat");
     await page.getByRole("button", { name: /Short edit/ }).click();
     await expect
       .poll(
@@ -402,6 +413,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     const beatOf = (patch: Record<string, unknown>) => patch.beat as BeatPatch | undefined;
 
     // One click adds a beat that locks to the song's tempo.
+    await openCreateCard(page, "Shape & beat");
     await page.getByRole("button", { name: /Four on the floor/ }).first().click();
     await expect
       .poll(
@@ -464,6 +476,7 @@ test.describe("Remix Studio session view (#1879)", () => {
       patch.effects as PitchPatch | undefined;
 
     // Keep original pitch is a labelled switch, available at any speed.
+    await openCreateCard(page, "Feel");
     const keep = page.getByRole("switch", { name: "Keep original pitch" });
     await expect(keep).toHaveAttribute("aria-checked", "false");
     await keep.click();
@@ -530,6 +543,7 @@ test.describe("Remix Studio session view (#1879)", () => {
 
     // A vibe changes the sound but keeps both choices (and slows the tempo,
     // which the workers prepare again).
+    await openCreateCard(page, "Vibe");
     await page
       .getByRole("group", { name: "Vibe" })
       .getByRole("button", { name: "Lo-fi" })
@@ -548,6 +562,7 @@ test.describe("Remix Studio session view (#1879)", () => {
         { timeout: 10_000 },
       )
       .toBe(true);
+    await openCreateCard(page, "Feel");
     await expect(keep).toHaveAttribute("aria-checked", "true");
     await expect(key.getByText("+2 (higher)")).toBeVisible();
     await expect(preparing).toHaveCount(0, { timeout: 90_000 });

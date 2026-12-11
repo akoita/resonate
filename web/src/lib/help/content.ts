@@ -4150,7 +4150,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               alt: "The Create panel's four cards. Vibe is open with Slowed + reverb selected; the closed Feel card reads Slowed 0.85× and the Space & tone card reads Space 45% and Darker 15%.",
               caption: "Four cards, one open at a time. A closed card sums up what it changes.",
               width: 334,
-              height: 412,
+              height: 388,
               source: LOCAL,
             },
           },
@@ -4208,7 +4208,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Too much effect? Pick No effects under Vibe to take every effect off.",
+              "Too much effect? Pick No effects in the Vibe card to take every effect off.",
               "A part is missing? Look for a highlighted M on its row. That part is muted: press M again to bring it back. S (solo) plays one part alone; press it again to hear everything.",
               "The same few seconds keep repeating? A loop is on. Press the × next to \"Looping bar …\" in the transport, or press Esc.",
               "Want to start over completely? \"Reset to original\" at the top of the Session clears your effects, song shape, beat, AI parts, and stem changes. Your drafts are kept.",

@@ -1114,7 +1114,7 @@ const REMIX_TARGETS = [
     file: "remix-studio-vibe.png",
     viewportHeight: 1400,
     prepare: async (page) => {
-      await page.getByRole("group", { name: "Start from a vibe" }).getByRole("button", { name: "Slowed + reverb" }).click();
+      await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Slowed + reverb" }).click();
       await page.getByText("All changes saved").waitFor();
       return { clip: await unionClip(page, [page.locator(".remix-create-cards")]) };
     },

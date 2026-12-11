@@ -920,6 +920,8 @@ export type TempoKeyViewProps = {
   onPitchChange(pitch: { keepPitch?: boolean; semitones?: number }): void;
   preview?: StretchPreviewState & { onRetry(): void };
   locked: boolean;
+  /** Show the preparing/failed line here; the Create cards show it below instead. */
+  showStatus?: boolean;
 };
 
 function TempoKeyControls(props: Omit<TempoKeyViewProps, "idPrefix">) {
@@ -938,6 +940,7 @@ export function TempoKeyView({
   onPitchChange,
   preview,
   locked,
+  showStatus = true,
 }: TempoKeyViewProps) {
   const keepLabelId = `${id}-keep`;
   const keepHintId = `${id}-keep-hint`;
@@ -1018,23 +1021,34 @@ export function TempoKeyView({
           </button>
         </div>
       </div>
-      <div aria-live="polite" className="text-[11px] remix-tempo-key-status">
-        {preview?.status === "preparing" && (
-          <p className="text-zinc-400">{tempoKeyPreparingLabel(preview.fraction)}</p>
-        )}
-        {preview?.status === "failed" && (
-          <p className="flex flex-wrap items-center gap-2 text-amber-200">
-            <span>{TEMPO_KEY_FAILED_NOTE}</span>
-            <button
-              type="button"
-              className="rounded border border-amber-500/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15 remix-tempo-key-retry"
-              onClick={preview.onRetry}
-            >
-              Try again
-            </button>
-          </p>
-        )}
-      </div>
+      {showStatus && <TempoKeyStatus preview={preview} />}
+    </div>
+  );
+}
+
+/**
+ * The preview's honest tempo & key line (#1898): preparing, or failed with
+ * Try again. The Create cards show it under the cards (#2940), so it stays
+ * visible whichever card is open.
+ */
+export function TempoKeyStatus({ preview }: { preview?: TempoKeyViewProps["preview"] }) {
+  return (
+    <div aria-live="polite" className="text-[11px] remix-tempo-key-status">
+      {preview?.status === "preparing" && (
+        <p className="text-zinc-400">{tempoKeyPreparingLabel(preview.fraction)}</p>
+      )}
+      {preview?.status === "failed" && (
+        <p className="flex flex-wrap items-center gap-2 text-amber-200">
+          <span>{TEMPO_KEY_FAILED_NOTE}</span>
+          <button
+            type="button"
+            className="rounded border border-amber-500/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15 remix-tempo-key-retry"
+            onClick={preview.onRetry}
+          >
+            Try again
+          </button>
+        </p>
+      )}
     </div>
   );
 }
@@ -1114,8 +1128,8 @@ export function createCardSummaries(input: {
 }
 
 /**
- * A card header (#2940): a disclosure button with the card's name and, when
- * closed, its summary. Hook-free so tests can render it.
+ * A card header (#2940): a disclosure button with the card's name and its
+ * one-line summary. Hook-free so tests can render it.
  */
 export function CreateCardHeader({
   label,
@@ -1142,6 +1156,7 @@ export function CreateCardHeader({
         <span className="flex min-w-0 flex-col">
           <span className="text-sm font-medium text-zinc-100">{label}</span>
           <span
+            aria-live="polite"
             className={`truncate text-xs remix-create-card-summary ${
               summary === CARD_UNCHANGED ? "text-zinc-500" : "text-purple-200"
             }`}
@@ -1237,6 +1252,17 @@ type CreateCardsProps = Pick<
   initialOpen?: CreateCardId | null;
 };
 
+/** Whether the Shape & beat card has anything to hold. */
+function showShapeCard(
+  props: Pick<CreateCardsProps, "structureOptions" | "onApplyStructure" | "onBeatChange" | "recipes">,
+): boolean {
+  return (
+    (!!props.structureOptions && props.structureOptions.length > 0 && !!props.onApplyStructure) ||
+    !!props.onBeatChange ||
+    props.recipes.length > 0
+  );
+}
+
 /**
  * The mix side's four cards (#2940). Closed cards stay in the document
  * (hidden), so their controls keep their state and tests can read them.
@@ -1262,11 +1288,11 @@ function CreateCards(props: CreateCardsProps) {
     props.initialOpen === undefined ? "vibe" : props.initialOpen,
   );
   const summaries = createCardSummaries({ effects, structureOptions, beat });
+  const cards = CREATE_CARDS.filter((card) => card.id !== "shape" || showShapeCard(props));
+  // A card that isn't shown can't stay open; fall back to Vibe.
+  const shownOpen =
+    openCard && cards.some((card) => card.id === openCard) ? openCard : openCard && "vibe";
   const recipesLabelId = `${id}-recipes`;
-  const showShape =
-    (structureOptions && structureOptions.length > 0 && onApplyStructure) ||
-    onBeatChange ||
-    recipes.length > 0;
 
   const body: Record<CreateCardId, ReactNode> = {
     vibe: <VibeStarters effects={effects} onApplyVibe={onApplyVibe} locked={locked} />,
@@ -1284,6 +1310,7 @@ function CreateCards(props: CreateCardsProps) {
               onPitchChange={onPitchChange}
               preview={tempoKeyPreview}
               locked={locked}
+              showStatus={false}
             />
           )}
         </MasterSlider>
@@ -1346,8 +1373,8 @@ function CreateCards(props: CreateCardsProps) {
 
   return (
     <div className="mt-4 space-y-2 remix-create-cards">
-      {CREATE_CARDS.filter((card) => card.id !== "shape" || showShape).map((card) => {
-        const open = openCard === card.id;
+      {cards.map((card) => {
+        const open = shownOpen === card.id;
         const bodyId = `${id}-${card.id}`;
         return (
           <div
@@ -1369,6 +1396,7 @@ function CreateCards(props: CreateCardsProps) {
           </div>
         );
       })}
+      {onPitchChange && <TempoKeyStatus preview={tempoKeyPreview} />}
     </div>
   );
 }
@@ -1379,14 +1407,10 @@ function VibeStarters({
   onApplyVibe,
   locked,
 }: Pick<RemixCreatePanelProps, "effects" | "onApplyVibe" | "locked">) {
-  const labelId = `${useId()}-vibe`;
   const activeId = activeVibeId(effects);
   return (
     <div className="remix-vibe">
-      <div className="mb-2 text-xs text-zinc-500" id={labelId}>
-        Start from a vibe
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-labelledby={labelId}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Vibe">
         {REMIX_VIBES.map((vibe) => {
           const active = vibe.id === activeId;
           return (
