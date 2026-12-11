@@ -80,6 +80,7 @@ import {
   beatBlocksAfterStructureEdit,
   beatGridAvailable,
   isBeatPickupSection,
+  defaultBeat,
   normalizeRemixBeat,
   REMIX_BEAT_KIT_LABELS,
   withBeatMuted,
@@ -111,8 +112,10 @@ import {
   type RemixParts,
 } from "../../lib/remixParts";
 import {
+  activeVibeId,
   applyVibe,
   normalizeRemixFx,
+  remixFxMaster,
   remixFxStem,
   remixFxStemPro,
   sameRemixFx,
@@ -197,10 +200,30 @@ import {
   type RemixPartsModel,
 } from "./RemixPartsSection";
 import { RemixTransportBar } from "./RemixTransportBar";
+import { HoldOriginalButton, RemixPlayView } from "./RemixPlayView";
+import {
+  MOOD_DRUM_TYPES,
+  SURPRISE_BEAT_GAIN_DB,
+  VIBE_AUDITION_MS,
+  initialStudioView,
+  mixPeaks,
+  moodDrumGainDb,
+  moodFromMaster,
+  moodMaster,
+  readStudioView,
+  rollSurprise,
+  suggestedVibe,
+  surpriseHistoryAfter,
+  writeStudioView,
+  type MoodPoint,
+  type RemixStudioView,
+  type SurpriseRoll,
+} from "../../lib/remixPlay";
 import {
   RemixCreatePanel,
   structureShapeOptions,
   structureShapeResult,
+  DescribeRemixSection,
   type RemixStructureShapeId,
 } from "./RemixCreatePanel";
 import {
@@ -820,7 +843,8 @@ export type StudioShortcutAction =
   | { kind: "toggle_playback" }
   | { kind: "toggle_mute"; stemId: string }
   | { kind: "toggle_solo"; stemId: string }
-  | { kind: "clear_loop" };
+  | { kind: "clear_loop" }
+  | { kind: "hold_original" };
 
 const SHORTCUT_TEXT_ENTRY_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const SHORTCUT_NATIVE_ACTIVATION_TAGS = new Set(["BUTTON", "A"]);
@@ -864,6 +888,11 @@ export function studioShortcutAction(input: {
       return { kind: "toggle_solo", stemId: input.focusedStemId };
     case "Escape":
       return { kind: "clear_loop" };
+    case "o":
+    case "O":
+      // Hold O to hear the original (#2947); the key-up lets go.
+      if (input.repeat) return null;
+      return { kind: "hold_original" };
     default:
       return null;
   }
@@ -1884,8 +1913,14 @@ export function ProModeSwitch({
 
 export function RemixStudioEditor({
   project: persistedProject,
+  defaultView = "play",
 }: {
   project: RemixProject;
+  /**
+   * The view before this device's choice is read (#2944); the remembered
+   * choice wins once mounted. Tests render the Studio view with it.
+   */
+  defaultView?: RemixStudioView;
 }) {
   const { token } = useAuth();
   const { addToast } = useToast();
@@ -1927,6 +1962,14 @@ export function RemixStudioEditor({
   // Pro mode (#1903): this device's view preference, off by default; it
   // never changes the recipe. Offered only when the server allows it.
   const [proMode, setProMode] = useState(false);
+  // Play / Studio view (#2944): a device preference; Play until hydrated.
+  const [studioView, setStudioView] = useState<RemixStudioView>(defaultView);
+  // A vibe card being auditioned (#2944): heard, never saved.
+  const [auditionVibeId, setAuditionVibeId] = useState<RemixVibeId | null>(null);
+  // Hold to hear the original (#2947).
+  const [holdingOriginal, setHoldingOriginal] = useState(false);
+  // Surprise me rolls (#2946), newest first; this visit only.
+  const [surpriseHistory, setSurpriseHistory] = useState<SurpriseRoll[]>([]);
   // Grid correction (#2539): applied straight away, outside autosave.
   const [mashupSaving, setMashupSaving] = useState(false);
   const [secondaryRights, setSecondaryRights] = useState<{
@@ -1957,8 +2000,14 @@ export function RemixStudioEditor({
   useEffect(() => {
     // Hydrate from localStorage after mount (SSR renders the default).
     setListeningVolume(readListeningVolume());
-    setProMode(readProMode());
+    const pro = readProMode();
+    setProMode(pro);
+    setStudioView(initialStudioView({ stored: readStudioView(), proMode: pro }));
   }, []);
+  const changeStudioView = (view: RemixStudioView) => {
+    setStudioView(view);
+    writeStudioView(view);
+  };
   const toggleProMode = () =>
     setProMode((on) => {
       writeProMode(!on);
@@ -2169,7 +2218,10 @@ export function RemixStudioEditor({
     referenceStemId,
     currentDraftJobId: draftOutputUri ? project.generationJobId : null,
     timelineSec: project.sectionGrid?.durationSeconds ?? null,
-    effects: edits.effects,
+    // A vibe card audition (#2944) plays over the saved effects.
+    effects: auditionVibeId
+      ? applyVibe(auditionVibeId, edits.effects, project.stems)
+      : edits.effects,
     // Tempo/key (#1898) stretches only what the arrangement can make heard.
     stretchStemIds: channelStems.map((stem) => stem.stemId),
     bpm: effectsBpm(project.sectionGrid),
@@ -2205,6 +2257,80 @@ export function RemixStudioEditor({
   } = transport;
   const transportSource = transport.source;
   const transportLoop = transport.loop;
+
+  // Vibe audition (#2944): a few seconds of a vibe over the remix. Playback
+  // starts only from a keyboard focus (a user gesture); a hover while
+  // stopped stays quiet. An audition that started playback stops it again.
+  const auditionStartedPlaybackRef = useRef(false);
+  const playStateRef = useRef({
+    status: transport.status,
+    play: transport.play,
+    stop: transport.stop,
+  });
+  useEffect(() => {
+    playStateRef.current = {
+      status: transport.status,
+      play: transport.play,
+      stop: transport.stop,
+    };
+  });
+  const endVibeAudition = () => {
+    setAuditionVibeId(null);
+    if (auditionStartedPlaybackRef.current) {
+      auditionStartedPlaybackRef.current = false;
+      playStateRef.current.stop();
+    }
+  };
+  const handleAuditionVibe = (vibeId: RemixVibeId | null, canStart: boolean) => {
+    if (vibeId === null) {
+      endVibeAudition();
+      return;
+    }
+    if (published) return;
+    const idle = playStateRef.current.status === "idle";
+    if (idle && !canStart) return;
+    setAuditionVibeId(vibeId);
+    if (idle) {
+      auditionStartedPlaybackRef.current = true;
+      void playStateRef.current.play();
+    }
+  };
+  useEffect(() => {
+    if (!auditionVibeId) return;
+    const timer = window.setTimeout(() => {
+      setAuditionVibeId(null);
+      if (auditionStartedPlaybackRef.current) {
+        auditionStartedPlaybackRef.current = false;
+        playStateRef.current.stop();
+      }
+    }, VIBE_AUDITION_MS);
+    return () => window.clearTimeout(timer);
+  }, [auditionVibeId]);
+
+  // Hold to hear the original (#2947): the untouched full mix at the same
+  // position while held, then back to what was playing. Never saved.
+  const holdOriginalAvailable = referenceStemId !== null;
+  const holdReturnRef = useRef<
+    { kind: "arrangement" } | { kind: "draft"; jobId: string | null } | null
+  >(null);
+  const holdingOriginalRef = useRef(false);
+  const handleHoldOriginal = (holding: boolean) => {
+    if (holding) {
+      if (!holdOriginalAvailable || holdingOriginalRef.current) return;
+      const current = transport.source;
+      if (current.kind === "original") return;
+      holdReturnRef.current = current;
+      holdingOriginalRef.current = true;
+      setHoldingOriginal(true);
+      transport.setSource({ kind: "original" });
+      return;
+    }
+    if (!holdingOriginalRef.current) return;
+    holdingOriginalRef.current = false;
+    setHoldingOriginal(false);
+    transport.setSource(holdReturnRef.current ?? { kind: "arrangement" });
+    holdReturnRef.current = null;
+  };
 
   // A source that no longer exists (a draft replaced by a new generation, a
   // reference stem gone) falls back to the arrangement.
@@ -2678,6 +2804,7 @@ export function RemixStudioEditor({
     clearLoop: () => transport.setLoop(null),
     toggleMute: toggleStemMute,
     toggleSolo: toggleStemSolo,
+    holdOriginal: handleHoldOriginal,
   });
   useEffect(() => {
     shortcutStateRef.current = {
@@ -2693,6 +2820,7 @@ export function RemixStudioEditor({
       clearLoop: () => transport.setLoop(null),
       toggleMute: toggleStemMute,
       toggleSolo: toggleStemSolo,
+      holdOriginal: handleHoldOriginal,
     };
   });
   useEffect(() => {
@@ -2736,10 +2864,26 @@ export function RemixStudioEditor({
           event.preventDefault();
           state.clearLoop();
           return;
+        case "hold_original":
+          event.preventDefault();
+          state.holdOriginal(true);
+          return;
       }
     };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "o" || event.key === "O") {
+        shortcutStateRef.current.holdOriginal(false);
+      }
+    };
+    const onBlur = () => shortcutStateRef.current.holdOriginal(false);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
   }, []);
 
   // Credit balance (#1422): fetch on mount and re-fetch whenever a generation
@@ -3391,6 +3535,111 @@ export function RemixStudioEditor({
       };
     });
   };
+  // Mood pad (#2945): one gesture sets the master speed, tone, warmth and
+  // space plus the drum stems' level; autosaved like any other edit.
+  const moodPoint = moodFromMaster(remixFxMaster(edits.effects));
+  const moodDrumStemIds = project.stems
+    .filter(
+      (stem) =>
+        MOOD_DRUM_TYPES.has(stem.type.trim().toLowerCase()) &&
+        !referenceIds.has(stem.stemId),
+    )
+    .map((stem) => stem.stemId);
+  const handleMoodChange = (point: MoodPoint) => {
+    if (published) return;
+    setAuditionVibeId(null);
+    const master = moodMaster(point);
+    const drumGainDb = moodDrumGainDb(point);
+    setEdits((prev) => {
+      let effects = prev.effects;
+      for (const key of ["speed", "tone", "warmth", "space"] as const) {
+        effects = withMasterFx(effects, key, master[key]);
+      }
+      const stems = { ...prev.stems };
+      for (const stemId of moodDrumStemIds) {
+        if (!stems[stemId]) continue;
+        stems[stemId] = { ...stems[stemId], gainDb: drumGainDb === 0 ? null : drumGainDb };
+      }
+      return {
+        ...prev,
+        effects: sameRemixFx(effects, prev.effects) ? prev.effects : effects,
+        stems,
+      };
+    });
+  };
+
+  // Surprise me (#2946): a vibe, sometimes a song shape and a beat, in one
+  // edit; a roll from the history applies again the same way.
+  const applySurpriseRoll = (roll: SurpriseRoll) => {
+    if (published) return;
+    setAuditionVibeId(null);
+    auditionStartedPlaybackRef.current = false;
+    setEdits((prev) => {
+      let next: ProjectEdits = {
+        ...prev,
+        effects: applyVibe(roll.vibeId, prev.effects, project.stems),
+      };
+      if (sectionGrid && roll.shapeId) {
+        const shapeId = roll.shapeId;
+        next = editsAfterStructureOp(next, sectionGrid, (state) =>
+          structureShapeResult(sectionGrid, state, shapeId),
+        );
+      }
+      if (roll.beat && beatAvailable) {
+        const count = editBlockCount(sectionGrid?.sections.length ?? 0, next.structure);
+        next = {
+          ...next,
+          beat: normalizeRemixBeat(
+            {
+              ...defaultBeat(roll.beat.presetId, roll.beat.kit),
+              gainDb: SURPRISE_BEAT_GAIN_DB,
+            },
+            count > 0 ? count : null,
+          ),
+        };
+      }
+      return next;
+    });
+    if (playStateRef.current.status === "idle") void playStateRef.current.play();
+  };
+  const handleSurprise = () => {
+    if (published) return;
+    const roll = rollSurprise({
+      random: Math.random,
+      shapes: structureOptions.filter((option) => option.enabled).map((option) => option.id),
+      beatAvailable,
+      previous: surpriseHistory[0] ?? null,
+    });
+    setSurpriseHistory((history) => surpriseHistoryAfter(history, roll));
+    applySurpriseRoll(roll);
+  };
+
+  // Play view (#2944): the suggested first vibe on an untouched remix, and
+  // one waveform for what the arrangement plays.
+  const noEffectsYet = edits.effects === null;
+  const currentVibeId = noEffectsYet ? null : activeVibeId(edits.effects);
+  const suggestedVibeId =
+    noEffectsYet && !published ? suggestedVibe(leadBpm ?? musicalSummary.bpm) : null;
+  const playPeaks = mixPeaks(
+    channelStems
+      .filter((stem) => !referenceIds.has(stem.stemId))
+      .map((stem) => transport.peaks[stem.stemId] ?? null),
+  );
+  const handleApplyPlayVibe = (vibeId: RemixVibeId) => {
+    if (published) return;
+    setAuditionVibeId(null);
+    auditionStartedPlaybackRef.current = false;
+    handleApplyVibe(vibeId);
+    if (playStateRef.current.status === "idle") void playStateRef.current.play();
+  };
+  const handlePlayToggle = () => {
+    // The first Play on an untouched remix starts with the suggested vibe.
+    if (transport.status === "idle" && suggestedVibeId && !published) {
+      handleApplyVibe(suggestedVibeId);
+    }
+    transport.toggle();
+  };
+
   const structureOptions =
     sectionGrid && structureState
       ? structureShapeOptions(sectionGrid, structureState)
@@ -3519,6 +3768,107 @@ export function RemixStudioEditor({
       ? "No draft yet. Render your arranged stems into a mix, or choose Add AI to generate one."
       : "No AI draft yet. Write a prompt and generate one.";
 
+  // A published remix is locked: it opens in Studio, with its banner.
+  const shownView: RemixStudioView = published ? "studio" : studioView;
+
+  const draftsSection = (
+    <>
+    <RemixDraftsPanel
+      current={currentDraft}
+      versions={draftVersions}
+      onPlayCurrent={() => handleDraftPlayback(null)}
+      onPlayVersion={(jobId) => handleDraftPlayback(jobId)}
+      onRequestDeleteVersion={(jobId) => setConfirmDeleteJobId(jobId)}
+      publish={{
+        enabled: publishAvailability.enabled,
+        reason: publishAvailability.reason,
+        busy: publishing,
+        reasonCode: publishAvailability.reasonCode,
+        onClick: () => setConfirmPublishOpen(true),
+        onLockedClick: () =>
+          recordActionUnavailable(
+            "publish",
+            publishAvailability.reasonCode,
+          ),
+      }}
+      exportAction={{
+        enabled: exportAvailability.enabled,
+        reason: exportAvailability.reason,
+        busy: exporting,
+        onClick: () => void handleExport(),
+        onLockedClick: () =>
+          recordActionUnavailable(
+            "export",
+            exportAvailability.reasonCode,
+          ),
+      }}
+      {...(proAllowed && proMode
+        ? {
+            stemsExport: {
+              enabled:
+                exportAvailability.enabled &&
+                project.stemsExport?.available === true,
+              reason: !exportAvailability.enabled
+                ? exportAvailability.reason
+                : stemsExportReasonText(
+                    project.stemsExport?.reason,
+                    project.generationMetadata?.stemsSkipped ?? null,
+                  ),
+              busy: exporting,
+              onClick: () => void handleExport("stems"),
+              onLockedClick: () =>
+                recordActionUnavailable(
+                  "export",
+                  exportAvailability.reasonCode,
+                ),
+            },
+          }
+        : {})}
+      published={published}
+      emptyHint={draftsEmptyHint}
+    />
+    {token && !published && draftReadyToPublish ? (
+      <RemixApprovalPanel
+        token={token}
+        projectId={project.id}
+        versionKey={draftReadyToPublish ? project.generationJobId ?? null : null}
+        onChanged={() => setEligibilityRefresh((n) => n + 1)}
+      />
+    ) : null}
+    </>
+  );
+
+  // Primary action and credits for the Play view (#2944): the same render
+  // the Create panel offers.
+  const playPrimary = (
+    <>
+      <button
+        type="button"
+        className="ui-btn ui-btn-primary remix-play-make-draft"
+        aria-disabled={!generateAvailability.enabled || undefined}
+        disabled={published || generating || generationActive}
+        title={generateAvailability.reason ?? undefined}
+        onClick={() => {
+          if (generateAvailability.enabled) void handleGenerate();
+        }}
+      >
+        {generateLabel}
+      </button>
+      {!generateAvailability.enabled && generateAvailability.reason && (
+        <p className="text-xs text-zinc-500 remix-play-make-draft-reason">
+          {generateAvailability.reason}
+        </p>
+      )}
+      <CreditBalanceMeter
+        variant="inline"
+        balance={credits}
+        priceCentsPer30s={credits?.priceCentsPer30s ?? null}
+        onRequestCredits={handleRequestCredits}
+        requesting={creditRequestState === "sending"}
+      />
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-black">
       <div className="bg-gradient-to-b from-purple-900/20 to-transparent">
@@ -3578,6 +3928,30 @@ export function RemixStudioEditor({
               </span>
             )}
           </div>
+          {!published && (
+          <div
+            role="group"
+            aria-label="Studio view"
+            className="remix-view-switch mt-3"
+          >
+            <button
+              type="button"
+              aria-pressed={shownView === "play"}
+              title="Vibes, mood pad and Surprise me"
+              onClick={() => changeStudioView("play")}
+            >
+              Play
+            </button>
+            <button
+              type="button"
+              aria-pressed={shownView === "studio"}
+              title="Every stem, section and control"
+              onClick={() => changeStudioView("studio")}
+            >
+              Studio
+            </button>
+          </div>
+          )}
           <p className="text-zinc-400 mt-2 text-sm remix-studio-attribution">
             Remix of{" "}
             <span className="text-zinc-200">{project.source.trackTitle}</span>
@@ -3625,6 +3999,46 @@ export function RemixStudioEditor({
             screens; stacked Session → Create → Drafts otherwise. The
             `auto 1fr` rows give any extra height from the spanning Create
             column to row 2, so Drafts sits right under the Session. */}
+        {shownView === "play" ? (
+          <div className="space-y-6 remix-studio-play-layout">
+            <RemixPlayView
+              peaks={playPeaks}
+              durationSec={transport.durationSec}
+              getPositionSec={transport.getPositionSec}
+              status={transport.status}
+              onToggle={handlePlayToggle}
+              onSeek={transport.seek}
+              activeVibeId={currentVibeId}
+              suggestedVibeId={suggestedVibeId}
+              auditioningVibeId={auditionVibeId}
+              onAuditionVibe={handleAuditionVibe}
+              onApplyVibe={handleApplyPlayVibe}
+              mood={moodPoint}
+              onMoodChange={handleMoodChange}
+              surpriseHistory={surpriseHistory}
+              onSurprise={handleSurprise}
+              onReturnToRoll={applySurpriseRoll}
+              holdOriginal={{
+                available: holdOriginalAvailable,
+                holding: holdingOriginal,
+                onHoldChange: handleHoldOriginal,
+              }}
+              onOpenStudio={() => changeStudioView("studio")}
+              primary={playPrimary}
+              describe={
+                <div className="mt-2 remix-play-describe">
+                  <DescribeRemixSection
+                    context={describeContext}
+                    onApplyEdits={handleApplyDescribedEdits}
+                    locked={published}
+                  />
+                </div>
+              }
+              locked={published}
+            />
+            <div className="min-w-0 remix-studio-drafts-column">{draftsSection}</div>
+          </div>
+        ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] remix-studio-layout">
           <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1 remix-studio-session-column">
             {published && (
@@ -3792,25 +4206,37 @@ export function RemixStudioEditor({
                   onSave={(mashup) => void saveMashup(mashup)}
                 />
               )}
-              <p className="text-zinc-500 text-xs mb-4">
-                The preview is unmastered, with a limiter keeping the summed stems
-                from clipping; final renders are loudness-normalized, so they sound
-                louder and more even. Mute, gain, and sections save automatically;
-                solo changes playback only and is not saved.
+              {/* Quieter header (#2949): the engineering notes sit behind an
+                  info disclosure; only the hint that needs action stays out. */}
+              <div className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1 text-xs text-zinc-500">
                 {Object.entries(edits.stems).some(
                   ([stemId, edit]) => edit.muted && !referenceIds.has(stemId),
                 ) && (
-                  <>
-                    {" "}
-                    Stems added from this track start muted — unmute a row to bring
+                  <p className="remix-muted-stems-hint">
+                    Stems added from this track start muted. Unmute a row to bring
                     it into your remix.
-                  </>
-                )}{" "}
-                <span className="hidden text-zinc-400 md:inline remix-shortcut-hint">
-                  Space play/stop · M mute · S solo on the focused row · Esc clears
-                  the loop
-                </span>
-              </p>
+                  </p>
+                )}
+                <details className="remix-session-info">
+                  <summary className="cursor-pointer select-none text-zinc-400 hover:text-zinc-200">
+                    <span aria-hidden="true">ⓘ</span> About the preview
+                  </summary>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    <li>
+                      The final render is levelled and sounds a little louder and
+                      more even than this preview.
+                    </li>
+                    <li>
+                      Mute, level and sections save automatically. Solo only
+                      changes what you hear and is not saved.
+                    </li>
+                    <li className="hidden md:list-item remix-shortcut-hint">
+                      Keys: Space play or stop · M mute · S solo on the focused row ·
+                      hold O for the original · Esc clears the loop
+                    </li>
+                  </ul>
+                </details>
+              </div>
               {doublingReferenceStems.map((stem) => (
                 <div
                   key={stem.stemId}
@@ -3875,6 +4301,16 @@ export function RemixStudioEditor({
                       updateListeningVolume(listeningVolumeAfterMuteToggle),
                   }}
                 />
+                {holdOriginalAvailable && (
+                  <div className="flex items-center gap-3 border-b border-zinc-800 bg-zinc-950/60 px-3 py-2 remix-studio-hold-original">
+                    <HoldOriginalButton
+                      available
+                      holding={holdingOriginal}
+                      onHoldChange={handleHoldOriginal}
+                      className="remix-hold-original--compact"
+                    />
+                  </div>
+                )}
                 <RemixSessionLanes
                   stems={laneStems}
                   grid={sectionGrid}
@@ -4066,70 +4502,10 @@ export function RemixStudioEditor({
             />
           </div>
           <div className="min-w-0 self-start lg:col-start-1 lg:row-start-2 remix-studio-drafts-column">
-            <RemixDraftsPanel
-              current={currentDraft}
-              versions={draftVersions}
-              onPlayCurrent={() => handleDraftPlayback(null)}
-              onPlayVersion={(jobId) => handleDraftPlayback(jobId)}
-              onRequestDeleteVersion={(jobId) => setConfirmDeleteJobId(jobId)}
-              publish={{
-                enabled: publishAvailability.enabled,
-                reason: publishAvailability.reason,
-                busy: publishing,
-                reasonCode: publishAvailability.reasonCode,
-                onClick: () => setConfirmPublishOpen(true),
-                onLockedClick: () =>
-                  recordActionUnavailable(
-                    "publish",
-                    publishAvailability.reasonCode,
-                  ),
-              }}
-              exportAction={{
-                enabled: exportAvailability.enabled,
-                reason: exportAvailability.reason,
-                busy: exporting,
-                onClick: () => void handleExport(),
-                onLockedClick: () =>
-                  recordActionUnavailable(
-                    "export",
-                    exportAvailability.reasonCode,
-                  ),
-              }}
-              {...(proAllowed && proMode
-                ? {
-                    stemsExport: {
-                      enabled:
-                        exportAvailability.enabled &&
-                        project.stemsExport?.available === true,
-                      reason: !exportAvailability.enabled
-                        ? exportAvailability.reason
-                        : stemsExportReasonText(
-                            project.stemsExport?.reason,
-                            project.generationMetadata?.stemsSkipped ?? null,
-                          ),
-                      busy: exporting,
-                      onClick: () => void handleExport("stems"),
-                      onLockedClick: () =>
-                        recordActionUnavailable(
-                          "export",
-                          exportAvailability.reasonCode,
-                        ),
-                    },
-                  }
-                : {})}
-              published={published}
-              emptyHint={draftsEmptyHint}
-            />
-            {token && !published && draftReadyToPublish ? (
-              <RemixApprovalPanel
-                token={token}
-                projectId={project.id}
-                versionKey={draftReadyToPublish ? project.generationJobId ?? null : null}
-                onChanged={() => setEligibilityRefresh((n) => n + 1)}
-              />
-            ) : null}
+            {draftsSection}
           </div>
         </div>
+        )}
       </div>
 
       <ConfirmDialog

@@ -1,6 +1,6 @@
 # Vision Sprint 69: Remix is play
 
-**Status:** 🚧 In progress.
+**Status:** 🚧 Built, waiting to merge. All seven slices are in one PR.
 **Milestone:** [68](https://github.com/akoita/resonate/milestone/68).
 **Epic:** [#2590](https://github.com/akoita/resonate/issues/2590), group "Remix is play".
 **Plan:** [Remix Studio experience](../roadmap/2026-11-remix-studio-experience.md).

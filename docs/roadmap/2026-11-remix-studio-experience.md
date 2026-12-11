@@ -160,6 +160,12 @@ ADR-BM-6: vision-neutral quality, except where an item uses generation credits
 | "Perform it" | A5, A6, D3, D4, D5 |
 | "Together" | A7, A9, D8, D9, D6, C2, C3 |
 
+## Delivery
+
+| Group | Sprint | Status |
+| --- | --- | --- |
+| "Remix is play" (A1–A4, B2, B5, C1) | [Vision Sprint 69](../sprints/2026-12-11-vision-sprint-69-remix-is-play.md), issues #2944–#2950 | `implemented` on a branch, waiting to merge |
+
 ## How we'll know it worked
 
 - Time to first audible change after opening the studio: under 3 seconds,

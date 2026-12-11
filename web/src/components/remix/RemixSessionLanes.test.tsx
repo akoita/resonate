@@ -30,6 +30,7 @@ import {
   toggleInSet,
   PartLaneRow,
   tilePeaks,
+  stemTypeNote,
   type LaneBeat,
   type LanePart,
   type LaneStem,
@@ -887,5 +888,20 @@ describe("AI part lanes (#1901)", () => {
     expect(partRow(render({ parts: [lanePart({ takeLabel: null })] }))).toContain(
       "Take unavailable",
     );
+  });
+});
+
+describe("stemTypeNote (#2949)", () => {
+  it("drops the type when the name already says it", () => {
+    expect(stemTypeNote("Vocals", "vocals")).toBeNull();
+    expect(stemTypeNote("Lead Vocal", "vocals")).toBeNull();
+    expect(stemTypeNote("Drums", "drums")).toBeNull();
+    expect(stemTypeNote("Lead Vocal · B", "vocals")).toBeNull();
+  });
+
+  it("keeps the type when the name doesn't say it", () => {
+    expect(stemTypeNote("Main", "vocals")).toBe("vocals");
+    expect(stemTypeNote("Track 3", "other")).toBe("other");
+    expect(stemTypeNote("Anything", "  ")).toBeNull();
   });
 });

@@ -35,6 +35,7 @@ import {
 } from "../../lib/remixFx";
 import { PRO_BADGE_LABEL } from "../../lib/remixProMode";
 import { punchPreviewSupported } from "../../lib/remixAudioPreview";
+import "../../styles/remix-studio-quiet.css";
 import {
   isIdentityTimeline,
   moveBlock,
@@ -436,6 +437,20 @@ export function sectionColumnLabels(grid: RemixSectionGrid): string[] {
       ? "Pickup"
       : String(1 + BARS_PER_SECTION * (index - firstFullIndex)),
   );
+}
+
+/**
+ * The small type line under a stem name (#2949), or null when the name
+ * already says it ("Vocals" / "vocals", "Lead Vocal" / "vocals").
+ */
+export function stemTypeNote(name: string, type: string): string | null {
+  const kind = type.trim().toLowerCase();
+  if (!kind) return null;
+  const words = name.toLowerCase();
+  const singular = kind.endsWith("s") ? kind.slice(0, -1) : kind;
+  return words.includes(kind) || (singular.length > 2 && words.includes(singular))
+    ? null
+    : type;
 }
 
 /**
@@ -1069,8 +1084,9 @@ export function RemixSessionLanes({
                 </div>
                 <div className="flex items-center gap-1 min-w-0">
                   <span className="truncate text-[10px] text-zinc-500 flex-1 min-w-0">
-                    {stem.type}
-                    {stem.soloedOut ? " · muted by solo" : ""}
+                    {[stemTypeNote(stem.name, stem.type), stem.soloedOut ? "muted by solo" : null]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                   {onFxChange && (
                     <button
@@ -1081,6 +1097,8 @@ export function RemixSessionLanes({
                       title={fxActive ? "Effects on · show or hide" : "Show effects"}
                       disabled={disabled}
                       className={`relative shrink-0 rounded border px-1.5 text-[10px] disabled:opacity-40 remix-lane-fx-toggle ${
+                        fxOpen || fxActive ? "" : "remix-lane-quiet"
+                      } ${
                         fxOpen
                           ? "bg-purple-500/20 border-purple-400/60 text-purple-100"
                           : "bg-transparent border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-100"
@@ -1113,7 +1131,7 @@ export function RemixSessionLanes({
                         type="button"
                         disabled={disabled || allOn}
                         title={`Turn every section of ${stem.name} on`}
-                        className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-400 remix-lane-all-on"
+                        className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-400 remix-lane-all-on remix-lane-quiet"
                         onClick={() => onSetSections(stem.stemId, null)}
                       >
                         All on
@@ -1122,7 +1140,7 @@ export function RemixSessionLanes({
                         type="button"
                         disabled={disabled || allOff}
                         title={`Turn every section of ${stem.name} off`}
-                        className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-400 remix-lane-all-off"
+                        className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-400 remix-lane-all-off remix-lane-quiet"
                         onClick={() =>
                           onSetSections(
                             stem.stemId,

@@ -14,6 +14,11 @@ test.use({
 });
 
 test.describe("Remix Studio session view (#1879)", () => {
+  // These cover the Studio view; the Play view (#2944) has its own test.
+  test.beforeEach(async ({ authenticatedPage: page }) => {
+    await page.addInitScript(() => localStorage.setItem("resonate.remixStudio.view", "studio"));
+  });
+
   test("lanes, transport, and autosave work together", async ({
     authenticatedPage: page,
   }) => {
@@ -330,7 +335,7 @@ test.describe("Remix Studio session view (#1879)", () => {
       .toBe(true);
   });
 
-  test("describe it: plain words preview a diff, apply autosaves, undo restores (#1900)", async ({
+  test("describe it: plain words apply live, a chip removes one change, undo restores (#1900, #2948)", async ({
     authenticatedPage: page,
   }) => {
     const { patches } = await mockRemixApi(page);
@@ -340,19 +345,14 @@ test.describe("Remix Studio session view (#1879)", () => {
     await page
       .getByLabel("Describe the remix you want")
       .fill("slower and dreamy, no drums");
-    await page.getByRole("button", { name: "Preview changes" }).click();
-    // A visible diff first — nothing changes until Apply.
-    await expect(page.getByText("0.85×").first()).toBeVisible();
-    await expect(page.getByText(/muted/).first()).toBeVisible();
-    const patchesBeforeApply = patches.length;
+    await page.getByRole("button", { name: "Try it" }).click();
+    // Applied at once, shown as removable chips.
+    await expect(page.getByRole("button", { name: "Remove Speed change" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove Drums change" })).toBeVisible();
     await page.screenshot({
       path: test.info().outputPath("remix-studio-describe.png"),
       fullPage: true,
     });
-    expect(patches.length).toBe(patchesBeforeApply);
-
-    await page.getByRole("button", { name: "Apply", exact: true }).click();
-    await expect(page.getByText("Applied — adjust anything below.")).toBeVisible();
     await expect
       .poll(
         () =>
@@ -369,22 +369,76 @@ test.describe("Remix Studio session view (#1879)", () => {
       .toBe(true);
     await expect(page.getByText("All changes saved")).toBeVisible();
 
-    // Undo survives the autosave round-trip and restores the previous state.
-    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    // One chip: the drums come back, the rest stays.
+    await page.getByRole("button", { name: "Remove Drums change" }).click();
+    await expect(page.getByRole("button", { name: "Remove Drums change" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Remove Speed change" })).toBeVisible();
     await expect
       .poll(
         () =>
           patches.some((patch) => {
             const stems = patch.stems as Array<{ stemId: string; muted?: boolean }> | undefined;
-            return (
-              "effects" in patch &&
-              patch.effects === null &&
-              !!stems?.some((stem) => stem.stemId === "stem-drums" && stem.muted === false)
-            );
+            return !!stems?.some((stem) => stem.stemId === "stem-drums" && stem.muted === false);
           }),
         { timeout: 10_000 },
       )
       .toBe(true);
+
+    // Undo all survives the autosave round-trip and restores the start.
+    await expect(page.getByText("All changes saved")).toBeVisible();
+    await page.getByRole("button", { name: "Undo all" }).click();
+    await expect
+      .poll(
+        () => patches.some((patch) => "effects" in patch && patch.effects === null),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+  });
+
+  test("play view: vibe cards, mood pad, Surprise me and hold for the original (#2944–#2947)", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem("resonate.remixStudio.view", "play"));
+    const { patches } = await mockRemixApi(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+    await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
+
+    // The first Play on an untouched remix starts with the suggested vibe.
+    await page.getByRole("button", { name: "Play with the suggested vibe" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(page.locator(".remix-play-vibe.is-active")).toHaveCount(1);
+
+    await page.locator(".remix-play-vibe--club").click();
+    await expect(page.locator(".remix-play-vibe--club")).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(
+        () =>
+          patches.some((patch) => {
+            const effects = patch.effects as { master?: { speed?: number } } | undefined;
+            return effects?.master?.speed === 1.05;
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+
+    const pad = page.getByRole("slider", { name: /Mood pad/ });
+    await pad.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(pad).toHaveAttribute("aria-valuenow", /^\d+$/);
+
+    await page.getByRole("button", { name: /Surprise/ }).click();
+    await expect(page.locator(".remix-surprise-latest")).toContainText("Rolled:");
+
+    const hold = page.locator(".remix-play-transport .remix-hold-original");
+    await hold.hover();
+    await page.mouse.down();
+    await expect(hold).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.up();
+    await expect(hold).toHaveAttribute("aria-pressed", "false");
+
+    await page.getByRole("button", { name: "Studio", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Session" })).toBeVisible();
   });
 
   test("beat maker: add a preset beat, edit a step, play, remove (#1902)", async ({
