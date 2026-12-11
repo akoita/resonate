@@ -180,4 +180,10 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// i18n (#838): next-intl reads its per-request config (locale and messages)
+// from src/i18n/request.ts. See docs/features/internationalization.md.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- next.config.js is CJS
+const createNextIntlPlugin = require("next-intl/plugin");
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+module.exports = withNextIntl(nextConfig);

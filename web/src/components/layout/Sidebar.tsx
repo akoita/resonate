@@ -5,6 +5,7 @@ import { resonanceSeen, subscribeResonanceSeen } from "../../lib/resonanceSeen";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations, type Messages } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useUIStore } from "../../lib/uiStore";
 import { getArtistMe, type ArtistProfile } from "../../lib/api";
@@ -21,9 +22,16 @@ import type { ProductSurface } from "../../lib/productSurfaces";
 
 const subscribe = () => () => {};
 
+/** Message keys (#838): labels live in src/i18n/messages, under Navigation. */
+type NavLabelKey = keyof Messages["Navigation"]["items"];
+type AccountMenuLabelKey = Exclude<
+  keyof Messages["Navigation"]["account"],
+  "fallbackName" | "signedIn" | "buttonLabel" | "buttonLabelNamed" | "menuLabel"
+>;
+
 const PRIMARY_ITEMS = [
   {
-    name: "Home",
+    labelKey: "home" as const,
     href: "/",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -35,7 +43,7 @@ const PRIMARY_ITEMS = [
     // Owner choice (2026-11-27): the public catalog (releases, artists, stems
     // and public playlists) gets a sidebar link for everyone,
     // right after Home: it is where listeners find music to play.
-    name: "Catalog",
+    labelKey: "catalog" as const,
     href: "/catalog",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -46,7 +54,7 @@ const PRIMARY_ITEMS = [
   {
     // #2746: the AI DJ, the lead listening feature, gets its own page and
     // entry, right after Catalog (which stays right under Home).
-    name: "AI DJ",
+    labelKey: "aiDj" as const,
     href: "/dj",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -58,7 +66,7 @@ const PRIMARY_ITEMS = [
     )
   },
   {
-    name: "Player",
+    labelKey: "player" as const,
     href: "/player",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -67,7 +75,7 @@ const PRIMARY_ITEMS = [
     )
   },
   {
-    name: "Library",
+    labelKey: "library" as const,
     href: "/library",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -77,7 +85,7 @@ const PRIMARY_ITEMS = [
   },
   {
     // Shown only once the listener's Sonic Radar has discoveries (see sidebarDestinations).
-    name: "Sonic Radar",
+    labelKey: "sonicRadar" as const,
     href: "/sonic-radar",
     surface: "sonicRadar" as ProductSurface,
     icon: (
@@ -91,7 +99,7 @@ const PRIMARY_ITEMS = [
     )
   },
   {
-    name: "Shows",
+    labelKey: "shows" as const,
     href: "/shows",
     badge: "NEW" as const,
     icon: (
@@ -101,7 +109,7 @@ const PRIMARY_ITEMS = [
     )
   },
   {
-    name: "Drops",
+    labelKey: "drops" as const,
     href: "/drops",
     badge: "NEW" as const,
     icon: (
@@ -111,7 +119,7 @@ const PRIMARY_ITEMS = [
     )
   },
   {
-    name: "Crates & Stems",
+    labelKey: "crates" as const,
     href: "/crates",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -122,7 +130,7 @@ const PRIMARY_ITEMS = [
   {
     // Owner choice (2026-11-27): Community is a listener destination while
     // its switch is on; #2663 had dropped it to reach eight items.
-    name: "Community",
+    labelKey: "community" as const,
     href: "/community",
     surface: "community" as ProductSurface,
     icon: (
@@ -141,7 +149,7 @@ const PRIMARY_ITEMS = [
 /** #2663: shown to accounts with an artist profile. AI generation comes last. */
 const ARTIST_ITEMS = [
   {
-    name: "Upload",
+    labelKey: "upload" as const,
     href: "/artist/upload",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -151,7 +159,7 @@ const ARTIST_ITEMS = [
   },
   {
     // The artist's own releases; the public catalog is "Catalog" above.
-    name: "My catalog",
+    labelKey: "myCatalog" as const,
     href: "/artist/catalog",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -163,7 +171,7 @@ const ARTIST_ITEMS = [
     )
   },
   {
-    name: "Listings",
+    labelKey: "listings" as const,
     href: "/artist/listings",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -172,7 +180,7 @@ const ARTIST_ITEMS = [
     )
   },
   {
-    name: "Analytics",
+    labelKey: "analytics" as const,
     href: "/artist/analytics",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -181,7 +189,7 @@ const ARTIST_ITEMS = [
     )
   },
   {
-    name: "Disputes",
+    labelKey: "disputes" as const,
     href: "/disputes",
     surface: "disputes" as ProductSurface,
     icon: (
@@ -193,7 +201,7 @@ const ARTIST_ITEMS = [
     )
   },
   {
-    name: "Create with AI",
+    labelKey: "createWithAi" as const,
     href: "/create",
     surface: "aiGeneration" as ProductSurface,
     icon: (
@@ -217,7 +225,7 @@ const RESONANCE_ICON = (
 /** #2663: account destinations every listener sees, after the listening ones. */
 const ACCOUNT_ITEMS = [
   {
-    name: "Settings",
+    labelKey: "settings" as const,
     href: "/settings",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -226,7 +234,7 @@ const ACCOUNT_ITEMS = [
     )
   },
   {
-    name: "User Guide",
+    labelKey: "userGuide" as const,
     href: "/help",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -245,20 +253,22 @@ const ACCOUNT_ITEMS = [
  * Artists' profile is their public artist page; listeners edit theirs under
  * Settings > Community. Wallet shows only while the deployment offers it.
  */
-export function accountMenuDestinations(input: { artistProfileId: string | null; walletOn: boolean }) {
+export function accountMenuDestinations(
+  input: { artistProfileId: string | null; walletOn: boolean },
+): Array<{ labelKey: AccountMenuLabelKey; href: string }> {
   return [
     {
-      label: "Profile",
+      labelKey: "profile",
       href: input.artistProfileId ? `/artist/${input.artistProfileId}` : "/settings?section=community",
     },
-    { label: "Your listening", href: "/listening" },
-    { label: "Your year in Resonance", href: RESONANCE_HREF },
-    ...(input.walletOn ? [{ label: "Wallet", href: "/wallet" }] : []),
-    { label: "Settings", href: "/settings" },
+    { labelKey: "yourListening", href: "/listening" },
+    { labelKey: "yourYear", href: RESONANCE_HREF },
+    ...(input.walletOn ? [{ labelKey: "wallet" as const, href: "/wallet" }] : []),
+    { labelKey: "settings", href: "/settings" },
   ];
 }
 
-type NavItem = { name: string; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "NEW" | "dot" };
+type NavItem = { labelKey: NavLabelKey; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "NEW" | "dot" };
 
 /**
  * The destinations the sidebar offers (#2663): the listening ones and the
@@ -289,7 +299,7 @@ export function sidebarDestinations(
     primary.splice(at < 0 ? primary.length : at + 1, 0, {
       // Short on purpose: the sidebar sizes to its longest label, and a year
       // plus the NEW badge widened it enough to squeeze laptop pages.
-      name: "Resonance",
+      labelKey: "resonance" as const,
       href: RESONANCE_HREF,
       // A dot, not the NEW pill: the pill would widen the sidebar too.
       ...(input.resonanceSeen ? {} : { badge: "dot" as const }),
@@ -314,6 +324,7 @@ function isPrimaryItemActive(pathname: string, href: string): boolean {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const t = useTranslations("Navigation");
   const sidebarRef = useRef<HTMLElement>(null);
   // Width and fold, remembered per device (wide screens only).
   const sidebarLayout = useSidebarLayout();
@@ -370,13 +381,13 @@ export default function Sidebar() {
 
   // Name the person, never the address behind their passkey account.
   const accountName = useAccountName(token, showUserChip);
-  const primaryLabel = accountName ?? "Your account";
+  const primaryLabel = accountName ?? t("account.fallbackName");
   const userInitial = accountName ? accountName[0]!.toUpperCase() : "";
   const accountMenuItems = accountMenuDestinations({
     artistProfileId: artistProfile?.id ?? null,
     walletOn: surfaces.wallet,
   }).map<ContextMenuItem>((item) => ({
-    label: item.label,
+    label: t(`account.${item.labelKey}`),
     onClick: () => router.push(item.href),
   })).concat({ label: "", separator: true, onClick: () => {} }, {
     label: AUTH_COPY.signOut,
@@ -397,7 +408,7 @@ export default function Sidebar() {
         aria-current={isActive ? "page" : undefined}
       >
         <span className="link-icon">{item.icon}</span>
-        <span className="link-text">{item.name}</span>
+        <span className="link-text">{t(`items.${item.labelKey}`)}</span>
       </Link>
     );
   };
@@ -415,7 +426,7 @@ export default function Sidebar() {
         ref={sidebarRef}
         id="primary-navigation"
         className={`app-sidebar ${isSidebarOpen ? "open" : ""}`}
-        aria-label="Application navigation"
+        aria-label={t("label")}
       >
       <div className="sidebar-logo">
         <BrandLogo size={34} wordmarkAs="h2" />
@@ -425,15 +436,15 @@ export default function Sidebar() {
             type="button"
             className="env-badge"
             onClick={() => setIsAboutOpen(true)}
-            title={`${envLabel} build — click for details`}
-            aria-label={`Environment: ${envLabel}. Open About dialog.`}
+            title={t("environment.title", { environment: envLabel })}
+            aria-label={t("environment.label", { environment: envLabel })}
           >
             {envLabel}
           </button>
         ) : null}
       </div>
 
-      <nav className="sidebar-nav primary" aria-label="Primary">
+      <nav className="sidebar-nav primary" aria-label={t("primary")}>
         {destinations.primary.map((item) => {
           const isActive = isPrimaryItemActive(pathname, item.href);
           const badge = item.badge;
@@ -446,13 +457,13 @@ export default function Sidebar() {
               aria-current={isActive ? "page" : undefined}
             >
               <span className="link-icon">{item.icon}</span>
-              <span className="link-text">{item.name}</span>
+              <span className="link-text">{t(`items.${item.labelKey}`)}</span>
               {badge === "dot" ? (
                 <span className="sidebar-link__dot">
-                  <span className="visually-hidden">New</span>
+                  <span className="visually-hidden">{t("newDot")}</span>
                 </span>
               ) : badge ? (
-                <span className="sidebar-link__new">{badge}</span>
+                <span className="sidebar-link__new">{t("newPill")}</span>
               ) : null}
               {isActive && <div className="active-pill" />}
             </Link>
@@ -464,11 +475,11 @@ export default function Sidebar() {
       {/* Spacer to push secondary nav down */}
       <div className="flex-grow" />
 
-      <nav className="sidebar-nav secondary" aria-label="Artist and account">
+      <nav className="sidebar-nav secondary" aria-label={t("secondary")}>
         <div className="nav-divider" />
         {destinations.artist.length > 0 ? (
           <>
-            <div className="sidebar-group-label">For artists</div>
+            <div className="sidebar-group-label">{t("forArtists")}</div>
             {destinations.artist.map((item) => renderLink(item))}
             <div className="nav-divider" />
           </>
@@ -488,7 +499,7 @@ export default function Sidebar() {
                   <path d="m9 12 2 2 4-4" />
                 </svg>
               </span>
-              <span className="link-text">Admin Review</span>
+              <span className="link-text">{t("operator.adminReview")}</span>
             </Link>
             <Link
               href="/admin/community/cohorts"
@@ -504,7 +515,7 @@ export default function Sidebar() {
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
               </span>
-              <span className="link-text">Cohorts</span>
+              <span className="link-text">{t("operator.cohorts")}</span>
             </Link>
             <Link
               href="/admin/community/moderation"
@@ -519,7 +530,7 @@ export default function Sidebar() {
                   <path d="M12 8v8" />
                 </svg>
               </span>
-              <span className="link-text">Moderation</span>
+              <span className="link-text">{t("operator.moderation")}</span>
             </Link>
             <Link
               href="/admin/agent-sessions"
@@ -532,7 +543,7 @@ export default function Sidebar() {
                   <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />
                 </svg>
               </span>
-              <span className="link-text">DJ Session Events</span>
+              <span className="link-text">{t("operator.djSessionEvents")}</span>
             </Link>
             <Link
               href="/analytics/agent-quality"
@@ -547,7 +558,7 @@ export default function Sidebar() {
                   <path d="m7 15 3-3 3 2 5-6" />
                 </svg>
               </span>
-              <span className="link-text">AI DJ Quality</span>
+              <span className="link-text">{t("operator.aiDjQuality")}</span>
             </Link>
             <Link
               href="/admin/assistants"
@@ -563,7 +574,7 @@ export default function Sidebar() {
                   <path d="M15 13h.01" />
                 </svg>
               </span>
-              <span className="link-text">Connected assistants</span>
+              <span className="link-text">{t("operator.connectedAssistants")}</span>
             </Link>
             <Link
               href="/admin/invitations"
@@ -577,7 +588,7 @@ export default function Sidebar() {
                   <path d="m3 7 9 6 9-6" />
                 </svg>
               </span>
-              <span className="link-text">Invitations</span>
+              <span className="link-text">{t("operator.invitations")}</span>
             </Link>
             {showAdminLink ? (
               <Link
@@ -592,7 +603,7 @@ export default function Sidebar() {
                     <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                   </svg>
                 </span>
-                <span className="link-text">Catalog access</span>
+                <span className="link-text">{t("operator.catalogAccess")}</span>
               </Link>
             ) : null}
             <Link
@@ -609,7 +620,7 @@ export default function Sidebar() {
                   <path d="M8 17h5" />
                 </svg>
               </span>
-              <span className="link-text">Audit Log</span>
+              <span className="link-text">{t("operator.auditLog")}</span>
             </Link>
             <Link
               href="/admin/preview-measures"
@@ -623,7 +634,7 @@ export default function Sidebar() {
                   <path d="M7 15l4-4 3 3 5-6" />
                 </svg>
               </span>
-              <span className="link-text">Preview Measures</span>
+              <span className="link-text">{t("operator.previewMeasures")}</span>
             </Link>
             <Link
               href="/admin/remix-mark-check"
@@ -636,7 +647,7 @@ export default function Sidebar() {
                   <path d="M3 12h2l2-5 3 10 3-14 3 12 2-3h3" />
                 </svg>
               </span>
-              <span className="link-text">Remix Mark Check</span>
+              <span className="link-text">{t("operator.remixMarkCheck")}</span>
             </Link>
           </>
         ) : null}
@@ -656,7 +667,7 @@ export default function Sidebar() {
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
               </span>
-              <span className="link-text">Users</span>
+              <span className="link-text">{t("operator.users")}</span>
             </Link>
             <Link
               href="/admin/artist-claims"
@@ -671,7 +682,7 @@ export default function Sidebar() {
                   <path d="m16 11 2 2 4-4" />
                 </svg>
               </span>
-              <span className="link-text">Artist Claims</span>
+              <span className="link-text">{t("operator.artistClaims")}</span>
             </Link>
             <Link
               href="/admin/credit-requests"
@@ -687,7 +698,7 @@ export default function Sidebar() {
                   <path d="M12 16.5V18" />
                 </svg>
               </span>
-              <span className="link-text">Credit Requests</span>
+              <span className="link-text">{t("operator.creditRequests")}</span>
             </Link>
             <Link
               href="/admin/billing-reconciliation"
@@ -703,7 +714,7 @@ export default function Sidebar() {
                   <path d="M8 16h5" />
                 </svg>
               </span>
-              <span className="link-text">Billing Reconciliation</span>
+              <span className="link-text">{t("operator.billingReconciliation")}</span>
             </Link>
             <Link
               href="/admin/notices"
@@ -718,7 +729,7 @@ export default function Sidebar() {
                   <path d="M18.5 5.5a9 9 0 0 1 0 13" />
                 </svg>
               </span>
-              <span className="link-text">Notices</span>
+              <span className="link-text">{t("operator.notices")}</span>
             </Link>
             <Link
               href="/admin/management-recovery"
@@ -733,7 +744,7 @@ export default function Sidebar() {
                   <path d="m9 13 2 2 4-4" />
                 </svg>
               </span>
-              <span className="link-text">Transfer Recovery</span>
+              <span className="link-text">{t("operator.transferRecovery")}</span>
             </Link>
             <Link
               href="/admin/takedowns"
@@ -747,7 +758,7 @@ export default function Sidebar() {
                   <line x1="4" y1="22" x2="4" y2="15" />
                 </svg>
               </span>
-              <span className="link-text">Takedown Notices</span>
+              <span className="link-text">{t("operator.takedownNotices")}</span>
             </Link>
             <Link
               href="/admin/support"
@@ -760,7 +771,7 @@ export default function Sidebar() {
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
               </span>
-              <span className="link-text">Support Requests</span>
+              <span className="link-text">{t("operator.supportRequests")}</span>
             </Link>
             <Link
               href="/admin/usage-report"
@@ -776,7 +787,7 @@ export default function Sidebar() {
                   <line x1="8" y1="17" x2="16" y2="17" />
                 </svg>
               </span>
-              <span className="link-text">Usage Report</span>
+              <span className="link-text">{t("operator.usageReport")}</span>
             </Link>
           </>
         ) : null}
@@ -792,7 +803,7 @@ export default function Sidebar() {
               <line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
           </span>
-          <span className="link-text">About</span>
+          <span className="link-text">{t("about")}</span>
         </button>
       </nav>
 
@@ -803,7 +814,7 @@ export default function Sidebar() {
             ref={accountButtonRef}
             type="button"
             className="user-profile"
-            aria-label={`${accountName ? `Signed in as ${accountName}` : "Signed in"}. Account menu.`}
+            aria-label={accountName ? t("account.buttonLabelNamed", { name: accountName }) : t("account.buttonLabel")}
             aria-haspopup="menu"
             aria-expanded={accountMenuAt ? true : false}
             data-testid="sidebar-account-button"
@@ -830,7 +841,7 @@ export default function Sidebar() {
               <div className="user-name" title={primaryLabel}>{primaryLabel}</div>
               <div className="user-status">
                 <span className="status-dot" />
-                Signed in
+                {t("account.signedIn")}
               </div>
             </div>
           </button>
@@ -843,7 +854,7 @@ export default function Sidebar() {
           items={accountMenuItems}
           onClose={() => setAccountMenuAt(null)}
           openerRef={accountButtonRef}
-          ariaLabel="Account"
+          ariaLabel={t("account.menuLabel")}
         />
       ) : null}
       </aside>

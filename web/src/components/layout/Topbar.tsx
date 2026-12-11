@@ -3,6 +3,7 @@
 import type React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations, type Messages } from "next-intl";
 import ConnectButton from "../auth/ConnectButton";
 import NotificationBell from "../notifications/NotificationBell";
 import TopbarSearch from "./TopbarSearch";
@@ -14,61 +15,66 @@ export type TopbarProps = {
   actions?: React.ReactNode;
 };
 
-const ROUTE_TITLES: Array<[string, string]> = [
-  ["/sonic-radar", "Sonic Radar"],
-  ["/catalog", "Catalog"],
-  ["/listening", "Your listening"],
-  ["/resonance", "Resonance"],
-  ["/player", "Player"],
-  ["/library", "Library"],
-  ["/create", "Create"],
-  ["/shows", "Shows"],
-  ["/drops", "Drops"],
-  ["/crates", "Crates & Stems"],
-  ["/playlists", "Playlists"],
-  ["/artist/analytics", "Analytics"],
-  ["/analytics/agent-quality", "AI DJ Quality"],
-  ["/admin/community/moderation", "Community Moderation"],
-  ["/admin/community/cohorts", "Community Cohorts"],
-  ["/admin/users", "Users"],
-  ["/admin/agent-sessions", "AI DJ Session Events"],
-  ["/admin/assistants", "Connected assistants"],
-  ["/admin/audit", "Admin Audit Log"],
-  ["/admin/invitations", "Invitations"],
-  ["/admin/catalog-access", "Catalog access"],
-  ["/admin/artist-claims", "Artist Claims"],
-  ["/admin/credit-requests", "Credit Requests"],
-  ["/admin/notices", "Platform Notices"],
-  ["/admin/management-recovery", "Management Transfer Recovery"],
-  ["/admin/takedowns", "Takedown Notices"],
-  ["/admin/support", "Support Requests"],
-  ["/admin/preview-measures", "Preview Measures"],
-  ["/admin/usage-report", "Usage Report"],
-  ["/artist/catalog", "My catalog"],
-  ["/artist/listings", "Listings"],
-  ["/artist/remix-approvals", "Remix Approvals"],
-  ["/artist/upload", "Upload"],
-  ["/wallet", "Wallet"],
-  ["/disputes", "Disputes"],
-  ["/settings", "Settings"],
-  ["/help", "User Guide"],
-  ["/about", "About"],
-  ["/terms", "Terms of Service"],
-  ["/privacy", "Privacy Policy"],
-  ["/refunds", "Refund Policy"],
-  ["/imprint", "Imprint & Contact"],
-  ["/support", "Contact Support"],
-  ["/report/respond", "Notices About Your Tracks"],
-  ["/report", "Report Content"],
+type RouteTitleKey = keyof Messages["Topbar"]["routes"];
+
+/** First match wins, so a more specific route sits before its parent. */
+const ROUTE_TITLES: Array<[string, RouteTitleKey]> = [
+  ["/sonic-radar", "sonicRadar"],
+  ["/catalog", "catalog"],
+  ["/listening", "listening"],
+  ["/resonance", "resonance"],
+  ["/player", "player"],
+  ["/library", "library"],
+  ["/create", "create"],
+  ["/shows", "shows"],
+  ["/drops", "drops"],
+  ["/crates", "crates"],
+  ["/playlists", "playlists"],
+  ["/artist/analytics", "artistAnalytics"],
+  ["/analytics/agent-quality", "agentQuality"],
+  ["/admin/community/moderation", "communityModeration"],
+  ["/admin/community/cohorts", "communityCohorts"],
+  ["/admin/users", "adminUsers"],
+  ["/admin/agent-sessions", "agentSessions"],
+  ["/admin/assistants", "assistants"],
+  ["/admin/audit", "auditLog"],
+  ["/admin/invitations", "invitations"],
+  ["/admin/catalog-access", "catalogAccess"],
+  ["/admin/artist-claims", "artistClaims"],
+  ["/admin/credit-requests", "creditRequests"],
+  ["/admin/notices", "notices"],
+  ["/admin/management-recovery", "managementRecovery"],
+  ["/admin/takedowns", "takedowns"],
+  ["/admin/support", "support"],
+  ["/admin/preview-measures", "previewMeasures"],
+  ["/admin/usage-report", "usageReport"],
+  ["/artist/catalog", "myCatalog"],
+  ["/artist/listings", "listings"],
+  ["/artist/remix-approvals", "remixApprovals"],
+  ["/artist/upload", "upload"],
+  ["/wallet", "wallet"],
+  ["/disputes", "disputes"],
+  ["/settings", "settings"],
+  ["/help", "help"],
+  ["/about", "about"],
+  ["/terms", "terms"],
+  ["/privacy", "privacy"],
+  ["/refunds", "refunds"],
+  ["/imprint", "imprint"],
+  ["/support", "contactSupport"],
+  ["/report/respond", "reportRespond"],
+  ["/report", "report"],
 ];
 
-function getRouteTitle(pathname: string | null) {
-  if (!pathname || pathname === "/") return "Discover";
-  return ROUTE_TITLES.find(([route]) => pathname === route || pathname.startsWith(`${route}/`))?.[1] ?? "Discover";
+/** The message key for the page title shown in the top bar. */
+export function routeTitleKey(pathname: string | null): RouteTitleKey {
+  if (!pathname || pathname === "/") return "discover";
+  return ROUTE_TITLES.find(([route]) => pathname === route || pathname.startsWith(`${route}/`))?.[1] ?? "discover";
 }
 
 export default function Topbar({ title, actions }: TopbarProps) {
   const pathname = usePathname();
+  const t = useTranslations("Topbar");
   const { togglePlaylistPanel, isPlaylistPanelOpen, isDockAvailable, toggleSidebar, isSidebarOpen } = useUIStore();
 
   return (
@@ -78,7 +84,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
           type="button"
           className="hamburger-btn"
           onClick={toggleSidebar}
-          aria-label={isSidebarOpen ? "Close navigation" : "Open navigation"}
+          aria-label={isSidebarOpen ? t("closeNavigation") : t("openNavigation")}
           aria-expanded={isSidebarOpen}
           aria-controls="primary-navigation"
         >
@@ -88,7 +94,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
-        <div className="topbar-title">{title ?? getRouteTitle(pathname)}</div>
+        <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname)}`)}</div>
       </div>
       <TopbarSearch />
       <div className="topbar-actions">
@@ -96,10 +102,10 @@ export default function Topbar({ title, actions }: TopbarProps) {
           type="button"
           className={`topbar-playlist-btn ${isPlaylistPanelOpen ? 'active' : ''}`}
           onClick={togglePlaylistPanel}
-          aria-label={isPlaylistPanelOpen ? "Close playlist panel" : "Open playlist panel"}
+          aria-label={isPlaylistPanelOpen ? t("closePlaylistPanel") : t("openPlaylistPanel")}
           aria-expanded={isPlaylistPanelOpen}
           aria-controls={isDockAvailable ? "session-dock" : "global-playlist-panel"}
-          title="Toggle Playlist Panel (Ctrl+J)"
+          title={t("togglePlaylistPanel")}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -109,8 +115,8 @@ export default function Topbar({ title, actions }: TopbarProps) {
         <Link
           href="/help"
           className={`topbar-help-btn ${pathname === "/help" || pathname?.startsWith("/help/") ? "active" : ""}`}
-          aria-label="Open the User Guide"
-          title="User Guide & help"
+          aria-label={t("openUserGuide")}
+          title={t("userGuideTitle")}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="10" />
