@@ -55,7 +55,7 @@ export const ARTIST_ABOUT_OUTPUT = {
 
 export const CATALOG_CARD_OUTPUT = {
   summary: z.string(),
-  kind: z.enum(["track", "release"]),
+  kind: z.enum(["track", "release", "artist"]),
   title: z.string(),
   subtitle: z.string().nullable(),
   artist: z.object({ name: z.string(), url: z.string().nullable() }).nullable(),

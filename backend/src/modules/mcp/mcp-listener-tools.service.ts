@@ -328,10 +328,11 @@ export class McpListenerToolsService {
       {
         title: "Show Resonate Card",
         description:
-          "Show a public Resonate track or release as a card the listener can play, save or open, with a link to support the artist. Pass trackId or releaseId. To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
+          "Show a public Resonate track, release or artist as a card the listener can play, save or open, with a link to support the artist. Pass trackId, releaseId or artistId (an artist card plays their most listened tracks). To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
         inputSchema: {
           trackId: idSchema.optional().describe("Catalog track id."),
           releaseId: idSchema.optional().describe("Catalog release id."),
+          artistId: idSchema.optional().describe("Artist profile id, from catalog.search or artist.about."),
           repeat: repeatSchema,
           loopStartSec: loopSecondsSchema("start"),
           loopEndSec: loopSecondsSchema("end"),
@@ -344,13 +345,17 @@ export class McpListenerToolsService {
           "ui/resourceUri": MCP_CARD_RESOURCE_URI,
         },
       },
-      async ({ trackId, releaseId, repeat, loopStartSec, loopEndSec }, extra) => {
+      async ({ trackId, releaseId, artistId, repeat, loopStartSec, loopEndSec }, extra) => {
         const result = await this.run("catalog.card", extra as ToolExtra, { signIn: false }, async () => {
-          if (Boolean(trackId) === Boolean(releaseId)) {
-            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackId or releaseId.");
+          if ([trackId, releaseId, artistId].filter(Boolean).length !== 1) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackId, releaseId or artistId.");
           }
           const loop = loopChoice({ repeat, loopStartSec, loopEndSec }, Boolean(trackId));
-          const card = trackId ? await this.trackCard(trackId) : await this.releaseCard(releaseId!);
+          const card = trackId
+            ? await this.trackCard(trackId)
+            : releaseId
+              ? await this.releaseCard(releaseId)
+              : await this.artistCard(artistId!);
           return withLoop(card, loop);
         });
         if (!result.isError) {
@@ -394,6 +399,28 @@ export class McpListenerToolsService {
       playHereUrl: playHereUrl(this.catalogService.buildMcpReleaseDeeplink(track.release.id), track.id),
       saveTrackId: track.id,
       aiDisclosure: aiDisclosureOf(track.aiDisclosureLevel),
+    };
+  }
+
+  /** An artist (#2853): their most listened tracks play; the card opens their page. */
+  private async artistCard(artistId: string): Promise<McpCard> {
+    const lookup = await lookupArtistAbout({ artistId });
+    if (!("found" in lookup)) throw new ListenerToolError("RESOURCE_NOT_FOUND", "No artist with public music on Resonate has that id.");
+    const about = lookup.found;
+    const plays = about.topTracks.map((track) => track.trackId);
+    return {
+      summary: `${about.name}, ${countLabel(about.releaseCount, "public release")} on Resonate.`,
+      kind: "artist",
+      title: about.name,
+      subtitle: countLabel(about.releaseCount, "release"),
+      artist: null,
+      // Release artwork only: the card may load images from the Resonate API alone.
+      artworkUrl: about.cover ? this.catalogService.buildMcpStoredArtworkUrl(about.cover) : null,
+      deeplink: this.catalogService.buildMcpArtistDeeplink(about.artistId),
+      playTrackIds: plays,
+      playHereUrl: null,
+      saveTrackId: null,
+      aiDisclosure: null,
     };
   }
 

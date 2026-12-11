@@ -236,6 +236,19 @@ describe("assistant scenarios (integration, #2850)", () => {
       await prisma.trackPopularity.deleteMany({ where: { trackId: TRACK_ID } });
     }
 
+    // Shown as a card that plays the artist's tracks and opens their page.
+    const card = ok(await call("catalog.card", { artistId: CREDITED_ID }));
+    expect(card.structuredContent).toMatchObject({
+      kind: "artist",
+      title: CREDITED,
+      subtitle: "1 release",
+      deeplink: `http://localhost:3001/artist/${CREDITED_ID}`,
+      playTrackIds: [TRACK_ID],
+      saveTrackId: null,
+    });
+    expect(text(card)).toContain(`Open in Resonate: http://localhost:3001/artist/${CREDITED_ID}`);
+    expect((await call("catalog.card", { artistId: CREDITED_ID, releaseId: RELEASE_ID })).isError).toBe(true);
+
     // An id and a name that disagree are refused, never answered with the wrong artist.
     const mismatch = await call("artist.about", { artistId: CREDITED_ID, name: UPLOADER });
     expect(mismatch.isError).toBe(true);

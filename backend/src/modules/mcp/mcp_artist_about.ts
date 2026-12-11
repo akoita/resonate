@@ -42,6 +42,8 @@ export type ArtistAbout = {
   releases: Array<{ id: string; title: string; releaseDate: string | null; genre: string | null }>;
   /** All public releases credited to the artist. */
   releaseCount: number;
+  /** The newest release with stored artwork, for a card picture. */
+  cover: { id: string; artworkMimeType: string } | null;
   topTracks: ArtistAboutTrack[];
   /** How topTracks is ordered: by listeners in the last 30 days, or the newest release in order. */
   topTracksRankedBy: "listeners_30d" | "newest_release";
@@ -105,7 +107,7 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
   const allReleases = (
     await prisma.release.findMany({
       where: publicReleaseWhere(artist.id),
-      select: { id: true, title: true, releaseDate: true, genre: true, createdAt: true },
+      select: { id: true, title: true, releaseDate: true, genre: true, createdAt: true, artworkMimeType: true },
     })
   ).sort((a, b) => (b.releaseDate ?? b.createdAt).getTime() - (a.releaseDate ?? a.createdAt).getTime() || a.id.localeCompare(b.id));
   // A profile with no public release has no public page worth answering with
@@ -193,6 +195,10 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
         genre: release.genre,
       })),
       releaseCount: allReleases.length,
+      cover: (() => {
+        const withArt = allReleases.find((release) => release.artworkMimeType);
+        return withArt ? { id: withArt.id, artworkMimeType: withArt.artworkMimeType! } : null;
+      })(),
       topTracks: ranked.length ? ranked : newest,
       topTracksRankedBy: ranked.length ? "listeners_30d" : "newest_release",
     },
