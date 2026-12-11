@@ -27,7 +27,7 @@ import { foundry, sepolia, baseSepolia } from "viem/chains";
 import { NATIVE_STAKE_TOKEN, StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
-import { isPubliclyPurchasableListing } from "./listing-lifecycle";
+import { isPubliclyPurchasableListing, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
 import { reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
 import type {
   RightsEvidenceBundleInput,
@@ -996,6 +996,8 @@ export class MetadataController {
     const relistable =
       includeOwnerFields &&
       ["expired", "cancelled"].includes(lifecycleStatus) &&
+      // A refused listing (fully AI-generated track) cannot be relisted.
+      listing.status !== REFUSED_LISTING_STATUS &&
       listing.amount > 0n;
 
     return {
@@ -1986,6 +1988,11 @@ export class MetadataController {
       stem_id: stem?.id,
       track_id: track?.id,
       release_id: release?.id,
+      // Public AI disclosure level of the track. `all` (fully AI-generated)
+      // is never sold, so app surfaces hide buy and list controls for it.
+      ai_disclosure_level: track?.aiDisclosureLevel
+        ? String(track.aiDisclosureLevel).toLowerCase()
+        : undefined,
       // Where the audio comes from and the format a buyer receives (#1976).
       ...(stem ? this.sourceProperties(stem) : {}),
     };

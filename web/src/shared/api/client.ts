@@ -4,6 +4,7 @@ import type { ApiContext } from "./context";
 import { createLibraryApi } from "./library";
 import { createPlaybackApi } from "./playback";
 import { createPlaylistsApi } from "./playlists";
+import { createSearchApi } from "./search";
 
 /**
  * Every shared endpoint group bound to one API origin and request function.
@@ -17,6 +18,7 @@ export function createResonateApi(context: ApiContext) {
     library: createLibraryApi(context),
     playback: createPlaybackApi(context),
     playlists: createPlaylistsApi(context),
+    search: createSearchApi(context),
   };
 }
 

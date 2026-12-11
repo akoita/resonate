@@ -40,6 +40,11 @@ import {
 } from "../../../components/stem/StemDetailSections";
 import { type Address } from "viem";
 import { useSurfaceEnabled } from "../../../hooks/useProductSurfaces";
+import {
+    FULLY_AI_NOT_FOR_SALE_LABEL,
+    FULLY_AI_NOT_FOR_SALE_REASON,
+    isFullyAiGenerated,
+} from "../../../lib/fullyAiNotForSale";
 
 type CatalogMeta = {
     name?: string;
@@ -55,6 +60,8 @@ type CatalogMeta = {
         stem_source?: string;
         separation_model?: string | null;
         lossless?: boolean;
+        /** Public AI disclosure level of the track (`all` = fully AI-generated). */
+        ai_disclosure_level?: string;
     };
 };
 
@@ -446,7 +453,10 @@ export default function StemDetailPage() {
         );
     }
 
-    const canList = balance > 0n;
+    // Fully AI-generated music is never sold (ADR-BM-5 amendment): no buy,
+    // list or price controls, only the reason.
+    const notForSale = isFullyAiGenerated(meta?.properties?.ai_disclosure_level);
+    const canList = balance > 0n && !notForSale;
     const creatorExplorerUrl = getChainExplorerAddressUrl(chainId, stemData.creator);
 
     return (
@@ -486,7 +496,7 @@ export default function StemDetailPage() {
                 {/* Action rail: the page's purpose, lifted onto the hero edge. */}
                 <div className="relative z-10 -mt-7 mb-10 rounded-xl border border-zinc-800 bg-zinc-900/80 backdrop-blur px-4 py-3 flex items-center gap-3 flex-wrap justify-between stem-action-rail">
                     <div className="flex items-center gap-3 flex-wrap">
-                        {primaryListing && !isOwnListing && stemPurchasesEnabled && (
+                        {primaryListing && !isOwnListing && stemPurchasesEnabled && !notForSale && (
                             <button
                                 type="button"
                                 onClick={() => setBuyListing(primaryListing)}
@@ -523,9 +533,11 @@ export default function StemDetailPage() {
                                 trackId={catalogTrackId}
                                 stemIds={[catalogStemId]}
                                 trackTitle={displayTitle ?? undefined}
-                                onGetLicense={remixTierBuyable ? openRemixLicensePurchase : undefined}
+                                onGetLicense={remixTierBuyable && !notForSale ? openRemixLicensePurchase : undefined}
                                 licenseUnavailableReason={
-                                    remixTierBuyable
+                                    notForSale
+                                        ? FULLY_AI_NOT_FOR_SALE_REASON
+                                        : remixTierBuyable
                                         ? undefined
                                         : "The seller hasn't listed a remix license for this stem yet."
                                 }
@@ -561,7 +573,12 @@ export default function StemDetailPage() {
                                 {postPurchaseNotice(settling.phase)}
                             </span>
                         )}
-                        {!settling && !primaryListing && metaState !== "loading" && (
+                        {notForSale && (
+                            <span className="px-4 py-2.5 rounded-lg border border-zinc-800 bg-zinc-950/60 text-sm text-zinc-400 stem-not-for-sale">
+                                {FULLY_AI_NOT_FOR_SALE_LABEL} · {FULLY_AI_NOT_FOR_SALE_REASON}
+                            </span>
+                        )}
+                        {!settling && !primaryListing && !notForSale && metaState !== "loading" && (
                             <span className="px-4 py-2.5 rounded-lg border border-zinc-800 bg-zinc-950/60 text-sm text-zinc-500">
                                 Not listed right now — tier prices below are seller defaults
                             </span>
@@ -594,7 +611,8 @@ export default function StemDetailPage() {
                         <LicenseTiersPanel
                             rows={buildTierRows({ listedTiers, pricing, listedPriceLabels: tierPriceLabels })}
                             stemType={stemType}
-                            onBuyTier={isOwnListing || !stemPurchasesEnabled ? undefined : openTierPurchase}
+                            onBuyTier={isOwnListing || !stemPurchasesEnabled || notForSale ? undefined : openTierPurchase}
+                            notForSaleReason={notForSale ? FULLY_AI_NOT_FOR_SALE_REASON : null}
                         />
 
                         {/* On-Chain Metadata */}

@@ -27,6 +27,14 @@ describe("createResonateApi", () => {
     expect(api.catalog.resolveApiAssetUrl("javascript:alert(1)")).toBeNull();
   });
 
+  it("searches with a tidied query, the viewer's token and a cancel signal", async () => {
+    const { api, calls } = setup({ query: "a b", artists: [], releases: [], tracks: [], playlists: [] });
+    const controller = new AbortController();
+    await api.search.searchEverything("  a   b ", { token: "tok", signal: controller.signal });
+    expect(calls[0]).toMatchObject({ path: "/search?q=a%20b", token: "tok" });
+    expect(calls[0].options?.signal).toBe(controller.signal);
+  });
+
   it("sends sign-in requests without a token", async () => {
     const { api, calls } = setup({ nonce: "n" });
     await api.auth.fetchNonce("0xabc");
