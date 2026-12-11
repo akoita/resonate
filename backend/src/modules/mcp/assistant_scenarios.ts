@@ -358,7 +358,7 @@ export const ASSISTANT_SCENARIOS: readonly AssistantScenario[] = [
     surface: "player",
     request: "What's playing right now?",
     tools: ["player.state"],
-    expected: "The listener's current track and queue, wherever it plays.",
+    expected: "The listener's current track, wherever it plays.",
     status: "covered",
     checks: ["intent", "credited_artist"],
     coveredBy: { file: OAUTH_SPEC, test: "loops, queues for the chat card and shows what another player plays" },

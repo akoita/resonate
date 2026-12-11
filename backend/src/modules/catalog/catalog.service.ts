@@ -424,6 +424,12 @@ const ABOUT_RELEASE_STATUSES = new Set<string>([...WITHDRAWABLE_RELEASE_STATUSES
 
 /** Tracks listed per release in an MCP search result. */
 const MCP_SEARCH_TRACKS_PER_RELEASE = 25;
+/** Releases anyone may find: finished, and not held back by their rights route. */
+export const PUBLIC_RELEASE_WHERE = {
+  status: { in: ["ready", "published"] },
+  OR: [{ rightsRoute: null }, { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } }],
+} satisfies Prisma.ReleaseWhereInput;
+
 /** How many releases the word-by-word search ranks before keeping the best (#2853). */
 const MCP_TERM_CANDIDATES_MAX = 100;
 
@@ -3726,13 +3732,7 @@ export class CatalogService implements OnModuleInit {
     const trimmedQuery = query.trim();
     const cappedLimit = Math.min(Math.max(limit, 1), 25);
     const now = new Date();
-    const publicReleaseWhere: Prisma.ReleaseWhereInput = {
-      status: { in: ["ready", "published"] },
-      OR: [
-        { rightsRoute: null },
-        { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } },
-      ],
-    };
+    const publicReleaseWhere: Prisma.ReleaseWhereInput = PUBLIC_RELEASE_WHERE;
     const mcpSelect = {
       id: true,
       title: true,
@@ -3784,17 +3784,30 @@ export class CatalogService implements OnModuleInit {
     // words a release fits (#2853): "find some calm electronic music" finds
     // releases tagged calm and electronic. A phrase that matches stays exact.
     const terms = mcpSearchTerms(trimmedQuery);
-    const phraseIsOneTerm = terms.length === 1 && terms[0] === trimmedQuery.toLowerCase();
+    const phraseIsOneTerm = terms.length === 1 && terms[0] === mcpSearchTerms(trimmedQuery.replace(/\s+/g, ""))[0];
     if (releases.length === 0 && terms.length > 0 && !phraseIsOneTerm) {
-      const candidates = await prisma.release.findMany({
-        where: {
-          ...publicReleaseWhere,
-          AND: [{ OR: terms.map((term) => mcpTextMatch(term)) }],
-        },
-        select: mcpSelect,
-        orderBy: { createdAt: "desc" },
-        take: MCP_TERM_CANDIDATES_MAX,
-      });
+      // Releases that fit every word come first, however old; then any word, ranked.
+      const allTerms = terms.length > 1
+        ? await prisma.release.findMany({
+            where: { ...publicReleaseWhere, AND: terms.map((term) => mcpTextMatch(term)) },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: cappedLimit,
+          })
+        : [];
+      const anyTerm = allTerms.length < cappedLimit
+        ? await prisma.release.findMany({
+            where: {
+              ...publicReleaseWhere,
+              id: { notIn: allTerms.map((release) => release.id) },
+              AND: [{ OR: terms.map((term) => mcpTextMatch(term)) }],
+            },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: MCP_TERM_CANDIDATES_MAX,
+          })
+        : [];
+      const candidates = [...allTerms, ...anyTerm];
       const ranked = candidates
         .map((release, order) => ({
           release,

@@ -1,5 +1,5 @@
 import { prisma } from "../../db/prisma";
-import { PUBLIC_RELEASE_ROUTES } from "../catalog/catalog.service";
+import { PUBLIC_RELEASE_WHERE } from "../catalog/catalog.service";
 import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "../catalog/ai-disclosure.policy";
 import { discoveryPopularityConfigFromEnv } from "../catalog/discovery-popularity.math";
@@ -15,12 +15,14 @@ import { resolveCreditedArtistIds } from "../shared/artist_attribution";
  * table and minimum audience as Trending, so a track heard by fewer people
  * than that is never ranked (no count is shown either way). Fully
  * AI-generated tracks are never ranked, as on Trending. When nothing reaches
- * the minimum audience, the newest release's tracks are listed instead, and
- * the answer says so.
+ * the minimum audience, the tracks of the newest releases are listed
+ * instead, and the answer says so.
  */
 
 export const ARTIST_ABOUT_TOP_TRACKS = 5;
 export const ARTIST_ABOUT_RELEASES_MAX = 20;
+/** Tracks considered for ranking: far above any one artist's public catalog today. */
+const ARTIST_TRACKS_MAX = 1000;
 const POPULARITY_WINDOW = "30d";
 
 /** Credits that make a release the artist's own, as on the web artist page. */
@@ -36,7 +38,10 @@ export type ArtistAbout = {
   summary: string | null;
   imageUrl: string | null;
   website: string | null;
+  /** The newest public releases, up to ARTIST_ABOUT_RELEASES_MAX. */
   releases: Array<{ id: string; title: string; releaseDate: string | null; genre: string | null }>;
+  /** All public releases credited to the artist. */
+  releaseCount: number;
   topTracks: ArtistAboutTrack[];
   /** How topTracks is ordered: by listeners in the last 30 days, or the newest release in order. */
   topTracksRankedBy: "listeners_30d" | "newest_release";
@@ -45,12 +50,12 @@ export type ArtistAbout = {
 export type ArtistLookup =
   | { found: ArtistAbout }
   | { notFound: true }
-  | { ambiguous: Array<{ artistId: string; name: string }> };
+  | { ambiguous: Array<{ artistId: string; name: string }> }
+  | { nameMismatch: { artistId: string; name: string } };
 
 function publicReleaseWhere(artistId: string) {
   return {
-    status: { in: ["ready", "published"] },
-    OR: [{ rightsRoute: null }, { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } }],
+    ...PUBLIC_RELEASE_WHERE,
     artistCredits: {
       some: { artistId, role: { in: MAIN_CREDIT_ROLES }, identityStatus: { not: "ambiguous" } },
     },
@@ -66,10 +71,7 @@ async function artistsNamed(name: string) {
         some: {
           role: { in: MAIN_CREDIT_ROLES },
           identityStatus: { not: "ambiguous" },
-          release: {
-            status: { in: ["ready", "published"] },
-            OR: [{ rightsRoute: null }, { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } }],
-          },
+          release: PUBLIC_RELEASE_WHERE,
         },
       },
     },
@@ -94,19 +96,25 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
     select: { id: true, displayName: true, summary: true, imageUrl: true, website: true },
   });
   if (!artist) return { notFound: true };
+  // An id and a name that disagree: never answer with a different artist than the one named.
+  if (input.artistId && input.name?.trim() && input.name.trim().toLowerCase() !== artist.displayName.toLowerCase()) {
+    return { nameMismatch: { artistId: artist.id, name: artist.displayName } };
+  }
 
-  const releases = await prisma.release.findMany({
-    where: publicReleaseWhere(artist.id),
-    select: { id: true, title: true, releaseDate: true, genre: true, createdAt: true },
-    orderBy: [{ releaseDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-    take: ARTIST_ABOUT_RELEASES_MAX,
-  });
+  // Newest first: the release date, or the upload date when there is none.
+  const allReleases = (
+    await prisma.release.findMany({
+      where: publicReleaseWhere(artist.id),
+      select: { id: true, title: true, releaseDate: true, genre: true, createdAt: true },
+    })
+  ).sort((a, b) => (b.releaseDate ?? b.createdAt).getTime() - (a.releaseDate ?? a.createdAt).getTime() || a.id.localeCompare(b.id));
   // A profile with no public release has no public page worth answering with
   // (an uploader account, or a stand-in profile): treat it as not found.
-  if (releases.length === 0) return { notFound: true };
+  if (allReleases.length === 0) return { notFound: true };
+  const releases = allReleases.slice(0, ARTIST_ABOUT_RELEASES_MAX);
 
   const tracks = await prisma.track.findMany({
-    where: { AND: [PLAYABLE_TRACK_WHERE, { releaseId: { in: releases.map((release) => release.id) } }] },
+    where: { AND: [PLAYABLE_TRACK_WHERE, { release: { is: publicReleaseWhere(artist.id) } }] },
     select: {
       id: true,
       title: true,
@@ -123,6 +131,7 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
       },
     },
     orderBy: [{ position: "asc" }],
+    take: ARTIST_TRACKS_MAX,
   });
   // Only tracks credited to this artist: a release can hold a guest's track.
   const own = tracks.filter((track) =>
@@ -133,7 +142,7 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
       accountDisplayName: track.release.artist?.displayName,
     }).includes(artist.id),
   );
-  const releaseTitle = new Map(releases.map((release) => [release.id, release.title]));
+  const releaseTitle = new Map(allReleases.map((release) => [release.id, release.title]));
   const toTrack = (track: (typeof own)[number]): ArtistAboutTrack => ({
     trackId: track.id,
     title: track.title,
@@ -163,7 +172,12 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
     const track = byId.get(row.trackId);
     return track ? [toTrack(track)] : [];
   });
-  const newest = own.filter((track) => track.releaseId === releases[0].id).slice(0, ARTIST_ABOUT_TOP_TRACKS).map(toTrack);
+  // Not enough listeners yet: the artist's own tracks from their newest releases, in order.
+  const releaseOrder = new Map(allReleases.map((release, index) => [release.id, index]));
+  const newest = [...own]
+    .sort((a, b) => (releaseOrder.get(a.releaseId) ?? 0) - (releaseOrder.get(b.releaseId) ?? 0) || (a.position ?? 0) - (b.position ?? 0))
+    .slice(0, ARTIST_ABOUT_TOP_TRACKS)
+    .map(toTrack);
 
   return {
     found: {
@@ -178,6 +192,7 @@ export async function lookupArtistAbout(input: ArtistAboutInput, now = new Date(
         releaseDate: release.releaseDate?.toISOString() ?? null,
         genre: release.genre,
       })),
+      releaseCount: allReleases.length,
       topTracks: ranked.length ? ranked : newest,
       topTracksRankedBy: ranked.length ? "listeners_30d" : "newest_release",
     },

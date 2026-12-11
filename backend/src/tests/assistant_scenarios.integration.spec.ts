@@ -236,6 +236,10 @@ describe("assistant scenarios (integration, #2850)", () => {
       await prisma.trackPopularity.deleteMany({ where: { trackId: TRACK_ID } });
     }
 
+    // An id and a name that disagree are refused, never answered with the wrong artist.
+    const mismatch = await call("artist.about", { artistId: CREDITED_ID, name: UPLOADER });
+    expect(mismatch.isError).toBe(true);
+
     // The uploading account is not an artist page, and an unknown name is not found.
     expect((await call("artist.about", { artistId: ACCOUNT_ID })).isError).toBe(true);
     expect((await call("artist.about", { name: `Nobody ${TOKEN}` })).isError).toBe(true);

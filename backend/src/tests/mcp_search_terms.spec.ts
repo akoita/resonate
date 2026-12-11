@@ -27,4 +27,11 @@ describe("plain-words catalog search terms (#2853)", () => {
     expect(genreOnly).toBeGreaterThan(titleOnly);
     expect(trackOnly).toBe(1);
   });
+
+  it("fits whole words only", () => {
+    const trap = mcpTermScore({ title: "Night", genre: "Trap", moods: ["Chill"], names: [] }, ["chill", "rap"]);
+    const rap = mcpTermScore({ title: "Night", genre: "Rap", moods: ["Chill"], names: [] }, ["chill", "rap"]);
+    expect(rap).toBeGreaterThan(trap);
+    expect(mcpTermScore({ title: "x", genre: "Hip-Hop", moods: [], names: [] }, ["hip-hop"])).toBe(2);
+  });
 });

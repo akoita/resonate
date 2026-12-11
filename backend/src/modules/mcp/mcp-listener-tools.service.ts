@@ -254,6 +254,12 @@ export class McpListenerToolsService {
               { candidates: lookup.ambiguous },
             );
           }
+          if ("nameMismatch" in lookup) {
+            throw new ListenerToolError(
+              "INVALID_REQUEST",
+              `That artistId belongs to ${lookup.nameMismatch.name}, not the name given. Pass one of them.`,
+            );
+          }
           if ("notFound" in lookup) {
             throw new ListenerToolError("RESOURCE_NOT_FOUND", "No artist with public music on Resonate matches that.");
           }
@@ -266,7 +272,7 @@ export class McpListenerToolsService {
                 ? ` Most listened lately: ${top.join(", ")}.`
                 : ` Newest release: ${about.releases[0].title}.`;
           return {
-            summary: `${about.name}: ${countLabel(about.releases.length, "public release")} on Resonate.${best}`,
+            summary: `${about.name}: ${countLabel(about.releaseCount, "public release")} on Resonate.${best}`,
             artistId: about.artistId,
             name: about.name,
             bio: about.summary,
@@ -277,6 +283,7 @@ export class McpListenerToolsService {
               ...release,
               deeplink: this.catalogService.buildMcpReleaseDeeplink(release.id),
             })),
+            releaseCount: about.releaseCount,
             topTracks: about.topTracks,
             topTracksRankedBy: about.topTracksRankedBy,
           };

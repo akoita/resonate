@@ -53,13 +53,19 @@ export type McpSearchFields = {
  * database matched by a track title alone still scores 1.
  */
 export function mcpTermScore(fields: McpSearchFields, terms: string[]): number {
-  const genre = (fields.genre ?? "").toLowerCase();
-  const moods = fields.moods.map((mood) => mood.toLowerCase());
-  const text = [fields.title, ...fields.names].join(" ").toLowerCase();
+  const tagWords = new Set([fields.genre ?? "", ...fields.moods].flatMap(words));
+  const textWords = new Set([fields.title, ...fields.names].flatMap(words));
   let score = 0;
   for (const term of terms) {
-    if (genre.includes(term) || moods.some((mood) => mood.includes(term))) score += 2;
-    else if (text.includes(term)) score += 1;
+    // Whole words only: "rap" does not fit "Trap".
+    const parts = words(term);
+    const fits = (set: Set<string>) => parts.length > 0 && parts.every((part) => set.has(part));
+    if (fits(tagWords)) score += 2;
+    else if (fits(textWords)) score += 1;
   }
   return Math.max(score, 1);
+}
+
+function words(text: string): string[] {
+  return text.toLowerCase().split(/[^\p{L}\p{N}&']+/u).filter(Boolean);
 }

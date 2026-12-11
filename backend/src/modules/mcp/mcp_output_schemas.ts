@@ -43,13 +43,14 @@ export const ARTIST_ABOUT_OUTPUT = {
   deeplink: z.string().describe("The artist's page on Resonate."),
   releases: z
     .array(z.object({ id: z.string(), title: z.string(), releaseDate: z.string().nullable(), genre: z.string().nullable(), deeplink: z.string() }))
-    .describe("Public releases credited to the artist, newest first: pass an id to catalog.card."),
+    .describe("Public releases credited to the artist, newest first (at most 20): pass an id to catalog.card."),
+  releaseCount: z.number().int().describe("How many public releases the artist has in all."),
   topTracks: z
     .array(z.object({ trackId: z.string(), title: z.string(), releaseId: z.string(), releaseTitle: z.string() }))
     .describe("Most listened tracks, best first: pass a track id to catalog.card or playback.play."),
   topTracksRankedBy: z
     .enum(["listeners_30d", "newest_release"])
-    .describe("listeners_30d: most listened in the last 30 days. newest_release: not enough listeners yet, so the newest release in order."),
+    .describe("listeners_30d: most listened in the last 30 days. newest_release: not enough listeners yet, so the newest releases' tracks in order."),
 };
 
 export const CATALOG_CARD_OUTPUT = {

@@ -75,7 +75,7 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | `my-year` | resonance | Show me my 2026 on Resonate. | The listener's year in review, under the same privacy rules as the web. | ✅ Covered | intent, rules, text |
 | `listening-stats` | stats | How much did I listen this month? | The listener's own listening stats. | ✅ Covered | intent, rules |
 | `artist-page` | artist | Who is this artist, and what are their best tracks? | The credited artist's profile, top tracks and releases. | ✅ Covered | intent, credited_artist, rules, text |
-| `now-playing` | player | What's playing right now? | The listener's current track and queue, wherever it plays. | ✅ Covered | intent, credited_artist |
+| `now-playing` | player | What's playing right now? | The listener's current track, wherever it plays. | ✅ Covered | intent, credited_artist |
 
 ## Manual pass before a release
 
