@@ -138,11 +138,11 @@ test('command planning rebuilds only execute decisions through offline local fol
   const plan = createInstallPlan({ project: 'backend', ciArgs: ['--omit=dev'] });
   const rebuiltKeys = plan.rebuilds.map((step) => step.key);
 
-  assert.ok(rebuiltKeys.includes('node_modules/@prisma/client@5.22.0'));
+  assert.ok(rebuiltKeys.includes('node_modules/@prisma/client@6.19.3'));
   assert.ok(!rebuiltKeys.includes('node_modules/@nestjs/core@10.4.22'));
   assert.ok(!rebuiltKeys.includes('node_modules/protobufjs@6.11.4'));
-  assert.ok(rebuiltKeys.indexOf('node_modules/@prisma/engines@5.22.0') < rebuiltKeys.indexOf('node_modules/prisma@5.22.0'));
-  assert.ok(rebuiltKeys.indexOf('node_modules/prisma@5.22.0') < rebuiltKeys.indexOf('node_modules/@prisma/client@5.22.0'));
+  assert.ok(rebuiltKeys.indexOf('node_modules/@prisma/engines@6.19.3') < rebuiltKeys.indexOf('node_modules/prisma@6.19.3'));
+  assert.ok(rebuiltKeys.indexOf('node_modules/prisma@6.19.3') < rebuiltKeys.indexOf('node_modules/@prisma/client@6.19.3'));
   assert.deepEqual(plan.ci.args, ['ci', '--omit=dev', '--ignore-scripts']);
   for (const rebuild of plan.rebuilds) {
     assert.equal(rebuild.command, 'npm');

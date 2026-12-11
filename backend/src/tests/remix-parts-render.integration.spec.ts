@@ -17,6 +17,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { prisma } from "../db/prisma";
+import { toPrismaBytes } from "../db/bytes";
 import { EventBus } from "../modules/shared/event_bus";
 import { RemixEligibilityService } from "../modules/remix/remix-eligibility.service";
 import {
@@ -156,7 +157,7 @@ describeWithFfmpeg("AI parts in the stem_mix render (#1901, integration)", () =>
         trackId: TRACK_ID,
         type: "keys",
         uri: "db://bytes",
-        data: synth(32, 220, "wav"),
+        data: toPrismaBytes(synth(32, 220, "wav")),
         audioFeatures: BAR_FEATURES,
       },
     });
