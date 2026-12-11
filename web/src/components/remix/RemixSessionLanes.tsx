@@ -1,6 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import {
+  boldPeaks,
+  columnSectionKinds,
+  guessSectionKinds,
+  REMIX_SECTION_KIND_LABELS,
+  REMIX_SECTION_KIND_STYLES,
+  REMIX_SECTION_KINDS,
+  type RemixSectionKind,
+  type SectionInterval,
+} from "../../lib/remixSectionKinds";
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -131,6 +141,11 @@ export type LanePart = {
 
 export type RemixSessionLanesProps = {
   stems: LaneStem[];
+  /**
+   * The artist's intro and outro cue loops in timeline seconds (#2941):
+   * blocks they cover read as Intro and Outro, whatever the guess says.
+   */
+  cueSpans?: { intro: SectionInterval | null; outro: SectionInterval | null } | null;
   /** null → lanes show the waveform only, no cells and no section ruler. */
   grid: RemixSectionGrid | null;
   /** Timeline length; falls back to grid.durationSeconds. */
@@ -337,6 +352,12 @@ export function isRepeatBlock(
     section !== undefined &&
     columns.slice(0, index).some((column) => column.section === section)
   );
+}
+
+/** The guessed kind as a note for the ruler's label: "looks like a chorus". */
+function kindNote(kind: RemixSectionKind | undefined): string | null {
+  if (!kind || kind === "section") return null;
+  return `looks like ${kind === "intro" || kind === "outro" ? "the" : "a"} ${REMIX_SECTION_KIND_LABELS[kind].toLowerCase()}`;
 }
 
 /** A section named in plain words: "bar 9", "the pickup", "the section at 0:32". */
@@ -567,6 +588,7 @@ type OpenBlockMenu = {
 
 export function RemixSessionLanes({
   stems,
+  cueSpans,
   grid,
   durationSec,
   getPositionSec,
@@ -611,6 +633,18 @@ export function RemixSessionLanes({
     : timelineSeconds(durationSec, grid);
   const blockCount = columns.length;
   const labels = grid ? sectionColumnLabels(grid) : [];
+  // Section kinds (#2941): a loudness guess per source section, cues win.
+  const sectionKinds = grid
+    ? guessSectionKinds({
+        sections: grid.sections,
+        durationSeconds: grid.durationSeconds,
+        stems,
+      })
+    : [];
+  const columnKinds = columnSectionKinds(columns, sectionKinds, cueSpans);
+  const kindsShown = REMIX_SECTION_KINDS.filter(
+    (kind) => kind !== "section" && columnKinds.includes(kind),
+  );
   const timelineStyle =
     grid && blockCount > 0
       ? { minWidth: `${blockCount * LANE_MIN_SECTION_PX}px` }
@@ -856,7 +890,7 @@ export function RemixSessionLanes({
           disabled={disabled}
           className={`remix-lane-cell absolute inset-y-1 rounded-sm border focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 disabled:cursor-not-allowed ${
             on
-              ? "remix-lane-cell-on bg-purple-500/30 border-purple-400/60 hover:bg-purple-500/40"
+              ? `remix-lane-cell-on ${REMIX_SECTION_KIND_STYLES[columnKinds[index] ?? "section"].cell}`
               : "remix-lane-cell-off bg-zinc-950/85 border-zinc-700 hover:bg-zinc-900/80"
           }`}
           style={{
@@ -906,7 +940,9 @@ export function RemixSessionLanes({
                     column.fadeIn ? "fades in" : null,
                     column.fadeOut ? "fades out" : null,
                     column.buildUp ? "builds up" : null,
+                    kindNote(columnKinds[index]),
                   ].filter((note): note is string => note !== null);
+                  const kind = columnKinds[index] ?? "section";
                   const menuOpen = openMenu?.index === index;
                   const menuId = `${fxIdPrefix}-block-menu-${index}`;
                   return (
@@ -923,7 +959,8 @@ export function RemixSessionLanes({
                         aria-pressed={looped}
                         aria-label={`Loop section ${index + 1} (starts ${start}${notes.map((note) => `, ${note}`).join("")})`}
                         title={`Section ${index + 1} · starts ${start}${notes.map((note) => ` · ${note.charAt(0).toUpperCase()}${note.slice(1)}`).join("")} · click to loop`}
-                        className={`remix-lane-section-header min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis border-l px-1 text-left text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-300 ${
+                        data-section-kind={kind}
+                        className={`remix-lane-section-header relative min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis border-y-0 border-r-0 border-l px-1 pb-1 text-left text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-300 ${
                           looped
                             ? "bg-purple-500/25 text-purple-100 border-purple-400/60"
                             : "bg-transparent text-zinc-400 border-zinc-700 hover:bg-zinc-800 hover:text-zinc-100"
@@ -957,7 +994,20 @@ export function RemixSessionLanes({
                             ↗
                           </span>
                         )}
-                        {labels[column.section]}
+                        <span className={kind === "section" ? undefined : "text-zinc-500"}>
+                          {labels[column.section]}
+                        </span>
+                        {kind !== "section" && (
+                          <span
+                            className={`ml-1 font-semibold remix-lane-section-kind ${REMIX_SECTION_KIND_STYLES[kind].text}`}
+                          >
+                            {REMIX_SECTION_KIND_LABELS[kind]}
+                          </span>
+                        )}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-x-0 bottom-0 h-1 opacity-80 remix-lane-section-bar ${REMIX_SECTION_KIND_STYLES[kind].bar}`}
+                        />
                         {column.fadeOut && (
                           <span
                             aria-hidden="true"
@@ -990,7 +1040,7 @@ export function RemixSessionLanes({
                               : "Repeat, remove, move or fade this section"
                           }
                           disabled={disabled}
-                          className={`shrink-0 px-0.5 text-[11px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-300 disabled:cursor-not-allowed disabled:opacity-40 remix-lane-block-menu-trigger ${
+                          className={`shrink-0 border-0 px-0.5 text-[11px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-300 disabled:cursor-not-allowed disabled:opacity-40 remix-lane-block-menu-trigger ${
                             menuOpen
                               ? "bg-purple-500/25 text-purple-100"
                               : "bg-transparent text-zinc-500 hover:bg-zinc-800 hover:text-zinc-100"
@@ -1246,7 +1296,7 @@ export function RemixSessionLanes({
                       <path
                         d={peaksToSvgPath(
                           slicePeaks(
-                            stem.peaks ?? [],
+                            boldPeaks(stem.peaks ?? []),
                             grid.durationSeconds,
                             column.srcStartSec,
                             column.srcEndSec,
@@ -1254,7 +1304,7 @@ export function RemixSessionLanes({
                           100,
                           100,
                         )}
-                        className="fill-purple-200/70"
+                        className="fill-white/60"
                       />
                     </svg>
                   ))
@@ -1275,8 +1325,8 @@ export function RemixSessionLanes({
                       vectorEffect="non-scaling-stroke"
                     />
                     <path
-                      d={peaksToSvgPath(stem.peaks, 1000, 100)}
-                      className={grid ? "fill-purple-200/70" : "fill-purple-300/60"}
+                      d={peaksToSvgPath(boldPeaks(stem.peaks), 1000, 100)}
+                      className={grid ? "fill-white/60" : "fill-purple-200/90"}
                     />
                   </svg>
                 )}
@@ -1375,6 +1425,24 @@ export function RemixSessionLanes({
             closeBlockMenu(returnFocus ? openMenu.index : null)
           }
         />
+      )}
+      {kindsShown.length > 0 && (
+        <div
+          className="sticky left-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-800 px-2 py-1.5 text-[11px] text-zinc-400 remix-lane-section-legend"
+          role="note"
+          aria-label="Section colours"
+        >
+          <span className="text-zinc-500">Sections, guessed from how loud they are:</span>
+          {kindsShown.map((kind) => (
+            <span key={kind} className="inline-flex items-center gap-1">
+              <span
+                aria-hidden="true"
+                className={`inline-block h-2 w-2 rounded-full ${REMIX_SECTION_KIND_STYLES[kind].swatch}`}
+              />
+              {REMIX_SECTION_KIND_LABELS[kind]}
+            </span>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -4228,16 +4228,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The song is cut into sections, shown as the numbered boxes along the top of the Session (the numbers are bars: 1, 9, 17…). Each stem's wave is split into the same sections, so you can switch a part on or off for part of the song.",
+            text: "The song is cut into sections, shown along the top of the Session (the numbers are bars: 1, 9, 17…). Each stem's wave is split into the same sections, so you can switch a part on or off for part of the song.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Each section is named and coloured: Intro, Verse, Chorus, Drop, Bridge or Outro. A key under the stems lists the colours.",
+              "The names are a guess from how loud each section is, made on your device. A section that's hard to call stays a plain \"Section\".",
+              "Intro and outro cue loops you set in Pro always win: the sections they cover read Intro and Outro.",
+            ],
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-sections.png`,
-              alt: "The Session with Vocals, Drums and Bass rows. The Drums section starting at bar 9 is switched off and shown greyed and striped.",
-              caption: "The drums are switched off for the section at bar 9, then come back.",
+              alt: "The Session with Vocals, Drums and Bass rows. The ruler names the sections Intro, Verse, Chorus and Outro, each in its own colour, with a colour key under the stems. The Drums section at bar 9 is switched off and striped.",
+              caption: "Sections named and coloured: you can see where the chorus is.",
               width: 703,
-              height: 476,
+              height: 487,
               source: LOCAL,
             },
           },

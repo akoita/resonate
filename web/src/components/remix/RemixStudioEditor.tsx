@@ -173,6 +173,7 @@ import {
   INTRO_LOOP_INDEX,
   OUTRO_LOOP_INDEX,
   cueLoopLabel,
+  cueLoopSpan,
   djExportReasonText,
   stemsExportReasonText,
   timelineDownbeats,
@@ -2156,6 +2157,19 @@ export function RemixStudioEditor({
     sectionGrid?.kind === "bars" ? timelineDownbeats(sectionGrid, cueSegments) : [];
   const cueBarSec = sectionGrid?.bpm ? 240 / sectionGrid.bpm : 0;
   const cueEndSec = cueSegments.length > 0 ? cueSegments[cueSegments.length - 1].outEndSec : 0;
+  // The saved intro/outro cues name the sections they cover (#2941).
+  const savedCues = project.cues ?? null;
+  const laneCueSpans =
+    savedCues && cueDownbeats.length > 0
+      ? {
+          intro: savedCues.intro
+            ? cueLoopSpan(cueDownbeats, cueBarSec, cueEndSec, savedCues.intro)
+            : null,
+          outro: savedCues.outro
+            ? cueLoopSpan(cueDownbeats, cueBarSec, cueEndSec, savedCues.outro)
+            : null,
+        }
+      : null;
   // Automation (#2541): the preview plays the lanes being edited.
   const previewLanes = proAllowed
     ? previewAutomation(automationDraft ?? project.automation ?? null, cueDownbeats)
@@ -3877,6 +3891,7 @@ export function RemixStudioEditor({
                 />
                 <RemixSessionLanes
                   stems={laneStems}
+                  cueSpans={laneCueSpans}
                   grid={sectionGrid}
                   durationSec={transport.durationSec}
                   getPositionSec={transport.getPositionSec}

@@ -94,13 +94,18 @@ export function mockProject(stems) {
   };
 }
 
+/** Quiet intro, a verse, a loud chorus, a quiet outro (#2941). */
+const SONG_SHAPE = [0.35, 0.65, 1, 0.4];
+
 /**
  * Mono 16-bit PCM sine tone, small enough to serve per stem.
  * @param {number} frequency
  * @param {number} [seconds]
+ * @param {number[]} [sectionLevels] loudness per 16 s section (1 = full), so
+ *   the studio's section guess (#2941) has a song shape to read
  * @returns {Buffer}
  */
-export function toneWav(frequency, seconds = DURATION_SECONDS) {
+export function toneWav(frequency, seconds = DURATION_SECONDS, sectionLevels = []) {
   const sampleRate = 8000;
   const frames = sampleRate * seconds;
   const buffer = Buffer.alloc(44 + frames * 2);
@@ -120,7 +125,8 @@ export function toneWav(frequency, seconds = DURATION_SECONDS) {
   for (let i = 0; i < frames; i += 1) {
     // A slow amplitude swell so the waveform lanes have visible shape.
     const swell = 0.35 + 0.3 * Math.sin((2 * Math.PI * i) / (sampleRate * 8));
-    const sample = Math.sin((2 * Math.PI * frequency * i) / sampleRate) * swell;
+    const level = sectionLevels[Math.floor(i / (sampleRate * SECTION_SECONDS))] ?? 1;
+    const sample = Math.sin((2 * Math.PI * frequency * i) / sampleRate) * swell * level;
     buffer.writeInt16LE(Math.round(sample * 32767), 44 + i * 2);
   }
   return buffer;
@@ -369,7 +375,7 @@ export async function mockRemixApi(page, options = {}) {
     return route.fulfill({
       status: 200,
       contentType: "audio/wav",
-      body: toneWav(STEM_TONES[stemId ?? ""] ?? 330),
+      body: toneWav(STEM_TONES[stemId ?? ""] ?? 330, DURATION_SECONDS, SONG_SHAPE),
     });
   });
   await page.route(`**/remix/projects/${PROJECT_ID}/mashup-candidates**`, (route) => {
