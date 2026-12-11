@@ -4,13 +4,14 @@
  * All IDs are fixed so the script is idempotent (safe to re-run).
  * Run via: npx prisma db seed
  */
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { createPrismaClient } from "../src/db/prisma_client";
 import {
     AI_DISCLOSURE_VERSION,
     normalizeAiDisclosureInput,
 } from "../src/modules/catalog/ai-disclosure.policy";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 // ─── Fixed IDs ──────────────────────────────────────────────────────────────
 const USER_ID = "e2e-user-00000000-0000-0000-0000-000000000001";

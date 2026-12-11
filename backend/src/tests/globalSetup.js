@@ -46,7 +46,7 @@ module.exports = async function globalSetup() {
 
   // Push Prisma schema (no programmatic API exists for this)
   console.log('📦 Pushing Prisma schema...');
-  execSync('npx prisma db push --skip-generate --accept-data-loss', {
+  execSync('npx prisma db push --accept-data-loss', {
     cwd: BACKEND_ROOT,
     env: Object.assign({}, process.env, { DATABASE_URL: env.DATABASE_URL }),
     stdio: 'pipe',

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { once } from "events";
 import { Prisma } from "@prisma/client";
+import { PRISMA_DATAMODEL_MODELS } from "../../db/generated/prisma_datamodel";
 import { prisma } from "../../db/prisma";
 import {
   PersonalDataResolverService,
@@ -158,7 +159,7 @@ function exportableColumns(model: string): string[] {
   const cached = COLUMN_CACHE.get(model);
   if (cached) return cached;
 
-  const definition = Prisma.dmmf.datamodel.models.find((candidate) => candidate.name === model);
+  const definition = PRISMA_DATAMODEL_MODELS.find((candidate) => candidate.name === model);
   if (!definition) {
     throw new Error(`Exported model ${model} is not in the Prisma datamodel`);
   }

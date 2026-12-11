@@ -5,6 +5,7 @@ import {
   ManagementTransferStatus,
   Prisma,
 } from "@prisma/client";
+import { PRISMA_DATAMODEL_MODELS } from "../../db/generated/prisma_datamodel";
 import { randomUUID } from "crypto";
 import { prisma } from "../../db/prisma";
 import { AnalyticsGovernanceService } from "../analytics/analytics_governance.service";
@@ -249,7 +250,7 @@ function delegateFor(client: TransactionClient | typeof prisma, model: string): 
 }
 
 function modelDefinition(model: string) {
-  const definition = Prisma.dmmf.datamodel.models.find((candidate) => candidate.name === model);
+  const definition = PRISMA_DATAMODEL_MODELS.find((candidate) => candidate.name === model);
   if (!definition) {
     throw new Error(`Erasure model ${model} is not in the Prisma datamodel`);
   }

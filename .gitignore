@@ -89,3 +89,6 @@ resonate-contracts.zip
 # Python bytecode (workflow test helpers, Demucs worker tooling)
 __pycache__/
 *.pyc
+
+# Prisma generate output (#413)
+backend/src/db/generated/
