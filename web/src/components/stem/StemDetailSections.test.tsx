@@ -106,6 +106,23 @@ describe("buildTierRows + LicenseTiersPanel", () => {
     expect((html.match(/>Listed</g) ?? []).length).toBe(2);
   });
 
+  it("shows only the reason, with no prices or Buy, when the stem is never for sale", () => {
+    const rows = buildTierRows({
+      listedTiers: { personal: true },
+      pricing: { basePlayPriceUsd: 0.05, remixLicenseUsd: 5, commercialLicenseUsd: 25 },
+    });
+    const html = renderToStaticMarkup(
+      <LicenseTiersPanel
+        rows={rows}
+        onBuyTier={() => {}}
+        notForSaleReason="Fully AI-generated music is never sold."
+      />,
+    );
+    expect(html).toContain("Fully AI-generated music is never sold.");
+    expect(html).not.toContain("$");
+    expect(html).not.toContain("Buy");
+  });
+
   it("renders gracefully without catalog pricing", () => {
     const rows = buildTierRows({ listedTiers: {}, pricing: null });
     const html = renderToStaticMarkup(<LicenseTiersPanel rows={rows} />);

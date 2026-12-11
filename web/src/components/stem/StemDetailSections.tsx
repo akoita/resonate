@@ -273,14 +273,26 @@ export function LicenseTiersPanel({
   rows,
   stemType,
   onBuyTier,
+  notForSaleReason,
 }: {
   rows: TierAvailability[];
   stemType?: string | null;
   /** When provided, listed tiers render a Buy button. Omit for sellers viewing
    *  their own listing (they manage instead of buying). */
   onBuyTier?: (tier: "personal" | "remix" | "commercial") => void;
+  /** Set when no right can ever be bought (fully AI-generated music): the
+   *  panel shows this reason instead of tiers and prices. */
+  notForSaleReason?: string | null;
 }) {
   const theme = stemTypeTheme(stemType);
+  if (notForSaleReason) {
+    return (
+      <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 license-tiers-panel license-tiers-panel--not-for-sale">
+        <h2 className="text-lg font-semibold text-white mb-1">License tiers</h2>
+        <p className="text-sm text-zinc-400">{notForSaleReason}</p>
+      </section>
+    );
+  }
   return (
     <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 license-tiers-panel">
       <h2 className="text-lg font-semibold text-white mb-1">License tiers</h2>

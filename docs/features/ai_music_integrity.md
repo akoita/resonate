@@ -267,11 +267,29 @@ craft:
   `x402.controller.ts`). Crate quotes need a marketplace listing, so fully
   AI-generated tracks no longer reach them.
 - A purchase already settled stays honoured: buyers keep what they bought.
+- Contract indexing (#2884): the marketplace contract cannot read a track's
+  AI disclosure, so the `Listed` handler in
+  `backend/src/modules/contracts/contracts.service.ts` stores a new on-chain
+  listing of a fully AI-generated track with status `refused` (and
+  `cancelledAt`) instead of `active`, through `indexedListingStatus` in
+  `listing-lifecycle.ts`. Orphan listings linked to their stem later get the
+  same check. A refused listing reads as `cancelled` to its seller, is never
+  purchasable, and cannot be relisted.
+- Public listings (`GET /api/metadata/listings`) leave out every listing of a
+  fully AI-generated track, including listings indexed before this rule, so
+  Browse stems and the stem page never offer them. The rows stay in the
+  database; the on-chain listings themselves are not cancelled.
+- Web (#2884): the release page shows the track as "Not for sale" instead of
+  its mint and list controls and leaves it out of stem pricing; the stem page
+  hides Buy, List for Sale and tier prices (token metadata now carries
+  `properties.ai_disclosure_level`); the Library hides Resell Stem. The helper
+  is `web/src/lib/fullyAiNotForSale.ts`.
 
-Not yet done (tracked in the follow-up issue linked from the PR): opening
-generation tools to listeners without an artist profile, the creator tier
-price for AI tools, removing listings minted before this rule, and a
-declaration dispute path for a track wrongly declared as human-made.
+Not yet done (tracked in #2884): opening generation tools to listeners
+without an artist profile, the creator tier price for AI tools, cancelling
+on-chain listings minted before this rule (they are hidden, not cancelled),
+Listener Pro allocation, and a declaration dispute path for a track wrongly
+declared as human-made.
 
 ## Payout boundary
 

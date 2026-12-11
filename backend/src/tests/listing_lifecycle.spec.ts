@@ -1,4 +1,9 @@
-import { deriveListingLifecycleStatus, isPubliclyPurchasableListing } from "../modules/contracts/listing-lifecycle";
+import {
+  deriveListingLifecycleStatus,
+  indexedListingStatus,
+  isPubliclyPurchasableListing,
+  REFUSED_LISTING_STATUS,
+} from "../modules/contracts/listing-lifecycle";
 
 describe("listing lifecycle", () => {
   // Keep the clock injected so these date-based expectations are not tied to
@@ -51,5 +56,25 @@ describe("listing lifecycle", () => {
       amount: 1n,
       expiresAt: new Date("2026-06-02T10:00:00.000Z"),
     }, now)).toBe(false);
+  });
+});
+
+describe("refused listings for fully AI-generated tracks (ADR-BM-5 amendment)", () => {
+  const now = new Date("2026-05-29T10:00:00.000Z");
+  const expiresAt = new Date("2026-06-02T10:00:00.000Z");
+
+  it("indexes listings of fully AI-generated tracks as refused, and others as active", () => {
+    expect(indexedListingStatus("ALL")).toBe(REFUSED_LISTING_STATUS);
+    expect(indexedListingStatus(" all ")).toBe(REFUSED_LISTING_STATUS);
+    expect(indexedListingStatus("PARTLY")).toBe("active");
+    expect(indexedListingStatus("NONE")).toBe("active");
+    expect(indexedListingStatus("UNDECLARED")).toBe("active");
+    expect(indexedListingStatus(undefined)).toBe("active");
+  });
+
+  it("never treats a refused listing as live or purchasable", () => {
+    const refused = { status: REFUSED_LISTING_STATUS, amount: 1n, expiresAt };
+    expect(deriveListingLifecycleStatus(refused, now)).toBe("cancelled");
+    expect(isPubliclyPurchasableListing(refused, now)).toBe(false);
   });
 });
