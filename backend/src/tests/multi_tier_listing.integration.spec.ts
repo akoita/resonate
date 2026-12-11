@@ -56,6 +56,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
   const artistId = `${P}artist`;
   const releaseId = `${P}release`;
   const trackId = `${P}track`;
+  const aiTrackId = `${P}ai_track`;
 
   beforeAll(async () => {
     previousIndexerChainId = process.env.INDEXER_CHAIN_ID;
@@ -93,7 +94,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     await prisma.stemListing.deleteMany({ where: ours }).catch(() => {});
     await prisma.stemListingIntent.deleteMany({ where: ours }).catch(() => {});
     await prisma.contractEvent.deleteMany({ where: ours }).catch(() => {});
-    await prisma.stem.deleteMany({ where: { trackId } }).catch(() => {});
+    await prisma.stem.deleteMany({ where: { trackId: { in: [trackId, aiTrackId] } } }).catch(() => {});
     await prisma.track.deleteMany({ where: { releaseId } }).catch(() => {});
     await prisma.release.delete({ where: { id: releaseId } }).catch(() => {});
     await prisma.artist.delete({ where: { id: artistId } }).catch(() => {});
@@ -502,5 +503,45 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
       ['remix', 0, SELLER],
       ['personal', 1, SELLER],
     ]);
+  });
+
+  it('refuses a new listing of a fully AI-generated track at indexing (ADR-BM-5 amendment)', async () => {
+    const token = TOKEN_BASE + 90;
+    await prisma.track.create({
+      data: { id: aiTrackId, title: 'Generated Track', releaseId, position: 2, aiDisclosureLevel: 'ALL' },
+    });
+    const aiStem = await prisma.stem.create({
+      data: { trackId: aiTrackId, type: 'vocals', uri: '/catalog/stems/ai_vocals.mp3', ipnftId: String(token) },
+    });
+
+    const listing = await publishListed(tx('fully_ai'), 900n, token);
+
+    expect(listing.status).toBe('refused');
+    expect(listing.cancelledAt).not.toBeNull();
+
+    // A listing indexed before the rule stays in the table but is not offered.
+    await prisma.stemListing.create({
+      data: {
+        listingId: 901n,
+        tokenId: BigInt(token),
+        chainId: CHAIN_ID,
+        contractAddress: MARKETPLACE,
+        sellerAddress: OTHER_SELLER,
+        pricePerUnit: '1',
+        amount: 1n,
+        paymentToken: ZERO,
+        expiresAt: new Date(Date.now() + 86_400_000),
+        transactionHash: tx('fully_ai_legacy'),
+        blockNumber: 9n,
+        status: 'active',
+        listedAt: new Date(),
+        stemId: aiStem.id,
+      },
+    });
+    const offered = await controller.getListings(
+      'active', undefined, undefined, undefined, undefined, undefined, undefined,
+      undefined, undefined, undefined, undefined, undefined, undefined, aiStem.id,
+    );
+    expect(offered.listings).toHaveLength(0);
   });
 });

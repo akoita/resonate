@@ -99,6 +99,7 @@ import {
 } from "../../lib/artistRoutes";
 import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../components/player/CollectionPlayButton";
+import { isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
 
 type ViewTab = "tracks" | "artists" | "albums" | "playlists" | "stems" | "ai_creations" | "moments";
 
@@ -682,7 +683,8 @@ function LibraryPageContent() {
                 }
             );
 
-            if (track.tokenId && !track.listingId) {
+            // Fully AI-generated stems are never resold (ADR-BM-5 amendment).
+            if (track.tokenId && !track.listingId && !isFullyAiGenerated(track.aiDisclosure)) {
                 items.push({
                     label: "Resell Stem",
                     icon: <SellIcon />,

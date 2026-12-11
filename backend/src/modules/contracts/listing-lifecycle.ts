@@ -1,4 +1,24 @@
+import { isEarningEligible } from "../catalog/ai-disclosure.policy";
+
 export const LISTING_EXPIRING_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Stored status of an on-chain listing that Resonate indexes but refuses to
+ * offer: the stem belongs to a fully AI-generated track (ADR-BM-5 amendment,
+ * 2026-12-05). The row keeps the on-chain facts for audit; it is never
+ * publicly purchasable.
+ */
+export const REFUSED_LISTING_STATUS = "refused";
+
+/**
+ * Status for a newly indexed listing, from the AI disclosure of the stem's
+ * track. Fully AI-generated music is never sold, so its listings are stored
+ * as refused instead of active. Unknown stems (not yet linked) stay active,
+ * as before: mint authorization already refuses fully AI-generated stems.
+ */
+export function indexedListingStatus(trackAiDisclosureLevel: unknown): "active" | typeof REFUSED_LISTING_STATUS {
+  return isEarningEligible(trackAiDisclosureLevel) ? "active" : REFUSED_LISTING_STATUS;
+}
 
 export type ListingLifecycleStatus =
   | "active"
@@ -22,7 +42,9 @@ export function deriveListingLifecycleStatus(
 ): ListingLifecycleStatus {
   const status = listing.status.toLowerCase();
   if (status === "sold" || listing.soldAt || listing.amount <= 0n) return "sold";
-  if (status === "cancelled" || listing.cancelledAt) return "cancelled";
+  // A refused listing (fully AI-generated stem) was never live in Resonate,
+  // so it reads as cancelled to the seller.
+  if (status === "cancelled" || status === REFUSED_LISTING_STATUS || listing.cancelledAt) return "cancelled";
   if (status === "stale") return "stale";
   if (status === "expired" || listing.expiresAt <= now) return "expired";
 
