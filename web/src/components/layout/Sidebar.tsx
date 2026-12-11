@@ -12,7 +12,6 @@ import { getArtistMe, type ArtistProfile } from "../../lib/api";
 import { getEnvironment, isProduction } from "../../lib/buildInfo";
 import { AboutModal } from "../ui/AboutModal";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import { AUTH_COPY } from "../../lib/authCopy";
 import { BrandLogo } from "../brand/BrandLogo";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { useHasDiscoveries } from "../../hooks/useHasDiscoveries";
@@ -26,7 +25,7 @@ const subscribe = () => () => {};
 type NavLabelKey = keyof Messages["Navigation"]["items"];
 type AccountMenuLabelKey = Exclude<
   keyof Messages["Navigation"]["account"],
-  "fallbackName" | "signedIn" | "buttonLabel" | "buttonLabelNamed" | "menuLabel"
+  "fallbackName" | "signedIn" | "buttonLabel" | "buttonLabelNamed" | "menuLabel" | "signOut"
 >;
 
 const PRIMARY_ITEMS = [
@@ -390,7 +389,7 @@ export default function Sidebar() {
     label: t(`account.${item.labelKey}`),
     onClick: () => router.push(item.href),
   })).concat({ label: "", separator: true, onClick: () => {} }, {
-    label: AUTH_COPY.signOut,
+    label: t("account.signOut"),
     onClick: () => {
       disconnect();
       router.push("/");
@@ -462,7 +461,7 @@ export default function Sidebar() {
                 <span className="sidebar-link__dot">
                   <span className="visually-hidden">{t("newDot")}</span>
                 </span>
-              ) : badge ? (
+              ) : badge === "NEW" ? (
                 <span className="sidebar-link__new">{t("newPill")}</span>
               ) : null}
               {isActive && <div className="active-pill" />}

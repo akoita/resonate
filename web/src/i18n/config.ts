@@ -11,8 +11,11 @@ export type Locale = (typeof LOCALES)[number];
 /** Used for first visits and whenever a requested locale is not supported. */
 export const DEFAULT_LOCALE: Locale = "en";
 
-/** Right-to-left language subtags, so `dir` is right the day one ships. */
-const RTL_LANGUAGES = new Set(["ar", "dv", "fa", "he", "ku", "ps", "ur", "yi"]);
+/**
+ * Right-to-left language subtags, so `dir` is right the day one ships. Kurdish
+ * is split on purpose: Sorani (`ckb`) is right-to-left, Kurmanji (`ku`) is not.
+ */
+const RTL_LANGUAGES = new Set(["ar", "ckb", "dv", "fa", "he", "ps", "sd", "syr", "ug", "ur", "yi"]);
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);

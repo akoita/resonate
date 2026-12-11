@@ -15,9 +15,23 @@ function leafKeys(tree: Tree, prefix = ""): string[] {
   });
 }
 
-/** Placeholder names an ICU message uses ("{environment} build" → environment). */
-function placeholders(message: string): string[] {
-  return [...message.matchAll(/\{\s*([A-Za-z_][\w]*)\s*[,}]/g)].map((match) => match[1]!);
+/**
+ * A sample value for each placeholder an ICU message uses, typed by its
+ * argument: a number for plural/number/selectordinal, a Date for date/time.
+ */
+function sampleValues(message: string): Record<string, string | number | Date> {
+  const values: Record<string, string | number | Date> = {};
+  for (const match of message.matchAll(/\{\s*([A-Za-z_]\w*)\s*(?:,\s*(\w+))?/g)) {
+    const [, name, type] = match;
+    if (values[name!] !== undefined && !type) continue;
+    values[name!] =
+      type === "plural" || type === "number" || type === "selectordinal"
+        ? 2
+        : type === "date" || type === "time"
+          ? new Date(Date.UTC(2026, 0, 15, 12))
+          : "x";
+  }
+  return values;
 }
 
 describe("i18n config (#838)", () => {
@@ -54,15 +68,19 @@ describe("message catalogs (#838)", () => {
       messages: CATALOGS[locale]!,
       onError: (error) => errors.push(error.message),
     });
-    const format = t as unknown as (key: string, values?: Record<string, string>) => string;
+    const format = t as unknown as (key: string, values?: Record<string, string | number | Date>) => string;
     for (const key of englishKeys) {
       const source = key.split(".").reduce<string | Tree>((node, part) => (node as Tree)[part]!, CATALOGS[locale]!);
-      const values = Object.fromEntries(placeholders(source as string).map((name) => [name, "x"]));
-      const output = format(key, values);
+      const output = format(key, sampleValues(source as string));
       expect(output, key).not.toBe(key);
       expect(output.trim(), key).not.toBe("");
     }
     expect(errors).toEqual([]);
+  });
+
+  it("fills plural, number and date arguments with values of their type", () => {
+    expect(sampleValues("{count, plural, one {# track} other {# tracks}} by {name}")).toEqual({ count: 2, name: "x" });
+    expect(sampleValues("Played {when, date, short}")).toEqual({ when: new Date(Date.UTC(2026, 0, 15, 12)) });
   });
 
   it("keeps the English wording people already see", () => {
@@ -73,5 +91,6 @@ describe("message catalogs (#838)", () => {
     );
     expect(t("Navigation.account.buttonLabelNamed", { name: "Ada" })).toBe("Signed in as Ada. Account menu.");
     expect(t("Topbar.routes.discover")).toBe("Discover");
+    expect(t("Navigation.account.signOut")).toBe("Sign out");
   });
 });

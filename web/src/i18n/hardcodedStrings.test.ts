@@ -18,20 +18,19 @@ const LABEL_ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "ariaLabe
 /** Lines that hold user-visible English outside a message call. */
 export function hardcodedText(source: string): string[] {
   const findings: string[] = [];
-  const lines = source.split("\n");
-  lines.forEach((line, index) => {
+  const attributes = LABEL_ATTRIBUTES.join("|");
+  source.split("\n").forEach((line, index) => {
     const trimmed = line.trim();
     if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*") || trimmed.startsWith("{/*")) return;
     const where = `${index + 1}: ${trimmed}`;
-    // A literal label attribute: aria-label="Open menu", title="Help".
-    for (const attribute of LABEL_ATTRIBUTES) {
-      if (new RegExp(`(^|\\s)${attribute}=["'][^"']*[A-Za-z]{2}`).test(line)) findings.push(where);
-    }
-    // Text between tags: <span>Signed in</span>, or a line of bare JSX text.
-    if (/>\s*[A-Za-z][^<>{}]*[A-Za-z]\s*</.test(line) && !/=>\s*[A-Za-z]/.test(line)) findings.push(where);
-    if (/^[A-Z][a-z]+( [A-Za-z]+)*[.!?]?$/.test(trimmed)) findings.push(where);
-    // Template-literal prose inside a label attribute.
-    if (/(aria-label|title)=\{`[^`]*[A-Za-z]{3,} [A-Za-z]/.test(line)) findings.push(where);
+    // A literal label attribute: aria-label="Open menu", title={"Help"}, title={`Help`}.
+    if (new RegExp("(^|\\s)(" + attributes + ")=\\{?[\"'`][^\"'`]*[A-Za-z]{2}").test(line)) findings.push(where);
+    // A literal label property: { label: "Profile" }, name: 'Home'.
+    if (/(^|[\s{,])(label|name|title|ariaLabel|text)\s*:\s*["'`][^"'`]*[A-Za-z]{2}/.test(line)) findings.push(where);
+    // Text between tags: <span>Signed in</span>, <span>Crates & Stems</span>.
+    if (/>[^<>{}]*[A-Za-z]{2}[^<>{}]*<\//.test(line)) findings.push(where);
+    // A line of bare JSX text.
+    if (/^[A-Z][A-Za-z'’&,.!? -]*[a-z.!?]$/.test(trimmed) && !/[;=(){}]/.test(trimmed)) findings.push(where);
   });
   return [...new Set(findings)];
 }
@@ -46,7 +45,14 @@ describe("hardcoded user-visible text (#838)", () => {
     expect(hardcodedText('<button aria-label="Open menu">')).toHaveLength(1);
     expect(hardcodedText("<span>Signed in</span>")).toHaveLength(1);
     expect(hardcodedText("          Signed in")).toHaveLength(1);
+    expect(hardcodedText("<span>Crates & Stems</span>")).toHaveLength(1);
+    expect(hardcodedText("          Crates & Stems")).toHaveLength(1);
+    expect(hardcodedText('<a title={"Help"}>')).toHaveLength(1);
+    expect(hardcodedText("<a title={`Help me`}>")).toHaveLength(1);
+    expect(hardcodedText('  { label: "Downloads", href: "/downloads" },')).toHaveLength(1);
     expect(hardcodedText('<span>{t("signedIn")}</span>')).toEqual([]);
+    expect(hardcodedText('label: t("account.signOut"),')).toEqual([]);
+    expect(hardcodedText("items.map((item) => <Row key={item.href} />)")).toEqual([]);
     expect(hardcodedText('<svg viewBox="0 0 24 24" fill="none">')).toEqual([]);
   });
 });

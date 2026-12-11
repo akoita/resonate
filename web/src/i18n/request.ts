@@ -9,6 +9,10 @@ import en from "./messages/en.json";
  * every route keeps its current static or dynamic rendering. Negotiation
  * (saved preference, then Accept-Language) arrives with the first pilot
  * locale; see docs/features/internationalization.md.
+ *
+ * No `timeZone` yet: nothing formats dates through next-intl. Set one before
+ * the first date is formatted with it (#2936), or server and browser times
+ * will differ.
  */
 const CATALOGS: Record<Locale, typeof en> = { en };
 

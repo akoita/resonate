@@ -83,5 +83,7 @@ carries `lang="en" dir="ltr"`.
 - next-intl and its ICU runtime add about 58 KB (uncompressed) to the client
   chunks. The whole catalog is sent to the browser; once it grows, the
   provider should pass only the namespaces client components use.
+- No time zone is configured yet, because nothing formats dates through
+  next-intl. Set one before the first date is formatted that way (#2936).
 - The package also installs build-time tooling (`@swc/core`, a file watcher)
   that the runtime image does not trace.
