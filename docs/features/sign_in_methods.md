@@ -69,6 +69,13 @@ payout or price changes.
   `SignInMethodsPanel.test.tsx`, `AddEmailSignIn.test.tsx`,
   `addEmailSignIn.test.ts`.
 
+## User Guide
+
+`/help/sign-in-and-lost-device` (#2880) explains the ways in, the sign-in
+window, several accounts on one browser, adding email sign-in and what to do
+after losing a device. Screenshots come from the sign-in capture pass
+(`CAPTURE_SIGN_IN=true`, see [user_manual.md](user_manual.md)).
+
 ## Not yet (tracked in #2877 and the sprint plan)
 
 - Removing or replacing the email method, and renaming a passkey. Removal
