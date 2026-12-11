@@ -226,7 +226,13 @@ export class PrismaPlaybackIntentCatalogResolver implements PlaybackIntentCatalo
 /** Channel on which backend instances share player state (#2952). */
 const PLAYBACK_STATE_CHANNEL = "playback-intents";
 
+/** Commands older than this are not shared with a new instance, and are pruned. */
+const COMMAND_TTL_MS = 60 * 60 * 1000;
+const PRUNE_EVERY_WRITES = 200;
+
 type ReplicatedPlaybackChange =
+  | { kind: "hello" }
+  | { kind: "snapshot"; devices: PlaybackDevice[]; commands: PlaybackIntentCommand[]; capabilities: PlaybackCapability[] }
   | { kind: "device"; device: PlaybackDevice }
   | { kind: "command"; command: PlaybackIntentCommand }
   | { kind: "capability"; capability: PlaybackCapability };
@@ -239,6 +245,7 @@ export class PlaybackIntentsService {
   private readonly requestTimestamps = new Map<string, number[]>();
 
   private readonly replication?: StateReplication;
+  private writesSincePrune = 0;
 
   constructor(
     @Optional()
@@ -253,22 +260,67 @@ export class PlaybackIntentsService {
   ) {
     this.replication = replication;
     this.replication?.subscribe(PLAYBACK_STATE_CHANNEL, (message) => this.applyReplicated(message));
+    // A new instance asks the others for what they hold, so it starts with
+    // the open players and pending commands instead of an empty state.
+    this.replication?.publish(PLAYBACK_STATE_CHANNEL, { kind: "hello" } satisfies ReplicatedPlaybackChange);
   }
 
-  /** Apply a change another instance made (#2952). */
+  /** Apply a change another instance made (#2952). The newer copy wins; a revoke sticks. */
   private applyReplicated(message: unknown) {
     const change = message as ReplicatedPlaybackChange | null;
     if (!change || typeof change !== "object") return;
-    if (change.kind === "device" && change.device?.ownerUserId && change.device.deviceId) {
-      this.devices.set(deviceKey(change.device.ownerUserId, change.device.deviceId), change.device);
-    } else if (change.kind === "command" && change.command?.commandId) {
-      const current = this.commands.get(change.command.commandId);
-      if (!current || current.updatedAt <= change.command.updatedAt) {
-        this.commands.set(change.command.commandId, change.command);
-      }
-    } else if (change.kind === "capability" && change.capability?.id) {
-      this.capabilities.set(change.capability.id, change.capability);
+    switch (change.kind) {
+      case "hello":
+        this.replication?.publish(PLAYBACK_STATE_CHANNEL, this.snapshot());
+        return;
+      case "snapshot":
+        for (const device of change.devices ?? []) this.applyDevice(device);
+        for (const command of change.commands ?? []) this.applyCommand(command);
+        for (const capability of change.capabilities ?? []) this.applyCapability(capability);
+        return;
+      case "device":
+        this.applyDevice(change.device);
+        return;
+      case "command":
+        this.applyCommand(change.command);
+        return;
+      case "capability":
+        this.applyCapability(change.capability);
+        return;
     }
+  }
+
+  private applyDevice(device: PlaybackDevice | undefined) {
+    if (!device?.ownerUserId || !device.deviceId) return;
+    const key = deviceKey(device.ownerUserId, device.deviceId);
+    const current = this.devices.get(key);
+    if (!current || current.lastSeenAt <= device.lastSeenAt) this.devices.set(key, device);
+  }
+
+  private applyCommand(command: PlaybackIntentCommand | undefined) {
+    if (!command?.commandId) return;
+    const current = this.commands.get(command.commandId);
+    if (!current || current.updatedAt <= command.updatedAt) this.commands.set(command.commandId, command);
+  }
+
+  private applyCapability(capability: PlaybackCapability | undefined) {
+    if (!capability?.id) return;
+    const current = this.capabilities.get(capability.id);
+    // A revoked capability never comes back from another instance's copy.
+    if (current?.revokedAt && !capability.revokedAt) return;
+    this.capabilities.set(capability.id, capability);
+  }
+
+  /** What a new instance needs: fresh players, recent commands and every capability. */
+  private snapshot(): ReplicatedPlaybackChange {
+    const freshSince = Date.now() - DEVICE_TTL_MS;
+    const recentSince = new Date(Date.now() - COMMAND_TTL_MS).toISOString();
+    return {
+      kind: "snapshot",
+      devices: [...this.devices.values()].filter((device) => new Date(device.lastSeenAt).getTime() >= freshSince),
+      commands: [...this.commands.values()].filter((command) => command.updatedAt >= recentSince),
+      capabilities: [...this.capabilities.values()],
+    };
   }
 
   private setDevice(device: PlaybackDevice) {
@@ -279,10 +331,22 @@ export class PlaybackIntentsService {
   private setCommand(command: PlaybackIntentCommand) {
     this.commands.set(command.commandId, command);
     this.replication?.publish(PLAYBACK_STATE_CHANNEL, { kind: "command", command } satisfies ReplicatedPlaybackChange);
+    this.pruneCommands();
   }
 
-  private setCapability(capability: PlaybackCapability) {
+  /** Commands only matter for minutes: drop old ones now and then, so memory stays bounded. */
+  private pruneCommands() {
+    if (++this.writesSincePrune < PRUNE_EVERY_WRITES) return;
+    this.writesSincePrune = 0;
+    const recentSince = new Date(Date.now() - COMMAND_TTL_MS).toISOString();
+    for (const [id, command] of this.commands) {
+      if (command.updatedAt < recentSince) this.commands.delete(id);
+    }
+  }
+
+  private setCapability(capability: PlaybackCapability, options: { share?: boolean } = {}) {
     this.capabilities.set(capability.id, capability);
+    if (options.share === false) return;
     this.replication?.publish(PLAYBACK_STATE_CHANNEL, { kind: "capability", capability } satisfies ReplicatedPlaybackChange);
   }
 
@@ -303,7 +367,7 @@ export class PlaybackIntentsService {
     };
   }
 
-  createCapability(ownerUserId: string, input: Partial<PlaybackCapability>) {
+  createCapability(ownerUserId: string, input: Partial<PlaybackCapability>, options: { share?: boolean } = {}) {
     const now = new Date().toISOString();
     const capability: PlaybackCapability = {
       id: input.id || `playback_cap_${randomUUID()}`,
@@ -316,7 +380,7 @@ export class PlaybackIntentsService {
       rateLimitPerMinute: normalizeRateLimit(input.rateLimitPerMinute),
       createdAt: input.createdAt || now,
     };
-    this.setCapability(capability);
+    this.setCapability(capability, options);
     return capability;
   }
 
@@ -606,7 +670,7 @@ export class PlaybackIntentsService {
       allowedSources: ["resonate_catalog", "preview"],
       confirmationMode: "queue_with_confirmation",
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MINUTE,
-    });
+    }, { share: false }); // Every instance makes the same default; only a change to it is shared.
     return capability;
   }
 

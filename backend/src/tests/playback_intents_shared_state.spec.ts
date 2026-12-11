@@ -43,6 +43,38 @@ describe("PlaybackIntentsService across instances (#2952)", () => {
     expect(a.capabilitiesForOwner("user-1").available).toBe(false);
   });
 
+  it("gives a new instance the open players and pending commands the others hold", () => {
+    const member = inProcessReplicationGroup();
+    const eventBus = { publish: jest.fn() };
+    const a = new PlaybackIntentsService(undefined, eventBus as any, member() as any);
+    a.registerDevice("user-1", { deviceId: "web-1" });
+    const queued = a.requestQueue("user-1", { trackIds: ["track-1"] });
+
+    const late = new PlaybackIntentsService(undefined, eventBus as any, member() as any);
+    expect(late.capabilitiesForOwner("user-1").available).toBe(true);
+    expect(late.confirmCommand("user-1", { commandId: queued.commandId!, deviceId: "web-1", outcome: "playing" })).toMatchObject({
+      outcome: "playing",
+    });
+  });
+
+  it("never brings a revoked capability back from another instance", () => {
+    const { a, b } = twoInstances();
+    const capability = a.createCapability("user-1", { scopes: ["playback.queue"] });
+    expect(b.revokeCapability("user-1", capability.id)).toMatchObject({ status: "revoked" });
+    // A's stale, unrevoked copy is shared again (for example in a snapshot): it must not win.
+    (b as any).applyReplicated({ kind: "capability", capability });
+    a.registerDevice("user-1", { deviceId: "web-1" });
+    expect(b.requestQueue("user-1", { trackIds: ["t"], capabilityId: capability.id }).outcome).toBe("blocked_by_policy");
+  });
+
+  it("keeps the newer copy of a player when an older one arrives late", () => {
+    const { a, b } = twoInstances();
+    a.registerDevice("user-1", { deviceId: "web-1", state: "playing", currentTrackId: "new" });
+    const older = { ...b.capabilitiesForOwner("user-1").activeDevices[0], state: "idle", currentTrackId: "old", lastSeenAt: "2000-01-01T00:00:00.000Z" };
+    (b as any).applyReplicated({ kind: "device", device: { ...older, ownerUserId: "user-1", supports: ["playback.queue"], active: true, label: "x" } });
+    expect(b.capabilitiesForOwner("user-1").activeDevices[0]).toMatchObject({ currentTrackId: "new" });
+  });
+
   it("works alone when there is nothing to share with", () => {
     const alone = new PlaybackIntentsService(undefined, { publish: jest.fn() } as any);
     alone.registerDevice("user-1", { deviceId: "web-1" });

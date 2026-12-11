@@ -4,7 +4,7 @@ import { inProcessReplicationGroup } from "../modules/shared/state_replication.s
 /** #2952: the chat queue an assistant fills on one instance is taken on another, once. */
 describe("chat queue across instances (#2952)", () => {
   type QueueAccess = {
-    setChatQueue(userId: string, entry: { trackIds: string[]; updatedAt: number } | null): void;
+    setChatQueue(userId: string, entry: { trackIds: string[]; updatedAt: number }): void;
     chatQueueFor(userId: string): string[];
   };
 
@@ -22,7 +22,12 @@ describe("chat queue across instances (#2952)", () => {
     expect(b.chatQueueFor("user-1")).toEqual(["t1", "t2"]);
     expect(b.chatQueueFor("user-2")).toEqual([]);
 
-    b.setChatQueue("user-1", null);
+    const takenAt = Date.now() + 1;
+    b.setChatQueue("user-1", { trackIds: [], updatedAt: takenAt });
     expect(a.chatQueueFor("user-1")).toEqual([]);
+
+    // An older copy arriving late never brings taken tracks back.
+    a.setChatQueue("user-1", { trackIds: ["t1"], updatedAt: takenAt - 10 });
+    expect(b.chatQueueFor("user-1")).toEqual([]);
   });
 });

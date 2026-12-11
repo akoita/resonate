@@ -204,11 +204,14 @@ export class McpListenerToolsService {
       const change = message as { userId?: unknown; entry?: { trackIds?: unknown; updatedAt?: unknown } | null } | null;
       if (!change || typeof change.userId !== "string") return;
       const entry = change.entry;
-      if (entry && Array.isArray(entry.trackIds) && typeof entry.updatedAt === "number") {
-        this.chatQueues.set(change.userId, { trackIds: entry.trackIds.filter((id): id is string => typeof id === "string"), updatedAt: entry.updatedAt });
-      } else {
-        this.chatQueues.delete(change.userId);
-      }
+      if (!entry || !Array.isArray(entry.trackIds) || typeof entry.updatedAt !== "number") return;
+      // The newer change wins: a queue taken here is not brought back by an older copy.
+      const current = this.chatQueues.get(change.userId);
+      if (current && current.updatedAt > entry.updatedAt) return;
+      this.chatQueues.set(change.userId, {
+        trackIds: entry.trackIds.filter((id): id is string => typeof id === "string"),
+        updatedAt: entry.updatedAt,
+      });
     });
   }
 
@@ -1243,7 +1246,7 @@ export class McpListenerToolsService {
       async (_args, extra) =>
         this.run("player.take_queue", extra as ToolExtra, { signIn: true }, async (userId) => {
           const ids = this.chatQueueFor(userId);
-          this.setChatQueue(userId, null);
+          this.setChatQueue(userId, { trackIds: [], updatedAt: Date.now() });
           const tracks = ids.length ? await this.playerTracks(ids) : [];
           return {
             summary: tracks.length ? `${countLabel(tracks.length, "queued track")} to play next.` : "Nothing is queued.",
@@ -1254,9 +1257,8 @@ export class McpListenerToolsService {
   }
 
   /** Set or clear a listener's chat queue here and on the other backend instances (#2952). */
-  private setChatQueue(userId: string, entry: { trackIds: string[]; updatedAt: number } | null) {
-    if (entry) this.chatQueues.set(userId, entry);
-    else this.chatQueues.delete(userId);
+  private setChatQueue(userId: string, entry: { trackIds: string[]; updatedAt: number }) {
+    this.chatQueues.set(userId, entry);
     this.replication?.publish(CHAT_QUEUE_CHANNEL, { userId, entry });
   }
 

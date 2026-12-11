@@ -26,6 +26,7 @@ export interface StateReplication {
 type Envelope = { origin: string; message: unknown };
 
 const CHANNEL_PREFIX = "resonate:replicated-state:";
+const RETRY_AFTER_FAILURE_MS = 30_000;
 
 @Injectable()
 export class StateReplicationService implements StateReplication, OnModuleDestroy {
@@ -38,6 +39,7 @@ export class StateReplicationService implements StateReplication, OnModuleDestro
   private readonly handlers = new Map<string, Array<(message: unknown) => void>>();
   private readonly listening = new Set<string>();
   private warned = false;
+  private retryAfter = 0;
 
   publish(channel: string, message: unknown): void {
     void this.connect().then(async (ready) => {
@@ -95,28 +97,35 @@ export class StateReplicationService implements StateReplication, OnModuleDestro
   }
 
   private connect(): Promise<boolean> {
-    if (this.publisher?.isReady && this.subscriber?.isReady) return Promise.resolve(true);
+    // Once made, the clients reconnect by themselves: never replace them.
+    if (this.publisher && this.subscriber) return Promise.resolve(this.publisher.isReady && this.subscriber.isReady);
     // Test suites run side by side on one Redis: they would see each other's
     // players. Only a suite that tests replication itself turns it on.
     if (process.env.NODE_ENV === "test" && process.env.STATE_REPLICATION_IN_TESTS !== "true") return Promise.resolve(false);
+    // After a failed attempt, wait before trying again rather than on every change.
+    if (Date.now() < this.retryAfter) return Promise.resolve(false);
     if (!this.connecting) {
       this.connecting = (async () => {
+        let publisher: RedisClientType | null = null;
+        let subscriber: RedisClientType | null = null;
         try {
           const host = process.env.REDIS_HOST || "localhost";
           const port = process.env.REDIS_PORT || "6379";
-          const publisher: RedisClientType = createClient({
+          let connected = false;
+          publisher = createClient({
             url: `redis://${host}:${port}`,
             socket: {
               connectTimeout: 1500,
-              // Keep trying in the background once connected; give up fast at start.
-              reconnectStrategy: (retries) => (this.publisher ? Math.min(retries * 500, 5000) : retries > 1 ? false : 250),
+              // Give up fast at start; once connected, keep reconnecting in the background.
+              reconnectStrategy: (retries) => (connected ? Math.min(250 * (retries + 1), 5000) : retries > 1 ? false : 250),
             },
           });
           publisher.on("error", () => undefined);
           await publisher.connect();
-          const subscriber = publisher.duplicate();
+          subscriber = publisher.duplicate();
           subscriber.on("error", () => undefined);
           await subscriber.connect();
+          connected = true;
           this.publisher = publisher;
           this.subscriber = subscriber;
           // Channels asked for before the connection was ready.
@@ -124,6 +133,10 @@ export class StateReplicationService implements StateReplication, OnModuleDestro
           this.warned = false;
           return true;
         } catch (error) {
+          await Promise.all(
+            [subscriber, publisher].map((client) => (client?.isOpen ? client.quit().catch(() => undefined) : undefined)),
+          );
+          this.retryAfter = Date.now() + RETRY_AFTER_FAILURE_MS;
           if (!this.warned) {
             this.warned = true;
             this.logger.warn(

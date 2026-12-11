@@ -69,10 +69,13 @@ between backend instances (#2952): every change is published on a Redis
 channel (`StateReplicationService`) and applied by the other instances, so a
 player registered through one instance is seen, commanded and confirmed
 through any other. The assistant chat queue (`player.queue`,
-`player.take_queue`) is shared the same way. Without Redis each instance keeps
-its own state, as on a single instance. State still ends with a restart of all
-instances (players re-register on their next poll), and per-capability rate
-limits are counted per instance.
+`player.take_queue`) is shared the same way. A new instance asks the others
+for a snapshot (fresh players, commands of the last hour, capabilities) when it
+starts. The newer copy of a player, command or queue wins, and a revoked
+capability never comes back from another instance's older copy. Without Redis
+each instance keeps its own state, as on a single instance. Per-capability rate
+limits are counted per instance, and two assistant calls that change one
+listener's chat queue on two instances in the same moment can lose one change.
 
 ## Policy Rules
 
