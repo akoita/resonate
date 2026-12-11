@@ -167,9 +167,9 @@ export default function AddPasskeySignIn({ token, hasPasskey, onChanged }: Props
       let signature: string;
       try {
         signature = await withPasskey.signMessage({ message: addedPasskeyProofMessage(account, issuedAt) });
-      } catch (error) {
+      } catch {
         setUnlisted(true);
-        throw error;
+        throw Object.assign(new Error("passkey_not_proven"), { code: "passkey_not_proven" });
       }
       try {
         await addPasskeySignInMethod(token, { ...addedPasskeyRecord(webAuthnKey), issuedAt, signature });

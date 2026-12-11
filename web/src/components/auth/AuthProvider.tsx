@@ -22,7 +22,7 @@ import type { WebAuthnMode } from "@zerodev/passkey-validator";
 import { useToast } from "../ui/Toast";
 import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy";
 import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
-import { buildPasskeyKernelAccount, parseAddedPasskeyTarget, rememberAddedPasskeyTarget } from "../../lib/addedPasskey";
+import { PasskeyAccountLookupError, buildPasskeyKernelAccount, parseAddedPasskeyTarget, rememberAddedPasskeyTarget } from "../../lib/addedPasskey";
 import {
   EMAIL_SESSION_EXPIRED_MESSAGE,
   OPEN_SIGN_IN_EVENT,
@@ -398,6 +398,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
               await lookupPasskeySigner({
                 pubKeyX: webAuthnKey.pubX.toString(16).padStart(64, "0"),
                 pubKeyY: webAuthnKey.pubY.toString(16).padStart(64, "0"),
+              }).catch(() => {
+                throw new PasskeyAccountLookupError();
               }),
             )
           : null;
@@ -414,6 +416,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       // #2875: never fall back to another passkey on our own. A failed
       // "Create account" says so; a failed remembered passkey lets the person
       // choose from all their passkeys on the next try.
+      // The passkey itself was fine: keep it remembered for the retry.
+      if (error instanceof PasskeyAccountLookupError) throw error;
       if (mode === passkey.WebAuthnMode.Login && hint) {
         skipPasskeyHintOnce();
         throw new RememberedPasskeyError(error);
@@ -579,7 +583,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       // or the passkey is gone from the device). Let the person choose from all
       // their passkeys on the next try instead of asking for the same one again.
       if (!preset && !signed) {
-        if (mode !== "register" && rememberedPasskeyKey()) skipPasskeyHintOnce();
+        if (mode !== "register" && rememberedPasskeyKey() && !(err instanceof PasskeyAccountLookupError)) skipPasskeyHintOnce();
         // Never keep the account of a failed try: the next Sign in must ask
         // the device again instead of repeating the same failure silently.
         setActiveAccount(null);

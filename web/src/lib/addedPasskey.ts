@@ -247,6 +247,14 @@ export async function buildPasskeyKernelAccount(
   });
 }
 
+/** The server could not say which account a passkey opens; the sign-in stops rather than guess. */
+export class PasskeyAccountLookupError extends Error {
+  constructor() {
+    super("We couldn't check which account this passkey opens. Check your connection and try again.");
+    this.name = "PasskeyAccountLookupError";
+  }
+}
+
 const ADD_PASSKEY_MESSAGES: Record<string, string> = {
   passkey_account: "This account already signs in with a passkey.",
   passkey_has_account: "That passkey already opens another Resonate account, so it cannot be added here.",
