@@ -45,6 +45,7 @@ export const MCP_ENDPOINT_PATHS: Readonly<Record<McpSurface, string>> = {
 export const MCP_TOOL_NAMES = [
   "catalog.search",
   "track.about",
+  "artist.about",
   "catalog.card",
   "library.playlists",
   "playlist.card",
@@ -126,6 +127,15 @@ const MCP_ALL_TOOL_DETAILS = [
     summary:
       "Sourced facts about a public track (credits, release, measured tempo/key/energy, AI-use declaration, the artist's note).",
     nextActions: ["open_release", "call_library.save_track"],
+  },
+  {
+    name: "artist.about",
+    version: "1.0.0",
+    authMode: "none",
+    payment: "free",
+    summary:
+      "A credited artist's public profile, releases and most listened tracks (by artist id from catalog.search, or by exact name).",
+    nextActions: ["open_artist_page", "call_catalog.card", "call_artist.follow"],
   },
   {
     name: "catalog.card",
@@ -441,7 +451,7 @@ export const MCP_PRO_ERROR_DETAILS = MCP_ALL_ERROR_DETAILS.filter(
  */
 export const MCP_RECOMMENDED_AGENT_FLOW = [
   "catalog.search",
-  "track.about or catalog.card",
+  "track.about, artist.about or catalog.card",
   "ask the listener to connect this assistant (OAuth) for library or playback tools",
   "library.save_track, artist.follow, playlist.create or playback.play (the listener confirms playback on their Resonate)",
 ] as const;

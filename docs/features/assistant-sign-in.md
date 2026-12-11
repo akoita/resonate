@@ -33,7 +33,7 @@ on a separate endpoint, `/mcp/pro` ([#2821](https://github.com/akoita/resonate/i
 
 | Scope | Shown as | Used by |
 | --- | --- | --- |
-| (none) | | `catalog.search`, `track.about` (public, never the listener's DJ pick note), `catalog.card` (public card; its Play and Save need the scopes below) |
+| (none) | | `catalog.search` (plain words such as "calm electronic" match genre and moods when the phrase itself finds nothing; each release names its credited `artistId`), `track.about` (public, never the listener's DJ pick note), `artist.about` (public artist page: profile text, releases, most listened tracks), `catalog.card` (public card; its Play and Save need the scopes below) |
 | `catalog:read` | Browse the catalog | reserved; the catalog tools are public |
 | `library:read` | See your library | `library.playlists`, `playlist.card` (a playlist as a card that plays in the chat, with its track ids); also needed to play or seed from a playlist |
 | `library:write` | Edit your library | `library.save_track`, `artist.follow`, `playlist.create`, `playlist.add_tracks` |

@@ -61,6 +61,7 @@ capability metadata for external agents:
 | --- | --- | --- |
 | `catalog.search(query, limit)` | Free | Search public release cards; each lists its public `tracks` (id, title, credited artist) so an assistant can play or seed one |
 | `track.about(trackId)` | Free | Sourced facts about a public track, including the artist's note |
+| `artist.about(artistId \| name)` | Free | A credited artist's profile text, public releases and most listened tracks over 30 days (only tracks above Trending's minimum audience are ranked, counts are never shown; otherwise the newest release) |
 | `catalog.card(trackId \| releaseId)` | Free | A track or release card for MCP Apps hosts (Play, Save, Support this artist link); text with links elsewhere |
 | `stem.quote(stemId, licenseType)` | Free | `/mcp/pro` only. For producers: a USDC quote and x402 challenge |
 | `stem.download(stemId, licenseType, paymentProof)` | x402 | `/mcp/pro` only. For producers: validate proof and return the purchased stem resource |

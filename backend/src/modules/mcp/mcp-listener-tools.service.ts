@@ -38,7 +38,9 @@ import {
 } from "./focus_sessions.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
+import { lookupArtistAbout } from "./mcp_artist_about";
 import {
+  ARTIST_ABOUT_OUTPUT,
   ARTIST_FOLLOW_OUTPUT,
   CATALOG_CARD_OUTPUT,
   FOCUS_END_OUTPUT,
@@ -222,6 +224,61 @@ export class McpListenerToolsService {
             about,
             deeplink: about.release.value ? this.catalogService.buildMcpReleaseDeeplink(about.release.value.id) : null,
             artistChoices: await artistAgentChoices(trackId),
+          };
+        }),
+    );
+
+    server.registerTool(
+      "artist.about",
+      {
+        title: "About This Artist",
+        description:
+          "A credited artist's public Resonate page: their own profile text, their public releases, and their most listened tracks in the last 30 days (or their newest release when too few people have listened yet). Pass the artistId from catalog.search, or the artist's exact name. No sign-in needed.",
+        inputSchema: {
+          artistId: idSchema.optional().describe("Artist profile id, from catalog.search (items[].artistId) or a Resonate artist link."),
+          name: z.string().trim().min(1).max(ID_MAX_LENGTH).optional().describe("The artist's exact name, when you have no id."),
+        },
+        outputSchema: ARTIST_ABOUT_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ artistId, name }, extra) =>
+        this.run("artist.about", extra as ToolExtra, { signIn: false }, async () => {
+          if (!artistId && !name) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass an artistId from catalog.search, or the artist's name.");
+          }
+          const lookup = await lookupArtistAbout({ artistId, name });
+          if ("ambiguous" in lookup) {
+            throw new ListenerToolError(
+              "INVALID_REQUEST",
+              `${lookup.ambiguous.length} artists on Resonate share that name. Pass one artistId.`,
+              { candidates: lookup.ambiguous },
+            );
+          }
+          if ("notFound" in lookup) {
+            throw new ListenerToolError("RESOURCE_NOT_FOUND", "No artist with public music on Resonate matches that.");
+          }
+          const about = lookup.found;
+          const top = about.topTracks.map((track) => track.title).slice(0, 3);
+          const best =
+            top.length === 0
+              ? ""
+              : about.topTracksRankedBy === "listeners_30d"
+                ? ` Most listened lately: ${top.join(", ")}.`
+                : ` Newest release: ${about.releases[0].title}.`;
+          return {
+            summary: `${about.name}: ${countLabel(about.releases.length, "public release")} on Resonate.${best}`,
+            artistId: about.artistId,
+            name: about.name,
+            bio: about.summary,
+            imageUrl: about.imageUrl,
+            website: about.website,
+            deeplink: this.catalogService.buildMcpArtistDeeplink(about.artistId),
+            releases: about.releases.map((release) => ({
+              ...release,
+              deeplink: this.catalogService.buildMcpReleaseDeeplink(release.id),
+            })),
+            topTracks: about.topTracks,
+            topTracksRankedBy: about.topTracksRankedBy,
           };
         }),
     );

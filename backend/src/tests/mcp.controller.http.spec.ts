@@ -48,6 +48,7 @@ describe("McpController (HTTP)", () => {
           id: "rel_1",
           title: "The Horizon Is Home",
           artist: "Resonate Artist",
+          artistId: null,
           genre: "electronic",
           moods: ["late night"],
           releaseDate: "2026-04-22T00:00:00.000Z",
@@ -148,7 +149,7 @@ describe("McpController (HTTP)", () => {
         version: "0.1.0",
       },
       surface: "listener",
-      tools: ["catalog.search", "track.about", "catalog.card", "library.playlists", "playlist.card", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "playback.devices", "player.load", "player.report", "player.state", "player.queue", "player.take_queue", "taste.summary", "resonance.year", "listening.stats", "focus.start", "focus.status", "focus.end"],
+      tools: ["catalog.search", "track.about", "artist.about", "catalog.card", "library.playlists", "playlist.card", "library.save_track", "artist.follow", "playlist.create", "playlist.add_tracks", "playback.play", "playback.devices", "player.load", "player.report", "player.state", "player.queue", "player.take_queue", "taste.summary", "resonance.year", "listening.stats", "focus.start", "focus.status", "focus.end"],
       toolDetails: expect.arrayContaining([
         expect.objectContaining({
           name: "catalog.search",

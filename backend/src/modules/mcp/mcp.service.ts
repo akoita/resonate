@@ -382,6 +382,10 @@ export class McpService implements OnModuleDestroy {
               id: z.string(),
               title: z.string(),
               artist: z.string(),
+              artistId: z
+                .string()
+                .nullable()
+                .describe("The credited artist's profile id: pass it to artist.about. Null when no single profile stands behind the name."),
               genre: z.string().nullable(),
               moods: z.array(z.string()),
               releaseDate: z.string().nullable(),

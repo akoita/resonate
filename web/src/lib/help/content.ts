@@ -7855,6 +7855,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Find me something calm and acoustic on Resonate", "A few tracks, each with its artist."],
               ["Show me the first one", "A Resonate card. Play plays it right in the chat."],
+              ["Who is this artist, and what are their best tracks?", "The artist's own profile, their releases and their most listened tracks."],
               ["Save it, and make a playlist called Sunday morning with it", "Done in your library. ChatGPT asks you to confirm each change."],
               ["What do you know about my taste?", "A short summary of your genres and moods, never a listening history."],
             ],

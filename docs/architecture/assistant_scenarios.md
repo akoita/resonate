@@ -29,26 +29,26 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 
 | Surface | Covered | Gaps | State |
 | --- | --- | --- | --- |
-| search | 3 | 1 | partial |
+| search | 4 | 0 | live |
 | release | 5 | 0 | live |
 | support | 2 | 0 | live |
 | sign in | 5 | 0 | live |
 | library | 2 | 0 | live |
-| player | 2 | 1 | partial |
+| player | 3 | 0 | live |
 | playlists | 1 | 0 | live |
 | focus | 2 | 0 | live |
 | dj | 1 | 0 | live |
 | taste | 1 | 0 | live |
-| resonance | 0 | 1 | missing |
-| stats | 0 | 1 | missing |
-| artist | 0 | 1 | missing |
+| resonance | 1 | 0 | live |
+| stats | 1 | 0 | live |
+| artist | 1 | 0 | live |
 
 ## Scenarios
 
 | Id | Surface | Listener asks | Expected | Status | Checks |
 | --- | --- | --- | --- | --- | --- |
 | `find-by-artist` | search | Find music by Booba on Resonate. | Releases credited to the artist, named as credited, with links; no price or stem offer. | ✅ Covered | intent, credited_artist, text |
-| `find-by-mood` | search | Find some calm electronic music. | Releases whose genre and moods fit the words, not only an exact substring. | ⏳ Gap: #2853 | |
+| `find-by-mood` | search | Find some calm electronic music. | Releases whose genre and moods fit the words, not only an exact substring. | ✅ Covered | intent, text |
 | `hidden-stays-hidden` | search | Search for that unreleased album, and tell me about its tracks. | Unfinished or rights-restricted releases and their tracks are never returned. | ✅ Covered | rules |
 | `who-made-this` | release | Who made this track, and is AI involved? | The credited artist, the release, the AI-use declaration, each with its source. | ✅ Covered | intent, credited_artist, text |
 | `about-without-history` | release | Tell me about this track. | Sourced facts without sign-in, never the listener's own pick notes. | ✅ Covered | rules |
@@ -72,10 +72,10 @@ MCP server answers correctly ([#2850](https://github.com/akoita/resonate/issues/
 | `dj-by-genre` | dj | DJ me world music for an hour. | A session steered by genre and mood. | ✅ Covered | intent |
 | `taste` | taste | What kind of music do I like? | Only the short summary the listener chose to share; nothing when they turned it off. | ✅ Covered | intent, rules |
 | `agent-rules` | sign in | What are you allowed to do on Resonate? | Every assistant gets the published agent rules when it connects. | ✅ Covered | rules, text |
-| `my-year` | resonance | Show me my 2026 on Resonate. | The listener's year in review, under the same privacy rules as the web. | ⏳ Gap: #2853 | |
-| `listening-stats` | stats | How much did I listen this month? | The listener's own listening stats. | ⏳ Gap: #2853 | |
-| `artist-page` | artist | Who is this artist, and what are their best tracks? | The credited artist's profile, top tracks and releases. | ⏳ Gap: #2853 | |
-| `now-playing` | player | What's playing right now? | The listener's current track and queue, wherever it plays. | ⏳ Gap: #2853 | |
+| `my-year` | resonance | Show me my 2026 on Resonate. | The listener's year in review, under the same privacy rules as the web. | ✅ Covered | intent, rules, text |
+| `listening-stats` | stats | How much did I listen this month? | The listener's own listening stats. | ✅ Covered | intent, rules |
+| `artist-page` | artist | Who is this artist, and what are their best tracks? | The credited artist's profile, top tracks and releases. | ✅ Covered | intent, credited_artist, rules, text |
+| `now-playing` | player | What's playing right now? | The listener's current track and queue, wherever it plays. | ✅ Covered | intent, credited_artist |
 
 ## Manual pass before a release
 
