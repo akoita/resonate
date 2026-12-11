@@ -1625,6 +1625,15 @@ from the JWT, never the request body.
   studio, and whether a provider's own mark is enough for a draft the
   provider returns whole.
 
+- See the song (Vision Sprint 70, epic #2590, in progress). The Create
+  panel's Mix stems side is four cards, one open at a time (#2940): Vibe
+  (the starters), Feel (speed, key, keep original pitch), Space & tone
+  (space, tone, warmth) and Shape & beat (song length and shape, the beat
+  maker, one-click arrangements). A closed card shows what it changes in one
+  line ("Slowed 0.85× · −1 key", or "Original"). Describe it stays above the
+  cards. Still to come in the sprint: named and coloured sections (#2941),
+  full undo and redo (#2942) and snapshots A to D (#2943).
+
 ## Planned Surfaces
 
 - UI: marketplace listing card remix affordances beyond the existing

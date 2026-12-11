@@ -4136,7 +4136,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "In the Create panel, keep \"Mix stems\" selected and pick a vibe under Vibe: Slowed + reverb, Sped up, Lo-fi, Dreamy, or Club.",
+              "In the Create panel, keep \"Mix stems\" selected and pick a vibe in the Vibe card: Slowed + reverb, Sped up, Lo-fi, Dreamy, or Club.",
               "Press Play (the round button in the transport). Your changes play right away.",
               "Press Original in the transport to hear the song as released, then Arrangement to come back to yours. Compare at the same point in the song.",
               "Happy with it? Press \"Render mix\" at the bottom of the Create panel. Your mix appears in the Drafts panel after a short wait.",
@@ -4147,10 +4147,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-vibe.png`,
-              alt: "The Vibe section with Slowed + reverb selected: speed at 0.85×, Space at 45%, and Tone slightly darker, plus the Keep original pitch switch and the Key control.",
-              caption: "A vibe sets the sliders below it for you. Here, Slowed + reverb.",
+              alt: "The Create panel's four cards. Vibe is open with Slowed + reverb selected; the closed Feel card reads Slowed 0.85× and the Space & tone card reads Space 45% and Darker 15%.",
+              caption: "Four cards, one open at a time. A closed card sums up what it changes.",
               width: 334,
-              height: 512,
+              height: 412,
               source: LOCAL,
             },
           },
@@ -4329,9 +4329,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "One-click arrangements, at the bottom of the Create panel: Acapella (vocals only), Instrumental (no vocals), Drums & bass, and Breakdown → drop (drums, bass and percussion drop out for the first half, then return).",
+              "One-click arrangements, in the Shape & beat card: Acapella (vocals only), Instrumental (no vocals), Drums & bass, and Breakdown → drop (drums, bass and percussion drop out for the first half, then return).",
               "They set mutes and sections you can keep editing, and work with any vibe.",
-              "Song length & shape: Original length (as released), Extended mix (a longer intro and outro, handy for DJs), or Short edit (about a third shorter, fading out). Each shows the length change, like \"1:04 → 1:36\".",
+              "Song length & shape, in the same card: Original length (as released), Extended mix (a longer intro and outro, handy for DJs), or Short edit (about a third shorter, fading out). Each shows the length change, like \"1:04 → 1:36\".",
               "Open the ⋯ menu on any section in the ruler to Repeat this section, Remove it, Move earlier, Move later, Fade in, or Fade out.",
               "Build-up, in the same menu, turns a section into a lead-in: the bass filters away and it gets a little louder until the next section drops in at full sound.",
               "A build-up is free, works in preview and render, and shows ↗ in the ruler. A remix can have up to 24. A looping section plays without its build-up or fades.",
@@ -4380,7 +4380,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Under the Speed slider in the Vibe section you'll find two extra controls for changing how the song moves and where it sits.",
+            text: "In the Feel card, under the Speed slider, you'll find two extra controls for changing how the song moves and where it sits.",
           },
           {
             kind: "list",
@@ -4413,7 +4413,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "In \"Add a beat\", pick a pattern: Four on the floor, Boom bap, Trap, Breakbeat, or Half-time. A Beat row joins the Session.",
+              "In the Shape & beat card, under \"Add a beat\", pick a pattern: Four on the floor, Boom bap, Trap, Breakbeat, or Half-time. A Beat row joins the Session.",
               "Choose a drum kit (Punchy, 808, or Lo-fi) and tap the steps in the grid (Kick, Snare, Clap, Hat, Open hat, 16 steps a bar) to change the pattern. Groove goes from Straight to Swung.",
               "The beat locks to the song's tempo. Switch it off in any section from its row, like a stem. \"Remove beat\" takes it out.",
               "The beat maker needs a measured tempo; the studio tells you when a song doesn't have one yet.",
