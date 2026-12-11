@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { emailSignInEnabled, signedInWithEmail } from "../../lib/hostedKernelAccount";
 import { rememberedAccount } from "../../lib/rememberedAccount";
 import AddEmailSignIn from "./AddEmailSignIn";
+import AddPasskeySignIn from "./AddPasskeySignIn";
 import { getSignInMethods, type SignInMethodsState } from "../../lib/api";
 import { Button } from "../ui/Button";
 
@@ -29,6 +30,8 @@ export type SignInMethodsViewProps = {
    * masked address this browser remembers, when it has one.
    */
   emailAccount?: { label: string | null };
+  /** The "Add a passkey" block (or its removal), for an account that signs in with email. */
+  addPasskey?: ReactNode;
 };
 
 export function formatSignInDate(iso: string, withTime = false): string | null {
@@ -38,7 +41,7 @@ export function formatSignInDate(iso: string, withTime = false): string | null {
 }
 
 /** Settings → Sign-in methods (#2877): what this account signs in with today. */
-export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailAccount }: SignInMethodsViewProps) {
+export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailAccount, addPasskey }: SignInMethodsViewProps) {
   if (load.status === "loading") {
     return (
       <div className="usage-empty" role="status">
@@ -61,27 +64,50 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
   const { passkeys } = load.methods;
   const emails = load.methods.emails ?? [];
 
-  // An account opened with an emailed code has no passkey: the code is its way in.
-  if (passkeys.length === 0 && emailAccount) {
+  // An account created with an emailed code: the code is its main way in. It
+  // may have added a passkey as a second one, and may be open with either.
+  const addedPasskeys = load.methods.addedPasskeys ?? [];
+  if (passkeys.length === 0 && (emailAccount || addedPasskeys.length > 0)) {
+    const hasPasskey = addedPasskeys.length > 0;
     return (
-      <div className="email-notices" data-state="email">
+      <div className="email-notices" data-state={hasPasskey ? "email-passkey" : "email"}>
         <ul className="sign-in-methods__list">
           <li className="email-notices__address">
             <span className="email-notices__address-text">Email code</span>
             <span className="email-notices__hint">
-              {emailAccount.label ? `Sent to ${emailAccount.label}` : "Sent to the address you signed up with"}
+              {emailAccount?.label ? `Sent to ${emailAccount.label}` : "Sent to the address you signed up with"}
             </span>
           </li>
+          {addedPasskeys.map((passkey) => {
+            const added = formatSignInDate(passkey.addedAt);
+            return (
+              <li key={passkey.id} className="email-notices__address">
+                <span className="email-notices__address-text">Passkey</span>
+                <span className="email-notices__hint">{added ? `Added ${added}` : null}</span>
+              </li>
+            );
+          })}
         </ul>
-        <p className="email-notices__note">
-          You sign in with a 6-digit code we email you. There is no password and no passkey on this
-          account. The same address always opens this account.
-        </p>
+        {hasPasskey ? (
+          <p className="email-notices__note">
+            You have two ways in: a 6-digit code we email you, or your passkey. Either one can sign
+            in and pay, so keep both safe. If you lose one, sign in with the other.
+          </p>
+        ) : (
+          <p className="email-notices__note">
+            You sign in with a 6-digit code we email you. There is no password and no passkey on this
+            account. The same address always opens this account.
+          </p>
+        )}
         <p className="email-notices__warning">
-          Whoever can read that mailbox can sign in here, so protect it with a strong password and
-          two-step verification. If you lose access to the mailbox, you lose the way into this
-          account.
+          {hasPasskey
+            ? "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification."
+            : "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification. If you lose access to the mailbox, you lose the way into this account."}
         </p>
+        {addPasskey}
+        {hasPasskey && !emailAccount ? (
+          <p className="email-notices__hint">To remove the passkey, sign in with your email code first.</p>
+        ) : null}
         <p className="email-notices__hint">
           The code always goes to the address you signed up with. Changing your address for notices
           does not change it.
@@ -195,12 +221,26 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
   const canAddEmail =
     emailEnabled && Boolean(token) && load.status === "ready" && load.methods.passkeys.length > 0;
 
+  // Adding or removing a passkey is approved by the email key, so it is
+  // offered only in a session opened with the emailed code.
+  const canManagePasskey =
+    emailEnabled && Boolean(token) && Boolean(emailSession) && load.status === "ready" && load.methods.passkeys.length === 0;
+
   return (
     <SignInMethodsView
       load={load}
       onRetry={retry}
       onOpenEmail={onOpenEmail}
       emailAccount={emailSession ? { label: emailSession.slice("email:".length) || null } : undefined}
+      addPasskey={
+        canManagePasskey && token && load.status === "ready" ? (
+          <AddPasskeySignIn
+            token={token}
+            hasPasskey={(load.methods.addedPasskeys ?? []).length > 0}
+            onChanged={() => setAttempt((n) => n + 1)}
+          />
+        ) : undefined
+      }
       addEmail={canAddEmail && token ? <AddEmailSignIn token={token} onAdded={() => setAttempt((n) => n + 1)} /> : undefined}
     />
   );

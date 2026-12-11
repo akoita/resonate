@@ -3,11 +3,10 @@
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { rememberSignIn } from "../../lib/rememberedAccount";
-import { fetchNonce, fetchWallet, lookupEmailSigner, saveSignInEmailAsContact, verifySignature, type WalletRecord } from "../../lib/api";
+import { fetchNonce, fetchWallet, lookupEmailSigner, lookupPasskeySigner, saveSignInEmailAsContact, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
 import { syncPlaylists } from "../../lib/playlistStore";
 import { useZeroDev } from "./ZeroDevProviderClient";
-import { getKernelAccountConfig } from "../../lib/accountAbstraction";
 import { welcomeMoneyMessage } from "../../lib/walletPlainWords";
 import { markFundingAnnouncementSeen } from "../../lib/fundingAnnouncement";
 import { getPasskeyRpId, getPasskeyServerUrl } from "../../lib/passkeyConfig";
@@ -23,6 +22,7 @@ import type { WebAuthnMode } from "@zerodev/passkey-validator";
 import { useToast } from "../ui/Toast";
 import { INVITE_STATUS_MESSAGES, isInviteStatus } from "../../lib/invitationCopy";
 import { signVerifiableMessage, type SigningAccount } from "@/lib/verifiableSignature";
+import { buildPasskeyKernelAccount, parseAddedPasskeyTarget, rememberAddedPasskeyTarget } from "../../lib/addedPasskey";
 import {
   EMAIL_SESSION_EXPIRED_MESSAGE,
   OPEN_SIGN_IN_EVENT,
@@ -357,18 +357,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       return { account: restored, webAuthnKey: undefined };
     }
 
-    const sdk = await import("@zerodev/sdk");
-    const { createKernelAccount } = sdk;
     const passkey = await import("@zerodev/passkey-validator");
-    const { toPasskeyValidator, toWebAuthnKey, PasskeyValidatorContractVersion } = passkey;
+    const { toWebAuthnKey } = passkey;
 
     // Always use real passkeys (either self-hosted or ZeroDev)
     // This ensures local dev validates the same auth path as production.
 
     // Path 2 & 3: Real Passkeys (either self-hosted or ZeroDev)
-    const accountConfig = getKernelAccountConfig(chainId);
-    const { entryPoint, kernelVersion } = accountConfig;
-
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
     if (!projectId) {
@@ -393,17 +388,21 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           : {}),
       });
 
-      const passkeyValidator = await toPasskeyValidator(publicClient, {
-        webAuthnKey,
-        entryPoint,
-        kernelVersion,
-        validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
-      });
-
-      const account = await createKernelAccount(publicClient, {
-        plugins: { sudo: passkeyValidator },
-        ...accountConfig,
-      });
+      // #2877: a passkey that was added to an email account opens that
+      // account, as its second key. The lookup grants nothing: the server
+      // still proves the signature against the account. A failed lookup stops
+      // the sign-in, so the passkey is never taken for a brand-new account.
+      const target =
+        webAuthnMode === passkey.WebAuthnMode.Login
+          ? parseAddedPasskeyTarget(
+              await lookupPasskeySigner({
+                pubKeyX: webAuthnKey.pubX.toString(16).padStart(64, "0"),
+                pubKeyY: webAuthnKey.pubY.toString(16).padStart(64, "0"),
+              }),
+            )
+          : null;
+      const account = await buildPasskeyKernelAccount(publicClient, chainId, webAuthnKey, target);
+      rememberAddedPasskeyTarget(webAuthnKey, target);
 
       return { account, webAuthnKey };
     };

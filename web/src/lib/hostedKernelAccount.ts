@@ -164,6 +164,6 @@ export async function restoreHostedKernelAccount(publicClient: PublicClient, cha
 
 export const EMAIL_SESSION_EXPIRED_MESSAGE = "Your email sign-in has expired. Please sign in again.";
 
-/** Quick checkout signs with a passkey today; email accounts use the standard checkout. */
+/** Quick checkout signs with a passkey account's own key today; accounts created with email use the standard checkout. */
 export const EMAIL_QUICK_CHECKOUT_MESSAGE =
-  "Quick checkout is not available yet when you sign in with email. Please use the standard checkout.";
+  "Quick checkout is not available yet for accounts created with email. Please use the standard checkout.";
