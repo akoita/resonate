@@ -44,9 +44,11 @@ module.exports = async function globalSetup() {
   // 88+ accumulated per-suite pools stay comfortably under max_connections.
   env.DATABASE_URL = `${pgContainer.getConnectionUri()}?connection_limit=4`;
 
-  // Push Prisma schema (no programmatic API exists for this)
+  // Push Prisma schema (no programmatic API exists for this). The container
+  // is new and empty, so no `--accept-data-loss`: Prisma 7 refuses that flag
+  // when it runs under an AI coding agent without the person's consent.
   console.log('📦 Pushing Prisma schema...');
-  execSync('npx prisma db push --accept-data-loss', {
+  execSync('npx prisma db push', {
     cwd: BACKEND_ROOT,
     env: Object.assign({}, process.env, { DATABASE_URL: env.DATABASE_URL }),
     stdio: 'pipe',
