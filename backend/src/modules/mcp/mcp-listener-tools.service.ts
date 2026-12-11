@@ -37,6 +37,7 @@ import {
   type FocusSessionView,
 } from "./focus_sessions.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
+import { StateReplicationService } from "../shared/state_replication.service";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
 import { lookupArtistAbout } from "./mcp_artist_about";
 import {
@@ -75,6 +76,8 @@ const PLAY_TRACKS_MAX = 25;
 /** The chat queue holds at most this many tracks, for a few hours (in memory, like the open-player list). */
 const CHAT_QUEUE_MAX = 50;
 const CHAT_QUEUE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Channel on which backend instances share chat queues (#2952). */
+const CHAT_QUEUE_CHANNEL = "mcp-chat-queue";
 
 const idSchema = z.string().trim().min(1).max(ID_MAX_LENGTH);
 const trackIdsSchema = (max: number) => z.array(idSchema).min(1).max(max);
@@ -195,7 +198,19 @@ export class McpListenerToolsService {
     @Optional() private readonly analyticsConsent?: AnalyticsConsentService,
     @Optional() private readonly listeningStats?: ListeningStatsService,
     @Optional() private readonly yearRecaps?: YearRecapService,
-  ) {}
+    @Optional() private readonly replication?: StateReplicationService,
+  ) {
+    this.replication?.subscribe(CHAT_QUEUE_CHANNEL, (message) => {
+      const change = message as { userId?: unknown; entry?: { trackIds?: unknown; updatedAt?: unknown } | null } | null;
+      if (!change || typeof change.userId !== "string") return;
+      const entry = change.entry;
+      if (entry && Array.isArray(entry.trackIds) && typeof entry.updatedAt === "number") {
+        this.chatQueues.set(change.userId, { trackIds: entry.trackIds.filter((id): id is string => typeof id === "string"), updatedAt: entry.updatedAt });
+      } else {
+        this.chatQueues.delete(change.userId);
+      }
+    });
+  }
 
   /** Public About this track; registered for everyone, signed in or not. */
   registerPublicTools(server: McpServer) {
@@ -1199,7 +1214,7 @@ export class McpListenerToolsService {
             throw new ListenerToolError("NOT_ALLOWED", `The chat queue already holds ${CHAT_QUEUE_MAX} tracks. Let some play first.`);
           }
           const added = tracks.slice(0, room);
-          this.chatQueues.set(userId, { trackIds: [...queued, ...added.map((t) => t.id)], updatedAt: Date.now() });
+          this.setChatQueue(userId, { trackIds: [...queued, ...added.map((t) => t.id)], updatedAt: Date.now() });
           const names = added.slice(0, 3).map((t) => {
             const credited = creditedArtist(t.artist, t.release);
             return `${t.title}${credited.name ? ` by ${credited.name}` : ""}`;
@@ -1228,7 +1243,7 @@ export class McpListenerToolsService {
       async (_args, extra) =>
         this.run("player.take_queue", extra as ToolExtra, { signIn: true }, async (userId) => {
           const ids = this.chatQueueFor(userId);
-          this.chatQueues.delete(userId);
+          this.setChatQueue(userId, null);
           const tracks = ids.length ? await this.playerTracks(ids) : [];
           return {
             summary: tracks.length ? `${countLabel(tracks.length, "queued track")} to play next.` : "Nothing is queued.",
@@ -1236,6 +1251,13 @@ export class McpListenerToolsService {
           };
         }),
     );
+  }
+
+  /** Set or clear a listener's chat queue here and on the other backend instances (#2952). */
+  private setChatQueue(userId: string, entry: { trackIds: string[]; updatedAt: number } | null) {
+    if (entry) this.chatQueues.set(userId, entry);
+    else this.chatQueues.delete(userId);
+    this.replication?.publish(CHAT_QUEUE_CHANNEL, { userId, entry });
   }
 
   /** The tracks queued for the listener's chat card, while they are fresh. */

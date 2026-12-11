@@ -2,6 +2,7 @@ import { PLAYABLE_TRACK_WHERE } from "../catalog/track-availability";
 import { BadRequestException, Inject, Injectable, Optional } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { EventBus } from "../shared/event_bus";
+import { StateReplicationService, type StateReplication } from "../shared/state_replication.service";
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 
@@ -222,6 +223,14 @@ export class PrismaPlaybackIntentCatalogResolver implements PlaybackIntentCatalo
   }
 }
 
+/** Channel on which backend instances share player state (#2952). */
+const PLAYBACK_STATE_CHANNEL = "playback-intents";
+
+type ReplicatedPlaybackChange =
+  | { kind: "device"; device: PlaybackDevice }
+  | { kind: "command"; command: PlaybackIntentCommand }
+  | { kind: "capability"; capability: PlaybackCapability };
+
 @Injectable()
 export class PlaybackIntentsService {
   private readonly capabilities = new Map<string, PlaybackCapability>();
@@ -229,13 +238,53 @@ export class PlaybackIntentsService {
   private readonly commands = new Map<string, PlaybackIntentCommand>();
   private readonly requestTimestamps = new Map<string, number[]>();
 
+  private readonly replication?: StateReplication;
+
   constructor(
     @Optional()
     @Inject(PLAYBACK_INTENT_CATALOG_RESOLVER)
     private readonly catalogResolver?: PlaybackIntentCatalogResolver,
     @Optional()
     private readonly eventBus?: EventBus,
-  ) {}
+    // #2952: open players, commands and capabilities are shared with the other
+    // backend instances, so a request on any instance sees the same state.
+    @Optional()
+    replication?: StateReplicationService,
+  ) {
+    this.replication = replication;
+    this.replication?.subscribe(PLAYBACK_STATE_CHANNEL, (message) => this.applyReplicated(message));
+  }
+
+  /** Apply a change another instance made (#2952). */
+  private applyReplicated(message: unknown) {
+    const change = message as ReplicatedPlaybackChange | null;
+    if (!change || typeof change !== "object") return;
+    if (change.kind === "device" && change.device?.ownerUserId && change.device.deviceId) {
+      this.devices.set(deviceKey(change.device.ownerUserId, change.device.deviceId), change.device);
+    } else if (change.kind === "command" && change.command?.commandId) {
+      const current = this.commands.get(change.command.commandId);
+      if (!current || current.updatedAt <= change.command.updatedAt) {
+        this.commands.set(change.command.commandId, change.command);
+      }
+    } else if (change.kind === "capability" && change.capability?.id) {
+      this.capabilities.set(change.capability.id, change.capability);
+    }
+  }
+
+  private setDevice(device: PlaybackDevice) {
+    this.devices.set(deviceKey(device.ownerUserId, device.deviceId), device);
+    this.replication?.publish(PLAYBACK_STATE_CHANNEL, { kind: "device", device } satisfies ReplicatedPlaybackChange);
+  }
+
+  private setCommand(command: PlaybackIntentCommand) {
+    this.commands.set(command.commandId, command);
+    this.replication?.publish(PLAYBACK_STATE_CHANNEL, { kind: "command", command } satisfies ReplicatedPlaybackChange);
+  }
+
+  private setCapability(capability: PlaybackCapability) {
+    this.capabilities.set(capability.id, capability);
+    this.replication?.publish(PLAYBACK_STATE_CHANNEL, { kind: "capability", capability } satisfies ReplicatedPlaybackChange);
+  }
 
   capabilitiesForOwner(ownerUserId: string) {
     const capability = this.defaultOwnerCapability(ownerUserId);
@@ -267,7 +316,7 @@ export class PlaybackIntentsService {
       rateLimitPerMinute: normalizeRateLimit(input.rateLimitPerMinute),
       createdAt: input.createdAt || now,
     };
-    this.capabilities.set(capability.id, capability);
+    this.setCapability(capability);
     return capability;
   }
 
@@ -277,7 +326,7 @@ export class PlaybackIntentsService {
       return { status: "not_found" as const, capabilityId };
     }
     const revoked = { ...capability, revokedAt: new Date().toISOString() };
-    this.capabilities.set(capabilityId, revoked);
+    this.setCapability(revoked);
     return { status: "revoked" as const, capability: revoked };
   }
 
@@ -294,7 +343,7 @@ export class PlaybackIntentsService {
       lastSeenAt: now,
     };
     // Keyed per owner: a device id another user chose never replaces theirs.
-    this.devices.set(deviceKey(ownerUserId, device.deviceId), device);
+    this.setDevice(device);
     return device;
   }
 
@@ -483,12 +532,12 @@ export class PlaybackIntentsService {
       updatedAt: new Date().toISOString(),
       reason: input.reason,
     };
-    this.commands.set(command.commandId, updated);
+    this.setCommand(updated);
     if (input.currentTrackId && command.deviceId) {
       const key = deviceKey(command.ownerUserId, command.deviceId);
       const device = this.devices.get(key);
       if (device) {
-        this.devices.set(key, {
+        this.setDevice({
           ...device,
           currentTrackId: input.currentTrackId,
           state: input.outcome === "playing" ? "playing" : device.state,
@@ -714,7 +763,7 @@ export class PlaybackIntentsService {
       updatedAt: now,
       reason: input.reason,
     };
-    this.commands.set(command.commandId, command);
+    this.setCommand(command);
     return command;
   }
 
