@@ -54,7 +54,8 @@ export function formatCurrency(
 }
 
 /**
- * A date (or date and time) in the reader's language. Pass `timeZone: "UTC"`
+ * A date (or date and time) in the reader's language, or "" for a value that
+ * is not a date (Intl throws on one; an empty label beats a broken screen). Pass `timeZone: "UTC"`
  * for calendar dates that must not move with the viewer's time zone, and for
  * anything rendered on the server, which does not know the viewer's zone.
  */
@@ -63,5 +64,7 @@ export function formatDate(
   options: Intl.DateTimeFormatOptions,
   locale: string = DEFAULT_LOCALE,
 ): string {
-  return dateFormat(locale, options).format(value instanceof Date ? value : new Date(value));
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return dateFormat(locale, options).format(date);
 }

@@ -10,6 +10,10 @@ describe("locale-aware formatting (#2936)", () => {
     expect(formatCurrency(12.5, "EUR", "fr")).toBe("12,50 €");
   });
 
+  it("returns an empty label for a value that is not a date", () => {
+    expect(formatDate("nope", { month: "short", day: "numeric" })).toBe("");
+  });
+
   it("formats dates for the locale, in UTC when asked", () => {
     const day = "2026-12-31T23:30:00Z";
     expect(formatDate(day, { month: "short", day: "numeric", timeZone: "UTC" })).toBe("Dec 31");

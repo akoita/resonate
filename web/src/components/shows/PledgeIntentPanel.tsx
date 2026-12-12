@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "next-intl";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../auth/AuthProvider";
@@ -36,6 +37,7 @@ interface Props {
 }
 
 export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
+  const locale = useLocale();
   const { address, smartAccountAddress, token, status, connect } = useAuth();
   const { chainId } = useZeroDev();
   const { executePledge, phase, pending, error: executionError, txHash } = useShowPledgeExecution();
@@ -114,7 +116,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
     if (phase === "signing") return "Confirm in your wallet...";
     if (phase === "confirming") return "Confirming your pledge...";
     if (status !== "authenticated") return "Sign in to pledge";
-    return selectedTier ? `Pledge ${formatMoney(selectedTier.amountCents, selectedTier.currency)}` : "Pledge";
+    return selectedTier ? `Pledge ${formatMoney(selectedTier.amountCents, selectedTier.currency, locale)}` : "Pledge";
   }, [loading, phase, status, selectedTier]);
 
   const refundButtonLabel = useMemo(() => {
@@ -245,7 +247,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
                 onClick={() => setSelectedTierId(tier.id)}
                 aria-pressed={selected}
               >
-                <strong>{formatMoney(tier.amountCents, tier.currency)}</strong>
+                <strong>{formatMoney(tier.amountCents, tier.currency, locale)}</strong>
                 <span>{tier.title}</span>
                 {tier.description ? (
                   <small>{tier.description}</small>

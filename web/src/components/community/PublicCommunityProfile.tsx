@@ -249,8 +249,8 @@ function ownedMomentArtist(owned: OwnedMoment): string | null {
   return track ? `${name} — ${track}` : name;
 }
 
-// Deterministic, locale-independent acquired date for the public showcase so the
-// server-rendered markup is stable across environments (UTC, en-US).
+// Acquired date for the public showcase, in UTC and the active locale, so the
+// server-rendered markup does not depend on the server's time zone.
 function formatAcquiredDate(acquiredAt: string | null, locale: string): string | null {
   if (!acquiredAt) return null;
   const date = new Date(acquiredAt);

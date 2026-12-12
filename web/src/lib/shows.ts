@@ -2400,15 +2400,23 @@ function mapBackendStatus(status: string): CampaignStatus {
  * for the progress readout; the pledge flow will render cents later).
  */
 export function formatMoney(cents: number, currency: Campaign["currency"], locale: string = DEFAULT_LOCALE): string {
-  return formatCurrency(Math.floor(cents / 100), currency, locale, { maximumFractionDigits: 0 });
+  return formatCurrency(Math.floor(cents / 100), currency, locale, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 /**
- * Format a cents amount compact: 6_720_000 → "€67.2k".
+ * Format a cents amount compact: 6_720_000 → "€67.2k" in English. Other
+ * locales use Intl's compact notation ("67,2 k €" in French).
  */
 export function formatMoneyCompact(cents: number, currency: Campaign["currency"], locale: string = DEFAULT_LOCALE): string {
   const amount = cents / 100;
   const symbol = currency === "EUR" ? "€" : "$";
+  if (amount >= 1000 && !locale.startsWith("en")) {
+    return formatCurrency(amount, currency, locale, {
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    });
+  }
   if (amount >= 1000) {
     const k = amount / 1000;
     // 67.2 → "67.2", 80 → "80"
