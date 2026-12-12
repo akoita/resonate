@@ -117,7 +117,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
     if (phase === "confirming") return "Confirming your pledge...";
     if (status !== "authenticated") return "Sign in to pledge";
     return selectedTier ? `Pledge ${formatMoney(selectedTier.amountCents, selectedTier.currency, locale)}` : "Pledge";
-  }, [loading, phase, status, selectedTier]);
+  }, [loading, phase, status, selectedTier, locale]);
 
   const refundButtonLabel = useMemo(() => {
     if (refundPhase === "checking") return "Checking refund...";
