@@ -10,13 +10,19 @@ import { vi } from "vitest";
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
   const { default: en } = await import("./messages/en.json");
+  // One translator per namespace, so `t` is stable across renders as it is in the app.
+  const fallbacks = new Map<string, unknown>();
   return {
     ...actual,
     useTranslations: ((namespace?: string) => {
       try {
         return actual.useTranslations(namespace as never);
       } catch {
-        return actual.createTranslator({ locale: "en", messages: en, namespace: namespace as never });
+        const key = namespace ?? "";
+        if (!fallbacks.has(key)) {
+          fallbacks.set(key, actual.createTranslator({ locale: "en", messages: en, namespace: namespace as never }));
+        }
+        return fallbacks.get(key);
       }
     }) as typeof actual.useTranslations,
   };

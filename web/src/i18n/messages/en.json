@@ -168,11 +168,11 @@
     "gateLabel": "Your account",
     "gateDefault": "Sign in to continue.",
     "gateNewHere": "New here? Choose Create account at the top of the page.",
-    "yourAccount": "Your account",
     "chipLabel": "Signed in. Open your account.",
     "chipLabelNamed": "Signed in as {name}. Open your account.",
     "legal": "By creating an account, you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy> and <refunds>Refund Policy</refunds>.",
-    "enterInviteCode": "Enter an invitation code"
+    "enterInviteCode": "Enter an invitation code",
+    "accountFallbackName": "Your account"
   },
   "About": {
     "version": "Version",
@@ -193,11 +193,12 @@
       "invalid": "This unsubscribe link is not valid. You can change your email notices in Settings.",
       "email_rate_limited": "You've asked for several confirmation emails. Please wait before asking again.",
       "email_rate_limited_minutes": "You've asked for several confirmation emails. Please try again in {minutes, plural, one {# minute} other {# minutes}}.",
-      "not_pending": "That address is no longer waiting for confirmation. Refresh to see where it stands.",
-      "input_empty": "Enter your email address.",
-      "input_too_long": "That address is too long.",
-      "input_shape": "That does not look like an email address."
-    }
+      "notPending": "That address is no longer waiting for confirmation. Refresh to see where it stands.",
+      "inputEmpty": "Enter your email address.",
+      "inputTooLong": "That address is too long.",
+      "inputShape": "That does not look like an email address."
+    },
+    "rateLimited": "You are doing that a bit too quickly. Please wait a moment and try again."
   },
   "SignupEmail": {
     "title": "Add an email address?",
@@ -242,13 +243,13 @@
     "queueLabel": "Queue, track {position} of {total}{minutes, plural, =0 {} one {, # minute left} other {, # minutes left}}. {action, select, hide {Hide} other {Show}} the queue.",
     "hideQueue": "Hide the queue",
     "showQueue": "Show the queue",
-    "queuePrefix": "N° ",
-    "queueMinutes": " · {minutes} min",
     "mute": "Mute",
     "unmute": "Unmute",
     "volume": "Volume",
     "volumeValue": "{percent} percent",
     "statusIntro": "{intro}, before {title}",
-    "statusPlaying": "{playing, select, yes {Playing} other {Paused}}: {title} by {artist}"
+    "statusPlaying": "{playing, select, yes {Playing} other {Paused}}: {title} by {artist}",
+    "queueCount": "<prefix>N° </prefix>{position} / {total}{minutes, plural, =0 {} other {<time> · # min</time>}}",
+    "positionValue": "{percent} percent"
   }
 }

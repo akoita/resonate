@@ -1,6 +1,5 @@
-import { createTranslator, useTranslations, type Messages } from "next-intl";
+import { useTranslations, type Messages } from "next-intl";
 import { useCallback } from "react";
-import en from "./messages/en.json";
 
 /**
  * Error wording (#838, #2937). Backend errors carry a stable `code`; the web
@@ -10,6 +9,8 @@ import en from "./messages/en.json";
  *
  * Library code returns an `ErrorMessage` (what to say), and components turn it
  * into text with `useErrorText` (how to say it in the reader's language).
+ * Tests use `englishErrorText` from `./errorsEnglish`, kept apart so client
+ * bundles do not carry a second copy of the catalog.
  */
 
 type Leaves<T, Prefix extends string = ""> = {
@@ -23,21 +24,14 @@ export type ErrorMessage =
   /** The server's own explanation, shown as sent (for example a suspension reason). */
   | { text: string };
 
-type Format = (key: string, values?: Record<string, string | number>) => string;
+export type Format = (key: string, values?: Record<string, string | number>) => string;
 
-function render(format: Format, message: ErrorMessage): string {
+export function renderErrorMessage(format: Format, message: ErrorMessage): string {
   return "text" in message ? message.text : format(message.key, message.values);
 }
 
 /** Turns an `ErrorMessage` into text in the active locale. */
 export function useErrorText(): (message: ErrorMessage) => string {
   const t = useTranslations("Errors");
-  return useCallback((message: ErrorMessage) => render(t as unknown as Format, message), [t]);
-}
-
-const english = createTranslator({ locale: "en", messages: en, namespace: "Errors" });
-
-/** English text for an `ErrorMessage`, for tests and for code outside React. */
-export function englishErrorText(message: ErrorMessage): string {
-  return render(english as unknown as Format, message);
+  return useCallback((message: ErrorMessage) => renderErrorMessage(t as unknown as Format, message), [t]);
 }

@@ -108,7 +108,7 @@ export default function PlayerBar() {
           onChange={(event) => seek(Number(event.currentTarget.value))}
           onClick={(event) => event.stopPropagation()}
           aria-label={t("position")}
-          aria-valuetext={`${Math.round(progress)} percent`}
+          aria-valuetext={t("positionValue", { percent: Math.round(progress) })}
         />
 
       </div>
@@ -308,8 +308,13 @@ export default function PlayerBar() {
             <path d="M3 6h13" /><path d="M3 12h13" /><path d="M3 18h9" /><path d="m17 15 4 3-4 3z" />
           </svg>
           <span className="queue-count">
-            <span className="queue-count__prefix">{t("queuePrefix")}</span>{currentIndex + 1} / {queue.length}
-            {queueMinutes > 0 ? <span className="queue-count__time">{t("queueMinutes", { minutes: queueMinutes })}</span> : null}
+            {t.rich("queueCount", {
+              position: currentIndex + 1,
+              total: queue.length,
+              minutes: Math.max(0, queueMinutes),
+              prefix: (chunks) => <span className="queue-count__prefix">{chunks}</span>,
+              time: (chunks) => <span className="queue-count__time">{chunks}</span>,
+            })}
           </span>
         </button>
       </div>

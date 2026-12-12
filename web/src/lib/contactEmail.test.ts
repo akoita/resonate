@@ -22,7 +22,7 @@ import {
   tokenFromSearchParams,
   validateContactEmailInput,
 } from "./contactEmail";
-import { englishErrorText } from "../i18n/errors";
+import { englishErrorText } from "../i18n/errorsEnglish";
 import en from "../i18n/messages/en.json";
 
 const CONTACT_EMAIL_ERROR_MESSAGES = en.Errors.contactEmail;

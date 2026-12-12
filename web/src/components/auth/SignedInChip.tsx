@@ -16,7 +16,7 @@ export default function SignedInChip({ onSignOut }: { onSignOut: () => void }) {
   const { token, status } = useAuth();
   const { surfaces } = useProductSurfaces();
   const name = useAccountName(token, status === "authenticated");
-  const label = name ?? t("yourAccount");
+  const label = name ?? t("accountFallbackName");
   const initial = name ? name[0]!.toUpperCase() : null;
   const accountHref = surfaces.wallet ? "/wallet" : "/settings";
 
@@ -27,7 +27,7 @@ export default function SignedInChip({ onSignOut }: { onSignOut: () => void }) {
         prefetch={false}
         className="wallet-connected-info wallet-account-link"
         aria-label={name ? t("chipLabelNamed", { name }) : t("chipLabel")}
-        title={t("yourAccount")}
+        title={t("accountFallbackName")}
       >
         <span className="wallet-avatar" aria-hidden="true">
           {initial ?? (

@@ -20,7 +20,6 @@ import { normalizeQuery, type SearchResults } from "../shared/api/search";
 
 export type SearchGroupKey = "artists" | "releases" | "tracks" | "playlists";
 
-
 /** One row in the results panel. */
 export type SearchOption = {
   /** Unique within one result set; used for the option's DOM id. */
@@ -42,7 +41,7 @@ export type SearchDetailLabels = {
   trackCount: (count: number) => string;
 };
 
-/** "Album" from "album", "EP" from "ep", "Release" when the type is missing. */
+/** Upper-cases the first letter ("album" → "Album"); EP and a missing type are the caller's to word. */
 export function capitalizeReleaseType(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }

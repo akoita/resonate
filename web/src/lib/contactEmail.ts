@@ -60,9 +60,9 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A problem with what was typed, or null when it looks like an address. */
 export function validateContactEmailInput(input: string): ErrorMessage | null {
   const value = input.trim();
-  if (!value) return { key: "contactEmail.input_empty" };
-  if (value.length > CONTACT_EMAIL_MAX_LENGTH) return { key: "contactEmail.input_too_long" };
-  if (!EMAIL_SHAPE.test(value)) return { key: "contactEmail.input_shape" };
+  if (!value) return { key: "contactEmail.inputEmpty" };
+  if (value.length > CONTACT_EMAIL_MAX_LENGTH) return { key: "contactEmail.inputTooLong" };
+  if (!EMAIL_SHAPE.test(value)) return { key: "contactEmail.inputShape" };
   return null;
 }
 
@@ -133,9 +133,8 @@ export function describeContactEmailError(error: unknown): ErrorMessage {
     return contactEmailCodeMessage(code as ContactEmailErrorCode);
   }
   if (error instanceof ApiRequestError) {
-    // The API client's own rate-limit wording (lib/api.ts).
-    if (error.status === 429) return { text: error.message };
-    if (error.status === 409) return { key: "contactEmail.not_pending" };
+    if (error.status === 429) return { key: "rateLimited" };
+    if (error.status === 409) return { key: "contactEmail.notPending" };
     if (error.status === 403 && error.message && !error.message.startsWith("API ")) {
       // A suspended or closed account's own explanation (#2147).
       return { text: error.message };

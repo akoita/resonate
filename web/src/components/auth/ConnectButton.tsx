@@ -155,7 +155,7 @@ export default function ConnectButton() {
           <div className="wallet-connected-info">
             <span className="wallet-avatar" />
             <span className="wallet-address">
-              <span className="wallet-address-text">{t("yourAccount")}</span>
+              <span className="wallet-address-text">{t("accountFallbackName")}</span>
             </span>
           </div>
           <button type="button" className="wallet-disconnect" tabIndex={-1}>
