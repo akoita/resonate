@@ -4288,7 +4288,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             figure: {
               src: `${SHOT}/remix-studio-play.png`,
               alt: "The Play view: a large waveform of the song, a round Play button, Hold to hear the original and Surprise me, vibe cards with Slowed + reverb marked Try this first, the Mood pad with Chill, Hype, Bright and Dark, and Render mix.",
-              caption: "Play: pick a vibe, drag the mood pad, or roll the dice.",
+              caption: "Play: pick a vibe, move the mood pad, or roll the dice.",
               width: 1440,
               height: 1100,
               source: LOCAL,
@@ -4298,7 +4298,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "definitions",
             items: [
               { term: "Vibe cards", description: "Hover or focus a card to hear it for a few seconds. Click it to keep it. On a new remix, one card says Try this first, and the first Play starts with it." },
-              { term: "Mood pad", description: "Drag the dot. Left is Chill, right is Hype, up is Bright, down is Dark. It sets speed, tone, warmth, space and the drums' level together. Arrow keys move it too." },
+              { term: "Mood pad", description: "Move the dot. Left is Chill, right is Hype, up is Bright, down is Dark. It sets speed, tone, warmth, space and the drums' level together. Arrow keys move it too." },
               { term: "Surprise me", description: "Rolls a vibe, and sometimes a new song shape or a beat. Earlier rolls are listed so you can go back to one." },
               { term: "Hold to hear the original", description: "Press and hold, or hold the O key, to hear the released song at the same moment. Let go to come back to yours." },
             ],
@@ -4438,7 +4438,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Too much effect? Pick No effects under Vibe to take every effect off, or drag the mood pad back to the middle.",
+              "Too much effect? Pick No effects under Vibe to take every effect off, or move the mood pad back to the middle.",
               "A part is missing? Look for a highlighted M on its row. That part is muted: press M again to bring it back. S (solo) plays one part alone; press it again to hear everything.",
               "The same few seconds keep repeating? A loop is on. Press the × next to \"Looping bar …\" in the transport, or press Esc.",
               "Want to start over completely? \"Reset to original\" at the top of the Session clears your effects, song shape, beat, AI parts, and stem changes. Your drafts are kept.",
