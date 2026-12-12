@@ -3,6 +3,7 @@
 import { useErrorText } from "../../i18n/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   confirmContactEmail,
   unsubscribeEmail,
@@ -57,35 +58,30 @@ export function ConfirmEmailView({
   state: ConfirmEmailState;
   onRetry: () => void;
 }) {
+  const t = useTranslations("EmailLink");
   const errorText = useErrorText();
   if (state.status === "working") {
     return (
-      <LandingCard title="Confirming your email..." tone="neutral">
-        <p role="status">One moment.</p>
+      <LandingCard title={t("confirmingTitle")} tone="neutral">
+        <p role="status">{t("oneMoment")}</p>
       </LandingCard>
     );
   }
   if (state.status === "confirmed") {
     return (
-      <LandingCard title="Email confirmed" tone="good">
-        <p role="status">
-          Thank you. We will now email you the platform notices you have switched on. This address is used
-          only for platform notices, never for marketing.
-        </p>
-        <p>
-          You can choose which notices to receive, or remove the address, in{" "}
-          <Link href={EMAIL_SETTINGS_HREF}>Settings</Link>.
-        </p>
+      <LandingCard title={t("confirmedTitle")} tone="good">
+        <p role="status">{t("confirmedBody")}</p>
+        <p>{t.rich("confirmedSettings", { link: (chunks) => <Link href={EMAIL_SETTINGS_HREF}>{chunks}</Link> })}</p>
       </LandingCard>
     );
   }
   if (state.status === "error") {
     return (
-      <LandingCard title="We could not confirm your email" tone="warning">
+      <LandingCard title={t("confirmFailedTitle")} tone="warning">
         <p role="alert">{state.message}</p>
         <div className="email-landing__actions">
           <button type="button" className="ui-btn ui-btn-primary" onClick={onRetry}>
-            Try again
+            {t("tryAgain")}
           </button>
         </div>
       </LandingCard>
@@ -93,15 +89,15 @@ export function ConfirmEmailView({
   }
   const missing = state.status === "missing";
   return (
-    <LandingCard title="This link does not work" tone="warning">
+    <LandingCard title={t("brokenTitle")} tone="warning">
       <p role="alert">
         {missing
-          ? "This page needs the link from your confirmation email. Open the link in the email again."
+          ? t("confirmMissing")
           : errorText(contactEmailCodeMessage("invalid_or_expired"))}
       </p>
       <div className="email-landing__actions">
         <Link href={EMAIL_SETTINGS_HREF} className="ui-btn ui-btn-primary">
-          Go to email settings
+          {t("goToSettings")}
         </Link>
       </div>
     </LandingCard>
@@ -164,15 +160,13 @@ export function UnsubscribeView({
   state: UnsubscribeState;
   onUnsubscribe: () => void;
 }) {
+  const t = useTranslations("EmailLink");
   const errorText = useErrorText();
   if (state.status === "ready" || state.status === "working") {
     const working = state.status === "working";
     return (
-      <LandingCard title="Stop these emails?" tone="neutral">
-        <p>
-          You will stop getting this kind of platform notice by email. Every notice still appears in the
-          app, in the notification bell.
-        </p>
+      <LandingCard title={t("stopTitle")} tone="neutral">
+        <p>{t("stopBody")}</p>
         <div className="email-landing__actions">
           <button
             type="button"
@@ -180,10 +174,10 @@ export function UnsubscribeView({
             onClick={onUnsubscribe}
             disabled={working}
           >
-            {working ? "Stopping..." : "Stop these emails"}
+            {working ? t("stopping") : t("stop")}
           </button>
           <Link href={EMAIL_SETTINGS_HREF} className="ui-btn ui-btn-ghost">
-            Open email settings instead
+            {t("openSettingsInstead")}
           </Link>
         </div>
       </LandingCard>
@@ -192,45 +186,39 @@ export function UnsubscribeView({
   if (state.status === "done") {
     const label = state.category ? NOTICE_CATEGORY_LABELS[state.category] : null;
     return (
-      <LandingCard title="You are unsubscribed" tone="good">
+      <LandingCard title={t("unsubscribedTitle")} tone="good">
         <p role="status">
-          {label
-            ? `We will no longer email you ${label} notices.`
-            : "We will no longer email you this kind of notice."}{" "}
-          You will still see them in the app.
+          {t("unsubscribedBody", { hasCategory: label ? "true" : "false", category: label ?? "" })}
         </p>
-        <p>
-          Changed your mind, or want to adjust other notices? Open{" "}
-          <Link href={EMAIL_SETTINGS_HREF}>email settings</Link>.
-        </p>
+        <p>{t.rich("unsubscribedSettings", { link: (chunks) => <Link href={EMAIL_SETTINGS_HREF}>{chunks}</Link> })}</p>
       </LandingCard>
     );
   }
   if (state.status === "error") {
     return (
-      <LandingCard title="We could not unsubscribe you" tone="warning">
+      <LandingCard title={t("unsubscribeFailedTitle")} tone="warning">
         <p role="alert">{state.message}</p>
         <div className="email-landing__actions">
           <button type="button" className="ui-btn ui-btn-primary" onClick={onUnsubscribe}>
-            Try again
+            {t("tryAgain")}
           </button>
           <Link href={EMAIL_SETTINGS_HREF} className="ui-btn ui-btn-ghost">
-            Open email settings
+            {t("openSettings")}
           </Link>
         </div>
       </LandingCard>
     );
   }
   return (
-    <LandingCard title="This link does not work" tone="warning">
+    <LandingCard title={t("brokenTitle")} tone="warning">
       <p role="alert">
         {state.status === "missing"
-          ? "This page needs the link from a notice email. Open the unsubscribe link in the email again."
+          ? t("unsubscribeMissing")
           : errorText(contactEmailCodeMessage("invalid"))}
       </p>
       <div className="email-landing__actions">
         <Link href={EMAIL_SETTINGS_HREF} className="ui-btn ui-btn-primary">
-          Go to email settings
+          {t("goToSettings")}
         </Link>
       </div>
     </LandingCard>
