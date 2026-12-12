@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   currentKey,
   jumpTo,
   mixKey,
   recordStep,
+  replaceCurrent,
   startHistory,
   type EditHistory,
 } from "./remixEditHistory";
@@ -1926,6 +1927,19 @@ export function RemixStudioEditor({
   );
   // Undo / redo (#2942): the mix edits of this session, newest last.
   const [history, setHistory] = useState<EditHistory>(() => startHistory(edits));
+  // Bumped whenever the edits are re-based on a project the server returned
+  // (#2942): that change replaces the current step instead of adding one.
+  const [serverSync, setServerSync] = useState(0);
+  const [historySync, setHistorySync] = useState(0);
+  const adoptServerEdits = (next: ProjectEdits | ((prev: ProjectEdits) => ProjectEdits)) => {
+    setEdits(next);
+    setServerSync((count) => count + 1);
+  };
+  // Always the latest history for key handlers fired before the next commit.
+  const historyRef = useRef(history);
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
   const [soloState, setSoloStemId] = useState<string | null>(null);
   const [addingStemId, setAddingStemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -2342,15 +2356,23 @@ export function RemixStudioEditor({
 
   // Undo / redo (#2942): every mix edit becomes a named step. Recorded while
   // rendering (state follows state), so no edit path needs to know about it.
-  if (mixKey(edits) !== currentKey(history)) {
-    const stemNames = Object.fromEntries(laneStems.map((stem) => [stem.stemId, stem.name]));
-    setHistory(recordStep(history, edits, stemNames));
+  const liveMixKey = useMemo(() => mixKey(edits), [edits]);
+  if (liveMixKey !== currentKey(history) || serverSync !== historySync) {
+    if (serverSync !== historySync) {
+      setHistorySync(serverSync);
+      setHistory(replaceCurrent(history, edits));
+    } else {
+      const stemNames = Object.fromEntries(laneStems.map((stem) => [stem.stemId, stem.name]));
+      setHistory(recordStep(history, edits, stemNames));
+    }
   }
-  const applyHistoryStep = (index: number) => {
+  const applyHistoryStep = (target: (current: EditHistory) => number) => {
     if (published) return;
-    const next = jumpTo(history, index);
-    if (next === history) return;
+    const base = historyRef.current;
+    const next = jumpTo(base, target(base));
+    if (next === base) return;
     const { mix } = next.steps[next.index];
+    historyRef.current = next;
     stopAudition();
     setHistory(next);
     setEdits((prev) => ({ ...prev, ...mix }));
@@ -2757,8 +2779,8 @@ export function RemixStudioEditor({
       clearLoop: () => transport.setLoop(null),
       toggleMute: toggleStemMute,
       toggleSolo: toggleStemSolo,
-      undo: () => applyHistoryStep(history.index - 1),
-      redo: () => applyHistoryStep(history.index + 1),
+      undo: () => applyHistoryStep((current) => current.index - 1),
+      redo: () => applyHistoryStep((current) => current.index + 1),
     };
   });
   useEffect(() => {
@@ -2860,7 +2882,7 @@ export function RemixStudioEditor({
         if (cancelled) return;
         setProject(updated);
         if (!dirty) {
-          setEdits(initialEdits(updated));
+          adoptServerEdits(initialEdits(updated));
         }
         // A finished generation replaces the draft being heard: stop it
         // rather than keep playing the previous output.
@@ -2982,7 +3004,7 @@ export function RemixStudioEditor({
         ...(withStems ? { renderStems: true } : {}),
       });
       setProject(updated);
-      setEdits(initialEdits(updated));
+      adoptServerEdits(initialEdits(updated));
       // Review fix (#1165): a queued generation has no playable output, so
       // the transport drops a draft source on its own (#1879) and the new
       // draft gets a fresh cache key — Play never replays the old output.
@@ -3041,7 +3063,7 @@ export function RemixStudioEditor({
       // list and the server-recomputed availableStems for the panel.
       const fresh = await getRemixProject(token, project.id);
       setProject(fresh);
-      setEdits(initialEdits(fresh));
+      adoptServerEdits(initialEdits(fresh));
       addToast({
         type: "success",
         title: "Stem added",
@@ -3073,7 +3095,7 @@ export function RemixStudioEditor({
       // The PATCH response omits availableStems (a GET-only computation);
       // keep the panel's current list instead of dropping it (#1312).
       setProject((prev) => ({ ...updated, availableStems: prev.availableStems }));
-      setEdits((prev) => editsAfterSave(prev, snapshot, updated));
+      adoptServerEdits((prev) => editsAfterSave(prev, snapshot, updated));
       void recordProductAnalytics(token, "remix.studio_saved", {
         source: "remix_studio",
         subjectType: "remix_project",
@@ -3175,7 +3197,7 @@ export function RemixStudioEditor({
       await updateRemixProject(token, project.id, patch);
       const fresh = await getRemixProject(token, project.id);
       setProject(fresh);
-      setEdits(initialEdits(fresh));
+      adoptServerEdits(initialEdits(fresh));
     } catch (error) {
       setMashupError(mashupErrorText(error, failure));
     } finally {
@@ -3259,7 +3281,7 @@ export function RemixStudioEditor({
     try {
       const published = await publishRemixProject(token, project.id);
       setProject(published);
-      setEdits(initialEdits(published));
+      adoptServerEdits(initialEdits(published));
       setConfirmPublishOpen(false);
       transport.stop();
       void recordProductAnalytics(token, "remix.published", {
@@ -3762,7 +3784,7 @@ export function RemixStudioEditor({
                   <RemixHistoryControls
                     history={history}
                     disabled={published}
-                    onJump={applyHistoryStep}
+                    onJump={(index) => applyHistoryStep(() => index)}
                   />
                   {/* Reset to original (#1910): honest when unavailable. */}
                   <button

@@ -72,8 +72,8 @@ export function currentKey(history: EditHistory): string {
 
 /**
  * Records `edits` as a new step after the current one (redo steps are
- * dropped). Consecutive steps with the same name merge, so a slider drag is
- * one step. A change with no name (a server round trip that changed nothing
+ * dropped). Consecutive slider steps with the same name ("Drums level",
+ * "Speed") merge, so a drag is one step; clicks never merge. A change with no name (a server round trip that changed nothing
  * a person did) replaces the current state without a step.
  */
 export function recordStep(
@@ -91,7 +91,7 @@ export function recordStep(
     kept[kept.length - 1] = { ...current, mix, key };
     return { steps: kept, index: kept.length - 1 };
   }
-  if (history.index > 0 && current.label === label) {
+  if (history.index > 0 && current.label === label && isDragLabel(label)) {
     kept[kept.length - 1] = { mix, key, label };
     return { steps: kept, index: kept.length - 1 };
   }
@@ -99,6 +99,27 @@ export function recordStep(
   const overflow = Math.max(0, kept.length - HISTORY_LIMIT);
   const steps = overflow > 0 ? kept.slice(overflow) : kept;
   return { steps, index: steps.length - 1 };
+}
+
+/**
+ * Re-bases the current step on `edits` without adding a step (#2942): the
+ * project the server returned after a save, an added stem or a render. Redo
+ * steps are kept only when nothing changed.
+ */
+export function replaceCurrent(history: EditHistory, edits: MixEdits): EditHistory {
+  const mix = mixOf(edits);
+  const key = mixKey(mix);
+  const current = history.steps[history.index];
+  if (key === current.key) return history;
+  const steps = history.steps.slice(0, history.index + 1);
+  steps[steps.length - 1] = { ...current, mix, key };
+  return { steps, index: steps.length - 1 };
+}
+
+/** Steps a slider drag produces many of; only these merge (#2942). */
+const DRAG_LABELS = new Set(["Speed", "Space", "Tone", "Warmth"]);
+function isDragLabel(label: string): boolean {
+  return DRAG_LABELS.has(label) || / (level|effects)$/.test(label);
 }
 
 export function canUndo(history: EditHistory): boolean {
@@ -155,7 +176,7 @@ function effectsLabel(
   const masterChanged = Object.keys(MASTER_NAMES).filter(
     (key) => masterBefore[key] !== masterAfter[key],
   );
-  if (vibeAfter && vibeAfter !== vibeBefore && masterChanged.length > 1) {
+  if (vibeAfter && vibeAfter !== vibeBefore && masterChanged.length > 0) {
     return vibeAfter === "No effects" ? "No effects" : `${vibeAfter} vibe`;
   }
   if (masterChanged.length === 1) return MASTER_NAMES[masterChanged[0]];
@@ -187,7 +208,7 @@ export function describeMixChange(
     const name = stemNames[id] ?? "Part";
     const a = before.stems[id];
     const b = after.stems[id];
-    if (!a || !b) parts.push(`${name} added`);
+    if (!a || !b) parts.push(`${name} ${a ? "removed" : "added"}`);
     else if (a.muted !== b.muted) parts.push(`${name} ${b.muted ? "muted" : "unmuted"}`);
     else if (a.gainDb !== b.gainDb) parts.push(`${name} level`);
     else parts.push(`${name} sections`);

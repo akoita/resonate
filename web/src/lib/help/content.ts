@@ -4243,6 +4243,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
               ["Ctrl+Shift+Z (⌘⇧Z), or Ctrl+Y", "Redo"],
             ],
           },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/remix-studio-history.png`,
+              alt: "The History list with three steps, newest first: Lo-fi vibe (marked Now), Drums muted, and Opened.",
+              caption: "History names each change. Pick one to go back to it.",
+              width: 288,
+              height: 190,
+              source: LOCAL,
+            },
+          },
         ],
       },
 

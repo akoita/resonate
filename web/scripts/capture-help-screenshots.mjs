@@ -1120,6 +1120,19 @@ const REMIX_TARGETS = [
     },
   },
   {
+    file: "remix-studio-history.png",
+    viewportHeight: 1000,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Mute Drums" }).click();
+      await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Lo-fi" }).click();
+      await page.getByRole("button", { name: "Undo: Lo-fi vibe" }).waitFor();
+      await page.locator(".remix-history-toggle").click();
+      const list = page.locator(".remix-history-list");
+      await list.waitFor();
+      return { locator: list };
+    },
+  },
+  {
     file: "remix-studio-effects.png",
     prepare: async (page) => {
       await page.getByRole("switch", { name: /^Pro/ }).click();

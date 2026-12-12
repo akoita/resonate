@@ -9,6 +9,7 @@ import {
   mixKey,
   recordStep,
   redoLabel,
+  replaceCurrent,
   startHistory,
   undoLabel,
   type MixEdits,
@@ -74,6 +75,24 @@ describe("edit history (#2942)", () => {
     expect(history.steps[0].key).toBe(mixKey(mix()));
   });
 
+  it("keeps separate clicks as separate steps", () => {
+    let history = startHistory(mix());
+    history = recordStep(history, withStem(mix(), "drums", { sections: [false, true] }), NAMES);
+    history = recordStep(history, withStem(mix(), "drums", { sections: [false, false] }), NAMES);
+    expect(history.steps.map((step) => step.label)).toEqual(["Opened", "Drums sections", "Drums sections"]);
+  });
+
+  it("re-bases on what the server returned without adding a step or losing redo", () => {
+    let history = startHistory(mix());
+    history = recordStep(history, withStem(mix(), "drums", { muted: true }), NAMES);
+    history = jumpTo(history, 0);
+    expect(replaceCurrent(history, mix())).toBe(history);
+    const saved = withStem(mix(), "vocals", { sections: [true, true] });
+    const rebased = replaceCurrent(history, saved);
+    expect(rebased.steps.map((step) => step.label)).toEqual(["Opened"]);
+    expect(rebased.steps[0].key).toBe(mixKey(saved));
+  });
+
   it("ignores a state equal to the current one, whatever its key order", () => {
     const history = startHistory(mix({ effects: { schemaVersion: REMIX_FX_SCHEMA_VERSION, master: { speed: 0.9, space: 0.2 } } }));
     const reordered = mix({ effects: { master: { space: 0.2, speed: 0.9 }, schemaVersion: REMIX_FX_SCHEMA_VERSION } });
@@ -104,6 +123,9 @@ describe("edit history (#2942)", () => {
     );
     expect(describeMixChange(base, { ...base, beat: {} as never })).toBe("Beat added");
     expect(describeMixChange({ ...base, beat: {} as never }, base)).toBe("Beat removed");
+    const { vocals: _dropped, ...withoutVocals } = base.stems;
+    void _dropped;
+    expect(describeMixChange(base, { ...base, stems: withoutVocals }, NAMES)).toBe("Vocals removed");
     expect(
       describeMixChange(base, {
         ...withStem(withStem(base, "drums", { muted: true }), "vocals", { muted: true }),
