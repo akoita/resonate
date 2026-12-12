@@ -358,5 +358,29 @@
     "unsubscribeFailedTitle": "We could not unsubscribe you",
     "openSettings": "Open email settings",
     "unsubscribeMissing": "This page needs the link from a notice email. Open the unsubscribe link in the email again."
+  },
+  "Journal": {
+    "groupLabel": "{when, select, today {Today} yesterday {Yesterday} days {{days, plural, one {# day ago} other {# days ago}}} date {{date}} other {Earlier}}",
+    "groupLabelSession": "{when, select, today {Today} yesterday {Yesterday} days {{days, plural, one {# day ago} other {# days ago}}} date {{date}} other {Earlier}} · AI DJ session",
+    "sessionOnly": "AI DJ session",
+    "followUp": "{followUp, select, saved {Saved} other {Replayed}}",
+    "trackCount": "{count, plural, one {# track} other {# tracks}}"
+  },
+  "CrateWatch": {
+    "heading": "Watch for new releases",
+    "intro": "Get a notification when a new track fits this crate’s filters. Watching only tells you about a match; it never buys anything.",
+    "draft": "Save the crate to watch it.",
+    "denied": "Watching a crate is part of Crate Pro.",
+    "mode": "Watch mode",
+    "off": "Off",
+    "notify": "Notify me",
+    "watchFor": "Watch for",
+    "duration": "{days, plural, =365 {1 year} other {# days}}",
+    "stop": "Stop watching",
+    "recentMatches": "Recent matches",
+    "status": "{state, select, watchingUntil {Watching until {date}} watching {Watching} endedOn {Watching ended {date}} other {Not watching}}",
+    "summary": "{matches, plural, =0 {No new matches this month yet} one {# new match this month} other {# new matches this month}}",
+    "notifiedNote": "{notified} of {matches} sent a notification. You get at most {perDay} a day, and every match still shows here.",
+    "matchLabel": "{title} by {artist}"
   }
 }
