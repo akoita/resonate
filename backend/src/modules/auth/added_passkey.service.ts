@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Optional } from "@nestjs/common";
 import { createHash } from "crypto";
 import { concatHex, getAddress, isAddress as isChecksummedAddress, zeroAddress, type Address, type Hex, type PublicClient } from "viem";
 import { KernelV3_1AccountAbi } from "@zerodev/sdk";
 import { prisma } from "../../db/prisma";
 import { AuditService } from "../audit/audit.service";
+import { NoticeService } from "../notifications/notice.service";
 import { LOCAL_CHAIN_ID, LOCAL_UNIVERSAL_SIG_VALIDATOR } from "../shared/local_signature_validator";
 import { KERNEL_ECDSA_VALIDATOR } from "./email_sign_in_signer.service";
 
@@ -93,6 +94,7 @@ export class AddedPasskeyService {
   constructor(
     @Inject("PUBLIC_CLIENT") private readonly publicClient: PublicClient,
     private readonly auditService: AuditService,
+    @Optional() private readonly notices?: NoticeService,
   ) {}
 
   /**
@@ -197,6 +199,9 @@ export class AddedPasskeyService {
         resource: "auth",
         metadata: { method: "passkey" },
       });
+      // #2878: the person hears about every change to their ways in. Never
+      // fails the change itself, which the chain has already made.
+      await this.notices?.notifySignInMethodChange(userId, { method: "passkey", change: "added" }).catch(() => undefined);
     }
     return { id: row.id, addedAt: row.createdAt.toISOString() };
   }
@@ -242,6 +247,7 @@ export class AddedPasskeyService {
       resource: "auth",
       metadata: { method: "passkey" },
     });
+    await this.notices?.notifySignInMethodChange(userId, { method: "passkey", change: "removed" }).catch(() => undefined);
     return { removed: true };
   }
 

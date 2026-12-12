@@ -98,6 +98,16 @@ payout or price changes.
 - Not yet: quick checkout in a session opened with an added passkey (standard
   checkout works), and the admin user record does not count an added passkey.
 
+## A notice for every change (#2878)
+
+Adding an email sign-in, and adding or removing a passkey, sends the person a
+service notice: in the app and, as a required category, to their confirmed
+email address (`NoticeService.notifySignInMethodChange`, see
+[Platform notices](platform_notices.md)). It says what changed and what to do
+if they did not do it, and carries nothing about the key, the address or the
+device. A notice that cannot be sent never undoes the change. The waiting
+period and the cancel option of #2878 are not built yet.
+
 ## How it works
 
 - `GET /me/sign-in-methods` (signed-in) returns
