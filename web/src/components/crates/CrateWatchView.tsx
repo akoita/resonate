@@ -1,5 +1,5 @@
 "use client";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "../../i18n/format";
 
 import Link from "next/link";
@@ -44,33 +44,31 @@ export function CrateWatchView({
   onStop,
 }: CrateWatchViewProps) {
   const locale = useLocale();
+  const t = useTranslations("CrateWatch");
   const watching = watch.mode === "notify";
-  const note = watchNotifiedNote(watch.summary);
+  const note = watchNotifiedNote(watch.summary, t);
 
   return (
     <section className="crates-panel crates-watch-panel" aria-labelledby="crate-watch-heading">
-      <h2 id="crate-watch-heading">Watch for new releases</h2>
-      <p className="crates-hint">
-        Get a notification when a new track fits this crate&rsquo;s filters. Watching only tells
-        you about a match; it never buys anything.
-      </p>
+      <h2 id="crate-watch-heading">{t("heading")}</h2>
+      <p className="crates-hint">{t("intro")}</p>
 
       {availability === "draft" && !watching ? (
         <p className="crates-notice" data-testid="crate-watch-draft">
-          Save the crate to watch it.
+          {t("draft")}
         </p>
       ) : null}
 
       {availability === "denied" && !watching ? (
         <p className="crates-notice" data-testid="crate-watch-denied">
-          Watching a crate is part of Crate Pro.
+          {t("denied")}
         </p>
       ) : null}
 
       {availability === "available" || watching ? (
         <div className="crates-watch-control">
           <fieldset className="crates-watch-modes" disabled={busy || availability !== "available"}>
-            <legend>Watch mode</legend>
+            <legend>{t("mode")}</legend>
             <label className="crates-watch-mode">
               <input
                 type="radio"
@@ -80,7 +78,7 @@ export function CrateWatchView({
                   if (watching) onStop();
                 }}
               />
-              <span>Off</span>
+              <span>{t("off")}</span>
             </label>
             <label className="crates-watch-mode">
               <input
@@ -91,13 +89,13 @@ export function CrateWatchView({
                   if (!watching) onTurnOn();
                 }}
               />
-              <span>Notify me</span>
+              <span>{t("notify")}</span>
             </label>
           </fieldset>
 
           {!watching ? (
             <div className="crates-field">
-              <label htmlFor="crate-watch-days">Watch for</label>
+              <label htmlFor="crate-watch-days">{t("watchFor")}</label>
               <select
                 id="crate-watch-days"
                 className="crates-select"
@@ -106,8 +104,8 @@ export function CrateWatchView({
                 onChange={(event) => onDaysChange(Number(event.target.value) || DEFAULT_WATCH_DAYS)}
               >
                 {WATCH_DURATIONS.map((option) => (
-                  <option key={option.days} value={option.days}>
-                    {option.label}
+                  <option key={option} value={option}>
+                    {t("duration", { days: option })}
                   </option>
                 ))}
               </select>
@@ -122,14 +120,14 @@ export function CrateWatchView({
               disabled={busy}
               data-testid="crate-watch-stop"
             >
-              Stop watching
+              {t("stop")}
             </button>
           ) : null}
         </div>
       ) : null}
 
       <p className="crates-hint" role="status" aria-live="polite" data-testid="crate-watch-status">
-        {watchStatusText(watch)}
+        {watchStatusText(watch, t, locale)}
       </p>
       {error ? (
         <p className="crates-error" role="alert">
@@ -139,7 +137,7 @@ export function CrateWatchView({
 
       <div data-testid="crate-watch-summary">
         <p className="crates-watch-summary">
-          <strong>{watchSummaryText(watch.summary)}</strong>
+          <strong>{watchSummaryText(watch.summary, t)}</strong>
         </p>
         {note ? <p className="crates-hint">{note}</p> : null}
       </div>
@@ -147,12 +145,12 @@ export function CrateWatchView({
       {watch.recentMatches.length > 0 ? (
         <>
           <h3 className="crates-watch-subheading" id="crate-watch-matches-heading">
-            Recent matches
+            {t("recentMatches")}
           </h3>
           <ul className="crates-watch-matches" aria-labelledby="crate-watch-matches-heading">
             {watch.recentMatches.map((match) => {
               const href = watchMatchHref(match);
-              const label = watchMatchLabel(match);
+              const label = watchMatchLabel(match, t);
               return (
                 <li key={match.trackId} data-testid="crate-watch-match">
                   {href ? <Link href={href}>{label}</Link> : <span>{label}</span>}

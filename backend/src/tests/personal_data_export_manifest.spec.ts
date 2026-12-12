@@ -11,7 +11,7 @@
  * Pure unit test: no database, no Prisma client connection — only the
  * datamodel the client was generated from.
  */
-import { Prisma } from "@prisma/client";
+import { PRISMA_DATAMODEL_MODELS } from "../db/generated/prisma_datamodel";
 import {
   EXPORTED_MODELS,
   NOT_EXPORTED_MODELS,
@@ -20,7 +20,7 @@ import {
   SENSITIVE_FIELD_NAME_PATTERNS,
 } from "../modules/privacy/personal_data_export_manifest";
 
-const DATAMODEL = Prisma.dmmf.datamodel.models;
+const DATAMODEL = PRISMA_DATAMODEL_MODELS;
 const MODEL_NAMES = DATAMODEL.map((model) => model.name);
 
 function fieldsOf(model: string) {

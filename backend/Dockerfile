@@ -28,8 +28,9 @@ RUN npm ci --ignore-scripts && \
 # ---- Stage 2: Build ----
 FROM deps AS build
 
-# Copy Prisma schema and generate client
+# Copy Prisma schema and config, then generate the client
 COPY prisma ./prisma
+COPY prisma.config.ts ./
 RUN ./node_modules/.bin/prisma generate
 
 # Copy source and build. The type check needs about 2.7 GB of heap, above
@@ -98,6 +99,7 @@ RUN ffmpeg -hide_banner -filters | grep -q ' rubberband '
 # Copy production dependencies, Prisma schema, and generated client.
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY prisma ./prisma
+COPY prisma.config.ts ./
 COPY package.json package-lock.json .npmrc ./
 
 # Copy compiled output

@@ -35,6 +35,15 @@ describe("createResonateApi", () => {
     expect(calls[0].options?.signal).toBe(controller.signal);
   });
 
+  it("follows and unfollows an artist with the listener's token", async () => {
+    const { api, calls } = setup({ following: true });
+    await api.follows.followArtist("artist 1", "tok", { source: "artist_page" });
+    await api.follows.unfollowArtist("artist 1", "tok");
+    expect(calls[0]).toMatchObject({ path: "/artists/artist%201/follow", token: "tok" });
+    expect(calls[0].options).toMatchObject({ method: "PUT", body: JSON.stringify({ source: "artist_page" }) });
+    expect(calls[1].options).toMatchObject({ method: "DELETE" });
+  });
+
   it("sends sign-in requests without a token", async () => {
     const { api, calls } = setup({ nonce: "n" });
     await api.auth.fetchNonce("0xabc");

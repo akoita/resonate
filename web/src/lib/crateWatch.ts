@@ -9,12 +9,8 @@ import { formatDate } from "../i18n/format";
 import type { CrateEntitlementDecision, CrateWatch, CrateWatchMatch } from "./crates";
 
 /** The lengths the page offers; the API accepts any whole number of days 1-365. */
-export const WATCH_DURATIONS = [
-  { days: 30, label: "30 days" },
-  { days: 90, label: "90 days" },
-  { days: 180, label: "180 days" },
-  { days: 365, label: "1 year" },
-] as const;
+/** Labelled with the `CrateWatch.duration` message. */
+export const WATCH_DURATIONS = [30, 90, 180, 365] as const;
 
 export const DEFAULT_WATCH_DAYS = 90;
 
@@ -46,33 +42,36 @@ export function watchAvailability(input: {
   return "available";
 }
 
+/** The translator for the `CrateWatch` messages, from `useTranslations("CrateWatch")`. */
+export type CrateWatchTranslator = (
+  key: "status" | "summary" | "notifiedNote" | "matchLabel" | "duration",
+  values?: Record<string, string | number>,
+) => string;
+
 /** The one line that says what is happening now. */
-export function watchStatusText(watch: CrateWatch): string {
+export function watchStatusText(watch: CrateWatch, t: CrateWatchTranslator, locale: string = DEFAULT_LOCALE): string {
+  const date = formatWatchDate(watch.expiresAt, locale);
   if (watch.mode === "notify") {
-    const until = formatWatchDate(watch.expiresAt);
-    return until ? `Watching until ${until}` : "Watching";
+    return date ? t("status", { state: "watchingUntil", date }) : t("status", { state: "watching" });
   }
-  const ended = formatWatchDate(watch.expiresAt);
-  return ended ? `Watching ended ${ended}` : "Not watching";
+  return date ? t("status", { state: "endedOn", date }) : t("status", { state: "off" });
 }
 
 /** "3 new matches this month". */
-export function watchSummaryText(summary: CrateWatch["summary"]): string {
-  const { matches } = summary;
-  if (matches <= 0) return "No new matches this month yet";
-  return `${matches} new ${matches === 1 ? "match" : "matches"} this month`;
+export function watchSummaryText(summary: CrateWatch["summary"], t: CrateWatchTranslator): string {
+  return t("summary", { matches: Math.max(0, summary.matches) });
 }
 
 /** Explains matches that did not send a notification; null when all did. */
-export function watchNotifiedNote(summary: CrateWatch["summary"]): string | null {
+export function watchNotifiedNote(summary: CrateWatch["summary"], t: CrateWatchTranslator): string | null {
   if (summary.matches <= summary.notified) return null;
-  return `${summary.notified} of ${summary.matches} sent a notification. You get at most ${WATCH_NOTIFICATIONS_PER_DAY} a day, and every match still shows here.`;
+  return t("notifiedNote", { notified: summary.notified, matches: summary.matches, perDay: WATCH_NOTIFICATIONS_PER_DAY });
 }
 
 /** `Track by Artist`, or just the title when the artist is unknown. */
-export function watchMatchLabel(match: Pick<CrateWatchMatch, "title" | "artistName">): string {
+export function watchMatchLabel(match: Pick<CrateWatchMatch, "title" | "artistName">, t: CrateWatchTranslator): string {
   const artist = match.artistName?.trim();
-  return artist ? `${match.title} by ${artist}` : match.title;
+  return artist ? t("matchLabel", { title: match.title, artist }) : match.title;
 }
 
 /** Where a match leads: its release page, or nothing when that is unknown. */

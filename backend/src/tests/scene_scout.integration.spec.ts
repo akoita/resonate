@@ -458,11 +458,11 @@ describe("SceneScoutService (integration)", () => {
         "id", "eventId", "eventName", "eventVersion", "occurredAt", "receivedAt",
         "producer", "environment", "privacyTier", "consentBasis", "payload", "envelope"
       )
-      SELECT ${eventPrefix} || row_num::text,
-             ${eventPrefix} || row_num::text,
+      SELECT ${eventPrefix}::text || row_num::text,
+             ${eventPrefix}::text || row_num::text,
              'playback.completed', 1, ${new Date(NOW.getTime() - DAY_MS)}, ${NOW},
              'playback-service', 'test', 'pseudonymous', 'consent',
-             jsonb_build_object('trackId', ${CAP_TRACK}, 'completionRatio', 0.95),
+             jsonb_build_object('trackId', ${CAP_TRACK}::text, 'completionRatio', 0.95),
              jsonb_build_object('geo', jsonb_build_object(
                'countryCode', 'CA', 'citySlug', 'montreal', 'source', 'user_declared', 'precision', 'city'
              ))

@@ -1,8 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { catalogScopeExtension } from "./catalog_scope";
+import { createPrismaClient } from "./prisma_client";
 
 /** The client without request scoping. Only for code that must see the whole catalog whatever the caller. */
-export const basePrisma = new PrismaClient();
+export const basePrisma = createPrismaClient();
 
 /**
  * The shared client. Reads of catalog content made while serving a request are

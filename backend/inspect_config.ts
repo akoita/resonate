@@ -1,6 +1,6 @@
 
 const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new (require('@prisma/adapter-pg').PrismaPg)({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
   const eoa = "0x709f2a7d6683e2d6710cdd8eff3649ed7c065120";

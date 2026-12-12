@@ -1,6 +1,7 @@
 import { createAuthApi } from "./auth";
 import { createCatalogApi } from "./catalog";
 import type { ApiContext } from "./context";
+import { createFollowsApi } from "./follows";
 import { createLibraryApi } from "./library";
 import { createPlaybackApi } from "./playback";
 import { createPlaylistsApi } from "./playlists";
@@ -15,6 +16,7 @@ export function createResonateApi(context: ApiContext) {
   return {
     auth: createAuthApi(context),
     catalog: createCatalogApi(context),
+    follows: createFollowsApi(context),
     library: createLibraryApi(context),
     playback: createPlaybackApi(context),
     playlists: createPlaylistsApi(context),

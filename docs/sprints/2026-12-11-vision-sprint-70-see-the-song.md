@@ -1,7 +1,7 @@
 # Vision Sprint 70: See the song
 
-**Status:** 🚧 In progress, started 2026-12-11. Planned from the owner's
-standing direction to build work that needs no outside actors.
+**Status:** ✅ Closed 2026-12-12. Started 2026-12-11, planned from the
+owner's standing direction to build work that needs no outside actors.
 **Milestone:** [69](https://github.com/akoita/resonate/milestone/69), due
 2026-12-25.
 **Goal:** In the Remix Studio you can see what the song is made of and what
@@ -52,3 +52,34 @@ loudness heuristic labelled as a guess, and the artist's cue names win.
 
 Vision-neutral quality (ADR-BM-6). No fee, split, price or payout change;
 artists keep at least 85% (ADR-BM-4).
+
+## Outcome
+
+Closed 2026-12-12. All four items shipped in one pull request,
+[#2955](https://github.com/akoita/resonate/pull/2955):
+
+- **B1 [#2940](https://github.com/akoita/resonate/issues/2940):** the Create
+  panel is four cards (Vibe, Feel, Space & tone, Shape & beat), one open at a
+  time, with a summary on each closed card.
+- **B3 [#2941](https://github.com/akoita/resonate/issues/2941):** sections are
+  named and coloured from an on-device loudness guess, labelled as a guess;
+  the artist's cue names win. Bolder waveforms and a thin ruler.
+- **B4 [#2942](https://github.com/akoita/resonate/issues/2942):** undo and
+  redo for every edit, with keyboard shortcuts and a History drawer of named
+  steps. History lasts for the session.
+- **B6 [#2943](https://github.com/akoita/resonate/issues/2943):** snapshots
+  A to D, switched while playing, kept on the device.
+
+The User Guide studio articles and their screenshots were refreshed in the
+same pull request. No saved-project or render change.
+
+**Carry-over.** None from this milestone. Epic #2590 stays open for the
+"Remix is play" items in Vision Sprint 69 (milestone 68). A server-side
+structure detector stays a follow-up, to file only if the loudness guess is
+not enough.
+
+**Next milestone.** Not yet selected.
+
+**Release.** Notes in
+[`releases/milestone-69.md`](releases/milestone-69.md); the changelog-only
+release is `milestone-69-vision-sprint-70-see-the-song`.

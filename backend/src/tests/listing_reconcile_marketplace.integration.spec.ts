@@ -39,7 +39,14 @@ describe('ContractsService.reconcileListings marketplace scoping (integration)',
     process.env.MARKETPLACE_ADDRESS = CONFIGURED_MARKETPLACE;
 
     // MARKETPLACE_ADDRESSES is computed at module load, so load after setting env.
+    // Share this file's Prisma client with the isolated copy: since Prisma 7
+    // a second client instance loaded into an isolated module registry
+    // breaks the query compiler (#413).
+    const sharedDb = require('../db/prisma');
+    const sharedClient = require('@prisma/client');
     jest.isolateModules(() => {
+      jest.doMock('../db/prisma', () => sharedDb);
+      jest.doMock('@prisma/client', () => sharedClient);
       const { ContractsService } = require('../modules/contracts/contracts.service');
       service = new ContractsService(new EventBus(), {} as any);
     });

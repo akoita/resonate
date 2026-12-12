@@ -4,6 +4,7 @@ import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useToast } from "../../components/ui/Toast";
@@ -34,6 +35,8 @@ import {
 type CatalogActionItem = DiscoveryJournalPendingItem | DiscoveryJournalNewReleaseItem;
 
 export default function SonicRadarPage() {
+    const tJournal = useTranslations("Journal");
+    const locale = useLocale();
     const { journal, isLoading, error, refetch } = useDiscoveryJournal();
     const router = useRouter();
     const { setTracksToAddToPlaylist } = useUIStore();
@@ -228,7 +231,7 @@ export default function SonicRadarPage() {
                         {journal?.groups.map((group) => (
                             <section key={group.key} className="sonic-radar-group">
                                 <div className="sonic-radar-group-header">
-                                    <span className="sonic-radar-group-date">{formatGroupLabel(group)}</span>
+                                    <span className="sonic-radar-group-date">{formatGroupLabel(group, tJournal, undefined, locale)}</span>
                                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                                         <button
                                             className="sonic-radar-add-playlist-btn"
@@ -242,7 +245,7 @@ export default function SonicRadarPage() {
                                             </svg>
                                             Add to Playlist
                                         </button>
-                                        <span className="sonic-radar-group-count">{trackCountLabel(group.items.length)}</span>
+                                        <span className="sonic-radar-group-count">{trackCountLabel(group.items.length, tJournal)}</span>
                                     </div>
                                 </div>
                                 <div className="sonic-radar-grid">
@@ -295,7 +298,7 @@ export default function SonicRadarPage() {
                                                             New to you
                                                         </span>
                                                     )}
-                                                    <span className="sonic-radar-stem-badge">{followUpLabel(item.followUp)}</span>
+                                                    <span className="sonic-radar-stem-badge">{followUpLabel(item.followUp, tJournal)}</span>
                                                     <span className="sonic-radar-stem-badge" title="Why this fits you">
                                                         {item.reason.text}
                                                     </span>

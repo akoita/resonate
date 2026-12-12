@@ -13,11 +13,15 @@ const MIGRATED_FILES = [
   "src/components/auth/ConnectButton.tsx",
   "src/components/auth/SignedInChip.tsx",
   "src/components/auth/SignupEmailPrompt.tsx",
+  "src/components/crates/CrateWatchView.tsx",
+  "src/components/email/EmailLinkPages.tsx",
   "src/components/layout/AppShell.tsx",
+  "src/components/layout/GlobalPlaylistPanel.tsx",
   "src/components/layout/PlayerBar.tsx",
   "src/components/layout/Sidebar.tsx",
   "src/components/layout/Topbar.tsx",
   "src/components/layout/TopbarSearch.tsx",
+  "src/components/player/SessionDock.tsx",
   "src/components/system/UpdateAvailablePrompt.tsx",
   "src/components/ui/AboutModal.tsx",
   "src/components/ui/ConfirmDialog.tsx",
@@ -40,7 +44,8 @@ export function hardcodedText(source: string): string[] {
     // A literal label property: { label: "Profile" }, name: 'Home'.
     if (/(^|[\s{,])(label|name|title|ariaLabel|text)\s*:\s*["'`][^"'`]*[A-Za-z]{2}/.test(line)) findings.push(where);
     // Text between tags: <span>Signed in</span>, <span>Crates & Stems</span>.
-    if (/>[^<>{}]*[A-Za-z]{2}[^<>{}]*<\//.test(line)) findings.push(where);
+    // An HTML entity alone (&times;) is a symbol, not text.
+    if (/>[^<>{}]*[A-Za-z]{2}[^<>{}]*<\//.test(line.replace(/&[a-z]+;/g, ""))) findings.push(where);
     // A capitalised string picked by a condition: x ? "Pause" : "Play".
     if (/[?:]\s*["'`][A-Z][a-z]+[^"'`]*["'`]/.test(line) && !/case\s/.test(line)) findings.push(where);
     // A line of bare JSX text.
@@ -69,5 +74,7 @@ describe("hardcoded user-visible text (#838)", () => {
     expect(hardcodedText('label: t("account.signOut"),')).toEqual([]);
     expect(hardcodedText("items.map((item) => <Row key={item.href} />)")).toEqual([]);
     expect(hardcodedText('<svg viewBox="0 0 24 24" fill="none">')).toEqual([]);
+    expect(hardcodedText("<button>&times;</button>")).toEqual([]);
+    expect(hardcodedText("<span>&nbsp;Close</span>")).toHaveLength(1);
   });
 });

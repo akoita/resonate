@@ -11,9 +11,9 @@
  * Also cleans up GCS stems bucket if GCS_STEMS_BUCKET is set.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/db/prisma_client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 const force = process.argv.includes("--force");
 
 async function confirm(message: string): Promise<boolean> {
