@@ -1137,7 +1137,34 @@ const REMIX_TARGETS = [
     prepare: async (page) => {
       await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Slowed + reverb" }).click();
       await page.getByText("All changes saved").waitFor();
-      return { clip: await unionClip(page, [page.locator(".remix-vibe")]) };
+      return { clip: await unionClip(page, [page.locator(".remix-create-cards")]) };
+    },
+  },
+  {
+    file: "remix-studio-snapshots.png",
+    viewportHeight: 1000,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Mute Drums" }).click();
+      await page.locator(".remix-snapshot-A").click();
+      await page.getByRole("button", { name: "Mute Drums" }).click();
+      await page.locator(".remix-snapshot-B").click();
+      await page.locator(".remix-snapshot-A").click();
+      await page.getByRole("button", { name: "Undo: Snapshot A" }).waitFor();
+      const header = page.locator(".remix-snapshots").locator("xpath=..");
+      return { locator: header };
+    },
+  },
+  {
+    file: "remix-studio-history.png",
+    viewportHeight: 1000,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Mute Drums" }).click();
+      await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Lo-fi" }).click();
+      await page.getByRole("button", { name: "Undo: Lo-fi vibe" }).waitFor();
+      await page.locator(".remix-history-toggle").click();
+      const list = page.locator(".remix-history-list");
+      await list.waitFor();
+      return { locator: list };
     },
   },
   {

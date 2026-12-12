@@ -154,7 +154,7 @@ ADR-BM-6: vision-neutral quality, except where an item uses generation credits
 | Sprint theme | Items |
 | --- | --- |
 | "Remix is play" | A1, A2, A3, A4, B2, B5, C1 |
-| "See the song" | B1, B3, B4, B6 |
+| "See the song" | B1, B3, B4, B6 (Vision Sprint 70: [plan](../sprints/2026-12-11-vision-sprint-70-see-the-song.md), #2940–#2943) |
 | "Pro bus and clips" | D1, D2, D10 |
 | "Take it out" | A8, B7, D7 (with the P2/P3 licence work in the readiness roadmap) |
 | "Perform it" | A5, A6, D3, D4, D5 |

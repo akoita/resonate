@@ -1,6 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  currentKey,
+  jumpTo,
+  mixKey,
+  recordStep,
+  replaceCurrent,
+  startHistory,
+  type EditHistory,
+} from "./remixEditHistory";
+import { RemixHistoryControls } from "./RemixHistoryControls";
+import { RemixSnapshotControls } from "./RemixSnapshotControls";
+import {
+  activeSnapshot,
+  clearSnapshot,
+  loadSnapshots,
+  recallSnapshot,
+  saveSnapshot,
+  snapshotSlotForKey,
+  storeSnapshots,
+  type SnapshotSet,
+  type SnapshotSlot,
+} from "./remixSnapshots";
 import Link from "next/link";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
@@ -176,6 +198,7 @@ import {
   INTRO_LOOP_INDEX,
   OUTRO_LOOP_INDEX,
   cueLoopLabel,
+  cueLoopSpan,
   djExportReasonText,
   stemsExportReasonText,
   timelineDownbeats,
@@ -846,7 +869,13 @@ export type StudioShortcutAction =
   | { kind: "toggle_mute"; stemId: string }
   | { kind: "toggle_solo"; stemId: string }
   | { kind: "clear_loop" }
-  | { kind: "hold_original" };
+  | { kind: "hold_original" }
+  | { kind: "undo" }
+  | { kind: "redo" }
+  | { kind: "recall_snapshot"; slot: SnapshotSlot };
+
+/** Input types that take no typed text, where Ctrl/Cmd+Z can mean the studio's undo. */
+const SHORTCUT_NON_TEXT_INPUTS = new Set(["range", "checkbox", "radio", "button", "submit", "reset"]);
 
 const SHORTCUT_TEXT_ENTRY_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const SHORTCUT_NATIVE_ACTIVATION_TAGS = new Set(["BUTTON", "A"]);
@@ -868,9 +897,25 @@ export function studioShortcutAction(input: {
   /** `data-stem-id` of the lane row holding focus, if any. */
   focusedStemId: string | null;
   published: boolean;
+  /** `type` of a focused INPUT; a slider or switch isn't text entry (#2942). */
+  targetInputType?: string | null;
+  shiftKey?: boolean;
 }): StudioShortcutAction | null {
-  if (input.ctrlKey || input.metaKey || input.altKey) return null;
   const tag = input.targetTag?.toUpperCase() ?? null;
+  // Undo / redo (#2942): Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y; never while typing.
+  if ((input.ctrlKey || input.metaKey) && !input.altKey) {
+    const typing =
+      input.targetEditable ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      (tag === "INPUT" && !SHORTCUT_NON_TEXT_INPUTS.has((input.targetInputType ?? "text").toLowerCase()));
+    if (typing || input.published) return null;
+    const key = input.key.toLowerCase();
+    if (key === "z") return { kind: input.shiftKey ? "redo" : "undo" };
+    if (key === "y" && input.ctrlKey && !input.shiftKey) return { kind: "redo" };
+    return null;
+  }
+  if (input.ctrlKey || input.metaKey || input.altKey) return null;
   if (input.targetEditable || (tag && SHORTCUT_TEXT_ENTRY_TAGS.has(tag))) {
     return null;
   }
@@ -895,8 +940,12 @@ export function studioShortcutAction(input: {
       // Hold O to hear the original (#2947); the key-up lets go.
       if (input.repeat) return null;
       return { kind: "hold_original" };
-    default:
+    default: {
+      // Keys 1 to 4 recall snapshots A to D (#2943).
+      const slot = snapshotSlotForKey(input.key);
+      if (slot && !input.repeat && !input.published) return { kind: "recall_snapshot", slot };
       return null;
+    }
   }
 }
 
@@ -1930,6 +1979,25 @@ export function RemixStudioEditor({
   const [edits, setEdits] = useState<ProjectEdits>(() =>
     initialEdits(persistedProject),
   );
+  // Undo / redo (#2942): the mix edits of this session, newest last.
+  const [history, setHistory] = useState<EditHistory>(() => startHistory(edits));
+  const [snapshots, setSnapshots] = useState<SnapshotSet>(() => loadSnapshots(persistedProject.id));
+  // Names the next history step when it isn't a plain edit (a snapshot recall).
+  const [nextStepLabel, setNextStepLabel] = useState<string | null>(null);
+  const [snapshotSaving, setSnapshotSaving] = useState(false);
+  // Bumped whenever the edits are re-based on a project the server returned
+  // (#2942): that change replaces the current step instead of adding one.
+  const [serverSync, setServerSync] = useState(0);
+  const [historySync, setHistorySync] = useState(0);
+  const adoptServerEdits = (next: ProjectEdits | ((prev: ProjectEdits) => ProjectEdits)) => {
+    setEdits(next);
+    setServerSync((count) => count + 1);
+  };
+  // Always the latest history for key handlers fired before the next commit.
+  const historyRef = useRef(history);
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
   const [soloState, setSoloStemId] = useState<string | null>(null);
   const [addingStemId, setAddingStemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -2217,6 +2285,19 @@ export function RemixStudioEditor({
     sectionGrid?.kind === "bars" ? timelineDownbeats(sectionGrid, cueSegments) : [];
   const cueBarSec = sectionGrid?.bpm ? 240 / sectionGrid.bpm : 0;
   const cueEndSec = cueSegments.length > 0 ? cueSegments[cueSegments.length - 1].outEndSec : 0;
+  // The saved intro/outro cues name the sections they cover (#2941).
+  const savedCues = project.cues ?? null;
+  const laneCueSpans =
+    savedCues && cueDownbeats.length > 0
+      ? {
+          intro: savedCues.intro
+            ? cueLoopSpan(cueDownbeats, cueBarSec, cueEndSec, savedCues.intro)
+            : null,
+          outro: savedCues.outro
+            ? cueLoopSpan(cueDownbeats, cueBarSec, cueEndSec, savedCues.outro)
+            : null,
+        }
+      : null;
   // Automation (#2541): the preview plays the lanes being edited.
   const previewLanes = proAllowed
     ? previewAutomation(automationDraft ?? project.automation ?? null, cueDownbeats)
@@ -2432,6 +2513,68 @@ export function RemixStudioEditor({
       pro: remixFxStemPro(edits.effects, stem.stemId),
     };
   });
+
+  // Undo / redo (#2942): every mix edit becomes a named step. Recorded while
+  // rendering (state follows state), so no edit path needs to know about it.
+  const liveMixKey = useMemo(() => mixKey(edits), [edits]);
+  if (liveMixKey !== currentKey(history) || serverSync !== historySync) {
+    if (serverSync !== historySync) {
+      setHistorySync(serverSync);
+      setHistory(replaceCurrent(history, edits));
+      if (nextStepLabel !== null) setNextStepLabel(null);
+    } else {
+      const stemNames = Object.fromEntries(laneStems.map((stem) => [stem.stemId, stem.name]));
+      setHistory(recordStep(history, edits, stemNames, nextStepLabel));
+      if (nextStepLabel !== null) setNextStepLabel(null);
+    }
+  }
+  const applyHistoryStep = (target: (current: EditHistory) => number) => {
+    if (published) return;
+    const base = historyRef.current;
+    const next = jumpTo(base, target(base));
+    if (next === base) return;
+    const { mix } = next.steps[next.index];
+    historyRef.current = next;
+    stopAudition();
+    setHistory(next);
+    setEdits((prev) => ({ ...prev, ...mix }));
+  };
+
+  // Snapshots A to D (#2943): kept on this device for this project.
+  const snapshotStemIds = laneStems.map((stem) => stem.stemId);
+  const currentSnapshot = activeSnapshot(snapshots, edits);
+  const updateSnapshots = (change: (set: SnapshotSet) => SnapshotSet) => {
+    setSnapshots((prev) => {
+      const next = change(prev);
+      storeSnapshots(project.id, next);
+      return next;
+    });
+  };
+  const saveSnapshotSlot = (slot: SnapshotSlot) => {
+    updateSnapshots((set) => saveSnapshot(set, slot, edits, new Date().toISOString()));
+    setSnapshotSaving(false);
+  };
+  const recallSnapshotSlot = (slot: SnapshotSlot): boolean => {
+    if (published) return false;
+    // With "Save" armed, keys 1 to 4 save like a tap does.
+    if (snapshotSaving) {
+      saveSnapshotSlot(slot);
+      return true;
+    }
+    const snapshot = snapshots[slot];
+    if (!snapshot) return false;
+    const mix = recallSnapshot(edits, snapshot, {
+      stemIds: snapshotStemIds,
+      sectionCount: project.sectionGrid?.sections.length ?? 0,
+      takeIds: new Set((project.partTakes ?? []).map((take) => take.id)),
+    });
+    // Already this mix: nothing to record, so no label is left waiting.
+    if (mixKey(mix) === liveMixKey) return true;
+    stopAudition();
+    setNextStepLabel(`Snapshot ${slot}`);
+    setEdits((prev) => ({ ...prev, ...mix }));
+    return true;
+  };
 
   // Effects (#1897): every edit is normalized and autosaved like any other.
   const updateEffects = (
@@ -2818,6 +2961,9 @@ export function RemixStudioEditor({
     toggleMute: toggleStemMute,
     toggleSolo: toggleStemSolo,
     holdOriginal: handleHoldOriginal,
+    undo: () => {},
+    redo: () => {},
+    recallSnapshot: ((): boolean => false) as (slot: SnapshotSlot) => boolean,
   });
   useEffect(() => {
     shortcutStateRef.current = {
@@ -2834,6 +2980,9 @@ export function RemixStudioEditor({
       toggleMute: toggleStemMute,
       toggleSolo: toggleStemSolo,
       holdOriginal: handleHoldOriginal,
+      undo: () => applyHistoryStep((current) => current.index - 1),
+      redo: () => applyHistoryStep((current) => current.index + 1),
+      recallSnapshot: recallSnapshotSlot,
     };
   });
   useEffect(() => {
@@ -2853,6 +3002,8 @@ export function RemixStudioEditor({
         repeat: event.repeat,
         targetTag: target?.tagName ?? null,
         targetEditable: target?.isContentEditable ?? false,
+        targetInputType: target instanceof HTMLInputElement ? target.type : null,
+        shiftKey: event.shiftKey,
         focusedStemId:
           focused?.closest<HTMLElement>("[data-stem-id]")?.dataset.stemId ??
           null,
@@ -2880,6 +3031,18 @@ export function RemixStudioEditor({
         case "hold_original":
           event.preventDefault();
           state.holdOriginal(true);
+          return;
+        case "undo":
+          event.preventDefault();
+          state.undo();
+          return;
+        case "redo":
+          event.preventDefault();
+          state.redo();
+          return;
+        case "recall_snapshot":
+          if (!state.recallSnapshot(action.slot)) return;
+          event.preventDefault();
           return;
       }
     };
@@ -2941,7 +3104,7 @@ export function RemixStudioEditor({
         if (cancelled) return;
         setProject(updated);
         if (!dirty) {
-          setEdits(initialEdits(updated));
+          adoptServerEdits(initialEdits(updated));
         }
         // A finished generation replaces the draft being heard: stop it
         // rather than keep playing the previous output.
@@ -3063,7 +3226,7 @@ export function RemixStudioEditor({
         ...(withStems ? { renderStems: true } : {}),
       });
       setProject(updated);
-      setEdits(initialEdits(updated));
+      adoptServerEdits(initialEdits(updated));
       // Review fix (#1165): a queued generation has no playable output, so
       // the transport drops a draft source on its own (#1879) and the new
       // draft gets a fresh cache key — Play never replays the old output.
@@ -3122,7 +3285,7 @@ export function RemixStudioEditor({
       // list and the server-recomputed availableStems for the panel.
       const fresh = await getRemixProject(token, project.id);
       setProject(fresh);
-      setEdits(initialEdits(fresh));
+      adoptServerEdits(initialEdits(fresh));
       addToast({
         type: "success",
         title: "Stem added",
@@ -3154,7 +3317,7 @@ export function RemixStudioEditor({
       // The PATCH response omits availableStems (a GET-only computation);
       // keep the panel's current list instead of dropping it (#1312).
       setProject((prev) => ({ ...updated, availableStems: prev.availableStems }));
-      setEdits((prev) => editsAfterSave(prev, snapshot, updated));
+      adoptServerEdits((prev) => editsAfterSave(prev, snapshot, updated));
       void recordProductAnalytics(token, "remix.studio_saved", {
         source: "remix_studio",
         subjectType: "remix_project",
@@ -3256,7 +3419,7 @@ export function RemixStudioEditor({
       await updateRemixProject(token, project.id, patch);
       const fresh = await getRemixProject(token, project.id);
       setProject(fresh);
-      setEdits(initialEdits(fresh));
+      adoptServerEdits(initialEdits(fresh));
     } catch (error) {
       setMashupError(mashupErrorText(error, failure));
     } finally {
@@ -3340,7 +3503,7 @@ export function RemixStudioEditor({
     try {
       const published = await publishRemixProject(token, project.id);
       setProject(published);
-      setEdits(initialEdits(published));
+      adoptServerEdits(initialEdits(published));
       setConfirmPublishOpen(false);
       transport.stop();
       void recordProductAnalytics(token, "remix.published", {
@@ -4129,6 +4292,21 @@ export function RemixStudioEditor({
                       Clear solo
                     </button>
                   )}
+                  <RemixSnapshotControls
+                    snapshots={snapshots}
+                    active={currentSnapshot}
+                    disabled={published}
+                    saving={snapshotSaving}
+                    onSavingChange={setSnapshotSaving}
+                    onSave={saveSnapshotSlot}
+                    onRecall={(slot) => void recallSnapshotSlot(slot)}
+                    onClear={(slot) => updateSnapshots((set) => clearSnapshot(set, slot))}
+                  />
+                  <RemixHistoryControls
+                    history={history}
+                    disabled={published}
+                    onJump={(index) => applyHistoryStep(() => index)}
+                  />
                   {/* Reset to original (#1910): honest when unavailable. */}
                   <button
                     type="button"
@@ -4345,6 +4523,7 @@ export function RemixStudioEditor({
                 )}
                 <RemixSessionLanes
                   stems={laneStems}
+                  cueSpans={laneCueSpans}
                   grid={sectionGrid}
                   durationSec={transport.durationSec}
                   getPositionSec={transport.getPositionSec}

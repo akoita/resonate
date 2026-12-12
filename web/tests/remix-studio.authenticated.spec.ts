@@ -1,5 +1,14 @@
 import { test, expect } from "./auth.setup";
 import { MASHUP_TRACK_ID, PROJECT_ID, mockRemixApi } from "./fixtures/remix-studio-mock.mjs";
+import type { Page } from "@playwright/test";
+
+/** Opens one of the Create panel's cards (#2940); only one is open at a time. */
+async function openCreateCard(page: Page, name: "Vibe" | "Feel" | "Space & tone" | "Shape & beat") {
+  const toggle = page
+    .locator(".remix-create-card-toggle")
+    .filter({ has: page.getByText(name, { exact: true }) });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
 
 /**
  * Remix Studio session view (#1879): lanes, transport, and autosave against a
@@ -93,6 +102,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(page.getByText(/policy/i)).toHaveCount(0);
 
     // One-click arrangement: Instrumental mutes the vocals → autosaved.
+    await openCreateCard(page, "Shape & beat");
     await page.getByRole("button", { name: "Instrumental" }).click();
     await expect(page.getByRole("button", { name: "Mute Vocals" })).toHaveAttribute(
       "aria-pressed",
@@ -298,6 +308,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(page.getByTitle(/Repeat of bar 17/).first()).toBeVisible();
 
     // One-click Short edit: shorter and fades out.
+    await openCreateCard(page, "Shape & beat");
     await page.getByRole("button", { name: /Short edit/ }).click();
     await expect
       .poll(
@@ -456,6 +467,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     const beatOf = (patch: Record<string, unknown>) => patch.beat as BeatPatch | undefined;
 
     // One click adds a beat that locks to the song's tempo.
+    await openCreateCard(page, "Shape & beat");
     await page.getByRole("button", { name: /Four on the floor/ }).first().click();
     await expect
       .poll(
@@ -518,6 +530,7 @@ test.describe("Remix Studio session view (#1879)", () => {
       patch.effects as PitchPatch | undefined;
 
     // Keep original pitch is a labelled switch, available at any speed.
+    await openCreateCard(page, "Feel");
     const keep = page.getByRole("switch", { name: "Keep original pitch" });
     await expect(keep).toHaveAttribute("aria-checked", "false");
     await keep.click();
@@ -584,6 +597,7 @@ test.describe("Remix Studio session view (#1879)", () => {
 
     // A vibe changes the sound but keeps both choices (and slows the tempo,
     // which the workers prepare again).
+    await openCreateCard(page, "Vibe");
     await page
       .getByRole("group", { name: "Vibe" })
       .getByRole("button", { name: "Lo-fi" })
@@ -602,6 +616,7 @@ test.describe("Remix Studio session view (#1879)", () => {
         { timeout: 10_000 },
       )
       .toBe(true);
+    await openCreateCard(page, "Feel");
     await expect(keep).toHaveAttribute("aria-checked", "true");
     await expect(key.getByText("+2 (higher)")).toBeVisible();
     await expect(preparing).toHaveCount(0, { timeout: 90_000 });
@@ -1192,5 +1207,90 @@ test.describe("Remix Studio session view (#1879)", () => {
       .toBe(true);
     await expect(page.getByRole("button", { name: "Mute AI Bass" })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
+  });
+  test("undo and redo every edit, and jump back from the history list (#2942)", async ({
+    authenticatedPage: page,
+  }) => {
+    await mockRemixApi(page);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+
+    const undo = page.locator(".remix-history-undo");
+    const redo = page.locator(".remix-history-redo");
+    await expect(page.getByRole("button", { name: "Mute Drums" })).toBeVisible();
+    // Opening the studio is not a step.
+    await expect(undo).toBeDisabled();
+
+    await page.getByRole("button", { name: "Mute Drums" }).click();
+    await expect(page.getByRole("button", { name: "Undo: Drums muted" })).toBeEnabled();
+    await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Lo-fi" }).click();
+    await expect(page.getByRole("button", { name: "Undo: Lo-fi vibe" })).toBeEnabled();
+
+    // Ctrl+Z takes the vibe back; the button now offers the mute.
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("button", { name: "Undo: Drums muted" })).toBeEnabled();
+    await expect(redo).toHaveAccessibleName("Redo: Lo-fi vibe");
+    await expect(
+      page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Lo-fi" }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    // Undo the mute with the button; autosave follows like any edit.
+    await undo.click();
+    await expect(page.getByRole("button", { name: "Mute Drums" })).toHaveAttribute("aria-pressed", "false");
+    await expect(undo).toBeDisabled();
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10_000 });
+
+    // Redo twice, then jump back to the start from the history list.
+    await page.keyboard.press("Control+Shift+Z");
+    await page.keyboard.press("Control+y");
+    await expect(page.getByRole("button", { name: "Undo: Lo-fi vibe" })).toBeEnabled();
+    await page.locator(".remix-history-toggle").click();
+    const list = page.locator(".remix-history-list");
+    await expect(list).toBeVisible();
+    await list.getByRole("button", { name: "Opened" }).click();
+    await expect(page.getByRole("button", { name: "Mute Drums" })).toHaveAttribute("aria-pressed", "false");
+    await expect(list.getByRole("button", { name: /Lo-fi vibe/ })).toContainText("Undone");
+    expect(pageErrors).toEqual([]);
+  });
+  test("snapshots: save mixes to A and B, switch with a tap or a key, undo a recall (#2943)", async ({
+    authenticatedPage: page,
+  }) => {
+    await mockRemixApi(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+    const muteDrums = page.getByRole("button", { name: "Mute Drums" });
+    await expect(muteDrums).toBeVisible();
+
+    await muteDrums.click();
+    await page.locator(".remix-snapshot-A").click();
+    await expect(page.locator(".remix-snapshot-A")).toHaveAccessibleName("Snapshot A, saved, playing now");
+    await muteDrums.click();
+    await page.locator(".remix-snapshot-B").click();
+    await expect(page.locator(".remix-snapshot-B")).toHaveAttribute("aria-pressed", "true");
+
+    // Tap A while playing: the drums mute again and playback keeps going.
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.locator(".remix-snapshot-A").click();
+    await expect(muteDrums).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo: Snapshot A" })).toBeEnabled();
+
+    // Key 2 recalls B; Ctrl+Z takes the recall back.
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("2");
+    await expect(muteDrums).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Control+z");
+    await expect(muteDrums).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+
+    // Snapshots stay on this device after a reload; × clears one.
+    await page.reload();
+    await expect(page.locator(".remix-snapshot-B")).toHaveAccessibleName(/Snapshot B, saved/);
+    await page.getByRole("button", { name: "Clear snapshot B" }).click();
+    await expect(page.locator(".remix-snapshot-B")).toHaveAccessibleName("Save the current mix to snapshot B");
   });
 });
