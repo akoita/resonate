@@ -1,0 +1,540 @@
+/* Remix Studio Play view (Vision Sprint 69: #2944, #2945, #2946, #2947, #2950).
+   No infinite animations here; the only motion is the playhead (a transform
+   written per frame while playing) and short transitions on press. */
+
+.remix-view-switch {
+  display: inline-flex;
+  border: 1px solid rgb(63 63 70);
+  border-radius: 999px;
+  padding: 2px;
+  background: rgb(9 9 11);
+}
+
+.remix-view-switch button {
+  border: 0;
+  min-height: 32px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: rgb(161 161 170);
+  background: transparent;
+}
+
+.remix-view-switch button[aria-pressed="true"] {
+  background: #7c5cff;
+  color: white;
+}
+
+.remix-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.remix-play > *,
+.remix-play-body > * {
+  min-width: 0;
+}
+
+.remix-play ul {
+  list-style: none;
+  padding: 0;
+}
+
+.remix-play-stage {
+  border: 1px solid rgb(39 39 42);
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(124 92 255 / 0.16), transparent 60%),
+    radial-gradient(120% 140% at 100% 100%, rgb(255 107 74 / 0.12), transparent 60%),
+    rgb(17 17 22);
+  padding: 1rem;
+}
+
+.remix-play-wave {
+  position: relative;
+  height: clamp(7rem, 22vw, 11rem);
+  cursor: pointer;
+}
+
+.remix-play-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.remix-play-wave-progress {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  overflow: hidden;
+  will-change: transform;
+}
+
+/* The played copy is scaled with its box, so it is drawn at full width and
+   masked by the box's scale: keep it a plain fill. */
+.remix-play-wave-played {
+  fill: #a58bff;
+}
+
+.remix-play-wave.is-playing .remix-play-wave-played {
+  fill: #c4b2ff;
+}
+
+.remix-play-wave-loading {
+  position: absolute;
+  inset: 40% 0;
+  border-radius: 999px;
+  background: rgb(63 63 70 / 0.6);
+}
+
+.remix-play-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.remix-play-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  background: #7c5cff;
+  color: white;
+  font-size: 1.1rem;
+  transition: transform 120ms ease;
+}
+
+.remix-play-toggle:active {
+  transform: scale(0.94);
+}
+
+.remix-play-toggle:disabled {
+  opacity: 0.6;
+}
+
+.remix-hold-original {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid rgb(82 82 91);
+  background: rgb(24 24 27);
+  color: rgb(228 228 231);
+  font-size: 0.875rem;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.remix-hold-original--compact {
+  min-height: 32px;
+  font-size: 0.8125rem;
+}
+
+.remix-hold-short {
+  display: none;
+}
+
+.remix-hold-original.is-holding {
+  border-color: #ff6b4a;
+  background: rgb(255 107 74 / 0.18);
+  color: white;
+}
+
+.remix-hold-original-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: rgb(113 113 122);
+}
+
+.remix-hold-original.is-holding .remix-hold-original-dot {
+  background: #ff6b4a;
+}
+
+.remix-surprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+
+.remix-surprise-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid rgb(124 92 255 / 0.6);
+  background: rgb(124 92 255 / 0.15);
+  color: rgb(221 214 254);
+  font-size: 0.875rem;
+}
+
+.remix-surprise-roll:hover:not(:disabled) {
+  background: rgb(124 92 255 / 0.25);
+}
+
+.remix-surprise-roll:active:not(:disabled) .remix-surprise-die {
+  transform: rotate(90deg);
+}
+
+.remix-surprise-die {
+  display: inline-block;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: transform 180ms ease;
+}
+
+.remix-surprise-latest {
+  font-size: 0.8125rem;
+  color: rgb(161 161 170);
+}
+
+.remix-surprise-history {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  color: rgb(161 161 170);
+}
+
+.remix-surprise-history summary {
+  cursor: pointer;
+}
+
+.remix-play .remix-surprise-history ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+}
+
+.remix-surprise-return {
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgb(63 63 70);
+  background: rgb(24 24 27);
+  color: rgb(212 212 216);
+}
+
+.remix-play-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .remix-play-body {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+}
+
+.remix-play-heading {
+  font-size: 1rem;
+  font-weight: 600;
+  color: white;
+}
+
+.remix-play-hint-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .remix-play-hint-pointer {
+    display: none;
+  }
+
+  .remix-play-hint-touch {
+    display: inline;
+  }
+}
+
+.remix-play-hint {
+  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  color: rgb(113 113 122);
+}
+
+.remix-play .remix-play-vibes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.remix-play-vibe {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 6.5rem;
+  padding: 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(63 63 70);
+  background: rgb(24 24 27);
+  text-align: left;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.remix-play-vibe:hover:not(:disabled),
+.remix-play-vibe:focus-visible {
+  border-color: rgb(124 92 255 / 0.7);
+  transform: translateY(-2px);
+}
+
+.remix-play-vibe.is-active {
+  border-color: #7c5cff;
+  background: rgb(124 92 255 / 0.16);
+}
+
+.remix-play-vibe.is-auditioning {
+  border-color: #ff6b4a;
+}
+
+.remix-play-vibe.is-suggested {
+  border-style: dashed;
+  border-color: rgb(255 107 74 / 0.7);
+}
+
+.remix-play-vibe:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.remix-play-vibe-name {
+  font-weight: 600;
+  color: white;
+}
+
+.remix-play-vibe-desc {
+  font-size: 0.8125rem;
+  color: rgb(161 161 170);
+}
+
+.remix-play-vibe-badge {
+  margin-top: auto;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 0.6875rem;
+  color: rgb(228 228 231);
+}
+
+.remix-play-side {
+  display: grid;
+  gap: 1rem;
+}
+
+.remix-mood-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+}
+
+.remix-mood-value {
+  font-weight: 400;
+  color: rgb(196 178 255);
+}
+
+.remix-mood-pad {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 20rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(63 63 70);
+  background:
+    linear-gradient(to right, rgb(56 189 248 / 0.16), transparent 50%, rgb(255 107 74 / 0.2)),
+    linear-gradient(to top, rgb(9 9 11 / 0.9), rgb(250 204 21 / 0.08));
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.remix-mood-pad:focus-visible {
+  outline: 2px solid #7c5cff;
+  outline-offset: 2px;
+}
+
+.remix-mood-pad.is-locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.remix-mood-axis {
+  position: absolute;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgb(161 161 170);
+  pointer-events: none;
+}
+
+.remix-mood-axis--left {
+  left: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.remix-mood-axis--right {
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.remix-mood-axis--top {
+  top: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.remix-mood-axis--bottom {
+  bottom: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.remix-mood-cross {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(63 63 70 / 0.6), rgb(63 63 70 / 0.6)) center / 1px 100% no-repeat,
+    linear-gradient(rgb(63 63 70 / 0.6), rgb(63 63 70 / 0.6)) center / 100% 1px no-repeat;
+  pointer-events: none;
+}
+
+.remix-mood-thumb {
+  position: absolute;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.875rem 0 0 -0.875rem;
+  border-radius: 999px;
+  border: 2px solid white;
+  background: #7c5cff;
+  box-shadow: 0 0 0 6px rgb(124 92 255 / 0.25);
+  pointer-events: none;
+  transition: transform 120ms ease;
+}
+
+.remix-mood-pad.is-dragging .remix-mood-thumb {
+  transform: scale(1.15);
+}
+
+.remix-play-primary {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.remix-play-open-studio {
+  justify-self: start;
+  background: none;
+  font-size: 0.8125rem;
+  color: rgb(196 178 255);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Phone layout (#2950): vibe cards in a snapping strip, a thumb-reach pad
+   and the transport in a bar fixed to the bottom. */
+@media (max-width: 639px) {
+  .remix-play-stage {
+    padding: 0.75rem;
+  }
+
+  .remix-play .remix-play-vibes {
+    display: flex;
+    margin-top: 0.75rem;
+    gap: 0.6rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.25rem;
+    padding-bottom: 0.25rem;
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+  }
+
+  .remix-play-vibes > li {
+    flex: 0 0 72%;
+    scroll-snap-align: start;
+  }
+
+  .remix-mood-pad {
+    max-width: none;
+  }
+
+  /* Last in the grid and sticky, so it rides the bottom edge of the
+     screen while the Play view scrolls, above the app's own player bar. */
+  .remix-play-transport {
+    order: 3;
+    position: sticky;
+    z-index: 30;
+    bottom: 0;
+    margin-inline: -1rem;
+    padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(39 39 42);
+    background: rgb(9 9 11 / 0.97);
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .remix-play-body {
+    order: 2;
+  }
+
+  .remix-play-transport .remix-hold-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .remix-play-transport .remix-hold-short {
+    display: inline;
+  }
+
+  .remix-play-transport .remix-surprise-roll {
+    flex: none;
+    padding: 0 0.85rem;
+  }
+
+  .remix-play-transport .remix-surprise-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .remix-play-transport .remix-hold-original {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+    padding: 0 0.75rem;
+  }
+}

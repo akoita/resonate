@@ -4238,7 +4238,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "create",
     audiences: ["producer", "artist", "listener"],
     status: "partial",
-    keywords: ["remix", "studio", "stems", "license", "generate", "mix", "publish", "derivative", "ai", "sell", "list", "marketplace", "tempo", "key", "pitch", "ai part", "instrument", "takes", "audition", "bass", "experimental", "pro", "eq", "equalizer", "pan", "panning", "effects", "fx", "vibe", "slowed", "reverb", "audio", "listen", "example", "before and after", "short edit", "echo", "beginner", "intermediate", "professional", "glossary", "library", "my stems", "stems together", "multi-stem", "upgrade", "share", "share remix", "watermark", "mark", "inaudible mark", "export", "approval", "artist approval", "ask to approve", "undo", "redo", "history", "snapshot", "snapshots", "compare", "sections", "chorus", "verse"],
+    keywords: ["remix", "studio", "stems", "license", "generate", "play view", "mood pad", "surprise me", "dice", "hold to hear the original", "mix", "publish", "derivative", "ai", "sell", "list", "marketplace", "tempo", "key", "pitch", "ai part", "instrument", "takes", "audition", "bass", "experimental", "pro", "eq", "equalizer", "pan", "panning", "effects", "fx", "vibe", "slowed", "reverb", "audio", "listen", "example", "before and after", "short edit", "echo", "beginner", "intermediate", "professional", "glossary", "library", "my stems", "stems together", "multi-stem", "upgrade", "share", "share remix", "watermark", "mark", "inaudible mark", "export", "approval", "artist approval", "ask to approve", "undo", "redo", "history", "snapshot", "snapshots", "compare", "sections", "chorus", "verse"],
     levelIntros: {
       beginner: {
         title: "Your first remix in 3 minutes",
@@ -4277,6 +4277,55 @@ export const HELP_ARTICLES: HelpArticle[] = [
 
       // ─────────────── Beginner: your first remix in 3 minutes ───────────────
       {
+        id: "play-view",
+        level: "beginner",
+        heading: "Play: the quickest way to start",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "The studio has two views of the same remix. Play is for trying ideas by ear. Studio shows every part, section and control. Switch with Play and Studio under the title; your changes stay in both.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/remix-studio-play.png`,
+              alt: "The Play view: a large waveform of the song, a round Play button, Hold to hear the original and Surprise me, vibe cards with Slowed + reverb marked Try this first, the Mood pad with Chill, Hype, Bright and Dark, and Render mix.",
+              caption: "Play: pick a vibe, move the mood pad, or roll the dice.",
+              width: 1440,
+              height: 1100,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Vibe cards", description: "Hover or focus a card to hear it for a few seconds. Click it to keep it. On a new remix, one card says Try this first, and the first Play starts with it." },
+              { term: "Mood pad", description: "Move the dot. Left is Chill, right is Hype, up is Bright, down is Dark. It sets speed, tone, warmth, space and the drums' level together. Arrow keys move it too." },
+              { term: "Surprise me", description: "Rolls a vibe, and sometimes a new song shape or a beat. Earlier rolls are listed so you can go back to one." },
+              { term: "Hold to hear the original", description: "Press and hold, or hold the O key, to hear the released song at the same moment. Let go to come back to yours." },
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/remix-studio-play-phone.png`,
+              alt: "The Play view on a phone: the waveform, vibe cards in a row you swipe, and a bar with Play, Hold for original and Surprise at the bottom of the screen.",
+              caption: "On a phone, swipe the vibe cards and use the bar at the bottom.",
+              width: 390,
+              height: 844,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "list",
+            items: [
+              "The browser waits for your first tap before it plays any sound.",
+              "Play is where a new device starts. The studio remembers the view you pick on this device.",
+            ],
+          },
+        ],
+      },
+      {
         id: "stems-explained",
         level: "beginner",
         heading: "What is a remix here?",
@@ -4287,7 +4336,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "When you open the studio, you see four areas. The numbers match the picture below.",
+            text: "In the Studio view, you see four areas. The numbers match the picture below.",
           },
           {
             kind: "figure",
@@ -4319,9 +4368,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "In the Create panel, keep \"Mix stems\" selected and pick a vibe in the Vibe card: Slowed + reverb, Sped up, Lo-fi, Dreamy, or Club.",
+              "Pick a vibe: Slowed + reverb, Sped up, Lo-fi, Dreamy, or Club. In Play, click a vibe card. In Studio, keep \"Mix stems\" selected in the Create panel and pick one in the Vibe card.",
               "Press Play (the round button in the transport). Your changes play right away.",
-              "Press Original in the transport to hear the song as released, then Arrangement to come back to yours. Compare at the same point in the song.",
+              "Hold Hold to hear the original (or the O key) to hear the song as released at the same point. Let go to come back to yours.",
               "Happy with it? Press \"Render mix\" at the bottom of the Create panel. Your mix appears in the Drafts panel after a short wait.",
               "In Drafts, press Play to check it, then \"Publish on Resonate\" to share it as a remix release in your catalog.",
             ],
@@ -4391,7 +4440,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Too much effect? Pick No effects in the Vibe card to take every effect off.",
+              "Too much effect? Pick No effects in the Vibe card to take every effect off, or move the mood pad back to the middle.",
               "A part is missing? Look for a highlighted M on its row. That part is muted: press M again to bring it back. S (solo) plays one part alone; press it again to hear everything.",
               "The same few seconds keep repeating? A loop is on. Press the × next to \"Looping bar …\" in the transport, or press Esc.",
               "Changed something by mistake? Press ↶ (or Ctrl+Z) to undo it.",
@@ -4624,8 +4673,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Type what you want in Describe the remix you want, like \"slower and dreamy, no drums, longer\".",
-              "Press Preview changes to see exactly what will change.",
-              "Press Apply, or Undo right after to go back.",
+              "Press Try it. The changes play right away and show as chips, like Speed 1.00× → 0.85×.",
+              "Press × on a chip to remove just that change, or Undo all to go back to before.",
             ],
           },
           {
@@ -4633,6 +4682,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "It understands everyday words about speed, space, tone, warmth, parts of the song and length.",
               "It runs on your device: nothing is sent.",
+              "It is in both views: under the vibe cards in Play, and at the top of the Create panel in Studio.",
             ],
           },
         ],

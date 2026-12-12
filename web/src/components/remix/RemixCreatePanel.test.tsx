@@ -18,6 +18,8 @@ import {
 import type { RemixSectionGrid } from "../../lib/api";
 import {
   parseRemixDescription,
+  removeDescribeChange,
+  revertDescribeChange,
   type RemixDescribeContext,
 } from "../../lib/remixDescribe";
 import {
@@ -549,12 +551,12 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
       <DescribeRemixView
         text=""
         onTextChange={noop}
-        onPreview={noop}
-        proposal={null}
-        onApply={noop}
-        onCancel={noop}
-        applied={false}
+        onSubmit={noop}
+        result={null}
+        liveChanges={[]}
+        onRemoveChange={noop}
         onUndo={noop}
+        onDismiss={noop}
         locked={false}
         {...overrides}
       />,
@@ -574,11 +576,12 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
       new RegExp(`<input[^>]*aria-describedby="${privacyId}"[^>]*remix-describe-input`),
     );
     expect(html.indexOf("remix-describe")).toBeLessThan(html.indexOf("remix-vibe"));
-    // Nothing is proposed before Preview.
-    expect(html).not.toContain("remix-describe-apply");
-    // Empty input: Preview waits for words.
-    expect(buttonTag(html, "remix-describe-preview")).toContain('disabled=""');
-    expect(buttonTag(html, "remix-describe-preview")).toContain('type="submit"');
+    // One live step (#2948): no separate preview.
+    expect(html).not.toContain("Preview changes");
+    expect(html).not.toContain("remix-describe-changes");
+    // Empty input: Try it waits for words.
+    expect(buttonTag(html, "remix-describe-submit")).toContain('disabled=""');
+    expect(buttonTag(html, "remix-describe-submit")).toContain('type="submit"');
   });
 
   it("is hidden without a context and on the Add AI side", () => {
@@ -589,70 +592,108 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
     ).not.toContain("remix-describe");
   });
 
-  it("shows a proposal as a diff with Apply and Cancel", () => {
+  it("shows applied changes as removable chips with Undo all (#2948)", () => {
     const proposal = proposalFor("slower, no drums, no guitar, purple");
     expect(proposal.understood).toBe(true);
-    const html = view({ text: "slower, no drums, no guitar, purple", proposal });
-    expect(html).toContain("Proposed changes");
+    const html = view({
+      text: "slower, no drums, no guitar, purple",
+      result: proposal,
+      liveChanges: proposal.changes,
+    });
+    expect(html).toContain(DESCRIBE_APPLIED_NOTE.replaceAll("'", "&#x27;"));
     expect(html).toMatch(/Speed<\/span>.*1\.00×.*→.*0\.85×/);
     expect(html).toMatch(/Drums<\/span>.*on.*→.*muted/);
+    expect(html).toContain('aria-label="Remove Speed change"');
+    expect(html).toContain('aria-label="Remove Drums change"');
     expect(html).toContain("This track has no guitar stem");
     expect(html).toContain("Not understood: purple");
-    // The shape line carries the length change.
-    const longer = view({ text: "longer", proposal: proposalFor("longer") });
-    expect(longer).toMatch(/Song shape<\/span>.*Original length.*→.*Extended mix \(1:04 → 1:36\)/);
-    expect(buttonTag(html, "remix-describe-apply")).not.toContain('disabled=""');
-    expect(buttonTag(html, "remix-describe-apply")).toContain("bg-purple-600");
-    expect(buttonTag(html, "remix-describe-cancel")).toContain("bg-zinc-900");
-    expect(buttonTag(html, "remix-describe-preview")).not.toContain('disabled=""');
+    expect(buttonTag(html, "remix-describe-undo")).not.toContain('disabled=""');
+    // The shape chip carries the length change.
+    const longer = proposalFor("longer");
+    expect(view({ result: longer, liveChanges: longer.changes })).toMatch(
+      /Song shape<\/span>.*Original length.*→.*Extended mix \(1:04 → 1:36\)/,
+    );
   });
 
-  it("says when nothing was understood, without an Apply", () => {
+  it("says when nothing was understood", () => {
     const proposal = proposalFor("purple bananas");
     expect(proposal.understood).toBe(false);
-    const html = view({ text: "purple bananas", proposal });
+    const html = view({ text: "purple bananas", result: proposal });
     expect(html).toContain(DESCRIBE_NOT_UNDERSTOOD.replaceAll("'", "&#x27;"));
-    expect(html).not.toContain("remix-describe-apply");
+    expect(html).not.toContain("remix-describe-changes");
     expect(html).not.toContain("Not understood:");
-    expect(html).toContain("remix-describe-cancel");
+    expect(html).toContain("remix-describe-dismiss");
   });
 
   it("says when there is nothing to change", () => {
-    const html = view({ text: "not so dark", proposal: proposalFor("not so dark") });
+    const html = view({ text: "not so dark", result: proposalFor("not so dark") });
     expect(html).toContain("Nothing to change — it already sounds like that.");
-    expect(html).not.toContain("remix-describe-apply");
-    const missing = view({ text: "no guitar", proposal: proposalFor("no guitar") });
+    expect(html).not.toContain("remix-describe-undo");
+    const missing = view({ text: "no guitar", result: proposalFor("no guitar") });
     expect(missing).toContain("Nothing to change.");
     expect(missing).toContain("This track has no guitar stem");
     // Unsupported asks explain themselves.
-    const quieter = view({ text: "less drums", proposal: proposalFor("less drums") });
+    const quieter = view({ text: "less drums", result: proposalFor("less drums") });
     expect(quieter).toContain("volume slider");
     expect(quieter).not.toContain(DESCRIBE_NOT_UNDERSTOOD.slice(0, 10));
   });
 
-  it("confirms an Apply with a one-step Undo", () => {
-    const html = view({ text: "slower", applied: true });
-    expect(html).toContain(DESCRIBE_APPLIED_NOTE);
-    expect(buttonTag(html, "remix-describe-undo")).not.toContain('disabled=""');
-    expect(buttonTag(html, "remix-describe-undo")).toContain("bg-zinc-900");
-    expect(view({ text: "slower" })).not.toContain("remix-describe-undo");
+  it("says when the changes were overtaken by other edits", () => {
+    const proposal = proposalFor("slower");
+    const html = view({ result: proposal, liveChanges: [] });
+    expect(html).toContain("Those changes are no longer in place.");
+    expect(html).not.toContain("remix-describe-undo");
   });
 
   it("locks the box on a published remix", () => {
-    const html = view({
-      text: "slower",
-      proposal: proposalFor("slower"),
-      applied: false,
-      locked: true,
-    });
+    const proposal = proposalFor("slower");
+    const html = view({ text: "slower", result: proposal, liveChanges: proposal.changes, locked: true });
     expect(html).toMatch(/<input[^>]*disabled=""[^>]*remix-describe-input/);
-    expect(buttonTag(html, "remix-describe-preview")).toContain('disabled=""');
-    expect(buttonTag(html, "remix-describe-apply")).toContain('disabled=""');
-    expect(
-      buttonTag(view({ text: "x", applied: true, locked: true }), "remix-describe-undo"),
-    ).toContain('disabled=""');
+    expect(buttonTag(html, "remix-describe-submit")).toContain('disabled=""');
+    expect(buttonTag(html, "remix-describe-undo")).toContain('disabled=""');
+    expect(buttonTag(html, "remix-describe-remove")).toContain('disabled=""');
     const panel = render({ describeContext, onApplyEdits: noop, locked: true });
     expect(panel).toMatch(/<input[^>]*disabled=""[^>]*remix-describe-input/);
+  });
+
+  it("removes one change and keeps the others (#2948)", () => {
+    const before = describeContext.edits;
+    const proposal = proposalFor("slower, no drums");
+    const speed = proposal.changes.find((change) => change.label === "Speed");
+    const drums = proposal.changes.find((change) => change.label === "Drums");
+    expect(speed?.target).toEqual({ kind: "master", key: "speed" });
+    expect(drums?.target).toEqual({ kind: "stem", stemId: "stem-drums" });
+    const withoutSpeed = revertDescribeChange(proposal.edits, before, speed!.target);
+    expect(withoutSpeed.effects?.master?.speed).toBeUndefined();
+    expect(withoutSpeed.stems["stem-drums"].muted).toBe(true);
+    const withoutDrums = revertDescribeChange(proposal.edits, before, drums!.target);
+    expect(withoutDrums.stems["stem-drums"].muted).toBe(false);
+    expect(withoutDrums.effects?.master?.speed).toBe(0.85);
+  });
+
+  it("puts the song shape and its blocks back together", () => {
+    const before = describeContext.edits;
+    const proposal = proposalFor("longer");
+    const shape = proposal.changes.find((change) => change.label === "Song shape");
+    expect(shape?.target).toEqual({ kind: "shape" });
+    const reverted = revertDescribeChange(proposal.edits, before, shape!.target);
+    expect(reverted.structure).toEqual(before.structure);
+    expect(reverted.stems["stem-vox"].sections).toEqual(before.stems["stem-vox"].sections);
+  });
+
+  it("removes the song shape together with the part changes made on it", () => {
+    const before = describeContext.edits;
+    const proposal = proposalFor("longer, slower, no drums");
+    const labels = proposal.changes.map((change) => change.label);
+    expect(labels).toContain("Song shape");
+    expect(labels).toContain("Drums");
+    const applied = { before, after: proposal.edits, changes: proposal.changes };
+    const drumsAt = labels.indexOf("Drums");
+    const result = removeDescribeChange(applied, drumsAt);
+    expect(result.edits.structure).toEqual(before.structure);
+    expect(result.edits.stems["stem-drums"].muted).toBe(before.stems["stem-drums"].muted);
+    expect(result.edits.effects?.master?.speed).toBe(0.85);
+    expect(result.changes.map((change) => change.label)).toEqual(["Speed"]);
   });
 
   it("computes the proposal live from the current edits", () => {
@@ -666,7 +707,7 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
     const plan = parseRemixDescription("not so slow");
     expect(describeProposal(plan, describeContext).changes).toEqual([]);
     expect(describeProposal(plan, slowed).changes).toEqual([
-      { label: "Speed", from: "0.85×", to: "1.00×" },
+      { label: "Speed", from: "0.85×", to: "1.00×", target: { kind: "master", key: "speed" } },
     ]);
   });
 });

@@ -40,6 +40,12 @@ function first(text: string): RemixIntentDirective | undefined {
   return parseRemixDescription(text).directives[0];
 }
 
+
+/** The diff lines without their revert targets (#2948). */
+function lines(changes: ReadonlyArray<{ label: string; from: string; to: string }>) {
+  return changes.map(({ label, from, to }) => ({ label, from, to }));
+}
+
 describe("parseRemixDescription (#1900)", () => {
   it("reads the headline example as tempo, space, a mute and a shape", () => {
     const plan = parseRemixDescription("slower and dreamy, no drums, make it longer");
@@ -343,7 +349,7 @@ describe("planToEdits (#1900)", () => {
   it("turns the headline example into a readable diff", () => {
     const ctx = context();
     const result = describeRemix("slower and dreamy, no drums, make it longer", ctx);
-    expect(result.changes).toEqual([
+    expect(lines(result.changes)).toEqual([
       { label: "Speed", from: "1.00×", to: "0.85×" },
       { label: "Space", from: "0%", to: "40%" },
       { label: "Tone", from: "Neutral", to: "Darker 15%" },
@@ -402,7 +408,7 @@ describe("planToEdits (#1900)", () => {
     // Taking away a quality that isn't there changes nothing.
     const plain = context();
     const nothing = describeRemix("not so dark, not so fast, no reverb", plain);
-    expect(nothing.changes).toEqual([]);
+    expect(lines(nothing.changes)).toEqual([]);
     expect(nothing.edits).toBe(plain.edits);
   });
 
@@ -431,7 +437,7 @@ describe("planToEdits (#1900)", () => {
     });
     const cleared = describeRemix("no effects", busy);
     expect(cleared.edits.effects).toBeNull();
-    expect(cleared.changes).toEqual([
+    expect(lines(cleared.changes)).toEqual([
       { label: "Speed", from: "1.20×", to: "1.00×" },
       { label: "Vocals echo", from: "50%", to: "0%" },
     ]);
@@ -464,7 +470,7 @@ describe("planToEdits (#1900)", () => {
     };
     const muted = planToEdits(parseRemixDescription("no vocals"), ctx);
     expect(muted.edits.stems.v1).toEqual({ gainDb: -3, muted: true, sections: null });
-    expect(muted.changes).toEqual([{ label: "Lead Vocal", from: "on", to: "muted" }]);
+    expect(lines(muted.changes)).toEqual([{ label: "Lead Vocal", from: "on", to: "muted" }]);
     for (const text of ["instrumental", "only drums", "acapella", "no effects, echo"]) {
       const result = planToEdits(parseRemixDescription(text), ctx);
       expect(result.edits.stems.full).toEqual(ctx.edits.stems.full);
@@ -479,7 +485,7 @@ describe("planToEdits (#1900)", () => {
       "This track has no guitar stem",
     ]);
     // The rest still applies.
-    expect(result.changes).toEqual([{ label: "Speed", from: "1.00×", to: "0.85×" }]);
+    expect(lines(result.changes)).toEqual([{ label: "Speed", from: "1.00×", to: "0.85×" }]);
   });
 
   it("only / acapella / instrumental reuse the one-click arrangements", () => {
@@ -494,7 +500,7 @@ describe("planToEdits (#1900)", () => {
     expect(acapella.edits.stems.drm.muted).toBe(true);
     expect(acapella.edits.stems.bas.muted).toBe(true);
     expect(acapella.edits.stems.oth.muted).toBe(true);
-    expect(acapella.changes).toEqual([
+    expect(lines(acapella.changes)).toEqual([
       { label: "Vocals", from: "muted", to: "on" },
       { label: "Drums", from: "on", to: "muted" },
       { label: "Bass", from: "on", to: "muted" },
@@ -507,7 +513,7 @@ describe("planToEdits (#1900)", () => {
     ).toEqual({ vox: true, drm: false, bas: false, oth: true, ref: true });
 
     const karaoke = describeRemix("karaoke", context());
-    expect(karaoke.changes).toEqual([{ label: "Vocals", from: "on", to: "muted" }]);
+    expect(lines(karaoke.changes)).toEqual([{ label: "Vocals", from: "on", to: "muted" }]);
 
     // Other part sets keep exactly the named parts.
     const otherOnly = describeRemix("only other", context());
@@ -523,14 +529,14 @@ describe("planToEdits (#1900)", () => {
     const noVocals = STEMS.filter((stem) => stem.type !== "vocals");
     const ctx = context({}, { stems: noVocals });
     const result = describeRemix("instrumental", ctx);
-    expect(result.changes).toEqual([]);
+    expect(lines(result.changes)).toEqual([]);
     expect(result.skipped).toEqual(["This track has no vocal stem"]);
   });
 
   it("echo goes to the vocals by default and 'no echo' clears every part", () => {
     const added = describeRemix("add some echo", context());
     expect(added.edits.effects?.stems).toEqual({ vox: { echo: 0.4 } });
-    expect(added.changes).toEqual([{ label: "Vocals echo", from: "0%", to: "40%" }]);
+    expect(lines(added.changes)).toEqual([{ label: "Vocals echo", from: "0%", to: "40%" }]);
 
     const echoed = context({
       effects: {
@@ -553,19 +559,19 @@ describe("planToEdits (#1900)", () => {
     expect(short.edits.structure).toEqual(
       shortEdit(grid, structureEditState(grid, null, {}))!.structure,
     );
-    expect(short.changes).toEqual([
+    expect(lines(short.changes)).toEqual([
       { label: "Song shape", from: "Original length", to: "Short edit (1:04 → 0:48)" },
     ]);
     // Back to the original.
     const back = describeRemix("original length", context({ structure: short.edits.structure }));
     expect(back.edits.structure).toBeNull();
-    expect(back.changes[0]).toEqual({
+    expect(lines(back.changes)[0]).toEqual({
       label: "Song shape",
       from: "Short edit",
       to: "Original length (0:48 → 1:04)",
     });
     // Asking for the shape it already has changes nothing.
-    expect(describeRemix("shorter", context({ structure: short.edits.structure })).changes).toEqual(
+    expect(lines(describeRemix("shorter", context({ structure: short.edits.structure })).changes)).toEqual(
       [],
     );
   });
@@ -590,7 +596,7 @@ describe("planToEdits (#1900)", () => {
   it("says so when there is no section grid to reshape", () => {
     const result = describeRemix("longer", context({}, { grid: null }));
     expect(result.skipped).toEqual(["This song has no sections to reshape yet"]);
-    expect(result.changes).toEqual([]);
+    expect(lines(result.changes)).toEqual([]);
   });
 
   it("is deterministic", () => {
@@ -602,7 +608,7 @@ describe("planToEdits (#1900)", () => {
     const ctx = context();
     const result = describeRemix("purple bananas", ctx);
     expect(result.edits).toBe(ctx.edits);
-    expect(result.changes).toEqual([]);
+    expect(lines(result.changes)).toEqual([]);
     expect(result.plan.unrecognizedWords).toEqual(["purple", "bananas"]);
   });
 });
@@ -665,7 +671,7 @@ describe("Describe it keeps the tempo/key choices (#1898)", () => {
     // A pitch-only recipe already has no effects: nothing to change.
     const pitchOnly = context({ effects: fx({ semitones: -2 }) });
     const nothing = describeRemix("no effects", pitchOnly);
-    expect(nothing.changes).toEqual([]);
+    expect(lines(nothing.changes)).toEqual([]);
     expect(nothing.edits).toBe(pitchOnly.edits);
   });
 });

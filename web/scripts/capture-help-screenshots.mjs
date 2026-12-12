@@ -1085,6 +1085,21 @@ async function unionClip(page, locators, pad = 12) {
 // file -> { viewportHeight, project, prepare(page) => { locator } | { clip } | {} }
 const REMIX_TARGETS = [
   {
+    // Play view (#2944): vibe cards, mood pad, Surprise me, hold for original.
+    file: "remix-studio-play.png",
+    view: "play",
+    viewportHeight: 1100,
+    prepare: async () => ({}),
+  },
+  {
+    // Phone Play view (#2950): snapping vibe strip, transport bar at the bottom.
+    file: "remix-studio-play-phone.png",
+    view: "play",
+    viewportWidth: 390,
+    viewportHeight: 844,
+    prepare: async () => ({}),
+  },
+  {
     file: "remix-studio-overview.png",
     viewportHeight: 1280,
     project: REMIX_WITH_DRAFTS,
@@ -1277,12 +1292,21 @@ async function captureRemix(browser) {
     if (process.env.CAPTURE_ONLY && target.file !== process.env.CAPTURE_ONLY) continue;
     // A fresh page per target: routes and studio state never leak between shots.
     const page = await ctx.newPage();
+    // Play or Studio view (#2944), remembered per device: Studio unless asked.
+    await page.addInitScript((view) => {
+      localStorage.setItem("resonate.remixStudio.view", view);
+    }, target.view ?? "studio");
     await mockRemixApi(page, { project: target.project });
-    await page.setViewportSize({ width: 1440, height: target.viewportHeight ?? 1000 });
+    await page.setViewportSize({ width: target.viewportWidth ?? 1440, height: target.viewportHeight ?? 1000 });
     await page.goto(`${BASE_URL}/remix/studio/${REMIX_PROJECT_ID}`, { waitUntil: "networkidle", timeout: 90000 });
-    await page.getByRole("heading", { name: "Session" }).waitFor({ timeout: 90000 });
-    // Waveforms appear once every stem preview is decoded.
-    await page.locator(".remix-session-lanes svg path").first().waitFor({ timeout: 45000 });
+    if (target.view === "play") {
+      await page.getByRole("region", { name: "Play" }).waitFor({ timeout: 90000 });
+      await page.locator(".remix-play-wave svg path").first().waitFor({ timeout: 45000 });
+    } else {
+      await page.getByRole("heading", { name: "Session" }).waitFor({ timeout: 90000 });
+      // Waveforms appear once every stem preview is decoded.
+      await page.locator(".remix-session-lanes svg path").first().waitFor({ timeout: 45000 });
+    }
     await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
     const shot = await target.prepare(page);
     await page.mouse.move(0, 0);

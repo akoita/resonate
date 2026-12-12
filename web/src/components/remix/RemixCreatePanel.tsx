@@ -46,6 +46,7 @@ import {
   planToEdits,
   REMIX_DESCRIBE_MAX_LENGTH,
   REMIX_DESCRIBE_SHAPE_LABELS,
+  removeDescribeChange,
   sameDescribeEdits,
   type RemixDescribeChange,
   type RemixDescribeContext,
@@ -135,6 +136,9 @@ export type RemixCreatePanelProps = {
    * lanes the slice does not carry, #1936); Undo hands it back in `undo`.
    */
   onApplyEdits?(edits: RemixDescribeEdits, undo?: { token: unknown }): unknown;
+  /** Describe it's state, kept by the editor across Play and Studio. */
+  describeState?: DescribeRemixState;
+  onDescribeStateChange?(state: DescribeRemixState): void;
   /**
    * Beat maker (#1902): the current beat (null = none) and whether the
    * track has a bar grid with a measured tempo. The "Add a beat" section
@@ -640,10 +644,10 @@ export function BeatStepGrid({
 
 export const DESCRIBE_NOT_UNDERSTOOD =
   "I didn't catch that. Try words like slower, dreamy, darker, no drums, or longer.";
-export const DESCRIBE_APPLIED_NOTE = "Applied — adjust anything below.";
+export const DESCRIBE_APPLIED_NOTE = "Applied. Remove any change you don't want.";
 export const DESCRIBE_PRIVACY_NOTE = "Understood on your device — nothing is sent.";
 
-/** What the proposal shows for a parsed description. */
+/** What the words would change for a parsed description. */
 export type DescribeProposal = {
   /** Proposed edits (unchanged when there is nothing to change). */
   edits: RemixDescribeEdits;
@@ -673,13 +677,19 @@ export function describeProposal(
 export type DescribeRemixViewProps = {
   text: string;
   onTextChange(text: string): void;
-  onPreview(): void;
-  proposal: DescribeProposal | null;
-  onApply(): void;
-  onCancel(): void;
-  /** The last Apply is still in place and can be undone. */
-  applied: boolean;
+  /** Understand the words and apply them to the live preview (#2948). */
+  onSubmit(): void;
+  /** The last description's outcome; null before any. */
+  result: DescribeProposal | null;
+  /**
+   * The changes still in place from the last description, as removable
+   * chips; empty once undone or overtaken by other edits.
+   */
+  liveChanges: RemixDescribeChange[];
+  onRemoveChange(index: number): void;
+  /** Puts back everything the last description changed. */
   onUndo(): void;
+  onDismiss(): void;
   locked: boolean;
 };
 
@@ -687,23 +697,23 @@ export type DescribeRemixViewProps = {
 export function DescribeRemixView({
   text,
   onTextChange,
-  onPreview,
-  proposal,
-  onApply,
-  onCancel,
-  applied,
+  onSubmit,
+  result,
+  liveChanges,
+  onRemoveChange,
   onUndo,
+  onDismiss,
   locked,
 }: DescribeRemixViewProps) {
   const id = useId();
   const inputId = `${id}-describe`;
   const privacyId = `${id}-describe-privacy`;
-  const canPreview = !locked && text.trim().length > 0;
+  const canSubmit = !locked && text.trim().length > 0;
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (canPreview) onPreview();
+    if (canSubmit) onSubmit();
   };
-  const hasChanges = !!proposal && proposal.changes.length > 0;
+  const applied = liveChanges.length > 0;
   return (
     <form className="remix-describe" onSubmit={handleSubmit}>
       <label htmlFor={inputId} className="block text-xs text-zinc-500 mb-1">
@@ -718,6 +728,7 @@ export function DescribeRemixView({
           placeholder="e.g. slower and dreamy, no drums, longer"
           disabled={locked}
           autoComplete="off"
+          enterKeyHint="go"
           aria-describedby={privacyId}
           className="min-w-[12rem] flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-purple-500/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 remix-describe-input"
           onChange={(event) =>
@@ -726,90 +737,89 @@ export function DescribeRemixView({
         />
         <button
           type="submit"
-          disabled={!canPreview}
-          className="shrink-0 rounded-md border border-purple-500/60 bg-purple-500/15 px-3 py-1.5 text-sm text-purple-200 transition-colors hover:bg-purple-500/25 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-preview"
+          disabled={!canSubmit}
+          className="shrink-0 rounded-md border border-purple-400 bg-purple-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-submit"
         >
-          Preview changes
+          Try it
         </button>
       </div>
       <p id={privacyId} className="mt-1 text-xs text-zinc-500 remix-describe-privacy">
         {DESCRIBE_PRIVACY_NOTE}
       </p>
       <div aria-live="polite" className="remix-describe-proposal">
-        {proposal && (
-          <div className="mt-2 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2">
-            {hasChanges ? (
-              <>
-                <div className="text-xs text-zinc-500">Proposed changes</div>
-                <ul className="mt-1 space-y-0.5 text-sm remix-describe-changes">
-                  {proposal.changes.map((change, index) => (
-                    <li
-                      key={`${change.label}-${index}`}
-                      className="flex items-baseline justify-between gap-2 remix-describe-change"
-                    >
-                      <span className="text-zinc-300">{change.label}</span>
-                      <span className="shrink-0 tabular-nums text-zinc-400">
-                        {change.from} <span aria-hidden="true">→</span>
-                        <span className="sr-only">to</span>{" "}
-                        <span className="text-purple-200">{change.to}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : proposal.understood ? (
+        {applied && (
+          <div className="mt-2 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 remix-describe-applied">
+            <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
+              <span>{DESCRIBE_APPLIED_NOTE}</span>
+              <button
+                type="button"
+                disabled={locked}
+                className="shrink-0 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-undo"
+                onClick={onUndo}
+              >
+                Undo all
+              </button>
+            </div>
+            <ul className="mt-2 flex flex-wrap gap-1.5 remix-describe-changes">
+              {liveChanges.map((change, index) => (
+                <li
+                  key={`${change.label}-${index}`}
+                  className="flex items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/10 py-0.5 pl-2.5 pr-1 text-xs remix-describe-change"
+                >
+                  <span className="text-zinc-200">{change.label}</span>
+                  <span className="tabular-nums text-zinc-400">
+                    {change.from} <span aria-hidden="true">→</span>
+                    <span className="sr-only">to</span>{" "}
+                    <span className="text-purple-200">{change.to}</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    aria-label={`Remove ${change.label} change`}
+                    title="Remove this change"
+                    className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full border-0 bg-transparent text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 remix-describe-remove"
+                    onClick={() => onRemoveChange(index)}
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {result && !applied && (
+          <div className="mt-2 flex items-start justify-between gap-2 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2">
+            {result.understood ? (
               <p className="text-sm text-zinc-300 remix-describe-nothing">
-                {proposal.skipped.length > 0
-                  ? "Nothing to change."
-                  : "Nothing to change — it already sounds like that."}
+                {result.changes.length > 0
+                  ? "Those changes are no longer in place."
+                  : result.skipped.length > 0
+                    ? "Nothing to change."
+                    : "Nothing to change — it already sounds like that."}
               </p>
             ) : (
               <p className="text-sm text-zinc-300 remix-describe-not-understood">
                 {DESCRIBE_NOT_UNDERSTOOD}
               </p>
             )}
-            {proposal.skipped.map((note) => (
-              <p key={note} className="mt-1 text-xs text-zinc-500 remix-describe-skipped">
-                {note}
-              </p>
-            ))}
-            {proposal.understood && proposal.unrecognizedWords.length > 0 && (
-              <p className="mt-1 text-xs text-zinc-500 remix-describe-unrecognized">
-                Not understood: {proposal.unrecognizedWords.join(", ")}
-              </p>
-            )}
-            <div className="mt-2 flex gap-2">
-              {hasChanges && (
-                <button
-                  type="button"
-                  disabled={locked}
-                  className="rounded-md border border-purple-400 bg-purple-600 px-3 py-1 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-apply"
-                  onClick={onApply}
-                >
-                  Apply
-                </button>
-              )}
-              <button
-                type="button"
-                className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1 text-sm text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 remix-describe-cancel"
-                onClick={onCancel}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-        {!proposal && applied && (
-          <p className="mt-2 flex items-center justify-between gap-2 text-xs text-zinc-400 remix-describe-applied">
-            <span>{DESCRIBE_APPLIED_NOTE}</span>
             <button
               type="button"
-              disabled={locked}
-              className="shrink-0 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-undo"
-              onClick={onUndo}
+              aria-label="Dismiss"
+              className="shrink-0 rounded-md bg-transparent px-1.5 text-sm text-zinc-500 hover:text-zinc-200 remix-describe-dismiss"
+              onClick={onDismiss}
             >
-              Undo
+              <span aria-hidden="true">×</span>
             </button>
+          </div>
+        )}
+        {result?.skipped.map((note) => (
+          <p key={note} className="mt-1 text-xs text-zinc-500 remix-describe-skipped">
+            {note}
+          </p>
+        ))}
+        {result?.understood && result.unrecognizedWords.length > 0 && (
+          <p className="mt-1 text-xs text-zinc-500 remix-describe-unrecognized">
+            Not understood: {result.unrecognizedWords.join(", ")}
           </p>
         )}
       </div>
@@ -818,56 +828,92 @@ export function DescribeRemixView({
 }
 
 /**
- * "Describe it" (#1900): the listener's words become a proposal computed
- * live from the current edits; nothing changes until Apply, and one Undo
- * restores the edits from before the last Apply while they are unchanged.
+ * "Describe it" (#1900, live since #2948): the words apply to the live
+ * preview at once, like every other control. Each change shows as a chip
+ * that removes just that change; Undo all puts back everything from before
+ * the description while nothing else has changed since.
  */
-function DescribeRemixSection({
+/** Describe it's text, proposal and applied chips; the editor keeps it so
+ * it survives a switch between the Play and Studio views. */
+export type DescribeRemixState = {
+  text: string;
+  result: DescribeProposal | null;
+  applied: {
+    before: RemixDescribeEdits;
+    after: RemixDescribeEdits;
+    changes: RemixDescribeChange[];
+    /** What the first apply returned, handed back on Undo all. */
+    undoToken: unknown;
+  } | null;
+};
+
+export const EMPTY_DESCRIBE_STATE: DescribeRemixState = {
+  text: "",
+  result: null,
+  applied: null,
+};
+
+export function DescribeRemixSection({
   context,
   onApplyEdits,
   locked,
+  state: controlled,
+  onStateChange,
 }: {
   context: RemixDescribeContext;
   onApplyEdits(edits: RemixDescribeEdits, undo?: { token: unknown }): unknown;
   locked: boolean;
+  /** Optional lifted state (the editor's), else the section keeps its own. */
+  state?: DescribeRemixState;
+  onStateChange?(state: DescribeRemixState): void;
 }) {
-  const [text, setText] = useState("");
-  const [plan, setPlan] = useState<RemixIntentPlan | null>(null);
-  const [applied, setApplied] = useState<{
-    before: RemixDescribeEdits;
-    after: RemixDescribeEdits;
-    /** What Apply returned, handed back on Undo. */
-    undoToken: unknown;
-  } | null>(null);
-  const proposal = plan ? describeProposal(plan, context) : null;
-  // Undo is only offered while the applied edits are still in place.
-  const undoable = !!applied && sameDescribeEdits(context.edits, applied.after);
+  const [own, setOwn] = useState<DescribeRemixState>(EMPTY_DESCRIBE_STATE);
+  const state = controlled ?? own;
+  const setState = onStateChange ?? setOwn;
+  const { text, result, applied } = state;
+  // Chips and Undo stay only while the described edits are still in place.
+  const live = !!applied && sameDescribeEdits(context.edits, applied.after);
   return (
     <DescribeRemixView
       text={text}
-      onTextChange={(next) => {
-        setText(next);
-        setPlan(null);
-      }}
-      onPreview={() => {
+      onTextChange={(value) => setState({ ...state, text: value })}
+      onSubmit={() => {
         if (locked) return;
-        setPlan(parseRemixDescription(text));
-        setApplied(null);
-      }}
-      proposal={proposal}
-      onApply={() => {
-        if (locked || !proposal || proposal.changes.length === 0) return;
+        const proposal = describeProposal(parseRemixDescription(text), context);
+        if (proposal.changes.length === 0) {
+          setState({ ...state, result: proposal, applied: null });
+          return;
+        }
         const undoToken = onApplyEdits(proposal.edits);
-        setApplied({ before: context.edits, after: proposal.edits, undoToken });
-        setPlan(null);
+        setState({
+          ...state,
+          result: proposal,
+          applied: {
+            before: context.edits,
+            after: proposal.edits,
+            changes: proposal.changes,
+            undoToken,
+          },
+        });
       }}
-      onCancel={() => setPlan(null)}
-      applied={undoable}
+      result={result}
+      liveChanges={live && applied ? applied.changes : []}
+      onRemoveChange={(index) => {
+        if (locked || !applied || !live) return;
+        const { edits: next, changes } = removeDescribeChange(applied, index);
+        onApplyEdits(next);
+        setState(
+          changes.length > 0
+            ? { ...state, applied: { ...applied, after: next, changes } }
+            : { ...state, applied: null, result: null },
+        );
+      }}
       onUndo={() => {
         if (locked || !applied) return;
         onApplyEdits(applied.before, { token: applied.undoToken });
-        setApplied(null);
+        setState({ ...state, applied: null, result: null });
       }}
+      onDismiss={() => setState({ ...state, result: null })}
       locked={locked}
     />
   );
@@ -1461,6 +1507,8 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
     onApplyStructure,
     describeContext,
     onApplyEdits,
+    describeState,
+    onDescribeStateChange,
     beat,
     beatAvailable,
     onBeatChange,
@@ -1549,6 +1597,8 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                 context={describeContext}
                 onApplyEdits={onApplyEdits}
                 locked={locked}
+                state={describeState}
+                onStateChange={onDescribeStateChange}
               />
             </div>
           )}

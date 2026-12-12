@@ -533,7 +533,7 @@ describe("transportLoopLabel (#1879)", () => {
 
 describe("RemixStudioEditor rendering", () => {
   it("renders attribution, rights badge, stems, and honest unavailable actions", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("Neon Drift");
     expect(html).toContain("Aya Volt");
     expect(html).toContain("Night Signals");
@@ -548,9 +548,11 @@ describe("RemixStudioEditor rendering", () => {
     expect(html).toContain('aria-label="Play"');
     expect(html).not.toContain("Play preview");
     expect(html).not.toContain("Save changes");
-    expect(html).toContain("solo changes playback only and is not saved");
+    // Quieter header (#2949): the notes sit in an "About the preview" disclosure.
+    expect(html).toMatch(/<details class="remix-session-info">/);
+    expect(html).toContain("Solo only changes what you hear");
     expect(html).toContain("save automatically");
-    expect(html).toContain("Space play/stop · M mute · S solo on the focused row");
+    expect(html).toContain("Space play or stop · M mute · S solo on the focused row");
     // No draft yet: the Drafts empty hint says what to do, and Publish /
     // Export only appear once a draft exists (#1879).
     expect(html).not.toContain("remix-action-publish");
@@ -563,7 +565,7 @@ describe("RemixStudioEditor rendering", () => {
 
   it("locks the studio and links to the release once published (#1196)", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           status: "published",
           publishedReleaseId: "rel-published-1",
@@ -587,7 +589,7 @@ describe("RemixStudioEditor rendering", () => {
 
   it("shows AI draft playback when generation output exists", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           generationJobId: "job-1",
           generationProvider: "lyria-3-pro-preview",
@@ -617,7 +619,7 @@ describe("RemixStudioEditor rendering", () => {
 
   it("shows queued state without draft playback while generation is pending", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           generationJobId: "job-1",
           generationProvider: "remix-queue",
@@ -642,7 +644,7 @@ describe("RemixStudioEditor rendering", () => {
 
   it("shows failed state and retry copy", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           generationJobId: "job-1",
           generationProvider: "remix-queue",
@@ -666,7 +668,7 @@ describe("RemixStudioEditor rendering", () => {
 
   it("shows no-output copy when a generation job has no playable draft", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           generationJobId: "job-1",
           generationProvider: "remix-stub",
@@ -680,7 +682,7 @@ describe("RemixStudioEditor rendering", () => {
   });
 
   it("lays out Session and Drafts on the left with Create spanning both rows", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     const tag = (className: string) =>
       html.match(new RegExp(`<div class="[^"]*${className}[^"]*"`))?.[0] ?? "";
     const layout = tag("remix-studio-layout");
@@ -710,21 +712,21 @@ describe("RemixStudioEditor rendering", () => {
   });
 
   it("shows the free mix, not a prompt, in stem mix mode (#1879)", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("Free — renders your arrangement exactly as you hear it.");
     expect(html).not.toContain("<textarea");
   });
 
   it("enables the prompt box for variation mode", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ mode: "variation" })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ mode: "variation" })} />,
     );
     expect(html).not.toMatch(/<textarea[^>]*\sdisabled=""/);
   });
 
   it("shows a warning rights badge for monitored sources", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           source: { ...project().source, rightsRoute: "LIMITED_MONITORING" },
         })}
@@ -1135,7 +1137,7 @@ describe("Export audio button (#1323)", () => {
 
   it("renders the locked unavailable state for a remix-only license", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           generationJobId: "job-1",
           generationProvider: "stem-mix-render",
@@ -1247,13 +1249,13 @@ describe("generationErrorMessage (#1162)", () => {
 
 describe("prompt preset chips (#1177)", () => {
   it("renders no chips in stem_mix mode", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).not.toContain("Prompt presets");
   });
 
   it("renders mode-specific chips in prompted modes", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={{ ...project(), mode: "variation" }} />,
+      <RemixStudioEditor defaultView="studio" project={{ ...project(), mode: "variation" }} />,
     );
     expect(html).toContain("Prompt presets");
     expect(html).toContain("Lo-fi chill");
@@ -1261,7 +1263,7 @@ describe("prompt preset chips (#1177)", () => {
     expect(html).not.toContain("Build a drop");
 
     const extensionHtml = renderToStaticMarkup(
-      <RemixStudioEditor project={{ ...project(), mode: "extension" }} />,
+      <RemixStudioEditor defaultView="studio" project={{ ...project(), mode: "extension" }} />,
     );
     expect(extensionHtml).toContain("Build a drop");
     expect(extensionHtml).not.toContain("Lo-fi chill");
@@ -1269,7 +1271,7 @@ describe("prompt preset chips (#1177)", () => {
 
   it("marks the chip active when the saved prompt matches its text", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={{
           ...project(),
           mode: "variation",
@@ -1519,7 +1521,7 @@ describe("full-mix reference stems (Phase 0)", () => {
 
   it("warns about a doubled mix with a one-click fix", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={withOriginal(false)} />,
+      <RemixStudioEditor defaultView="studio" project={withOriginal(false)} />,
     );
     expect(html).toContain("is the full mix of the track");
     expect(html).toContain("your mix is doubled");
@@ -1530,14 +1532,14 @@ describe("full-mix reference stems (Phase 0)", () => {
 
   it("stays quiet while the original plays alone", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={withOriginal(false, true)} />,
+      <RemixStudioEditor defaultView="studio" project={withOriginal(false, true)} />,
     );
     expect(html).not.toContain("your mix is doubled");
   });
 
   it("hides a muted reference from the lanes and offers it as the Original source", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={withOriginal(true)} />,
+      <RemixStudioEditor defaultView="studio" project={withOriginal(true)} />,
     );
     expect(html).not.toContain('aria-label="Original gain in decibels"');
     expect(html).not.toContain("your mix is doubled");
@@ -1553,12 +1555,12 @@ describe("full-mix reference stems (Phase 0)", () => {
     // The muted reference does not trigger the "start muted" hint on its own.
     const allOn = withOriginal(true, false);
     expect(
-      renderToStaticMarkup(<RemixStudioEditor project={allOn} />),
+      renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={allOn} />),
     ).not.toContain("start muted");
   });
 
   it("offers no Original source without a reference", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     // The transport's Original source (the vibe reset is "No effects").
     expect(html).not.toContain("original full mix");
     // Arrangement alone needs no switch.
@@ -1610,7 +1612,7 @@ describe("Also on this track panel (#1312)", () => {
 
   it("renders add, license, and blocked rows for a draft project", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ availableStems })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ availableStems })} />,
     );
     expect(html).toContain("Also on this track");
     expect(html).toContain("Add to session");
@@ -1621,7 +1623,7 @@ describe("Also on this track panel (#1312)", () => {
 
   it("hides the panel when every source stem is already in the session", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ availableStems: [] })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ availableStems: [] })} />,
     );
     expect(html).not.toContain("Also on this track");
   });
@@ -1645,7 +1647,7 @@ describe("Also on this track panel (#1312)", () => {
       key: { tonic: "A", mode: "major", confidence: 0.9 },
     };
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={withFeatures} />,
+      <RemixStudioEditor defaultView="studio" project={withFeatures} />,
     );
     expect(html).toContain("108 BPM · A major");
     expect(html).toContain('title="Measured from the stem audio"');
@@ -1727,7 +1729,7 @@ describe("section-grid arrangement (#1314)", () => {
 
   it("renders section cells in the session lanes with honest labels (#1879)", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={gridProject()} />,
+      <RemixStudioEditor defaultView="studio" project={gridProject()} />,
     );
     expect(html).toContain(">Session</h2>");
     expect(html).not.toContain("remix-arrangement-grid");
@@ -1738,7 +1740,7 @@ describe("section-grid arrangement (#1314)", () => {
   });
 
   it("shows waveform-only lanes when the source has no grid", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("remix-lane-row");
     expect(html).not.toContain("remix-lane-cell");
     expect(html).not.toContain("8-bar sections");
@@ -1784,7 +1786,7 @@ describe("per-stem AI transforms (#1316)", () => {
 
   it("renders the AI intents in prompted modes only (#1879)", () => {
     const variation = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ mode: "variation" })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ mode: "variation" })} />,
     );
     expect(variation).toContain('aria-label="AI intent"');
     expect(variation).toContain("Add a layer to the whole track");
@@ -1797,14 +1799,14 @@ describe("per-stem AI transforms (#1316)", () => {
     expect(variation).toContain("Replace a stem");
 
     const stemMix = renderToStaticMarkup(
-      <RemixStudioEditor project={project()} />,
+      <RemixStudioEditor defaultView="studio" project={project()} />,
     );
     expect(stemMix).not.toContain('aria-label="AI intent"');
   });
 
   it("shows the transform note on completed drafts", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           mode: "variation",
           generationJobId: "job-1",
@@ -1829,14 +1831,14 @@ describe("per-stem AI transforms (#1316)", () => {
 describe("muted hydrated stems hint (#1318)", () => {
   it("explains muted stems when the session has any", () => {
     // Fixture stem-2 is muted → the hint shows.
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("start muted");
   });
 
   it("stays quiet when every stem is audible", () => {
     const allOn = project();
     allOn.stems = allOn.stems.map((stem) => ({ ...stem, muted: false }));
-    const html = renderToStaticMarkup(<RemixStudioEditor project={allOn} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={allOn} />);
     expect(html).not.toContain("start muted");
   });
 });
@@ -1889,7 +1891,7 @@ describe("draft versions + honest cost (#1320)", () => {
 
   it("renders the versions list and the recorded cost on completed drafts", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           mode: "variation",
           generationJobId: "rmxgen_new",
@@ -1911,20 +1913,20 @@ describe("draft versions + honest cost (#1320)", () => {
   });
 
   it("shows no versions block when there is no history", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).not.toContain("Previous versions");
   });
 
   it("states the preview-vs-render loudness gap honestly", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
-    expect(html).toContain("unmastered");
-    expect(html).toContain("loudness-normalized");
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
+    expect(html).toContain("About the preview");
+    expect(html).toContain("levelled and sounds a little louder");
   });
 });
 
 describe("Create + Drafts panels (#1879)", () => {
   it("selects Mix stems with the Render mix primary for a stem mix project", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("remix-create-panel");
     expect(html).toMatch(/aria-pressed="true"[^>]*remix-create-switch-mix/);
     expect(html).toMatch(/aria-pressed="false"[^>]*remix-create-switch-ai/);
@@ -1933,7 +1935,7 @@ describe("Create + Drafts panels (#1879)", () => {
 
   it("checks Reimagine the track for a variation project", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ mode: "variation", prompt: "darker" })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ mode: "variation", prompt: "darker" })} />,
     );
     expect(html).toMatch(/aria-pressed="true"[^>]*remix-create-switch-ai/);
     expect(html).toContain("Reimagine the track");
@@ -1944,14 +1946,14 @@ describe("Create + Drafts panels (#1879)", () => {
   });
 
   it("shows the empty drafts hint before any draft", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("remix-draft-empty");
     expect(html).toContain("No draft yet. Render your arranged stems into a mix");
   });
 
   it("renders a completed stem mix draft with its chip and Publish", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           generationJobId: "rmxgen_stemmix_1",
           generationProvider: "stem-mix-render",
@@ -1973,7 +1975,7 @@ describe("Create + Drafts panels (#1879)", () => {
 
   it("never renders job ids or the policy version", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           mode: "variation",
           generationJobId: "rmxgen_secret_job",
@@ -2093,7 +2095,7 @@ describe("saved AI target (#1882)", () => {
 
   it("renders a saved add_layer target as Add a new part", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           mode: "variation",
           prompt: "darker",
@@ -2108,7 +2110,7 @@ describe("saved AI target (#1882)", () => {
 
   it("renders a saved replace_stem target with the stem preselected", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           mode: "variation",
           prompt: "darker",
@@ -2323,7 +2325,7 @@ describe("structure blocks (#1899)", () => {
   });
 
   it("renders block columns, the repeat mark, section menus and the shape options", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={structured()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={structured()} />);
     expect(html).toContain('aria-label="Drums: section 5 on"');
     expect(html).toContain('aria-label="Drums: section 2 off"');
     expect(html).toContain('aria-label="Drums: section 3 on"');
@@ -2336,7 +2338,7 @@ describe("structure blocks (#1899)", () => {
 
   it("locks the section menus and shapes on a published remix", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={structured({ status: "published" })} />,
+      <RemixStudioEditor defaultView="studio" project={structured({ status: "published" })} />,
     );
     expect(html).toMatch(/aria-label="Section options for bar 1"[^>]*disabled=""/);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*remix-structure-shape-original/);
@@ -2520,11 +2522,11 @@ describe("Describe it (#1900)", () => {
   });
 
   it("renders the Describe box in the studio and locks it once published", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project({ sectionGrid })} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project({ sectionGrid })} />);
     expect(html).toContain("Describe the remix you want");
     expect(html).toMatch(/<input(?![^>]*disabled="")[^>]*remix-describe-input/);
     const published = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ sectionGrid, status: "published" })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ sectionGrid, status: "published" })} />,
     );
     expect(published).toMatch(/<input[^>]*disabled=""[^>]*remix-describe-input/);
   });
@@ -2640,18 +2642,18 @@ describe("beat maker (#1902)", () => {
   });
 
   it("renders the Beat lane and the Add a beat section", () => {
-    const none = renderToStaticMarkup(<RemixStudioEditor project={project({ sectionGrid })} />);
+    const none = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project({ sectionGrid })} />);
     expect(none).toContain("Add a beat");
     expect(none).not.toContain("remix-lane-beat");
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ sectionGrid, beat })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ sectionGrid, beat })} />,
     );
     expect(html).toContain("remix-lane-beat");
     expect(html).toContain("Punchy kit");
     expect(html).toContain("Remove beat");
     // No bar grid: an honest note, no lane.
     const timeGrid = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({ sectionGrid: { ...sectionGrid, kind: "time", bpm: null }, beat })}
       />,
     );
@@ -2691,7 +2693,7 @@ describe("beat mute persists (#1902)", () => {
   it("the preview beat carries the mute and the lane shows it", () => {
     const saved = project({ sectionGrid, beat: { ...beat, muted: true } });
     expect(editsPreviewBeat(saved, initialEdits(saved))?.recipe.muted).toBe(true);
-    const html = renderToStaticMarkup(<RemixStudioEditor project={saved} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={saved} />);
     const row = html.slice(html.indexOf('data-stem-id="remix-beat"'));
     expect(row).toMatch(/aria-pressed="true"[^>]*aria-label="Mute Beat"/);
     expect(row).toContain("remix-lane-row-dimmed");
@@ -2891,7 +2893,7 @@ describe("Reset to original (#1910)", () => {
 
   it("offers Reset to original in the Session header when there are changes", () => {
     const button = resetButton(
-      renderToStaticMarkup(<RemixStudioEditor project={remixed()} />),
+      renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={remixed()} />),
     );
     expect(button).toContain("Reset to original");
     expect(button).not.toContain("aria-disabled");
@@ -2900,7 +2902,7 @@ describe("Reset to original (#1910)", () => {
 
   it("explains why Reset is unavailable", () => {
     const original = resetButton(
-      renderToStaticMarkup(<RemixStudioEditor project={pristine()} />),
+      renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={pristine()} />),
     );
     expect(original).toContain('aria-disabled="true"');
     expect(original).toContain('title="Already the original"');
@@ -2908,7 +2910,7 @@ describe("Reset to original (#1910)", () => {
 
     const locked = resetButton(
       renderToStaticMarkup(
-        <RemixStudioEditor project={remixed({ status: "published" })} />,
+        <RemixStudioEditor defaultView="studio" project={remixed({ status: "published" })} />,
       ),
     );
     expect(locked).toContain('aria-disabled="true"');
@@ -2918,7 +2920,7 @@ describe("Reset to original (#1910)", () => {
 
 describe("listening volume + draft deletes in the studio (#1910)", () => {
   it("puts the listening volume in the transport", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain("remix-transport-volume");
     expect(html).toContain('aria-label="Volume"');
     expect(html).toContain('aria-label="Mute"');
@@ -2950,14 +2952,14 @@ describe("listening volume + draft deletes in the studio (#1910)", () => {
     });
 
   it("offers delete on previous versions only", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={withVersions()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={withVersions()} />);
     expect(html.match(/remix-draft-version-delete/g) ?? []).toHaveLength(1);
     expect(html).toContain('aria-label="Delete version from');
   });
 
   it("hides delete under the published lock", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={withVersions({ status: "published", publishedReleaseId: "rel-p" })}
       />,
     );
@@ -2967,7 +2969,7 @@ describe("listening volume + draft deletes in the studio (#1910)", () => {
 
 describe("tempo & key in the studio (#1898)", () => {
   it("renders Keep original pitch and Key under Speed, idle until needed", () => {
-    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />);
     expect(html).toContain(">Keep original pitch<");
     expect(html).toContain('aria-label="Raise the key"');
     expect(html).toContain(">Original key<");
@@ -3066,7 +3068,7 @@ describe("saved AI parts in the preview (#1901)", () => {
 
   it("shows one AI-labelled lane per saved part in the session", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ sectionGrid, parts, partTakes })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ sectionGrid, parts, partTakes })} />,
     );
     expect(html).toContain('data-stem-id="remix-part:keys-1"');
     expect(html).toContain('aria-label="Mute AI Keys"');
@@ -3260,7 +3262,7 @@ describe("AI part lanes in the editor (#1901)", () => {
 
   it("shows the lane in the session and the Add AI side on a saved whole-track intent", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor
+      <RemixStudioEditor defaultView="studio"
         project={project({
           sectionGrid,
           partTakes,
@@ -3285,16 +3287,16 @@ describe("Pro mode (#1903 S6a)", () => {
 
   it("offers the Pro switch, off by default, only when the server allows it", () => {
     const html = renderToStaticMarkup(
-      <RemixStudioEditor project={project({ entitlements: allowed })} />,
+      <RemixStudioEditor defaultView="studio" project={project({ entitlements: allowed })} />,
     );
     expect(html).toMatch(/role="switch" aria-checked="false" title="Show engineer tools: per-stem EQ, pan and punch"[^>]*remix-pro-switch/);
     // Not offered: absent or denied entitlements (never hard-coded).
-    expect(renderToStaticMarkup(<RemixStudioEditor project={project()} />)).not.toContain(
+    expect(renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={project()} />)).not.toContain(
       "remix-pro-switch",
     );
     expect(
       renderToStaticMarkup(
-        <RemixStudioEditor
+        <RemixStudioEditor defaultView="studio"
           project={project({
             entitlements: {
               pro: { allowed: false, reason: "not_subscribed", policyVersion: "x" },
@@ -3313,7 +3315,7 @@ describe("Pro mode (#1903 S6a)", () => {
         stems: { [project().stems[0].stemId]: { eqLow: 3 } },
       },
     });
-    const html = renderToStaticMarkup(<RemixStudioEditor project={p} />);
+    const html = renderToStaticMarkup(<RemixStudioEditor defaultView="studio" project={p} />);
     expect(html).toContain("remix-lane-pro-badge");
     expect(html).not.toContain("Pro channel strip");
   });
@@ -3333,5 +3335,52 @@ describe("Pro mode (#1903 S6a)", () => {
       schemaVersion: "remix-fx/v4",
       stems: { [stemId]: { eqLow: 3, pan: -0.3 } },
     });
+  });
+});
+
+describe("Remix is play (Vision Sprint 69)", () => {
+  const key = (overrides: Partial<Parameters<typeof studioShortcutAction>[0]>) =>
+    studioShortcutAction({
+      key: "o",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      repeat: false,
+      targetTag: "BODY",
+      targetEditable: false,
+      focusedStemId: null,
+      published: false,
+      ...overrides,
+    });
+
+  it("holds O to hear the original, never while typing or repeating (#2947)", () => {
+    expect(key({})).toEqual({ kind: "hold_original" });
+    expect(key({ key: "O" })).toEqual({ kind: "hold_original" });
+    expect(key({ repeat: true })).toBeNull();
+    expect(key({ targetTag: "INPUT" })).toBeNull();
+    expect(key({ ctrlKey: true })).toBeNull();
+  });
+
+  it("opens new devices on the Play view with vibes, mood pad and Surprise me (#2944)", () => {
+    const html = renderToStaticMarkup(<RemixStudioEditor project={project()} />);
+    expect(html).toContain('aria-label="Studio view"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Play</);
+    expect(html).toContain("remix-play-vibe");
+    expect(html).toContain("Mood pad");
+    expect(html).toContain("Surprise me");
+    expect(html).toContain("Try this first");
+    // The drafts stay reachable without opening Studio.
+    expect(html).toContain("remix-drafts-panel");
+    // The Studio lanes are not rendered in Play.
+    expect(html).not.toContain("remix-session-lanes");
+  });
+
+  it("opens a published remix in Studio, without the switch", () => {
+    const html = renderToStaticMarkup(
+      <RemixStudioEditor project={project({ status: "published" })} />,
+    );
+    expect(html).not.toContain('aria-label="Studio view"');
+    expect(html).not.toContain("remix-play-vibe");
+    expect(html).toContain("remix-session");
   });
 });

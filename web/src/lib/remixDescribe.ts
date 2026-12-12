@@ -765,8 +765,23 @@ export type RemixDescribeContext<E extends RemixDescribeEdits = RemixDescribeEdi
   grid: RemixSectionGrid | null;
 };
 
+/**
+ * What one diff line changed, so it can be removed on its own (#2948):
+ * a master control, a stem's on/off and blocks, a stem effect, or the shape.
+ */
+export type RemixDescribeChangeTarget =
+  | { kind: "master"; key: keyof RemixFxMaster }
+  | { kind: "stem"; stemId: string }
+  | { kind: "stemFx"; stemId: string; key: keyof RemixFxStem }
+  | { kind: "shape" };
+
 /** One line of the proposal's diff, e.g. Speed 1.00× → 0.85×. */
-export type RemixDescribeChange = { label: string; from: string; to: string };
+export type RemixDescribeChange = {
+  label: string;
+  from: string;
+  to: string;
+  target: RemixDescribeChangeTarget;
+};
 
 export type RemixDescribeResult<E extends RemixDescribeEdits = RemixDescribeEdits> = {
   /** The proposed edits; the input edits (same object) when nothing changes. */
@@ -1068,19 +1083,28 @@ export function planToEdits<E extends RemixDescribeEdits>(
   for (const row of MASTER_CHANGE_ROWS) {
     const from = row.format(beforeMaster[row.key]);
     const to = row.format(afterMaster[row.key]);
-    if (from !== to) changes.push({ label: row.label, from, to });
+    if (from !== to) {
+      changes.push({ label: row.label, from, to, target: { kind: "master", key: row.key } });
+    }
   }
   for (const stem of parts) {
     const from = stemStateLabel(edits.stems[stem.stemId]);
     const to = stemStateLabel(stems[stem.stemId]);
-    if (from !== to) changes.push({ label: stem.name, from, to });
+    if (from !== to) {
+      changes.push({ label: stem.name, from, to, target: { kind: "stem", stemId: stem.stemId } });
+    }
     const beforeFx = remixFxStem(edits.effects, stem.stemId);
     const afterFx = remixFxStem(effects, stem.stemId);
     for (const row of STEM_CHANGE_ROWS) {
       const fxFrom = row.format(beforeFx[row.key]);
       const fxTo = row.format(afterFx[row.key]);
       if (fxFrom !== fxTo) {
-        changes.push({ label: `${stem.name} ${row.label}`, from: fxFrom, to: fxTo });
+        changes.push({
+          label: `${stem.name} ${row.label}`,
+          from: fxFrom,
+          to: fxTo,
+          target: { kind: "stemFx", stemId: stem.stemId, key: row.key },
+        });
       }
     }
   }
@@ -1100,6 +1124,7 @@ export function planToEdits<E extends RemixDescribeEdits>(
         label: "Song shape",
         from,
         to: `${to} (${length(edits.structure)} → ${length(structure)})`,
+        target: { kind: "shape" },
       });
     }
   }
@@ -1145,4 +1170,100 @@ export function describeRemix<E extends RemixDescribeEdits>(
 ): RemixDescribeResult<E> & { plan: RemixIntentPlan } {
   const plan = parseRemixDescription(text);
   return { ...planToEdits(plan, context), plan };
+}
+
+/**
+ * Removes one applied change (#2948): `current` with that change put back
+ * as it was in `before`, everything else kept. A stem keeps its blocks while
+ * the song shape is still changed (they were moved with the shape); putting
+ * the shape back restores every stem's blocks from `before`.
+ */
+export function revertDescribeChange<E extends RemixDescribeEdits>(
+  current: E,
+  before: RemixDescribeEdits,
+  target: RemixDescribeChangeTarget,
+): E {
+  switch (target.kind) {
+    case "master":
+      return {
+        ...current,
+        effects: withMasterFx(
+          current.effects,
+          target.key,
+          remixFxMaster(before.effects)[target.key],
+        ),
+      };
+    case "stemFx":
+      return {
+        ...current,
+        effects: withStemFx(
+          current.effects,
+          target.stemId,
+          target.key,
+          remixFxStem(before.effects, target.stemId)[target.key],
+        ),
+      };
+    case "stem": {
+      const now = current.stems[target.stemId];
+      const then = before.stems[target.stemId];
+      if (!now || !then) return current;
+      const shapeChanged =
+        JSON.stringify(current.structure ?? null) !== JSON.stringify(before.structure ?? null);
+      return {
+        ...current,
+        stems: {
+          ...current.stems,
+          [target.stemId]: {
+            ...now,
+            muted: then.muted,
+            sections: shapeChanged ? now.sections : then.sections,
+          },
+        },
+      };
+    }
+    case "shape": {
+      const stems = { ...current.stems };
+      for (const [stemId, edit] of Object.entries(stems)) {
+        const then = before.stems[stemId];
+        if (then) stems[stemId] = { ...edit, sections: then.sections };
+      }
+      return { ...current, structure: before.structure, stems };
+    }
+  }
+}
+
+/**
+ * Removes one applied change (a chip) and returns the edits and the changes
+ * still in place. A song-shape change and the part changes made with it move
+ * together: their sections only make sense on that shape, so removing the
+ * shape, or one of those part changes, reverts the shape and every part
+ * change, while master and effect changes stay.
+ */
+export function removeDescribeChange<E extends RemixDescribeEdits>(
+  applied: { before: RemixDescribeEdits; after: E; changes: readonly RemixDescribeChange[] },
+  index: number,
+): { edits: E; changes: RemixDescribeChange[] } {
+  const change = applied.changes[index];
+  if (!change) return { edits: applied.after, changes: [...applied.changes] };
+  const hasShape = applied.changes.some((entry) => entry.target.kind === "shape");
+  const linked =
+    hasShape && (change.target.kind === "shape" || change.target.kind === "stem");
+  if (!linked) {
+    return {
+      edits: revertDescribeChange(applied.after, applied.before, change.target),
+      changes: applied.changes.filter((_, at) => at !== index),
+    };
+  }
+  let edits = revertDescribeChange(applied.after, applied.before, { kind: "shape" });
+  for (const entry of applied.changes) {
+    if (entry.target.kind === "stem") {
+      edits = revertDescribeChange(edits, applied.before, entry.target);
+    }
+  }
+  return {
+    edits,
+    changes: applied.changes.filter(
+      (entry) => entry.target.kind !== "shape" && entry.target.kind !== "stem",
+    ),
+  };
 }

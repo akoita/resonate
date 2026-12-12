@@ -129,6 +129,48 @@ consent and legal review.
 All implemented routes are JWT-authenticated; creator identity always comes
 from the JWT, never the request body.
 
+- Web: **Play and Studio views** (Vision Sprint 69,
+  [#2944](https://github.com/akoita/resonate/issues/2944)). One remix, two
+  views, switched under the title; the choice is remembered per device
+  (`resonate.remixStudio.view`), Play by default unless Pro mode is already
+  on, and a published remix always opens in Studio. Play
+  (`RemixPlayView`, `web/src/lib/remixPlay.ts`) shows one mix waveform with
+  a moving playhead, vibe cards that audition for 5 s on hover (while
+  playing) or keyboard focus and stick on click, a suggested first vibe from
+  the measured tempo on a remix with no effects yet (the first Play applies
+  it), Describe it, Render mix and the Drafts panel. Auditions never save.
+- Web: **Mood pad** ([#2945](https://github.com/akoita/resonate/issues/2945)).
+  X is Chill ↔ Hype, Y is Dark ↔ Bright; one gesture sets master speed
+  (0.85–1.15×), tone, warmth, space and the drum stems' level (−6 to +4 dB),
+  autosaved like any edit. Keyboard: arrows (each step moves speed by 0.02),
+  Home to centre. The pad reads its position back from speed and tone.
+- Web: **Surprise me** ([#2946](https://github.com/akoita/resonate/issues/2946)).
+  One roll applies a vibe (never the last one), sometimes an enabled song
+  shape, and sometimes a preset beat at −6 dB when the song has a beat grid,
+  in one edit. The last eight rolls are listed for this visit.
+- Web: **Hold to hear the original**
+  ([#2947](https://github.com/akoita/resonate/issues/2947)). Press and hold
+  the button (Play transport, and above the lanes in Studio) or hold O:
+  the transport switches to the original full mix at the same position and
+  back on release (or window blur). Offered only when the session has the
+  full-mix reference stem.
+- Web: **Describe it applies live**
+  ([#2948](https://github.com/akoita/resonate/issues/2948)). Try it applies
+  the words at once; each change is a chip whose × reverts only that change
+  (`revertDescribeChange`; a stem keeps its moved blocks while the song shape
+  is still changed), and Undo all restores the edits from before. The
+  separate Preview changes step is gone.
+- Web: **Quieter Session header**
+  ([#2949](https://github.com/akoita/resonate/issues/2949)). Preview notes
+  and shortcuts sit behind "About the preview"; a stem row drops its type
+  line when the name already says it; Effects and All on / All off chips show
+  on row hover or focus (always on touch screens, and an open or active
+  Effects chip always shows).
+- Web: **Phone Play view** ([#2950](https://github.com/akoita/resonate/issues/2950)).
+  Under 640 px the vibe cards become a snapping strip, the mood pad takes the
+  full width, and Play, Hold for original and Surprise sit in a bar stuck to
+  the bottom of the screen.
+
 - API: `GET /remix/eligibility?trackId=...&stemIds=a,b` — explainable
   allow/deny response with `allowed`, `requiredLicense`, `allowedActions`,
   structured `reasons` (`source_blocked`, `source_quarantined`,
