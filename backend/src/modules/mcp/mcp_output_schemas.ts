@@ -33,9 +33,29 @@ export const TRACK_ABOUT_OUTPUT = {
     .describe("What the artist allows agents to do with this music (#2826)."),
 };
 
+export const ARTIST_ABOUT_OUTPUT = {
+  summary: z.string(),
+  artistId: z.string(),
+  name: z.string(),
+  bio: z.string().nullable().describe("The artist's own profile text, as written on their Resonate page."),
+  imageUrl: z.string().nullable(),
+  website: z.string().nullable(),
+  deeplink: z.string().describe("The artist's page on Resonate."),
+  releases: z
+    .array(z.object({ id: z.string(), title: z.string(), releaseDate: z.string().nullable(), genre: z.string().nullable(), deeplink: z.string() }))
+    .describe("Public releases credited to the artist, newest first (at most 20): pass an id to catalog.card."),
+  releaseCount: z.number().int().describe("How many public releases the artist has in all."),
+  topTracks: z
+    .array(z.object({ trackId: z.string(), title: z.string(), releaseId: z.string(), releaseTitle: z.string() }))
+    .describe("Most listened tracks, best first: pass a track id to catalog.card or playback.play."),
+  topTracksRankedBy: z
+    .enum(["listeners_30d", "newest_release"])
+    .describe("listeners_30d: most listened in the last 30 days. newest_release: not enough listeners yet, so the newest releases' tracks in order."),
+};
+
 export const CATALOG_CARD_OUTPUT = {
   summary: z.string(),
-  kind: z.enum(["track", "release"]),
+  kind: z.enum(["track", "release", "artist"]),
   title: z.string(),
   subtitle: z.string().nullable(),
   artist: z.object({ name: z.string(), url: z.string().nullable() }).nullable(),

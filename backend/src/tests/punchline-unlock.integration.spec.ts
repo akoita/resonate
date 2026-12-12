@@ -21,6 +21,7 @@ import { mkdtempSync, readFileSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { prisma } from "../db/prisma";
+import { toPrismaBytes } from "../db/bytes";
 import { EventBus } from "../modules/shared/event_bus";
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
@@ -149,7 +150,7 @@ describe("Punchline complete-set unlock rewards (integration)", () => {
         type: "vocals",
         uri: `local://${TEST_PREFIX}-vocals`,
         durationSeconds: 10,
-        ...(ffmpegAvailable ? { data: generateFixtureMp3(10) } : {}),
+        ...(ffmpegAvailable ? { data: toPrismaBytes(generateFixtureMp3(10)) } : {}),
       },
     });
     // A published two-moment drop for the grant-path cases.

@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE } from "../i18n/config";
+import { formatCurrency } from "../i18n/format";
 import type { ArtistEntitledNet, ArtistEntitledNetSale, ArtistNetReceivedReport, ArtistNetReceivedSale } from "./api";
 
 /**
@@ -11,7 +13,7 @@ type Ready = Extract<ArtistNetReceivedReport, { status: "ready" }>;
 export const PENDING_NET_LABEL = "Pending";
 
 function formatUsd(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
+  return formatCurrency(value, "USD", DEFAULT_LOCALE, { maximumFractionDigits: 2 });
 }
 
 /** A sale's amount in its own asset, trimmed like a price ("0.9 ETH", "9 USDC"). */

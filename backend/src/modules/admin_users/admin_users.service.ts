@@ -56,6 +56,8 @@ export type AdminUserDetail = AdminUserRow & {
   contactEmail: { address: string | null; status: string } | null;
   /** An email sign-in was added next to a passkey (#2877). */
   emailSignInAdded: boolean;
+  /** A passkey was added to an account opened with an emailed code (#2877). */
+  passkeyAdded: boolean;
   status: {
     /** Effective status: a suspension past its end date reads as active. */
     accountStatus: AdminUserStatus;
@@ -245,13 +247,14 @@ export class AdminUsersService {
     const addresses = this.walletAddresses(user);
     const purchaseAddresses = purchaseAddressVariants(addresses);
 
-    const [counts, duplicates, passkeyCount, contactEmail, emailSigners, recentPurchases, recentPledges, recentReleases, noticesReceived, actions, closure] =
+    const [counts, duplicates, passkeyCount, contactEmail, emailSigners, addedPasskeys, recentPurchases, recentPledges, recentReleases, noticesReceived, actions, closure] =
       await Promise.all([
         this.countsFor([user]),
         this.duplicateKeysFor([user]),
         prisma.passkeyIdentity.count({ where: { userId: user.id } }),
         prisma.contactEmail.findUnique({ where: { userId: user.id }, select: { address: true, status: true } }),
         prisma.emailSignInSigner.count({ where: { userId: user.id } }),
+        prisma.passkeySignInSigner.count({ where: { userId: user.id } }),
         purchaseAddresses.length
           ? prisma.stemPurchase.findMany({
               where: { buyerAddress: { in: purchaseAddresses } },
@@ -320,6 +323,7 @@ export class AdminUsersService {
         ? { address: options.showEmailAddress ? contactEmail.address : null, status: contactEmail.status }
         : null,
       emailSignInAdded: emailSigners > 0,
+      passkeyAdded: addedPasskeys > 0,
       status: {
         accountStatus: status,
         reason: restricted ? (user.accountStatusReason ?? null) : null,

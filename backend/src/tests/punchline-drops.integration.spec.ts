@@ -30,6 +30,7 @@ import { mkdtempSync, readFileSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { prisma } from "../db/prisma";
+import { toPrismaBytes } from "../db/bytes";
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
 import { EventBus } from "../modules/shared/event_bus";
@@ -212,7 +213,7 @@ describe("Punchline Drops draft + publish (integration)", () => {
         durationSeconds: SOURCE_DURATION_SEC,
         isEncrypted: false,
         ...(ffmpegAvailable
-          ? { data: generateFixtureMp3(SOURCE_DURATION_SEC), mimeType: "audio/mpeg" }
+          ? { data: toPrismaBytes(generateFixtureMp3(SOURCE_DURATION_SEC)), mimeType: "audio/mpeg" }
           : {}),
       },
     });

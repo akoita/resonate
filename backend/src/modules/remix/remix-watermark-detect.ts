@@ -13,7 +13,8 @@ const execFileAsync = promisify(execFile);
  * key, following the detector the #2572 spike measured
  * (docs/rfc/remix-watermarking.md): a plain `audiowmark get`, then a retry
  * with `--detect-speed`, then (#2614) an inverse search that undoes a guessed
- * pitch shift or pitch-preserving tempo change before decoding again. Only a
+ * pitch shift or pitch-preserving tempo change and decodes again with speed
+ * detection. Only a
  * decoded payload that equals a stored token is a match; the decoder always
  * prints candidates, on unmarked audio too.
  */
@@ -83,45 +84,79 @@ export type RemixWatermarkDetectStage = "plain" | "speed" | "inverse";
 
 /**
  * #2614: a change the inverse search undoes before decoding.
- * - `pitch`: the clip was shifted by `amount` semitones with its tempo kept.
- * - `tempo`: the clip was sped up by `amount` percent with its pitch kept.
+ * - `pitch`: the clip was shifted by about `amount` semitones with its tempo kept.
+ * - `tempo`: the clip was sped up by about `amount` percent with its pitch kept.
+ * The amount is the grid point that matched; the real change lies within
+ * {@link INVERSE_SEARCH_PITCH_STEP} / 2 semitones or
+ * {@link INVERSE_SEARCH_TEMPO_STEP} / 2 percent of it.
  */
 export type RemixWatermarkShift = { kind: "pitch" | "tempo"; amount: number };
 
+/** Semitones between pitch guesses. Each guess recovers about ±0.2 semitone around it. */
+export const INVERSE_SEARCH_PITCH_STEP = 1 / 3;
+/** The largest pitch shift searched, in semitones. */
+export const INVERSE_SEARCH_PITCH_RANGE = 3;
+/** Percent between tempo guesses. Each guess recovers about ±1.5 % around it. */
+export const INVERSE_SEARCH_TEMPO_STEP = 2.5;
+/** Tempo guesses, in percent; with the step they cover about ±10 %. */
+const TEMPO_GUESSES = [1.25, 3.75, 6.25, 8.75];
+
+function roundAmount(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
 /**
- * Pure. The coarse grid of the RFC ("Pitch and tempo"), likeliest first:
- * ±1 and ±2 semitones, then ±1…6 % tempo. The decoder tolerates about 0.1
- * semitone of leftover pitch error and needs the tempo undone almost exactly,
- * so a shift between these steps is not recovered; the RFC's fine grid
- * (about 140 decodes) is not run here.
+ * Pure. The search grid, likeliest first: ±1 and ±2 semitones, then tempo
+ * up to about ±6 %, then the semitone thirds and ±3 semitones, then tempo up
+ * to about ±10 %. Each try decodes with `--detect-speed` after the undo (see
+ * {@link buildInverseShiftArgs}), which widens what one guess recovers enough
+ * for this grid to leave no gap: any pitch shift from about 0.15 to 3.2
+ * semitones, and any tempo change up to about 10 %, measured in the RFC
+ * ("Pitch and tempo"). 26 tries in all.
  */
 export function inverseSearchShifts(): RemixWatermarkShift[] {
   const shifts: RemixWatermarkShift[] = [];
-  for (const semitones of [1, 2]) {
-    shifts.push({ kind: "pitch", amount: semitones }, { kind: "pitch", amount: -semitones });
+  const both = (kind: RemixWatermarkShift["kind"], amount: number) => {
+    shifts.push({ kind, amount: roundAmount(amount) }, { kind, amount: roundAmount(-amount) });
+  };
+  both("pitch", 1);
+  both("pitch", 2);
+  for (const percent of TEMPO_GUESSES.slice(0, 3)) both("tempo", percent);
+  const thirds = Math.round(INVERSE_SEARCH_PITCH_RANGE / INVERSE_SEARCH_PITCH_STEP);
+  for (let step = 1; step <= thirds; step += 1) {
+    const semitones = step * INVERSE_SEARCH_PITCH_STEP;
+    if (Math.abs(semitones - Math.round(semitones)) < 1e-9 && Math.round(semitones) <= 2) continue;
+    both("pitch", semitones);
   }
-  for (let percent = 1; percent <= 6; percent += 1) {
-    shifts.push({ kind: "tempo", amount: percent }, { kind: "tempo", amount: -percent });
-  }
+  for (const percent of TEMPO_GUESSES.slice(3)) both("tempo", percent);
   return shifts;
 }
 
-/** The longest stretch of a clip the inverse search works on. */
+/**
+ * The longest stretch of a clip the inverse search works on (the plain and
+ * speed stages read up to {@link DETECT_MAX_CLIP_SECONDS}). A mark repeats
+ * through the whole render, so 120 seconds hold several copies.
+ */
 export const INVERSE_SEARCH_MAX_SECONDS = 120;
 
 /**
- * Pure. Undoes `shift` with ffmpeg's `rubberband` filter (already in the
- * backend image with ffmpeg, so no new binary): the opposite pitch ratio
- * with tempo kept, or the opposite tempo ratio with pitch kept. The input is
- * the PCM WAV this process decoded, never the upload.
+ * Pure. Turns a guessed change into one `--detect-speed` can undo, with
+ * ffmpeg's `rubberband` filter (already in the backend image, so no new
+ * binary). The input is the PCM WAV this process decoded, never the upload.
+ *
+ * - `pitch`: shift the pitch back by the guess, tempo kept.
+ * - `tempo`: shift the pitch up by the tempo ratio, tempo kept. A tempo
+ *   change with pitch kept then becomes a plain speed change (pitch and
+ *   tempo moved together), which `--detect-speed` measures and undoes
+ *   exactly. That is why a tempo guess only needs to be within about 1.5 %,
+ *   where undoing the tempo itself needs it within 0.27 %.
  */
 export function buildInverseShiftArgs(
   wavPath: string,
   outputPath: string,
   shift: RemixWatermarkShift,
 ): string[] {
-  const ratio =
-    shift.kind === "pitch" ? 2 ** (-shift.amount / 12) : 1 / (1 + shift.amount / 100);
+  const ratio = shift.kind === "pitch" ? 2 ** (-shift.amount / 12) : 1 + shift.amount / 100;
   return [
     "-nostdin",
     "-hide_banner",
@@ -136,7 +171,7 @@ export function buildInverseShiftArgs(
     "-t",
     String(INVERSE_SEARCH_MAX_SECONDS),
     "-af",
-    `rubberband=${shift.kind}=${ratio.toFixed(6)}`,
+    `rubberband=pitch=${ratio.toFixed(6)}`,
     "-c:a",
     "pcm_s16le",
     "-f",
@@ -188,8 +223,9 @@ export function buildAudiowmarkGetArgs(
   inputPath: string,
   stage: RemixWatermarkDetectStage,
 ): string[] {
-  // The inverse stage decodes an already un-shifted file, so it is a plain get.
-  return ["get", "--key", keyPath, ...(stage === "speed" ? ["--detect-speed"] : []), inputPath];
+  // The inverse stage decodes a file whose guessed change was turned into a
+  // speed change, so it measures and undoes that speed too.
+  return ["get", "--key", keyPath, ...(stage === "plain" ? [] : ["--detect-speed"]), inputPath];
 }
 
 /** The longest stretch of a clip that is decoded and searched. */
@@ -272,11 +308,15 @@ export function candidatesFromPatterns(
 }
 
 const DECODE_TIMEOUT_MS = 120_000;
-/** Plain detection takes 2–4 s per 30 s clip, the speed search about 15 s more (RFC "Cost"). */
+/**
+ * Plain detection takes 2–4 s per 30 s clip, the speed search about 15 s more
+ * (RFC "Cost"). One inverse try (undo plus speed search) took about 14 s on
+ * the 120-second window.
+ */
 const GET_TIMEOUT_MS: Record<RemixWatermarkDetectStage, number> = {
   plain: 180_000,
   speed: 600_000,
-  inverse: 180_000,
+  inverse: 300_000,
 };
 const INVERSE_SHIFT_TIMEOUT_MS = 120_000;
 

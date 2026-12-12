@@ -21,6 +21,7 @@ const ID_HASH = `0x${'d'.repeat(64)}`;
 const USERS = [ACCOUNT, OTHER_ACCOUNT, OWN_EMAIL_ACCOUNT];
 
 const audit = { log: jest.fn() };
+const notices = { notifySignInMethodChange: jest.fn(async () => ({ recipientCount: 1, created: 1 })) };
 let installedOwner = '0x0000000000000000000000000000000000000000';
 const publicClient = {
   readContract: jest.fn(async () => installedOwner),
@@ -37,7 +38,7 @@ async function codeOf(run: () => Promise<unknown>) {
 }
 
 describe('EmailSignInSignerService (integration)', () => {
-  const service = new EmailSignInSignerService(publicClient as any, audit as any);
+  const service = new EmailSignInSignerService(publicClient as any, audit as any, notices as any);
   const auth = new AuthService({ sign: jest.fn() } as any, audit as any);
   const input = { signerAddress: SIGNER, passkeyPubX: PUB_X, passkeyPubY: PUB_Y, passkeyIdHash: ID_HASH };
 
@@ -87,6 +88,8 @@ describe('EmailSignInSignerService (integration)', () => {
     });
     expect(await service.lookup('not an address')).toBeNull();
     expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'auth.sign_in_method_added', actorId: ACCOUNT }));
+    // #2878: told once, although the method was recorded twice.
+    expect(notices.notifySignInMethodChange.mock.calls).toEqual([[ACCOUNT, { method: 'email', change: 'added' }]]);
   });
 
   it('keeps one email to one account', async () => {

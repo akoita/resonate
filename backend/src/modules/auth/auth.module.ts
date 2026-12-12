@@ -6,6 +6,7 @@ import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
 import { UserActivityModule } from "../accounts/user_activity.module";
 import { AuditModule } from "../audit/audit.module";
+import { NotificationModule } from "../notifications/notification.module";
 import { PrivacyModule } from "../privacy/privacy.module";
 import { SharedModule } from "../shared/shared.module";
 import { AuthController } from "./auth.controller";
@@ -93,6 +94,8 @@ function getChainFromConfig(config: ConfigService): { chain: Chain; transport: R
     PassportModule.register({ defaultStrategy: "jwt" }),
     AuditModule,
     SharedModule,
+    // #2878: a change to an account's sign-in methods sends a notice.
+    NotificationModule,
     // #2166: sign-in stamps `lastSignInAt` / `lastActiveAt`.
     UserActivityModule,
     // For `AccountClosureService`: every successful sign-in cancels a scheduled

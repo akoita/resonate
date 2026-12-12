@@ -1,3 +1,4 @@
+import { formatDate } from "../../i18n/format";
 import type { DiscoveryJournal, DiscoveryJournalGroup, DiscoveryJournalItem } from "../../lib/api";
 import type { LocalTrack } from "../../lib/localLibrary";
 import { catalogItemToLocalTrack } from "../../lib/sonicRadarSummary";
@@ -19,12 +20,7 @@ export function formatGroupLabel(group: Pick<DiscoveryJournalGroup, "date" | "se
     else if (diff === 1) when = "Yesterday";
     else if (diff < 7) when = `${diff} days ago`;
     else {
-        when = new Date(day).toLocaleDateString("en-US", {
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-            timeZone: "UTC",
-        });
+        when = formatDate(day, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
     }
     return group.sessionId ? `${when} · AI DJ session` : when;
 }

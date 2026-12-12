@@ -9,8 +9,20 @@ import { describe, expect, it } from "vitest";
  * once it is migrated. The list may only grow.
  */
 const MIGRATED_FILES = [
+  "src/components/auth/AuthGate.tsx",
+  "src/components/auth/ConnectButton.tsx",
+  "src/components/auth/SignedInChip.tsx",
+  "src/components/auth/SignupEmailPrompt.tsx",
+  "src/components/layout/AppShell.tsx",
+  "src/components/layout/PlayerBar.tsx",
   "src/components/layout/Sidebar.tsx",
   "src/components/layout/Topbar.tsx",
+  "src/components/layout/TopbarSearch.tsx",
+  "src/components/system/UpdateAvailablePrompt.tsx",
+  "src/components/ui/AboutModal.tsx",
+  "src/components/ui/ConfirmDialog.tsx",
+  "src/components/ui/ContextMenu.tsx",
+  "src/components/ui/Toast.tsx",
 ];
 
 const LABEL_ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "ariaLabel", "label"];
@@ -29,6 +41,8 @@ export function hardcodedText(source: string): string[] {
     if (/(^|[\s{,])(label|name|title|ariaLabel|text)\s*:\s*["'`][^"'`]*[A-Za-z]{2}/.test(line)) findings.push(where);
     // Text between tags: <span>Signed in</span>, <span>Crates & Stems</span>.
     if (/>[^<>{}]*[A-Za-z]{2}[^<>{}]*<\//.test(line)) findings.push(where);
+    // A capitalised string picked by a condition: x ? "Pause" : "Play".
+    if (/[?:]\s*["'`][A-Z][a-z]+[^"'`]*["'`]/.test(line) && !/case\s/.test(line)) findings.push(where);
     // A line of bare JSX text.
     if (/^[A-Z][A-Za-z'’&,.!? -]*[a-z.!?]$/.test(trimmed) && !/[;=(){}]/.test(trimmed)) findings.push(where);
   });
@@ -50,6 +64,7 @@ describe("hardcoded user-visible text (#838)", () => {
     expect(hardcodedText('<a title={"Help"}>')).toHaveLength(1);
     expect(hardcodedText("<a title={`Help me`}>")).toHaveLength(1);
     expect(hardcodedText('  { label: "Downloads", href: "/downloads" },')).toHaveLength(1);
+    expect(hardcodedText('aria-label={muted ? "Unmute" : "Mute"}')).toHaveLength(1);
     expect(hardcodedText('<span>{t("signedIn")}</span>')).toEqual([]);
     expect(hardcodedText('label: t("account.signOut"),')).toEqual([]);
     expect(hardcodedText("items.map((item) => <Row key={item.href} />)")).toEqual([]);

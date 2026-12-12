@@ -405,7 +405,7 @@ It is a dismissible card, never a modal or a gate.
 
 ## Service emails (#2665)
 
-Three service messages, sent as targeted notices in the `service` category.
+Four service messages, sent as targeted notices in the `service` category.
 `service` is a required email category: it cannot be turned off, only the
 address can be removed. Each one is a notice, so it appears in the app too,
 and the email job sends it with the usual retry, backoff and exactly-once
@@ -417,6 +417,7 @@ is not confirmed, apart from the confirmation itself.
 | Welcome to Resonate | `ContactEmailService.confirm` succeeds | `welcome` (once per account ever) | `system:service` |
 | Your release is live: <title> | `catalog.release_ready`, when the release is `ready` and its rights route is publicly listed | `release_live:<releaseId>` | `system:service` |
 | A notice concerns your track | a takedown report is filed, rejected or upheld (#2664) | `dmca_report_received:`, `dmca_report_rejected:`, `dmca_report:` + report id | `system:dmca` |
+| Email sign-in / A passkey was added to (or removed from) your account | a sign-in method is recorded or forgotten after the chain shows the change (#2878) | none: one per change | `system:service` |
 
 The release notice goes to the artist account and to the account that manages
 the profile, when there is one. A release held back by its rights route sends

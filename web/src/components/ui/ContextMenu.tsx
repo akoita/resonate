@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { useFocusContainment } from "./useFocusContainment";
 
 export type ContextMenuItem = {
@@ -30,11 +31,12 @@ export function ContextMenu({
     items,
     onClose,
     openerRef,
-    ariaLabel = "Context menu",
+    ariaLabel,
 }: ContextMenuProps) {
     const menuRef = useRef<HTMLDivElement>(null);
     const firstItemRef = useRef<HTMLButtonElement>(null);
     const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+    const t = useTranslations("Common");
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
     const enabledIndices = items.reduce<number[]>((indices, item, index) => {
         if (!item.separator && !item.disabled) indices.push(index);
@@ -127,7 +129,7 @@ export function ContextMenu({
             className="context-menu"
             style={{ top: y, left: x }}
             role="menu"
-            aria-label={ariaLabel}
+            aria-label={ariaLabel ?? t("contextMenu")}
             tabIndex={-1}
             onKeyDown={handleMenuKeyDown}
             onContextMenu={(event) => event.preventDefault()}

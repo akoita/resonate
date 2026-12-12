@@ -1569,12 +1569,19 @@ from the JWT, never the request body.
   retired key (`REMIX_WATERMARK_RETIRED_KEY` + `REMIX_WATERMARK_RETIRED_KEY_ID`),
   plain first and with `--detect-speed` if nothing matched. If that finds
   nothing either, an inverse search (#2614) undoes a guessed change with
-  ffmpeg's `rubberband` filter on the first 120 seconds and decodes again:
-  ±1 and ±2 semitones of pitch, then ±1 to 6 % of tempo with pitch kept, 16
-  tries, stopping at the first match. A match found this way records the
-  change that was undone (`shiftKind`, `shiftAmount`). The search has 15
-  minutes; running out is `failed` / `search_timeout`, never "no match".
-  A shift between those steps is not recovered. Only a decoded
+  ffmpeg's `rubberband` filter on the first 120 seconds and decodes again with
+  `--detect-speed`. A pitch guess shifts the pitch back; a tempo guess shifts
+  the pitch up by the tempo ratio, which turns a keep-pitch tempo change into
+  a plain speed change that the speed search undoes exactly. That widens each
+  guess (about ±0.2 semitone, ±1.5 % tempo), so a grid of 26 tries covers
+  any pitch shift from about 0.15 to 3.2 semitones in thirds of a semitone
+  and any tempo change up to about 10 % in 2.5 % steps, whole semitones and
+  small tempo changes first, stopping at the first match. A match found this
+  way records the grid point (`shiftKind`, `shiftAmount`); the admin page
+  says "about". The search has 10 minutes per configured key (a whole search
+  takes about 6); running out is `failed` /
+  `search_timeout`, never "no match". A clip changed in pitch and tempo
+  separately at once is not recovered. Only a decoded
   payload equal to a stored token, decoded with the key that render was
   embedded with, is a match; the decoder prints candidates on unmarked
   audio too. `GET /admin/remix-watermark/detections/:id` returns the status

@@ -1,3 +1,4 @@
+import type { ErrorMessage } from "../i18n/errors";
 import {
   ApiRequestError,
   type ContactEmailCategory,
@@ -56,12 +57,12 @@ export function tokenFromSearchParams(
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** A friendly problem with what was typed, or null when it looks like an address. */
-export function validateContactEmailInput(input: string): string | null {
+/** A problem with what was typed, or null when it looks like an address. */
+export function validateContactEmailInput(input: string): ErrorMessage | null {
   const value = input.trim();
-  if (!value) return "Enter your email address.";
-  if (value.length > CONTACT_EMAIL_MAX_LENGTH) return "That address is too long.";
-  if (!EMAIL_SHAPE.test(value)) return "That does not look like an email address.";
+  if (!value) return { key: "contactEmail.inputEmpty" };
+  if (value.length > CONTACT_EMAIL_MAX_LENGTH) return { key: "contactEmail.inputTooLong" };
+  if (!EMAIL_SHAPE.test(value)) return { key: "contactEmail.inputShape" };
   return null;
 }
 
@@ -81,18 +82,21 @@ export function optOutsAfterToggle(
     .map((entry) => entry.category);
 }
 
-export const CONTACT_EMAIL_ERROR_MESSAGES = {
-  email_unavailable: "Email notices are not available right now. Notices still reach you in the app.",
-  email_send_failed:
-    "The mail server refused that address. Check it, then try again or use Resend.",
-  invalid_or_expired:
-    "This confirmation link has expired or was already used. Ask for a new one in Settings.",
-  address_in_use:
-    "This address is already confirmed on another Resonate account. Sign in to that account, or add a different address in Settings.",
-  invalid: "This unsubscribe link is not valid. You can change your email notices in Settings.",
-} as const;
+/** Backend codes with their own wording under `Errors.contactEmail`. */
+const CONTACT_EMAIL_ERROR_CODES = [
+  "email_unavailable",
+  "email_send_failed",
+  "invalid_or_expired",
+  "address_in_use",
+  "invalid",
+] as const;
 
-export const GENERIC_CONTACT_EMAIL_ERROR = "Something went wrong. Please try again.";
+type ContactEmailErrorCode = (typeof CONTACT_EMAIL_ERROR_CODES)[number];
+
+/** The message for a backend code that has its own wording. */
+export function contactEmailCodeMessage(code: ContactEmailErrorCode): ErrorMessage {
+  return { key: `contactEmail.${code}` };
+}
 
 function errorCode(error: unknown): string | null {
   if (!(error instanceof ApiRequestError)) return null;
@@ -115,28 +119,26 @@ export function contactEmailErrorCode(error: unknown): string | null {
  * (409) says what happened; anything else is a plain retry prompt rather than
  * an "API 500:" line.
  */
-export function describeContactEmailError(error: unknown): string {
+export function describeContactEmailError(error: unknown): ErrorMessage {
   const code = errorCode(error);
   if (code === "email_rate_limited" && error instanceof ApiRequestError) {
     // Confirmation emails are limited per account (one a minute, five a day).
     const retryAfter = (error.details as { retryAfterSeconds?: unknown }).retryAfterSeconds;
     const minutes = typeof retryAfter === "number" && retryAfter > 0 ? Math.ceil(retryAfter / 60) : null;
     return minutes === null
-      ? "You've asked for several confirmation emails. Please wait before asking again."
-      : `You've asked for several confirmation emails. Please try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+      ? { key: "contactEmail.email_rate_limited" }
+      : { key: "contactEmail.email_rate_limited_minutes", values: { minutes } };
   }
-  if (code && code in CONTACT_EMAIL_ERROR_MESSAGES) {
-    return CONTACT_EMAIL_ERROR_MESSAGES[code as keyof typeof CONTACT_EMAIL_ERROR_MESSAGES];
+  if (code && (CONTACT_EMAIL_ERROR_CODES as readonly string[]).includes(code)) {
+    return contactEmailCodeMessage(code as ContactEmailErrorCode);
   }
   if (error instanceof ApiRequestError) {
-    if (error.status === 429) return error.message;
-    if (error.status === 409) {
-      return "That address is no longer waiting for confirmation. Refresh to see where it stands.";
-    }
+    if (error.status === 429) return { key: "rateLimited" };
+    if (error.status === 409) return { key: "contactEmail.notPending" };
     if (error.status === 403 && error.message && !error.message.startsWith("API ")) {
       // A suspended or closed account's own explanation (#2147).
-      return error.message;
+      return { text: error.message };
     }
   }
-  return GENERIC_CONTACT_EMAIL_ERROR;
+  return { key: "generic" };
 }

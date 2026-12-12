@@ -33,14 +33,20 @@ export const REMIX_WATERMARK_MATCH_CAVEAT =
 export const REMIX_WATERMARK_DETECT_MAX_CLIP_BYTES = 50 * 1024 * 1024;
 
 /**
- * #2614: how long the inverse pitch/tempo search may run in one check. The
- * coarse grid is 16 tries; a search that runs out of time ends as
- * `search_timeout`, not as "no match", because it did not finish looking.
+ * #2614: how long the inverse pitch/tempo search may run in one check, for
+ * each configured key. The grid is 26 tries; one try on the 120-second window
+ * took about 14 s with one key on a 4-vCPU container (about 6 minutes for the
+ * whole grid). A search that runs out of time ends as `search_timeout`, not as
+ * "no match", because it did not finish looking.
  */
-export const INVERSE_SEARCH_BUDGET_MS = 15 * 60 * 1000;
+export const INVERSE_SEARCH_BUDGET_PER_KEY_MS = 10 * 60 * 1000;
 
-/** A check that has not finished after this long was lost with its process. */
-const INTERRUPTED_AFTER_MS = 45 * 60 * 1000;
+/**
+ * A check that has not finished after this long was lost with its process.
+ * Above the worst case with two keys: plain and speed stages at their
+ * timeouts (26 min), the inverse budget (20 min) and one last try (12 min).
+ */
+const INTERRUPTED_AFTER_MS = 90 * 60 * 1000;
 
 export const REMIX_WATERMARK_EVIDENCE_SUBJECT_TYPES = ["dispute", "release", "track"] as const;
 export type RemixWatermarkEvidenceSubjectType =
@@ -259,7 +265,8 @@ export class RemixWatermarkDetectionService implements OnModuleInit {
       }
       // #2614: the earlier stages found nothing, so try undoing a pitch shift
       // or a pitch-preserving tempo change, likeliest first.
-      const deadline = Date.now() + INVERSE_SEARCH_BUDGET_MS;
+      const deadline =
+        Date.now() + INVERSE_SEARCH_BUDGET_PER_KEY_MS * Math.max(1, detector.keyIds.length);
       for (const shift of inverseSearchShifts()) {
         if (Date.now() >= deadline) {
           await this.finish(id, {

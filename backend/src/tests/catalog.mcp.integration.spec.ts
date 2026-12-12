@@ -124,6 +124,7 @@ describe("CatalogService MCP catalog search (integration)", () => {
         id: releaseId,
         title: "The Horizon Is Home",
         artist: "MCP Primary Artist",
+        artistId: null,
         genre: "electronic",
         moods: ["Focus"],
         releaseDate: "2026-04-22T00:00:00.000Z",

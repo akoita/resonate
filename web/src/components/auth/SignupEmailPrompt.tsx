@@ -7,6 +7,8 @@ import { dismissEmailPrompt } from "../../lib/emailPrompt";
 import { clearSignupEmailPrompt, hasSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { useAuth } from "./AuthProvider";
 import styles from "./InviteSignupDialog.module.css";
+import { useTranslations } from "next-intl";
+import { useErrorText } from "../../i18n/errors";
 
 /**
  * #2665: once, right after a new account is created, offer to add an email
@@ -14,6 +16,8 @@ import styles from "./InviteSignupDialog.module.css";
  * else is sent until the address is confirmed.
  */
 export default function SignupEmailPrompt() {
+  const t = useTranslations("SignupEmail");
+  const errorText = useErrorText();
   const { token, status, userId } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const ids = useId();
@@ -59,7 +63,7 @@ export default function SignupEmailPrompt() {
     if (!token) return;
     const problem = validateContactEmailInput(address);
     if (problem) {
-      setError(problem);
+      setError(errorText(problem));
       return;
     }
     setSaving(true);
@@ -69,7 +73,7 @@ export default function SignupEmailPrompt() {
       clearSignupEmailPrompt();
       setSent(true);
     } catch (err) {
-      setError(describeContactEmailError(err));
+      setError(errorText(describeContactEmailError(err)));
     } finally {
       setSaving(false);
     }
@@ -80,24 +84,23 @@ export default function SignupEmailPrompt() {
   return (
     <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={`${ids}-title`} onClose={close}>
       <div className={styles.header}>
-        <h2 id={`${ids}-title`} className={styles.title}>Add an email address?</h2>
-        <button type="button" className={styles.close} onClick={close} aria-label="Close">×</button>
+        <h2 id={`${ids}-title`} className={styles.title}>{t("title")}</h2>
+        <button type="button" className={styles.close} onClick={close} aria-label={t("close")}>×</button>
       </div>
       {sent ? (
         <>
           <p className={`${styles.message} ${styles.ok}`} role="status">
-            Check your inbox for a confirmation link. Nothing else is sent until you confirm it.
+            {t("sent")}
           </p>
-          <button type="button" className={styles.button} onClick={close}>Done</button>
+          <button type="button" className={styles.button} onClick={close}>{t("done")}</button>
         </>
       ) : (
         <>
           <p className={styles.lead}>
-            Optional. We use it only to reach you about your account and your music, such as a release going live or a
-            notice about something you uploaded. Never for marketing.
+            {t("lead")}
           </p>
           <form className={styles.form} onSubmit={submit}>
-            <label className={styles.label} htmlFor={`${ids}-email`}>Email address</label>
+            <label className={styles.label} htmlFor={`${ids}-email`}>{t("emailLabel")}</label>
             <input
               id={`${ids}-email`}
               className={styles.input}
@@ -112,10 +115,10 @@ export default function SignupEmailPrompt() {
             <p id={`${ids}-status`} className={`${styles.message} ${styles.problem}`} role="status">{error ?? ""}</p>
             <div className={styles.row}>
               <button type="submit" className={styles.button} disabled={saving || !address.trim()}>
-                {saving ? "Sending…" : "Send confirmation link"}
+                {saving ? t("sending") : t("send")}
               </button>
               <button type="button" className={styles.secondary} onClick={close} disabled={saving}>
-                Skip for now
+                {t("skip")}
               </button>
             </div>
           </form>

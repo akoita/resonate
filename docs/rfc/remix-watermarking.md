@@ -58,10 +58,11 @@ Why:
 
 What it does **not** do on its own: survive pitch shifts or tempo changes
 that keep pitch. Plain decoding scored 0 % on both. The inverse search fixes
-this for whole-semitone and whole-percent changes (27/27 each), but it only
-works when the guess lands within about 0.1 semitone or 0.2 % tempo of the real
-change. Arbitrary shifts need the fine grid, which is slower (see
-[Pitch and tempo](#pitch-and-tempo)). That is acceptable for a detector run
+this for whole-semitone and whole-percent changes (27/27 each). The spike's
+version only worked when the guess landed within about 0.1 semitone or 0.2 %
+tempo of the real change; the shipped detector decodes each guess with speed
+detection, which widens that to about 0.2 semitone and 1.5 % and lets a 26-try
+grid cover in-between changes too (see [Pitch and tempo](#pitch-and-tempo)). That is acceptable for a detector run
 by an admin, and it is the main robustness caveat to know about.
 
 **Strength 10 versus 15.** Strength 10 (upstream default) was as good on
@@ -168,6 +169,44 @@ excerpt on the shared container. A full-grid search over a clip with no
 watermark at all costs about 140 decodes, a few minutes of CPU. That is fine
 for an async admin job (#2575) and unacceptable inline.
 
+**Shipped detector (#2614, 2026-12-12): undo, then speed search.** Decoding
+each guess with `--detect-speed` instead of a plain `get` makes one guess
+reach much further, so the fine grid is not needed:
+
+- A pitch guess shifts the pitch back with tempo kept. Leftover pitch error
+  of up to about 0.2 semitone is recovered (0.3 in most cases), against 0.1
+  for a plain decode.
+- A tempo guess does not stretch the tempo back. It shifts the *pitch* up by
+  the guessed tempo ratio, tempo kept. A keep-pitch tempo change then becomes
+  pitch and tempo moved together, a plain speed change, which
+  `--detect-speed` measures and undoes exactly. A guess within 1.5 % of the
+  real change is recovered, against 0.27 % when undoing the tempo itself.
+
+Measured on 3 demo renders (60 s, strength 15), each attacked with
+`rubberband` and delivered as MP3 128 kbit/s, 30 s excerpts, guesses
+deliberately offset from the real change (hits out of 3 renders):
+
+| Attack | offset −0.3 / −2 % | −0.2 / −1.5 % | 0 | +0.2 / +1.5 % | +0.3 / +2 % |
+| --- | --- | --- | --- | --- | --- |
+| pitch +0.5, +1.5, +2.5 semitones | 3, 3, 1 | 3 each | 3 each | 3 each | 3, 3, 2 |
+| pitch −1.25, −2.75 semitones | 2, 1 | 3 each | 3 each | 3 each | 2, 0 |
+| tempo +1.5, +2.5, +3.5, +7 % | 0, 1, 0, 0 | 3 each | 3 each | 3 each | 0, 1, 0, 1 |
+| tempo −2.5, −4.5 % | 0 each | 3 each | 3 each | 3 each | 0 each |
+
+Offsets of 0.4 semitone or 2.5 % and beyond never matched. The grid follows
+from these windows: pitch guesses every third of a semitone up to ±3
+(18 tries) and tempo guesses at ±1.25, ±3.75, ±6.25 and ±8.75 % (8 tries),
+26 in all, whole semitones and small tempo changes first. One try (undo plus
+speed search) took about 14 s with one key on the first 120 s of a clip, so
+a whole search on a clip with no mark takes about 6 minutes per key on a
+4-vCPU container. The budget is 10 minutes per configured key. At `--depth
+full`, the false-positive script pays the same cost per track, so a
+1,000-track run should use the default `speed` depth, with `full` on a
+sample.
+Not covered: a pitch shift and a separate tempo change applied together, and
+pitch shifts under about 0.15 semitone that the plain and speed stages also
+miss.
+
 ### False positives
 
 Detector: plain `audiowmark get` with the spike key. Database: 10,000
@@ -214,7 +253,7 @@ not a listening test.** The blind A/B check is still open: run `make_abx_kit.py`
 | | audiowmark 0.6.5 | AudioSeal 0.2.1 (16-bit) |
 | --- | --- | --- |
 | Embed, per minute of audio | **0.28–0.35 s** (wall time, shared 4 vCPU) | 9.6 s (1 thread) |
-| Detect, per 30 s clip | 2.1 s median unloaded / 3.3 s under load; about 15 s more with `--detect-speed`; 13–68 s with the coarse inverse search | 2.4 s (1 thread) |
+| Detect, per 30 s clip | 2.1 s median unloaded / 3.3 s under load; about 15 s more with `--detect-speed`; 13–68 s with the coarse inverse search (spike); the shipped 26-try search takes about 14 s per try and key on a 120 s window, about 6 minutes for a clip with no mark | 2.4 s (1 thread) |
 | Runtime footprint | stripped binary 0.65 MB, plus FFTW, libsndfile, libgcrypt, zita-resampler and mpg123 (13 MB of shared libraries in total including glibc; most are already in the image for ffmpeg) | PyTorch: 5.5 GB virtualenv from PyPI (CUDA build); CPU-only build not measurable here. About 94 MB of weights |
 | Runs as | separate CLI process, streams stdin → stdout | Python library, so a Python service |
 | Payload | 128 bits, keyed | 16 bits, unkeyed |
@@ -336,9 +375,10 @@ from proprietary code), but the owner can ask counsel to confirm before
 - **For #2575 (detect):** run `audiowmark get` with `--key` for the active and
   retired keys (it accepts the option more than once), retry with
   `--detect-speed`, and treat only an exact database match as a hit. The
-  inverse pitch/tempo search is an optional extra stage (built in #2614 as
-  the coarse grid, with ffmpeg's `rubberband` filter instead of the
-  `rubberband` command, so the image needs no new binary). Detection takes
+  inverse pitch/tempo search is an optional extra stage (built in #2614,
+  first as the coarse grid, then as a 26-try grid decoded with speed
+  detection, with ffmpeg's `rubberband` filter instead of the `rubberband`
+  command, so the image needs no new binary). Detection takes
   3–4 s per 30-second clip, about 20 s with speed search, so run it as an
   async admin job, not in the request.
 
@@ -376,7 +416,7 @@ No GPU, no Python worker and no model download are needed.
 
 | #2572 exit criterion | Result |
 | --- | --- |
-| Token recovered from ≥95 % of 30 s excerpts after the attack set at 128 kbit/s | **Met on the real renders:** 312/312 (100 %) at strength 15 with the full detector. All 10 fixtures: 365/378 (96.6 %), with the 13 misses all on the two synthetic signals and the electro loop's 12 pitch/tempo trials not run (93.6 % if all 12 count as misses). Caveat: the inverse search recovers whole-number pitch/tempo changes quickly. Arbitrary values need the slower fine grid. |
+| Token recovered from ≥95 % of 30 s excerpts after the attack set at 128 kbit/s | **Met on the real renders:** 312/312 (100 %) at strength 15 with the full detector. All 10 fixtures: 365/378 (96.6 %), with the 13 misses all on the two synthetic signals and the electro loop's 12 pitch/tempo trials not run (93.6 % if all 12 count as misses). Caveat: the spike's inverse search recovered whole-number pitch/tempo changes only; the shipped detector (#2614) also recovers in-between values with a 26-try grid (see [Pitch and tempo](#pitch-and-tempo)). |
 | No false positive on the unwatermarked set | **Met on the proxy set:** 0 of 1,000 excerpts from 25 sources (plain detector), and 0 of 200 with the full three-stage detector. The ≥1,000 *catalog tracks* run is still to do: `npm run remix:watermark-false-positives -- --catalog 1000` (#2614) runs it in an environment that has the catalog, the key and stored tokens, and its report goes in this row. |
 | No audible difference in a blind check | **Open:** needs a human listener. Kit: `make_abx_kit.py`. Objective residual: 32–36 dB under programme at strength 15. |
 | If no open-source option meets the bar, name the fallback | audiowmark meets it, apart from the human check. Fallback if the blind check fails at every usable strength, or if pitch/tempo-robustness without a detector search becomes a requirement: commercial forensic watermarking, for an owner decision. |

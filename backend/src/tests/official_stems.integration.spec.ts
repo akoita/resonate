@@ -10,6 +10,7 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { readFileSync } from "fs";
 import { join } from "path";
 import { prisma } from "../db/prisma";
+import { toPrismaBytes } from "../db/bytes";
 import { ArtistService } from "../modules/artist/artist.service";
 import { CatalogService } from "../modules/catalog/catalog.service";
 import { EncryptionController } from "../modules/encryption/encryption.controller";
@@ -84,7 +85,7 @@ describe("official stems (integration)", () => {
       data: { id: PARTIAL_TRACK, releaseId: PARTIAL_RELEASE, title: "Long Night", position: 1, artist: "Official Test Artist" },
     });
     await prisma.stem.create({
-      data: { id: `${MIX_STEM}_p`, trackId: PARTIAL_TRACK, type: "original", uri: `/catalog/stems/${MIX_STEM}_p.wav/blob`, data: wavBuffer(song.mix), mimeType: "audio/wav", durationSeconds: 20, isCurrent: true },
+      data: { id: `${MIX_STEM}_p`, trackId: PARTIAL_TRACK, type: "original", uri: `/catalog/stems/${MIX_STEM}_p.wav/blob`, data: toPrismaBytes(wavBuffer(song.mix)), mimeType: "audio/wav", durationSeconds: 20, isCurrent: true },
     });
     // The track is sold with its six separated parts, so a package of all six is a complete one.
     for (const type of PART_NAMES) {
@@ -94,10 +95,10 @@ describe("official stems (integration)", () => {
     }
     const mix = wavBuffer(stems.mix);
     await prisma.stem.create({
-      data: { id: MIX_STEM, trackId: TRACK, type: "original", uri: `/catalog/stems/${MIX_STEM}.wav/blob`, data: mix, mimeType: "audio/wav", durationSeconds: 4, isCurrent: true },
+      data: { id: MIX_STEM, trackId: TRACK, type: "original", uri: `/catalog/stems/${MIX_STEM}.wav/blob`, data: toPrismaBytes(mix), mimeType: "audio/wav", durationSeconds: 4, isCurrent: true },
     });
     await prisma.stem.create({
-      data: { id: `${MIX_STEM}_b`, trackId: BLOCKED_TRACK, type: "original", uri: `/catalog/stems/${MIX_STEM}_b.wav/blob`, data: mix, mimeType: "audio/wav", durationSeconds: 4, isCurrent: true },
+      data: { id: `${MIX_STEM}_b`, trackId: BLOCKED_TRACK, type: "original", uri: `/catalog/stems/${MIX_STEM}_b.wav/blob`, data: toPrismaBytes(mix), mimeType: "audio/wav", durationSeconds: 4, isCurrent: true },
     });
   }, 60_000);
 

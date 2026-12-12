@@ -29,6 +29,7 @@ import { mkdtempSync, readFileSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { prisma } from "../db/prisma";
+import { toPrismaBytes } from "../db/bytes";
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import { AesEncryptionProvider } from "../modules/encryption/providers/aes_encryption_provider";
 import { ConfigService } from "@nestjs/config";
@@ -167,7 +168,7 @@ describe("Punchline clip extraction (integration)", () => {
           trackId: TRACK_ID,
           type: "vocals",
           uri: `local://${TEST_PREFIX}-vocals`,
-          data: fixture,
+          data: toPrismaBytes(fixture),
           mimeType: "audio/mpeg",
           durationSeconds: SOURCE_DURATION_SEC,
           isEncrypted: false,
@@ -286,7 +287,7 @@ describe("Punchline clip extraction (integration)", () => {
           trackId: TRACK_ENCRYPTED_ID,
           type: "vocals",
           uri: `local://${TEST_PREFIX}-vocals-enc`,
-          data: payload!.encryptedData,
+          data: toPrismaBytes(payload!.encryptedData),
           isEncrypted: true,
           encryptionMetadata: payload!.metadata,
           durationSeconds: SOURCE_DURATION_SEC,

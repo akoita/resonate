@@ -8,6 +8,7 @@ import { CatalogService } from '../catalog/catalog.service';
 import { LyriaClient } from './lyria.client';
 import { CreateGenerationDto, GenerationStatusResponse, GenerationMetadata, ALL_STEM_TYPES, StemAnalysisResult, PublishGenerationDto, SupportedGenerationDuration } from './generation.dto';
 import { prisma } from '../../db/prisma';
+import { toPrismaBytes } from '../../db/bytes';
 import { validateArtworkUpload } from '../shared/artwork-validation';
 import { GenerationCreditsService } from '../credits/generation-credits.service';
 import { writeStructuredLog } from '../shared/structured_logging';
@@ -474,7 +475,7 @@ export class GenerationService {
                     type: 'master',
                     uri: storageResult.uri,
                     storageProvider: storageResult.provider,
-                    data: storageResult.provider === 'local' ? finalAudioBytes : undefined,
+                    data: storageResult.provider === 'local' ? toPrismaBytes(finalAudioBytes) : undefined,
                     durationSeconds: result.durationSeconds,
                     mimeType: audioMimeType,
                   },
@@ -1033,7 +1034,7 @@ export class GenerationService {
         releaseDate: dto.releaseDate ? new Date(dto.releaseDate) : undefined,
         status: 'published',
         ...(artworkFile && {
-          artworkData: artworkFile.buffer,
+          artworkData: toPrismaBytes(artworkFile.buffer),
           artworkMimeType: validatedArtwork!.mimeType,
           artworkRevision: { increment: 1 },
         }),

@@ -1,4 +1,6 @@
 "use client";
+import { useLocale } from "next-intl";
+import { formatDate } from "../../i18n/format";
 
 import Link from "next/link";
 import {
@@ -41,6 +43,7 @@ export function CrateWatchView({
   onTurnOn,
   onStop,
 }: CrateWatchViewProps) {
+  const locale = useLocale();
   const watching = watch.mode === "notify";
   const note = watchNotifiedNote(watch.summary);
 
@@ -156,11 +159,7 @@ export function CrateWatchView({
                   <span className="crates-hint">
                     {" "}
                     &middot;{" "}
-                    {new Date(match.matchedAt).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      timeZone: "UTC",
-                    })}
+                    {formatDate(match.matchedAt, { month: "short", day: "numeric", timeZone: "UTC" }, locale)}
                   </span>
                 </li>
               );

@@ -36,7 +36,7 @@ export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
 /** What the card tool returns as `structuredContent`; the card renders it. */
 export type McpCard = {
   summary: string;
-  kind: "track" | "release" | "playlist" | "resonance";
+  kind: "track" | "release" | "artist" | "playlist" | "resonance";
   title: string;
   /** "Single", an album title for a track, or a track count for a release or playlist. */
   subtitle: string | null;
