@@ -903,5 +903,7 @@ describe("stemTypeNote (#2949)", () => {
     expect(stemTypeNote("Main", "vocals")).toBe("vocals");
     expect(stemTypeNote("Track 3", "other")).toBe("other");
     expect(stemTypeNote("Anything", "  ")).toBeNull();
+    expect(stemTypeNote("Monkey loop", "key")).toBe("key");
+    expect(stemTypeNote("Bass Guitar DI", "bass guitar")).toBeNull();
   });
 });

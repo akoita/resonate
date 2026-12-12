@@ -46,7 +46,7 @@ import {
   planToEdits,
   REMIX_DESCRIBE_MAX_LENGTH,
   REMIX_DESCRIBE_SHAPE_LABELS,
-  revertDescribeChange,
+  removeDescribeChange,
   sameDescribeEdits,
   type RemixDescribeChange,
   type RemixDescribeContext,
@@ -136,6 +136,9 @@ export type RemixCreatePanelProps = {
    * lanes the slice does not carry, #1936); Undo hands it back in `undo`.
    */
   onApplyEdits?(edits: RemixDescribeEdits, undo?: { token: unknown }): unknown;
+  /** Describe it's state, kept by the editor across Play and Studio. */
+  describeState?: DescribeRemixState;
+  onDescribeStateChange?(state: DescribeRemixState): void;
   /**
    * Beat maker (#1902): the current beat (null = none) and whether the
    * track has a bar grid with a measured tempo. The "Add a beat" section
@@ -830,65 +833,87 @@ export function DescribeRemixView({
  * that removes just that change; Undo all puts back everything from before
  * the description while nothing else has changed since.
  */
-export function DescribeRemixSection({
-  context,
-  onApplyEdits,
-  locked,
-}: {
-  context: RemixDescribeContext;
-  onApplyEdits(edits: RemixDescribeEdits, undo?: { token: unknown }): unknown;
-  locked: boolean;
-}) {
-  const [text, setText] = useState("");
-  const [result, setResult] = useState<DescribeProposal | null>(null);
-  const [applied, setApplied] = useState<{
+/** Describe it's text, proposal and applied chips; the editor keeps it so
+ * it survives a switch between the Play and Studio views. */
+export type DescribeRemixState = {
+  text: string;
+  result: DescribeProposal | null;
+  applied: {
     before: RemixDescribeEdits;
     after: RemixDescribeEdits;
     changes: RemixDescribeChange[];
     /** What the first apply returned, handed back on Undo all. */
     undoToken: unknown;
-  } | null>(null);
+  } | null;
+};
+
+export const EMPTY_DESCRIBE_STATE: DescribeRemixState = {
+  text: "",
+  result: null,
+  applied: null,
+};
+
+export function DescribeRemixSection({
+  context,
+  onApplyEdits,
+  locked,
+  state: controlled,
+  onStateChange,
+}: {
+  context: RemixDescribeContext;
+  onApplyEdits(edits: RemixDescribeEdits, undo?: { token: unknown }): unknown;
+  locked: boolean;
+  /** Optional lifted state (the editor's), else the section keeps its own. */
+  state?: DescribeRemixState;
+  onStateChange?(state: DescribeRemixState): void;
+}) {
+  const [own, setOwn] = useState<DescribeRemixState>(EMPTY_DESCRIBE_STATE);
+  const state = controlled ?? own;
+  const setState = onStateChange ?? setOwn;
+  const { text, result, applied } = state;
   // Chips and Undo stay only while the described edits are still in place.
   const live = !!applied && sameDescribeEdits(context.edits, applied.after);
   return (
     <DescribeRemixView
       text={text}
-      onTextChange={setText}
+      onTextChange={(value) => setState({ ...state, text: value })}
       onSubmit={() => {
         if (locked) return;
         const proposal = describeProposal(parseRemixDescription(text), context);
-        setResult(proposal);
         if (proposal.changes.length === 0) {
-          setApplied(null);
+          setState({ ...state, result: proposal, applied: null });
           return;
         }
         const undoToken = onApplyEdits(proposal.edits);
-        setApplied({
-          before: context.edits,
-          after: proposal.edits,
-          changes: proposal.changes,
-          undoToken,
+        setState({
+          ...state,
+          result: proposal,
+          applied: {
+            before: context.edits,
+            after: proposal.edits,
+            changes: proposal.changes,
+            undoToken,
+          },
         });
       }}
       result={result}
       liveChanges={live && applied ? applied.changes : []}
       onRemoveChange={(index) => {
         if (locked || !applied || !live) return;
-        const change = applied.changes[index];
-        if (!change) return;
-        const next = revertDescribeChange(applied.after, applied.before, change.target);
+        const { edits: next, changes } = removeDescribeChange(applied, index);
         onApplyEdits(next);
-        const changes = applied.changes.filter((_, at) => at !== index);
-        setApplied(changes.length > 0 ? { ...applied, after: next, changes } : null);
-        if (changes.length === 0) setResult(null);
+        setState(
+          changes.length > 0
+            ? { ...state, applied: { ...applied, after: next, changes } }
+            : { ...state, applied: null, result: null },
+        );
       }}
       onUndo={() => {
         if (locked || !applied) return;
         onApplyEdits(applied.before, { token: applied.undoToken });
-        setApplied(null);
-        setResult(null);
+        setState({ ...state, applied: null, result: null });
       }}
-      onDismiss={() => setResult(null)}
+      onDismiss={() => setState({ ...state, result: null })}
       locked={locked}
     />
   );
@@ -1200,6 +1225,8 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
     onApplyStructure,
     describeContext,
     onApplyEdits,
+    describeState,
+    onDescribeStateChange,
     beat,
     beatAvailable,
     onBeatChange,
@@ -1289,6 +1316,8 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                 context={describeContext}
                 onApplyEdits={onApplyEdits}
                 locked={locked}
+                state={describeState}
+                onStateChange={onDescribeStateChange}
               />
             </div>
           )}

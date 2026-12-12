@@ -18,6 +18,7 @@ import {
 import type { RemixSectionGrid } from "../../lib/api";
 import {
   parseRemixDescription,
+  removeDescribeChange,
   revertDescribeChange,
   type RemixDescribeContext,
 } from "../../lib/remixDescribe";
@@ -676,6 +677,21 @@ describe("RemixCreatePanel — Describe it (#1900)", () => {
     const reverted = revertDescribeChange(proposal.edits, before, shape!.target);
     expect(reverted.structure).toEqual(before.structure);
     expect(reverted.stems["stem-vox"].sections).toEqual(before.stems["stem-vox"].sections);
+  });
+
+  it("removes the song shape together with the part changes made on it", () => {
+    const before = describeContext.edits;
+    const proposal = proposalFor("longer, slower, no drums");
+    const labels = proposal.changes.map((change) => change.label);
+    expect(labels).toContain("Song shape");
+    expect(labels).toContain("Drums");
+    const applied = { before, after: proposal.edits, changes: proposal.changes };
+    const drumsAt = labels.indexOf("Drums");
+    const result = removeDescribeChange(applied, drumsAt);
+    expect(result.edits.structure).toEqual(before.structure);
+    expect(result.edits.stems["stem-drums"].muted).toBe(before.stems["stem-drums"].muted);
+    expect(result.edits.effects?.master?.speed).toBe(0.85);
+    expect(result.changes.map((change) => change.label)).toEqual(["Speed"]);
   });
 
   it("computes the proposal live from the current edits", () => {

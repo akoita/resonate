@@ -1231,3 +1231,39 @@ export function revertDescribeChange<E extends RemixDescribeEdits>(
     }
   }
 }
+
+/**
+ * Removes one applied change (a chip) and returns the edits and the changes
+ * still in place. A song-shape change and the part changes made with it move
+ * together: their sections only make sense on that shape, so removing the
+ * shape, or one of those part changes, reverts the shape and every part
+ * change, while master and effect changes stay.
+ */
+export function removeDescribeChange<E extends RemixDescribeEdits>(
+  applied: { before: RemixDescribeEdits; after: E; changes: readonly RemixDescribeChange[] },
+  index: number,
+): { edits: E; changes: RemixDescribeChange[] } {
+  const change = applied.changes[index];
+  if (!change) return { edits: applied.after, changes: [...applied.changes] };
+  const hasShape = applied.changes.some((entry) => entry.target.kind === "shape");
+  const linked =
+    hasShape && (change.target.kind === "shape" || change.target.kind === "stem");
+  if (!linked) {
+    return {
+      edits: revertDescribeChange(applied.after, applied.before, change.target),
+      changes: applied.changes.filter((_, at) => at !== index),
+    };
+  }
+  let edits = revertDescribeChange(applied.after, applied.before, { kind: "shape" });
+  for (const entry of applied.changes) {
+    if (entry.target.kind === "stem") {
+      edits = revertDescribeChange(edits, applied.before, entry.target);
+    }
+  }
+  return {
+    edits,
+    changes: applied.changes.filter(
+      (entry) => entry.target.kind !== "shape" && entry.target.kind !== "stem",
+    ),
+  };
+}

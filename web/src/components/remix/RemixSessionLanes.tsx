@@ -446,11 +446,15 @@ export function sectionColumnLabels(grid: RemixSectionGrid): string[] {
 export function stemTypeNote(name: string, type: string): string | null {
   const kind = type.trim().toLowerCase();
   if (!kind) return null;
-  const words = name.toLowerCase();
-  const singular = kind.endsWith("s") ? kind.slice(0, -1) : kind;
-  return words.includes(kind) || (singular.length > 2 && words.includes(singular))
-    ? null
-    : type;
+  // Whole words only: "Monkey loop" does not already say "key".
+  const tokens = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words = new Set(tokens(name.toLowerCase()));
+  const says = (word: string) =>
+    words.has(word) ||
+    words.has(`${word}s`) ||
+    (word.length > 3 && word.endsWith("s") && words.has(word.slice(0, -1)));
+  const kindWords = tokens(kind);
+  return kindWords.length > 0 && kindWords.every(says) ? null : type;
 }
 
 /**

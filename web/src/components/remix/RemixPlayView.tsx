@@ -125,6 +125,7 @@ function PlayWaveform({
 
   // The played part is a clipped copy whose width follows the playhead; the
   // frame loop writes the style directly so playback never re-renders.
+  const paintRef = useRef<() => void>(() => {});
   useEffect(() => {
     const total = durationSec ?? 0;
     const paint = () => {
@@ -137,6 +138,7 @@ function PlayWaveform({
           : 0;
       node.style.transform = `scaleX(${share})`;
     };
+    paintRef.current = paint;
     paint();
     if (!playing) return;
     let frame = 0;
@@ -159,6 +161,8 @@ function PlayWaveform({
         if (rect.width <= 0) return;
         const share = (event.clientX - rect.left) / rect.width;
         onSeek(Math.min(1, Math.max(0, share)) * (durationSec ?? 0));
+        // While stopped no frame loop runs: show the new position now.
+        window.requestAnimationFrame(() => paintRef.current());
       }}
     >
       {peaks === null ? (

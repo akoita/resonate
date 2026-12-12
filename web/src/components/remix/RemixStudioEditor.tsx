@@ -224,6 +224,8 @@ import {
   structureShapeOptions,
   structureShapeResult,
   DescribeRemixSection,
+  EMPTY_DESCRIBE_STATE,
+  type DescribeRemixState,
   type RemixStructureShapeId,
 } from "./RemixCreatePanel";
 import {
@@ -1970,6 +1972,16 @@ export function RemixStudioEditor({
   const [holdingOriginal, setHoldingOriginal] = useState(false);
   // Surprise me rolls (#2946), newest first; this visit only.
   const [surpriseHistory, setSurpriseHistory] = useState<SurpriseRoll[]>([]);
+  // What each roll produced, so going back to a roll restores its shape and
+  // beat too, not only its vibe.
+  const rollSnapshotsRef = useRef(
+    new WeakMap<SurpriseRoll, Pick<ProjectEdits, "effects" | "structure" | "stems" | "beat">>(),
+  );
+  const [describeState, setDescribeState] =
+    useState<DescribeRemixState>(EMPTY_DESCRIBE_STATE);
+  // The suggested first vibe is offered once: never again after any effect
+  // was set (a later "No effects", Undo or Reset stays as chosen).
+  const [suggestionSpent, setSuggestionSpent] = useState(false);
   // Grid correction (#2539): applied straight away, outside autosave.
   const [mashupSaving, setMashupSaving] = useState(false);
   const [secondaryRights, setSecondaryRights] = useState<{
@@ -2315,6 +2327,7 @@ export function RemixStudioEditor({
   >(null);
   const holdingOriginalRef = useRef(false);
   const handleHoldOriginal = (holding: boolean) => {
+    auditionStartedPlaybackRef.current = false;
     if (holding) {
       if (!holdOriginalAvailable || holdingOriginalRef.current) return;
       const current = transport.source;
@@ -3548,15 +3561,19 @@ export function RemixStudioEditor({
   const handleMoodChange = (point: MoodPoint) => {
     if (published) return;
     setAuditionVibeId(null);
+    auditionStartedPlaybackRef.current = false;
     const master = moodMaster(point);
     const drumGainDb = moodDrumGainDb(point);
+    // Drums follow the chill-hype axis only: an up/down move keeps a drum
+    // level set by hand.
+    const drumsMoved = drumGainDb !== moodDrumGainDb(moodPoint);
     setEdits((prev) => {
       let effects = prev.effects;
       for (const key of ["speed", "tone", "warmth", "space"] as const) {
         effects = withMasterFx(effects, key, master[key]);
       }
       const stems = { ...prev.stems };
-      for (const stemId of moodDrumStemIds) {
+      for (const stemId of drumsMoved ? moodDrumStemIds : []) {
         if (!stems[stemId]) continue;
         stems[stemId] = { ...stems[stemId], gainDb: drumGainDb === 0 ? null : drumGainDb };
       }
@@ -3574,11 +3591,12 @@ export function RemixStudioEditor({
     if (published) return;
     setAuditionVibeId(null);
     auditionStartedPlaybackRef.current = false;
-    setEdits((prev) => {
-      let next: ProjectEdits = {
-        ...prev,
-        effects: applyVibe(roll.vibeId, prev.effects, project.stems),
-      };
+    const snapshot = rollSnapshotsRef.current.get(roll);
+    let next: ProjectEdits;
+    if (snapshot) {
+      next = { ...edits, ...snapshot };
+    } else {
+      next = { ...edits, effects: applyVibe(roll.vibeId, edits.effects, project.stems) };
       if (sectionGrid && roll.shapeId) {
         const shapeId = roll.shapeId;
         next = editsAfterStructureOp(next, sectionGrid, (state) =>
@@ -3598,8 +3616,14 @@ export function RemixStudioEditor({
           ),
         };
       }
-      return next;
-    });
+      rollSnapshotsRef.current.set(roll, {
+        effects: next.effects,
+        structure: next.structure,
+        stems: next.stems,
+        beat: next.beat,
+      });
+    }
+    setEdits(next);
     if (playStateRef.current.status === "idle") void playStateRef.current.play();
   };
   const handleSurprise = () => {
@@ -3617,9 +3641,12 @@ export function RemixStudioEditor({
   // Play view (#2944): the suggested first vibe on an untouched remix, and
   // one waveform for what the arrangement plays.
   const noEffectsYet = edits.effects === null;
+  if (!noEffectsYet && !suggestionSpent) setSuggestionSpent(true);
   const currentVibeId = noEffectsYet ? null : activeVibeId(edits.effects);
   const suggestedVibeId =
-    noEffectsYet && !published ? suggestedVibe(leadBpm ?? musicalSummary.bpm) : null;
+    noEffectsYet && !published && !suggestionSpent
+      ? suggestedVibe(leadBpm ?? musicalSummary.bpm)
+      : null;
   const playPeaks = mixPeaks(
     channelStems
       .filter((stem) => !referenceIds.has(stem.stemId))
@@ -3635,6 +3662,7 @@ export function RemixStudioEditor({
   const handlePlayToggle = () => {
     // The first Play on an untouched remix starts with the suggested vibe.
     if (transport.status === "idle" && suggestedVibeId && !published) {
+      setSuggestionSpent(true);
       handleApplyVibe(suggestedVibeId);
     }
     transport.toggle();
@@ -4031,6 +4059,8 @@ export function RemixStudioEditor({
                     context={describeContext}
                     onApplyEdits={handleApplyDescribedEdits}
                     locked={published}
+                    state={describeState}
+                    onStateChange={setDescribeState}
                   />
                 </div>
               }
@@ -4466,6 +4496,8 @@ export function RemixStudioEditor({
               onApplyStructure={handleApplyStructure}
               describeContext={describeContext}
               onApplyEdits={handleApplyDescribedEdits}
+              describeState={describeState}
+              onDescribeStateChange={setDescribeState}
               beat={edits.beat}
               beatAvailable={beatAvailable}
               onBeatChange={handleBeatChange}
