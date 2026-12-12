@@ -4211,10 +4211,36 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Too much effect? Pick No effects in the Vibe card to take every effect off.",
               "A part is missing? Look for a highlighted M on its row. That part is muted: press M again to bring it back. S (solo) plays one part alone; press it again to hear everything.",
               "The same few seconds keep repeating? A loop is on. Press the × next to \"Looping bar …\" in the transport, or press Esc.",
+              "Changed something by mistake? Press ↶ (or Ctrl+Z) to undo it.",
               "Want to start over completely? \"Reset to original\" at the top of the Session clears your effects, song shape, beat, AI parts, and stem changes. Your drafts are kept.",
               "The studio plays quieter than your final mix. That's normal: the final mix is made louder and more even when you render it.",
               "A draft with AI sound could not be marked, or Publish or Export says it isn't marked yet? AI audio must carry Resonate's inaudible mark to leave the studio. Render or generate the draft again.",
               "A mix made only from the song's stems is never held back for this.",
+            ],
+          },
+        ],
+      },
+
+      {
+        id: "undo-history",
+        level: "beginner",
+        heading: "Undo, redo and history",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Every change to the mix can be undone: mutes, levels, sections, vibes and sliders, song shape, the beat and AI parts.",
+              "The ↶ and ↷ buttons at the top of the Session name the step they act on, like \"Undo: Drums muted\".",
+              "History lists every step of this session. Pick one to go straight back to it; later steps stay there until you make a new change.",
+              "Undo saves like any other change. The history lasts while the studio is open, up to 100 steps; the title and prompt boxes have their own undo.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Keys", "Does"],
+            rows: [
+              ["Ctrl+Z (⌘Z on a Mac)", "Undo"],
+              ["Ctrl+Shift+Z (⌘⇧Z), or Ctrl+Y", "Redo"],
             ],
           },
         ],

@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  currentKey,
+  jumpTo,
+  mixKey,
+  recordStep,
+  startHistory,
+  type EditHistory,
+} from "./remixEditHistory";
+import { RemixHistoryControls } from "./RemixHistoryControls";
 import Link from "next/link";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
@@ -821,7 +830,12 @@ export type StudioShortcutAction =
   | { kind: "toggle_playback" }
   | { kind: "toggle_mute"; stemId: string }
   | { kind: "toggle_solo"; stemId: string }
-  | { kind: "clear_loop" };
+  | { kind: "clear_loop" }
+  | { kind: "undo" }
+  | { kind: "redo" };
+
+/** Input types that take no typed text, where Ctrl/Cmd+Z can mean the studio's undo. */
+const SHORTCUT_NON_TEXT_INPUTS = new Set(["range", "checkbox", "radio", "button", "submit", "reset"]);
 
 const SHORTCUT_TEXT_ENTRY_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const SHORTCUT_NATIVE_ACTIVATION_TAGS = new Set(["BUTTON", "A"]);
@@ -843,9 +857,25 @@ export function studioShortcutAction(input: {
   /** `data-stem-id` of the lane row holding focus, if any. */
   focusedStemId: string | null;
   published: boolean;
+  /** `type` of a focused INPUT; a slider or switch isn't text entry (#2942). */
+  targetInputType?: string | null;
+  shiftKey?: boolean;
 }): StudioShortcutAction | null {
-  if (input.ctrlKey || input.metaKey || input.altKey) return null;
   const tag = input.targetTag?.toUpperCase() ?? null;
+  // Undo / redo (#2942): Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y; never while typing.
+  if ((input.ctrlKey || input.metaKey) && !input.altKey) {
+    const typing =
+      input.targetEditable ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      (tag === "INPUT" && !SHORTCUT_NON_TEXT_INPUTS.has((input.targetInputType ?? "text").toLowerCase()));
+    if (typing || input.published) return null;
+    const key = input.key.toLowerCase();
+    if (key === "z") return { kind: input.shiftKey ? "redo" : "undo" };
+    if (key === "y" && input.ctrlKey && !input.shiftKey) return { kind: "redo" };
+    return null;
+  }
+  if (input.ctrlKey || input.metaKey || input.altKey) return null;
   if (input.targetEditable || (tag && SHORTCUT_TEXT_ENTRY_TAGS.has(tag))) {
     return null;
   }
@@ -1894,6 +1924,8 @@ export function RemixStudioEditor({
   const [edits, setEdits] = useState<ProjectEdits>(() =>
     initialEdits(persistedProject),
   );
+  // Undo / redo (#2942): the mix edits of this session, newest last.
+  const [history, setHistory] = useState<EditHistory>(() => startHistory(edits));
   const [soloState, setSoloStemId] = useState<string | null>(null);
   const [addingStemId, setAddingStemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -2308,6 +2340,22 @@ export function RemixStudioEditor({
     };
   });
 
+  // Undo / redo (#2942): every mix edit becomes a named step. Recorded while
+  // rendering (state follows state), so no edit path needs to know about it.
+  if (mixKey(edits) !== currentKey(history)) {
+    const stemNames = Object.fromEntries(laneStems.map((stem) => [stem.stemId, stem.name]));
+    setHistory(recordStep(history, edits, stemNames));
+  }
+  const applyHistoryStep = (index: number) => {
+    if (published) return;
+    const next = jumpTo(history, index);
+    if (next === history) return;
+    const { mix } = next.steps[next.index];
+    stopAudition();
+    setHistory(next);
+    setEdits((prev) => ({ ...prev, ...mix }));
+  };
+
   // Effects (#1897): every edit is normalized and autosaved like any other.
   const updateEffects = (
     change: (effects: RemixFxRecipe | null) => RemixFxRecipe | null,
@@ -2692,6 +2740,8 @@ export function RemixStudioEditor({
     clearLoop: () => transport.setLoop(null),
     toggleMute: toggleStemMute,
     toggleSolo: toggleStemSolo,
+    undo: () => {},
+    redo: () => {},
   });
   useEffect(() => {
     shortcutStateRef.current = {
@@ -2707,6 +2757,8 @@ export function RemixStudioEditor({
       clearLoop: () => transport.setLoop(null),
       toggleMute: toggleStemMute,
       toggleSolo: toggleStemSolo,
+      undo: () => applyHistoryStep(history.index - 1),
+      redo: () => applyHistoryStep(history.index + 1),
     };
   });
   useEffect(() => {
@@ -2726,6 +2778,8 @@ export function RemixStudioEditor({
         repeat: event.repeat,
         targetTag: target?.tagName ?? null,
         targetEditable: target?.isContentEditable ?? false,
+        targetInputType: target instanceof HTMLInputElement ? target.type : null,
+        shiftKey: event.shiftKey,
         focusedStemId:
           focused?.closest<HTMLElement>("[data-stem-id]")?.dataset.stemId ??
           null,
@@ -2749,6 +2803,14 @@ export function RemixStudioEditor({
           if (!state.loopActive) return;
           event.preventDefault();
           state.clearLoop();
+          return;
+        case "undo":
+          event.preventDefault();
+          state.undo();
+          return;
+        case "redo":
+          event.preventDefault();
+          state.redo();
           return;
       }
     };
@@ -3697,6 +3759,11 @@ export function RemixStudioEditor({
                       Clear solo
                     </button>
                   )}
+                  <RemixHistoryControls
+                    history={history}
+                    disabled={published}
+                    onJump={applyHistoryStep}
+                  />
                   {/* Reset to original (#1910): honest when unavailable. */}
                   <button
                     type="button"

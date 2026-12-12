@@ -1154,4 +1154,51 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(page.getByRole("button", { name: "Mute AI Bass" })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+  test("undo and redo every edit, and jump back from the history list (#2942)", async ({
+    authenticatedPage: page,
+  }) => {
+    await mockRemixApi(page);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+
+    const undo = page.locator(".remix-history-undo");
+    const redo = page.locator(".remix-history-redo");
+    await expect(page.getByRole("button", { name: "Mute Drums" })).toBeVisible();
+    // Opening the studio is not a step.
+    await expect(undo).toBeDisabled();
+
+    await page.getByRole("button", { name: "Mute Drums" }).click();
+    await expect(page.getByRole("button", { name: "Undo: Drums muted" })).toBeEnabled();
+    await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Lo-fi" }).click();
+    await expect(page.getByRole("button", { name: "Undo: Lo-fi vibe" })).toBeEnabled();
+
+    // Ctrl+Z takes the vibe back; the button now offers the mute.
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("button", { name: "Undo: Drums muted" })).toBeEnabled();
+    await expect(redo).toHaveAccessibleName("Redo: Lo-fi vibe");
+    await expect(
+      page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Lo-fi" }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    // Undo the mute with the button; autosave follows like any edit.
+    await undo.click();
+    await expect(page.getByRole("button", { name: "Mute Drums" })).toHaveAttribute("aria-pressed", "false");
+    await expect(undo).toBeDisabled();
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10_000 });
+
+    // Redo twice, then jump back to the start from the history list.
+    await page.keyboard.press("Control+Shift+Z");
+    await page.keyboard.press("Control+y");
+    await expect(page.getByRole("button", { name: "Undo: Lo-fi vibe" })).toBeEnabled();
+    await page.locator(".remix-history-toggle").click();
+    const list = page.locator(".remix-history-list");
+    await expect(list).toBeVisible();
+    await list.getByRole("button", { name: "Opened" }).click();
+    await expect(page.getByRole("button", { name: "Mute Drums" })).toHaveAttribute("aria-pressed", "false");
+    await expect(list.getByRole("button", { name: /Lo-fi vibe/ })).toContainText("Undone");
+    expect(pageErrors).toEqual([]);
+  });
 });

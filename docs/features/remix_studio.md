@@ -1632,8 +1632,7 @@ from the JWT, never the request body.
   maker, one-click arrangements). Each card header sums up what it changes
   in one line ("Slowed 0.85× · −1 key", or "Original"), and the tempo & key
   preview line sits under the cards. Describe it stays above the cards.
-  Still to come in the sprint: full undo and redo (#2942) and snapshots A
-  to D (#2943).
+  Still to come in the sprint: snapshots A to D (#2943).
 - Named sections (Vision Sprint 70, #2941). The Session's ruler names and
   colours each section (intro, verse, chorus, drop, bridge, outro) with a
   colour key under the stems. There is no structure detector yet, so
@@ -1646,6 +1645,18 @@ from the JWT, never the request body.
   every stem's waveform has loaded. Waveforms are scaled to the loudest stem
   (so a quiet stem still looks quiet) and drawn bolder, and the
   ruler is a thin strip with a colour bar. No saved-project or render change.
+
+- Undo and redo (Vision Sprint 70, #2942). Every mix edit (stems, effects,
+  key and speed, song shape, beat, AI part lanes) is a named step in a
+  session history (`web/src/components/remix/remixEditHistory.ts`), recorded
+  from the edits themselves so no edit path needs to call it. Names come from
+  the difference between two states ("Drums muted", "Lo-fi vibe", "Song
+  shape"); consecutive steps with the same name merge, so a slider drag is
+  one step; up to 100 steps, kept for the open session only. ↶ / ↷ in the
+  Session header name the step, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y
+  work outside text fields, and a History popover jumps to any step. Undo
+  goes through the normal autosave; published remixes can't undo. Title and
+  prompt keep their own text undo.
 
 ## Planned Surfaces
 
