@@ -5,6 +5,10 @@
  * is one undoable step.
  */
 import { mixKey, mixOf, type MixEdits } from "./remixEditHistory";
+import { normalizeRemixBeat } from "../../lib/remixBeat";
+import { normalizeRemixFx } from "../../lib/remixFx";
+import { normalizeRemixParts } from "../../lib/remixParts";
+import { normalizeRemixStructure } from "../../lib/remixStructure";
 
 export const SNAPSHOT_SLOTS = ["A", "B", "C", "D"] as const;
 export type SnapshotSlot = (typeof SNAPSHOT_SLOTS)[number];
@@ -38,20 +42,58 @@ export function activeSnapshot(set: SnapshotSet, edits: MixEdits): SnapshotSlot 
   return SNAPSHOT_SLOTS.find((slot) => set[slot]?.key === key) ?? null;
 }
 
+/** What the project holds now, which a recalled snapshot must fit. */
+export type SnapshotProject = {
+  stemIds: readonly string[];
+  /** Sections in the song's grid; 0 when there is no grid yet. */
+  sectionCount: number;
+  /** Takes AI part lanes may still use. */
+  takeIds: ReadonlySet<string>;
+};
+
+function fitMask(mask: unknown, blockCount: number): boolean[] | null {
+  if (!Array.isArray(mask) || blockCount <= 0 || mask.length !== blockCount) return null;
+  return mask.every((on) => typeof on === "boolean") ? (mask as boolean[]) : null;
+}
+
 /**
- * The edits after recalling `snapshot` (#2943): its mix, with stems no longer
- * in the project dropped and stems added since keeping their current edit.
+ * The edits after recalling `snapshot` (#2943): its mix, fitted to the project
+ * as it is now. Stems no longer in the project are dropped, stems added since
+ * keep their current edit, every recipe is normalized again, section masks
+ * that don't match the recalled block count turn back to "on everywhere", and
+ * part lanes whose take was deleted are left out (the server would refuse
+ * them on save).
  */
-export function recallSnapshot(current: MixEdits, snapshot: Snapshot, stemIds: readonly string[]): MixEdits {
-  const known = new Set(stemIds);
-  const stems = { ...current.stems };
-  for (const [id, edit] of Object.entries(snapshot.mix.stems)) {
-    if (known.has(id)) stems[id] = edit;
+export function recallSnapshot(
+  current: MixEdits,
+  snapshot: Snapshot,
+  project: SnapshotProject,
+): MixEdits {
+  const known = new Set(project.stemIds);
+  const { sectionCount } = project;
+  const structure =
+    sectionCount > 0 ? normalizeRemixStructure(snapshot.mix.structure, sectionCount) : null;
+  const blockCount = sectionCount > 0 ? (structure?.blocks.length ?? sectionCount) : 0;
+  const stems: MixEdits["stems"] = {};
+  for (const id of project.stemIds) {
+    const edit = snapshot.mix.stems[id] ?? current.stems[id];
+    if (!edit) continue;
+    stems[id] = {
+      gainDb: typeof edit.gainDb === "number" ? edit.gainDb : null,
+      muted: edit.muted === true,
+      sections: fitMask(edit.sections, blockCount),
+    };
   }
-  for (const id of Object.keys(stems)) {
-    if (!known.has(id)) delete stems[id];
-  }
-  return { ...snapshot.mix, stems };
+  const blocks = blockCount > 0 ? blockCount : null;
+  const parts = normalizeRemixParts(snapshot.mix.parts, blocks);
+  const keptParts = parts?.parts.filter((part) => project.takeIds.has(part.takeId)) ?? [];
+  return {
+    stems,
+    effects: normalizeRemixFx(snapshot.mix.effects, known),
+    structure,
+    beat: normalizeRemixBeat(snapshot.mix.beat, blocks),
+    parts: parts && keptParts.length > 0 ? { ...parts, parts: keptParts } : null,
+  };
 }
 
 /** Keys 1 to 4 recall A to D. */

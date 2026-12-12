@@ -1947,6 +1947,7 @@ export function RemixStudioEditor({
   const [snapshots, setSnapshots] = useState<SnapshotSet>(() => loadSnapshots(persistedProject.id));
   // Names the next history step when it isn't a plain edit (a snapshot recall).
   const [nextStepLabel, setNextStepLabel] = useState<string | null>(null);
+  const [snapshotSaving, setSnapshotSaving] = useState(false);
   // Bumped whenever the edits are re-based on a project the server returned
   // (#2942): that change replaces the current step instead of adding one.
   const [serverSync, setServerSync] = useState(0);
@@ -2381,6 +2382,7 @@ export function RemixStudioEditor({
     if (serverSync !== historySync) {
       setHistorySync(serverSync);
       setHistory(replaceCurrent(history, edits));
+      if (nextStepLabel !== null) setNextStepLabel(null);
     } else {
       const stemNames = Object.fromEntries(laneStems.map((stem) => [stem.stemId, stem.name]));
       setHistory(recordStep(history, edits, stemNames, nextStepLabel));
@@ -2409,12 +2411,29 @@ export function RemixStudioEditor({
       return next;
     });
   };
+  const saveSnapshotSlot = (slot: SnapshotSlot) => {
+    updateSnapshots((set) => saveSnapshot(set, slot, edits, new Date().toISOString()));
+    setSnapshotSaving(false);
+  };
   const recallSnapshotSlot = (slot: SnapshotSlot): boolean => {
+    if (published) return false;
+    // With "Save" armed, keys 1 to 4 save like a tap does.
+    if (snapshotSaving) {
+      saveSnapshotSlot(slot);
+      return true;
+    }
     const snapshot = snapshots[slot];
-    if (published || !snapshot) return false;
-    if (currentSnapshot === slot) return true;
+    if (!snapshot) return false;
+    const mix = recallSnapshot(edits, snapshot, {
+      stemIds: snapshotStemIds,
+      sectionCount: project.sectionGrid?.sections.length ?? 0,
+      takeIds: new Set((project.partTakes ?? []).map((take) => take.id)),
+    });
+    // Already this mix: nothing to record, so no label is left waiting.
+    if (mixKey(mix) === liveMixKey) return true;
+    stopAudition();
     setNextStepLabel(`Snapshot ${slot}`);
-    setEdits((prev) => ({ ...prev, ...recallSnapshot(prev, snapshot, snapshotStemIds) }));
+    setEdits((prev) => ({ ...prev, ...mix }));
     return true;
   };
 
@@ -3831,9 +3850,9 @@ export function RemixStudioEditor({
                     snapshots={snapshots}
                     active={currentSnapshot}
                     disabled={published}
-                    onSave={(slot) =>
-                      updateSnapshots((set) => saveSnapshot(set, slot, edits, new Date().toISOString()))
-                    }
+                    saving={snapshotSaving}
+                    onSavingChange={setSnapshotSaving}
+                    onSave={saveSnapshotSlot}
                     onRecall={(slot) => void recallSnapshotSlot(slot)}
                     onClear={(slot) => updateSnapshots((set) => clearSnapshot(set, slot))}
                   />

@@ -13,7 +13,7 @@ import { studioShortcutAction } from "./RemixStudioEditor";
 
 const edit = (muted: boolean) => ({ gainDb: null, muted, sections: null });
 
-function mix(stems: Record<string, ReturnType<typeof edit>>): MixEdits {
+function mix(stems: MixEdits["stems"]): MixEdits {
   return { stems, effects: null, structure: null, beat: null, parts: null };
 }
 
@@ -30,8 +30,40 @@ describe("snapshots A to D (#2943)", () => {
   it("drops stems no longer in the project and keeps ones added since", () => {
     const saved = saveSnapshot(emptySnapshots(), "B", mix({ drums: edit(true), gone: edit(true) }), "t").B!;
     const current = mix({ drums: edit(false), vocals: edit(true) });
-    const recalled = recallSnapshot(current, saved, ["drums", "vocals"]);
+    const recalled = recallSnapshot(current, saved, {
+      stemIds: ["drums", "vocals"],
+      sectionCount: 0,
+      takeIds: new Set(),
+    });
     expect(recalled.stems).toEqual({ drums: edit(true), vocals: edit(true) });
+  });
+
+  it("fits a recall to the project as it is now", () => {
+    const saved = saveSnapshot(
+      emptySnapshots(),
+      "A",
+      {
+        ...mix({ drums: { gainDb: null, muted: false, sections: [true, false, true, true] } }),
+        parts: {
+          schemaVersion: "remix-parts/v1",
+          parts: [
+            { id: "p1", role: "keys", takeId: "kept" },
+            { id: "p2", role: "bass", takeId: "deleted" },
+          ],
+        },
+      } as MixEdits,
+      "t",
+    ).A!;
+    // A stem added since with a mask for a longer (extended) structure.
+    const current = mix({ drums: edit(false), pads: { gainDb: null, muted: false, sections: Array(6).fill(true) } });
+    const recalled = recallSnapshot(current, saved, {
+      stemIds: ["drums", "pads"],
+      sectionCount: 4,
+      takeIds: new Set(["kept"]),
+    });
+    expect(recalled.stems.drums.sections).toEqual([true, false, true, true]);
+    expect(recalled.stems.pads.sections).toBeNull();
+    expect(recalled.parts?.parts.map((part) => part.takeId)).toEqual(["kept"]);
   });
 
   it("reads stored snapshots and ignores anything unreadable", () => {

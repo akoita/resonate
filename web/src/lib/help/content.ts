@@ -4237,7 +4237,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "create",
     audiences: ["producer", "artist", "listener"],
     status: "partial",
-    keywords: ["remix", "studio", "stems", "license", "generate", "mix", "publish", "derivative", "ai", "sell", "list", "marketplace", "tempo", "key", "pitch", "ai part", "instrument", "takes", "audition", "bass", "experimental", "pro", "eq", "equalizer", "pan", "panning", "effects", "fx", "vibe", "slowed", "reverb", "audio", "listen", "example", "before and after", "short edit", "echo", "beginner", "intermediate", "professional", "glossary", "library", "my stems", "stems together", "multi-stem", "upgrade", "share", "share remix", "watermark", "mark", "inaudible mark", "export", "approval", "artist approval", "ask to approve"],
+    keywords: ["remix", "studio", "stems", "license", "generate", "mix", "publish", "derivative", "ai", "sell", "list", "marketplace", "tempo", "key", "pitch", "ai part", "instrument", "takes", "audition", "bass", "experimental", "pro", "eq", "equalizer", "pan", "panning", "effects", "fx", "vibe", "slowed", "reverb", "audio", "listen", "example", "before and after", "short edit", "echo", "beginner", "intermediate", "professional", "glossary", "library", "my stems", "stems together", "multi-stem", "upgrade", "share", "share remix", "watermark", "mark", "inaudible mark", "export", "approval", "artist approval", "ask to approve", "undo", "redo", "history", "snapshot", "snapshots", "compare", "sections", "chorus", "verse"],
     levelIntros: {
       beginner: {
         title: "Your first remix in 3 minutes",
@@ -4465,8 +4465,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-snapshots.png`,
-              alt: "The snapshot slots at the top of the Session: A and B hold saved mixes, with B highlighted as the one playing; C and D are empty, followed by Save, Undo, Redo and History.",
-              caption: "Tap A or B to switch mixes while the song plays.",
+              alt: "The snapshot slots at the top of the Session: A and B hold saved mixes, with A highlighted as the one playing; C and D are empty, followed by Save, Undo, Redo and History.",
+              caption: "A is playing. Tap B to switch while the song plays.",
               width: 514,
               height: 29,
               source: LOCAL,

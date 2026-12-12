@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { SNAPSHOT_SLOTS, type SnapshotSet, type SnapshotSlot } from "./remixSnapshots";
 
 /**
@@ -12,6 +11,8 @@ export function RemixSnapshotControls({
   snapshots,
   active,
   disabled,
+  saving,
+  onSavingChange,
   onSave,
   onRecall,
   onClear,
@@ -19,11 +20,13 @@ export function RemixSnapshotControls({
   snapshots: SnapshotSet;
   active: SnapshotSlot | null;
   disabled: boolean;
+  /** "Save" armed: the next tap (or key 1 to 4) stores the mix there. */
+  saving: boolean;
+  onSavingChange(saving: boolean): void;
   onSave(slot: SnapshotSlot): void;
   onRecall(slot: SnapshotSlot): void;
   onClear(slot: SnapshotSlot): void;
 }) {
-  const [saving, setSaving] = useState(false);
   const anyFilled = SNAPSHOT_SLOTS.some((slot) => snapshots[slot]);
   return (
     <div className="flex items-center gap-1 remix-snapshots" role="group" aria-label="Snapshots">
@@ -54,7 +57,7 @@ export function RemixSnapshotControls({
               onClick={() => {
                 if (willSave) {
                   onSave(slot);
-                  setSaving(false);
+                  onSavingChange(false);
                 } else {
                   onRecall(slot);
                 }
@@ -86,7 +89,7 @@ export function RemixSnapshotControls({
             ? "border-amber-400/70 bg-amber-500/15 text-amber-100"
             : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-white"
         }`}
-        onClick={() => setSaving((value) => !value)}
+        onClick={() => onSavingChange(!saving)}
       >
         {saving ? "Cancel" : "Save"}
       </button>
