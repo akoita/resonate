@@ -17,7 +17,8 @@ Current surface:
 - Tools:
   - `catalog.search(query, limit)`: public
   - `track.about(trackId)`: public; sourced facts and the artist's note (#2808)
-  - `catalog.card(trackId | releaseId)`: public; an MCP Apps card (#2809),
+  - `artist.about(artistId | name)`: public; the credited artist's profile text, public releases and most listened tracks (30 days, Trending's minimum audience, no counts; newest release otherwise) (#2853)
+  - `catalog.card(trackId | releaseId | artistId)`: public; an MCP Apps card (#2809; artist cards #2853),
     `_meta.ui.resourceUri = ui://resonate/card-<hash>.html` (the hash of the card HTML, so hosts refetch a changed card). The card
     (`mcp-card.ts`) is one static HTML document with no third-party scripts;
     its CSP allows images from the API origin only; catalog text is set with

@@ -932,6 +932,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Listeners who joined, and how many came back in each of their first four weeks.",
               "People using each feature per week.",
               "Support requests and the median time to an answer, uploads refused by a limit, and reports received.",
+              "Declared AI use: how the tracks added and the tracks played split between no AI, partly AI, fully AI-generated and not declared.",
             ],
           },
           {
@@ -8036,6 +8037,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Find me something calm and acoustic on Resonate", "A few tracks, each with its artist."],
               ["Show me the first one", "A Resonate card. Play plays it right in the chat."],
+              ["Who is this artist, and what are their best tracks?", "The artist's own profile, their releases and their most listened tracks."],
               ["Save it, and make a playlist called Sunday morning with it", "Done in your library. ChatGPT asks you to confirm each change."],
               ["What do you know about my taste?", "A short summary of your genres and moods, never a listening history."],
             ],

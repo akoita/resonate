@@ -160,6 +160,7 @@ describe('OpenApiService', () => {
     expect(doc.tools).toEqual([
       'catalog.search',
       'track.about',
+      'artist.about',
       'catalog.card',
       'library.playlists',
       'playlist.card',
@@ -294,7 +295,7 @@ describe('OpenApiController', () => {
           mcp: 'http://public.example.test/mcp',
           openapi: 'http://public.example.test/openapi.json',
         }),
-        tools: ['catalog.search', 'track.about', 'catalog.card', 'library.playlists', 'playlist.card', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'playback.devices', 'player.load', 'player.report', 'player.state', 'player.queue', 'player.take_queue', 'taste.summary', 'resonance.year', 'listening.stats', 'focus.start', 'focus.status', 'focus.end'],
+        tools: ['catalog.search', 'track.about', 'artist.about', 'catalog.card', 'library.playlists', 'playlist.card', 'library.save_track', 'artist.follow', 'playlist.create', 'playlist.add_tracks', 'playback.play', 'playback.devices', 'player.load', 'player.report', 'player.state', 'player.queue', 'player.take_queue', 'taste.summary', 'resonance.year', 'listening.stats', 'focus.start', 'focus.status', 'focus.end'],
         capabilitySchemaVersion: 'resonate-mcp-capabilities/v1',
         licenseTiers: ['personal', 'remix', 'commercial'],
         payment: { enabled: false, producerEndpoint: 'http://public.example.test/mcp/pro' },

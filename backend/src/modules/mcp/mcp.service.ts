@@ -276,20 +276,21 @@ export class McpService implements OnModuleDestroy {
   ): Promise<void> {
     if (sessionId) {
       const session = this.sessions.get(sessionId);
-      if (!session || session.surface !== surface) {
-        res.status(404).json(this.jsonRpcError("Unknown or expired MCP session for this endpoint: send a new initialize request and use the mcp-session-id it returns.", null));
+      if (session && session.surface === surface) {
+        session.lastSeenAt = now;
+        await session.transport.handleRequest(req, res, req.body);
         return;
       }
-
-      session.lastSeenAt = now;
-      await session.transport.handleRequest(req, res, req.body);
-      return;
     }
 
+    // A session this instance does not hold (another backend instance made
+    // it, it expired, or it belongs to the other endpoint), or a call with no
+    // session at all: answer this one request on its own (#1536). Sessions
+    // carry no listener state (sign-in is checked on every request), so the
+    // answer is the same, and the assistant does not have to start over when
+    // the platform routes it to another instance.
     if (!isInitializeRequest(req.body)) {
-      res
-        .status(400)
-        .json(this.jsonRpcError("Bad Request: no MCP session yet. Send an initialize request first, then send the mcp-session-id header it returns with every call.", null));
+      await this.handleStatelessRequest(req, res, surface);
       return;
     }
 
@@ -320,6 +321,21 @@ export class McpService implements OnModuleDestroy {
       }
     };
 
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  }
+
+  /** One request, answered by a server made for it and closed after it (#1536). */
+  private async handleStatelessRequest(req: Request, res: Response, surface: McpSurface): Promise<void> {
+    const server = this.createServer(surface);
+    const transport = new StreamableHTTPServerTransport({
+      enableJsonResponse: true,
+      sessionIdGenerator: undefined,
+    });
+    res.on("close", () => {
+      void transport.close();
+      void server.close();
+    });
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
   }
@@ -382,6 +398,10 @@ export class McpService implements OnModuleDestroy {
               id: z.string(),
               title: z.string(),
               artist: z.string(),
+              artistId: z
+                .string()
+                .nullable()
+                .describe("The credited artist's profile id: pass it to artist.about. Null when no single profile stands behind the name."),
               genre: z.string().nullable(),
               moods: z.array(z.string()),
               releaseDate: z.string().nullable(),

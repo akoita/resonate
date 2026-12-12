@@ -4,6 +4,7 @@
  * counts the page reads are this suite's own.
  */
 import { prisma } from "../db/prisma";
+import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics_consent.service";
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import { PreviewMeasuresService } from "../modules/preview_measures/preview_measures.service";
 
@@ -56,7 +57,7 @@ describe("preview measures (#2670)", () => {
       await prisma.user.create({ data: { id: userId, email: `${userId}@test.resonate`, createdAt: joined } });
       if (index < 6) {
         await prisma.analyticsConsent.create({
-          data: { userId, productAnalytics: true, decidedAt: joined, policyVersion: "test" },
+          data: { userId, productAnalytics: true, decidedAt: joined, policyVersion: ANALYTICS_CONSENT_POLICY_VERSION },
         });
       }
       const activeWeeks = [index < 5 ? 0 : null, index < 2 ? 1 : null].filter((w): w is number => w !== null);
@@ -126,6 +127,39 @@ describe("preview measures (#2670)", () => {
       data: { userId: listeners[5], topic: "other", message: "Hello there.", createdAt: day(9) },
     });
 
+    // AI declarations: six tracks declared human-made and two fully AI-generated
+    // on a published release; ten plays of a human-made track, five of an AI one.
+    const firstRelease = `${artistUsers[0]}_rel`;
+    for (let i = 0; i < 8; i += 1) {
+      await prisma.track.create({
+        data: {
+          id: `${TEST_PREFIX}track${i}`,
+          releaseId: firstRelease,
+          title: `Track ${i}`,
+          aiDisclosureLevel: i < 6 ? "NONE" : "ALL",
+          createdAt: day(3),
+        },
+      });
+    }
+    for (let i = 0; i < 15; i += 1) {
+      await prisma.agentSignal.create({
+        data: {
+          userId: listeners[i % 5],
+          trackId: `${TEST_PREFIX}track${i < 10 ? 0 : 6}`,
+          action: i % 2 ? "replay" : "complete",
+          weight: 1,
+          createdAt: day(4),
+        },
+      });
+    }
+    // Not counted: a listener who did not allow product analytics, and a skip.
+    await prisma.agentSignal.create({
+      data: { userId: listeners[6], trackId: `${TEST_PREFIX}track6`, action: "complete", weight: 1, createdAt: day(4) },
+    });
+    await prisma.agentSignal.create({
+      data: { userId: listeners[0], trackId: `${TEST_PREFIX}track6`, action: "skip", weight: -1, createdAt: day(4) },
+    });
+
     // Five uploads refused by a limit.
     for (let i = 0; i < 5; i += 1) {
       await prisma.uploadLimitRefusal.create({ data: { artistId: `${TEST_PREFIX}refused`, limitKey: "releasesPerDay", createdAt: day(i) } });
@@ -142,6 +176,8 @@ describe("preview measures (#2670)", () => {
     await prisma.session.deleteMany({ where: { userId: { in: users } } });
     await prisma.analyticsEvent.deleteMany({ where: { eventId: { in: eventIds } } });
     await prisma.analyticsConsent.deleteMany({ where: { userId: { in: users } } });
+    await prisma.agentSignal.deleteMany({ where: { trackId: { startsWith: TEST_PREFIX } } });
+    await prisma.track.deleteMany({ where: { id: { startsWith: TEST_PREFIX } } });
     await prisma.release.deleteMany({ where: { id: { in: artistUsers.map((u) => `${u}_rel`) } } });
     await prisma.artist.deleteMany({ where: { userId: { in: artistUsers } } });
     await prisma.invitationRedemption.deleteMany({ where: { invitationId } });
@@ -167,6 +203,26 @@ describe("preview measures (#2670)", () => {
 
     expect(result.support).toEqual({ opened: 6, answered: 5, medianHoursToAnswer: 6 });
     expect(result.safety).toEqual({ uploadsRefusedByLimit: 5, takedownReports: 0, communityReports: 0 });
+
+    // Two fully AI-generated tracks are hidden, so the total and every share are too.
+    expect(result.aiDeclarations.tracksAdded).toEqual({
+      total: null,
+      levels: [
+        { level: "NONE", count: 6, share: null },
+        { level: "PARTLY", count: 0, share: null },
+        { level: "ALL", count: null, share: null },
+        { level: "UNDECLARED", count: 0, share: null },
+      ],
+    });
+    expect(result.aiDeclarations.plays).toEqual({
+      total: 15,
+      levels: [
+        { level: "NONE", count: 10, share: 66.7 },
+        { level: "PARTLY", count: 0, share: 0 },
+        { level: "ALL", count: 5, share: 33.3 },
+        { level: "UNDECLARED", count: 0, share: 0 },
+      ],
+    });
   });
 
   it("counts a founding artist still inside the 14 days as pending", async () => {
