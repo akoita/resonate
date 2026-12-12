@@ -834,7 +834,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(curve).toBeVisible();
 
     // The preview plays the unsaved lanes.
-    await page.getByRole("button", { name: /^Play/ }).first().click();
+    await page.getByRole("button", { name: /^Play(?! view)/ }).first().click();
     await expect(page.getByRole("button", { name: /^Stop/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /^Stop/ }).first().click();
 
