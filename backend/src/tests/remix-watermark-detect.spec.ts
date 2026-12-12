@@ -124,8 +124,9 @@ describe("parseAudiowmarkGetOutput and candidatesFromPatterns", () => {
 });
 
 describe("detect args", () => {
-  it("adds --detect-speed only on the speed stage", () => {
+  it("adds --detect-speed on every stage but plain", () => {
     expect(buildAudiowmarkGetArgs("/k", "/in.wav", "plain")).toEqual(["get", "--key", "/k", "/in.wav"]);
+    expect(buildAudiowmarkGetArgs("/k", "/in.wav", "inverse")).toContain("--detect-speed");
     expect(buildAudiowmarkGetArgs("/k", "/in.wav", "speed")).toEqual([
       "get",
       "--key",
@@ -187,26 +188,48 @@ describe("RemixWatermarkDetector (stand-in program)", () => {
 });
 
 describe("inverse pitch/tempo search (#2614)", () => {
-  it("walks the coarse grid likeliest first: whole semitones, then 1 to 6 % tempo", () => {
+  it("walks the grid likeliest first, with no gap wider than one guess recovers", () => {
     const shifts = inverseSearchShifts();
-    expect(shifts.slice(0, 4)).toEqual([
+    expect(shifts.slice(0, 10)).toEqual([
       { kind: "pitch", amount: 1 },
       { kind: "pitch", amount: -1 },
       { kind: "pitch", amount: 2 },
       { kind: "pitch", amount: -2 },
+      { kind: "tempo", amount: 1.25 },
+      { kind: "tempo", amount: -1.25 },
+      { kind: "tempo", amount: 3.75 },
+      { kind: "tempo", amount: -3.75 },
+      { kind: "tempo", amount: 6.25 },
+      { kind: "tempo", amount: -6.25 },
     ]);
-    expect(shifts.slice(4).every((shift) => shift.kind === "tempo")).toBe(true);
-    expect(shifts.slice(4).map((shift) => shift.amount)).toEqual([1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]);
-    expect(shifts).toHaveLength(16);
+    expect(shifts).toHaveLength(26);
+    expect(new Set(shifts.map((shift) => `${shift.kind}${shift.amount}`)).size).toBe(26);
+    const sorted = (kind: string) =>
+      shifts
+        .filter((shift) => shift.kind === kind && shift.amount > 0)
+        .map((shift) => shift.amount)
+        .sort((a, b) => a - b);
+    // Measured (RFC "Pitch and tempo"): a pitch guess recovers ±0.2 semitone, a tempo guess ±1.5 %.
+    expect(sorted("pitch")).toEqual([0.33, 0.67, 1, 1.33, 1.67, 2, 2.33, 2.67, 3]);
+    expect(sorted("tempo")).toEqual([1.25, 3.75, 6.25, 8.75]);
+    for (const kind of ["pitch", "tempo"]) {
+      const amounts = sorted(kind);
+      const reach = kind === "pitch" ? 0.2 : 1.5;
+      amounts.slice(1).forEach((amount, index) => expect(amount - amounts[index]).toBeLessThanOrEqual(2 * reach));
+    }
+    for (const shift of shifts) {
+      expect(shifts).toContainEqual({ kind: shift.kind, amount: -shift.amount });
+    }
   });
 
-  it("undoes the guessed change with the opposite ratio, on a bounded local WAV", () => {
+  it("turns the guessed change into one the speed search undoes, on a bounded local WAV", () => {
     const up2 = buildInverseShiftArgs("/in.wav", "/out.wav", { kind: "pitch", amount: 2 });
     expect(up2[up2.indexOf("-af") + 1]).toBe("rubberband=pitch=0.890899");
+    // A tempo change with pitch kept, plus the same pitch ratio, is a plain speed change.
     const faster5 = buildInverseShiftArgs("/in.wav", "/out.wav", { kind: "tempo", amount: 5 });
-    expect(faster5[faster5.indexOf("-af") + 1]).toBe("rubberband=tempo=0.952381");
-    const slower3 = buildInverseShiftArgs("/in.wav", "/out.wav", { kind: "tempo", amount: -3 });
-    expect(slower3[slower3.indexOf("-af") + 1]).toBe("rubberband=tempo=1.030928");
+    expect(faster5[faster5.indexOf("-af") + 1]).toBe("rubberband=pitch=1.050000");
+    const slower3 = buildInverseShiftArgs("/in.wav", "/out.wav", { kind: "tempo", amount: -3.75 });
+    expect(slower3[slower3.indexOf("-af") + 1]).toBe("rubberband=pitch=0.962500");
     expect(up2[up2.indexOf("-protocol_whitelist") + 1]).toBe("file");
     expect(up2[up2.indexOf("-t") + 1]).toBe(String(INVERSE_SEARCH_MAX_SECONDS));
     expect(up2.slice(up2.indexOf("-i") - 2, up2.indexOf("-i") + 2)).toEqual(["-f", "wav", "-i", "/in.wav"]);
@@ -294,11 +317,23 @@ const haveReal =
     ]);
   }, 120_000);
 
+  // In-between changes, off every grid point: the guess that matches is the
+  // nearest one, and a guess further away still misses (#2614).
   it.each([
-    ["a +2 semitone pitch shift", `rubberband=pitch=${2 ** (2 / 12)}`, { kind: "pitch", amount: 2 }],
-    ["a 3 % slower tempo with pitch kept", "atempo=0.97", { kind: "tempo", amount: -3 }],
-  ] as const)("recovers the token after %s only once that change is undone (#2614)", async (_name, filter, shift) => {
-    const attacked = `attacked-${shift.kind}.mp3`;
+    [
+      "a +1.5 semitone pitch shift",
+      `rubberband=pitch=${2 ** (1.5 / 12)}`,
+      { kind: "pitch", amount: 1.67 },
+      { kind: "pitch", amount: 1 },
+    ],
+    [
+      "a 3 % slower tempo with pitch kept",
+      "atempo=0.97",
+      { kind: "tempo", amount: -3.75 },
+      { kind: "tempo", amount: 1.25 },
+    ],
+  ] as const)("recovers the token after %s only from a nearby guess", async (_name, filter, near, far) => {
+    const attacked = `attacked-${near.kind}.mp3`;
     ffmpeg("-i", join(dir, "marked.wav"), "-af", filter, "-b:a", "128k", join(dir, attacked));
     const d = detector([[ACTIVE, "k2", "active"]]);
     const wav = join(dir, `${attacked}.decoded.wav`);
@@ -307,14 +342,13 @@ const haveReal =
     const has = (found: Array<{ payload: string }>) => found.some((candidate) => candidate.payload === TOKEN);
     expect(has(await d.candidates(wav, "plain"))).toBe(false);
     expect(has(await d.candidates(wav, "speed"))).toBe(false);
-    const wrong = shift.kind === "pitch" ? { kind: "pitch", amount: 1 } as const : { kind: "tempo", amount: -2 } as const;
-    expect(has(await d.inverseCandidates(wav, wrong))).toBe(false);
+    expect(has(await d.inverseCandidates(wav, far))).toBe(false);
 
-    const found = await d.inverseCandidates(wav, shift);
+    const found = await d.inverseCandidates(wav, near);
     expect(found.find((candidate) => candidate.payload === TOKEN)).toMatchObject({
       keyId: "k2",
       stage: "inverse",
-      shift,
+      shift: near,
     });
   }, 300_000);
 

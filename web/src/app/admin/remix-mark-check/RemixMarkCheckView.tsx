@@ -29,16 +29,21 @@ const FAILURE_LABELS: Record<NonNullable<RemixWatermarkDetection["failureCode"]>
   interrupted: "The check was interrupted before it finished. Upload the clip again.",
 };
 
-/** How the mark was found beyond a plain read (#2614 adds the undone pitch or tempo change). */
+/**
+ * How the mark was found beyond a plain read. #2614: the inverse search names
+ * the change it undid. It tries a grid of guesses, each recovering a range
+ * around it, so the size is approximate ("about").
+ */
 export function describeMatchSearch(match: NonNullable<RemixWatermarkDetection["match"]>): string {
   if (match.stage === "speed") return ", after a speed search";
   if (match.stage !== "inverse" || !match.shift) return "";
   const { kind, amount } = match.shift;
-  const size = Math.abs(amount);
   if (kind === "pitch") {
-    return `, after undoing a pitch shift of ${size} semitone${size === 1 ? "" : "s"} ${amount > 0 ? "up" : "down"}`;
+    const size = Math.round(Math.abs(amount) * 10) / 10;
+    return `, after undoing a pitch shift of about ${size} semitone${size === 1 ? "" : "s"} ${amount > 0 ? "up" : "down"}`;
   }
-  return `, after undoing a tempo change of ${size}% ${amount > 0 ? "faster" : "slower"}`;
+  const size = Math.max(1, Math.round(Math.abs(amount)));
+  return `, after undoing a tempo change of about ${size}% ${amount > 0 ? "faster" : "slower"}`;
 }
 
 const BASIS_LABELS: Record<string, string> = {
