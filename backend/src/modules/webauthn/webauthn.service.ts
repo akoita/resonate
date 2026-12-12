@@ -141,9 +141,11 @@ function parseCborMap(buf: Buffer): Map<number, Buffer> {
 export class WebAuthnService {
   private readonly logger = new Logger(WebAuthnService.name);
 
-  // In-memory challenge store (keyed by purpose + rpId)
-  // Latest challenge wins — adequate for single-user local dev
-  private challenges = new Map<string, { challenge: string; expiresAt: number }>();
+  // In-memory store of issued challenges, keyed by purpose + rpId + the
+  // challenge itself, so several people can sign in at the same time: each
+  // response is checked against the challenge it answers, used once.
+  private challenges = new Map<string, number>();
+  private static readonly MAX_CHALLENGES = 10_000;
 
   private get rpName() {
     return "Resonate";
@@ -165,18 +167,31 @@ export class WebAuthnService {
   }
 
   private storeChallenge(key: string, challenge: string) {
-    this.challenges.set(key, {
-      challenge,
-      expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
-    });
+    const now = Date.now();
+    if (this.challenges.size >= WebAuthnService.MAX_CHALLENGES) {
+      for (const [stored, expiresAt] of this.challenges) {
+        if (expiresAt < now) this.challenges.delete(stored);
+      }
+      // Still full: drop the oldest (Map keeps insertion order).
+      while (this.challenges.size >= WebAuthnService.MAX_CHALLENGES) {
+        const oldest = this.challenges.keys().next().value;
+        if (oldest === undefined) break;
+        this.challenges.delete(oldest);
+      }
+    }
+    this.challenges.set(`${key}:${challenge}`, now + 5 * 60 * 1000); // 5 minutes
   }
 
-  private consumeChallenge(key: string): string | null {
-    const entry = this.challenges.get(key);
-    if (!entry) return null;
-    this.challenges.delete(key);
-    if (Date.now() > entry.expiresAt) return null;
-    return entry.challenge;
+  /** The challenge a response answers, if this server issued it for `key` and it is still valid. Used once. */
+  private consumeChallenge(key: string, cred: unknown): string | null {
+    const challenge = challengeOf(cred);
+    if (!challenge) return null;
+    const stored = `${key}:${challenge}`;
+    const expiresAt = this.challenges.get(stored);
+    if (expiresAt === undefined) return null;
+    this.challenges.delete(stored);
+    if (Date.now() > expiresAt) return null;
+    return challenge;
   }
 
   /**
@@ -230,7 +245,7 @@ export class WebAuthnService {
     origin?: string,
   ) {
     const rpId = this.getRpId(rpID);
-    const expectedChallenge = this.consumeChallenge(`register:${rpId}`);
+    const expectedChallenge = this.consumeChallenge(`register:${rpId}`, cred);
 
     if (!expectedChallenge) {
       this.logger.warn(`No registration challenge found for rpId ${rpId}`);
@@ -319,7 +334,7 @@ export class WebAuthnService {
     }
 
     // Retrieve the challenge
-    const expectedChallenge = this.consumeChallenge(`login:${rpId}`);
+    const expectedChallenge = this.consumeChallenge(`login:${rpId}`, cred);
 
     if (!expectedChallenge) {
       this.logger.warn("No valid challenge found for authentication");
@@ -362,5 +377,17 @@ export class WebAuthnService {
     }
 
     return { verification: { verified: false }, pubkey: null };
+  }
+}
+
+/** The challenge in a WebAuthn response's clientDataJSON (base64url), or null. */
+export function challengeOf(cred: unknown): string | null {
+  const encoded = (cred as { response?: { clientDataJSON?: unknown } } | null)?.response?.clientDataJSON;
+  if (typeof encoded !== "string" || encoded.length > 8192) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as { challenge?: unknown };
+    return typeof parsed.challenge === "string" && parsed.challenge.length <= 512 ? parsed.challenge : null;
+  } catch {
+    return null;
   }
 }

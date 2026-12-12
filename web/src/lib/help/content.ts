@@ -4238,7 +4238,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "create",
     audiences: ["producer", "artist", "listener"],
     status: "partial",
-    keywords: ["remix", "studio", "stems", "license", "generate", "mix", "publish", "derivative", "ai", "sell", "list", "marketplace", "tempo", "key", "pitch", "ai part", "instrument", "takes", "audition", "bass", "experimental", "pro", "eq", "equalizer", "pan", "panning", "effects", "fx", "vibe", "slowed", "reverb", "audio", "listen", "example", "before and after", "short edit", "echo", "beginner", "intermediate", "professional", "glossary", "library", "my stems", "stems together", "multi-stem", "upgrade", "share", "share remix", "watermark", "mark", "inaudible mark", "export", "approval", "artist approval", "ask to approve"],
+    keywords: ["remix", "studio", "stems", "license", "generate", "mix", "publish", "derivative", "ai", "sell", "list", "marketplace", "tempo", "key", "pitch", "ai part", "instrument", "takes", "audition", "bass", "experimental", "pro", "eq", "equalizer", "pan", "panning", "effects", "fx", "vibe", "slowed", "reverb", "audio", "listen", "example", "before and after", "short edit", "echo", "beginner", "intermediate", "professional", "glossary", "library", "my stems", "stems together", "multi-stem", "upgrade", "share", "share remix", "watermark", "mark", "inaudible mark", "export", "approval", "artist approval", "ask to approve", "undo", "redo", "history", "snapshot", "snapshots", "compare", "sections", "chorus", "verse"],
     levelIntros: {
       beginner: {
         title: "Your first remix in 3 minutes",
@@ -4319,7 +4319,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "In the Create panel, keep \"Mix stems\" selected and pick a vibe under Vibe: Slowed + reverb, Sped up, Lo-fi, Dreamy, or Club.",
+              "In the Create panel, keep \"Mix stems\" selected and pick a vibe in the Vibe card: Slowed + reverb, Sped up, Lo-fi, Dreamy, or Club.",
               "Press Play (the round button in the transport). Your changes play right away.",
               "Press Original in the transport to hear the song as released, then Arrangement to come back to yours. Compare at the same point in the song.",
               "Happy with it? Press \"Render mix\" at the bottom of the Create panel. Your mix appears in the Drafts panel after a short wait.",
@@ -4330,10 +4330,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-vibe.png`,
-              alt: "The Vibe section with Slowed + reverb selected: speed at 0.85×, Space at 45%, and Tone slightly darker, plus the Keep original pitch switch and the Key control.",
-              caption: "A vibe sets the sliders below it for you. Here, Slowed + reverb.",
+              alt: "The Create panel's four cards. Vibe is open with Slowed + reverb selected; the closed Feel card reads Slowed 0.85× and the Space & tone card reads Space 45% and Darker 15%.",
+              caption: "Four cards, one open at a time. A closed card sums up what it changes.",
               width: 334,
-              height: 512,
+              height: 388,
               source: LOCAL,
             },
           },
@@ -4391,14 +4391,87 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Too much effect? Pick No effects under Vibe to take every effect off.",
+              "Too much effect? Pick No effects in the Vibe card to take every effect off.",
               "A part is missing? Look for a highlighted M on its row. That part is muted: press M again to bring it back. S (solo) plays one part alone; press it again to hear everything.",
               "The same few seconds keep repeating? A loop is on. Press the × next to \"Looping bar …\" in the transport, or press Esc.",
+              "Changed something by mistake? Press ↶ (or Ctrl+Z) to undo it.",
               "Want to start over completely? \"Reset to original\" at the top of the Session clears your effects, song shape, beat, AI parts, and stem changes. Your drafts are kept.",
               "The studio plays quieter than your final mix. That's normal: the final mix is made louder and more even when you render it.",
               "A draft with AI sound could not be marked, or Publish or Export says it isn't marked yet? AI audio must carry Resonate's inaudible mark to leave the studio. Render or generate the draft again.",
               "A mix made only from the song's stems is never held back for this.",
             ],
+          },
+        ],
+      },
+
+      {
+        id: "undo-history",
+        level: "beginner",
+        heading: "Undo, redo and history",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Every change to the mix can be undone: mutes, levels, sections, vibes and sliders, song shape, the beat and AI parts.",
+              "The ↶ and ↷ buttons at the top of the Session name the step they act on, like \"Undo: Drums muted\".",
+              "History lists every step of this session. Pick one to go straight back to it; later steps stay there until you make a new change.",
+              "Undo saves like any other change. The history lasts while the studio is open, up to 100 steps; the title and prompt boxes have their own undo.",
+            ],
+          },
+          {
+            kind: "table",
+            columns: ["Keys", "Does"],
+            rows: [
+              ["Ctrl+Z (⌘Z on a Mac)", "Undo"],
+              ["Ctrl+Shift+Z (⌘⇧Z), or Ctrl+Y", "Redo"],
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/remix-studio-history.png`,
+              alt: "The History list with three steps, newest first: Lo-fi vibe (marked Now), Drums muted, and Opened.",
+              caption: "History names each change. Pick one to go back to it.",
+              width: 288,
+              height: 190,
+              source: LOCAL,
+            },
+          },
+        ],
+      },
+
+      {
+        id: "snapshots",
+        level: "intermediate",
+        heading: "Snapshots: compare two ideas",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Make a mix you like, then tap an empty slot (A, B, C or D) at the top of the Session. It saves the mix there.",
+              "Try something else and save it to another slot.",
+              "Tap a filled slot, or press 1 to 4, to switch to it. It switches while the song plays, without stopping.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "The slot you're hearing is highlighted.",
+              "To replace a slot, press Save, then the slot. × clears it.",
+              "A switch is one step in History, so Undo takes it back.",
+              "Snapshots stay on this device for this remix. A part you removed since is left out; a part added since keeps its settings.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/remix-studio-snapshots.png`,
+              alt: "The snapshot slots at the top of the Session: A and B hold saved mixes, with A highlighted as the one playing; C and D are empty, followed by Save, Undo, Redo and History.",
+              caption: "A is playing. Tap B to switch while the song plays.",
+              width: 514,
+              height: 29,
+              source: LOCAL,
+            },
           },
         ],
       },
@@ -4411,16 +4484,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The song is cut into sections, shown as the numbered boxes along the top of the Session (the numbers are bars: 1, 9, 17…). Each stem's wave is split into the same sections, so you can switch a part on or off for part of the song.",
+            text: "The song is cut into sections, shown along the top of the Session (the numbers are bars: 1, 9, 17…). Each stem's wave is split into the same sections, so you can switch a part on or off for part of the song.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Each section is named and coloured: Intro, Verse, Chorus, Drop, Bridge or Outro. A key under the stems lists the colours.",
+              "The names are a guess from how loud each section is, made on your device. A section that's hard to call stays a plain \"Section\".",
+              "Intro and outro cue loops you set in Pro always win: the sections they cover read Intro and Outro.",
+            ],
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/remix-studio-sections.png`,
-              alt: "The Session with Vocals, Drums and Bass rows. The Drums section starting at bar 9 is switched off and shown greyed and striped.",
-              caption: "The drums are switched off for the section at bar 9, then come back.",
+              alt: "The Session with Vocals, Drums and Bass rows. The ruler names the sections Intro, Verse, Chorus and Outro, each in its own colour, with a colour key under the stems. The Drums section at bar 9 is switched off and striped.",
+              caption: "Sections named and coloured: you can see where the chorus is.",
               width: 703,
-              height: 476,
+              height: 487,
               source: LOCAL,
             },
           },
@@ -4512,9 +4593,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "One-click arrangements, at the bottom of the Create panel: Acapella (vocals only), Instrumental (no vocals), Drums & bass, and Breakdown → drop (drums, bass and percussion drop out for the first half, then return).",
+              "One-click arrangements, in the Shape & beat card: Acapella (vocals only), Instrumental (no vocals), Drums & bass, and Breakdown → drop (drums, bass and percussion drop out for the first half, then return).",
               "They set mutes and sections you can keep editing, and work with any vibe.",
-              "Song length & shape: Original length (as released), Extended mix (a longer intro and outro, handy for DJs), or Short edit (about a third shorter, fading out). Each shows the length change, like \"1:04 → 1:36\".",
+              "Song length & shape, in the same card: Original length (as released), Extended mix (a longer intro and outro, handy for DJs), or Short edit (about a third shorter, fading out). Each shows the length change, like \"1:04 → 1:36\".",
               "Open the ⋯ menu on any section in the ruler to Repeat this section, Remove it, Move earlier, Move later, Fade in, or Fade out.",
               "Build-up, in the same menu, turns a section into a lead-in: the bass filters away and it gets a little louder until the next section drops in at full sound.",
               "A build-up is free, works in preview and render, and shows ↗ in the ruler. A remix can have up to 24. A looping section plays without its build-up or fades.",
@@ -4563,7 +4644,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Under the Speed slider in the Vibe section you'll find two extra controls for changing how the song moves and where it sits.",
+            text: "In the Feel card, under the Speed slider, you'll find two extra controls for changing how the song moves and where it sits.",
           },
           {
             kind: "list",
@@ -4596,7 +4677,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "In \"Add a beat\", pick a pattern: Four on the floor, Boom bap, Trap, Breakbeat, or Half-time. A Beat row joins the Session.",
+              "In the Shape & beat card, under \"Add a beat\", pick a pattern: Four on the floor, Boom bap, Trap, Breakbeat, or Half-time. A Beat row joins the Session.",
               "Choose a drum kit (Punchy, 808, or Lo-fi) and tap the steps in the grid (Kick, Snare, Clap, Hat, Open hat, 16 steps a bar) to change the pattern. Groove goes from Straight to Swung.",
               "The beat locks to the song's tempo. Switch it off in any section from its row, like a stem. \"Remove beat\" takes it out.",
               "The beat maker needs a measured tempo; the studio tells you when a song doesn't have one yet.",

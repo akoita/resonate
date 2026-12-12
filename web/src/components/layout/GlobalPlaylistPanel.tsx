@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ContextMenuItem } from "../ui/ContextMenu";
 import {
     Playlist,
@@ -55,6 +56,8 @@ interface GlobalPlaylistPanelProps {
 }
 
 export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoOpenOnEdge = true }: GlobalPlaylistPanelProps) {
+    const t = useTranslations("PlaylistPanel");
+    const tPlayer = useTranslations("Player");
     const embedded = variant === "embedded";
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [folders, setFolders] = useState<PlaylistFolder[]>([]);
@@ -143,9 +146,9 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         try {
             await syncPlaylists();
             await refreshLibrary();
-            addToast({ type: "success", title: "Synced", message: "Playlists updated from cloud" });
+            addToast({ type: "success", title: t("syncedTitle"), message: t("syncedMessage") });
         } catch {
-            addToast({ type: "error", title: "Sync Failed", message: "Could not sync with backend" });
+            addToast({ type: "error", title: t("syncFailedTitle"), message: t("syncFailedMessage") });
         } finally {
             setIsSyncing(false);
         }
@@ -165,9 +168,9 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         const loaded = new Map<string, LocalTrack>();
         for (const p of playlists) for (const id of p.trackIds.slice(0, COVER_TRACK_SAMPLE)) wanted.add(id);
         for (const id of expandedPlaylists) {
-            for (const t of playlistTracks.get(id) ?? []) {
-                wanted.add(t.id);
-                loaded.set(t.id, t);
+            for (const track of playlistTracks.get(id) ?? []) {
+                wanted.add(track.id);
+                loaded.set(track.id, track);
             }
         }
         const missing = [...wanted].filter((id) => !trackCovers.has(id) && !pendingCoverIds.current.has(id));
@@ -199,14 +202,14 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
 
     const handleCreatePlaylist = async (name: string) => {
         await createPlaylist(name);
-        addToast({ type: "success", title: "Playlist Created", message: `Created "${name}"` });
+        addToast({ type: "success", title: t("playlistCreatedTitle"), message: t("createdMessage", { name }) });
         refreshLibrary();
         setModalState(prev => ({ ...prev, isOpen: false }));
     };
 
     const handleCreateFolder = async (name: string) => {
         await createFolder(name);
-        addToast({ type: "success", title: "Folder Created", message: `Created "${name}"` });
+        addToast({ type: "success", title: t("folderCreatedTitle"), message: t("createdMessage", { name }) });
         refreshLibrary();
         setModalState(prev => ({ ...prev, isOpen: false }));
     };
@@ -226,18 +229,18 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
     };
 
     const handleDeletePlaylist = async (id: string, name: string) => {
-        if (confirm(`Delete playlist "${name}"?`)) {
+        if (confirm(t("confirmDeletePlaylist", { name }))) {
             await deletePlaylist(id);
             refreshLibrary();
-            addToast({ type: "success", title: "Deleted", message: "Playlist deleted" });
+            addToast({ type: "success", title: t("deletedTitle"), message: t("playlistDeleted") });
         }
     };
 
     const handleDeleteFolder = async (id: string, name: string) => {
-        if (confirm(`Delete folder "${name}"? Playlists will be moved to root.`)) {
+        if (confirm(t("confirmDeleteFolder", { name }))) {
             await deleteFolder(id, true);
             refreshLibrary();
-            addToast({ type: "success", title: "Deleted", message: "Folder deleted" });
+            addToast({ type: "success", title: t("deletedTitle"), message: t("folderDeleted") });
         }
     };
 
@@ -249,10 +252,10 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         if (!tracks?.length) {
             const playlist = await getPlaylist(p.id);
             const resolved = await Promise.all((playlist?.trackIds ?? []).map(id => getTrack(id)));
-            tracks = resolved.filter((t): t is LocalTrack => t !== null);
+            tracks = resolved.filter((track): track is LocalTrack => track !== null);
         }
         if (!tracks.length) {
-            addToast({ type: "warning", title: "Empty Playlist", message: "This playlist has no tracks." });
+            addToast({ type: "warning", title: t("emptyPlaylistTitle"), message: t("emptyPlaylistMessage") });
             return;
         }
         queueActions.queue(tracks, mode);
@@ -265,11 +268,11 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             x: e.clientX,
             y: e.clientY,
             items: [
-                { label: "Play Next", icon: <PlayNextIcon />, onClick: () => { void queuePlaylist(p, "next"); } },
-                { label: "Add to Queue", icon: <AddToQueueIcon />, onClick: () => { void queuePlaylist(p, "queue"); } },
+                { label: t("playNext"), icon: <PlayNextIcon />, onClick: () => { void queuePlaylist(p, "next"); } },
+                { label: t("addToQueue"), icon: <AddToQueueIcon />, onClick: () => { void queuePlaylist(p, "queue"); } },
                 { separator: true, label: "", onClick: () => { } },
-                ...(isReadOnlyPlaylist(p) ? [] : [{ label: "Rename", icon: <RenameIcon />, onClick: () => setModalState({ type: 'rename-playlist', isOpen: true, targetId: p.id, initialValue: p.name }) }]),
-                { label: "Delete", icon: <DeleteIcon />, variant: "destructive", onClick: () => handleDeletePlaylist(p.id, p.name) },
+                ...(isReadOnlyPlaylist(p) ? [] : [{ label: t("rename"), icon: <RenameIcon />, onClick: () => setModalState({ type: 'rename-playlist', isOpen: true, targetId: p.id, initialValue: p.name }) }]),
+                { label: t("delete"), icon: <DeleteIcon />, variant: "destructive", onClick: () => handleDeletePlaylist(p.id, p.name) },
             ]
         });
     };
@@ -281,8 +284,8 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             x: e.clientX,
             y: e.clientY,
             items: [
-                { label: "Rename", icon: <RenameIcon />, onClick: () => setModalState({ type: 'rename-folder', isOpen: true, targetId: f.id, initialValue: f.name }) },
-                { label: "Delete", icon: <DeleteIcon />, variant: "destructive", onClick: () => handleDeleteFolder(f.id, f.name) },
+                { label: t("rename"), icon: <RenameIcon />, onClick: () => setModalState({ type: 'rename-folder', isOpen: true, targetId: f.id, initialValue: f.name }) },
+                { label: t("delete"), icon: <DeleteIcon />, variant: "destructive", onClick: () => handleDeleteFolder(f.id, f.name) },
             ]
         });
     };
@@ -296,7 +299,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             items: [
                 ...queueActions.contextMenuItems(track),
                 { separator: true, label: "", onClick: () => { } },
-                ...(isReadOnlyPlaylist(p) ? [] : [{ label: "Remove from Playlist", icon: <RemoveIcon />, variant: "destructive" as const, onClick: () => handleRemoveTrack(p.id, track.id) }]),
+                ...(isReadOnlyPlaylist(p) ? [] : [{ label: t("removeFromPlaylist"), icon: <RemoveIcon />, variant: "destructive" as const, onClick: () => handleRemoveTrack(p.id, track.id) }]),
             ]
         });
     };
@@ -305,7 +308,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         await removeTrackFromPlaylist(playlistId, trackId);
         await refreshPlaylistTracks(playlistId);
         refreshLibrary();
-        addToast({ type: "success", title: "Removed", message: "Track removed from playlist" });
+        addToast({ type: "success", title: t("removedTitle"), message: t("removedMessage") });
     };
 
     const toggleFolder = (folderId: string) => {
@@ -336,7 +339,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         const p = await getPlaylist(playlistId);
         if (p) {
             const tracks = await Promise.all(p.trackIds.map(id => getTrack(id)));
-            const validTracks = tracks.filter((t): t is LocalTrack => t !== null);
+            const validTracks = tracks.filter((track): track is LocalTrack => track !== null);
             setPlaylistTracks(prev => {
                 const next = new Map(prev);
                 next.set(playlistId, validTracks);
@@ -350,18 +353,18 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         if (tracks && tracks.length > 0) {
             await playQueue(tracks, 0, { playlistId: p.id, sourceTrackIds: p.trackIds });
             reportPlaylistPlayed(p.id, p.trackIds.length, tracks.length, "global_playlist_panel");
-            addToast({ type: "success", title: "Playing Playlist", message: `Started playing "${p.name}"` });
+            addToast({ type: "success", title: t("playingTitle"), message: t("playingMessage", { name: p.name }) });
         } else {
             // Load if not in cache
             const playlist = await getPlaylist(p.id);
             if (playlist && playlist.trackIds.length > 0) {
                 const tracksToPlay = await Promise.all(playlist.trackIds.map(id => getTrack(id)));
-                const valid = tracksToPlay.filter((t): t is LocalTrack => t !== null);
+                const valid = tracksToPlay.filter((track): track is LocalTrack => track !== null);
                 await playQueue(valid, 0, { playlistId: playlist.id, sourceTrackIds: playlist.trackIds });
                 reportPlaylistPlayed(playlist.id, playlist.trackIds.length, valid.length, "global_playlist_panel");
-                addToast({ type: "success", title: "Playing Playlist", message: `Started playing "${p.name}"` });
+                addToast({ type: "success", title: t("playingTitle"), message: t("playingMessage", { name: p.name }) });
             } else {
-                addToast({ type: "warning", title: "Empty Playlist", message: "This playlist has no tracks." });
+                addToast({ type: "warning", title: t("emptyPlaylistTitle"), message: t("emptyPlaylistMessage") });
             }
         }
     };
@@ -431,11 +434,11 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             return;
         }
 
-        const playlistName = playlists.find(p => p.id === playlistId)?.name || "playlist";
+        const playlistName = playlists.find(p => p.id === playlistId)?.name || t("fallbackName");
         const failed = () => addToast({
             type: "error",
-            title: `Couldn't add to ${playlistName}`,
-            message: "Sync your playlists and try again.",
+            title: t("addFailedTitle", { name: playlistName }),
+            message: t("addFailedMessage"),
         });
 
         try {
@@ -477,7 +480,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                                 const playlist = await getPlaylist(p.id);
                                 const tracks = await Promise.all((playlist?.trackIds ?? []).map((id) => getTrack(id)));
                                 // Unavailable tracks stay in the playlist, never in the queue (#1793).
-                                return queueableTracks(tracks.filter((t): t is LocalTrack => t !== null));
+                                return queueableTracks(tracks.filter((track): track is LocalTrack => track !== null));
                             },
                         });
                     }}
@@ -514,7 +517,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                                 e.stopPropagation();
                                 handlePlayPlaylist(p);
                             }}
-                            title="Play Playlist"
+                            title={t("playPlaylist")}
                         >
                             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -538,7 +541,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                         onDrop={(e) => void handleDrop(e, p.id)}
                     >
                         {tracks.length === 0 ? (
-                            <div className="gpp-track-item empty">Empty</div>
+                            <div className="gpp-track-item empty">{t("empty")}</div>
                         ) : (
                             tracks.map((track, idx) => (
                                 <div
@@ -601,7 +604,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                                     <TrackCover url={trackCovers.get(track.id)} />
                                     <div className="gpp-track-info">
                                         <span className="gpp-track-name">{track.title}</span>
-                                        <span className="gpp-track-artist">{track.artist || "Unknown Artist"}</span>
+                                        <span className="gpp-track-artist">{track.artist || tPlayer("unknownArtist")}</span>
                                     </div>
                                 </div>
                             ))
@@ -617,19 +620,19 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
         <Root
             id={embedded ? "session-dock-playlists" : "global-playlist-panel"}
             className={embedded ? "global-playlist-panel global-playlist-panel--embedded" : `global-playlist-panel ${isOpen ? 'open' : ''}`}
-            aria-label={embedded ? undefined : "Playlist panel"}
+            aria-label={embedded ? undefined : t("panelLabel")}
             aria-hidden={embedded ? undefined : !isOpen}
             inert={embedded ? undefined : !isOpen}
         >
             <div className="gpp-header">
-                {embedded ? <span className="gpp-subtitle">Drop tracks on a playlist to add them</span> : <h3>Your Playlists</h3>}
+                {embedded ? <span className="gpp-subtitle">{t("dropHint")}</span> : <h3>{t("heading")}</h3>}
                 <div className="gpp-actions">
                     <button
                         type="button"
                         className="gpp-action-btn"
                         onClick={() => setModalState({ type: 'create-playlist', isOpen: true })}
-                        aria-label="New playlist"
-                        title="New Playlist"
+                        aria-label={t("newPlaylistLabel")}
+                        title={t("newPlaylistTitle")}
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -641,8 +644,8 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                         className={`gpp-action-btn ${isSyncing ? "animate-spin" : ""}`}
                         onClick={handleSync}
                         disabled={isSyncing}
-                        aria-label="Sync playlists with cloud"
-                        title="Sync with cloud"
+                        aria-label={t("syncLabel")}
+                        title={t("syncTitle")}
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M23 4v6h-6"></path>
@@ -654,8 +657,8 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                         type="button"
                         className="gpp-action-btn"
                         onClick={() => setModalState({ type: 'create-folder', isOpen: true })}
-                        aria-label="New folder"
-                        title="New Folder"
+                        aria-label={t("newFolderLabel")}
+                        title={t("newFolderTitle")}
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
@@ -664,7 +667,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                         </svg>
                     </button>
                     {embedded ? null : (
-                        <button type="button" className="gpp-close" onClick={onClose} aria-label="Close playlist panel">&times;</button>
+                        <button type="button" className="gpp-close" onClick={onClose} aria-label={t("closePanel")}>&times;</button>
                     )}
                 </div>
             </div>
@@ -672,9 +675,9 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             <div className="gpp-content">
                 {playlists.length === 0 && folders.length === 0 && (
                     <div className="gpp-empty">
-                        <p>No playlists yet</p>
+                        <p>{t("noPlaylists")}</p>
                         <button className="gpp-create-btn" onClick={() => setModalState({ type: 'create-playlist', isOpen: true })}>
-                            Create First Playlist
+                            {t("createFirst")}
                         </button>
                     </div>
                 )}
@@ -686,7 +689,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                     placement="inside"
                 />
                 {(playlists.length > 0 || folders.length > 0) && (
-                    <h4 className="gpp-section-title">Your playlists</h4>
+                    <h4 className="gpp-section-title">{t("sectionTitle")}</h4>
                 )}
                 <div className="gpp-list" ref={playlistListRef}>
                     {/* Folders */}
@@ -745,10 +748,10 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
             <PromptModal
                 isOpen={modalState.isOpen}
                 title={
-                    modalState.type === 'create-playlist' ? "New Playlist" :
-                        modalState.type === 'create-folder' ? "New Folder" :
-                            modalState.type === 'rename-playlist' ? "Rename Playlist" :
-                                "Rename Folder"
+                    modalState.type === 'create-playlist' ? t("newPlaylistTitle") :
+                        modalState.type === 'create-folder' ? t("newFolderTitle") :
+                            modalState.type === 'rename-playlist' ? t("renamePlaylist") :
+                                t("renameFolder")
                 }
                 initialValue={modalState.initialValue}
                 onConfirm={(val) => {

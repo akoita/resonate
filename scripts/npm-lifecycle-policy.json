@@ -19,12 +19,7 @@
           "disposition": "deny",
           "rationale": "The @google/genai preinstall only echoes a no-op message, and its prepare script targets repository sources absent from the published tarball; neither is required at runtime."
         },
-        "node_modules/@prisma/client@6.19.3": {
-          "disposition": "execute",
-          "executionOrder": 30,
-          "rationale": "Prisma Client postinstall prepares its generated client fallback; application schema generation remains an explicit separate command."
-        },
-        "node_modules/@prisma/engines@6.19.3": {
+        "node_modules/@prisma/engines@7.10.1": {
           "disposition": "execute",
           "executionOrder": 10,
           "rationale": "Prisma validates and prepares the platform-specific query engines required by backend tooling."
@@ -41,7 +36,7 @@
           "disposition": "execute",
           "rationale": "Optional native MessagePack acceleration selects or builds a platform binary during installation."
         },
-        "node_modules/prisma@6.19.3": {
+        "node_modules/prisma@7.10.1": {
           "disposition": "execute",
           "executionOrder": 20,
           "rationale": "The Prisma CLI performs a supported-platform preinstall check needed before explicit prisma generate invocations."

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { usePlayer } from "../../lib/playerContext";
 import { formatDuration } from "../../lib/metadataExtractor";
@@ -52,6 +53,7 @@ function RemoveIcon() {
 export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
   const { queue, currentIndex, playQueue, removeFromQueue, moveInQueue } = usePlayer();
   const listRef = useRef<HTMLOListElement>(null);
+  const t = useTranslations("Dock");
   const [announcement, setAnnouncement] = useState("");
   const focusTrackId = useRef<string | null>(null);
   const { dropGap, listProps, rowProps, rowDropClass } = useQueueGapDrop(queue.length);
@@ -79,11 +81,11 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
     if ((up && index === 0) || (!up && index === queue.length - 1)) return;
     focusTrackId.current = track.id;
     moveInQueue(index, up ? index - 1 : index + 2);
-    setAnnouncement(`${track.title} moved to position ${up ? index : index + 2} of ${queue.length}`);
+    setAnnouncement(t("moved", { title: track.title, position: up ? index : index + 2, total: queue.length }));
   };
 
   if (queue.length === 0) {
-    return <p className="session-queue-empty">Drag a track, a release or a playlist here, or press play anywhere, to start a session.</p>;
+    return <p className="session-queue-empty">{t("emptyQueue")}</p>;
   }
 
   return (
@@ -91,7 +93,7 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
       <ol
         ref={listRef}
         className={`session-queue ${dropGap !== null ? "is-drop-target" : ""}`}
-        aria-label="Queue"
+        aria-label={t("queue")}
         aria-describedby="session-queue-help"
         {...listProps}
       >
@@ -120,18 +122,18 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
                   onPlayed?.();
                 }}
                 onKeyDown={(event) => moveByKey(event, index, track)}
-                aria-label={`${current ? "Playing" : "Play"} ${track.title}${track.artist ? ` by ${track.artist}` : ""}`}
+                aria-label={t("playRow", { current: current ? "true" : "false", title: track.title, hasArtist: track.artist ? "true" : "false", artist: track.artist ?? "" })}
               >
                 <span className="session-queue__title">{track.title}</span>
-                <span className="session-queue__artist">{track.artist || "Unknown artist"}</span>
+                <span className="session-queue__artist">{track.artist || t("unknownArtist")}</span>
               </button>
               <span className="session-queue__time">{formatDuration(track.duration)}</span>
               <button
                 type="button"
                 className="session-queue__remove"
                 onClick={() => removeFromQueue(index)}
-                aria-label={`Remove ${track.title} from queue`}
-                title="Remove from queue"
+                aria-label={t("removeRow", { title: track.title })}
+                title={t("removeTitle")}
               >
                 <RemoveIcon />
               </button>
@@ -140,7 +142,7 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
         })}
       </ol>
       <span id="session-queue-help" className="visually-hidden">
-        Drag a row to reorder, or press Alt with the up or down arrow on a track to move it.
+        {t("queueHelp")}
       </span>
       <span className="visually-hidden" role="status" aria-live="polite">{announcement}</span>
     </>
@@ -149,6 +151,7 @@ export function SessionQueueList({ onPlayed }: { onPlayed?: () => void }) {
 
 function NowPlaying({ compact = false }: { compact?: boolean }) {
   const { currentTrack, artworkUrl, progress } = usePlayer();
+  const t = useTranslations("Dock");
   if (!currentTrack) return null;
   return (
     <div className={`session-now ${compact ? "session-now--compact" : ""}`}>
@@ -162,7 +165,7 @@ function NowPlaying({ compact = false }: { compact?: boolean }) {
       </span>
       <span className="session-now__text">
         <strong>{currentTrack.title}</strong>
-        <span>{currentTrack.artist || "Unknown artist"}</span>
+        <span>{currentTrack.artist || t("unknownArtist")}</span>
       </span>
     </div>
   );
@@ -171,12 +174,13 @@ function NowPlaying({ compact = false }: { compact?: boolean }) {
 /** "3 / 14 · 42 min": where the queue stands, shared with the /player console. */
 export function QueuePlace() {
   const { queue, currentIndex } = usePlayer();
+  const t = useTranslations("Dock");
   if (queue.length === 0) return null;
   const left = minutesLeft(queue, currentIndex);
   return (
     <span className="session-place">
       {currentIndex + 1} / {queue.length}
-      {left > 0 ? ` · ${left} min` : ""}
+      {left > 0 ? t("minutesLeft", { minutes: left }) : ""}
     </span>
   );
 }
@@ -189,6 +193,7 @@ export function QueuePlace() {
  * when the queue is empty.
  */
 export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | null> }) {
+  const t = useTranslations("Dock");
   const pathname = usePathname();
   const dockRef = useRef<HTMLElement>(null);
   const { currentTrack, queue } = usePlayer();
@@ -235,7 +240,7 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
       <aside
         ref={dockRef}
         id="session-dock"
-        aria-label="Session"
+        aria-label={t("session")}
         className={[
           "session-dock",
           `session-dock--${layout.dock}`,
@@ -251,7 +256,7 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
           {minimized ? (
             <NowPlaying compact />
           ) : (
-            <div className="session-dock__tabs" role="tablist" aria-label="Dock">
+            <div className="session-dock__tabs" role="tablist" aria-label={t("tabs")}>
               <button
                 type="button"
                 role="tab"
@@ -266,7 +271,7 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
                   if (canQueueDrag(event.dataTransfer.types)) closePlaylists();
                 }}
               >
-                Session
+                {t("session")}
               </button>
               <button
                 type="button"
@@ -281,14 +286,14 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
                   if (draggedQueueRowIndex(event.dataTransfer.types) !== null || canQueueDrag(event.dataTransfer.types)) openPlaylists();
                 }}
               >
-                Playlists
+                {t("playlists")}
               </button>
             </div>
           )}
           {minimized ? <QueuePlace /> : null}
           <span className="session-dock__actions">
             {!minimized ? (
-              <Link href="/player" className="console-icon-btn" aria-label="Open the full player" title="Open the full player">
+              <Link href="/player" className="console-icon-btn" aria-label={t("openFullPlayer")} title={t("openFullPlayer")}>
                 <ExpandIcon />
               </Link>
             ) : null}
@@ -309,7 +314,7 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
               <>
                 <NowPlaying />
                 <div className="session-dock__queue-head">
-                  <span>Up next</span>
+                  <span>{t("upNext")}</span>
                   <QueuePlace />
                 </div>
                 <SessionQueueList />
@@ -329,7 +334,7 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
             className="console-resize-handle"
             onPointerDown={layout.onResizePointerDown}
             aria-hidden="true"
-            title="Drag to resize"
+            title={t("resize")}
           />
         ) : null}
       </aside>
@@ -348,17 +353,18 @@ export function SessionDock({ stageRef }: { stageRef: RefObject<HTMLElement | nu
  */
 function SheetPlayModes() {
   const { shuffle, toggleShuffle, repeatMode, toggleRepeatMode } = usePlayer();
-  const repeatLabel = repeatMode === "one" ? "Repeat one" : repeatMode === "all" ? "Repeat all" : "Repeat off";
+  const t = useTranslations("Dock");
+  const repeatLabel = t("repeatState", { mode: repeatMode });
   return (
-    <div className="session-sheet__modes" role="group" aria-label="Play modes">
+    <div className="session-sheet__modes" role="group" aria-label={t("playModes")}>
       <button type="button" className={`session-sheet__mode ${shuffle ? "is-on" : ""}`} aria-pressed={shuffle} onClick={toggleShuffle}>
-        Shuffle {shuffle ? "on" : "off"}
+        {t("shuffleState", { on: shuffle ? "true" : "false" })}
       </button>
       <button
         type="button"
         className={`session-sheet__mode ${repeatMode !== "none" ? "is-on" : ""}`}
         aria-pressed={repeatMode !== "none"}
-        aria-label={`${repeatLabel}. Change repeat mode`}
+        aria-label={t("repeatChange", { label: repeatLabel })}
         onClick={toggleRepeatMode}
       >
         {repeatLabel}
@@ -368,6 +374,7 @@ function SheetPlayModes() {
 }
 
 export function SessionSheet() {
+  const t = useTranslations("Dock");
   const open = useUIStore((state) => state.isSessionSheetOpen);
   const setOpen = useUIStore((state) => state.setSessionSheetOpen);
   const pathname = usePathname();
@@ -395,7 +402,7 @@ export function SessionSheet() {
     <dialog
       ref={dialogRef}
       className="session-sheet"
-      aria-label="Session"
+      aria-label={t("session")}
       onClose={() => setOpen(false)}
       onClick={(event) => {
         // A click on the backdrop lands on the dialog element itself.
@@ -406,17 +413,17 @@ export function SessionSheet() {
         <div className="session-sheet__panel" tabIndex={-1}>
           <div className="session-sheet__head">
             <span className="session-sheet__grab" aria-hidden="true" />
-            <span className="session-sheet__title">Session</span>
+            <span className="session-sheet__title">{t("session")}</span>
             <QueuePlace />
-            <button type="button" className="session-sheet__close" onClick={() => setOpen(false)} aria-label="Close session">
+            <button type="button" className="session-sheet__close" onClick={() => setOpen(false)} aria-label={t("closeSession")}>
               <RemoveIcon />
             </button>
           </div>
           <NowPlaying />
           <div className="session-dock__queue-head">
-            <span>Up next</span>
+            <span>{t("upNext")}</span>
             <Link href="/player" className="session-sheet__full" onClick={() => setOpen(false)}>
-              Full player
+              {t("fullPlayer")}
             </Link>
           </div>
           <SessionQueueList />

@@ -56,7 +56,7 @@ export type PersonalDataKey =
   | { kind: "sessionId"; column: string };
 
 export interface ExportedModel {
-  /** Prisma model name, as it appears in `Prisma.dmmf.datamodel.models`. */
+  /** Prisma model name, as it appears in `PRISMA_DATAMODEL_MODELS` (`src/db/generated`). */
   model: string;
   /**
    * Single-column primary key, used to order and cursor-paginate the model so

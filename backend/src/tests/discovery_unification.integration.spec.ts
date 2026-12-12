@@ -83,7 +83,13 @@ describe("Home and the AI DJ on one ranking core (integration)", () => {
   const byArtist = (items: Array<{ artistId?: string | null }>, artistId: string) =>
     items.filter((item) => item.artistId === artistId);
 
+  // Prisma 7 fills `@default(now())` in the client, which reads the faked
+  // clock, so seed rows would tie on `createdAt`. Space them a second apart in
+  // seeding order, as a real clock did, so newest-first order is stable (#413).
+  let seeded = 0;
   async function seedTrack(name: string, artistId: string, extra: Record<string, unknown> = {}) {
+    seeded += 1;
+    const createdAt = new Date(NOW.getTime() + seeded * 1_000);
     await prisma.release.create({
       data: {
         id: `${P}release_${name}`,
@@ -92,6 +98,7 @@ describe("Home and the AI DJ on one ranking core (integration)", () => {
         status: "published",
         genre: GENRE,
         moods: [],
+        createdAt,
       },
     });
     await prisma.track.create({
@@ -100,6 +107,7 @@ describe("Home and the AI DJ on one ranking core (integration)", () => {
         title: `${name} track`,
         releaseId: `${P}release_${name}`,
         position: 1,
+        createdAt,
         ...extra,
       },
     });

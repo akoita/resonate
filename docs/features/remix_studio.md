@@ -1632,6 +1632,47 @@ from the JWT, never the request body.
   studio, and whether a provider's own mark is enough for a draft the
   provider returns whole.
 
+- See the song (Vision Sprint 70, epic #2590, in progress). The Create
+  panel's Mix stems side is four cards, one open at a time (#2940): Vibe
+  (the starters), Feel (speed, key, keep original pitch), Space & tone
+  (space, tone, warmth) and Shape & beat (song length and shape, the beat
+  maker, one-click arrangements). Each card header sums up what it changes
+  in one line ("Slowed 0.85× · −1 key", or "Original"), and the tempo & key
+  preview line sits under the cards. Describe it stays above the cards.
+- Named sections (Vision Sprint 70, #2941). The Session's ruler names and
+  colours each section (intro, verse, chorus, drop, bridge, outro) with a
+  colour key under the stems. There is no structure detector yet, so
+  `web/src/lib/remixSectionKinds.ts` guesses on the device from each
+  section's loudness in the stems' waveforms (quiet edges are the intro and
+  outro, the loudest sections the chorus, or the drop when the drums carry
+  them without vocals, a quiet dip after the first chorus the bridge). A flat
+  track stays plain "Section". The saved intro and outro cue loops win over
+  the guess (the ruler then says "your outro cue"). The names wait until
+  every stem's waveform has loaded. Waveforms are scaled to the loudest stem
+  (so a quiet stem still looks quiet) and drawn bolder, and the
+  ruler is a thin strip with a colour bar. No saved-project or render change.
+
+- Undo and redo (Vision Sprint 70, #2942). Every mix edit (stems, effects,
+  key and speed, song shape, beat, AI part lanes) is a named step in a
+  session history (`web/src/components/remix/remixEditHistory.ts`), recorded
+  from the edits themselves so no edit path needs to call it. Names come from
+  the difference between two states ("Drums muted", "Lo-fi vibe", "Song
+  shape"); consecutive steps with the same name merge, so a slider drag is
+  one step; up to 100 steps, kept for the open session only. ↶ / ↷ in the
+  Session header name the step, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y
+  work outside text fields, and a History popover jumps to any step. Undo
+  goes through the normal autosave; published remixes can't undo. Title and
+  prompt keep their own text undo.
+
+- Snapshots A to D (Vision Sprint 70, #2943). Four slots in the Session
+  header keep whole mix states (`web/src/components/remix/remixSnapshots.ts`).
+  An empty slot saves the current mix; a filled slot (or keys 1 to 4) recalls
+  it without stopping playback; Save then a slot overwrites it, × clears it.
+  The active slot is highlighted. A recall is one named history step
+  ("Snapshot B"), so Undo takes it back. Snapshots are kept in this browser's
+  local storage per project, not on the server; a stem removed since is left
+  out of a recall, a stem added since keeps its settings.
+
 ## Planned Surfaces
 
 - UI: marketplace listing card remix affordances beyond the existing

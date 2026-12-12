@@ -1,6 +1,6 @@
 
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
+import { createPrismaClient } from "./src/db/prisma_client";
+const prisma = createPrismaClient();
 
 async function main() {
   try {

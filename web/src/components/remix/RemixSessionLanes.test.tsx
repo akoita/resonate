@@ -215,7 +215,7 @@ describe("RemixSessionLanes", () => {
   it("positions sections proportionally to time", () => {
     const html = render({ grid: barsGrid(4, 3) }); // 4 + 16 + 16 = 36s
     expect(html).toMatch(/left:11\.1\d*%;width:44\.4\d*%/);
-    expect(html).toContain(">Pickup</button>");
+    expect(html).toContain(">Pickup</span>");
   });
 
   it("dims muted and soloed-out rows but not active ones", () => {
@@ -258,9 +258,9 @@ describe("RemixSessionLanes", () => {
     const html = render({ loopSectionIndex: 1 });
     expect(html).toContain("remix-lane-loop-band");
     expect(html).toMatch(
-      /aria-pressed="true" aria-label="Loop section 2 \(starts 0:16\)"/,
+      /aria-pressed="true" aria-label="Loop section 2 \(starts 0:16[^"]*\)"/,
     );
-    expect(html).toContain('title="Section 2 · starts 0:16 · click to loop"');
+    expect(html).toContain('title="Section 2 · starts 0:16 · Looks like a verse · click to loop"');
     expect(render()).not.toContain("remix-lane-loop-band");
   });
 
@@ -510,13 +510,13 @@ describe("structure blocks (#1899)", () => {
     expect(html).toContain('title="Repeat of bar 9"');
     expect(countMatches(html, /remix-lane-repeat-mark/g)).toBe(1);
     expect(html).toContain(
-      'aria-label="Loop section 3 (starts 0:32, repeat of bar 9)"',
+      'aria-label="Loop section 3 (starts 0:32, repeat of bar 9, looks like a verse)"',
     );
     expect(html).toContain(
-      'aria-label="Loop section 4 (starts 0:48, fades in, fades out)"',
+      'aria-label="Loop section 4 (starts 0:48, fades in, fades out, looks like a drop)"',
     );
-    expect(html).toContain("◢</span>25<span");
-    expect(html).toContain("◣</span></button>");
+    expect(html).toContain('◢</span><span class="text-zinc-400">25</span>');
+    expect(html).toMatch(/remix-lane-section-bar[^"]*"><\/span><span aria-hidden="true" title="Fades out"[^>]*>◣<\/span><\/button>/);
     expect(isRepeatBlock(timeline.segments, 2)).toBe(true);
     expect(isRepeatBlock(timeline.segments, 1)).toBe(false);
     expect(sectionPlaceLabel(barsGrid(4, 3), 0)).toBe("the pickup");
@@ -887,5 +887,26 @@ describe("AI part lanes (#1901)", () => {
     expect(partRow(render({ parts: [lanePart({ takeLabel: null })] }))).toContain(
       "Take unavailable",
     );
+  });
+});
+
+describe("section kinds (#2941)", () => {
+  it("colours cells, names sections in the ruler and shows a legend", () => {
+    const html = render();
+    expect(html).toContain('data-section-kind="intro"');
+    expect(html).toMatch(/remix-lane-section-kind text-sky-200">Intro</);
+    expect(html).toMatch(/remix-lane-cell-on bg-sky-500\/30/);
+    expect(html).toContain("Sections, guessed from how loud they are:");
+  });
+
+  it("lets the artist's outro cue name the last section", () => {
+    const html = render({ cueSpans: { intro: null, outro: { startSec: 48, endSec: 64 } } });
+    expect(html).toContain('aria-label="Loop section 4 (starts 0:48, your outro cue)"');
+  });
+
+  it("keeps plain sections and no legend without waveforms", () => {
+    const html = render({ stems: [stem({ peaks: null })] });
+    expect(html).not.toContain("remix-lane-section-legend");
+    expect(html).toContain('data-section-kind="section"');
   });
 });

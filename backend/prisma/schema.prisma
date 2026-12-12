@@ -3,9 +3,14 @@ generator client {
   previewFeatures = ["postgresqlExtensions"]
 }
 
+// Full datamodel for personal-data export and erasure; see the script (#413).
+generator datamodel {
+  provider = "node ./prisma/datamodel-generator.js"
+  output   = "../src/db/generated"
+}
+
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
   extensions = [vector]
 }
 

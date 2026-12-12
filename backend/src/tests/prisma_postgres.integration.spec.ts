@@ -7,7 +7,8 @@
  * Run: npm run test:integration
  */
 
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../db/prisma_client';
 
 const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://resonate:resonate@localhost:5432/resonate';
 
@@ -19,7 +20,7 @@ const TEST_PREFIX = `inttest_${Date.now()}_`;
 
 async function isPostgresAvailable(): Promise<boolean> {
   try {
-    const testPrisma = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
+    const testPrisma = createPrismaClient(DATABASE_URL);
     await testPrisma.$connect();
     await testPrisma.$disconnect();
     return true;
@@ -35,7 +36,7 @@ describe('Prisma + Postgres Integration', () => {
       console.warn('⚠️  Postgres not available. Start Postgres via Testcontainers or the resonate-iac stack.');
       return;
     }
-    prisma = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
+    prisma = createPrismaClient(DATABASE_URL);
     await prisma.$connect();
   });
 
