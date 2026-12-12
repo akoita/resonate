@@ -920,6 +920,8 @@ export type TempoKeyViewProps = {
   onPitchChange(pitch: { keepPitch?: boolean; semitones?: number }): void;
   preview?: StretchPreviewState & { onRetry(): void };
   locked: boolean;
+  /** Show the preparing/failed line here; the Create cards show it below instead. */
+  showStatus?: boolean;
 };
 
 function TempoKeyControls(props: Omit<TempoKeyViewProps, "idPrefix">) {
@@ -938,6 +940,7 @@ export function TempoKeyView({
   onPitchChange,
   preview,
   locked,
+  showStatus = true,
 }: TempoKeyViewProps) {
   const keepLabelId = `${id}-keep`;
   const keepHintId = `${id}-keep-hint`;
@@ -1018,68 +1021,396 @@ export function TempoKeyView({
           </button>
         </div>
       </div>
-      <div aria-live="polite" className="text-[11px] remix-tempo-key-status">
-        {preview?.status === "preparing" && (
-          <p className="text-zinc-400">{tempoKeyPreparingLabel(preview.fraction)}</p>
-        )}
-        {preview?.status === "failed" && (
-          <p className="flex flex-wrap items-center gap-2 text-amber-200">
-            <span>{TEMPO_KEY_FAILED_NOTE}</span>
-            <button
-              type="button"
-              className="rounded border border-amber-500/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15 remix-tempo-key-retry"
-              onClick={preview.onRetry}
-            >
-              Try again
-            </button>
-          </p>
-        )}
-      </div>
+      {showStatus && <TempoKeyStatus preview={preview} />}
     </div>
   );
 }
 
 /**
- * Vibe section (#1897): one-click vibe starters plus the four master
- * controls they set, so every vibe stays visible and tweakable. Tempo & key
- * (#1898) sits under Speed.
+ * The preview's honest tempo & key line (#1898): preparing, or failed with
+ * Try again. The Create cards show it under the cards (#2940), so it stays
+ * visible whichever card is open.
  */
-function VibeSection({
+export function TempoKeyStatus({ preview }: { preview?: TempoKeyViewProps["preview"] }) {
+  return (
+    <div aria-live="polite" className="text-[11px] remix-tempo-key-status">
+      {preview?.status === "preparing" && (
+        <p className="text-zinc-400">{tempoKeyPreparingLabel(preview.fraction)}</p>
+      )}
+      {preview?.status === "failed" && (
+        <p className="flex flex-wrap items-center gap-2 text-amber-200">
+          <span>{TEMPO_KEY_FAILED_NOTE}</span>
+          <button
+            type="button"
+            className="rounded border border-amber-500/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15 remix-tempo-key-retry"
+            onClick={preview.onRetry}
+          >
+            Try again
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The mix side's four cards (#2940): Vibe, Feel, Space & tone, Shape & beat.
+// One card is open at a time; a closed card shows what it changes in one line.
+
+export type CreateCardId = "vibe" | "feel" | "space" | "shape";
+
+export const CREATE_CARDS: readonly { id: CreateCardId; label: string }[] = [
+  { id: "vibe", label: "Vibe" },
+  { id: "feel", label: "Feel" },
+  { id: "space", label: "Space & tone" },
+  { id: "shape", label: "Shape & beat" },
+];
+
+/** What a card that changes nothing says. */
+export const CARD_UNCHANGED = "Original";
+
+/** "−1 key" / "+2 keys" (a real minus sign). */
+function keyShiftLabel(semitones: number): string {
+  const count = Math.abs(semitones);
+  const sign = semitones > 0 ? "+" : "−";
+  return `${sign}${count} ${count === 1 ? "key" : "keys"}`;
+}
+
+/**
+ * One-line summary per card (#2940), e.g. Feel "Slowed 0.85× · −1 key".
+ * A card that changes nothing reads "Original".
+ */
+export function createCardSummaries(input: {
+  effects: RemixFxRecipe | null;
+  structureOptions?: readonly Pick<RemixStructureShapeOption, "id" | "label" | "pressed">[];
+  beat?: RemixBeatRecipe | null;
+}): Record<CreateCardId, string> {
+  const { effects, structureOptions, beat } = input;
+  const join = (parts: string[]) => (parts.length > 0 ? parts.join(" · ") : CARD_UNCHANGED);
+
+  const vibeId = activeVibeId(effects);
+  const vibe =
+    vibeId === "none"
+      ? CARD_UNCHANGED
+      : (REMIX_VIBES.find((entry) => entry.id === vibeId)?.label ?? "Custom");
+
+  const master = remixFxMaster(effects);
+  const { keepPitch, semitones } = remixFxPitch(effects);
+  const feel: string[] = [];
+  if (master.speed !== REMIX_FX_MASTER_RANGES.speed.default) {
+    feel.push(
+      `${master.speed < 1 ? "Slowed" : "Sped up"} ${formatFxSpeed(master.speed)}`,
+    );
+    if (keepPitch) feel.push("pitch kept");
+  }
+  if (semitones !== 0) feel.push(keyShiftLabel(semitones));
+
+  const space: string[] = [];
+  if (master.space > 0) space.push(`Space ${formatFxAmount(master.space)}`);
+  const tone = formatFxTone(master.tone);
+  if (tone !== "Neutral") space.push(tone);
+  if (master.warmth > 0) space.push(`Warmth ${formatFxAmount(master.warmth)}`);
+
+  const shape: string[] = [];
+  if (structureOptions && structureOptions.length > 0) {
+    const pressed = structureOptions.find((option) => option.pressed);
+    if (!pressed) shape.push("Rearranged");
+    else if (pressed.id !== "original") shape.push(pressed.label);
+  }
+  if (beat) {
+    const presetId = activeBeatPresetId(beat);
+    const preset = BEAT_PRESETS.find((entry) => entry.id === presetId);
+    const name = preset ? `${preset.label} beat` : "Custom beat";
+    shape.push(beat.muted ? `${name} (muted)` : name);
+  }
+
+  return { vibe, feel: join(feel), space: join(space), shape: join(shape) };
+}
+
+/**
+ * A card header (#2940): a disclosure button with the card's name and its
+ * one-line summary. Hook-free so tests can render it.
+ */
+export function CreateCardHeader({
+  label,
+  summary,
+  open,
+  controls,
+  onToggle,
+}: {
+  label: string;
+  summary: string;
+  open: boolean;
+  controls: string;
+  onToggle(): void;
+}) {
+  return (
+    <h3 className="m-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={controls}
+        className="flex w-full items-center justify-between gap-3 rounded-md border-0 bg-transparent px-3 py-2.5 text-left transition-colors hover:bg-zinc-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-create-card-toggle"
+        onClick={onToggle}
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-medium text-zinc-100">{label}</span>
+          <span
+            aria-live="polite"
+            className={`truncate text-xs remix-create-card-summary ${
+              summary === CARD_UNCHANGED ? "text-zinc-500" : "text-purple-200"
+            }`}
+          >
+            {summary}
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className={`shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${
+            open ? "rotate-180" : ""
+          }`}
+        >
+          {"▾"}
+        </span>
+      </button>
+    </h3>
+  );
+}
+
+type MasterControlKey = keyof RemixFxMaster;
+
+/** One master slider (#1897), with its plain-language ends. */
+function MasterSlider({
+  control,
   effects,
-  onApplyVibe,
   onMasterFxChange,
-  onPitchChange,
-  tempoKeyPreview,
   locked,
-}: Pick<
+  children,
+}: {
+  control: MasterControl;
+  effects: RemixFxRecipe | null;
+  onMasterFxChange: RemixCreatePanelProps["onMasterFxChange"];
+  locked: boolean;
+  children?: ReactNode;
+}) {
+  const inputId = `${useId()}-${control.key}`;
+  const range = REMIX_FX_MASTER_RANGES[control.key];
+  const value = remixFxMaster(effects)[control.key];
+  return (
+    <div className={`remix-vibe-control remix-vibe-control-${control.key}`}>
+      <div className="flex items-baseline justify-between text-xs">
+        <label htmlFor={inputId} className="text-zinc-300">
+          {control.label}
+        </label>
+        <span className="tabular-nums text-zinc-400">{control.format(value)}</span>
+      </div>
+      <input
+        id={inputId}
+        type="range"
+        min={range.min}
+        max={range.max}
+        step={control.step}
+        value={value}
+        disabled={locked}
+        aria-valuetext={control.format(value)}
+        className="mt-1 h-1 w-full cursor-pointer accent-purple-400 disabled:cursor-not-allowed disabled:opacity-50"
+        onChange={(event) => onMasterFxChange(control.key, parseFloat(event.target.value))}
+      />
+      <div aria-hidden="true" className="mt-0.5 grid grid-cols-3 text-[10px] text-zinc-500">
+        <span>{control.low}</span>
+        <span className="text-center">{control.center ?? ""}</span>
+        <span className="text-right">{control.high}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function masterControl(key: MasterControlKey): MasterControl {
+  const control = VIBE_MASTER_CONTROLS.find((entry) => entry.key === key);
+  if (!control) throw new Error(`Unknown master control ${key}`);
+  return control;
+}
+
+type CreateCardsProps = Pick<
   RemixCreatePanelProps,
   | "effects"
   | "onApplyVibe"
   | "onMasterFxChange"
   | "onPitchChange"
   | "tempoKeyPreview"
+  | "structureOptions"
+  | "onApplyStructure"
+  | "beat"
+  | "beatAvailable"
+  | "onBeatChange"
+  | "recipes"
+  | "onApplyRecipe"
   | "locked"
->) {
-  const id = useId();
-  const labelId = `${id}-vibe`;
-  const activeId = activeVibeId(effects);
-  const activeVibe = REMIX_VIBES.find((vibe) => vibe.id === activeId) ?? null;
-  const master = remixFxMaster(effects);
+> & {
+  /** The card open at first; Vibe by default. */
+  initialOpen?: CreateCardId | null;
+};
+
+/** Whether the Shape & beat card has anything to hold. */
+function showShapeCard(
+  props: Pick<CreateCardsProps, "structureOptions" | "onApplyStructure" | "onBeatChange" | "recipes">,
+): boolean {
   return (
-    <div className="mt-4 remix-vibe">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <div className="text-xs text-zinc-500" id={labelId}>
-          Vibe
-        </div>
-        <div className="text-xs text-zinc-400 remix-vibe-active" aria-live="polite">
-          {activeVibe ? activeVibe.label : "Custom"}
-        </div>
+    (!!props.structureOptions && props.structureOptions.length > 0 && !!props.onApplyStructure) ||
+    !!props.onBeatChange ||
+    props.recipes.length > 0
+  );
+}
+
+/**
+ * The mix side's four cards (#2940). Closed cards stay in the document
+ * (hidden), so their controls keep their state and tests can read them.
+ */
+function CreateCards(props: CreateCardsProps) {
+  const {
+    effects,
+    onApplyVibe,
+    onMasterFxChange,
+    onPitchChange,
+    tempoKeyPreview,
+    structureOptions,
+    onApplyStructure,
+    beat,
+    beatAvailable,
+    onBeatChange,
+    recipes,
+    onApplyRecipe,
+    locked,
+  } = props;
+  const id = useId();
+  const [openCard, setOpenCard] = useState<CreateCardId | null>(
+    props.initialOpen === undefined ? "vibe" : props.initialOpen,
+  );
+  const summaries = createCardSummaries({ effects, structureOptions, beat });
+  const cards = CREATE_CARDS.filter((card) => card.id !== "shape" || showShapeCard(props));
+  // A card that isn't shown can't stay open; fall back to Vibe.
+  const shownOpen =
+    openCard && cards.some((card) => card.id === openCard) ? openCard : openCard && "vibe";
+  const recipesLabelId = `${id}-recipes`;
+
+  const body: Record<CreateCardId, ReactNode> = {
+    vibe: <VibeStarters effects={effects} onApplyVibe={onApplyVibe} locked={locked} />,
+    feel: (
+      <div className="remix-vibe-controls">
+        <MasterSlider
+          control={masterControl("speed")}
+          effects={effects}
+          onMasterFxChange={onMasterFxChange}
+          locked={locked}
+        >
+          {onPitchChange && (
+            <TempoKeyControls
+              effects={effects}
+              onPitchChange={onPitchChange}
+              preview={tempoKeyPreview}
+              locked={locked}
+              showStatus={false}
+            />
+          )}
+        </MasterSlider>
       </div>
-      <div
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-        role="group"
-        aria-labelledby={labelId}
-      >
+    ),
+    space: (
+      <div className="space-y-3 remix-vibe-controls">
+        {(["space", "tone", "warmth"] as const).map((key) => (
+          <MasterSlider
+            key={key}
+            control={masterControl(key)}
+            effects={effects}
+            onMasterFxChange={onMasterFxChange}
+            locked={locked}
+          />
+        ))}
+      </div>
+    ),
+    shape: (
+      <div>
+        {structureOptions && structureOptions.length > 0 && onApplyStructure && (
+          <StructureShapeSection
+            options={structureOptions}
+            onApply={onApplyStructure}
+            locked={locked}
+          />
+        )}
+        {onBeatChange && (
+          <BeatMakerSection
+            beat={beat ?? null}
+            available={beatAvailable ?? false}
+            onChange={onBeatChange}
+            locked={locked}
+          />
+        )}
+        {recipes.length > 0 && (
+          <div className="mt-4">
+            <div className="text-xs text-zinc-500 mb-2" id={recipesLabelId}>
+              One-click arrangements
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby={recipesLabelId}>
+              {recipes.map((recipe) => (
+                <button
+                  key={recipe.id}
+                  type="button"
+                  disabled={locked}
+                  className="text-left rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 transition-colors hover:border-purple-500/60 hover:bg-purple-500/10 disabled:cursor-not-allowed disabled:opacity-60 remix-recipe-btn"
+                  onClick={() => onApplyRecipe(recipe.id)}
+                >
+                  <span className="block text-sm text-zinc-200">{recipe.label}</span>
+                  <span className="block text-xs text-zinc-500">{recipe.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    ),
+  };
+
+  return (
+    <div className="mt-4 space-y-2 remix-create-cards">
+      {cards.map((card) => {
+        const open = shownOpen === card.id;
+        const bodyId = `${id}-${card.id}`;
+        return (
+          <div
+            key={card.id}
+            className={`rounded-lg border transition-colors remix-create-card remix-create-card-${card.id} ${
+              open ? "border-purple-500/40 bg-zinc-950/70" : "border-zinc-800 bg-zinc-950/30"
+            }`}
+          >
+            <CreateCardHeader
+              label={card.label}
+              summary={summaries[card.id]}
+              open={open}
+              controls={bodyId}
+              onToggle={() => setOpenCard(open ? null : card.id)}
+            />
+            <div id={bodyId} hidden={!open} className="px-3 pb-3 remix-create-card-body">
+              {body[card.id]}
+            </div>
+          </div>
+        );
+      })}
+      {onPitchChange && <TempoKeyStatus preview={tempoKeyPreview} />}
+    </div>
+  );
+}
+
+/** The vibe starters (#1897): one click sets the master controls. */
+function VibeStarters({
+  effects,
+  onApplyVibe,
+  locked,
+}: Pick<RemixCreatePanelProps, "effects" | "onApplyVibe" | "locked">) {
+  const activeId = activeVibeId(effects);
+  return (
+    <div className="remix-vibe">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Vibe">
         {REMIX_VIBES.map((vibe) => {
           const active = vibe.id === activeId;
           return (
@@ -1098,55 +1429,6 @@ function VibeSection({
             >
               {vibe.label}
             </button>
-          );
-        })}
-      </div>
-      <div className="mt-3 space-y-3 remix-vibe-controls">
-        {VIBE_MASTER_CONTROLS.map((control) => {
-          const range = REMIX_FX_MASTER_RANGES[control.key];
-          const value = master[control.key];
-          const inputId = `${id}-${control.key}`;
-          return (
-            <div key={control.key} className={`remix-vibe-control remix-vibe-control-${control.key}`}>
-              <div className="flex items-baseline justify-between text-xs">
-                <label htmlFor={inputId} className="text-zinc-300">
-                  {control.label}
-                </label>
-                <span className="tabular-nums text-zinc-400">
-                  {control.format(value)}
-                </span>
-              </div>
-              <input
-                id={inputId}
-                type="range"
-                min={range.min}
-                max={range.max}
-                step={control.step}
-                value={value}
-                disabled={locked}
-                aria-valuetext={control.format(value)}
-                className="mt-1 h-1 w-full cursor-pointer accent-purple-400 disabled:cursor-not-allowed disabled:opacity-50"
-                onChange={(event) =>
-                  onMasterFxChange(control.key, parseFloat(event.target.value))
-                }
-              />
-              <div
-                aria-hidden="true"
-                className="mt-0.5 grid grid-cols-3 text-[10px] text-zinc-500"
-              >
-                <span>{control.low}</span>
-                <span className="text-center">{control.center ?? ""}</span>
-                <span className="text-right">{control.high}</span>
-              </div>
-              {control.key === "speed" && onPitchChange && (
-                <TempoKeyControls
-                  effects={effects}
-                  onPitchChange={onPitchChange}
-                  preview={tempoKeyPreview}
-                  locked={locked}
-                />
-              )}
-            </div>
           );
         })}
       </div>
@@ -1203,7 +1485,6 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
   const id = useId();
   const headingId = `${id}-heading`;
   const lockedId = `${id}-locked`;
-  const recipesLabelId = `${id}-recipes`;
   const replaceId = `${id}-replace`;
   const promptId = `${id}-prompt`;
   const reasonId = `${id}-reason`;
@@ -1272,54 +1553,21 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
             </div>
           )}
           <p className="text-xs text-zinc-400 remix-create-free-note">{STEM_MIX_FREE_NOTE}</p>
-          <VibeSection
+          <CreateCards
             effects={effects}
             onApplyVibe={onApplyVibe}
             onMasterFxChange={onMasterFxChange}
             onPitchChange={onPitchChange}
             tempoKeyPreview={tempoKeyPreview}
+            structureOptions={structureOptions}
+            onApplyStructure={onApplyStructure}
+            beat={beat}
+            beatAvailable={beatAvailable}
+            onBeatChange={onBeatChange}
+            recipes={recipes}
+            onApplyRecipe={onApplyRecipe}
             locked={locked}
           />
-          {structureOptions && structureOptions.length > 0 && onApplyStructure && (
-            <StructureShapeSection
-              options={structureOptions}
-              onApply={onApplyStructure}
-              locked={locked}
-            />
-          )}
-          {onBeatChange && (
-            <BeatMakerSection
-              beat={beat ?? null}
-              available={beatAvailable ?? false}
-              onChange={onBeatChange}
-              locked={locked}
-            />
-          )}
-          {recipes.length > 0 && (
-            <div className="mt-4">
-              <div className="text-xs text-zinc-500 mb-2" id={recipesLabelId}>
-                One-click arrangements
-              </div>
-              <div
-                className="grid gap-2 sm:grid-cols-2"
-                role="group"
-                aria-labelledby={recipesLabelId}
-              >
-                {recipes.map((recipe) => (
-                  <button
-                    key={recipe.id}
-                    type="button"
-                    disabled={locked}
-                    className="text-left rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 transition-colors hover:border-purple-500/60 hover:bg-purple-500/10 disabled:cursor-not-allowed disabled:opacity-60 remix-recipe-btn"
-                    onClick={() => onApplyRecipe(recipe.id)}
-                  >
-                    <span className="block text-sm text-zinc-200">{recipe.label}</span>
-                    <span className="block text-xs text-zinc-500">{recipe.description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       ) : (
         <div className="mt-4 remix-create-ai">

@@ -39,6 +39,8 @@ import {
   primaryClickHandler,
   REMIX_STUDIO_LOCKED_NOTE,
   RemixCreatePanel,
+  CARD_UNCHANGED,
+  createCardSummaries,
   STEM_MIX_FREE_NOTE,
   EXPERIMENTAL_AI_LABEL,
   EXPERIMENTAL_AI_NOTE,
@@ -971,5 +973,72 @@ describe("RemixCreatePanel — Tempo & key (#1898)", () => {
     const html = render({ renderStems: { checked: true, onChange: noop } });
     expect(html).toContain("Also render stems");
     expect(html).toMatch(/<input type="checkbox"[^>]*checked=""/);
+  });
+});
+
+describe("RemixCreatePanel — four cards (#2940)", () => {
+  it("shows Vibe, Feel, Space & tone and Shape & beat, with only Vibe open", () => {
+    const html = render();
+    const order = ["Vibe", "Feel", "Space &amp; tone", "Shape &amp; beat"].map((label) =>
+      html.indexOf(`>${label}<`),
+    );
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const toggles = html.match(/<button[^>]*remix-create-card-toggle[^>]*>/g) ?? [];
+    expect(toggles).toHaveLength(4);
+    expect(toggles.filter((tag) => tag.includes('aria-expanded="true"'))).toHaveLength(1);
+    expect(toggles[0]).toContain('aria-expanded="true"');
+    const bodies = html.match(/<div id="[^"]*"( hidden="")? class="[^"]*remix-create-card-body/g) ?? [];
+    expect(bodies).toHaveLength(4);
+    expect(bodies.filter((tag) => tag.includes('hidden=""'))).toHaveLength(3);
+  });
+
+  it("puts speed and key under Feel, and space, tone, warmth under Space & tone", () => {
+    const html = render();
+    const feel = html.slice(html.indexOf("remix-create-card-feel"), html.indexOf("remix-create-card-space"));
+    expect(feel).toContain("remix-vibe-control-speed");
+    const space = html.slice(html.indexOf("remix-create-card-space"), html.indexOf("remix-create-card-shape"));
+    for (const key of ["space", "tone", "warmth"]) {
+      expect(space).toContain(`remix-vibe-control-${key}`);
+    }
+  });
+
+  it("summarises an untouched remix as Original everywhere", () => {
+    expect(createCardSummaries({ effects: null, beat: null })).toEqual({
+      vibe: CARD_UNCHANGED,
+      feel: CARD_UNCHANGED,
+      space: CARD_UNCHANGED,
+      shape: CARD_UNCHANGED,
+    });
+  });
+
+  it("summarises each card in one line", () => {
+    const summaries = createCardSummaries({
+      effects: {
+        schemaVersion: REMIX_FX_SCHEMA_VERSION,
+        master: { speed: 0.85, space: 0.45, tone: -0.15, semitones: -1, keepPitch: true },
+      },
+      structureOptions: [
+        { id: "original", label: "Original", pressed: false },
+        { id: "extended", label: "Extended mix", pressed: true },
+      ],
+      beat: defaultBeat(BEAT_PRESETS[0].id, "punchy"),
+    });
+    expect(summaries.vibe).toBe("Slowed + reverb");
+    expect(summaries.feel).toBe("Slowed 0.85\u00d7 \u00b7 pitch kept \u00b7 \u22121 key");
+    expect(summaries.space).toBe("Space 45% \u00b7 Darker 15%");
+    expect(summaries.shape).toBe(`Extended mix \u00b7 ${BEAT_PRESETS[0].label} beat`);
+  });
+
+  it("says Custom and Rearranged when nothing named matches", () => {
+    const summaries = createCardSummaries({
+      effects: { schemaVersion: REMIX_FX_SCHEMA_VERSION, master: { speed: 1.1, warmth: 0.2 } },
+      structureOptions: [{ id: "original", label: "Original", pressed: false }],
+      beat: { ...defaultBeat(BEAT_PRESETS[0].id, "punchy"), muted: true },
+    });
+    expect(summaries.vibe).toBe("Custom");
+    expect(summaries.feel).toBe("Sped up 1.10\u00d7");
+    expect(summaries.space).toBe("Warmth 20%");
+    expect(summaries.shape).toBe(`Rearranged \u00b7 ${BEAT_PRESETS[0].label} beat (muted)`);
   });
 });
