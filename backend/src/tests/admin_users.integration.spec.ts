@@ -496,6 +496,7 @@ describe("AdminUsersService (integration)", () => {
         passkeyCount: 1,
         contactEmail: null,
         emailSignInAdded: false,
+        passkeyAdded: false,
         counts: { purchases: 4, pledges: 2, releases: 0 },
         status: { accountStatus: "active", reason: null, until: null },
       });

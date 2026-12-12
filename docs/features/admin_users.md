@@ -85,7 +85,7 @@ Lists never show an email address, and the pages never ask for one:
 `User.email` holds placeholders for wallet accounts. The record shows the
 notice address on file (#2169; for an account opened with an emailed code, the
 address it signs in with, #2920) to an admin, and only that one exists, with its
-status, to an operator. It also says how the person signs in. Last active is shown to the day only; activity is recorded at most once
+status, to an operator. It also says how the person signs in, including a second way in added later (#2877). Last active is shown to the day only; activity is recorded at most once
 an hour per person.
 
 ## Privacy and audit

@@ -166,6 +166,9 @@ describe("UserDetailView (#2166)", () => {
     expect(forOperator).toContain("On file (shown to admins)");
     expect(signInSummary({ passkeyCount: 1, emailSignInAdded: true, contactEmail: null })).toBe("Passkey, and an emailed code");
     expect(signInSummary({ passkeyCount: 0, emailSignInAdded: false, contactEmail: null })).toBe("No passkey on record");
+    expect(signInSummary({ passkeyCount: 0, emailSignInAdded: false, passkeyAdded: true, contactEmail: null })).toBe(
+      "Emailed code, and a passkey",
+    );
   });
 
   it("shows a 404 state for an unknown or erased user", () => {
