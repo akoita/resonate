@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useUpdateAvailable } from "../../hooks/useUpdateAvailable";
 
 /**
@@ -10,6 +11,7 @@ import { useUpdateAvailable } from "../../hooks/useUpdateAvailable";
  * even newer version ships after a dismiss.
  */
 export default function UpdateAvailablePrompt() {
+  const t = useTranslations("UpdatePrompt");
   const { updateAvailable, deployedVersion, reload } = useUpdateAvailable();
   // Hidden only while the *current* deployed version is the one the user
   // dismissed; a newer version differs again and re-surfaces the prompt without
@@ -22,16 +24,16 @@ export default function UpdateAvailablePrompt() {
     <div className="update-prompt" role="status" aria-live="polite">
       <span className="update-prompt__dot" aria-hidden />
       <div className="update-prompt__text">
-        <strong className="update-prompt__title">A new version is available</strong>
-        <span className="update-prompt__hint">Refresh to get the latest improvements.</span>
+        <strong className="update-prompt__title">{t("title")}</strong>
+        <span className="update-prompt__hint">{t("hint")}</span>
       </div>
       <button type="button" className="update-prompt__refresh" onClick={reload}>
-        Refresh
+        {t("refresh")}
       </button>
       <button
         type="button"
         className="update-prompt__dismiss"
-        aria-label="Dismiss update notification"
+        aria-label={t("dismiss")}
         onClick={() => setDismissedVersion(deployedVersion)}
       >
         <span aria-hidden>✕</span>

@@ -20,12 +20,6 @@ import { normalizeQuery, type SearchResults } from "../shared/api/search";
 
 export type SearchGroupKey = "artists" | "releases" | "tracks" | "playlists";
 
-export const SEARCH_GROUP_LABELS: Record<SearchGroupKey, string> = {
-  artists: "Artists",
-  releases: "Releases",
-  tracks: "Tracks",
-  playlists: "Playlists",
-};
 
 /** One row in the results panel. */
 export type SearchOption = {
@@ -38,18 +32,32 @@ export type SearchOption = {
   imageUrl: string | null;
 };
 
-function releaseTypeLabel(type: string): string {
-  if (type === "ep") return "EP";
-  if (!type) return "Release";
+/**
+ * Words in a result's detail line. The top bar passes them from the message
+ * catalog (#838); the English defaults keep plain callers working.
+ */
+export type SearchDetailLabels = {
+  artist: string;
+  releaseType: (type: string) => string;
+  trackCount: (count: number) => string;
+};
+
+/** "Album" from "album", "EP" from "ep", "Release" when the type is missing. */
+export function capitalizeReleaseType(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
+const ENGLISH_DETAIL_LABELS: SearchDetailLabels = {
+  artist: "Artist",
+  releaseType: (type) => (type === "ep" ? "EP" : type ? capitalizeReleaseType(type) : "Release"),
+  trackCount: (count) => `${count} track${count === 1 ? "" : "s"}`,
+};
 
 /** Group order is the reading order: artists, releases, tracks, playlists. */
-export function toSearchOptions(results: SearchResults): Array<{ group: SearchGroupKey; options: SearchOption[] }> {
+export function toSearchOptions(
+  results: SearchResults,
+  labels: SearchDetailLabels = ENGLISH_DETAIL_LABELS,
+): Array<{ group: SearchGroupKey; options: SearchOption[] }> {
   const artwork = (releaseId: string, hasArtwork: boolean, artworkRevision: number) =>
     hasArtwork ? getReleaseArtworkUrl(releaseId, { artworkRevision }) : null;
   const groups: Array<{ group: SearchGroupKey; options: SearchOption[] }> = [
@@ -59,7 +67,7 @@ export function toSearchOptions(results: SearchResults): Array<{ group: SearchGr
         key: artist.kind === "profile" && artist.id ? `artist-${artist.id}` : `artist-credit-${index}`,
         group: "artists",
         label: artist.displayName,
-        detail: "Artist",
+        detail: labels.artist,
         href: artist.kind === "profile" && artist.id
           ? artistProfileHref(artist.id)
           : catalogArtistHref(artist.displayName),
@@ -72,7 +80,7 @@ export function toSearchOptions(results: SearchResults): Array<{ group: SearchGr
         key: `release-${release.id}`,
         group: "releases",
         label: release.title,
-        detail: `${releaseTypeLabel(release.type)} · ${release.artistName}`,
+        detail: `${labels.releaseType(release.type)} · ${release.artistName}`,
         href: `/release/${encodeURIComponent(release.id)}`,
         imageUrl: artwork(release.id, release.hasArtwork, release.artworkRevision),
       })),
@@ -94,7 +102,7 @@ export function toSearchOptions(results: SearchResults): Array<{ group: SearchGr
         key: `playlist-${playlist.id}`,
         group: "playlists",
         label: playlist.name,
-        detail: [playlist.ownerDisplayName, plural(playlist.playableTrackCount, "track")].filter(Boolean).join(" · "),
+        detail: [playlist.ownerDisplayName, labels.trackCount(playlist.playableTrackCount)].filter(Boolean).join(" · "),
         href: `/playlist/${encodeURIComponent(playlist.id)}`,
         imageUrl: null,
       })),

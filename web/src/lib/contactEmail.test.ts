@@ -16,14 +16,22 @@ import {
   type ContactEmailState,
 } from "./api";
 import {
-  CONTACT_EMAIL_ERROR_MESSAGES,
-  GENERIC_CONTACT_EMAIL_ERROR,
   describeContactEmailError,
   optOutsAfterToggle,
   requiredReason,
   tokenFromSearchParams,
   validateContactEmailInput,
 } from "./contactEmail";
+import { englishErrorText } from "../i18n/errors";
+import en from "../i18n/messages/en.json";
+
+const CONTACT_EMAIL_ERROR_MESSAGES = en.Errors.contactEmail;
+const GENERIC_CONTACT_EMAIL_ERROR = en.Errors.generic;
+const describe_ = (error: unknown) => englishErrorText(describeContactEmailError(error));
+const validate_ = (input: string) => {
+  const problem = validateContactEmailInput(input);
+  return problem ? englishErrorText(problem) : null;
+};
 
 const mockFetch = vi.fn();
 
@@ -146,8 +154,8 @@ describe("error codes become friendly messages", () => {
     mockFetch.mockResolvedValue(json({ code: "email_unavailable" }, 503));
     const error = await failure(() => setContactEmail("jwt", "a@example.com"));
     expect(error).toBeInstanceOf(ApiRequestError);
-    expect(describeContactEmailError(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.email_unavailable);
-    expect(describeContactEmailError(error)).not.toMatch(/API 503/);
+    expect(describe_(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.email_unavailable);
+    expect(describe_(error)).not.toMatch(/API 503/);
   });
 
   it("email_rate_limited (429) says how long to wait", async () => {
@@ -155,7 +163,7 @@ describe("error codes become friendly messages", () => {
       json({ code: "email_rate_limited", message: "Too many confirmation emails. Try again later.", retryAfterSeconds: 90 }, 429),
     );
     const error = await failure(() => resendContactEmailConfirmation("jwt"));
-    expect(describeContactEmailError(error)).toBe(
+    expect(describe_(error)).toBe(
       "You've asked for several confirmation emails. Please try again in 2 minutes.",
     );
   });
@@ -163,50 +171,50 @@ describe("error codes become friendly messages", () => {
   it("email_send_failed (502) points at Resend", async () => {
     mockFetch.mockResolvedValue(json({ code: "email_send_failed" }, 502));
     const error = await failure(() => setContactEmail("jwt", "a@example.com"));
-    expect(describeContactEmailError(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.email_send_failed);
-    expect(describeContactEmailError(error)).toMatch(/Resend/);
+    expect(describe_(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.email_send_failed);
+    expect(describe_(error)).toMatch(/Resend/);
   });
 
   it("invalid_or_expired (400) from confirming, without logging the token to the console", async () => {
     mockFetch.mockResolvedValue(json({ code: "invalid_or_expired" }, 400));
     const error = await failure(() => confirmContactEmail("old"));
-    expect(describeContactEmailError(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.invalid_or_expired);
+    expect(describe_(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.invalid_or_expired);
     expect(console.error).not.toHaveBeenCalled();
   });
 
   it("invalid (400) from unsubscribing", async () => {
     mockFetch.mockResolvedValue(json({ code: "invalid" }, 400));
     const error = await failure(() => unsubscribeEmail("bad"));
-    expect(describeContactEmailError(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.invalid);
+    expect(describe_(error)).toBe(CONTACT_EMAIL_ERROR_MESSAGES.invalid);
   });
 
   it("a rate limit keeps the client's friendly wording", async () => {
     mockFetch.mockResolvedValue(new Response("Too Many Requests", { status: 429 }));
     const error = await failure(() => setContactEmail("jwt", "a@example.com"));
-    expect(describeContactEmailError(error)).toMatch(/a bit too quickly/);
+    expect(describe_(error)).toMatch(/a bit too quickly/);
   });
 
   it("a stale resend (409) says what happened", async () => {
     mockFetch.mockResolvedValue(json({ message: "Conflict" }, 409));
     const error = await failure(() => resendContactEmailConfirmation("jwt"));
-    expect(describeContactEmailError(error)).toMatch(/no longer waiting for confirmation/);
+    expect(describe_(error)).toMatch(/no longer waiting for confirmation/);
   });
 
   it("anything else is a plain retry prompt, never an API status line", async () => {
     mockFetch.mockResolvedValue(json({ message: "boom" }, 500));
     const error = await failure(() => getContactEmail("jwt"));
-    expect(describeContactEmailError(error)).toBe(GENERIC_CONTACT_EMAIL_ERROR);
-    expect(describeContactEmailError(new TypeError("fetch failed"))).toBe(GENERIC_CONTACT_EMAIL_ERROR);
+    expect(describe_(error)).toBe(GENERIC_CONTACT_EMAIL_ERROR);
+    expect(describe_(new TypeError("fetch failed"))).toBe(GENERIC_CONTACT_EMAIL_ERROR);
   });
 });
 
 describe("small rules", () => {
   it("validates what was typed", () => {
-    expect(validateContactEmailInput("   ")).toMatch(/Enter your email/);
-    expect(validateContactEmailInput("nope")).toMatch(/does not look like/);
-    expect(validateContactEmailInput("a@b")).toMatch(/does not look like/);
-    expect(validateContactEmailInput(`${"a".repeat(250)}@example.com`)).toMatch(/too long/);
-    expect(validateContactEmailInput("  me@example.com ")).toBeNull();
+    expect(validate_("   ")).toMatch(/Enter your email/);
+    expect(validate_("nope")).toMatch(/does not look like/);
+    expect(validate_("a@b")).toMatch(/does not look like/);
+    expect(validate_(`${"a".repeat(250)}@example.com`)).toMatch(/too long/);
+    expect(validate_("  me@example.com ")).toBeNull();
   });
 
   it("builds the opt-out list from a toggle, never including required categories", () => {

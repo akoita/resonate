@@ -2,20 +2,22 @@
 
 import { useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
-import { AUTH_COPY } from "../../lib/authCopy";
+import { useTranslations } from "next-intl";
 import ServiceStatusLine from "../notifications/ServiceStatusLine";
 
 /**
  * Shows its children to a signed-in person, and a sign-in prompt otherwise.
- * Wording comes from `authCopy` (#2663): sign-in is a passkey, not a wallet.
+ * Wording comes from the `Auth` messages (#2663, #838): sign-in is a passkey,
+ * not a wallet.
  */
 export default function AuthGate({
   children,
-  title = AUTH_COPY.gateDefault,
+  title,
 }: {
   children: React.ReactNode;
   title?: string;
 }) {
+  const t = useTranslations("Auth");
   const { status, connectPrivy, error } = useAuth();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -36,14 +38,14 @@ export default function AuthGate({
   if (!mounted || status === "loading") {
     return (
       <div className="auth-panel">
-        <div className="auth-title">{title}</div>
+        <div className="auth-title">{title ?? t("gateDefault")}</div>
         <div className="wallet-connect">
-          <div className="wallet-connect-label">{AUTH_COPY.gateLabel}</div>
+          <div className="wallet-connect-label">{t("gateLabel")}</div>
           <button className="wallet-connect-btn" disabled>
             <span className="wallet-connect-btn-glow" />
             <span className="wallet-connect-btn-content">
               {icon}
-              {AUTH_COPY.signingIn}
+              {t("signingIn")}
             </span>
           </button>
         </div>
@@ -57,9 +59,9 @@ export default function AuthGate({
 
   return (
     <div className="auth-panel">
-      <div className="auth-title">{title}</div>
+      <div className="auth-title">{title ?? t("gateDefault")}</div>
       <div className="wallet-connect">
-        <div className="wallet-connect-label">{AUTH_COPY.gateLabel}</div>
+        <div className="wallet-connect-label">{t("gateLabel")}</div>
         <button
           className="wallet-connect-btn"
           onClick={connectPrivy}
@@ -67,10 +69,10 @@ export default function AuthGate({
           <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             {icon}
-            {AUTH_COPY.signIn}
+            {t("signIn")}
           </span>
         </button>
-        <p className="auth-new-here">{AUTH_COPY.gateNewHere}</p>
+        <p className="auth-new-here">{t("gateNewHere")}</p>
       </div>
       <ServiceStatusLine />
       {status === "error" && error ? (

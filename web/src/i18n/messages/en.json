@@ -124,5 +124,131 @@
       "reportRespond": "Notices About Your Tracks",
       "report": "Report Content"
     }
+  },
+  "Common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "processing": "Processing…",
+    "contextMenu": "Context menu",
+    "closeNamed": "Close {name}"
+  },
+  "UpdatePrompt": {
+    "title": "A new version is available",
+    "hint": "Refresh to get the latest improvements.",
+    "refresh": "Refresh",
+    "dismiss": "Dismiss update notification"
+  },
+  "AppShell": {
+    "skipToContent": "Skip to main content"
+  },
+  "Search": {
+    "label": "Search",
+    "inputLabel": "Search artists, releases, tracks and playlists",
+    "placeholder": "Search",
+    "resultsLabel": "Search results",
+    "searching": "Searching…",
+    "unavailable": "Search is not available right now. Try again in a moment.",
+    "noResults": "No results for “{query}”.",
+    "results": "{count, plural, one {# result} other {# results}}. Use the up and down arrows to move, Enter to open.",
+    "groups": {
+      "artists": "Artists",
+      "releases": "Releases",
+      "tracks": "Tracks",
+      "playlists": "Playlists"
+    },
+    "artist": "Artist",
+    "releaseType": "{type, select, ep {EP} empty {Release} other {{label}}}",
+    "trackCount": "{count, plural, one {# track} other {# tracks}}"
+  },
+  "Auth": {
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "signOut": "Sign out",
+    "signingIn": "Signing in…",
+    "gateLabel": "Your account",
+    "gateDefault": "Sign in to continue.",
+    "gateNewHere": "New here? Choose Create account at the top of the page.",
+    "yourAccount": "Your account",
+    "chipLabel": "Signed in. Open your account.",
+    "chipLabelNamed": "Signed in as {name}. Open your account.",
+    "legal": "By creating an account, you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy> and <refunds>Refund Policy</refunds>.",
+    "enterInviteCode": "Enter an invitation code"
+  },
+  "About": {
+    "version": "Version",
+    "server": "Server",
+    "userGuide": "User guide",
+    "learn": "Learn how to use Resonate →",
+    "issues": "Issues",
+    "reportBug": "Report a bug ↗",
+    "close": "Close"
+  },
+  "Errors": {
+    "generic": "Something went wrong. Please try again.",
+    "contactEmail": {
+      "email_unavailable": "Email notices are not available right now. Notices still reach you in the app.",
+      "email_send_failed": "The mail server refused that address. Check it, then try again or use Resend.",
+      "invalid_or_expired": "This confirmation link has expired or was already used. Ask for a new one in Settings.",
+      "address_in_use": "This address is already confirmed on another Resonate account. Sign in to that account, or add a different address in Settings.",
+      "invalid": "This unsubscribe link is not valid. You can change your email notices in Settings.",
+      "email_rate_limited": "You've asked for several confirmation emails. Please wait before asking again.",
+      "email_rate_limited_minutes": "You've asked for several confirmation emails. Please try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "not_pending": "That address is no longer waiting for confirmation. Refresh to see where it stands.",
+      "input_empty": "Enter your email address.",
+      "input_too_long": "That address is too long.",
+      "input_shape": "That does not look like an email address."
+    }
+  },
+  "SignupEmail": {
+    "title": "Add an email address?",
+    "close": "Close",
+    "sent": "Check your inbox for a confirmation link. Nothing else is sent until you confirm it.",
+    "done": "Done",
+    "lead": "Optional. We use it only to reach you about your account and your music, such as a release going live or a notice about something you uploaded. Never for marketing.",
+    "emailLabel": "Email address",
+    "sending": "Sending…",
+    "send": "Send confirmation link",
+    "skip": "Skip for now"
+  },
+  "Player": {
+    "region": "Now playing",
+    "openPlayer": "Double-click to open player",
+    "passageLoop": "Active passage loop",
+    "position": "Playback position",
+    "djPick": "Picked by your AI DJ. Open the AI DJ to steer it.",
+    "skipIntro": "Skip intro",
+    "unknownArtist": "Unknown Artist",
+    "noTrack": "No track selected",
+    "chooseSong": "Choose a song to start listening",
+    "shuffleOn": "Turn shuffle on",
+    "shuffleOff": "Turn shuffle off",
+    "shuffle": "Shuffle",
+    "previousTrack": "Previous track",
+    "previous": "Previous",
+    "play": "Play",
+    "pause": "Pause",
+    "nextTrack": "Next track",
+    "next": "Next",
+    "repeatToast": "Repeat Mode",
+    "repeatModes": {
+      "none": "Off",
+      "all": "Repeat All",
+      "one": "Repeat One"
+    },
+    "repeatLabel": "Repeat mode: {mode, select, all {all} one {one} other {none}}. Change repeat mode",
+    "repeatTitle": "Repeat: {mode, select, all {all} one {one} other {none}}",
+    "addToPlaylist": "Add current track to playlist",
+    "addToPlaylistTitle": "Add to Playlist",
+    "queueLabel": "Queue, track {position} of {total}{minutes, plural, =0 {} one {, # minute left} other {, # minutes left}}. {action, select, hide {Hide} other {Show}} the queue.",
+    "hideQueue": "Hide the queue",
+    "showQueue": "Show the queue",
+    "queuePrefix": "N° ",
+    "queueMinutes": " · {minutes} min",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "volumeValue": "{percent} percent",
+    "statusIntro": "{intro}, before {title}",
+    "statusPlaying": "{playing, select, yes {Playing} other {Paused}}: {title} by {artist}"
   }
 }

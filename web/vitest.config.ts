@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    // English text for components rendered without the app's i18n provider.
+    setupFiles: ['./src/i18n/testSetup.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     exclude: [
       'tests/**/*',
