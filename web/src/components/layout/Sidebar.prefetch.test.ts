@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { sidebarDestinations } from "./Sidebar";
 
 const SIDEBAR_FILE = fileURLToPath(new URL("./Sidebar.tsx", import.meta.url));
 
@@ -46,44 +47,9 @@ function readSidebarLinks(): SidebarLink[] {
   return links;
 }
 
-function readPrimaryItemBadge(itemName: string): string | undefined {
-  const sourceText = readFileSync(SIDEBAR_FILE, "utf8");
-  const sourceFile = ts.createSourceFile(
-    SIDEBAR_FILE,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
-  let badge: string | undefined;
-
-  function visit(node: ts.Node) {
-    if (ts.isObjectLiteralExpression(node)) {
-      const name = node.properties.find(
-        (property): property is ts.PropertyAssignment =>
-          ts.isPropertyAssignment(property) && property.name.getText(sourceFile) === "name",
-      );
-      if (
-        name &&
-        ts.isStringLiteral(name.initializer) &&
-        name.initializer.text === itemName
-      ) {
-        const badgeProperty = node.properties.find(
-          (property): property is ts.PropertyAssignment =>
-            ts.isPropertyAssignment(property) && property.name.getText(sourceFile) === "badge",
-        );
-        const initializer = badgeProperty?.initializer;
-        if (initializer) {
-          const value = ts.isAsExpression(initializer) ? initializer.expression : initializer;
-          if (ts.isStringLiteral(value)) badge = value.text;
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  }
-
-  visit(sourceFile);
-  return badge;
+function readPrimaryItemBadge(labelKey: string): string | undefined {
+  const { primary } = sidebarDestinations({ isArtist: false, surfaces: {} });
+  return primary.find((item) => item.labelKey === labelKey)?.badge;
 }
 
 describe("Sidebar route prefetching", () => {
@@ -103,7 +69,7 @@ describe("Sidebar route prefetching", () => {
   });
 
   it("marks Drops with the same NEW navigation badge as Shows", () => {
-    expect(readPrimaryItemBadge("Shows")).toBe("NEW");
-    expect(readPrimaryItemBadge("Drops")).toBe("NEW");
+    expect(readPrimaryItemBadge("shows")).toBe("NEW");
+    expect(readPrimaryItemBadge("drops")).toBe("NEW");
   });
 });

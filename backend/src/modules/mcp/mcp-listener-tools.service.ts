@@ -37,8 +37,11 @@ import {
   type FocusSessionView,
 } from "./focus_sessions.service";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
+import { StateReplicationService } from "../shared/state_replication.service";
 import { MCP_TOOL_SCOPES } from "./mcp_tool_scopes";
+import { lookupArtistAbout } from "./mcp_artist_about";
 import {
+  ARTIST_ABOUT_OUTPUT,
   ARTIST_FOLLOW_OUTPUT,
   CATALOG_CARD_OUTPUT,
   FOCUS_END_OUTPUT,
@@ -73,6 +76,8 @@ const PLAY_TRACKS_MAX = 25;
 /** The chat queue holds at most this many tracks, for a few hours (in memory, like the open-player list). */
 const CHAT_QUEUE_MAX = 50;
 const CHAT_QUEUE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Channel on which backend instances share chat queues (#2952). */
+const CHAT_QUEUE_CHANNEL = "mcp-chat-queue";
 
 const idSchema = z.string().trim().min(1).max(ID_MAX_LENGTH);
 const trackIdsSchema = (max: number) => z.array(idSchema).min(1).max(max);
@@ -193,7 +198,22 @@ export class McpListenerToolsService {
     @Optional() private readonly analyticsConsent?: AnalyticsConsentService,
     @Optional() private readonly listeningStats?: ListeningStatsService,
     @Optional() private readonly yearRecaps?: YearRecapService,
-  ) {}
+    @Optional() private readonly replication?: StateReplicationService,
+  ) {
+    this.replication?.subscribe(CHAT_QUEUE_CHANNEL, (message) => {
+      const change = message as { userId?: unknown; entry?: { trackIds?: unknown; updatedAt?: unknown } | null } | null;
+      if (!change || typeof change.userId !== "string") return;
+      const entry = change.entry;
+      if (!entry || !Array.isArray(entry.trackIds) || typeof entry.updatedAt !== "number") return;
+      // The newer change wins: a queue taken here is not brought back by an older copy.
+      const current = this.chatQueues.get(change.userId);
+      if (current && current.updatedAt > entry.updatedAt) return;
+      this.chatQueues.set(change.userId, {
+        trackIds: entry.trackIds.filter((id): id is string => typeof id === "string"),
+        updatedAt: entry.updatedAt,
+      });
+    });
+  }
 
   /** Public About this track; registered for everyone, signed in or not. */
   registerPublicTools(server: McpServer) {
@@ -222,6 +242,68 @@ export class McpListenerToolsService {
             about,
             deeplink: about.release.value ? this.catalogService.buildMcpReleaseDeeplink(about.release.value.id) : null,
             artistChoices: await artistAgentChoices(trackId),
+          };
+        }),
+    );
+
+    server.registerTool(
+      "artist.about",
+      {
+        title: "About This Artist",
+        description:
+          "A credited artist's public Resonate page: their own profile text, their public releases, and their most listened tracks in the last 30 days (or their newest release when too few people have listened yet). Pass the artistId from catalog.search, or the artist's exact name. No sign-in needed.",
+        inputSchema: {
+          artistId: idSchema.optional().describe("Artist profile id, from catalog.search (items[].artistId) or a Resonate artist link."),
+          name: z.string().trim().min(1).max(ID_MAX_LENGTH).optional().describe("The artist's exact name, when you have no id."),
+        },
+        outputSchema: ARTIST_ABOUT_OUTPUT,
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ artistId, name }, extra) =>
+        this.run("artist.about", extra as ToolExtra, { signIn: false }, async () => {
+          if (!artistId && !name) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass an artistId from catalog.search, or the artist's name.");
+          }
+          const lookup = await lookupArtistAbout({ artistId, name });
+          if ("ambiguous" in lookup) {
+            throw new ListenerToolError(
+              "INVALID_REQUEST",
+              `${lookup.ambiguous.length} artists on Resonate share that name. Pass one artistId.`,
+              { candidates: lookup.ambiguous },
+            );
+          }
+          if ("nameMismatch" in lookup) {
+            throw new ListenerToolError(
+              "INVALID_REQUEST",
+              `That artistId belongs to ${lookup.nameMismatch.name}, not the name given. Pass one of them.`,
+            );
+          }
+          if ("notFound" in lookup) {
+            throw new ListenerToolError("RESOURCE_NOT_FOUND", "No artist with public music on Resonate matches that.");
+          }
+          const about = lookup.found;
+          const top = about.topTracks.map((track) => track.title).slice(0, 3);
+          const best =
+            top.length === 0
+              ? ""
+              : about.topTracksRankedBy === "listeners_30d"
+                ? ` Most listened lately: ${top.join(", ")}.`
+                : ` Newest release: ${about.releases[0].title}.`;
+          return {
+            summary: `${about.name}: ${countLabel(about.releaseCount, "public release")} on Resonate.${best}`,
+            artistId: about.artistId,
+            name: about.name,
+            bio: about.summary,
+            imageUrl: about.imageUrl,
+            website: about.website,
+            deeplink: this.catalogService.buildMcpArtistDeeplink(about.artistId),
+            releases: about.releases.map((release) => ({
+              ...release,
+              deeplink: this.catalogService.buildMcpReleaseDeeplink(release.id),
+            })),
+            releaseCount: about.releaseCount,
+            topTracks: about.topTracks,
+            topTracksRankedBy: about.topTracksRankedBy,
           };
         }),
     );
@@ -264,10 +346,11 @@ export class McpListenerToolsService {
       {
         title: "Show Resonate Card",
         description:
-          "Show a public Resonate track or release as a card the listener can play, save or open, with a link to support the artist. Pass trackId or releaseId. To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
+          "Show a public Resonate track, release or artist as a card the listener can play, save or open, with a link to support the artist. Pass trackId, releaseId or artistId (an artist card plays their most listened tracks). To play it on a loop in the card, pass repeat, or loopStartSec and loopEndSec to loop part of a track. No sign-in needed to show it; Play and Save ask the listener to connect.",
         inputSchema: {
           trackId: idSchema.optional().describe("Catalog track id."),
           releaseId: idSchema.optional().describe("Catalog release id."),
+          artistId: idSchema.optional().describe("Artist profile id, from catalog.search or artist.about."),
           repeat: repeatSchema,
           loopStartSec: loopSecondsSchema("start"),
           loopEndSec: loopSecondsSchema("end"),
@@ -280,13 +363,17 @@ export class McpListenerToolsService {
           "ui/resourceUri": MCP_CARD_RESOURCE_URI,
         },
       },
-      async ({ trackId, releaseId, repeat, loopStartSec, loopEndSec }, extra) => {
+      async ({ trackId, releaseId, artistId, repeat, loopStartSec, loopEndSec }, extra) => {
         const result = await this.run("catalog.card", extra as ToolExtra, { signIn: false }, async () => {
-          if (Boolean(trackId) === Boolean(releaseId)) {
-            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackId or releaseId.");
+          if ([trackId, releaseId, artistId].filter(Boolean).length !== 1) {
+            throw new ListenerToolError("INVALID_REQUEST", "Pass exactly one of trackId, releaseId or artistId.");
           }
           const loop = loopChoice({ repeat, loopStartSec, loopEndSec }, Boolean(trackId));
-          const card = trackId ? await this.trackCard(trackId) : await this.releaseCard(releaseId!);
+          const card = trackId
+            ? await this.trackCard(trackId)
+            : releaseId
+              ? await this.releaseCard(releaseId)
+              : await this.artistCard(artistId!);
           return withLoop(card, loop);
         });
         if (!result.isError) {
@@ -330,6 +417,28 @@ export class McpListenerToolsService {
       playHereUrl: playHereUrl(this.catalogService.buildMcpReleaseDeeplink(track.release.id), track.id),
       saveTrackId: track.id,
       aiDisclosure: aiDisclosureOf(track.aiDisclosureLevel),
+    };
+  }
+
+  /** An artist (#2853): their most listened tracks play; the card opens their page. */
+  private async artistCard(artistId: string): Promise<McpCard> {
+    const lookup = await lookupArtistAbout({ artistId });
+    if (!("found" in lookup)) throw new ListenerToolError("RESOURCE_NOT_FOUND", "No artist with public music on Resonate has that id.");
+    const about = lookup.found;
+    const plays = about.topTracks.map((track) => track.trackId);
+    return {
+      summary: `${about.name}, ${countLabel(about.releaseCount, "public release")} on Resonate.`,
+      kind: "artist",
+      title: about.name,
+      subtitle: countLabel(about.releaseCount, "release"),
+      artist: null,
+      // Release artwork only: the card may load images from the Resonate API alone.
+      artworkUrl: about.cover ? this.catalogService.buildMcpStoredArtworkUrl(about.cover) : null,
+      deeplink: this.catalogService.buildMcpArtistDeeplink(about.artistId),
+      playTrackIds: plays,
+      playHereUrl: null,
+      saveTrackId: null,
+      aiDisclosure: null,
     };
   }
 
@@ -1108,7 +1217,7 @@ export class McpListenerToolsService {
             throw new ListenerToolError("NOT_ALLOWED", `The chat queue already holds ${CHAT_QUEUE_MAX} tracks. Let some play first.`);
           }
           const added = tracks.slice(0, room);
-          this.chatQueues.set(userId, { trackIds: [...queued, ...added.map((t) => t.id)], updatedAt: Date.now() });
+          this.setChatQueue(userId, { trackIds: [...queued, ...added.map((t) => t.id)], updatedAt: Date.now() });
           const names = added.slice(0, 3).map((t) => {
             const credited = creditedArtist(t.artist, t.release);
             return `${t.title}${credited.name ? ` by ${credited.name}` : ""}`;
@@ -1137,7 +1246,7 @@ export class McpListenerToolsService {
       async (_args, extra) =>
         this.run("player.take_queue", extra as ToolExtra, { signIn: true }, async (userId) => {
           const ids = this.chatQueueFor(userId);
-          this.chatQueues.delete(userId);
+          this.setChatQueue(userId, { trackIds: [], updatedAt: Date.now() });
           const tracks = ids.length ? await this.playerTracks(ids) : [];
           return {
             summary: tracks.length ? `${countLabel(tracks.length, "queued track")} to play next.` : "Nothing is queued.",
@@ -1145,6 +1254,12 @@ export class McpListenerToolsService {
           };
         }),
     );
+  }
+
+  /** Set or clear a listener's chat queue here and on the other backend instances (#2952). */
+  private setChatQueue(userId: string, entry: { trackIds: string[]; updatedAt: number }) {
+    this.chatQueues.set(userId, entry);
+    this.replication?.publish(CHAT_QUEUE_CHANNEL, { userId, entry });
   }
 
   /** The tracks queued for the listener's chat card, while they are fresh. */

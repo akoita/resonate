@@ -33,10 +33,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "getting-started",
     title: "Create your account & sign in",
     summary:
-      "Resonate uses a passkey instead of a password — set it up once and your device unlocks everything, including a built-in wallet.",
+      "Sign up with your email address and a 6-digit code, or with a passkey. No password, and your account comes with a built-in wallet.",
     category: "get-started",
     audiences: ["everyone"],
-    keywords: ["sign up", "log in", "passkey", "password", "register", "account", "invitation", "invite code", "waiting list", "waitlist", "founding artist", "connect wallet", "sidebar", "navigation", "menu", "resize sidebar", "collapse sidebar", "icons", "face id", "fingerprint", "tips", "hints", "turn off tips", "show tips again", "help & tips"],
+    keywords: ["sign up", "log in", "email code", "passkey", "password", "register", "account", "invitation", "invite code", "waiting list", "waitlist", "founding artist", "connect wallet", "sidebar", "navigation", "menu", "resize sidebar", "collapse sidebar", "icons", "face id", "fingerprint", "tips", "hints", "turn off tips", "show tips again", "help & tips"],
     sections: [
       {
         id: "what-you-need",
@@ -44,13 +44,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "You do not need a password, a seed phrase, or any crypto to start. Resonate signs you in with a passkey — the same Face ID, fingerprint, or device PIN you already use to unlock your phone or laptop.",
+            text: "You do not need a password, a seed phrase, or any crypto to start. Sign in with a code we email you, or with a passkey: the Face ID, fingerprint or device PIN you already use to unlock your phone or laptop.",
           },
           {
             kind: "callout",
             tone: "note",
-            title: "Your passkey stays on your device",
-            text: "The passkey lives in your device's secure authenticator. Resonate never sees it and can never delete it — it always controls any account it created.",
+            title: "Resonate never holds your key",
+            text: "A passkey lives in your device's secure authenticator. An email account's key is held in secure hardware by our wallet provider and signs only for someone who proved the address with a code. Resonate sees neither.",
           },
         ],
       },
@@ -120,14 +120,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Email: type your address and the code we send. The same address always opens the same account.",
-              "In a browser you used before, the window offers the account used last (Continue with your passkey, or Continue as your email). Another account is always one line below.",
-              "On a shared computer, choose Forget this account on this browser in that window.",
-              "Passkey, in a new browser: choose Sign in with a passkey and pick yours from the list your device shows.",
-              "The first sign-in in a new browser asks twice: once to find your passkey, once to sign in.",
-              "Not the one you want? Close the prompt and choose Sign in again to pick from all your passkeys.",
-              "New passkeys are named with the date they were made, so you can tell them apart.",
-              "On a new device, use the passkey you saved; most phones and browsers sync passkeys for you.",
-              "Settings → Sign-in methods shows how you sign in. With only a passkey, choose Add email sign-in there: a lost passkey then no longer loses your account.",
+              "Passkey: choose Sign in with a passkey and pick yours from the list your device shows.",
+              "In a browser you used before, the window offers the account used last; another account is one line below.",
+              "New device, several accounts or a lost passkey: see Sign in on any device, and if you lose one.",
             ],
           },
           {
@@ -191,7 +186,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { label: "Open Resonate", href: "/", description: "The Discover home page." },
       { label: "Your wallet", href: "/wallet", description: "See the account that was created for you." },
     ],
-    related: ["smart-wallet", "troubleshooting"],
+    related: ["sign-in-and-lost-device", "smart-wallet", "troubleshooting"],
   },
   {
     slug: "legal-privacy-refunds",
@@ -937,6 +932,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Listeners who joined, and how many came back in each of their first four weeks.",
               "People using each feature per week.",
               "Support requests and the median time to an answer, uploads refused by a limit, and reports received.",
+              "Declared AI use: how the tracks added and the tracks played split between no AI, partly AI, fully AI-generated and not declared.",
             ],
           },
           {
@@ -958,11 +954,197 @@ export const HELP_ARTICLES: HelpArticle[] = [
     related: ["account-suspension", "platform-notices", "settings-privacy"],
   },
   {
+    slug: "sign-in-and-lost-device",
+    title: "Sign in on any device, and if you lose one",
+    summary:
+      "How the sign-in window works, how to keep several accounts apart, how to add email sign-in to a passkey account, and what to do when a device is lost.",
+    category: "account",
+    audiences: ["everyone"],
+    status: "partial",
+    keywords: ["sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
+    sections: [
+      {
+        id: "ways-in",
+        heading: "Your ways in",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["Way in", "How you sign in", "Keep safe", "On a new device"],
+            rows: [
+              ["Email code", "Type your address, then the 6-digit code we email you. No password.", "Your mailbox: a strong password and two-step verification.", "Works anywhere. The same address always opens the same account."],
+              ["Passkey", "Face, fingerprint or device PIN.", "The device or password manager that holds the passkey.", "Works where your passkey syncs, such as iCloud Keychain or Google Password Manager."],
+              ["Passkey and email", "Either one opens the same account.", "Both: either one can sign in and pay.", "The email code works anywhere."],
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Settings → Sign-in methods shows which ways in your account has.",
+          },
+          {
+            kind: "callout",
+            tone: "warning",
+            title: "A passkey alone can be lost",
+            text: "If the passkey is your only way in and every device holding it is gone, the account and its wallet can't be recovered yet. Add email sign-in now: see Add email sign-in to a passkey account.",
+          },
+        ],
+      },
+      {
+        id: "sign-in-window",
+        heading: "The sign-in window",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Sign in and Create account open the same window. Email comes first; a passkey opens only when you choose it.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/sign-in-window.png`,
+              alt: "The Sign in to Resonate window. At the top, Last time on this browser with a Continue as k•••@example.org button and a Forget this account on this browser link. Below, Use another account with an Email address field and Send code. At the bottom, Have a passkey? with Sign in with a passkey, and Lost your passkey or device?",
+              caption: "The account used last comes first. Any other account is one line below.",
+              width: 488,
+              height: 751,
+              source: LOCAL_PUBLIC,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Continue as… / Continue with your passkey", description: "Opens the account this browser used last. Email sends a new code; a passkey asks your device." },
+              { term: "Use another account", description: "Type any other address to get a code for it." },
+              { term: "Sign in with a passkey", description: "Your device lists the passkeys saved for Resonate. Pick the one for your account. Each new passkey is named with the date it was made." },
+              { term: "Forget this account on this browser", description: "The window stops offering that account here. Use it on a shared computer." },
+              { term: "Lost your passkey or device?", description: "A short reminder of what to try. The full steps are in Lost a device below." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "No code after a minute? Check your spam folder, then choose Send a new code.",
+              "The first passkey sign-in in a new browser asks twice: once to find the passkey, once to sign in. After that, once.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "several-accounts",
+        heading: "Several accounts on one browser",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Each email address opens its own account, and an address can open only one account.",
+              "The window offers the account used last. To open another, choose Sign out first, then Sign in, and use Use another account or Sign in with another passkey.",
+              "Both accounts stay separate: library, wallet and settings never mix.",
+              "Finished on a computer that isn't yours? Sign out, then choose Forget this account on this browser the next time the window opens.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "add-email",
+        heading: "Add email sign-in to a passkey account",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "A second way in means a lost passkey no longer loses your account. It takes about two minutes.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Sign in with your passkey and open Settings → Sign-in methods.",
+              "Choose Add email sign-in, type your address and choose Send code.",
+              "Enter the 6-digit code and choose Continue.",
+              "Approve once with your passkey. Keep the page open for up to a minute while the email is added to your account.",
+              "Done: the page lists Email code next to your passkey. Choose Sign in, type that address and use the code to check it.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/sign-in-methods.png`,
+              alt: "Settings, Sign-in methods: one passkey with the date it was added and its last sign-in, a warning that the passkey is the only way into the account, and an Add email sign-in button.",
+              caption: "Settings → Sign-in methods on an account with only a passkey.",
+              width: 706,
+              height: 502,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "list",
+            items: [
+              "Use an address no other Resonate account signs in with. One that already opens an account is refused before your passkey is asked.",
+              "This address is a way in. Your address for notices (Settings → Email notices) is separate and is not a way in.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "new-device",
+        heading: "Signing in on a new device",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Open Resonate and choose Sign in.",
+              "Email: type your address and the code we send.",
+              "Passkey: choose Sign in with a passkey. If your device lists none, sign in to the same password manager on it first, or use your phone to scan the code your computer shows.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "lost-device",
+        heading: "Lost a device",
+        blocks: [
+          {
+            kind: "table",
+            columns: ["Your account signs in with", "What to do"],
+            rows: [
+              ["Email code", "Sign in on any other device with your address and a new code. Change your mailbox password if the lost device was signed in to it."],
+              ["A passkey that syncs", "Sign in on another device signed in to the same password manager. The passkey is there."],
+              ["Passkey and email", "Choose Sign in, type your email address and use the code. Your account and wallet are unchanged."],
+              ["Only a passkey that doesn't sync", "The account can't be recovered yet. Resonate never holds your passkey, so support can't restore it either."],
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "First, lock or erase the lost device with its maker's find-my service. Resonate can't sign out another device yet.",
+              "Approving a payment still needs your passkey or a signed-in email session, so lock the device quickly.",
+              "Found it again? Nothing to undo: sign in as usual.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "limits",
+        heading: "Not available yet",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Replacing a lost passkey, or removing or changing the email way in. These will come with a waiting period and a notice, so nobody can swap your ways in unnoticed.",
+              "Signing out other devices from Settings.",
+              "Google sign-in.",
+              "Quick checkout when signed in with email. The standard checkout works.",
+            ],
+          },
+        ],
+      },
+    ],
+    appLinks: [
+      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in and add email sign-in." },
+      { label: "Email notices", href: "/settings?section=email", description: "The address for required notices, separate from sign-in." },
+    ],
+    related: ["getting-started", "smart-wallet", "troubleshooting"],
+  },
+  {
     slug: "smart-wallet",
     surfaces: ["wallet"],
     title: "Your wallet",
     summary:
-      "Every account comes with a wallet, opened with your passkey. It shows your balance in dollars and holds the money you use to back shows, buy stems, receive payouts and place stakes.",
+      "Every account comes with a wallet, opened the way you sign in. It shows your balance in dollars and holds the money you use to back shows, buy stems, receive payouts and place stakes.",
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     keywords: ["wallet", "smart account", "balance", "test money", "welcome money", "get my test money", "account menu", "sign out", "usdc", "stablecoin", "gas", "funding", "deposit", "recovery", "passkey", "budget cap", "erc-4337", "stake", "claim stake", "withdraw stake"],
@@ -973,7 +1155,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Your wallet is the account Resonate created with your passkey. You approve each action with your passkey, so there are no separate keys to back up.",
+            text: "Your wallet is the account Resonate created when you signed up. You approve each action the way you sign in (passkey or email code), so there are no separate keys to back up.",
           },
           {
             kind: "list",
@@ -1039,8 +1221,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Passkey signer — your passkey is what authorizes transactions.",
-              "Recovery — your passkey is the only way in for now. Keep passkey sync on in your password manager: an account whose passkey is lost can't be recovered yet.",
+              "Signer — the way you sign in (passkey or email code) is what approves transactions.",
+              "Recovery — add a second way in (Settings → Sign-in methods → Add email sign-in) so a lost passkey doesn't lose your wallet. See Sign in on any device, and if you lose one.",
               "Spending caps — when you let an AI agent spend on your behalf, you set a budget cap it can never exceed.",
             ],
           },
@@ -1076,7 +1258,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     appLinks: [
       { label: "Open your wallet", href: "/wallet", description: "Balance, test money, stakes, and technical details." },
     ],
-    related: ["getting-started", "marketplace-buy", "shows-back", "rights-protection"],
+    related: ["getting-started", "sign-in-and-lost-device", "marketplace-buy", "shows-back", "rights-protection"],
   },
 
   // ─────────────────────────── Discover & listen ──────────────────────────
@@ -7900,6 +8082,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             rows: [
               ["Find me something calm and acoustic on Resonate", "A few tracks, each with its artist."],
               ["Show me the first one", "A Resonate card. Play plays it right in the chat."],
+              ["Who is this artist, and what are their best tracks?", "The artist's own profile, their releases and their most listened tracks."],
               ["Save it, and make a playlist called Sunday morning with it", "Done in your library. ChatGPT asks you to confirm each change."],
               ["What do you know about my taste?", "A short summary of your genres and moods, never a listening history."],
             ],

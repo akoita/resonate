@@ -1,4 +1,4 @@
-import { guard, guardedShare, median, resolvePeriod, weekBuckets } from "../modules/preview_measures/preview_measures.service";
+import { aiDeclarationRows, guard, guardedShare, median, resolvePeriod, weekBuckets } from "../modules/preview_measures/preview_measures.service";
 
 describe("preview measures helpers (#2670)", () => {
   it("hides counts from 1 to 4", () => {
@@ -35,5 +35,40 @@ describe("preview measures helpers (#2670)", () => {
       "2026-11-15T00:00:00.000Z",
       "2026-11-17T00:00:00.000Z",
     ]);
+  });
+});
+
+describe("aiDeclarationRows (#1164)", () => {
+  it("lists every level in a fixed order and hides small groups", () => {
+    // The total is hidden too, or it would give the hidden ALL count away.
+    const rows = aiDeclarationRows(new Map([["NONE", 9], ["ALL", 3], ["UNDECLARED", 8]]));
+    expect(rows.total).toBeNull();
+    // Shares are hidden too: 9 at 45% would give the total, and with it the hidden 3.
+    expect(rows.levels).toEqual([
+      { level: "NONE", count: 9, share: null },
+      { level: "PARTLY", count: 0, share: null },
+      { level: "ALL", count: null, share: null },
+      { level: "UNDECLARED", count: 8, share: null },
+    ]);
+  });
+
+  it("gives no share when the total is under five", () => {
+    const rows = aiDeclarationRows(new Map([["NONE", 2]]));
+    expect(rows.total).toBeNull();
+    expect(rows.levels[0]).toEqual({ level: "NONE", count: null, share: null });
+  });
+});
+
+describe("aiDeclarationRows totals (#1164)", () => {
+  it("shows the total when no level is hidden", () => {
+    const rows = aiDeclarationRows(new Map([["NONE", 5], ["ALL", 5]]));
+    expect(rows.total).toBe(10);
+    expect(rows.levels[0]).toEqual({ level: "NONE", count: 5, share: 50 });
+  });
+
+  it("hides a level named in hide (fewer than five listeners) however many plays it has", () => {
+    const rows = aiDeclarationRows(new Map([["NONE", 20], ["ALL", 6]]), new Set(["ALL"]));
+    expect(rows.levels[2]).toEqual({ level: "ALL", count: null, share: null });
+    expect(rows.total).toBeNull();
   });
 });

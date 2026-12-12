@@ -34,6 +34,7 @@
     "localforage": "^1.10.0",
     "music-metadata": "^11.16.0",
     "next": "16.4.5",
+    "next-intl": "^4.16.3",
     "permissionless": "^0.4.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",

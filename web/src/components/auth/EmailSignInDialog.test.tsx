@@ -85,6 +85,8 @@ describe("EmailSignInView passkey choice", () => {
     const html = render({ step: "email", onPasskey: vi.fn() });
     expect(html.indexOf("Send code")).toBeLessThan(html.indexOf("Sign in with a passkey"));
     expect(html).toContain("Lost your passkey or device?");
+    expect(html).toContain("Use your email address above");
+    expect(html).toContain('href="/help/sign-in-and-lost-device#lost-device"');
     expect(render({ step: "email" })).not.toContain("passkey");
   });
 

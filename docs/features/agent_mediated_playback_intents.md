@@ -64,9 +64,18 @@ external agent -> playback intent -> owner policy/session -> active Resonate cli
   - `POST /sessions/playback/commands/:commandId/confirm`
   - `GET /sessions/playback/status`
 
-The current slice keeps command/device state in process memory. It is
-appropriate for proving contracts, tests, and first-party bridge behavior, not
-for durable multi-device production orchestration.
+Command, device and capability state lives in process memory and is shared
+between backend instances (#2952): every change is published on a Redis
+channel (`StateReplicationService`) and applied by the other instances, so a
+player registered through one instance is seen, commanded and confirmed
+through any other. The assistant chat queue (`player.queue`,
+`player.take_queue`) is shared the same way. A new instance asks the others
+for a snapshot (fresh players, commands of the last hour, capabilities) when it
+starts. The newer copy of a player, command or queue wins, and a revoked
+capability never comes back from another instance's older copy. Without Redis
+each instance keeps its own state, as on a single instance. Per-capability rate
+limits are counted per instance, and two assistant calls that change one
+listener's chat queue on two instances in the same moment can lose one change.
 
 ## Policy Rules
 

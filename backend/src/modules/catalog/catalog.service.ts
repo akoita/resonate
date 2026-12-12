@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, OnModuleInit, NotFoundException } from "@nestjs/common";
+import { mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
 import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
@@ -39,6 +40,7 @@ import {
 } from "../rights/upload-rights-policy";
 import {
   normalizeCreditName,
+  resolveCreditedArtistId,
   resolveCreditedArtistName,
 } from "../shared/artist_attribution";
 import {
@@ -91,7 +93,7 @@ const RELEASE_HAS_PUBLISHED_REMIXES = {
 import { lossyPreviewFor } from "../shared/stem-preview";
 import { catalogScopeCacheTag } from "../../db/catalog_scope";
 
-const PUBLIC_RELEASE_ROUTES: UploadRightsRoute[] = [
+export const PUBLIC_RELEASE_ROUTES: UploadRightsRoute[] = [
   "LIMITED_MONITORING",
   "STANDARD_ESCROW",
   "TRUSTED_FAST_PATH",
@@ -402,6 +404,8 @@ export type McpCatalogSearchItem = {
   id: string;
   title: string;
   artist: string;
+  /** The one credited artist profile, for artist.about (#2853); null when no single profile stands behind the name. */
+  artistId: string | null;
   genre: string | null;
   moods: string[];
   releaseDate: string | null;
@@ -420,6 +424,31 @@ const ABOUT_RELEASE_STATUSES = new Set<string>([...WITHDRAWABLE_RELEASE_STATUSES
 
 /** Tracks listed per release in an MCP search result. */
 const MCP_SEARCH_TRACKS_PER_RELEASE = 25;
+/** Releases anyone may find: finished, and not held back by their rights route. */
+export const PUBLIC_RELEASE_WHERE = {
+  status: { in: ["ready", "published"] },
+  OR: [{ rightsRoute: null }, { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } }],
+} satisfies Prisma.ReleaseWhereInput;
+
+/** How many releases the word-by-word search ranks before keeping the best (#2853). */
+const MCP_TERM_CANDIDATES_MAX = 100;
+
+/** Releases whose title, credited names, genre, mood or track titles match the text. */
+function mcpTextMatch(text: string): Prisma.ReleaseWhereInput {
+  const contains = { contains: text, mode: "insensitive" as const };
+  return {
+    OR: [
+      { title: contains },
+      { primaryArtist: contains },
+      { featuredArtists: contains },
+      { artistCredits: { some: { displayName: contains } } },
+      { genre: contains },
+      { moods: { hasSome: moodSpellings(text) } },
+      { tracks: { some: { title: contains } } },
+      { tracks: { some: { artist: contains } } },
+    ],
+  };
+}
 
 export type PlayerActionKey =
   | "save"
@@ -3703,113 +3732,102 @@ export class CatalogService implements OnModuleInit {
     const trimmedQuery = query.trim();
     const cappedLimit = Math.min(Math.max(limit, 1), 25);
     const now = new Date();
-
-    const releases = await prisma.release.findMany({
-      where: {
-        status: { in: ["ready", "published"] },
-        OR: [
-          { rightsRoute: null },
-          { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } },
-        ],
-        ...(trimmedQuery
-          ? {
-              AND: [
-                {
-                  OR: [
-                    { title: { contains: trimmedQuery, mode: "insensitive" } },
-                    {
-                      primaryArtist: {
-                        contains: trimmedQuery,
-                        mode: "insensitive",
-                      },
-                    },
-                    {
-                      featuredArtists: {
-                        contains: trimmedQuery,
-                        mode: "insensitive",
-                      },
-                    },
-                    {
-                      artistCredits: {
-                        some: {
-                          displayName: {
-                            contains: trimmedQuery,
-                            mode: "insensitive",
-                          },
-                        },
-                      },
-                    },
-                    {
-                      genre: {
-                        contains: trimmedQuery,
-                        mode: "insensitive",
-                      },
-                    },
-                    { moods: { has: trimmedQuery } },
-                    {
-                      tracks: {
-                        some: {
-                          title: {
-                            contains: trimmedQuery,
-                            mode: "insensitive",
-                          },
-                        },
-                      },
-                    },
-                    {
-                      tracks: {
-                        some: {
-                          artist: {
-                            contains: trimmedQuery,
-                            mode: "insensitive",
-                          },
-                        },
-                      },
-                    },
-                  ],
-                },
-              ],
-            }
-          : {}),
+    const publicReleaseWhere: Prisma.ReleaseWhereInput = PUBLIC_RELEASE_WHERE;
+    const mcpSelect = {
+      id: true,
+      title: true,
+      primaryArtist: true,
+      genre: true,
+      moods: true,
+      releaseDate: true,
+      artworkUrl: true,
+      artworkMimeType: true,
+      artworkRevision: true,
+      artist: {
+        select: { displayName: true },
       },
-      select: {
-        id: true,
-        title: true,
-        primaryArtist: true,
-        genre: true,
-        moods: true,
-        releaseDate: true,
-        artworkUrl: true,
-        artworkMimeType: true,
-        artworkRevision: true,
-        artist: {
-          select: { displayName: true },
-        },
-        artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
-        tracks: {
-          select: {
-            id: true,
-            ...AI_DISCLOSURE_SELECT,
-            stems: {
-              where: { isCurrent: true },
-              select: {
-                listings: {
-                  where: {
-                    status: "active",
-                    amount: { gt: 0n },
-                    expiresAt: { gt: now },
-                  },
-                  select: { id: true },
-                  take: 1,
+      artistCredits: RELEASE_ARTIST_CREDITS_SELECT,
+      tracks: {
+        select: {
+          id: true,
+          ...AI_DISCLOSURE_SELECT,
+          stems: {
+            where: { isCurrent: true },
+            select: {
+              listings: {
+                where: {
+                  status: "active",
+                  amount: { gt: 0n },
+                  expiresAt: { gt: now },
                 },
+                select: { id: true },
+                take: 1,
               },
             },
           },
         },
       },
+    } satisfies Prisma.ReleaseSelect;
+
+    // The whole phrase first, as typed.
+    const releases = await prisma.release.findMany({
+      where: {
+        ...publicReleaseWhere,
+        ...(trimmedQuery ? { AND: [mcpTextMatch(trimmedQuery)] } : {}),
+      },
+      select: mcpSelect,
       orderBy: { createdAt: "desc" },
       take: cappedLimit,
     });
+
+    // When the phrase finds nothing, each meaningful word, ranked by how many
+    // words a release fits (#2853): "find some calm electronic music" finds
+    // releases tagged calm and electronic. A phrase that matches stays exact.
+    const terms = mcpSearchTerms(trimmedQuery);
+    const phraseIsOneTerm = terms.length === 1 && terms[0] === mcpSearchTerms(trimmedQuery.replace(/\s+/g, ""))[0];
+    if (releases.length === 0 && terms.length > 0 && !phraseIsOneTerm) {
+      // Releases that fit every word come first, however old; then any word, ranked.
+      const allTerms = terms.length > 1
+        ? await prisma.release.findMany({
+            where: { ...publicReleaseWhere, AND: terms.map((term) => mcpTextMatch(term)) },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: cappedLimit,
+          })
+        : [];
+      const anyTerm = allTerms.length < cappedLimit
+        ? await prisma.release.findMany({
+            where: {
+              ...publicReleaseWhere,
+              id: { notIn: allTerms.map((release) => release.id) },
+              AND: [{ OR: terms.map((term) => mcpTextMatch(term)) }],
+            },
+            select: mcpSelect,
+            orderBy: { createdAt: "desc" },
+            take: MCP_TERM_CANDIDATES_MAX,
+          })
+        : [];
+      const candidates = [...allTerms, ...anyTerm];
+      const ranked = candidates
+        .map((release, order) => ({
+          release,
+          order,
+          score: mcpTermScore(
+            {
+              title: release.title,
+              genre: release.genre,
+              moods: release.moods,
+              names: [
+                release.primaryArtist ?? "",
+                ...release.artistCredits.map((credit) => credit.displayName ?? ""),
+              ],
+            },
+            terms,
+          ),
+        }))
+        .sort((a, b) => b.score - a.score || a.order - b.order);
+      releases.push(...ranked.slice(0, cappedLimit).map((entry) => entry.release));
+    }
 
     const playable = releases.length
       ? await prisma.track.findMany({
@@ -3830,6 +3848,11 @@ export class CatalogService implements OnModuleInit {
         id: release.id,
         title: release.title,
         artist: publicArtistCreditName(release),
+        artistId: resolveCreditedArtistId({
+          credits: release.artistCredits,
+          primaryArtist: release.primaryArtist,
+          accountDisplayName: release.artist?.displayName,
+        }),
         genre: release.genre,
         moods: release.moods,
         releaseDate: release.releaseDate?.toISOString() ?? null,

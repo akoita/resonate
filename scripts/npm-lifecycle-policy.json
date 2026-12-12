@@ -60,6 +60,14 @@
     "web": {
       "lockfile": "web/package-lock.json",
       "packageLifecycles": {
+        "node_modules/@parcel/watcher@2.6.0": {
+          "disposition": "deny",
+          "rationale": "Pulled in by next-intl's message extractor, which the web app does not run; its install step only builds from source when no prebuilt binding matches, so nothing at build or runtime needs it."
+        },
+        "node_modules/@swc/core@1.16.22": {
+          "disposition": "deny",
+          "rationale": "Pulled in by next-intl's message extractor, which the web app does not run (Next.js ships its own SWC); its postinstall only checks or fetches a native binding, which the optional platform packages already provide."
+        },
         "node_modules/fsevents@2.3.2": {
           "disposition": "execute",
           "rationale": "Optional macOS filesystem event bindings require platform installation and must not be disabled without macOS coverage."

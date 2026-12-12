@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Ratchet for the i18n migration (#838). Files listed here have moved their
+ * user-visible text to src/i18n/messages; this test keeps new English from
+ * creeping back in as JSX text or as a literal label attribute. Add a file
+ * once it is migrated. The list may only grow.
+ */
+const MIGRATED_FILES = [
+  "src/components/layout/Sidebar.tsx",
+  "src/components/layout/Topbar.tsx",
+];
+
+const LABEL_ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "ariaLabel", "label"];
+
+/** Lines that hold user-visible English outside a message call. */
+export function hardcodedText(source: string): string[] {
+  const findings: string[] = [];
+  const attributes = LABEL_ATTRIBUTES.join("|");
+  source.split("\n").forEach((line, index) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*") || trimmed.startsWith("{/*")) return;
+    const where = `${index + 1}: ${trimmed}`;
+    // A literal label attribute: aria-label="Open menu", title={"Help"}, title={`Help`}.
+    if (new RegExp("(^|\\s)(" + attributes + ")=\\{?[\"'`][^\"'`]*[A-Za-z]{2}").test(line)) findings.push(where);
+    // A literal label property: { label: "Profile" }, name: 'Home'.
+    if (/(^|[\s{,])(label|name|title|ariaLabel|text)\s*:\s*["'`][^"'`]*[A-Za-z]{2}/.test(line)) findings.push(where);
+    // Text between tags: <span>Signed in</span>, <span>Crates & Stems</span>.
+    if (/>[^<>{}]*[A-Za-z]{2}[^<>{}]*<\//.test(line)) findings.push(where);
+    // A line of bare JSX text.
+    if (/^[A-Z][A-Za-z'’&,.!? -]*[a-z.!?]$/.test(trimmed) && !/[;=(){}]/.test(trimmed)) findings.push(where);
+  });
+  return [...new Set(findings)];
+}
+
+describe("hardcoded user-visible text (#838)", () => {
+  it.each(MIGRATED_FILES)("%s takes its text from the message catalog", (file) => {
+    const source = readFileSync(path.resolve(__dirname, "../..", file), "utf8");
+    expect(hardcodedText(source)).toEqual([]);
+  });
+
+  it("flags the patterns it is meant to catch", () => {
+    expect(hardcodedText('<button aria-label="Open menu">')).toHaveLength(1);
+    expect(hardcodedText("<span>Signed in</span>")).toHaveLength(1);
+    expect(hardcodedText("          Signed in")).toHaveLength(1);
+    expect(hardcodedText("<span>Crates & Stems</span>")).toHaveLength(1);
+    expect(hardcodedText("          Crates & Stems")).toHaveLength(1);
+    expect(hardcodedText('<a title={"Help"}>')).toHaveLength(1);
+    expect(hardcodedText("<a title={`Help me`}>")).toHaveLength(1);
+    expect(hardcodedText('  { label: "Downloads", href: "/downloads" },')).toHaveLength(1);
+    expect(hardcodedText('<span>{t("signedIn")}</span>')).toEqual([]);
+    expect(hardcodedText('label: t("account.signOut"),')).toEqual([]);
+    expect(hardcodedText("items.map((item) => <Row key={item.href} />)")).toEqual([]);
+    expect(hardcodedText('<svg viewBox="0 0 24 24" fill="none">')).toEqual([]);
+  });
+});
