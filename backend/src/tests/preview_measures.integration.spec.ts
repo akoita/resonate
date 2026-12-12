@@ -4,6 +4,7 @@
  * counts the page reads are this suite's own.
  */
 import { prisma } from "../db/prisma";
+import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics_consent.service";
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import { PreviewMeasuresService } from "../modules/preview_measures/preview_measures.service";
 
@@ -56,7 +57,7 @@ describe("preview measures (#2670)", () => {
       await prisma.user.create({ data: { id: userId, email: `${userId}@test.resonate`, createdAt: joined } });
       if (index < 6) {
         await prisma.analyticsConsent.create({
-          data: { userId, productAnalytics: true, decidedAt: joined, policyVersion: "test" },
+          data: { userId, productAnalytics: true, decidedAt: joined, policyVersion: ANALYTICS_CONSENT_POLICY_VERSION },
         });
       }
       const activeWeeks = [index < 5 ? 0 : null, index < 2 ? 1 : null].filter((w): w is number => w !== null);
@@ -151,7 +152,10 @@ describe("preview measures (#2670)", () => {
         },
       });
     }
-    // A skip is not a play.
+    // Not counted: a listener who did not allow product analytics, and a skip.
+    await prisma.agentSignal.create({
+      data: { userId: listeners[6], trackId: `${TEST_PREFIX}track6`, action: "complete", weight: 1, createdAt: day(4) },
+    });
     await prisma.agentSignal.create({
       data: { userId: listeners[0], trackId: `${TEST_PREFIX}track6`, action: "skip", weight: -1, createdAt: day(4) },
     });
@@ -200,13 +204,14 @@ describe("preview measures (#2670)", () => {
     expect(result.support).toEqual({ opened: 6, answered: 5, medianHoursToAnswer: 6 });
     expect(result.safety).toEqual({ uploadsRefusedByLimit: 5, takedownReports: 0, communityReports: 0 });
 
+    // Two fully AI-generated tracks are hidden, so the total and every share are too.
     expect(result.aiDeclarations.tracksAdded).toEqual({
       total: null,
       levels: [
-        { level: "NONE", count: 6, share: 75 },
-        { level: "PARTLY", count: 0, share: 0 },
+        { level: "NONE", count: 6, share: null },
+        { level: "PARTLY", count: 0, share: null },
         { level: "ALL", count: null, share: null },
-        { level: "UNDECLARED", count: 0, share: 0 },
+        { level: "UNDECLARED", count: 0, share: null },
       ],
     });
     expect(result.aiDeclarations.plays).toEqual({

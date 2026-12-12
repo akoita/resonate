@@ -43,11 +43,12 @@ describe("aiDeclarationRows (#1164)", () => {
     // The total is hidden too, or it would give the hidden ALL count away.
     const rows = aiDeclarationRows(new Map([["NONE", 9], ["ALL", 3], ["UNDECLARED", 8]]));
     expect(rows.total).toBeNull();
+    // Shares are hidden too: 9 at 45% would give the total, and with it the hidden 3.
     expect(rows.levels).toEqual([
-      { level: "NONE", count: 9, share: 45 },
-      { level: "PARTLY", count: 0, share: 0 },
+      { level: "NONE", count: 9, share: null },
+      { level: "PARTLY", count: 0, share: null },
       { level: "ALL", count: null, share: null },
-      { level: "UNDECLARED", count: 8, share: 40 },
+      { level: "UNDECLARED", count: 8, share: null },
     ]);
   });
 
@@ -60,6 +61,14 @@ describe("aiDeclarationRows (#1164)", () => {
 
 describe("aiDeclarationRows totals (#1164)", () => {
   it("shows the total when no level is hidden", () => {
-    expect(aiDeclarationRows(new Map([["NONE", 5], ["ALL", 5]])).total).toBe(10);
+    const rows = aiDeclarationRows(new Map([["NONE", 5], ["ALL", 5]]));
+    expect(rows.total).toBe(10);
+    expect(rows.levels[0]).toEqual({ level: "NONE", count: 5, share: 50 });
+  });
+
+  it("hides a level named in hide (fewer than five listeners) however many plays it has", () => {
+    const rows = aiDeclarationRows(new Map([["NONE", 20], ["ALL", 6]]), new Set(["ALL"]));
+    expect(rows.levels[2]).toEqual({ level: "ALL", count: null, share: null });
+    expect(rows.total).toBeNull();
   });
 });

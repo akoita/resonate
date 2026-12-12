@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { pseudonymousAnalyticsActorId } from "../analytics/analytics_identity";
+import { ANALYTICS_CONSENT_POLICY_VERSION } from "../analytics/analytics_consent.service";
 import { PLAY_ACTIONS } from "../listening_stats/listening_stats.aggregate";
 
 /**
@@ -311,6 +312,12 @@ export class PreviewMeasuresService {
    * AI declarations (#1164, measurement): how the tracks added in the period
    * were declared, and how the plays in the period split by the played
    * track's declaration. Counts only, never which tracks or who played them.
+   *
+   * Plays are the ones a listener lets Resonate remember, as on their own
+   * listening stats: product analytics allowed under the current policy,
+   * playback memory on, and only after a taste reset. Both columns count
+   * tracks on `ready`/`published` releases only. The small-group rule applies
+   * to listeners: a level played by fewer than five people is hidden.
    */
   async aiDeclarationFigures(period: MeasurePeriod) {
     const [added, plays] = await Promise.all([
@@ -318,38 +325,60 @@ export class PreviewMeasuresService {
         by: ["aiDisclosureLevel"],
         where: {
           createdAt: { gte: period.from, lt: period.to },
-          release: { status: { in: ["ready", "published"] } },
+          release: { status: { in: [...COUNTED_RELEASE_STATUSES] } },
         },
         _count: { _all: true },
       }),
-      prisma.$queryRaw<Array<{ level: string; plays: number }>>(Prisma.sql`
-        SELECT t."aiDisclosureLevel"::text AS level, COUNT(*)::int AS plays
+      prisma.$queryRaw<Array<{ level: string; plays: number; listeners: number }>>(Prisma.sql`
+        SELECT t."aiDisclosureLevel"::text AS level,
+               COUNT(*)::int AS plays,
+               COUNT(DISTINCT s."userId")::int AS listeners
         FROM "AgentSignal" s
         JOIN "Track" t ON t."id" = s."trackId"
+        JOIN "Release" r ON r."id" = t."releaseId"
+        JOIN "AnalyticsConsent" c ON c."userId" = s."userId"
+        LEFT JOIN "ListenerTasteMemorySettings" m ON m."userId" = s."userId"
         WHERE s."action" IN (${Prisma.join([...PLAY_ACTIONS])})
           AND s."createdAt" >= ${period.from} AND s."createdAt" < ${period.to}
+          AND r."status" IN (${Prisma.join([...COUNTED_RELEASE_STATUSES])})
+          AND c."productAnalytics" = true
+          AND c."policyVersion" = ${ANALYTICS_CONSENT_POLICY_VERSION}
+          AND (m."userId" IS NULL OR (m."agentPlaybackTrainingEnabled" = true AND (m."resetAt" IS NULL OR s."createdAt" > m."resetAt")))
         GROUP BY 1
       `),
     ]);
     const addedBy = new Map(added.map((row) => [row.aiDisclosureLevel as string, row._count._all]));
     const playsBy = new Map(plays.map((row) => [row.level, row.plays]));
+    const smallLevels = new Set(plays.filter((row) => row.listeners < MIN_GROUP).map((row) => row.level));
     return {
       tracksAdded: aiDeclarationRows(addedBy),
-      plays: aiDeclarationRows(playsBy),
+      plays: aiDeclarationRows(playsBy, smallLevels),
     };
   }
 }
 
+const COUNTED_RELEASE_STATUSES = ["ready", "published"] as const;
+
 /** The four declaration levels, in the order the upload form asks them. */
 export const AI_DECLARATION_LEVELS = ["NONE", "PARTLY", "ALL", "UNDECLARED"] as const;
 
-export function aiDeclarationRows(counts: Map<string, number>) {
+/**
+ * Counts per level under the small-group rule. `hide` names levels to hide
+ * whatever their count (for plays: fewer than five listeners). When any level
+ * is hidden, the total and every share are hidden too: either would give the
+ * hidden count away (a share and its count give the total).
+ */
+export function aiDeclarationRows(counts: Map<string, number>, hide: Set<string> = new Set()) {
   const total = AI_DECLARATION_LEVELS.reduce((sum, level) => sum + (counts.get(level) ?? 0), 0);
+  const hidden = (level: string, count: number) => count > 0 && (count < MIN_GROUP || hide.has(level));
+  const anyHidden = AI_DECLARATION_LEVELS.some((level) => hidden(level, counts.get(level) ?? 0));
   const levels = AI_DECLARATION_LEVELS.map((level) => {
     const count = counts.get(level) ?? 0;
-    return { level, count: guard(count), share: guardedShare(count, total) };
+    return {
+      level,
+      count: hidden(level, count) ? null : count,
+      share: anyHidden ? null : guardedShare(count, total),
+    };
   });
-  // A total next to a hidden level would give the hidden count away by subtraction.
-  const anyHidden = levels.some((row) => row.count === null);
   return { total: anyHidden ? null : guard(total), levels };
 }

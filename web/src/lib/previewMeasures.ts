@@ -52,6 +52,11 @@ export function formatShare(value: number | null): string {
   return value === null ? "not shown (small group)" : `${value}%`;
 }
 
+/** A declared-AI-use total: the server hides it when one of its lines is hidden, whatever its size. */
+export function formatSplitTotal(value: GuardedCount): string {
+  return value === null ? "not shown (a line is hidden)" : value.toLocaleString("en");
+}
+
 export function formatHours(value: number | null): string {
   if (value === null) return "not shown (fewer than five answered)";
   if (value < 1) return "under an hour";

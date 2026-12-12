@@ -3,6 +3,7 @@ import {
   formatCount,
   formatHours,
   formatShare,
+  formatSplitTotal,
   weekLabel,
   type PreviewMeasures,
 } from "../../lib/previewMeasures";
@@ -113,7 +114,10 @@ export function PreviewMeasuresView({ data }: { data: PreviewMeasures }) {
       {data.aiDeclarations && (
         <section aria-labelledby="pm-ai" className="preview-measures__wide">
           <h2 id="pm-ai">Declared AI use</h2>
-          <p>As artists declared it at upload. Plays are full or repeated listens of the track.</p>
+          <p>
+            As artists declared it at upload. Plays are full or repeated listens that listeners let Resonate remember. When
+            one line is hidden, the total and the shares are hidden too, so it cannot be worked out.
+          </p>
           <table className="preview-measures__table">
             <thead>
               <tr>
@@ -125,8 +129,8 @@ export function PreviewMeasuresView({ data }: { data: PreviewMeasures }) {
               </tr>
             </thead>
             <tbody>
-              {data.aiDeclarations.tracksAdded.levels.map((row, index) => {
-                const plays = data.aiDeclarations?.plays.levels[index];
+              {data.aiDeclarations.tracksAdded.levels.map((row) => {
+                const plays = data.aiDeclarations?.plays.levels.find((entry) => entry.level === row.level);
                 return (
                   <tr key={row.level}>
                     <th scope="row">{aiDeclarationLabel(row.level)}</th>
@@ -141,9 +145,9 @@ export function PreviewMeasuresView({ data }: { data: PreviewMeasures }) {
             <tfoot>
               <tr>
                 <th scope="row">All</th>
-                <td>{formatCount(data.aiDeclarations.tracksAdded.total)}</td>
+                <td>{formatSplitTotal(data.aiDeclarations.tracksAdded.total)}</td>
                 <td></td>
-                <td>{formatCount(data.aiDeclarations.plays.total)}</td>
+                <td>{formatSplitTotal(data.aiDeclarations.plays.total)}</td>
                 <td></td>
               </tr>
             </tfoot>

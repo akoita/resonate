@@ -25,12 +25,12 @@ const data: PreviewMeasures = {
   safety: { uploadsRefusedByLimit: null, takedownReports: 0, communityReports: 0 },
   aiDeclarations: {
     tracksAdded: {
-      total: 8,
+      total: null,
       levels: [
-        { level: "NONE", count: 6, share: 75 },
-        { level: "PARTLY", count: 0, share: 0 },
+        { level: "NONE", count: 6, share: null },
+        { level: "PARTLY", count: 0, share: null },
         { level: "ALL", count: null, share: null },
-        { level: "UNDECLARED", count: 0, share: 0 },
+        { level: "UNDECLARED", count: 0, share: null },
       ],
     },
     plays: {
@@ -63,6 +63,7 @@ describe("PreviewMeasuresView (#2670)", () => {
     expect(html).toContain("Fully AI-generated");
     expect(html).toContain("66.7%");
     expect(html).toContain("33.3%");
+    expect(html).toContain("not shown (a line is hidden)");
   });
 
   it("leaves the section out for a server without it", () => {
