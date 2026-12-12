@@ -32,6 +32,14 @@ matching `/help` article in `src/lib/help/content.ts` in the same branch.
 
 See `docs/features/user_manual.md` for the full authoring and screenshot guide.
 
+## Translatable text
+
+Shell text (sidebar, top bar) comes from `src/i18n/messages/en.json` through
+`useTranslations`; see `docs/features/internationalization.md`. In a file
+listed in `src/i18n/hardcodedStrings.test.ts`, add new user-visible text to the
+catalog, never inline. Elsewhere, prefer the catalog for new shared-component
+text.
+
 ## UI conventions
 
 Use `window.confirm()` sparingly; prefer the shared `ConfirmDialog` component

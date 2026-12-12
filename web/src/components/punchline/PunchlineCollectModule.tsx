@@ -46,6 +46,7 @@ import {
 } from "./punchlineCollectHelpers";
 import "../../styles/punchline.css";
 import { useSurfaceEnabled } from "../../hooks/useProductSurfaces";
+import { signedInWithAddedPasskey } from "../../lib/addedPasskey";
 import { EMAIL_QUICK_CHECKOUT_MESSAGE, signedInWithEmail } from "../../lib/hostedKernelAccount";
 
 /**
@@ -304,7 +305,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
   const runPaidCollect = useCallback(
     async (moment: PunchlineMoment): Promise<PunchlineCollectResult> => {
       // #2876: no passkey prompt for a person who signed in with email.
-      if (signedInWithEmail()) throw new Error(EMAIL_QUICK_CHECKOUT_MESSAGE);
+      if (signedInWithEmail() || signedInWithAddedPasskey()) throw new Error(EMAIL_QUICK_CHECKOUT_MESSAGE);
       let key = webAuthnKey;
       let session = { token, userId, addresses: [userId, authAddress, smartAccountAddress] };
       if (!key || authStatus !== "authenticated" || !token || !userId) {

@@ -75,7 +75,7 @@ buttons; `true` forces it on. A browser can override either way with
 | Quick checkout for email accounts (they use the standard checkout) | #2876 |
 | Key export, and email as a second method on a passkey account | #2877, #2878 |
 | Spending caps for single-method accounts | #2879 |
-| Walk-through of the first sign-in | #2880 |
+| Cross-device walk-through (Windows, macOS, iOS, Android). The User Guide article `sign-in-and-lost-device` shipped; the script is in [sign_in_walkthrough.md](sign_in_walkthrough.md) | #2880 |
 
 Settings → Sign-in methods does not list the email method yet (#2877).
 

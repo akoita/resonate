@@ -56,6 +56,48 @@ payout or price changes.
   waiting period for changes are tracked in #2878 and #2879 and come before
   real money.
 
+## A passkey on an account created with email
+
+- **Add a passkey** (Settings → Sign-in methods, in a session opened with the
+  emailed code): the device saves a new passkey, the email key approves one
+  transaction that installs it on the account, and the device asks for the
+  passkey once more to confirm it works. From then on "Sign in with a
+  passkey" opens the same account, at the same address, so losing the mailbox
+  no longer loses the account. The page lists "Email code" and "Passkey".
+- **Remove the passkey** (same place, after a confirmation): the email key
+  approves one transaction and the passkey stops opening the account. This is
+  how a passkey on a lost device is replaced: sign in with the code, remove it,
+  add a new one.
+- One passkey, one account: a passkey that already opens its own account, or
+  is already a method of another account, is refused. An account holds one
+  added passkey at a time.
+- How it works: the passkey is installed as a second key with the wallet
+  provider's current passkey validator (Kernel `installModule`, allowed to call
+  `execute`; removal is `uninstallValidation`), built in
+  `web/src/lib/addedPasskey.ts`. The account pays its own network fee, and the
+  first such transaction also deploys the account.
+  `POST /me/sign-in-methods/passkey/check` runs before the device saves
+  anything; `POST /me/sign-in-methods/passkey` records the passkey only after
+  the validator's storage on chain shows it on the caller's own account, the
+  account's main key is an email signer, and the new passkey has signed a
+  short confirmation through the account (so a public key copied from the
+  chain cannot be recorded by someone who does not hold the passkey); `DELETE
+  /me/sign-in-methods/passkey` forgets it only after the chain shows it gone
+  (`AddedPasskeyService`, table `PasskeySignInSigner`).
+- Sign-in: after the device returns the passkey, the browser asks the public
+  `POST /auth/passkey-signer/lookup` whether it was added to an account and, if
+  so, signs in to that address with the passkey as the account's second key.
+  The lookup grants nothing: `/auth/verify` proves the signature against the
+  account (ERC-1271) as for any sign-in. A failed lookup stops the sign-in
+  rather than treating the passkey as a new account.
+- `GET /me/sign-in-methods` lists it under `addedPasskeys: [{ id, addedAt }]`.
+- Checked on the test network with `experiments/second-signer-spike/passkey_on_email.ts`:
+  add, sign in, pay with the passkey alone, remove, refused afterwards.
+- Tests: `added_passkey.integration.spec.ts`, `addedPasskey.test.ts`,
+  `AddPasskeySignIn.test.tsx`, `SignInMethodsPanel.test.tsx`.
+- Not yet: quick checkout in a session opened with an added passkey (standard
+  checkout works), and the admin user record does not count an added passkey.
+
 ## How it works
 
 - `GET /me/sign-in-methods` (signed-in) returns
@@ -68,6 +110,13 @@ payout or price changes.
 - Tests: `auth.integration.spec.ts`, `email_sign_in_signer.integration.spec.ts`,
   `SignInMethodsPanel.test.tsx`, `AddEmailSignIn.test.tsx`,
   `addEmailSignIn.test.ts`.
+
+## User Guide
+
+`/help/sign-in-and-lost-device` (#2880) explains the ways in, the sign-in
+window, several accounts on one browser, adding email sign-in and what to do
+after losing a device. Screenshots come from the sign-in capture pass
+(`CAPTURE_SIGN_IN=true`, see [user_manual.md](user_manual.md)).
 
 ## Not yet (tracked in #2877 and the sprint plan)
 

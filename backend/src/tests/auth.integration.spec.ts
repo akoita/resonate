@@ -149,7 +149,7 @@ describe('AuthService wallet identity persistence (integration)', () => {
     expect(Date.parse(passkey.lastUsedAt)).toBeGreaterThanOrEqual(Date.parse(passkey.addedAt));
 
     // An account that never signed in with a passkey has none to show.
-    expect(await service.listSignInMethods(USER_ID)).toEqual({ passkeys: [], emails: [] });
+    expect(await service.listSignInMethods(USER_ID)).toEqual({ passkeys: [], emails: [], addedPasskeys: [] });
   });
 
   it('authorizes JWT subjects and persisted linked wallet or owner addresses', async () => {

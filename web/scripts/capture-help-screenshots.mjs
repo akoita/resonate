@@ -68,6 +68,11 @@
  *   CAPTURE_PUBLIC=false CAPTURE_AUTH=false CAPTURE_OFFICIAL_STEMS=true \
  *     BASE_URL=http://localhost:3001 node scripts/capture-help-screenshots.mjs
  *
+ *   # Sign-in pass (the sign-in window and Settings → Sign-in methods; a local
+ *   # dev server with mock auth is enough, no backend):
+ *   CAPTURE_PUBLIC=false CAPTURE_AUTH=false CAPTURE_SIGN_IN=true \
+ *     BASE_URL=http://localhost:3001 node scripts/capture-help-screenshots.mjs
+ *
  * Requirements: a Chromium browser for Playwright
  *   npx playwright install chromium
  *   (or set CHROMIUM_EXECUTABLE_PATH to an installed Chromium binary)
@@ -106,6 +111,7 @@ const CAPTURE_REMIX = process.env.CAPTURE_REMIX === "true";
 const CAPTURE_CRATES = process.env.CAPTURE_CRATES === "true";
 const CAPTURE_SEEDED = process.env.CAPTURE_SEEDED === "true";
 const CAPTURE_OFFICIAL_STEMS = process.env.CAPTURE_OFFICIAL_STEMS === "true";
+const CAPTURE_SIGN_IN = process.env.CAPTURE_SIGN_IN === "true";
 const OWNER_USER_ID = "e2e-user-00000000-0000-0000-0000-000000000001";
 const OWNER_WALLET_ADDRESS = "0x1234567890abcdef1234567890abcdef12345678";
 const OUT_DIR = path.resolve(
@@ -1518,6 +1524,83 @@ async function captureOfficialStems(browser) {
   await ctx.close();
 }
 
+// ── Sign-in pass (#2880) ─────────────────────────────────────────────────
+// The sign-in window (signed out, a remembered email account) and Settings →
+// Sign-in methods for a passkey-only account. Email sign-in is forced on for
+// the browser, the methods list is mocked, and no provider or backend is
+// reached: nothing is typed or sent.
+const SIGN_IN_TARGETS = [
+  {
+    file: "sign-in-window.png",
+    signedIn: false,
+    prepare: async (page) => {
+      await page.goto(`${BASE_URL}/catalog`, { waitUntil: "domcontentloaded", timeout: 90000 });
+      // The top bar hydrates after the first paint; click until the window opens.
+      const signIn = page.getByRole("button", { name: "Sign in", exact: true }).first();
+      const offered = page.getByRole("button", { name: /Continue as/ });
+      for (let attempt = 0; attempt < 15 && !(await offered.isVisible()); attempt += 1) {
+        await signIn.click({ timeout: 5000 }).catch(() => undefined);
+        await page.waitForTimeout(2000);
+      }
+      await offered.waitFor({ timeout: 15000 });
+      await page.evaluate(() => document.activeElement?.blur());
+      // The window alone, with a little of the page around it.
+      const dialog = page.getByRole("dialog").filter({ hasText: "Sign in to Resonate" });
+      return { clip: await unionClip(page, [dialog], 24) };
+    },
+  },
+  {
+    file: "sign-in-methods.png",
+    signedIn: true,
+    prepare: async (page) => {
+      await page.route("**/me/sign-in-methods", (request) => request.fulfill({ json: {
+        passkeys: [{ id: "guide-passkey", addedAt: "2026-11-20T09:12:00.000Z", lastUsedAt: "2026-12-10T18:40:00.000Z" }],
+        emails: [],
+      } }));
+      await page.goto(`${BASE_URL}/settings?section=sign-in`, { waitUntil: "domcontentloaded", timeout: 90000 });
+      const add = page.getByRole("button", { name: "Add email sign-in" });
+      await add.waitFor({ timeout: 45000 });
+      // The Sign-in methods panel, from its heading to its last button.
+      const heading = page.getByRole("heading", { name: "Sign-in methods" }).first();
+      const last = page.getByRole("button", { name: "Manage email notices" });
+      const list = page.locator(".sign-in-methods__list").first();
+      return { clip: await unionClip(page, [heading, list, add, last], 28) };
+    },
+  },
+];
+
+async function captureSignIn(browser) {
+  for (const target of SIGN_IN_TARGETS) {
+    if (process.env.CAPTURE_ONLY && target.file !== process.env.CAPTURE_ONLY) continue;
+    const ctx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      locale: "en-US",
+      timezoneId: "UTC",
+      reducedMotion: "reduce",
+    });
+    await ctx.addInitScript(({ auth, signedIn }) => {
+      localStorage.setItem("resonate.preview.emailSignIn", "1");
+      sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
+      if (signedIn) {
+        localStorage.setItem("resonate.token", auth.token);
+        localStorage.setItem("resonate.address", auth.address);
+        localStorage.setItem("resonate.mock_auth", "true");
+      } else {
+        localStorage.setItem("resonate.signIn.last", JSON.stringify({ kind: "email", email: "kim@example.org" }));
+      }
+    }, { auth: MOCK_AUTH, signedIn: target.signedIn });
+    const page = await ctx.newPage();
+    const shot = await target.prepare(page);
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(OUT_DIR, target.file), ...(shot.clip ? { clip: shot.clip } : {}) });
+    console.log(`✓ [sign-in] ${target.file}`);
+    await ctx.close();
+  }
+}
+
 async function main() {
   // CHROMIUM_EXECUTABLE_PATH: use an already-installed Chromium whose build
   // differs from the one this Playwright version expects.
@@ -1569,6 +1652,7 @@ async function main() {
     if (CAPTURE_CRATES) await captureCrates(browser);
     if (CAPTURE_SEEDED) await captureSeeded(browser);
     if (CAPTURE_OFFICIAL_STEMS) await captureOfficialStems(browser);
+    if (CAPTURE_SIGN_IN) await captureSignIn(browser);
   } finally {
     await browser.close();
   }
