@@ -216,7 +216,7 @@ async function uniqueIndexesIncluding(tx: Tx, table: string, column: string): Pr
     Array<{ columns: string[]; partial: boolean; key_count: number }>
   >(
     `
-    SELECT array_agg(a.attname ORDER BY k.ord) AS columns,
+    SELECT array_agg(a.attname::text ORDER BY k.ord) AS columns,
            (i.indpred IS NOT NULL) AS partial,
            i.indnkeyatts::int AS key_count
     FROM pg_index i
@@ -242,7 +242,7 @@ async function uniqueIndexesIncluding(tx: Tx, table: string, column: string): Pr
 
 async function moneyColumns(tx: Tx, table: string): Promise<string[]> {
   const rows = await tx.$queryRawUnsafe<Array<{ column_name: string; data_type: string }>>(
-    `SELECT column_name, data_type
+    `SELECT column_name::text AS column_name, data_type::text AS data_type
      FROM information_schema.columns
      WHERE table_schema = current_schema() AND table_name = $1`,
     table,
@@ -286,7 +286,7 @@ async function dependentRowCount(tx: Tx, table: string, ctids: string[]): Promis
     Array<{ child_table: string; child_col: string | null; parent_col: string | null; width: number }>
   >(
     `
-    SELECT child.relname AS child_table, ca.attname AS child_col, pa.attname AS parent_col,
+    SELECT child.relname::text AS child_table, ca.attname::text AS child_col, pa.attname::text AS parent_col,
            array_length(con.conkey, 1)::int AS width
     FROM pg_constraint con
     JOIN pg_class child ON child.oid = con.conrelid
