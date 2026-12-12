@@ -13,6 +13,7 @@ import { WelcomeFundsController } from "./welcome_funds.controller";
 import { SignInMethodsController } from "./sign_in_methods.controller";
 import { AuthNonceService } from "./auth_nonce.service";
 import { AuthService } from "./auth.service";
+import { AddedPasskeyService } from "./added_passkey.service";
 import { EmailSignInSignerService } from "./email_sign_in_signer.service";
 import { JwtStrategy } from "./jwt.strategy";
 import {
@@ -119,6 +120,7 @@ function getChainFromConfig(config: ConfigService): { chain: Chain; transport: R
   providers: [
     AuthService,
     EmailSignInSignerService,
+    AddedPasskeyService,
     AuthNonceService,
     SignupFaucetService,
     { provide: SIGNUP_FAUCET_STORE, useClass: PrismaSignupFaucetStore },

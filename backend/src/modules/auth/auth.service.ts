@@ -10,6 +10,8 @@ export type SignInMethods = {
   passkeys: Array<{ id: string; addedAt: string; lastUsedAt: string }>;
   /** Email sign-ins added next to a passkey. The address itself is not known here. */
   emails: Array<{ id: string; addedAt: string }>;
+  /** A passkey added to an account whose main key is an email sign-in. */
+  addedPasskeys: Array<{ id: string; addedAt: string }>;
 };
 
 @Injectable()
@@ -165,6 +167,11 @@ export class AuthService {
       orderBy: { createdAt: "asc" },
       select: { id: true, createdAt: true },
     });
+    const addedPasskeys = await prisma.passkeySignInSigner.findMany({
+      where: { userId: userId.toLowerCase() },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, createdAt: true },
+    });
     return {
       passkeys: passkeys.map((passkey) => ({
         id: passkey.id,
@@ -172,6 +179,7 @@ export class AuthService {
         lastUsedAt: passkey.updatedAt.toISOString(),
       })),
       emails: emails.map((email) => ({ id: email.id, addedAt: email.createdAt.toISOString() })),
+      addedPasskeys: addedPasskeys.map((passkey) => ({ id: passkey.id, addedAt: passkey.createdAt.toISOString() })),
     };
   }
 

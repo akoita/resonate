@@ -82,6 +82,37 @@ describe("SignInMethodsView", () => {
     expect(html).toContain("You have two ways in");
   });
 
+  it("offers a passkey to an email account, and lists it once added (#2877)", () => {
+    const base = { onRetry: vi.fn(), onOpenEmail: vi.fn(), addPasskey: <p>PASSKEY BLOCK</p> };
+    const alone = renderToStaticMarkup(
+      <SignInMethodsView {...base} load={{ status: "ready", methods: { passkeys: [] } }} emailAccount={{ label: null }} />,
+    );
+    expect(alone).toContain("PASSKEY BLOCK");
+    expect(alone).toContain("you lose the way into this account");
+
+    const added = { id: "ap-1", addedAt: "2026-12-11T22:00:00.000Z" };
+    const both = renderToStaticMarkup(
+      <SignInMethodsView {...base} load={{ status: "ready", methods: { passkeys: [], addedPasskeys: [added] } }} emailAccount={{ label: "k•••@example.org" }} />,
+    );
+    expect(both).toContain('data-state="email-passkey"');
+    expect(both).toContain(`Added ${formatSignInDate(added.addedAt)}`);
+    expect(both).toContain("You have two ways in");
+    expect(both).not.toContain("you lose the way into this account");
+    expect(both).not.toContain("sign in with your email code first");
+  });
+
+  it("keeps the email account view when the session was opened with the added passkey", () => {
+    const methods = { passkeys: [], addedPasskeys: [{ id: "ap-1", addedAt: "2026-12-11T22:00:00.000Z" }] };
+    const html = renderToStaticMarkup(
+      <SignInMethodsView load={{ status: "ready", methods }} onRetry={vi.fn()} onOpenEmail={vi.fn()} />,
+    );
+    expect(html).toContain('data-state="email-passkey"');
+    expect(html).toContain("Email code");
+    expect(html).toContain("Sent to the address you signed up with");
+    expect(html).toContain("sign in with your email code first");
+    expect(html).not.toContain("No passkey is recorded");
+  });
+
   it("ignores a date it cannot read", () => {
     expect(formatSignInDate("not a date")).toBeNull();
   });

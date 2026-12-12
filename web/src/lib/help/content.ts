@@ -1380,9 +1380,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Fully AI-generated tracks are", "Where"],
             rows: [
-              ["Available", "Catalog, search, artist pages, playlists, direct links, playback and Browse stems."],
+              ["Available", "Catalog, search, artist pages, playlists, direct links and playback."],
               ["Left out", "Personalized recommendations, AI DJ picks, Trending and the activity that ranks Top Artists."],
-              ["Never sold or paid", "No marketplace listing, stem sale, paid licence or payout."],
+              ["Never sold or paid", "No Buy, List or price controls, no marketplace listing, stem sale, paid licence or payout. Their stems show Not for sale."],
             ],
           },
           {

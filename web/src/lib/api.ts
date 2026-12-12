@@ -4148,6 +4148,8 @@ export type SignInMethodsState = {
   passkeys: Array<{ id: string; addedAt: string; lastUsedAt: string }>;
   /** Email sign-ins added next to a passkey (#2877). */
   emails?: Array<{ id: string; addedAt: string }>;
+  /** A passkey added to an account whose main key is an email sign-in (#2877). */
+  addedPasskeys?: Array<{ id: string; addedAt: string }>;
 };
 
 export type EmailSignerRecord = {
@@ -4186,6 +4188,42 @@ export async function lookupEmailSigner(signerAddress: string) {
   const result = await apiRequest<{
     account: { accountAddress: string; chainId: number; passkey: { pubX: string; pubY: string; idHash: string } } | null;
   }>("/auth/email-signer/lookup", { method: "POST", body: JSON.stringify({ signerAddress }) });
+  return result.account;
+}
+
+export type AddedPasskeyRecord = { pubX: string; pubY: string; idHash: string; issuedAt: string; signature: string };
+
+/**
+ * Whether this account can take a passkey as a second method. Asked before the
+ * device creates one. Fails with code `passkey_account`.
+ */
+export function checkPasskeySignInMethod(token: string) {
+  return apiRequest<{ ok: true }>("/me/sign-in-methods/passkey/check", { method: "POST" }, token);
+}
+
+/**
+ * Records a passkey the account's main key has just installed. Fails with a
+ * `code`: `not_installed`, `passkey_not_proven`, `passkey_has_account`,
+ * `passkey_in_use`, `passkey_account`.
+ */
+export function addPasskeySignInMethod(token: string, record: AddedPasskeyRecord) {
+  return apiRequest<{ id: string; addedAt: string }>(
+    "/me/sign-in-methods/passkey",
+    { method: "POST", body: JSON.stringify(record) },
+    token,
+  );
+}
+
+/** Forgets the added passkey once the account has removed it. Fails with code `still_installed`. */
+export function removePasskeySignInMethod(token: string) {
+  return apiRequest<{ removed: boolean }>("/me/sign-in-methods/passkey", { method: "DELETE" }, token);
+}
+
+/** The email account a passkey was added to, or null. Public; grants nothing. */
+export async function lookupPasskeySigner(key: { pubKeyX: string; pubKeyY: string }) {
+  const result = await apiRequest<{
+    account: { accountAddress: string; chainId: number; ownerAddress: string } | null;
+  }>("/auth/passkey-signer/lookup", { method: "POST", body: JSON.stringify(key) });
   return result.account;
 }
 

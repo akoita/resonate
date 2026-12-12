@@ -35,9 +35,12 @@ import { TrustService } from "../trust/trust.service";
 import { NotificationService } from "../notifications/notification.service";
 import {
   deriveListingLifecycleStatus,
+  indexedListingStatus,
   LISTING_EXPIRING_SOON_WINDOW_MS,
+  REFUSED_LISTING_STATUS,
   type ListingLifecycleStatus,
 } from "./listing-lifecycle";
+import { FULLY_AI_NOT_PAID_REFUSAL } from "../catalog/ai-disclosure.policy";
 import { bestStandardLicenseTier } from "./stem_license_tier";
 import { toStakeClaimView, UNKNOWN_STAKE_CLAIM_STATE, type StakeClaimView } from "./stake-claim-state";
 import {
@@ -665,10 +668,25 @@ export class ContractsService implements OnModuleInit {
         }
 
         if (stemId) {
+          // Same refusal as the Listed handler: a late-linked listing of a
+          // fully AI-generated track is never offered (ADR-BM-5 amendment).
+          const linkedStem = await prisma.stem.findUnique({
+            where: { id: stemId },
+            select: { track: { select: { aiDisclosureLevel: true } } },
+          });
+          const refused =
+            indexedListingStatus(linkedStem?.track?.aiDisclosureLevel) === REFUSED_LISTING_STATUS;
           await prisma.stemListing.update({
             where: { id: listing.id },
-            data: { stemId },
+            data: refused
+              ? { stemId, status: REFUSED_LISTING_STATUS, cancelledAt: new Date() }
+              : { stemId },
           });
+          if (refused) {
+            this.logger.warn(
+              `Refused orphan listing ${listing.listingId}: ${FULLY_AI_NOT_PAID_REFUSAL.code}`,
+            );
+          }
           fixedCount++;
           this.logger.log(`Linked orphan listing ${listing.listingId} to stem ${stemId}`);
         }
@@ -854,10 +872,11 @@ export class ContractsService implements OnModuleInit {
           listedAt: new Date(event.occurredAt),
         };
 
+        let listedStemId: string | null = null;
         if (nftMint?.stemId) {
-          listingData.stem = { connect: { id: nftMint.stemId } };
+          listedStemId = nftMint.stemId;
         } else if (tokenIntent?.stemId) {
-          listingData.stem = { connect: { id: tokenIntent.stemId } };
+          listedStemId = tokenIntent.stemId;
         } else {
           // Fallback: try finding stem via ipnftId (handles race condition
           // where Listed event arrives before StemMinted is fully processed)
@@ -865,7 +884,27 @@ export class ContractsService implements OnModuleInit {
             where: { ipnftId: event.tokenId },
           });
           if (stemByToken) {
-            listingData.stem = { connect: { id: stemByToken.id } };
+            listedStemId = stemByToken.id;
+          }
+        }
+        if (listedStemId) {
+          listingData.stem = { connect: { id: listedStemId } };
+          // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never
+          // sold. The contract cannot know a track's AI disclosure, so the
+          // indexer refuses the listing: the row is kept for audit but is
+          // never offered or purchasable in Resonate.
+          const listedStem = await prisma.stem.findUnique({
+            where: { id: listedStemId },
+            select: { track: { select: { aiDisclosureLevel: true } } },
+          });
+          const status = indexedListingStatus(listedStem?.track?.aiDisclosureLevel);
+          if (status === REFUSED_LISTING_STATUS) {
+            listingData.status = status;
+            listingData.cancelledAt = new Date(event.occurredAt);
+            this.logger.warn(
+              `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
+              `${FULLY_AI_NOT_PAID_REFUSAL.code} (fully AI-generated track)`,
+            );
           }
         }
 
@@ -1506,6 +1545,15 @@ export class ContractsService implements OnModuleInit {
         ...(maxPrice && { pricePerUnit: { lte: maxPrice } }),
         ...(Object.keys(stemFilter).length > 0 ? { stem: stemFilter } : {}),
         ...(searchConditions.length > 0 ? { OR: searchConditions } : {}),
+        // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never
+        // sold, so listings minted before the rule are not offered either.
+        // A listing with no linked stem yet is kept, as before.
+        AND: [{
+          OR: [
+            { stemId: null },
+            { stem: { track: { aiDisclosureLevel: { not: "ALL" } } } },
+          ],
+        }],
       },
       select: {
         id: true,
