@@ -17,6 +17,7 @@ import { Queue } from "bullmq";
 import { randomInt, randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { toPrismaBytes } from "../../db/bytes";
 import { EventBus } from "../shared/event_bus";
 import {
   RemixEligibilityService,
@@ -4200,7 +4201,7 @@ export class RemixProjectService {
                   // the AI-generation flow.
                   data:
                     storageResult.provider === "local"
-                      ? audioBytes
+                      ? toPrismaBytes(audioBytes)
                       : undefined,
                   mimeType,
                   // Pricing seed (#1413): so the master stem has a listing

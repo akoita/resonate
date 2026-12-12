@@ -30,6 +30,7 @@ import { join } from "path";
 import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { prisma } from "../db/prisma";
+import { toPrismaBytes } from "../db/bytes";
 import {
   EncryptionService,
   RenderDecryptionError,
@@ -405,7 +406,7 @@ describe("FfmpegStemAudioMixer decrypt-for-render boundary (integration)", () =>
           trackId: E2E_TRACK,
           type: "vocals",
           uri: "db://bytes",
-          data: ciphertext,
+          data: toPrismaBytes(ciphertext),
           isEncrypted: true,
           encryptionMetadata,
         },
@@ -960,7 +961,7 @@ const audiowmarkAvailable = (() => {
           trackId: WM_TRACK,
           type: "other",
           uri: "db://bytes",
-          data: noisyWav(20),
+          data: toPrismaBytes(noisyWav(20)),
           mimeType: "audio/wav",
           isEncrypted: false,
         },

@@ -4,6 +4,7 @@ import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArti
 import { EventBus } from "../shared/event_bus";
 import { validateArtworkUpload } from "../shared/artwork-validation";
 import { prisma } from "../../db/prisma";
+import { bytesToBuffer, toPrismaBytes } from "../../db/bytes";
 import { hasReleaseManagementAccess } from "../management/management-access";
 import { EncryptionService } from "../encryption/encryption.service";
 import { StorageProvider } from "../storage/storage_provider";
@@ -942,7 +943,7 @@ export class CatalogService implements OnModuleInit {
             trackId: trackData.id,
             type: stem.type,
             uri: stem.uri,
-            data: stem.data,
+            data: toPrismaBytes(stem.data),
             mimeType: stem.mimeType,
             durationSeconds: stem.durationSeconds,
             audioFeatures:
@@ -957,7 +958,7 @@ export class CatalogService implements OnModuleInit {
           update: {
             type: stem.type,
             uri: stem.uri,
-            data: stem.data,
+            data: toPrismaBytes(stem.data),
             mimeType: stem.mimeType,
             durationSeconds: stem.durationSeconds,
             audioFeatures:
@@ -1052,7 +1053,7 @@ export class CatalogService implements OnModuleInit {
               status: "processing",
               processingError: null,
               rightsSourceType: event.sourceType || "direct_upload",
-              artworkData: event.artworkData,
+              artworkData: toPrismaBytes(event.artworkData),
               artworkMimeType: event.artworkMimeType,
               title: event.metadata?.title ?? undefined,
               type: event.metadata?.type ?? undefined,
@@ -1092,7 +1093,7 @@ export class CatalogService implements OnModuleInit {
                 ? new Date(event.metadata.releaseDate)
                 : undefined,
               explicit: event.metadata?.explicit ?? false,
-              artworkData: event.artworkData,
+              artworkData: toPrismaBytes(event.artworkData),
               artworkMimeType: event.artworkMimeType,
               tracks: {
                 create: event.metadata?.tracks?.map((t: any) => {
@@ -1343,7 +1344,7 @@ export class CatalogService implements OnModuleInit {
                     trackId: trackData.id,
                     type: stem.type,
                     uri: stem.uri,
-                    data: stem.data, // Present in sync/test mode, undefined in production (fetched from storage URI)
+                    data: toPrismaBytes(stem.data), // Present in sync/test mode, undefined in production (fetched from storage URI)
                     mimeType: stem.mimeType,
                     durationSeconds: stem.durationSeconds,
                     // Sanitized worker measurements (#1184); undefined (old
@@ -1359,7 +1360,7 @@ export class CatalogService implements OnModuleInit {
                   update: {
                     type: stem.type,
                     uri: stem.uri,
-                    data: stem.data, // Present in sync/test mode, undefined in production
+                    data: toPrismaBytes(stem.data), // Present in sync/test mode, undefined in production
                     mimeType: stem.mimeType,
                     durationSeconds: stem.durationSeconds,
                     audioFeatures:
@@ -3618,7 +3619,7 @@ export class CatalogService implements OnModuleInit {
       return tx.release.update({
         where: { id: releaseId },
         data: {
-          artworkData: artwork.buffer,
+          artworkData: toPrismaBytes(artwork.buffer),
           artworkMimeType: validatedArtwork.mimeType,
           artworkRevision: { increment: 1 },
         },
@@ -4272,7 +4273,7 @@ export class CatalogService implements OnModuleInit {
 
     // 1. Data is stored in DB
     if (stem.data) {
-      return { data: stem.data, mimeType: stem.mimeType || "audio/mpeg" };
+      return { data: bytesToBuffer(stem.data), mimeType: stem.mimeType || "audio/mpeg" };
     }
 
     // 2. Local storage provider - try to read from disk
