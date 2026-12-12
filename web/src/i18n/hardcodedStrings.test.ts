@@ -13,6 +13,7 @@ const MIGRATED_FILES = [
   "src/components/auth/ConnectButton.tsx",
   "src/components/auth/SignedInChip.tsx",
   "src/components/auth/SignupEmailPrompt.tsx",
+  "src/components/crates/CrateWatchView.tsx",
   "src/components/email/EmailLinkPages.tsx",
   "src/components/layout/AppShell.tsx",
   "src/components/layout/GlobalPlaylistPanel.tsx",

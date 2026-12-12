@@ -1,3 +1,4 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import {
   formatWatchDate,
@@ -9,6 +10,9 @@ import {
   watchSummaryText,
 } from "./crateWatch";
 import type { CrateWatch } from "./crates";
+import en from "../i18n/messages/en.json";
+
+const t = createTranslator({ locale: "en", messages: en, namespace: "CrateWatch" });
 
 const allowed = { allowed: true, reason: "free_for_everyone", policyVersion: "v1" };
 const denied = { allowed: false, reason: "subscription_required", policyVersion: "v2" };
@@ -39,27 +43,29 @@ describe("crate watch rules", () => {
   });
 
   it("says what is happening now", () => {
-    expect(watchStatusText(watch({ mode: "notify", expiresAt: "2026-12-31T12:00:00.000Z" }))).toBe(
+    expect(watchStatusText(watch({ mode: "notify", expiresAt: "2026-12-31T12:00:00.000Z" }), t)).toBe(
       "Watching until Dec 31, 2026",
     );
-    expect(watchStatusText(watch({ mode: "off", expiresAt: "2026-09-01T12:00:00.000Z" }))).toBe(
+    expect(watchStatusText(watch({ mode: "off", expiresAt: "2026-09-01T12:00:00.000Z" }), t)).toBe(
       "Watching ended Sep 1, 2026",
     );
-    expect(watchStatusText(watch())).toBe("Not watching");
+    expect(watchStatusText(watch(), t)).toBe("Not watching");
   });
 
   it("summarises the month", () => {
     const summary = (matches: number, notified: number) => ({ month: "2026-10", matches, notified });
-    expect(watchSummaryText(summary(3, 3))).toBe("3 new matches this month");
-    expect(watchSummaryText(summary(1, 1))).toBe("1 new match this month");
-    expect(watchSummaryText(summary(0, 0))).toBe("No new matches this month yet");
-    expect(watchNotifiedNote(summary(3, 3))).toBeNull();
-    expect(watchNotifiedNote(summary(3, 2))).toContain("2 of 3 sent a notification");
+    expect(watchSummaryText(summary(3, 3), t)).toBe("3 new matches this month");
+    expect(watchSummaryText(summary(1, 1), t)).toBe("1 new match this month");
+    expect(watchSummaryText(summary(0, 0), t)).toBe("No new matches this month yet");
+    expect(watchNotifiedNote(summary(3, 3), t)).toBeNull();
+    expect(watchNotifiedNote(summary(3, 2), t)).toContain("2 of 3 sent a notification");
   });
 
   it("labels and links a match", () => {
-    expect(watchMatchLabel({ title: "Night Drive", artistName: "Ada" })).toBe("Night Drive by Ada");
-    expect(watchMatchLabel({ title: "Night Drive", artistName: null })).toBe("Night Drive");
+    expect(watchMatchLabel({ title: "Night Drive", artistName: "Ada" }, t)).toBe("Night Drive by Ada");
+    expect(watchMatchLabel({ title: "Night Drive", artistName: null }, t)).toBe("Night Drive");
+    expect(t("duration", { days: 90 })).toBe("90 days");
+    expect(t("duration", { days: 365 })).toBe("1 year");
     expect(watchMatchHref({ releaseId: "r 1" })).toBe("/release/r%201");
     expect(watchMatchHref({ releaseId: null })).toBeNull();
   });

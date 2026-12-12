@@ -1,4 +1,6 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import en from "../../i18n/messages/en.json";
 import type { DiscoveryJournalItem } from "../../lib/api";
 import {
     followUpLabel,
@@ -7,6 +9,8 @@ import {
     journalItemToLocalTrack,
     trackCountLabel,
 } from "./journal";
+
+const t = createTranslator({ locale: "en", messages: en, namespace: "Journal" });
 
 const NOW = new Date("2026-06-15T15:00:00.000Z");
 
@@ -29,30 +33,30 @@ const item: DiscoveryJournalItem = {
 
 describe("formatGroupLabel", () => {
     it("labels recent UTC days relatively", () => {
-        expect(formatGroupLabel({ date: "2026-06-15", sessionId: null }, NOW)).toBe("Today");
-        expect(formatGroupLabel({ date: "2026-06-14", sessionId: null }, NOW)).toBe("Yesterday");
-        expect(formatGroupLabel({ date: "2026-06-11", sessionId: null }, NOW)).toBe("4 days ago");
+        expect(formatGroupLabel({ date: "2026-06-15", sessionId: null }, t, NOW)).toBe("Today");
+        expect(formatGroupLabel({ date: "2026-06-14", sessionId: null }, t, NOW)).toBe("Yesterday");
+        expect(formatGroupLabel({ date: "2026-06-11", sessionId: null }, t, NOW)).toBe("4 days ago");
     });
 
     it("uses a full date after a week", () => {
-        expect(formatGroupLabel({ date: "2026-05-20", sessionId: null }, NOW)).toBe("May 20, 2026");
+        expect(formatGroupLabel({ date: "2026-05-20", sessionId: null }, t, NOW)).toBe("May 20, 2026");
     });
 
     it("marks session groups", () => {
-        expect(formatGroupLabel({ date: "2026-06-14", sessionId: "s1" }, NOW)).toBe("Yesterday · AI DJ session");
+        expect(formatGroupLabel({ date: "2026-06-14", sessionId: "s1" }, t, NOW)).toBe("Yesterday · AI DJ session");
     });
 
     it("never throws on a malformed date", () => {
-        expect(formatGroupLabel({ date: "nope", sessionId: null }, NOW)).toBe("Earlier");
+        expect(formatGroupLabel({ date: "nope", sessionId: null }, t, NOW)).toBe("Earlier");
     });
 });
 
 describe("journal helpers", () => {
     it("labels the follow-up and counts tracks", () => {
-        expect(followUpLabel("saved")).toBe("Saved");
-        expect(followUpLabel("replayed")).toBe("Replayed");
-        expect(trackCountLabel(1)).toBe("1 track");
-        expect(trackCountLabel(3)).toBe("3 tracks");
+        expect(followUpLabel("saved", t)).toBe("Saved");
+        expect(followUpLabel("replayed", t)).toBe("Replayed");
+        expect(trackCountLabel(1, t)).toBe("1 track");
+        expect(trackCountLabel(3, t)).toBe("3 tracks");
     });
 
     it("detects an empty journal", () => {
