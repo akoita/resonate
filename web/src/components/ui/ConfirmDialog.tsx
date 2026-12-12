@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { useFocusContainment } from "./useFocusContainment";
 
 interface ConfirmDialogProps {
@@ -86,12 +87,13 @@ export function ConfirmDialog({
     isOpen,
     title,
     message,
-    confirmLabel = "Confirm",
-    cancelLabel = "Cancel",
+    confirmLabel,
+    cancelLabel,
     variant = "default",
     onConfirm,
     onCancel,
 }: ConfirmDialogProps) {
+    const t = useTranslations("Common");
     const [mounted, setMounted] = useState(false);
     const [animating, setAnimating] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -324,7 +326,7 @@ export function ConfirmDialog({
                         onClick={onCancel}
                         disabled={loading}
                     >
-                        {cancelLabel}
+                        {cancelLabel ?? t("cancel")}
                     </button>
                     <button
                         className="confirm-dialog-confirm-btn"
@@ -356,7 +358,7 @@ export function ConfirmDialog({
                                     strokeWidth="3" strokeLinecap="round" />
                             </svg>
                         )}
-                        {loading ? "Processing…" : confirmLabel}
+                        {loading ? t("processing") : (confirmLabel ?? t("confirm"))}
                     </button>
                 </div>
             </div>

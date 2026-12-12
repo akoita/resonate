@@ -1,5 +1,6 @@
 "use client";
 
+import { useErrorText } from "../../i18n/errors";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { getContactEmail, setContactEmail, type ContactEmailState } from "../../lib/api";
@@ -217,6 +218,7 @@ export default function EmailPromptCard({
   /** Called when "Add an email" opens Settings, e.g. so a dropdown can close. */
   onNavigate?: () => void;
 }) {
+  const errorText = useErrorText();
   const { visible, token, dismiss } = useEmailPrompt(context, enabled);
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState("");
@@ -248,7 +250,7 @@ export default function EmailPromptCard({
   const submit = async () => {
     if (!token || busy) return;
     const problem = validateContactEmailInput(draft);
-    setDraftError(problem);
+    setDraftError(problem ? errorText(problem) : null);
     if (problem) return;
     setBusy(true);
     setActionError(null);
@@ -257,7 +259,7 @@ export default function EmailPromptCard({
       track("onboarding.step_completed", { action: "address_added" });
       setSent(true);
     } catch (error) {
-      setActionError(describeContactEmailError(error));
+      setActionError(errorText(describeContactEmailError(error)));
     } finally {
       setBusy(false);
     }

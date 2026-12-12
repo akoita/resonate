@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   APP_NAME,
   APP_TAGLINE,
@@ -37,6 +38,7 @@ interface AboutModalProps {
 // 12% white fill + 64px blur + primary-tinted glow used by ConfirmDialog
 // so the About sheet visually belongs to the same layer.
 export function AboutModal({ isOpen, onClose }: AboutModalProps) {
+  const t = useTranslations("About");
   const [mounted, setMounted] = useState(false);
   const [animating, setAnimating] = useState(false);
   // What the server is running, read when the box opens. The app build is
@@ -257,7 +259,7 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
           <div style={{ display: "flex", flexDirection: "column" }}>
             {appVersion || appBuild ? (
               <div className="about-row">
-                <span className="about-label">Version</span>
+                <span className="about-label">{t("version")}</span>
                 <span className="about-build" data-testid="about-app-version">
                   {appVersion ? `v${appVersion}` : null}
                   {appVersion && appBuild ? " · " : null}
@@ -267,27 +269,27 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
             ) : null}
             {serverBuild ? (
               <div className="about-row">
-                <span className="about-label">Server</span>
+                <span className="about-label">{t("server")}</span>
                 <span data-testid="about-server-version">
                   <BuildStampValue stamp={serverBuild} />
                 </span>
               </div>
             ) : null}
             <div className="about-row">
-              <span className="about-label">User guide</span>
+              <span className="about-label">{t("userGuide")}</span>
               <Link className="about-link" href="/help" onClick={onClose}>
-                Learn how to use Resonate →
+                {t("learn")}
               </Link>
             </div>
             <div className="about-row">
-              <span className="about-label">Issues</span>
+              <span className="about-label">{t("issues")}</span>
               <a
                 className="about-link"
                 href={ISSUES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Report a bug ↗
+                {t("reportBug")}
               </a>
             </div>
           </div>
@@ -309,7 +311,7 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
             onClick={onClose}
             autoFocus
           >
-            Close
+            {t("close")}
           </button>
         </div>
       </div>

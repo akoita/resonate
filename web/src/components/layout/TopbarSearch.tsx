@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   SEARCH_DEBOUNCE_MS,
-  SEARCH_GROUP_LABELS,
+  capitalizeReleaseType,
   moveActive,
   normalizeQuery,
   searchEverything,
@@ -24,12 +25,14 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return tag === "input" || tag === "textarea" || tag === "select" || element.isContentEditable;
 }
 
-export function resultsSummary(status: Status, count: number, query: string): string {
-  if (status === "loading") return "Searching…";
-  if (status === "error") return "Search is not available right now. Try again in a moment.";
+type SearchTranslator = ReturnType<typeof useTranslations<"Search">>;
+
+export function resultsSummary(t: SearchTranslator, status: Status, count: number, query: string): string {
+  if (status === "loading") return t("searching");
+  if (status === "error") return t("unavailable");
   if (status !== "ready") return "";
-  if (count === 0) return `No results for “${query}”.`;
-  return `${count} result${count === 1 ? "" : "s"}. Use the up and down arrows to move, Enter to open.`;
+  if (count === 0) return t("noResults", { query });
+  return t("results", { count });
 }
 
 /**
@@ -38,6 +41,7 @@ export function resultsSummary(status: Status, count: number, query: string): st
  */
 export default function TopbarSearch() {
   const router = useRouter();
+  const t = useTranslations("Search");
   const baseId = useId();
   const listboxId = `${baseId}-results`;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -60,7 +64,18 @@ export default function TopbarSearch() {
         : "error";
   // While the next answer loads, the previous results stay up instead of flashing.
   const results = searchable && status !== "error" ? answer?.results ?? null : null;
-  const groups = useMemo(() => (results ? toSearchOptions(results) : []), [results]);
+  const groups = useMemo(
+    () =>
+      results
+        ? toSearchOptions(results, {
+            artist: t("artist"),
+            releaseType: (type) =>
+              t("releaseType", { type: type || "empty", label: capitalizeReleaseType(type) }),
+            trackCount: (count) => t("trackCount", { count }),
+          })
+        : [],
+    [results, t],
+  );
   const options = useMemo(() => groups.flatMap((group) => group.options), [groups]);
   const indexByKey = useMemo(() => new Map(options.map((option, i) => [option.key, i])), [options]);
   const showPanel = open && searchable;
@@ -149,14 +164,14 @@ export default function TopbarSearch() {
   };
 
   const activeOption = active >= 0 ? options[active] : undefined;
-  const summary = resultsSummary(status, options.length, normalized);
+  const summary = resultsSummary(t, status, options.length, normalized);
 
   return (
     <div className={`topbar-search ${expanded ? "is-expanded" : ""}`}>
       <button
         type="button"
         className="topbar-search-toggle"
-        aria-label="Search"
+        aria-label={t("label")}
         aria-expanded={expanded}
         onClick={focusSearch}
       >
@@ -168,13 +183,13 @@ export default function TopbarSearch() {
           ref={inputRef}
           type="search"
           role="combobox"
-          aria-label="Search artists, releases, tracks and playlists"
+          aria-label={t("inputLabel")}
           aria-expanded={showPanel}
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={activeOption ? `${baseId}-${activeOption.key}` : undefined}
           aria-keyshortcuts="/ Control+K Meta+K"
-          placeholder="Search"
+          placeholder={t("placeholder")}
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="search"
@@ -196,12 +211,12 @@ export default function TopbarSearch() {
         <kbd className="topbar-search-hint" aria-hidden="true">/</kbd>
       </div>
       <div className="topbar-search-panel" hidden={!showPanel}>
-        <ul id={listboxId} role="listbox" aria-label="Search results" className="topbar-search-results">
+        <ul id={listboxId} role="listbox" aria-label={t("resultsLabel")} className="topbar-search-results">
           {groups.map((group) => (
             <li key={group.group} role="presentation">
               <ul role="group" aria-labelledby={`${baseId}-${group.group}`}>
                 <li role="presentation" id={`${baseId}-${group.group}`} className="topbar-search-group">
-                  {SEARCH_GROUP_LABELS[group.group]}
+                  {t(`groups.${group.group}`)}
                 </li>
                 {group.options.map((option) => {
                   const optionIndex = indexByKey.get(option.key) ?? -1;

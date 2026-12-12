@@ -7,6 +7,7 @@ import {
     useState,
     type ReactNode,
 } from "react";
+import { useTranslations } from "next-intl";
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
@@ -89,6 +90,7 @@ export function ToastItem({
     toast: Toast;
     onRemove: (id: string) => void;
 }) {
+    const t = useTranslations("Common");
     const icons: Record<ToastType, ReactNode> = {
         success: (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -175,7 +177,7 @@ export function ToastItem({
                     e.stopPropagation();
                     onRemove(toast.id);
                 }}
-                aria-label={`Close ${toast.title}`}
+                aria-label={t("closeNamed", { name: toast.title })}
             >
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18" />

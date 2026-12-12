@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import PlayerBar from "./PlayerBar";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -26,6 +27,7 @@ export default function AppShell({
 }: {
   children: React.ReactNode;
 }) {
+  const t = useTranslations("AppShell");
   const {
     isPlaylistPanelOpen,
     closePlaylistPanel,
@@ -47,7 +49,7 @@ export default function AppShell({
     <PlayerProvider>
       <div className={`app-shell ${drawerOpen ? 'has-sidebar' : ''}`}>
         <a className="skip-link" href="#main-content">
-          Skip to main content
+          {t("skipToContent")}
         </a>
         <Sidebar />
         <div className="app-main">
