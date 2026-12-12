@@ -6,6 +6,8 @@
  * to seeded campaign data for local demos and offline UI tests.
  */
 
+import { DEFAULT_LOCALE } from "../i18n/config";
+import { formatCurrency } from "../i18n/format";
 import { ADMIN_STEP_UP_HEADER, API_BASE, ApiRequestError, viewerAuthHeaders, type Release } from "./api";
 import { artistProfileHref, catalogArtistHref } from "./artistRoutes";
 import { getChainExplorerContractUrl } from "./explorer";
@@ -2397,25 +2399,31 @@ function mapBackendStatus(status: string): CampaignStatus {
  * Format a cents amount like 6_720_000 → "€67,200" (no fractional part
  * for the progress readout; the pledge flow will render cents later).
  */
-export function formatMoney(cents: number, currency: Campaign["currency"]): string {
-  const amount = Math.floor(cents / 100);
-  const symbol = currency === "EUR" ? "€" : "$";
-  return `${symbol}${amount.toLocaleString("en-US")}`;
+export function formatMoney(cents: number, currency: Campaign["currency"], locale: string = DEFAULT_LOCALE): string {
+  return formatCurrency(Math.floor(cents / 100), currency, locale, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 /**
- * Format a cents amount compact: 6_720_000 → "€67.2k".
+ * Format a cents amount compact: 6_720_000 → "€67.2k" in English. Other
+ * locales use Intl's compact notation ("67,2 k €" in French).
  */
-export function formatMoneyCompact(cents: number, currency: Campaign["currency"]): string {
+export function formatMoneyCompact(cents: number, currency: Campaign["currency"], locale: string = DEFAULT_LOCALE): string {
   const amount = cents / 100;
   const symbol = currency === "EUR" ? "€" : "$";
+  if (amount >= 1000 && !locale.startsWith("en")) {
+    return formatCurrency(amount, currency, locale, {
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    });
+  }
   if (amount >= 1000) {
     const k = amount / 1000;
     // 67.2 → "67.2", 80 → "80"
     const display = k >= 100 || k % 1 === 0 ? k.toFixed(0) : k.toFixed(1);
     return `${symbol}${display}k`;
   }
-  return `${symbol}${amount.toLocaleString("en-US")}`;
+  return formatCurrency(amount, currency, locale, { maximumFractionDigits: 2, minimumFractionDigits: 0 });
 }
 
 /**

@@ -1,4 +1,6 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
+import { formatNumber } from "../../i18n/format";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -30,6 +32,8 @@ export function ShowsExplorer({
   options: CampaignListOptions;
 }) {
   const { token } = useAuth();
+  const t = useTranslations("Shows");
+  const locale = useLocale();
   const { status, scope } = options;
   // The list read with this session and filter; ignored once either changes.
   const viewerKey = token ? `${token}\n${status ?? ""}\n${scope ?? ""}` : null;
@@ -70,10 +74,10 @@ export function ShowsExplorer({
           <div className="shows-page__intro-art">
             <div className="shows-page__intro-stat">
               <span className="shows-page__intro-stat-num tabular">
-                {campaigns.length.toLocaleString("en-US")}
+                {formatNumber(campaigns.length, locale)}
               </span>
               <span className="shows-page__intro-stat-label">
-                {campaigns.length === 1 ? "Campaign" : "Campaigns"}
+                {t("campaignsLabel", { count: campaigns.length })}
               </span>
             </div>
             {totalBackers > 0 ? (
@@ -82,10 +86,10 @@ export function ShowsExplorer({
                 style={{ animationDelay: "1s" }}
               >
                 <span className="shows-page__intro-stat-num tabular">
-                  {totalBackers.toLocaleString("en-US")}
+                  {formatNumber(totalBackers, locale)}
                 </span>
                 <span className="shows-page__intro-stat-label">
-                  {totalBackers === 1 ? "Fan backing" : "Fans backing"}
+                  {t("fansBackingLabel", { count: totalBackers })}
                 </span>
               </div>
             ) : null}

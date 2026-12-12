@@ -84,7 +84,7 @@ describe("Asset Persistence", () => {
 
         expect(release).toBeTruthy();
         expect(release?.artworkData).toBeTruthy();
-        expect(release?.artworkData?.equals(imageBuffer)).toBe(true);
+        expect((release?.artworkData && Buffer.from(release.artworkData).equals(imageBuffer))).toBe(true);
         expect(release?.status).toBe("ready");
 
         const track = release?.tracks[0];
@@ -92,6 +92,6 @@ describe("Asset Persistence", () => {
         const stem = track?.stems[0];
         expect(stem).toBeDefined();
         expect(stem?.data).toBeDefined();
-        expect(stem?.data?.toString()).toBe("fake audio data");
+        expect(stem?.data && Buffer.from(stem.data).toString()).toBe("fake audio data");
     }, 15000);
 });

@@ -355,7 +355,7 @@ describe('GenerationService (integration)', () => {
         },
       });
       expect(masterStem?.storageProvider).toBe('local');
-      expect(masterStem?.data?.equals(Buffer.from('fake-audio-data'))).toBe(true);
+      expect((masterStem?.data && Buffer.from(masterStem.data).equals(Buffer.from('fake-audio-data')))).toBe(true);
 
       const rightsRequest = await prisma.releaseRightsUpgradeRequest.findFirst({
         where: {

@@ -5359,6 +5359,8 @@ export type AdminUserDetail = AdminUserRow & {
   contactEmail: { address: string | null; status: string } | null;
   /** An email sign-in was added next to a passkey. */
   emailSignInAdded: boolean;
+  /** A passkey was added to an account opened with an emailed code. */
+  passkeyAdded?: boolean;
   /** `accountStatus` is the effective status: an expired suspension reads as "active". */
   status: {
     accountStatus: AccountStatusValue;

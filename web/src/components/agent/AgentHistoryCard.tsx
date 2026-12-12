@@ -1,4 +1,7 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
+import { DEFAULT_LOCALE } from "../../i18n/config";
+import { formatDate } from "../../i18n/format";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -24,9 +27,8 @@ type Props = {
 /** Sessions shown before "See all" (#2751). */
 export const HISTORY_PREVIEW_COUNT = 3;
 
-function formatDate(iso: string) {
-    const d = new Date(iso);
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatStartedAt(iso: string, locale: string) {
+    return formatDate(iso, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }, locale);
 }
 
 /**
@@ -58,8 +60,8 @@ export function sessionTrackIds(session: AgentSession): string[] {
 }
 
 /** The name a saved session playlist gets, e.g. "AI DJ: Late night (Nov 30)". */
-export function sessionPlaylistName(session: AgentSession): string {
-    const day = new Date(session.startedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+export function sessionPlaylistName(session: AgentSession, locale: string = DEFAULT_LOCALE): string {
+    const day = formatDate(session.startedAt, { month: "short", day: "numeric" }, locale);
     return `AI DJ: ${sessionTitle(session.filters)} (${day})`;
 }
 
@@ -156,6 +158,8 @@ function HistoryHeader({ totalCount }: { totalCount: number }) {
 }
 
 export default function AgentHistoryCard({ sessions, totalCount, totalTracks, isLoading, playAgainFor }: Props) {
+    const locale = useLocale();
+    const t = useTranslations("AgentHistory");
     const [showAll, setShowAll] = useState(false);
     const [saves, setSaves] = useState<Record<string, SaveState>>({});
 
@@ -175,7 +179,7 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
         if (saves[session.id]?.status === "saving") return;
         setSaves((current) => ({ ...current, [session.id]: { status: "saving" } }));
         try {
-            const playlist = await createSessionPlaylist(sessionPlaylistName(session), sessionTrackIds(session));
+            const playlist = await createSessionPlaylist(sessionPlaylistName(session, locale), sessionTrackIds(session));
             setSaves((current) => ({ ...current, [session.id]: { status: "saved", playlistId: playlist.id } }));
         } catch (error) {
             const message = error instanceof Error && error.message ? error.message : "Could not save. Please try again.";
@@ -222,8 +226,8 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                             </span>
                                             <span className="aid-history-meta">
                                                 {[
-                                                    formatDate(session.startedAt),
-                                                    `${trackCount} track${trackCount !== 1 ? "s" : ""}`,
+                                                    formatStartedAt(session.startedAt, locale),
+                                                    t("trackCount", { count: trackCount }),
                                                     ...(listened ? [listened] : []),
                                                 ].join(" \u00B7 ")}
                                             </span>
