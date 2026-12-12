@@ -78,9 +78,10 @@ const EMAIL_STATUS_LABELS: Record<string, string> = {
 };
 
 /** How the person gets in, from what the server holds. An account opened with an emailed code has no passkey on record. */
-export function signInSummary(detail: Pick<AdminUserDetail, "passkeyCount" | "emailSignInAdded" | "contactEmail">): string {
+export function signInSummary(detail: Pick<AdminUserDetail, "passkeyCount" | "emailSignInAdded" | "passkeyAdded" | "contactEmail">): string {
   if (detail.passkeyCount > 0) return detail.emailSignInAdded ? "Passkey, and an emailed code" : "Passkey";
   if (detail.emailSignInAdded) return "Emailed code";
+  if (detail.passkeyAdded) return "Emailed code, and a passkey";
   return detail.contactEmail?.status === "confirmed" ? "No passkey on record: emailed code" : "No passkey on record";
 }
 
