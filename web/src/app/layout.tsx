@@ -27,6 +27,9 @@ import "../styles/track-artist-note.css";
 import "../styles/ask-dj.css";
 // The calm /player console (Session dock as the reference); last so it wins.
 import "../styles/player-calm.css";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
+import { localeDirection } from "../i18n/config";
 import AppShell from "../components/layout/AppShell";
 import AuthProvider from "../components/auth/AuthProvider";
 import SignupEmailPrompt from "../components/auth/SignupEmailPrompt";
@@ -114,16 +117,20 @@ export const viewport: Viewport = {
   themeColor: BRAND_COLORS.jetBlack,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // i18n (#838): the locale comes from src/i18n/request.ts; `dir` follows it
+  // so a right-to-left locale lays out correctly once one ships.
+  const locale = await getLocale();
   return (
     // suppressHydrationWarning: the inline script below may add `data-session`
     // to this element before React hydrates it.
     <html
-      lang="en"
+      lang={locale}
+      dir={localeDirection(locale)}
       suppressHydrationWarning
       // Font variables sit on <html> so the :root tokens in tokens.css that
       // reference them (--font-sans, --font-display) resolve.
@@ -169,18 +176,21 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ToastProvider>
-          <ZeroDevProviderClient projectId={process.env.NEXT_PUBLIC_ZERODEV_PROJECT_ID}>
-            <AuthProvider>
-              <AppStateGuard />
-              <SignupEmailPrompt />
-              <AppShell>{children}</AppShell>
-            </AuthProvider>
-          </ZeroDevProviderClient>
-          <UpdateAvailablePrompt />
-          <IdleAnimationGuard />
-          <ServiceWorkerRegistrar />
-        </ToastProvider>
+        {/* Inherits the locale and messages from src/i18n/request.ts. */}
+        <NextIntlClientProvider>
+          <ToastProvider>
+            <ZeroDevProviderClient projectId={process.env.NEXT_PUBLIC_ZERODEV_PROJECT_ID}>
+              <AuthProvider>
+                <AppStateGuard />
+                <SignupEmailPrompt />
+                <AppShell>{children}</AppShell>
+              </AuthProvider>
+            </ZeroDevProviderClient>
+            <UpdateAvailablePrompt />
+            <IdleAnimationGuard />
+            <ServiceWorkerRegistrar />
+          </ToastProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

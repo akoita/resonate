@@ -1,0 +1,89 @@
+---
+title: "Internationalization (i18n)"
+status: partial
+owner: "@akoita"
+issues: [838, 2935, 2936, 2937]
+---
+
+# Internationalization (i18n)
+
+## Goal
+
+Let the web app speak more than English without rewriting every page later.
+Text moves into per-locale message catalogs, formatting follows the locale,
+and the layout is ready for right-to-left languages.
+
+Revenue line (ADR-BM-6): vision-neutral infrastructure. No money, payouts or
+prices change.
+
+## Status
+
+| Phase | What | Status | Tracking |
+| --- | --- | --- | --- |
+| 1. Foundation | Library, config, English catalog, typed keys, `lang`/`dir`, guard tests; sidebar and top bar migrated | `implemented` | [#838](https://github.com/akoita/resonate/issues/838) |
+| 2. Language choice | Saved preference, `Accept-Language`, switcher in Settings, pilot `fr` locale, public-page URL decision | `planned` | [#2935](https://github.com/akoita/resonate/issues/2935) |
+| 3. Formatting | Time zone and shared formats; dates, numbers, prices and relative time by locale | `planned` | [#2936](https://github.com/akoita/resonate/issues/2936) |
+| 4. Shared components | Player bar, dock, search, dialogs, toasts, prompts; backend error codes mapped to messages | `planned` | [#2937](https://github.com/akoita/resonate/issues/2937) |
+| 5. Feature routes | Page by page, after phase 4 | `planned` | [#838](https://github.com/akoita/resonate/issues/838) |
+
+English is the only locale today. Nothing a person sees has changed.
+
+## Architecture decisions
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Library | [`next-intl`](https://next-intl.dev) 4 | App Router and Server Components support, ICU MessageFormat, typed keys, actively maintained. |
+| Locale in the URL | No prefix (`/catalog`, not `/en/catalog`) | Most of the app is signed in and not indexed; a prefix would move every route under `app/[locale]` for no gain. Phase 2 decides whether public pages (release, artist, playlist) get locale URLs and `hreflang`. |
+| Choosing the locale | Phase 1: always the default. Phase 2: saved preference, then `Accept-Language`, then the default. | Reading a cookie or header makes a route dynamic; phase 1 keeps every route's rendering exactly as before (checked against the production build route table). |
+| Fallback | `en` (`DEFAULT_LOCALE`) | Every other catalog must have the same keys, so there is no partial fallback at runtime. |
+| Catalog layout | One JSON file per locale, one top-level namespace per area (`Navigation`, `Topbar`, …) | Clear ownership; a component asks only for its namespace. |
+| Direction | `<html dir>` from `localeDirection()` | Right-to-left locales lay out correctly the day one ships. |
+
+## Where things live
+
+| Path | Role |
+| --- | --- |
+| `web/src/i18n/config.ts` | `LOCALES`, `DEFAULT_LOCALE`, `isLocale`, `localeDirection`. The only place locale constants are declared. |
+| `web/src/i18n/request.ts` | Per-request locale and messages for next-intl; registered in `web/next.config.js`. |
+| `web/src/i18n/messages/<locale>.json` | Message catalogs, ICU syntax. |
+| `web/src/i18n/global.d.ts` | Types message keys and locales: a wrong key fails `tsc`. |
+| `web/src/app/layout.tsx` | Sets `lang` and `dir`, wraps the app in `NextIntlClientProvider`. |
+| `web/src/i18n/catalog.test.ts` | Same keys in every locale; every message is valid ICU and formats. |
+| `web/src/i18n/hardcodedStrings.test.ts` | Ratchet: migrated files may not reintroduce English as JSX text or literal labels. |
+
+## Writing messages
+
+- Use `useTranslations("<Namespace>")` in client components and
+  `getTranslations` in server components. Never build a sentence by
+  concatenating translated fragments; put the whole sentence in one message
+  with placeholders: `"Signed in as {name}. Account menu."`.
+- Plurals and choices use ICU: `"{count, plural, one {# track} other {# tracks}}"`.
+- Keys are camelCase and describe the meaning, not the English text
+  (`account.fallbackName`, not `yourAccount`).
+- Data that carries a label (navigation items, route titles) stores the
+  message key (`labelKey: "home"`), and the component translates it.
+- Catalog, user and model text (track titles, artist names) is never
+  translated: it renders as is.
+- When a file is fully migrated, add it to `MIGRATED_FILES` in
+  `hardcodedStrings.test.ts`.
+
+## How to test
+
+```bash
+cd web
+npx vitest run src/i18n src/components/layout
+npx tsc --noEmit -p .
+```
+
+Open any page: the sidebar and top bar read exactly as before, and `<html>`
+carries `lang="en" dir="ltr"`.
+
+## Known costs
+
+- next-intl and its ICU runtime add about 58 KB (uncompressed) to the client
+  chunks. The whole catalog is sent to the browser; once it grows, the
+  provider should pass only the namespaces client components use.
+- No time zone is configured yet, because nothing formats dates through
+  next-intl. Set one before the first date is formatted that way (#2936).
+- The package also installs build-time tooling (`@swc/core`, a file watcher)
+  that the runtime image does not trace.
