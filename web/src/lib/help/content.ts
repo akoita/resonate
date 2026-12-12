@@ -161,6 +161,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "language",
+        heading: "Language",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "Open Settings → Language, or use the language menu at the bottom of any page (no sign-in needed).",
+              "Choose English or Français. The page reloads in that language, which stops playback.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            text: "Your choice is saved in this browser for a year, in a cookie that holds only the language code.",
+          },
+        ],
+      },
+      {
         id: "tips",
         heading: "Tips along the way",
         blocks: [

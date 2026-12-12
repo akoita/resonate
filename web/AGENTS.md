@@ -38,7 +38,9 @@ Shell text (sidebar, top bar) comes from `src/i18n/messages/en.json` through
 `useTranslations`; see `docs/features/internationalization.md`. In a file
 listed in `src/i18n/hardcodedStrings.test.ts`, add new user-visible text to the
 catalog, never inline. Elsewhere, prefer the catalog for new shared-component
-text.
+text. A new key goes in every catalog (`en.json` and `fr.json`) in the same
+change; `catalog.test.ts` fails on a missing one. French follows French
+typography: a no-break space before `:` `?` `!` `;` and inside « ».
 
 ## UI conventions
 

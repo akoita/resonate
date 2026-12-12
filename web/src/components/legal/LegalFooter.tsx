@@ -1,21 +1,25 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { LanguageSelect } from "../settings/LanguageSelect";
 import { showcaseFeaturesUrl, showcaseSiteUrl } from "../../lib/showcase";
 
 export function LegalFooter() {
   const site = showcaseSiteUrl();
   const features = showcaseFeaturesUrl();
+  const t = useTranslations("Footer");
   return (
-    <footer className="legal-footer" aria-label="Legal and contact">
+    <footer className="legal-footer" aria-label={t("label")}>
       <span>© {new Date().getFullYear()} Resonate</span>
-      <nav aria-label="Legal links">
-        {site ? <a href={site} target="_blank" rel="noopener">About Resonate</a> : null}
-        {features ? <a href={features} target="_blank" rel="noopener">What&apos;s new</a> : null}
-        <Link href="/terms">Terms</Link>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/refunds">Refunds</Link>
-        <Link href="/imprint">Contact</Link>
-        <Link href="/support">Contact support</Link>
-        <Link href="/report">Report content</Link>
+      <nav aria-label={t("links")}>
+        {site ? <a href={site} target="_blank" rel="noopener">{t("aboutResonate")}</a> : null}
+        {features ? <a href={features} target="_blank" rel="noopener">{t("whatsNew")}</a> : null}
+        <Link href="/terms">{t("terms")}</Link>
+        <Link href="/privacy">{t("privacy")}</Link>
+        <Link href="/refunds">{t("refunds")}</Link>
+        <Link href="/imprint">{t("contact")}</Link>
+        <Link href="/support">{t("contactSupport")}</Link>
+        <Link href="/report">{t("report")}</Link>
+        <LanguageSelect />
       </nav>
     </footer>
   );

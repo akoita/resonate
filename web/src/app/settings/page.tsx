@@ -42,8 +42,10 @@ import { OtherDeviceFilesNotice } from "../../components/library/OtherDeviceFile
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
+import { useTranslations } from "next-intl";
+import LanguageSettingsPanel from "../../components/settings/LanguageSettingsPanel";
 
-type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "tips" | "troubleshooting";
+type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "language" | "tips" | "troubleshooting";
 
 const SETTINGS_SECTIONS: Array<{
     id: SettingsSectionId;
@@ -130,6 +132,13 @@ const SETTINGS_SECTIONS: Array<{
         description: "An optional address for notices from Resonate. Never marketing.",
     },
     {
+        // Shown from the Language messages, so it reads in the chosen language.
+        id: "language",
+        label: "Language",
+        eyebrow: "This browser",
+        description: "The language Resonate uses here.",
+    },
+    {
         id: "tips",
         label: "Help & tips",
         eyebrow: "Getting around",
@@ -148,6 +157,7 @@ export default function SettingsPage() {
     const { surfaces } = useProductSurfaces();
     const { token, disconnect } = useAuth();
     const [activeSection, setActiveSection] = useState<SettingsSectionId>("library");
+    const tLanguage = useTranslations("Language");
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
     // Deep link: /settings?section=dj (the AI DJ preferences moved here from /agent).
@@ -420,9 +430,9 @@ export default function SettingsPage() {
                                 className={activeSection === section.id ? "active" : ""}
                                 onClick={() => setActiveSection(section.id)}
                             >
-                                <span>{section.eyebrow}</span>
-                                <strong>{section.label}</strong>
-                                <small>{section.description}</small>
+                                <span>{section.id === "language" ? tLanguage("sectionEyebrow") : section.eyebrow}</span>
+                                <strong>{section.id === "language" ? tLanguage("sectionLabel") : section.label}</strong>
+                                <small>{section.id === "language" ? tLanguage("sectionDescription") : section.description}</small>
                             </button>
                         ))}
                     </nav>
@@ -705,6 +715,19 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                                 <EmailNoticesPanel token={token} addToast={addToast} />
+                            </div>
+                        ) : null}
+
+                        {activeSection === "language" ? (
+                            <div className="settings-section">
+                                <div className="settings-section-header">
+                                    <div>
+                                        <span className="settings-kicker">{tLanguage("sectionEyebrow")}</span>
+                                        <h2 className="settings-section-title">{tLanguage("sectionLabel")}</h2>
+                                        <p className="settings-copy">{tLanguage("intro")}</p>
+                                    </div>
+                                </div>
+                                <LanguageSettingsPanel />
                             </div>
                         ) : null}
 

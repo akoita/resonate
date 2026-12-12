@@ -9,7 +9,7 @@
 .legal-page table { width: 100%; display: block; overflow-x: auto; border-collapse: collapse; }
 .legal-page th, .legal-page td { min-width: 180px; padding: 12px; border: 1px solid var(--color-surface-hover); text-align: left; vertical-align: top; }
 .legal-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 48px; padding: 20px 0 48px; border-top: 1px solid var(--color-surface-hover); color: var(--color-text-secondary); font-size: .8rem; }
-.legal-footer nav { display: flex; flex-wrap: wrap; gap: 14px; }
+.legal-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .legal-footer a { color: inherit; text-decoration: none; }
 /* One sentence that wraps as text; a flex row put wide gaps between its words. */
 .wallet-legal-links { max-width: 40ch; margin: 8px auto 0; text-align: center; text-wrap: balance; color: var(--color-text-secondary); font-size: .72rem; line-height: 1.5; }
@@ -39,3 +39,8 @@
 .agent-rules-list li::before { content: counter(agent-rule); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--color-accent); color: #fff; font-weight: 700; font-size: .9rem; }
 .agent-rules-list h2 { margin: 2px 0 4px; font-size: 1.1rem; }
 .agent-rules-list p { margin: 0; }
+
+/* Footer language switch (#2935): reads as one more quiet footer item. */
+.language-select { font: inherit; color: inherit; background: transparent; border: 1px solid var(--color-surface-hover); border-radius: 6px; padding: 2px 6px; min-height: 24px; cursor: pointer; }
+.language-select option { color: #111; }
+.language-select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
