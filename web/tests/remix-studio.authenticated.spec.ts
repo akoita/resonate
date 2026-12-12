@@ -437,7 +437,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await page.mouse.up();
     await expect(hold).toHaveAttribute("aria-pressed", "false");
 
-    await page.getByRole("button", { name: "Studio", exact: true }).click();
+    await page.getByRole("button", { name: "Studio view", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Session" })).toBeVisible();
   });
 

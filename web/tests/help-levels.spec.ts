@@ -25,7 +25,11 @@ test.describe("Help article level switch (#1905)", () => {
     await expect(page.getByRole("heading", { name: "Your first remix, step by step" })).toBeVisible();
     const overview = page.getByRole("img", { name: /numbered callouts/ });
     await expect(overview).toBeVisible();
-    expect(await overview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1440);
+    // The image loads lazily and sits below the Play view section.
+    await overview.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => overview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBe(1440);
 
     // Ready for more? hands over to the next level.
     await page.getByRole("link", { name: /Continue with Intermediate/ }).click();

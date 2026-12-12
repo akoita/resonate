@@ -3959,12 +3959,13 @@ export function RemixStudioEditor({
           {!published && (
           <div
             role="group"
-            aria-label="Studio view"
+            aria-label="View"
             className="remix-view-switch mt-3"
           >
             <button
               type="button"
               aria-pressed={shownView === "play"}
+              aria-label="Play view"
               title="Vibes, mood pad and Surprise me"
               onClick={() => changeStudioView("play")}
             >
@@ -3973,6 +3974,7 @@ export function RemixStudioEditor({
             <button
               type="button"
               aria-pressed={shownView === "studio"}
+              aria-label="Studio view"
               title="Every stem, section and control"
               onClick={() => changeStudioView("studio")}
             >
