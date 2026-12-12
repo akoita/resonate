@@ -71,8 +71,6 @@ import type {
   ArtistClaimDecision,
   ArtistEnrichmentCandidate,
   ArtistEnrichmentSuggestions,
-  ArtistFollowContext,
-  ArtistFollowStatus,
   ArtistParticipationStatus,
   ArtistProfile,
   ArtistRemixConsent,
@@ -1325,33 +1323,7 @@ export async function getTrustTier(artistId: string, token: string) {
 }
 
 
-export async function getArtistFollowStatus(artistId: string, token: string) {
-  return apiRequest<ArtistFollowStatus>(
-    `/artists/${encodeURIComponent(artistId)}/follow`,
-    {},
-    token,
-  );
-}
-
-export async function followArtist(
-  artistId: string,
-  token: string,
-  context: ArtistFollowContext = {},
-) {
-  return apiRequest<ArtistFollowStatus>(
-    `/artists/${encodeURIComponent(artistId)}/follow`,
-    { method: "PUT", body: JSON.stringify(context) },
-    token,
-  );
-}
-
-export async function unfollowArtist(artistId: string, token: string) {
-  return apiRequest<ArtistFollowStatus>(
-    `/artists/${encodeURIComponent(artistId)}/follow`,
-    { method: "DELETE" },
-    token,
-  );
-}
+export const { getArtistFollowStatus, followArtist, unfollowArtist } = sharedApi.follows;
 
 export async function createArtist(
   token: string,
