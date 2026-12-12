@@ -237,6 +237,18 @@ Illustrations live in `web/public/help/screenshots/` and are captured with
   `viewportHeight`; update both together and look at every image before
   committing.
 
+- **Sign-in pass** (`CAPTURE_SIGN_IN=true`, off by default, #2880): the
+  sign-in window with a remembered email account (`sign-in-window.png`) and
+  Settings → Sign-in methods for a passkey-only account
+  (`sign-in-methods.png`), both cropped to the panel. Email sign-in is forced
+  on for the browser and the methods list is mocked, so no provider or backend
+  is reached. From `web/`, with `next dev -p 3001` running:
+
+  ```sh
+  CAPTURE_PUBLIC=false CAPTURE_AUTH=false CAPTURE_SIGN_IN=true \
+    BASE_URL=http://localhost:3001 node scripts/capture-help-screenshots.mjs
+  ```
+
 ## Surfaces
 
 - **UI routes:** `/help`, `/help/[slug]`

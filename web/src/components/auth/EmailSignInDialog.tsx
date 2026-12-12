@@ -323,8 +323,10 @@ export function EmailSignInView({
             <details className={styles.lost}>
               <summary>Lost your passkey or device?</summary>
               <p>
-                Passkeys usually sync through your phone&rsquo;s or browser&rsquo;s password manager: try a device
-                signed in to it. A passkey that is gone everywhere cannot be replaced yet.
+                Added email sign-in to your account? Use your email address above. Otherwise, passkeys
+                usually sync through your phone&rsquo;s or browser&rsquo;s password manager: try a device
+                signed in to it. A passkey that is gone everywhere cannot be replaced yet.{" "}
+                <Link href="/help/sign-in-and-lost-device#lost-device">What to do</Link>
               </p>
             </details>
           ) : null}
