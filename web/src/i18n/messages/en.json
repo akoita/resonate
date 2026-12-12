@@ -251,5 +251,21 @@
     "statusPlaying": "{playing, select, yes {Playing} other {Paused}}: {title} by {artist}",
     "queueCount": "<prefix>N° </prefix>{position} / {total}{minutes, plural, =0 {} other {<time> · # min</time>}}",
     "positionValue": "{percent} percent"
+  },
+  "Shows": {
+    "backerProgress": "{total, plural, =0 {<strong>{count, number}</strong> {count, plural, one {backer} other {backers}}} other {<strong>{count, number}</strong> of {total, number} backers}}",
+    "backersNeeded": "{needed, plural, =0 {Enough backers} other {# more needed}}",
+    "campaignsLabel": "{count, plural, one {Campaign} other {Campaigns}}",
+    "fansBackingLabel": "{count, plural, one {Fan backing} other {Fans backing}}"
+  },
+  "Community": {
+    "collected": "Collected {date}"
+  },
+  "ArtistClaim": {
+    "charactersNeeded": "{count, plural, one {# more character needed} other {# more characters needed}}",
+    "characterCount": "{count, number} / {max, number}"
+  },
+  "AgentHistory": {
+    "trackCount": "{count, plural, one {# track} other {# tracks}}"
   }
 }

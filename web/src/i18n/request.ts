@@ -10,9 +10,11 @@ import en from "./messages/en.json";
  * (saved preference, then Accept-Language) arrives with the first pilot
  * locale; see docs/features/internationalization.md.
  *
- * No `timeZone` yet: nothing formats dates through next-intl. Set one before
- * the first date is formatted with it (#2936), or server and browser times
- * will differ.
+ * Time zone (#2936): UTC, the same on the server and in the browser, so a
+ * date formatted through next-intl never differs between the two (no
+ * hydration mismatch). It suits calendar dates. A time of day in the
+ * listener's own zone is formatted in the browser after mount with
+ * `formatDate` from ./format, without a `timeZone` option.
  */
 const CATALOGS: Record<Locale, typeof en> = { en };
 
@@ -21,5 +23,6 @@ export default getRequestConfig(async () => {
   return {
     locale,
     messages: CATALOGS[locale],
+    timeZone: "UTC",
   };
 });

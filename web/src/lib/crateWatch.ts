@@ -4,6 +4,8 @@
  * (`entitlements.watch`) and what is in effect (`watch.mode`); nothing here
  * hard-codes either.
  */
+import { DEFAULT_LOCALE } from "../i18n/config";
+import { formatDate } from "../i18n/format";
 import type { CrateEntitlementDecision, CrateWatch, CrateWatchMatch } from "./crates";
 
 /** The lengths the page offers; the API accepts any whole number of days 1-365. */
@@ -20,16 +22,11 @@ export const DEFAULT_WATCH_DAYS = 90;
 export const WATCH_NOTIFICATIONS_PER_DAY = 20;
 
 /** `Dec 31, 2026`, in UTC so the date does not move with the viewer's time zone. */
-export function formatWatchDate(iso: string | null): string | null {
+export function formatWatchDate(iso: string | null, locale: string = DEFAULT_LOCALE): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDate(date, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }, locale);
 }
 
 /**

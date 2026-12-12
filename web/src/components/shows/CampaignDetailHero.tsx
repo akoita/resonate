@@ -1,4 +1,6 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
+import { formatNumber } from "../../i18n/format";
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -23,6 +25,8 @@ interface Props {
 }
 
 export function CampaignDetailHero({ campaign, children }: Props) {
+  const t = useTranslations("Shows");
+  const locale = useLocale();
   const [daysLeft, setDaysLeft] = useState(0);
 
   useEffect(() => {
@@ -123,14 +127,14 @@ export function CampaignDetailHero({ campaign, children }: Props) {
               <dt>Funded</dt>
               <dd>
                 <strong>{progressPct}%</strong>
-                <small>of {formatMoneyCompact(campaign.goalCents, campaign.currency)} goal</small>
+                <small>of {formatMoneyCompact(campaign.goalCents, campaign.currency, locale)} goal</small>
               </dd>
             </div>
             <div className="campaign-detail-hero__stat">
               <dt>Backers</dt>
               <dd>
-                <strong>{campaign.backerCount.toLocaleString("en-US")}</strong>
-                <small>{backersNeeded > 0 ? `${backersNeeded.toLocaleString("en-US")} more needed` : "Enough backers"}</small>
+                <strong>{formatNumber(campaign.backerCount, locale)}</strong>
+                <small>{t("backersNeeded", { needed: Math.max(0, backersNeeded) })}</small>
               </dd>
             </div>
             <div className="campaign-detail-hero__stat">
