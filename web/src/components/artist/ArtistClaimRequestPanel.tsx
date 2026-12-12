@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiRequestError, submitArtistClaim, type ArtistClaim } from "../../lib/api";
@@ -70,6 +71,7 @@ export function ArtistClaimRequestPanel({
   onSubmitted,
 }: ArtistClaimRequestPanelProps) {
   const { addToast } = useToast();
+  const tClaim = useTranslations("ArtistClaim");
   const baseId = useId();
   const headingId = `${baseId}-heading`;
   const evidenceId = `${baseId}-evidence`;
@@ -202,8 +204,8 @@ export function ArtistClaimRequestPanel({
             aria-live="polite"
           >
             {tooShort
-              ? `${CLAIM_EVIDENCE_MIN - trimmedLength} more characters needed`
-              : `${trimmedLength.toLocaleString("en-US")} / 4,000`}
+              ? tClaim("charactersNeeded", { count: CLAIM_EVIDENCE_MIN - trimmedLength })
+              : tClaim("characterCount", { count: trimmedLength, max: CLAIM_EVIDENCE_MAX })}
           </p>
           <p className="artist-claim__scope">
             Approval lets you edit this public page. It doesn&apos;t transfer releases, rights,

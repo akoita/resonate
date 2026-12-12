@@ -5,7 +5,8 @@ import { vi } from "vitest";
  * needs `NextIntlClientProvider`. The app always has it (root layout); unit
  * tests that render a component on its own do not. Without a provider this
  * falls back to the English catalog, so such tests see exactly the text a
- * person sees. With a provider, the real hook runs unchanged.
+ * person sees, and `useLocale` answers "en". With a provider, the real hooks
+ * run unchanged.
  */
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
@@ -25,5 +26,12 @@ vi.mock("next-intl", async (importOriginal) => {
         return fallbacks.get(key);
       }
     }) as typeof actual.useTranslations,
+    useLocale: (() => {
+      try {
+        return actual.useLocale();
+      } catch {
+        return "en";
+      }
+    }) as typeof actual.useLocale,
   };
 });

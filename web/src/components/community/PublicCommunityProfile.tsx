@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "../../i18n/format";
 import Link from "next/link";
 import type { PublicCommunityProfileResponse } from "../../lib/api";
 import { PunchlineCollectibleCard } from "../punchline/PunchlineCollectibleCard";
@@ -79,6 +81,8 @@ export function PublicCommunityProfile({
   profile: PublicCommunityProfileResponse | null;
   requestedUserId: string;
 }) {
+  const locale = useLocale();
+  const tCommunity = useTranslations("Community");
   if (!profile) {
     return (
       <main className="community-profile-page">
@@ -161,9 +165,9 @@ export function PublicCommunityProfile({
                     {ownedMomentArtist(owned) ? (
                       <span className="punchline-inventory-acquired">{ownedMomentArtist(owned)}</span>
                     ) : null}
-                    {formatAcquiredDate(owned.acquiredAt) ? (
+                    {formatAcquiredDate(owned.acquiredAt, locale) ? (
                       <span className="punchline-inventory-acquired">
-                        {formatAcquiredDate(owned.acquiredAt)}
+                        {tCommunity("collected", { date: formatAcquiredDate(owned.acquiredAt, locale)! })}
                       </span>
                     ) : null}
                     {owned.drop.releaseId ? (
@@ -247,14 +251,9 @@ function ownedMomentArtist(owned: OwnedMoment): string | null {
 
 // Deterministic, locale-independent acquired date for the public showcase so the
 // server-rendered markup is stable across environments (UTC, en-US).
-function formatAcquiredDate(acquiredAt: string | null): string | null {
+function formatAcquiredDate(acquiredAt: string | null, locale: string): string | null {
   if (!acquiredAt) return null;
   const date = new Date(acquiredAt);
   if (Number.isNaN(date.getTime())) return null;
-  return `Collected ${new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(date)}`;
+  return formatDate(date, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }, locale);
 }

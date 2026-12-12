@@ -1,4 +1,5 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
 
 import { formatMoney, formatMoneyCompact, progressRatio, type Campaign } from "../../lib/shows";
 
@@ -9,12 +10,14 @@ interface Props {
 }
 
 export function CampaignProgress({ campaign, daysLeft, compact = false }: Props) {
+  const t = useTranslations("Shows");
+  const locale = useLocale();
   const ratio = progressRatio(campaign);
   const pct = Math.round(ratio * 100);
 
-  const raisedFull = formatMoney(campaign.raisedCents, campaign.currency);
-  const goalCompact = formatMoneyCompact(campaign.goalCents, campaign.currency);
-  const raisedCompact = formatMoneyCompact(campaign.raisedCents, campaign.currency);
+  const raisedFull = formatMoney(campaign.raisedCents, campaign.currency, locale);
+  const goalCompact = formatMoneyCompact(campaign.goalCents, campaign.currency, locale);
+  const raisedCompact = formatMoneyCompact(campaign.raisedCents, campaign.currency, locale);
 
   return (
     <div className={`campaign-progress ${compact ? "campaign-progress--compact" : ""}`}>
@@ -42,10 +45,11 @@ export function CampaignProgress({ campaign, daysLeft, compact = false }: Props)
 
       <div className="campaign-progress__stats tabular">
         <span>
-          <strong>{campaign.backerCount.toLocaleString("en-US")}</strong>
-          {campaign.thresholdBackers > 0
-            ? ` of ${campaign.thresholdBackers.toLocaleString("en-US")} backers`
-            : campaign.backerCount === 1 ? " backer" : " backers"}
+          {t.rich("backerProgress", {
+            count: campaign.backerCount,
+            total: Math.max(0, campaign.thresholdBackers),
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </span>
         <span className="campaign-stat-sep" aria-hidden>
           ·
