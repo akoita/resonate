@@ -11,6 +11,18 @@ import {
   type EditHistory,
 } from "./remixEditHistory";
 import { RemixHistoryControls } from "./RemixHistoryControls";
+import { RemixSnapshotControls } from "./RemixSnapshotControls";
+import {
+  activeSnapshot,
+  clearSnapshot,
+  loadSnapshots,
+  recallSnapshot,
+  saveSnapshot,
+  snapshotSlotForKey,
+  storeSnapshots,
+  type SnapshotSet,
+  type SnapshotSlot,
+} from "./remixSnapshots";
 import Link from "next/link";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
@@ -833,7 +845,8 @@ export type StudioShortcutAction =
   | { kind: "toggle_solo"; stemId: string }
   | { kind: "clear_loop" }
   | { kind: "undo" }
-  | { kind: "redo" };
+  | { kind: "redo" }
+  | { kind: "recall_snapshot"; slot: SnapshotSlot };
 
 /** Input types that take no typed text, where Ctrl/Cmd+Z can mean the studio's undo. */
 const SHORTCUT_NON_TEXT_INPUTS = new Set(["range", "checkbox", "radio", "button", "submit", "reset"]);
@@ -896,8 +909,12 @@ export function studioShortcutAction(input: {
       return { kind: "toggle_solo", stemId: input.focusedStemId };
     case "Escape":
       return { kind: "clear_loop" };
-    default:
+    default: {
+      // Keys 1 to 4 recall snapshots A to D (#2943).
+      const slot = snapshotSlotForKey(input.key);
+      if (slot && !input.repeat && !input.published) return { kind: "recall_snapshot", slot };
       return null;
+    }
   }
 }
 
@@ -1927,6 +1944,9 @@ export function RemixStudioEditor({
   );
   // Undo / redo (#2942): the mix edits of this session, newest last.
   const [history, setHistory] = useState<EditHistory>(() => startHistory(edits));
+  const [snapshots, setSnapshots] = useState<SnapshotSet>(() => loadSnapshots(persistedProject.id));
+  // Names the next history step when it isn't a plain edit (a snapshot recall).
+  const [nextStepLabel, setNextStepLabel] = useState<string | null>(null);
   // Bumped whenever the edits are re-based on a project the server returned
   // (#2942): that change replaces the current step instead of adding one.
   const [serverSync, setServerSync] = useState(0);
@@ -2363,7 +2383,8 @@ export function RemixStudioEditor({
       setHistory(replaceCurrent(history, edits));
     } else {
       const stemNames = Object.fromEntries(laneStems.map((stem) => [stem.stemId, stem.name]));
-      setHistory(recordStep(history, edits, stemNames));
+      setHistory(recordStep(history, edits, stemNames, nextStepLabel));
+      if (nextStepLabel !== null) setNextStepLabel(null);
     }
   }
   const applyHistoryStep = (target: (current: EditHistory) => number) => {
@@ -2376,6 +2397,25 @@ export function RemixStudioEditor({
     stopAudition();
     setHistory(next);
     setEdits((prev) => ({ ...prev, ...mix }));
+  };
+
+  // Snapshots A to D (#2943): kept on this device for this project.
+  const snapshotStemIds = laneStems.map((stem) => stem.stemId);
+  const currentSnapshot = activeSnapshot(snapshots, edits);
+  const updateSnapshots = (change: (set: SnapshotSet) => SnapshotSet) => {
+    setSnapshots((prev) => {
+      const next = change(prev);
+      storeSnapshots(project.id, next);
+      return next;
+    });
+  };
+  const recallSnapshotSlot = (slot: SnapshotSlot): boolean => {
+    const snapshot = snapshots[slot];
+    if (published || !snapshot) return false;
+    if (currentSnapshot === slot) return true;
+    setNextStepLabel(`Snapshot ${slot}`);
+    setEdits((prev) => ({ ...prev, ...recallSnapshot(prev, snapshot, snapshotStemIds) }));
+    return true;
   };
 
   // Effects (#1897): every edit is normalized and autosaved like any other.
@@ -2764,6 +2804,7 @@ export function RemixStudioEditor({
     toggleSolo: toggleStemSolo,
     undo: () => {},
     redo: () => {},
+    recallSnapshot: ((): boolean => false) as (slot: SnapshotSlot) => boolean,
   });
   useEffect(() => {
     shortcutStateRef.current = {
@@ -2781,6 +2822,7 @@ export function RemixStudioEditor({
       toggleSolo: toggleStemSolo,
       undo: () => applyHistoryStep((current) => current.index - 1),
       redo: () => applyHistoryStep((current) => current.index + 1),
+      recallSnapshot: recallSnapshotSlot,
     };
   });
   useEffect(() => {
@@ -2833,6 +2875,10 @@ export function RemixStudioEditor({
         case "redo":
           event.preventDefault();
           state.redo();
+          return;
+        case "recall_snapshot":
+          if (!state.recallSnapshot(action.slot)) return;
+          event.preventDefault();
           return;
       }
     };
@@ -3781,6 +3827,16 @@ export function RemixStudioEditor({
                       Clear solo
                     </button>
                   )}
+                  <RemixSnapshotControls
+                    snapshots={snapshots}
+                    active={currentSnapshot}
+                    disabled={published}
+                    onSave={(slot) =>
+                      updateSnapshots((set) => saveSnapshot(set, slot, edits, new Date().toISOString()))
+                    }
+                    onRecall={(slot) => void recallSnapshotSlot(slot)}
+                    onClear={(slot) => updateSnapshots((set) => clearSnapshot(set, slot))}
+                  />
                   <RemixHistoryControls
                     history={history}
                     disabled={published}

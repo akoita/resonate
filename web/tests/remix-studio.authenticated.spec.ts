@@ -1201,4 +1201,42 @@ test.describe("Remix Studio session view (#1879)", () => {
     await expect(list.getByRole("button", { name: /Lo-fi vibe/ })).toContainText("Undone");
     expect(pageErrors).toEqual([]);
   });
+  test("snapshots: save mixes to A and B, switch with a tap or a key, undo a recall (#2943)", async ({
+    authenticatedPage: page,
+  }) => {
+    await mockRemixApi(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/remix/studio/${PROJECT_ID}`);
+    const muteDrums = page.getByRole("button", { name: "Mute Drums" });
+    await expect(muteDrums).toBeVisible();
+
+    await muteDrums.click();
+    await page.locator(".remix-snapshot-A").click();
+    await expect(page.locator(".remix-snapshot-A")).toHaveAccessibleName("Snapshot A, saved, playing now");
+    await muteDrums.click();
+    await page.locator(".remix-snapshot-B").click();
+    await expect(page.locator(".remix-snapshot-B")).toHaveAttribute("aria-pressed", "true");
+
+    // Tap A while playing: the drums mute again and playback keeps going.
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.locator(".remix-snapshot-A").click();
+    await expect(muteDrums).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo: Snapshot A" })).toBeEnabled();
+
+    // Key 2 recalls B; Ctrl+Z takes the recall back.
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("2");
+    await expect(muteDrums).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Control+z");
+    await expect(muteDrums).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+
+    // Snapshots stay on this device after a reload; × clears one.
+    await page.reload();
+    await expect(page.locator(".remix-snapshot-B")).toHaveAccessibleName(/Snapshot B, saved/);
+    await page.getByRole("button", { name: "Clear snapshot B" }).click();
+    await expect(page.locator(".remix-snapshot-B")).toHaveAccessibleName("Save the current mix to snapshot B");
+  });
 });

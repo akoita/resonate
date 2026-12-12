@@ -4439,6 +4439,42 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
 
+      {
+        id: "snapshots",
+        level: "intermediate",
+        heading: "Snapshots: compare two ideas",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Make a mix you like, then tap an empty slot (A, B, C or D) at the top of the Session. It saves the mix there.",
+              "Try something else and save it to another slot.",
+              "Tap a filled slot, or press 1 to 4, to switch to it. It switches while the song plays, without stopping.",
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "The slot you're hearing is highlighted.",
+              "To replace a slot, press Save, then the slot. × clears it.",
+              "A switch is one step in History, so Undo takes it back.",
+              "Snapshots stay on this device for this remix. A part you removed since is left out; a part added since keeps its settings.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/remix-studio-snapshots.png`,
+              alt: "The snapshot slots at the top of the Session: A and B hold saved mixes, with B highlighted as the one playing; C and D are empty, followed by Save, Undo, Redo and History.",
+              caption: "Tap A or B to switch mixes while the song plays.",
+              width: 514,
+              height: 29,
+              source: LOCAL,
+            },
+          },
+        ],
+      },
+
       // ─────────────── Intermediate: shape your own version ───────────────
       {
         id: "arrange",

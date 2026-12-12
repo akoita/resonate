@@ -1126,6 +1126,20 @@ const REMIX_TARGETS = [
     },
   },
   {
+    file: "remix-studio-snapshots.png",
+    viewportHeight: 1000,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Mute Drums" }).click();
+      await page.locator(".remix-snapshot-A").click();
+      await page.getByRole("button", { name: "Mute Drums" }).click();
+      await page.locator(".remix-snapshot-B").click();
+      await page.locator(".remix-snapshot-A").click();
+      await page.getByRole("button", { name: "Undo: Snapshot A" }).waitFor();
+      const header = page.locator(".remix-snapshots").locator("xpath=..");
+      return { locator: header };
+    },
+  },
+  {
     file: "remix-studio-history.png",
     viewportHeight: 1000,
     prepare: async (page) => {

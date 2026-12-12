@@ -1632,7 +1632,6 @@ from the JWT, never the request body.
   maker, one-click arrangements). Each card header sums up what it changes
   in one line ("Slowed 0.85× · −1 key", or "Original"), and the tempo & key
   preview line sits under the cards. Describe it stays above the cards.
-  Still to come in the sprint: snapshots A to D (#2943).
 - Named sections (Vision Sprint 70, #2941). The Session's ruler names and
   colours each section (intro, verse, chorus, drop, bridge, outro) with a
   colour key under the stems. There is no structure detector yet, so
@@ -1657,6 +1656,15 @@ from the JWT, never the request body.
   work outside text fields, and a History popover jumps to any step. Undo
   goes through the normal autosave; published remixes can't undo. Title and
   prompt keep their own text undo.
+
+- Snapshots A to D (Vision Sprint 70, #2943). Four slots in the Session
+  header keep whole mix states (`web/src/components/remix/remixSnapshots.ts`).
+  An empty slot saves the current mix; a filled slot (or keys 1 to 4) recalls
+  it without stopping playback; Save then a slot overwrites it, × clears it.
+  The active slot is highlighted. A recall is one named history step
+  ("Snapshot B"), so Undo takes it back. Snapshots are kept in this browser's
+  local storage per project, not on the server; a stem removed since is left
+  out of a recall, a stem added since keeps its settings.
 
 ## Planned Surfaces
 

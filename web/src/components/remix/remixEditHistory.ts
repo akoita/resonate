@@ -80,12 +80,14 @@ export function recordStep(
   history: EditHistory,
   edits: MixEdits,
   stemNames: Readonly<Record<string, string>> = {},
+  /** Names the step instead of the diff, e.g. "Snapshot B" (#2943). */
+  labelOverride: string | null = null,
 ): EditHistory {
   const mix = mixOf(edits);
   const key = mixKey(mix);
   const current = history.steps[history.index];
   if (key === current.key) return history;
-  const label = describeMixChange(current.mix, mix, stemNames);
+  const label = labelOverride ?? describeMixChange(current.mix, mix, stemNames);
   const kept = history.steps.slice(0, history.index + 1);
   if (label === null) {
     kept[kept.length - 1] = { ...current, mix, key };
