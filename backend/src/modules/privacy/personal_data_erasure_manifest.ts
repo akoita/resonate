@@ -215,6 +215,16 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "the person removes it with their own keys.",
   },
   {
+    model: "PasskeySignInSigner",
+    disposition: "delete",
+    reason:
+      "The directory from an added passkey to the smart account it was added to; keeping it would "
+      + "let a later passkey sign-in resolve the erased account.",
+    note:
+      "The passkey stays installed on the smart account on chain, which this database cannot change; "
+      + "the person removes it with their own keys.",
+  },
+  {
     model: "WebAuthnCredential",
     disposition: "delete",
     reason:

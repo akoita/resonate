@@ -32,10 +32,10 @@ import {
 } from "../lib/api";
 import { CurationRewardsABI, DisputeResolutionABI } from "../contracts_abi/index";
 import { normalizeContractWriteError } from "../lib/contractErrors";
-import { getKernelAccountConfig } from "../lib/accountAbstraction";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
 import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
+import { buildPasskeyKernelAccount, rememberedAddedPasskeyTarget } from "../lib/addedPasskey";
 import { passkeyHintHeaders, rememberedPasskeyKey } from "../lib/passkeyDevice";
 import {
   EMAIL_SESSION_EXPIRED_MESSAGE,
@@ -363,10 +363,7 @@ export async function sendContractTransaction(
     // Fallback: create a new passkey validator (requires user interaction)
     const projectId = getZeroDevProjectId();
     const passkey = await import("@zerodev/passkey-validator");
-    const { toPasskeyValidator, toWebAuthnKey, PasskeyValidatorContractVersion } = passkey;
-
-    const accountConfig = getKernelAccountConfig(chainId);
-    const { entryPoint, kernelVersion } = accountConfig;
+    const { toWebAuthnKey } = passkey;
 
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
@@ -381,17 +378,9 @@ export async function sendContractTransaction(
       passkeyServerHeaders: passkeyHintHeaders(),
     });
 
-    const passkeyValidator = await toPasskeyValidator(publicClient, {
-      webAuthnKey,
-      entryPoint,
-      kernelVersion,
-      validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
-    });
-
-    account = await sdk.createKernelAccount(publicClient, {
-      plugins: { sudo: passkeyValidator },
-      ...accountConfig,
-    });
+    // #2877: a passkey that was added to an email account signs for that
+    // account, not for one of its own.
+    account = await buildPasskeyKernelAccount(publicClient, chainId, webAuthnKey, rememberedAddedPasskeyTarget(webAuthnKey));
   }
 
   // Auto-fund on local dev (Anvil has pre-funded accounts)
@@ -2198,10 +2187,7 @@ export async function sendBatchContractTransactions(
   if (!account) {
     const projectId = getZeroDevProjectId();
     const passkey = await import("@zerodev/passkey-validator");
-    const { toPasskeyValidator, toWebAuthnKey, PasskeyValidatorContractVersion } = passkey;
-
-    const accountConfig = getKernelAccountConfig(chainId);
-    const { entryPoint, kernelVersion } = accountConfig;
+    const { toWebAuthnKey } = passkey;
 
     const passkeyServerUrl = getPasskeyServerUrl(projectId);
 
@@ -2216,17 +2202,9 @@ export async function sendBatchContractTransactions(
       passkeyServerHeaders: passkeyHintHeaders(),
     });
 
-    const passkeyValidator = await toPasskeyValidator(publicClient, {
-      webAuthnKey,
-      entryPoint,
-      kernelVersion,
-      validatorContractVersion: PasskeyValidatorContractVersion.V0_0_1_UNPATCHED,
-    });
-
-    account = await sdk.createKernelAccount(publicClient, {
-      plugins: { sudo: passkeyValidator },
-      ...accountConfig,
-    });
+    // #2877: a passkey that was added to an email account signs for that
+    // account, not for one of its own.
+    account = await buildPasskeyKernelAccount(publicClient, chainId, webAuthnKey, rememberedAddedPasskeyTarget(webAuthnKey));
   }
 
   // Auto-fund on local dev

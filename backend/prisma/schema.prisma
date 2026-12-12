@@ -72,6 +72,7 @@ model User {
   wallet                      Wallet?
   passkeyIdentities           PasskeyIdentity[]
   emailSignInSigners          EmailSignInSigner[]
+  passkeySignInSigners        PasskeySignInSigner[]
   sessionKeys                 SessionKey[]
   showCampaignEvents          ShowCampaignEvent[]           @relation("ShowCampaignEventActor")
   showCampaignDisputes        ShowCampaignDispute[]         @relation("ShowCampaignDisputeInitiator")
@@ -1109,6 +1110,28 @@ model EmailSignInSigner {
   passkeyIdHash  String
   createdAt      DateTime @default(now())
   user           User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+/// #2877: a passkey the person added to an account whose main key is an email
+/// sign-in. The passkey is installed on the smart account on chain; this row is
+/// the directory from the passkey's public key to that account. Nothing here is
+/// secret.
+model PasskeySignInSigner {
+  id               String   @id @default(uuid())
+  userId           String
+  accountAddress   String
+  chainId          Int
+  publicKeyHash    String   @unique
+  pubX             String
+  pubY             String
+  idHash           String
+  /// The account's main key, as the chain showed it when the passkey was recorded.
+  ownerAddress     String
+  validatorAddress String
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id])
 
   @@index([userId])
 }
