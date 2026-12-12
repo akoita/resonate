@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "next-intl";
-import { DEFAULT_LOCALE, LOCALES, isLocale, localeDirection } from "./config";
+import { DEFAULT_LOCALE, LOCALES, isLocale, localeDirection, negotiateLocale, resolveLocale } from "./config";
 import en from "./messages/en.json";
+import fr from "./messages/fr.json";
 
 type Tree = { [key: string]: string | Tree };
 
-const CATALOGS: Record<string, Tree> = { en };
+const CATALOGS: Record<string, Tree> = { en, fr };
 
 /** Every leaf key of a catalog, dotted ("Navigation.items.home"). */
 function leafKeys(tree: Tree, prefix = ""): string[] {
@@ -99,5 +100,26 @@ describe("message catalogs (#838)", () => {
     expect(t("Navigation.account.buttonLabelNamed", { name: "Ada" })).toBe("Signed in as Ada. Account menu.");
     expect(t("Topbar.routes.discover")).toBe("Discover");
     expect(t("Navigation.account.signOut")).toBe("Sign out");
+  });
+});
+
+describe("choosing the locale (#2935)", () => {
+  it("reads the browser's languages by quality and folds regions", () => {
+    expect(negotiateLocale("fr-FR,fr;q=0.9,en;q=0.8")).toBe("fr");
+    expect(negotiateLocale("de-DE,fr-CA;q=0.7,en;q=0.5")).toBe("fr");
+    expect(negotiateLocale("en-US,fr;q=0.5")).toBe("en");
+    expect(negotiateLocale("fr;q=0.4, en;q=0.9")).toBe("en");
+    expect(negotiateLocale("de, es")).toBeNull();
+    expect(negotiateLocale("fr;q=0")).toBeNull();
+    expect(negotiateLocale("")).toBeNull();
+    expect(negotiateLocale(null)).toBeNull();
+  });
+
+  it("puts the saved choice first, then the browser, then English", () => {
+    expect(resolveLocale("en", "fr-FR")).toBe("en");
+    expect(resolveLocale("fr", "en-US")).toBe("fr");
+    expect(resolveLocale("klingon", "fr-FR")).toBe("fr");
+    expect(resolveLocale(undefined, "de-DE")).toBe(DEFAULT_LOCALE);
+    expect(resolveLocale(undefined, undefined)).toBe(DEFAULT_LOCALE);
   });
 });

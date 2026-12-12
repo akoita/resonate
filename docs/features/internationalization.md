@@ -21,20 +21,20 @@ prices change.
 | Phase | What | Status | Tracking |
 | --- | --- | --- | --- |
 | 1. Foundation | Library, config, English catalog, typed keys, `lang`/`dir`, guard tests; sidebar and top bar migrated | `implemented` | [#838](https://github.com/akoita/resonate/issues/838) |
-| 2. Language choice | Saved preference, `Accept-Language`, switcher in Settings, pilot `fr` locale, public-page URL decision | `planned` | [#2935](https://github.com/akoita/resonate/issues/2935) |
+| 2. Language choice | Done: pilot French (France) catalog `fr.json`, locale from the saved choice (cookie), then `Accept-Language`, then English; switch in Settings → Language and in the page footer. Left: French for screens not yet on the catalog (phase 5), a French User Guide | `partial` | [#2935](https://github.com/akoita/resonate/issues/2935) |
 | 3. Formatting | Done: UTC time zone in the request config, `src/i18n/format.ts` (numbers, prices, dates), listener and artist screens off hard-coded `en-US` (Shows money and backer counts, crate watch, Sonic Radar journal, AI DJ history, community profile, artist claim counter), plurals as ICU messages. Left: files on the ratchet list (operator dashboards, admin tools, campaign hero dates, Home live rail, listening stats, Resonance stories); crate watch panel and Sonic Radar journal labels now come from the catalog | `partial` | [#2936](https://github.com/akoita/resonate/issues/2936) |
 | 4. Shared components | Done: player bar, search, sign-in button, chip and gate, confirm dialog, context menu, toasts, About box, update and signup-email prompts, skip link, Session Dock and phone Session sheet, playlist panel, email confirm and unsubscribe pages; email error codes mapped to messages. Left: other backend error families and `lib/api.ts` client messages, the notice category names (`NOTICE_CATEGORY_LABELS`) | `partial` | [#2937](https://github.com/akoita/resonate/issues/2937) |
 | 5. Feature routes | Page by page, after phase 4 | `planned` | [#838](https://github.com/akoita/resonate/issues/838) |
 
-English is the only locale today. Nothing a person sees has changed.
+English and French (France) ship today. French is a preview: every screen already on the catalog is translated, and the rest still shows English until phase 5 moves it.
 
 ## Architecture decisions
 
 | Question | Decision | Why |
 | --- | --- | --- |
 | Library | [`next-intl`](https://next-intl.dev) 4 | App Router and Server Components support, ICU MessageFormat, typed keys, actively maintained. |
-| Locale in the URL | No prefix (`/catalog`, not `/en/catalog`) | Most of the app is signed in and not indexed; a prefix would move every route under `app/[locale]` for no gain. Phase 2 decides whether public pages (release, artist, playlist) get locale URLs and `hreflang`. |
-| Choosing the locale | Phase 1: always the default. Phase 2: saved preference, then `Accept-Language`, then the default. | Reading a cookie or header makes a route dynamic; phase 1 keeps every route's rendering exactly as before (checked against the production build route table). |
+| Locale in the URL | No prefix (`/catalog`, not `/en/catalog`). Decided by the owner on 2026-12-12. | Most of the app is signed in and not indexed; a prefix would move every route under `app/[locale]` for no gain. Public pages are served to crawlers in English (no `Accept-Language`). |
+| Choosing the locale | Saved choice (`NEXT_LOCALE` cookie, one year), then `Accept-Language` by quality with regions folded (`fr-CA` gets `fr`), then the default. `resolveLocale()` in `config.ts`. | The choice works signed out and before sign-in. Reading the request makes pages render per request and responses are not cached, which the owner accepted in exchange for stable URLs. |
 | Fallback | `en` (`DEFAULT_LOCALE`) | Every other catalog must have the same keys, so there is no partial fallback at runtime. |
 | Catalog layout | One JSON file per locale, one top-level namespace per area (`Navigation`, `Topbar`, …) | Clear ownership; a component asks only for its namespace. |
 | Direction | `<html dir>` from `localeDirection()` | Right-to-left locales lay out correctly the day one ships. |
@@ -43,7 +43,8 @@ English is the only locale today. Nothing a person sees has changed.
 
 | Path | Role |
 | --- | --- |
-| `web/src/i18n/config.ts` | `LOCALES`, `DEFAULT_LOCALE`, `isLocale`, `localeDirection`. The only place locale constants are declared. |
+| `web/src/i18n/config.ts` | `LOCALES`, `DEFAULT_LOCALE`, `LOCALE_NAMES`, `LOCALE_COOKIE`, `isLocale`, `localeDirection`, `negotiateLocale`, `resolveLocale`. The only place locale constants are declared. |
+| `web/src/components/settings/LanguageSettingsPanel.tsx`, `LanguageSelect.tsx` | The language switch in Settings → Language and in the footer. Both save the cookie and reload the page. |
 | `web/src/i18n/request.ts` | Per-request locale and messages for next-intl; registered in `web/next.config.js`. |
 | `web/src/i18n/messages/<locale>.json` | Message catalogs, ICU syntax. |
 | `web/src/i18n/global.d.ts` | Types message keys and locales: a wrong key fails `tsc`. |

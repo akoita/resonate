@@ -382,5 +382,26 @@
     "summary": "{matches, plural, =0 {No new matches this month yet} one {# new match this month} other {# new matches this month}}",
     "notifiedNote": "{notified} of {matches} sent a notification. You get at most {perDay} a day, and every match still shows here.",
     "matchLabel": "{title} by {artist}"
+  },
+  "Language": {
+    "legend": "App language",
+    "frenchPreview": "Preview: some screens are still in English.",
+    "switching": "Switching language…",
+    "sectionLabel": "Language",
+    "sectionEyebrow": "This browser",
+    "sectionDescription": "The language Resonate uses here.",
+    "intro": "Choose the language for Resonate in this browser. Without a choice, Resonate follows your browser’s language."
+  },
+  "Footer": {
+    "label": "Legal and contact",
+    "links": "Legal links",
+    "aboutResonate": "About Resonate",
+    "whatsNew": "What's new",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "refunds": "Refunds",
+    "contact": "Contact",
+    "contactSupport": "Contact support",
+    "report": "Report content"
   }
 }
