@@ -83,7 +83,7 @@ export type ErasureDisposition =
   | "untouched";
 
 export interface ErasureRule {
-  /** Prisma model name, as it appears in `Prisma.dmmf.datamodel.models`. */
+  /** Prisma model name, as it appears in `PRISMA_DATAMODEL_MODELS` (`src/db/generated`). */
   model: string;
   disposition: ErasureDisposition;
   /** Why, in one sentence a reviewer can check against the schema. */

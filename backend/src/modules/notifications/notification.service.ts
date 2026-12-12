@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
 import { EventBus } from "../shared/event_bus";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../db/prisma_client";
 import { Subscription } from "rxjs";
 import {
   ContractDisputeFiledEvent,
@@ -16,7 +16,7 @@ import { parseEnvList } from "../../config/env";
 import { formatUsdCents, notifiableWalletForUserId } from "./notification_format";
 import { SIGNUP_STARTER_REASON } from "../credits/generation-credits.service";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 /** Plain-language cause of a remix source hold (#2601). Never blames the remixer. */
 const REMIX_SOURCE_HOLD_CAUSES: Record<string, string> = {

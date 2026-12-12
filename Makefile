@@ -379,7 +379,7 @@ grant-admin-dev:
 	./backend/scripts/grant-admin-dev.sh "$(ADDRESS)"
 
 db-reset:
-	cd backend && npm exec -- prisma migrate reset --force
+	cd backend && npm exec -- prisma migrate reset --force && npm exec -- prisma db seed
 
 dev-clean:
 	@echo "Cleaning up dev ports 3000, 3001..."

@@ -8,3 +8,4 @@ uploads
 jest.config.js
 coverage
 README.md
+src/db/generated

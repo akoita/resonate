@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../db/prisma_client";
 import {
     LOCAL_FILE_AVAILABILITY,
     REMOVED_AVAILABILITY,
@@ -12,7 +12,7 @@ import {
 } from "../shared/artist_attribution";
 import { libraryRowStemId, ownershipFor, resolveStemHoldings, type StemHolding } from "./library_holdings";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 type CatalogLibraryIdentity = {
     releaseId: string;

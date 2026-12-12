@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../db/prisma_client";
 import { AnalyticsGovernanceService } from "../analytics/analytics_governance.service";
 import { AnalyticsPipelineObservabilityService } from "../analytics/analytics_observability.service";
 import { AnalyticsWarehouseLoadRequest, AnalyticsWarehouseLoaderService } from "../analytics/analytics_warehouse_loader";
@@ -13,7 +13,7 @@ import { PersonalDataErasureService } from "../privacy/personal_data_erasure.ser
 import { runBillingRetention } from "../billing/billing_retention";
 import { SubscriptionLifecycleService } from "../billing/subscription_lifecycle.service";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 @Injectable()
 export class MaintenanceService {

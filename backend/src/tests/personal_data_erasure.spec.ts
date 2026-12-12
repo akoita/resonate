@@ -9,6 +9,7 @@
  * operation that has already deleted rows.
  */
 import { Prisma } from "@prisma/client";
+import { PRISMA_DATAMODEL_MODELS } from "../db/generated/prisma_datamodel";
 import {
   personKeyForColumn,
   personKeysForModel,
@@ -35,7 +36,7 @@ const IDENTIFIERS: ResolvedPersonalIdentifiers = {
 };
 
 function field(model: string, column: string) {
-  const definition = Prisma.dmmf.datamodel.models.find((candidate) => candidate.name === model);
+  const definition = PRISMA_DATAMODEL_MODELS.find((candidate) => candidate.name === model);
   return definition?.fields.find((candidate) => candidate.name === column);
 }
 
