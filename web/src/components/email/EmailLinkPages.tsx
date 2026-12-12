@@ -1,5 +1,6 @@
 "use client";
 
+import { useErrorText } from "../../i18n/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -8,7 +9,7 @@ import {
   type PlatformNoticeCategory,
 } from "../../lib/api";
 import {
-  CONTACT_EMAIL_ERROR_MESSAGES,
+  contactEmailCodeMessage,
   contactEmailErrorCode,
   describeContactEmailError,
 } from "../../lib/contactEmail";
@@ -56,6 +57,7 @@ export function ConfirmEmailView({
   state: ConfirmEmailState;
   onRetry: () => void;
 }) {
+  const errorText = useErrorText();
   if (state.status === "working") {
     return (
       <LandingCard title="Confirming your email..." tone="neutral">
@@ -95,7 +97,7 @@ export function ConfirmEmailView({
       <p role="alert">
         {missing
           ? "This page needs the link from your confirmation email. Open the link in the email again."
-          : CONTACT_EMAIL_ERROR_MESSAGES.invalid_or_expired}
+          : errorText(contactEmailCodeMessage("invalid_or_expired"))}
       </p>
       <div className="email-landing__actions">
         <Link href={EMAIL_SETTINGS_HREF} className="ui-btn ui-btn-primary">
@@ -108,6 +110,7 @@ export function ConfirmEmailView({
 
 /** Confirms once on load. A retry is only offered after a failure that is not the link's fault. */
 export function ConfirmEmailClient({ token }: { token: string | null }) {
+  const errorText = useErrorText();
   const [state, setState] = useState<ConfirmEmailState>(
     token ? { status: "working" } : { status: "missing" },
   );
@@ -120,10 +123,10 @@ export function ConfirmEmailClient({ token }: { token: string | null }) {
         setState(
           contactEmailErrorCode(error) === "invalid_or_expired"
             ? { status: "invalid" }
-            : { status: "error", message: describeContactEmailError(error) },
+            : { status: "error", message: errorText(describeContactEmailError(error)) },
         ),
     );
-  }, []);
+  }, [errorText]);
 
   useEffect(() => {
     // Exactly once: a StrictMode remount must not spend the single-use token twice.
@@ -161,6 +164,7 @@ export function UnsubscribeView({
   state: UnsubscribeState;
   onUnsubscribe: () => void;
 }) {
+  const errorText = useErrorText();
   if (state.status === "ready" || state.status === "working") {
     const working = state.status === "working";
     return (
@@ -222,7 +226,7 @@ export function UnsubscribeView({
       <p role="alert">
         {state.status === "missing"
           ? "This page needs the link from a notice email. Open the unsubscribe link in the email again."
-          : CONTACT_EMAIL_ERROR_MESSAGES.invalid}
+          : errorText(contactEmailCodeMessage("invalid"))}
       </p>
       <div className="email-landing__actions">
         <Link href={EMAIL_SETTINGS_HREF} className="ui-btn ui-btn-primary">
@@ -239,6 +243,7 @@ export function UnsubscribeView({
  * asked to be.
  */
 export function UnsubscribeClient({ token }: { token: string | null }) {
+  const errorText = useErrorText();
   const [state, setState] = useState<UnsubscribeState>(token ? { status: "ready" } : { status: "missing" });
 
   const unsubscribe = () => {
@@ -250,7 +255,7 @@ export function UnsubscribeClient({ token }: { token: string | null }) {
         setState(
           contactEmailErrorCode(error) === "invalid"
             ? { status: "invalid" }
-            : { status: "error", message: describeContactEmailError(error) },
+            : { status: "error", message: errorText(describeContactEmailError(error)) },
         ),
     );
   };

@@ -4,13 +4,13 @@ import Link from "next/link";
 import { skipPasskeyHintOnce } from "../../lib/passkeyDevice";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
-import { AUTH_COPY } from "../../lib/authCopy";
+import { useTranslations } from "next-intl";
 import InviteSignupDialog from "./InviteSignupDialog";
 import EmailSignInDialog, { type SignInIntent } from "./EmailSignInDialog";
 import { OPEN_SIGN_IN_EVENT, emailSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
-import SignedInChip, { ACCOUNT_CHIP_FALLBACK } from "./SignedInChip";
+import SignedInChip from "./SignedInChip";
 
 function sessionStorageOrNull(): Storage | null {
   try {
@@ -23,6 +23,7 @@ function sessionStorageOrNull(): Storage | null {
 const subscribe = () => () => { };
 
 export default function ConnectButton() {
+  const t = useTranslations("Auth");
   const { status, sessionChecked, address, login, loginWithPasskey, signup, emailFinish, disconnect, error, errorCode } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
   // #2662: invitation-only sign-up. The dialog opens from Create account when the
@@ -154,7 +155,7 @@ export default function ConnectButton() {
           <div className="wallet-connected-info">
             <span className="wallet-avatar" />
             <span className="wallet-address">
-              <span className="wallet-address-text">{ACCOUNT_CHIP_FALLBACK}</span>
+              <span className="wallet-address-text">{t("accountFallbackName")}</span>
             </span>
           </div>
           <button type="button" className="wallet-disconnect" tabIndex={-1}>
@@ -176,7 +177,7 @@ export default function ConnectButton() {
               <polyline points="10 17 15 12 10 7" />
               <line x1="15" y1="12" x2="3" y2="12" />
             </svg>
-            {status === "loading" ? "..." : AUTH_COPY.signIn}
+            {status === "loading" ? "..." : t("signIn")}
           </span>
         </button>
 
@@ -193,14 +194,17 @@ export default function ConnectButton() {
               <line x1="20" y1="8" x2="20" y2="14" />
               <line x1="23" y1="11" x2="17" y2="11" />
             </svg>
-            {status === "loading" ? "..." : AUTH_COPY.createAccount}
+            {status === "loading" ? "..." : t("createAccount")}
           </span>
         </button>
       </div>
 
       <p className={`wallet-legal-links${registrationMode === "invite" ? " wallet-legal-links--in-dialog" : ""}`}>
-        By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
-        the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
+        {t.rich("legal", {
+          terms: (chunks) => <Link href="/terms">{chunks}</Link>,
+          privacy: (chunks) => <Link href="/privacy">{chunks}</Link>,
+          refunds: (chunks) => <Link href="/refunds">{chunks}</Link>,
+        })}
       </p>
 
       {status === "error" && error ? (
@@ -210,7 +214,7 @@ export default function ConnectButton() {
             <>
               {" "}
               <button type="button" className="wallet-error-action" onClick={() => openInvite(true)}>
-                Enter an invitation code
+                {t("enterInviteCode")}
               </button>
             </>
           ) : null}

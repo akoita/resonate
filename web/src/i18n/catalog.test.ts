@@ -71,7 +71,14 @@ describe("message catalogs (#838)", () => {
     const format = t as unknown as (key: string, values?: Record<string, string | number | Date>) => string;
     for (const key of englishKeys) {
       const source = key.split(".").reduce<string | Tree>((node, part) => (node as Tree)[part]!, CATALOGS[locale]!);
-      const output = format(key, sampleValues(source as string));
+      // Rich-text tags (<terms>…</terms>) need a function per tag.
+      const tags = [...(source as string).matchAll(/<(\w+)>/g)].map((match) => match[1]!);
+      const output = tags.length
+        ? (t as unknown as { markup: (key: string, values: object) => string }).markup(key, {
+            ...sampleValues(source as string),
+            ...Object.fromEntries(tags.map((tag) => [tag, (chunks: string) => chunks])),
+          })
+        : format(key, sampleValues(source as string));
       expect(output, key).not.toBe(key);
       expect(output.trim(), key).not.toBe("");
     }

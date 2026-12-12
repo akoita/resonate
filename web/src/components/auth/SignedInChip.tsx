@@ -2,12 +2,9 @@
 
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
-import { AUTH_COPY } from "../../lib/authCopy";
+import { useTranslations } from "next-intl";
 import { useAccountName } from "../../hooks/useAccountName";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
-
-/** What the chip says until (or unless) the person has a name on Resonate. */
-export const ACCOUNT_CHIP_FALLBACK = "Your account";
 
 /**
  * The signed-in chip in the top bar: who is signed in, a way to their account,
@@ -15,10 +12,11 @@ export const ACCOUNT_CHIP_FALLBACK = "Your account";
  * account; the address stays on the screens about the account itself.
  */
 export default function SignedInChip({ onSignOut }: { onSignOut: () => void }) {
+  const t = useTranslations("Auth");
   const { token, status } = useAuth();
   const { surfaces } = useProductSurfaces();
   const name = useAccountName(token, status === "authenticated");
-  const label = name ?? ACCOUNT_CHIP_FALLBACK;
+  const label = name ?? t("accountFallbackName");
   const initial = name ? name[0]!.toUpperCase() : null;
   const accountHref = surfaces.wallet ? "/wallet" : "/settings";
 
@@ -28,8 +26,8 @@ export default function SignedInChip({ onSignOut }: { onSignOut: () => void }) {
         href={accountHref}
         prefetch={false}
         className="wallet-connected-info wallet-account-link"
-        aria-label={`${name ? `Signed in as ${name}` : "Signed in"}. Open your account.`}
-        title="Your account"
+        aria-label={name ? t("chipLabelNamed", { name }) : t("chipLabel")}
+        title={t("accountFallbackName")}
       >
         <span className="wallet-avatar" aria-hidden="true">
           {initial ?? (
@@ -47,8 +45,8 @@ export default function SignedInChip({ onSignOut }: { onSignOut: () => void }) {
         type="button"
         className="wallet-disconnect"
         onClick={onSignOut}
-        aria-label={AUTH_COPY.signOut}
-        title={AUTH_COPY.signOut}
+        aria-label={t("signOut")}
+        title={t("signOut")}
       >
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

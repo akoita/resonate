@@ -13,6 +13,7 @@ import { MixerConsole } from "../player/MixerConsole";
 import { VolumeIcon } from "../player/VolumeIcon";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useDjSet } from "../../lib/agentDjSet";
 import { isDjSetTrack } from "../player/PlayerDjQueueHeader";
 import { AI_DJ_HREF } from "../../lib/aiDjRoute";
@@ -37,6 +38,7 @@ function isWide(): boolean {
 }
 
 export default function PlayerBar() {
+  const t = useTranslations("Player");
   const router = useRouter();
   const pathname = usePathname();
   const {
@@ -66,20 +68,14 @@ export default function PlayerBar() {
   const handleToggleRepeat = () => {
     toggleRepeatMode();
     // Use a small delay to get the NEXT state after the toggle (or just cycle it here visually)
-    const modes = {
-      none: { label: "Off", icon: "➡️" },
-      all: { label: "Repeat All", icon: "🔁" },
-      one: { label: "Repeat One", icon: "🔂" }
-    };
-
     // The state update is async, so we'll determine the next state manually for the toast
-    let nextMode: keyof typeof modes = "none";
+    let nextMode: "none" | "all" | "one" = "none";
     if (repeatMode === "none") nextMode = "all";
     else if (repeatMode === "all") nextMode = "one";
 
     addToast({
-      title: "Repeat Mode",
-      message: `${modes[nextMode].label}`,
+      title: t("repeatToast"),
+      message: t(`repeatModes.${nextMode}`),
       type: "info"
     });
   };
@@ -90,17 +86,17 @@ export default function PlayerBar() {
     <div
       className="app-player"
       role="region"
-      aria-label="Now playing"
+      aria-label={t("region")}
       onDoubleClick={() => router.push("/player")}
       style={{ cursor: "pointer" }}
-      title="Double-click to open player"
+      title={t("openPlayer")}
     >
       {/* Progress Line */}
       <div
         className="player-progress-container"
         style={{ cursor: 'pointer' }}
       >
-        {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label="Active passage loop"><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
+        {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label={t("passageLoop")}><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
         <div className="player-progress-bar" style={{ width: `${progress}%` }} />
         <input
           type="range"
@@ -111,8 +107,8 @@ export default function PlayerBar() {
           value={progress}
           onChange={(event) => seek(Number(event.currentTarget.value))}
           onClick={(event) => event.stopPropagation()}
-          aria-label="Playback position"
-          aria-valuetext={`${Math.round(progress)} percent`}
+          aria-label={t("position")}
+          aria-valuetext={t("positionValue", { percent: Math.round(progress) })}
         />
 
       </div>
@@ -138,7 +134,7 @@ export default function PlayerBar() {
                   <Link
                     href={AI_DJ_HREF}
                     className="player-dj-mark"
-                    title="Picked by your AI DJ. Open the AI DJ to steer it."
+                    title={t("djPick")}
                     onClick={(event) => event.stopPropagation()}
                     onDoubleClick={(event) => event.stopPropagation()}
                   >
@@ -154,12 +150,12 @@ export default function PlayerBar() {
                       onClick={(event) => { event.stopPropagation(); skipDjIntro(); }}
                       onDoubleClick={(event) => event.stopPropagation()}
                     >
-                      Skip intro
+                      {t("skipIntro")}
                     </button>
                   </>
                 )}
                 <MarqueeText
-                  text={currentTrack.artist || "Unknown Artist"}
+                  text={currentTrack.artist || t("unknownArtist")}
                   paused={!isPlaying}
                   className="player-artist clickable"
                   onClick={(e) => {
@@ -173,8 +169,8 @@ export default function PlayerBar() {
           </>
         ) : (
           <div className="player-details">
-            <div className="player-title">No track selected</div>
-            <div className="player-artist">Choose a song to start listening</div>
+            <div className="player-title">{t("noTrack")}</div>
+            <div className="player-artist">{t("chooseSong")}</div>
           </div>
         )}
       </div>
@@ -184,9 +180,9 @@ export default function PlayerBar() {
           <button
             className={`player-btn-side player-btn-shuffle ${shuffle ? 'active' : ''}`}
             onClick={toggleShuffle}
-            aria-label={shuffle ? "Turn shuffle off" : "Turn shuffle on"}
+            aria-label={shuffle ? t("shuffleOff") : t("shuffleOn")}
             aria-pressed={shuffle}
-            title="Shuffle"
+            title={t("shuffle")}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M16 3h5v5" /><path d="M4 20L21 3" /><path d="M21 16v5h-5" /><path d="M15 15l5 5" /><path d="M4 4l5 5" />
@@ -196,8 +192,8 @@ export default function PlayerBar() {
             className="player-btn-side player-btn-prev"
             onClick={prevTrack}
             disabled={currentIndex <= 0 && repeatMode !== "all"}
-            aria-label="Previous track"
-            title="Previous"
+            aria-label={t("previousTrack")}
+            title={t("previous")}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="19 20 9 12 19 4 19 20" /><line x1="5" y1="19" x2="5" y2="5" />
@@ -206,7 +202,7 @@ export default function PlayerBar() {
           <button
             className="player-btn-play"
             onClick={togglePlay}
-            aria-label={isPlaying ? "Pause" : "Play"}
+            aria-label={isPlaying ? t("pause") : t("play")}
             aria-pressed={isPlaying}
           >
             {isPlaying ? (
@@ -223,8 +219,8 @@ export default function PlayerBar() {
             className="player-btn-side"
             onClick={() => nextTrack()}
             disabled={!shuffle && currentIndex >= queue.length - 1 && repeatMode !== "all"}
-            aria-label="Next track"
-            title="Next"
+            aria-label={t("nextTrack")}
+            title={t("next")}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" />
@@ -233,9 +229,9 @@ export default function PlayerBar() {
           <button
             className={`player-btn-side player-btn-repeat ${repeatMode !== 'none' ? 'active' : ''}`}
             onClick={handleToggleRepeat}
-            aria-label={`Repeat mode: ${repeatMode}. Change repeat mode`}
+            aria-label={t("repeatLabel", { mode: repeatMode })}
             aria-pressed={repeatMode !== "none"}
-            title={`Repeat: ${repeatMode}`}
+            title={t("repeatTitle", { mode: repeatMode })}
           >
             {repeatMode === 'one' ? (
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -269,8 +265,8 @@ export default function PlayerBar() {
           <button
             className="player-btn-side player-btn-add"
             onClick={() => currentTrack && setTracksToAddToPlaylist([currentTrack])}
-            aria-label="Add current track to playlist"
-            title="Add to Playlist"
+            aria-label={t("addToPlaylist")}
+            title={t("addToPlaylistTitle")}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 18V5l12-2v13"></path>
@@ -300,15 +296,25 @@ export default function PlayerBar() {
             else toggleConsoleMinimized();
           }}
           aria-pressed={wideScreen ? !consoleLayout.minimized : undefined}
-          aria-label={`Queue, track ${currentIndex + 1} of ${queue.length}${queueMinutes > 0 ? `, ${queueMinutes} minutes left` : ""}. ${wideScreen ? (consoleLayout.minimized ? "Show" : "Hide") : "Show"} the queue.`}
-          title={wideScreen && !consoleLayout.minimized ? "Hide the queue" : "Show the queue"}
+          aria-label={t("queueLabel", {
+            position: currentIndex + 1,
+            total: queue.length,
+            minutes: Math.max(0, queueMinutes),
+            action: wideScreen && !consoleLayout.minimized ? "hide" : "show",
+          })}
+          title={wideScreen && !consoleLayout.minimized ? t("hideQueue") : t("showQueue")}
         >
           <svg className="queue-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 6h13" /><path d="M3 12h13" /><path d="M3 18h9" /><path d="m17 15 4 3-4 3z" />
           </svg>
           <span className="queue-count">
-            <span className="queue-count__prefix">N° </span>{currentIndex + 1} / {queue.length}
-            {queueMinutes > 0 ? <span className="queue-count__time"> · {queueMinutes} min</span> : null}
+            {t.rich("queueCount", {
+              position: currentIndex + 1,
+              total: queue.length,
+              minutes: Math.max(0, queueMinutes),
+              prefix: (chunks) => <span className="queue-count__prefix">{chunks}</span>,
+              time: (chunks) => <span className="queue-count__time">{chunks}</span>,
+            })}
           </span>
         </button>
       </div>
@@ -320,9 +326,9 @@ export default function PlayerBar() {
             event.stopPropagation();
             toggleMute();
           }}
-          aria-label={muted ? "Unmute" : "Mute"}
+          aria-label={muted ? t("unmute") : t("mute")}
           aria-pressed={muted}
-          title={muted ? "Unmute" : "Mute"}
+          title={muted ? t("unmute") : t("mute")}
         >
           <VolumeIcon volume={volume} muted={muted} size={17} />
         </button>
@@ -336,8 +342,8 @@ export default function PlayerBar() {
           className="volume-slider"
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
-          aria-label="Volume"
-          aria-valuetext={`${Math.round(volume * 100)} percent`}
+          aria-label={t("volume")}
+          aria-valuetext={t("volumeValue", { percent: Math.round(volume * 100) })}
         />
       </div>
 
@@ -346,9 +352,13 @@ export default function PlayerBar() {
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {currentTrack
           ? introPlaying
-            ? `${introPlaying.label}, before ${currentTrack.title}`
-            : `${isPlaying ? "Playing" : "Paused"}: ${currentTrack.title} by ${currentTrack.artist || "Unknown Artist"}`
-          : "No track selected"}
+            ? t("statusIntro", { intro: introPlaying.label, title: currentTrack.title })
+            : t("statusPlaying", {
+                playing: isPlaying ? "yes" : "no",
+                title: currentTrack.title,
+                artist: currentTrack.artist || t("unknownArtist"),
+              })
+          : t("noTrack")}
       </div>
 
       {mixerMode && !isPlayerPage && !isReleasePage && (

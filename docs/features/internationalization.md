@@ -23,7 +23,7 @@ prices change.
 | 1. Foundation | Library, config, English catalog, typed keys, `lang`/`dir`, guard tests; sidebar and top bar migrated | `implemented` | [#838](https://github.com/akoita/resonate/issues/838) |
 | 2. Language choice | Saved preference, `Accept-Language`, switcher in Settings, pilot `fr` locale, public-page URL decision | `planned` | [#2935](https://github.com/akoita/resonate/issues/2935) |
 | 3. Formatting | Time zone and shared formats; dates, numbers, prices and relative time by locale | `planned` | [#2936](https://github.com/akoita/resonate/issues/2936) |
-| 4. Shared components | Player bar, dock, search, dialogs, toasts, prompts; backend error codes mapped to messages | `planned` | [#2937](https://github.com/akoita/resonate/issues/2937) |
+| 4. Shared components | Done: player bar, search, sign-in button, chip and gate, confirm dialog, context menu, toasts, About box, update and signup-email prompts, skip link; email error codes mapped to messages. Left: Session Dock, playlist panel, the email confirm and unsubscribe pages (errors done, page copy not), other backend error families | `partial` | [#2937](https://github.com/akoita/resonate/issues/2937) |
 | 5. Feature routes | Page by page, after phase 4 | `planned` | [#838](https://github.com/akoita/resonate/issues/838) |
 
 English is the only locale today. Nothing a person sees has changed.
@@ -50,6 +50,8 @@ English is the only locale today. Nothing a person sees has changed.
 | `web/src/app/layout.tsx` | Sets `lang` and `dir`, wraps the app in `NextIntlClientProvider`. |
 | `web/src/i18n/catalog.test.ts` | Same keys in every locale; every message is valid ICU and formats. |
 | `web/src/i18n/hardcodedStrings.test.ts` | Ratchet: migrated files may not reintroduce English as JSX text or literal labels. |
+| `web/src/i18n/errors.ts` | `ErrorMessage` (what to say), `useErrorText` (say it in the reader's language); `errorsEnglish.ts` has `englishErrorText` for tests. |
+| `web/src/i18n/testSetup.ts` | Vitest setup: a component rendered without the provider falls back to the English catalog. |
 
 ## Writing messages
 
@@ -62,6 +64,13 @@ English is the only locale today. Nothing a person sees has changed.
   (`account.fallbackName`, not `yourAccount`).
 - Data that carries a label (navigation items, route titles) stores the
   message key (`labelKey: "home"`), and the component translates it.
+- Rich text uses tags in the message and `t.rich`:
+  `"agree to the <terms>Terms</terms>"`.
+- Backend errors: map the error's `code` to a key under `Errors` (keep the
+  code's spelling, `contactEmail.email_unavailable`; keys that mirror no code are camelCase). Library code returns an
+  `ErrorMessage`; the component renders it with `useErrorText()`. Only a
+  server explanation meant for the person (a suspension reason) passes through
+  as `{ text }`.
 - Catalog, user and model text (track titles, artist names) is never
   translated: it renders as is.
 - When a file is fully migrated, add it to `MIGRATED_FILES` in
@@ -75,7 +84,7 @@ npx vitest run src/i18n src/components/layout
 npx tsc --noEmit -p .
 ```
 
-Open any page: the sidebar and top bar read exactly as before, and `<html>`
+Open any page: the sidebar, top bar and player bar read exactly as before, and `<html>`
 carries `lang="en" dir="ltr"`.
 
 ## Known costs

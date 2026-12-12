@@ -3,7 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+import { createTranslator } from "next-intl";
+import en from "../../i18n/messages/en.json";
 import TopbarSearch, { isTypingTarget, resultsSummary } from "./TopbarSearch";
+
+const t = createTranslator({ locale: "en", messages: en, namespace: "Search" });
 
 describe("TopbarSearch (#2671)", () => {
   it("renders a labelled combobox with a shortcut and a hidden results list", () => {
@@ -25,10 +29,10 @@ describe("TopbarSearch (#2671)", () => {
   });
 
   it("announces what happened", () => {
-    expect(resultsSummary("loading", 0, "ni")).toBe("Searching…");
-    expect(resultsSummary("ready", 0, "zz")).toBe("No results for “zz”.");
-    expect(resultsSummary("ready", 1, "ni")).toMatch(/^1 result\./);
-    expect(resultsSummary("ready", 4, "ni")).toMatch(/^4 results\./);
-    expect(resultsSummary("error", 0, "ni")).toMatch(/not available/);
+    expect(resultsSummary(t, "loading", 0, "ni")).toBe("Searching…");
+    expect(resultsSummary(t, "ready", 0, "zz")).toBe("No results for “zz”.");
+    expect(resultsSummary(t, "ready", 1, "ni")).toMatch(/^1 result\./);
+    expect(resultsSummary(t, "ready", 4, "ni")).toMatch(/^4 results\./);
+    expect(resultsSummary(t, "error", 0, "ni")).toMatch(/not available/);
   });
 });

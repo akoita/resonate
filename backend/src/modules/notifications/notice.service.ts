@@ -427,6 +427,16 @@ export class NoticeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * #2878: tell the person that the ways into their account changed. A change
+   * they did not make is the first sign of a takeover, so this goes to the
+   * bell and, as a service notice, to their confirmed email address. One per
+   * change; nothing about the key or the device is included.
+   */
+  async notifySignInMethodChange(userId: string, change: SignInMethodChange) {
+    return this.sendTargeted({ userIds: [userId], ...signInMethodChangeCopy(change) }, SERVICE_ACTOR);
+  }
+
+  /**
    * #2665: tell the artist (and the account that manages the profile) that a
    * release finished processing and is publicly listed. One notice per
    * release, so a reprocessed release sends nothing new. A release whose
@@ -494,6 +504,39 @@ export class NoticeService implements OnModuleInit, OnModuleDestroy {
 }
 
 /** A creator notice about a takedown report; `ownerUserId` null when no account can be told. */
+export type SignInMethodChange = { method: "email" | "passkey"; change: "added" | "removed" };
+
+export const SIGN_IN_METHODS_PATH = "/settings?section=sign-in";
+
+/** Plain words for a change to how an account signs in (#2878). */
+export function signInMethodChangeCopy({ method, change }: SignInMethodChange) {
+  const what = method === "email" ? "Email sign-in" : "A passkey";
+  if (change === "added") {
+    return {
+      category: "service" as const,
+      title: `${what} was added to your account`,
+      body:
+        (method === "email"
+          ? "A code sent to an email address can now sign in to your Resonate account and pay from its wallet. "
+          : "A passkey can now sign in to your Resonate account and pay from its wallet. ")
+        + "If you added it, there is nothing to do. If you did not, someone else may have access to your account: "
+        + "sign in, open Settings, then Sign-in methods, to see what is there, and secure the mailbox and devices you sign in with.",
+      link: SIGN_IN_METHODS_PATH,
+    };
+  }
+  return {
+    category: "service" as const,
+    title: `${what} was removed from your account`,
+    body:
+      (method === "email"
+        ? "The email code no longer signs in to your Resonate account. "
+        : "The passkey no longer signs in to your Resonate account. ")
+      + "If you removed it, there is nothing to do. If you did not, someone else may have access to your account: "
+      + "sign in, open Settings, then Sign-in methods, to see what is left, and secure the mailbox and devices you sign in with.",
+    link: SIGN_IN_METHODS_PATH,
+  };
+}
+
 export type DmcaNoticeDraft =
   | { ownerUserId: null }
   | { ownerUserId: string; title: string; body: string; link: string };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useErrorText } from "../../i18n/errors";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   getContactEmail,
@@ -368,6 +369,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
  * it is still there after the toast is gone.
  */
 export default function EmailNoticesPanel({ token, addToast }: Props) {
+  const errorText = useErrorText();
   const [load, setLoad] = useState<EmailNoticesLoad>({ status: "loading" });
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -382,9 +384,9 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
     try {
       setLoad({ status: "ready", contact: await getContactEmail(token) });
     } catch (error) {
-      setLoad({ status: "error", message: describeContactEmailError(error) });
+      setLoad({ status: "error", message: errorText(describeContactEmailError(error)) });
     }
-  }, [token]);
+  }, [token, errorText]);
 
   useEffect(() => {
     void refresh();
@@ -400,7 +402,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
   const submit = async () => {
     if (!token || busy) return;
     const problem = validateContactEmailInput(draft);
-    setDraftError(problem);
+    setDraftError(problem ? errorText(problem) : null);
     if (problem) return;
     setBusy("saving");
     setActionError(null);
@@ -416,7 +418,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
             : "We sent a link to confirm your address.",
       });
     } catch (error) {
-      setActionError(describeContactEmailError(error));
+      setActionError(errorText(describeContactEmailError(error)));
       // A failed send keeps the address pending on the server; show it so Resend works.
       void getContactEmail(token).then(
         (contact) => {
@@ -438,7 +440,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
       setLoad({ status: "ready", contact: result ?? (await getContactEmail(token)) });
       addToast({ type: "success", title: "Confirmation sent", message: "Check your inbox for the new link." });
     } catch (error) {
-      setActionError(describeContactEmailError(error));
+      setActionError(errorText(describeContactEmailError(error)));
     } finally {
       setBusy(null);
     }
@@ -456,7 +458,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
       setDraft("");
       addToast({ type: "success", title: "Address removed", message: "We will not email you any more." });
     } catch (error) {
-      setActionError(describeContactEmailError(error));
+      setActionError(errorText(describeContactEmailError(error)));
     } finally {
       setBusy(null);
     }
@@ -473,7 +475,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
       );
       setLoad({ status: "ready", contact });
     } catch (error) {
-      setActionError(describeContactEmailError(error));
+      setActionError(errorText(describeContactEmailError(error)));
     } finally {
       setBusy(null);
     }

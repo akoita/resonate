@@ -24,6 +24,7 @@ const USERS = [ACCOUNT, OTHER_ACCOUNT, PASSKEY_ACCOUNT];
 const ECDSA_ROOT = `0x01${KERNEL_ECDSA_VALIDATOR.slice(2)}`;
 
 const audit = { log: jest.fn() };
+const notices = { notifySignInMethodChange: jest.fn(async () => ({ recipientCount: 1, created: 1 })) };
 const chain = {
   key: [0n, 0n] as [bigint, bigint],
   root: ECDSA_ROOT,
@@ -53,7 +54,7 @@ async function codeOf(run: () => Promise<unknown>) {
 }
 
 describe('AddedPasskeyService (integration)', () => {
-  const service = new AddedPasskeyService(publicClient as any, audit as any);
+  const service = new AddedPasskeyService(publicClient as any, audit as any, notices as any);
   const auth = new AuthService({ sign: jest.fn() } as any, audit as any);
   const input = { pubX: PUB_X, pubY: PUB_Y, idHash: ID_HASH, issuedAt: new Date().toISOString(), signature: PROOF };
 
@@ -142,6 +143,8 @@ describe('AddedPasskeyService (integration)', () => {
       expect.objectContaining({ action: 'auth.sign_in_method_added', actorId: ACCOUNT, metadata: { method: 'passkey' } }),
     );
     expect(audit.log.mock.calls.filter(([entry]) => entry.action === 'auth.sign_in_method_added')).toHaveLength(1);
+    // #2878: the person is told once, not again when the same passkey is recorded twice.
+    expect(notices.notifySignInMethodChange.mock.calls).toEqual([[ACCOUNT, { method: 'passkey', change: 'added' }]]);
   });
 
   it('keeps one passkey to one account', async () => {
@@ -164,7 +167,11 @@ describe('AddedPasskeyService (integration)', () => {
     expect((await service.lookup(NEW_X, PUB_Y))?.accountAddress).toBe(ACCOUNT);
 
     chain.key = [0n, 0n];
+    notices.notifySignInMethodChange.mockClear();
+    // A notice that cannot be sent never undoes or hides the removal.
+    notices.notifySignInMethodChange.mockRejectedValueOnce(new Error('notices down'));
     expect(await service.remove(ACCOUNT)).toEqual({ removed: true });
+    expect(notices.notifySignInMethodChange.mock.calls).toEqual([[ACCOUNT, { method: 'passkey', change: 'removed' }]]);
     expect(await service.lookup(NEW_X, PUB_Y)).toBeNull();
     expect(await service.remove(ACCOUNT)).toEqual({ removed: false });
     expect(audit.log).toHaveBeenCalledWith(
