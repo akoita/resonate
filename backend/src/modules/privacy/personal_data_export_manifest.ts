@@ -247,6 +247,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "An email sign-in added next to the passkey: when it was added and the signer address the email unlocks.",
   },
   {
+    model: "PasskeySignInSigner",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "A passkey added next to the email sign-in: when it was added and its public key.",
+  },
+  {
     model: "Artist",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -1120,6 +1126,10 @@ export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, st
   PasskeyIdentity: {
     publicKeyHash:
       "The hash the account is derived and looked up by; publishing it would expose the link between a passkey and the smart account it controls.",
+  },
+  PasskeySignInSigner: {
+    publicKeyHash:
+      "The hash an added passkey is looked up by; redacted like PasskeyIdentity's, the export keeps when the passkey was added.",
   },
   Wallet: {
     salt: "Smart-account derivation material: address derivation depends on it, so it is treated as account-control material rather than a description of the account.",

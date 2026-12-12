@@ -84,3 +84,37 @@ export class EmailSignerLookupDto {
   @MaxLength(42)
   signerAddress!: string;
 }
+
+/** #2877: record a passkey the account's main key has just installed. */
+export class AddPasskeySignerDto {
+  @IsString()
+  @MaxLength(64)
+  pubX!: string;
+
+  @IsString()
+  @MaxLength(64)
+  pubY!: string;
+
+  @IsString()
+  @MaxLength(66)
+  idHash!: string;
+
+  @IsString()
+  @MaxLength(40)
+  issuedAt!: string;
+
+  /** The new passkey's signature over the proof message, through the account. */
+  @IsString()
+  @MaxLength(8192)
+  signature!: string;
+}
+
+export class PasskeySignerLookupDto {
+  @IsString()
+  @MaxLength(64)
+  pubKeyX!: string;
+
+  @IsString()
+  @MaxLength(64)
+  pubKeyY!: string;
+}

@@ -74,6 +74,11 @@ import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { ErrorDetailsDialog } from "../../../components/ui/ErrorDetailsDialog";
 import { useWebSockets, TrackStatusUpdate, ReleaseStatusUpdate, ReleaseProgressUpdate, type ReleaseRightsRequestUpdate } from "../../../hooks/useWebSockets";
 import { StemPricingPanel } from "../../../components/release/StemPricingPanel";
+import {
+  FULLY_AI_NOT_FOR_SALE_LABEL,
+  FULLY_AI_NOT_FOR_SALE_REASON,
+  isFullyAiGenerated,
+} from "../../../lib/fullyAiNotForSale";
 import { OfficialStemsPanel } from "../../../components/release/OfficialStemsPanel";
 import { PunchlineDropsPanel } from "../../../components/punchline/PunchlineDropsPanel";
 import { PunchlineCollectModule } from "../../../components/punchline/PunchlineCollectModule";
@@ -3147,6 +3152,21 @@ function ReleaseDetailsContent() {
                 {release.tracks.map(track => {
                   const mintableStems = (track.stems || []).filter(s => s.type.toLowerCase() !== "original");
                   if (mintableStems.length === 0) return null;
+                  // Fully AI-generated music is never sold (ADR-BM-5
+                  // amendment): no mint or list controls, only the reason.
+                  if (isFullyAiGenerated(track.aiDisclosure)) {
+                    return (
+                      <div key={track.id} className="nft-track-group nft-track-group--not-for-sale">
+                        <div className="nft-track-header nft-track-header--static">
+                          <div className="nft-track-left">
+                            <span className="nft-track-title">{track.title}</span>
+                          </div>
+                          <span className="nft-stem-count">{FULLY_AI_NOT_FOR_SALE_LABEL}</span>
+                        </div>
+                        <p className="nft-track-not-for-sale">{FULLY_AI_NOT_FOR_SALE_REASON}</p>
+                      </div>
+                    );
+                  }
 
                   const isExpanded = expandedNftTracks.has(track.id);
                   const toggleExpand = () => {
@@ -3428,6 +3448,8 @@ function ReleaseDetailsContent() {
       {/* Stem Pricing Panel - Only for owners with stems */}
       {isOwner && release.tracks && (() => {
         const pricingTracks = release.tracks
+          // Fully AI-generated tracks are never priced (ADR-BM-5 amendment).
+          .filter((t) => !isFullyAiGenerated(t.aiDisclosure))
           .map((t) => ({
             trackId: t.id,
             trackTitle: t.title,
@@ -4252,6 +4274,19 @@ function ReleaseDetailsContent() {
           cursor: not-allowed;
           transform: none;
           opacity: 0.8;
+        }
+
+        .nft-track-header--static,
+        .nft-track-header--static:hover {
+          cursor: default;
+          background: transparent;
+        }
+
+        .nft-track-not-for-sale {
+          margin: 0 20px 14px;
+          color: #a1a1aa;
+          font-size: 12px;
+          line-height: 1.5;
         }
 
         .nft-attestation-notice {
