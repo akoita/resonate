@@ -179,24 +179,24 @@ describe("RemixWatermarkDetectionService (integration)", () => {
     const view = await check(detector);
     expect(view).toMatchObject({ status: "no_match", match: null, candidatesDecoded: 2 });
     // #2614: "no match" is only said after the whole inverse grid was tried.
-    expect(shifts).toHaveLength(16);
+    expect(shifts).toHaveLength(26);
   });
 
   it("falls through to the inverse search, stops at the first match and records the change it undid (#2614)", async () => {
     const { detector, calls, shifts } = detectorReturning({}, undefined, (shift) =>
-      shift.kind === "tempo" && shift.amount === -2
+      shift.kind === "tempo" && shift.amount === -3.75
         ? [candidate(TOKEN, "key-new", "plain")]
         : [candidate(hex(`noise-${shift.kind}-${shift.amount}`), "key-new", "plain")],
     );
     const view = await check(detector);
     expect(calls).toEqual(["plain", "speed"]);
-    expect(shifts[shifts.length - 1]).toEqual({ kind: "tempo", amount: -2 });
+    expect(shifts[shifts.length - 1]).toEqual({ kind: "tempo", amount: -3.75 });
     expect(shifts).toHaveLength(8);
     expect(view).toMatchObject({ status: "matched", candidatesDecoded: 8 });
     expect(view.match).toMatchObject({
       keyId: "key-new",
       stage: "inverse",
-      shift: { kind: "tempo", amount: -2 },
+      shift: { kind: "tempo", amount: -3.75 },
       render: { id: renderId },
     });
   });
@@ -234,7 +234,7 @@ describe("RemixWatermarkDetectionService (integration)", () => {
         clipSha256: "0".repeat(64),
         clipBytes: 1,
         status: "processing",
-        createdAt: new Date(Date.now() - 46 * 60 * 1000),
+        createdAt: new Date(Date.now() - 91 * 60 * 1000),
       },
     });
     detectionIds.push(row.id);
