@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { DropsBrowseExplorer } from "../../components/drops/DropsBrowseExplorer";
 import {
-  DropsBrowseView,
+  dropsBrowseRequest,
   parseDropsBrowseQuery,
   type DropsSearchParams,
 } from "../../components/drops/DropsBrowseView";
@@ -19,16 +20,9 @@ export default async function DropsPage({
   const query = parseDropsBrowseQuery(await searchParams);
   let result;
   try {
-    result = await fetchDropsBrowse({
-      page: query.page,
-      limit: 24,
-      kind: query.kind,
-      ...(query.genre ? { genre: query.genre } : {}),
-      price: query.price,
-      availability: query.includeSoldOut ? "all" : "available",
-    });
+    result = await fetchDropsBrowse(dropsBrowseRequest(query));
   } catch {
-    return <DropsBrowseView query={query} failed />;
+    return <DropsBrowseExplorer query={query} initialFailed />;
   }
-  return <DropsBrowseView result={result} query={query} />;
+  return <DropsBrowseExplorer initialResult={result} query={query} />;
 }
