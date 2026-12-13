@@ -88,6 +88,12 @@ export class SupportService {
       });
     }
     const email = typeof input.email === "string" && input.email.trim() ? input.email.trim() : null;
+    if (input.topic === "invite" && !email) {
+      throw new BadRequestException({
+        code: "support_email_required",
+        message: "Enter your email address so we can answer your request.",
+      });
+    }
 
     const since = new Date(Date.now() - DAY_MS);
     const scope: Prisma.SupportRequestWhereInput | null = userId
