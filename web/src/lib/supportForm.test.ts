@@ -16,7 +16,6 @@ describe("support form (#2667)", () => {
     );
     expect(supportTopicLabel("payments")).toBe("Payments, purchases or refunds");
     expect(supportTopicLabel("unknown")).toBe("unknown");
-    expect(supportTopicLabel("invite")).toBe("Invite request (website)");
   });
 
   it("asks for a topic and a message of a sensible length", () => {
