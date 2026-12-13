@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type {
   DropsBrowseKind,
+  DropsBrowseOptions,
   DropsBrowsePrice,
   DropsBrowseResponse,
 } from "../../lib/api";
@@ -42,6 +43,18 @@ export function parseDropsBrowseQuery(
     genre: genre.slice(0, 100),
     price: rawPrice && PRICES.has(rawPrice) ? rawPrice : "all",
     includeSoldOut: firstParam(params, "includeSoldOut") === "1",
+  };
+}
+
+/** The browse request for a query; the server render and the viewer re-read share it. */
+export function dropsBrowseRequest(query: DropsBrowseQuery): DropsBrowseOptions {
+  return {
+    page: query.page,
+    limit: 24,
+    kind: query.kind,
+    ...(query.genre ? { genre: query.genre } : {}),
+    price: query.price,
+    availability: query.includeSoldOut ? "all" : "available",
   };
 }
 
