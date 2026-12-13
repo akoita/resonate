@@ -4,7 +4,8 @@
  */
 import { ApiRequestError, type SupportRequestStatus, type SupportTopic } from "./api";
 
-export const SUPPORT_TOPICS: ReadonlyArray<{ value: SupportTopic; label: string }> = [
+/** Topics people pick on the in-app form. `invite` only comes from the website's invite dialog. */
+export const SUPPORT_TOPICS: ReadonlyArray<{ value: Exclude<SupportTopic, "invite">; label: string }> = [
   { value: "account", label: "My account or signing in" },
   { value: "listening", label: "Listening and my library" },
   { value: "uploads", label: "Uploading or managing music" },
@@ -36,6 +37,7 @@ export type SupportFormErrors = Partial<Record<"topic" | "message" | "email", st
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function supportTopicLabel(topic: string): string {
+  if (topic === "invite") return "Invite request (website)";
   return SUPPORT_TOPICS.find((option) => option.value === topic)?.label ?? topic;
 }
 

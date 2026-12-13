@@ -4704,7 +4704,7 @@ export interface ServiceStatus {
 
 // ============ Support requests (#2667) ============
 
-export type SupportTopic = "account" | "uploads" | "payments" | "listening" | "rights" | "other";
+export type SupportTopic = "account" | "uploads" | "payments" | "listening" | "rights" | "other" | "invite";
 
 export type SupportRequestStatus = "new" | "answered" | "closed";
 

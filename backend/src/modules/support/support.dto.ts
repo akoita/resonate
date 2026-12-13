@@ -1,7 +1,10 @@
 import { IsEmail, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 
-/** What a support request is about (#2667). */
-export const SUPPORT_TOPICS = ["account", "uploads", "payments", "listening", "rights", "other"] as const;
+/**
+ * What a support request is about (#2667). `invite` comes from the "Request
+ * an invite" dialog on the public website and always needs a reply address.
+ */
+export const SUPPORT_TOPICS = ["account", "uploads", "payments", "listening", "rights", "other", "invite"] as const;
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 
 /** Where an operator is with a request. */

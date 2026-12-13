@@ -188,7 +188,7 @@ When adding a new environment variable:
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Backend secret | Signing secret (`whsec_…`) of a Stripe webhook endpoint that listens to **connected-account** events (`account.updated`) and points at `POST /payee-verification/stripe/webhook` (#2895). Optional: without it the status is refreshed each time the person opens Settings → Get paid. Never logged |
 | `STRIPE_AUTOMATIC_TAX` | Backend | `true` turns on Stripe Tax in the subscription and credit pack Checkouts (`automatic_tax`, customer address collected). Default false; only enable it once Stripe Tax is configured on the account |
 | `STRIPE_EUR_PRICES` | Backend | `true` offers EUR prices with VAT included to buyers with an EU billing address, alongside USD (#2496). Default false: every checkout is USD. Only set it once every Artist Pro and credit pack Stripe price carries a tax-inclusive EUR currency option, or EUR checkouts fail at Stripe |
-| `CORS_ORIGIN` | Backend | Optional comma-separated browser origins allowed to call the backend. Defaults include local dev and also derives from `FRONTEND_URL` / `WEBAUTHN_ORIGIN` |
+| `CORS_ORIGIN` | Backend | Optional comma-separated browser origins allowed to call the backend. Defaults include local dev and also derives from `FRONTEND_URL` / `WEBAUTHN_ORIGIN`. Include the public marketing site's origin so its invite dialog can post to `POST /support/requests` |
 | `CORS_ORIGINS` | Backend | Optional plural alias for `CORS_ORIGIN` |
 | `WEBAUTHN_RP_ID` | Backend | Optional relying-party ID for self-hosted passkey credentials. Usually the frontend hostname, without protocol |
 | `WEBAUTHN_ORIGIN` | Backend | Optional relying-party origin for self-hosted passkey verification. Usually the frontend HTTPS origin |
