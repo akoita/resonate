@@ -19,15 +19,6 @@ Revenue line: vision-neutral operations. No fee, split, price or payout change.
   resolved; resolved ends by itself after 24 hours), and every active sent
   broadcast has **End now**. The newest active incident broadcast to everyone
   is also shown, without a session, on the sign-in screen (`AuthGate`).
-- **Invite requests from the public website**: the "Request an invite"
-  buttons on the marketing site open a small dialog (email and "I'm joining
-  as" required; name and a note optional) that posts to
-  `POST /support/requests` with topic `invite`. Requests land in the same
-  operator queue, labelled "Invite request (website)", and the visitor gets
-  the emailed reference. An invite request without a reply address is refused
-  (`400 support_email_required`). The `invite` topic is not offered on the
-  in-app form. The website's origin must be in the backend's `CORS_ORIGIN`
-  list for the browser to send it.
 - Entry points: the footer (`LegalFooter`), Settings → Troubleshooting, the
   User Guide article `contact-support`, and the status line itself.
 

@@ -4405,7 +4405,7 @@ model SupportRequest {
   userId          String?
   /// Reply address given by a signed-out visitor (as entered, trimmed).
   email           String?   @db.VarChar(254)
-  /// account | uploads | payments | listening | rights | other | invite
+  /// account | uploads | payments | listening | rights | other
   topic           String    @db.VarChar(32)
   message         String    @db.Text
   /// new | answered | closed

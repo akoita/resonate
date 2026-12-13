@@ -67,20 +67,6 @@ describe("support requests (#2667)", () => {
     expect(transport.sent[0].text).not.toContain("My upload is stuck.");
   });
 
-  it("stores a website invite request and refuses one without a reply address", async () => {
-    await expect(service.create(null, { topic: "invite", message: "Joining as: Artist" })).rejects.toThrow(
-      "Enter your email address",
-    );
-    const result = await service.create(null, {
-      topic: "invite",
-      message: "Joining as: Artist",
-      email: `${TEST_PREFIX}invite@example.com`,
-    });
-    expect(result.receiptSent).toBe(true);
-    const row = await prisma.supportRequest.findUniqueOrThrow({ where: { id: result.id } });
-    expect(row).toEqual(expect.objectContaining({ userId: null, topic: "invite", message: "Joining as: Artist" }));
-  });
-
   it("links a signed-in request and sends the receipt to the confirmed contact address", async () => {
     const result = await service.create(signedIn, { topic: "account", message: "Please help with my account." });
     expect(result.receiptSent).toBe(true);

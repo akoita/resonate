@@ -48,6 +48,10 @@ checks a code before the passkey prompt.
   listener or an artist, and agrees to be written to about their invitation.
   The consent wording version and date are stored.
 - The form answers the same whether or not the address was already listed.
+- The public marketing website's "Request an invite" buttons open the same
+  form in a dialog (email, listener or artist, consent) and post to
+  `POST /waitlist` from the website's origin, which must be in the backend's
+  `CORS_ORIGIN` list ([#2972](https://github.com/akoita/resonate/issues/2972)).
 - The dialog replaces the form with a clear confirmation and moves focus to
   it. When platform email is configured, a fixed-wording confirmation email
   goes to the address (at most one per address per day; a send failure never
