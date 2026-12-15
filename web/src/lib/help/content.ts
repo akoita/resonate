@@ -3926,7 +3926,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Generate original tracks from a text prompt and publish them to your catalog, with AI provenance recorded automatically.",
     category: "create",
     audiences: ["artist"],
-    keywords: ["create", "generate", "ai music", "lyria", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated"],
+    keywords: ["create", "generate", "ai music", "lyria", "live session", "live music", "realtime", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated"],
     sections: [
       {
         id: "generate",
@@ -4241,6 +4241,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "note",
             title: "Honest AI labelling",
             text: "AI-generated and AI-assisted music is labelled as such on its release page so listeners always know what they're hearing.",
+          },
+        ],
+      },
+      {
+        id: "live-sessions",
+        heading: "Live AI music sessions",
+        blocks: [
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Not available right now",
+            text: "Live AI music sessions are unavailable because the upstream live music service was retired. Manual stem mixing and saved drafts still work as usual, and trying to start a live session never uses credits.",
           },
         ],
       },

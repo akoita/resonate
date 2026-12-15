@@ -20,7 +20,12 @@ import {
     ContractListingCancelledEvent, NotificationCreatedEvent, ReleaseRightsRequestUpdatedEvent,
     ContractDisputeFiledEvent, ContractDisputeResolvedEvent, ContractDisputeAppealedEvent,
 } from '../../events/event_types';
-import { LyriaRealtimeService } from '../generation/lyria_realtime.service';
+import {
+    LYRIA_REALTIME_RETIRED_MESSAGE,
+    LYRIA_REALTIME_RETIRED_REASON,
+    LyriaRealtimeService,
+    LyriaRealtimeUnavailableError,
+} from '../generation/lyria_realtime.service';
 import type { RealtimeSessionOwner } from '../generation/lyria_realtime.service';
 import { AuthService } from '../auth/auth.service';
 import { SessionOwnerResolver } from './session_owner.resolver';
@@ -627,15 +632,33 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
         return typeof value === 'string' && value.trim().length > 0 && value.length <= 256;
     }
 
-    private emitRealtimeError(client: Socket, code: RealtimeErrorCode): void {
+    private emitRealtimeError(
+        client: Socket,
+        code: RealtimeErrorCode,
+        options?: { message?: string; reason?: string; retired?: boolean },
+    ): void {
         const messages: Record<RealtimeErrorCode, string> = {
             AUTH_REQUIRED: 'Authentication required',
             INVALID_REQUEST: 'Invalid realtime request',
             SESSION_ACCESS_DENIED: 'Realtime session unavailable',
-            REALTIME_UNAVAILABLE: 'Realtime generation unavailable',
+            REALTIME_UNAVAILABLE: LYRIA_REALTIME_RETIRED_MESSAGE,
             OPERATION_FAILED: 'Realtime operation failed',
         };
-        client.emit('realtime:error', { code, message: messages[code] });
+        client.emit('realtime:error', {
+            code,
+            message: options?.message ?? messages[code],
+            ...(options?.reason ? { reason: options.reason } : {}),
+            ...(options?.retired !== undefined ? { retired: options.retired } : {}),
+        });
+    }
+
+    private emitRealtimeUnavailable(client: Socket, customMessage?: string): void {
+        const availability = this.lyriaRealtime.getAvailability?.();
+        this.emitRealtimeError(client, 'REALTIME_UNAVAILABLE', {
+            message: customMessage ?? availability?.message ?? LYRIA_REALTIME_RETIRED_MESSAGE,
+            reason: availability?.reason ?? LYRIA_REALTIME_RETIRED_REASON,
+            retired: true,
+        });
     }
 
     /**
@@ -688,7 +711,7 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
         this.logger.log(`Realtime start request from ${client.id}: trackId=${data.trackId}`);
 
         if (!this.lyriaRealtime.isAvailable()) {
-            this.emitRealtimeError(client, 'REALTIME_UNAVAILABLE');
+            this.emitRealtimeUnavailable(client);
             return;
         }
 
@@ -728,9 +751,46 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
             });
         } catch (error) {
             if (client.connected === false) return;
+            if (error instanceof LyriaRealtimeUnavailableError) {
+                this.emitRealtimeUnavailable(client, error.message);
+                return;
+            }
             this.logger.error(`Failed to start realtime session: ${error instanceof Error ? error.message : 'unknown error'}`);
             this.emitRealtimeError(client, 'OPERATION_FAILED');
         }
+    }
+
+    private requireOwnedRealtimeSession(
+        client: Socket,
+        data: RealtimeSessionPayload,
+    ): RealtimeSessionOwner | null {
+        const owner = this.getRealtimeOwner(client);
+        if (!owner) {
+            this.emitRealtimeError(client, 'AUTH_REQUIRED');
+            return null;
+        }
+        if (!this.isValidRealtimeString(data?.sessionId)) {
+            this.emitRealtimeError(client, 'INVALID_REQUEST');
+            return null;
+        }
+        if (this.sessionClients.get(data.sessionId) !== client.id) {
+            if (!this.lyriaRealtime.isAvailable()) {
+                this.emitRealtimeUnavailable(client);
+                return null;
+            }
+            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
+            return null;
+        }
+        return owner;
+    }
+
+    private handleRealtimeSessionError(client: Socket, action: string, error: unknown): void {
+        this.logger.warn(`Realtime ${action} failed for ${client.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
+        if (error instanceof LyriaRealtimeUnavailableError) {
+            this.emitRealtimeUnavailable(client, error.message);
+            return;
+        }
+        this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
     }
 
     @SubscribeMessage('realtime:control')
@@ -738,19 +798,8 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
         @ConnectedSocket() client: Socket,
         @MessageBody() data: RealtimeSessionPayload & { bpm?: number; key?: string; density?: number; brightness?: number },
     ) {
-        const owner = this.getRealtimeOwner(client);
-        if (!owner) {
-            this.emitRealtimeError(client, 'AUTH_REQUIRED');
-            return;
-        }
-        if (!this.isValidRealtimeString(data?.sessionId)) {
-            this.emitRealtimeError(client, 'INVALID_REQUEST');
-            return;
-        }
-        if (this.sessionClients.get(data.sessionId) !== client.id) {
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
-            return;
-        }
+        const owner = this.requireOwnedRealtimeSession(client, data);
+        if (!owner) return;
 
         try {
             await this.lyriaRealtime.updateControls(data.sessionId as string, owner, {
@@ -760,8 +809,7 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
                 brightness: data.brightness,
             });
         } catch (error) {
-            this.logger.warn(`Realtime control failed for ${client.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
+            this.handleRealtimeSessionError(client, 'control', error);
         }
     }
 
@@ -770,19 +818,8 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
         @ConnectedSocket() client: Socket,
         @MessageBody() data: RealtimeSessionPayload,
     ) {
-        const owner = this.getRealtimeOwner(client);
-        if (!owner) {
-            this.emitRealtimeError(client, 'AUTH_REQUIRED');
-            return;
-        }
-        if (!this.isValidRealtimeString(data?.sessionId)) {
-            this.emitRealtimeError(client, 'INVALID_REQUEST');
-            return;
-        }
-        if (this.sessionClients.get(data.sessionId) !== client.id) {
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
-            return;
-        }
+        const owner = this.requireOwnedRealtimeSession(client, data);
+        if (!owner) return;
 
         try {
             this.logger.log(`Realtime stop request: sessionId=${data.sessionId}`);
@@ -790,8 +827,7 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
             this.sessionClients.delete(data.sessionId as string);
             client.emit('realtime:stopped', { sessionId: data.sessionId });
         } catch (error) {
-            this.logger.warn(`Realtime stop failed for ${client.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
+            this.handleRealtimeSessionError(client, 'stop', error);
         }
     }
 
@@ -800,26 +836,14 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
         @ConnectedSocket() client: Socket,
         @MessageBody() data: RealtimeSessionPayload,
     ) {
-        const owner = this.getRealtimeOwner(client);
-        if (!owner) {
-            this.emitRealtimeError(client, 'AUTH_REQUIRED');
-            return;
-        }
-        if (!this.isValidRealtimeString(data?.sessionId)) {
-            this.emitRealtimeError(client, 'INVALID_REQUEST');
-            return;
-        }
-        if (this.sessionClients.get(data.sessionId) !== client.id) {
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
-            return;
-        }
+        const owner = this.requireOwnedRealtimeSession(client, data);
+        if (!owner) return;
 
         try {
             this.lyriaRealtime.startRecording(data.sessionId as string, owner);
             client.emit('realtime:recording', { sessionId: data.sessionId, isRecording: true });
         } catch (error) {
-            this.logger.warn(`Realtime record start failed for ${client.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
+            this.handleRealtimeSessionError(client, 'record start', error);
         }
     }
 
@@ -828,19 +852,8 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
         @ConnectedSocket() client: Socket,
         @MessageBody() data: RealtimeSessionPayload,
     ) {
-        const owner = this.getRealtimeOwner(client);
-        if (!owner) {
-            this.emitRealtimeError(client, 'AUTH_REQUIRED');
-            return;
-        }
-        if (!this.isValidRealtimeString(data?.sessionId)) {
-            this.emitRealtimeError(client, 'INVALID_REQUEST');
-            return;
-        }
-        if (this.sessionClients.get(data.sessionId) !== client.id) {
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
-            return;
-        }
+        const owner = this.requireOwnedRealtimeSession(client, data);
+        if (!owner) return;
 
         try {
             const wavBuffer = this.lyriaRealtime.stopRecording(data.sessionId as string, owner);
@@ -852,8 +865,7 @@ export class EventsGateway implements OnModuleInit, OnModuleDestroy, OnGatewayIn
                 sampleRate: 48000,
             });
         } catch (error) {
-            this.logger.warn(`Realtime record stop failed for ${client.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
-            this.emitRealtimeError(client, 'SESSION_ACCESS_DENIED');
+            this.handleRealtimeSessionError(client, 'record stop', error);
         }
     }
 }
