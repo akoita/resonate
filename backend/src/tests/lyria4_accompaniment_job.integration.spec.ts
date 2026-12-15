@@ -38,6 +38,7 @@ import {
   LYRIA4_PILOT_PROVIDER,
 } from "../modules/remix/lyria4-pilot-eligibility.policy";
 import { Lyria4PilotEligibilityService } from "../modules/remix/lyria4-pilot-eligibility.service";
+import { RemixProjectService } from "../modules/remix/remix-project.service";
 import { EventBus } from "../modules/shared/event_bus";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
 
@@ -687,5 +688,170 @@ describe("Lyria4AccompanimentJobService (integration, #2979)", () => {
     await expect(
       service.getJobAudio(ownerUserId, projectId, job.id),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it("supports keep/discard/undo/reopen without recharge, blocks keeping non-isolated outputs, and verifies sample preservation (#2980)", async () => {
+    const startBal = (await creditsService.getBalance(ownerUserId)).balanceCents;
+
+    // 1. Complete an isolated_part accompaniment take.
+    const qIso = await issueQuote(16);
+    const jIso = await enqueueFromQuote(qIso, `${TEST_PREFIX}iso_keep`);
+    submitMock.mockResolvedValueOnce({
+      status: "completed",
+      providerRequestId: "l4r_iso_keep",
+      audio: buildSimulatedPcmWav(16, INPUT_HASH),
+      mimeType: "audio/wav",
+      durationSeconds: 16,
+      synthIdPresent: true,
+      isolationStatus: "isolated_part",
+      modelVersion: "lyria-4-simulated-v1",
+    });
+    const completedIso = await service.processAccompanimentJob({
+      jobId: jIso.id,
+      remixProjectId: projectId,
+      ownerUserId,
+    });
+    expect(completedIso?.canMixOverSource).toBe(true);
+    expect(completedIso?.decisionState).toBe("undecided");
+    if (completedIso) {
+      const row = await prisma.lyriaPilotAccompanimentJob.findUnique({
+        where: { id: completedIso.id },
+      });
+      if (row?.outputUri) createdStorageUris.push(row.outputUri);
+    }
+
+    const balAfterOneGen = (await creditsService.getBalance(ownerUserId)).balanceCents;
+    expect(balAfterOneGen).toBe(startBal - qIso.quotedCostCents);
+
+    // 2. Keep -> Discard -> Undo ("undecided") -> Reopen listJobs, all with ZERO additional debit.
+    const kept = await service.setJobDecision(ownerUserId, projectId, jIso.id, {
+      decision: "kept",
+    });
+    expect(kept.decisionState).toBe("kept");
+    expect(kept.decidedAt).toBeTruthy();
+
+    const discarded = await service.setJobDecision(
+      ownerUserId,
+      projectId,
+      jIso.id,
+      { decision: "discarded" },
+    );
+    expect(discarded.decisionState).toBe("discarded");
+
+    const undone = await service.setJobDecision(
+      ownerUserId,
+      projectId,
+      jIso.id,
+      { decision: "undecided" },
+    );
+    expect(undone.decisionState).toBe("undecided");
+    expect(undone.decidedAt).toBeNull();
+
+    const reopened = await service.listJobs(ownerUserId, projectId);
+    expect(reopened.some((entry) => entry.id === jIso.id)).toBe(true);
+    expect((await creditsService.getBalance(ownerUserId)).balanceCents).toBe(
+      balAfterOneGen,
+    );
+
+    // 3. Verify bit-exact sample preservation outside edit fades before mastering.
+    const preservation = await service.verifyPreservationBeforeMaster(
+      ownerUserId,
+      projectId,
+      jIso.id,
+      { fadeSeconds: 0.02 },
+    );
+    expect(preservation.report.intact).toBe(true);
+    expect(preservation.report.mismatchedSamples).toBe(0);
+    expect(preservation.report.checkedSamples).toBeGreaterThan(0);
+
+    // 4. Full-stereo & leaky candidates may only be auditioned separately, never kept.
+    for (const status of ["full_stereo", "leaky_candidate"] as const) {
+      const qAlt = await issueQuote(16);
+      const jAlt = await enqueueFromQuote(qAlt, `${TEST_PREFIX}${status}`);
+      submitMock.mockResolvedValueOnce({
+        status: "completed",
+        providerRequestId: `l4r_${status}`,
+        audio: buildSimulatedPcmWav(16, INPUT_HASH),
+        mimeType: "audio/wav",
+        durationSeconds: 16,
+        synthIdPresent: true,
+        isolationStatus: status,
+        modelVersion: "lyria-4-simulated-v1",
+      });
+      const completedAlt = await service.processAccompanimentJob({
+        jobId: jAlt.id,
+        remixProjectId: projectId,
+        ownerUserId,
+      });
+      expect(completedAlt?.canMixOverSource).toBe(false);
+      if (completedAlt) {
+        const row = await prisma.lyriaPilotAccompanimentJob.findUnique({
+          where: { id: completedAlt.id },
+        });
+        if (row?.outputUri) createdStorageUris.push(row.outputUri);
+      }
+
+      await expect(
+        service.setJobDecision(ownerUserId, projectId, jAlt.id, {
+          decision: "kept",
+        }),
+      ).rejects.toThrow(ConflictException);
+      await expect(
+        service.verifyPreservationBeforeMaster(ownerUserId, projectId, jAlt.id),
+      ).rejects.toThrow(ConflictException);
+    }
+
+    // Other user cannot list, decide, or verify preservation.
+    await expect(service.listJobs(otherUserId, projectId)).rejects.toThrow(
+      ForbiddenException,
+    );
+
+    // 5. Kept private pilot take blocks publishProject & exportDraft fail-closed.
+    await service.setJobDecision(ownerUserId, projectId, jIso.id, {
+      decision: "kept",
+    });
+    await prisma.remixProject.update({
+      where: { id: projectId },
+      data: {
+        generationMetadata: {
+          status: "completed",
+          grounding: "stem_audio",
+          aiGenerated: false,
+          output: {
+            outputUri: "local://dummy-draft.mp3",
+            mimeType: "audio/mpeg",
+            synthIdPresent: false,
+            watermark: { present: true },
+          },
+          watermark: { present: true },
+        },
+      },
+    });
+    const remixProjectService = new RemixProjectService(
+      eventBus,
+      {
+        checkEligibility: jest.fn().mockResolvedValue({
+          allowed: true,
+          allowedActions: ["publish_resonate", "export"],
+          creatorOwner: false,
+          policyVersion: "2026-11-26.v8",
+        }),
+      } as never,
+      {} as never,
+      {} as never,
+      storageProvider,
+      mockQueue as unknown as Queue,
+      creditsService,
+    );
+    await expect(
+      remixProjectService.publishProject(ownerUserId, projectId),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: "lyria4_pilot_private_only" }),
+    });
+    await expect(
+      remixProjectService.exportDraft(ownerUserId, projectId),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: "lyria4_pilot_private_only" }),
+    });
   });
 });

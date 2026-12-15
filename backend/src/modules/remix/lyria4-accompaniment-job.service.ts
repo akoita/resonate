@@ -23,6 +23,14 @@ import {
   type Lyria4AccompanimentTransportResponse,
 } from "./lyria4-accompaniment.adapter";
 import {
+  buildReferenceFixturePcmWav,
+  compositeIsolatedAccompaniment,
+  computeLevelMatchGainDb,
+  parsePcm16Wav,
+  verifyUnchangedSamplesOutsideEditFades,
+  type SamplePreservationReport,
+} from "./lyria4-sample-preservation";
+import {
   LYRIA4_AUDIO_REFERENCE_MAX_SECONDS,
   LYRIA4_PILOT_OPERATION,
   LYRIA4_PILOT_PROVIDER,
@@ -137,8 +145,20 @@ export type Lyria4AccompanimentJobView = {
   cancelledAt: string | null;
   completedAt: string | null;
   reconciledAt: string | null;
+  decisionState: string;
+  decidedAt: string | null;
+  canMixOverSource: boolean;
+  privatePilotOnly: true;
   createdAt: string;
   updatedAt: string;
+};
+
+export type Lyria4PreservationVerification = {
+  jobId: string;
+  sourceOrigin: "stored_stem" | "simulated_fixture";
+  levelMatchGainDb: number;
+  fadeSeconds: number;
+  report: SamplePreservationReport;
 };
 
 const TERMINAL_JOB_STATUSES = new Set([
@@ -357,6 +377,8 @@ export class Lyria4AccompanimentJobService {
     cancelledAt: Date | null;
     completedAt: Date | null;
     reconciledAt: Date | null;
+    decisionState: string;
+    decidedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
   }): Lyria4AccompanimentJobView {
@@ -398,6 +420,13 @@ export class Lyria4AccompanimentJobService {
       cancelledAt: job.cancelledAt ? job.cancelledAt.toISOString() : null,
       completedAt: job.completedAt ? job.completedAt.toISOString() : null,
       reconciledAt: job.reconciledAt ? job.reconciledAt.toISOString() : null,
+      decisionState: job.decisionState ?? "undecided",
+      decidedAt: job.decidedAt ? job.decidedAt.toISOString() : null,
+      canMixOverSource:
+        job.status === "completed" &&
+        !!job.outputUri &&
+        job.outputIsolationStatus === "isolated_part",
+      privatePilotOnly: true,
       createdAt: job.createdAt.toISOString(),
       updatedAt: job.updatedAt.toISOString(),
     };
@@ -1233,6 +1262,239 @@ export class Lyria4AccompanimentJobService {
     return {
       buffer,
       mimeType: job.outputMimeType ?? "audio/wav",
+    };
+  }
+
+  /**
+   * Lists private Lyria 4 pilot jobs for a project owned by `userId`.
+   * Reopening a project restores saved takes and decisions without charging.
+   */
+  async listJobs(
+    userId: string,
+    remixProjectId: string,
+  ): Promise<Lyria4AccompanimentJobView[]> {
+    await this.loadOwnedProject(userId, remixProjectId);
+    const jobs = await prisma.lyriaPilotAccompanimentJob.findMany({
+      where: { remixProjectId, ownerUserId: userId },
+      orderBy: { createdAt: "desc" },
+    });
+    return jobs.map((job) => this.toJobView(job));
+  }
+
+  /**
+   * Records whether the owner keeps, discards, or clears ("undecided" / undo)
+   * a completed private pilot take without incurring a new generation charge.
+   * Only isolated, aligned parts (`outputIsolationStatus === "isolated_part"`)
+   * may be kept/mixed over the untouched performance.
+   */
+  async setJobDecision(
+    userId: string,
+    remixProjectId: string,
+    jobId: string,
+    input: { decision: "undecided" | "kept" | "discarded" },
+  ): Promise<Lyria4AccompanimentJobView> {
+    await this.loadOwnedProject(userId, remixProjectId);
+    const job = await prisma.lyriaPilotAccompanimentJob.findFirst({
+      where: { id: jobId, remixProjectId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+    if (job.ownerUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the job owner may update this take decision.",
+      });
+    }
+
+    if (input.decision === "kept") {
+      if (job.status !== "completed" || !job.outputUri) {
+        throw new ConflictException({
+          code: "job_not_completed",
+          message: `Only a completed take can be kept in the project (status: ${job.status}).`,
+        });
+      }
+      if (job.outputIsolationStatus !== "isolated_part") {
+        throw new ConflictException({
+          code: "isolated_part_required",
+          message:
+            "Only an isolated, aligned accompaniment part can be kept and mixed into the project. Full stereo or leaky candidates may only be auditioned separately.",
+        });
+      }
+
+      const stemIds = this.extractStemIdsFromSnapshot(job.policySnapshot);
+      await this.eligibilityService.assertAudition({
+        userId,
+        trackId: job.sourceTrackId,
+        sourceVersion: job.sourceVersion,
+        stemIds,
+        provider: job.provider,
+        operation: job.operation,
+        transportMode: this.transport.mode,
+        selectionDurationSeconds: job.durationSeconds,
+      });
+    }
+
+    const updated = await prisma.lyriaPilotAccompanimentJob.update({
+      where: { id: job.id },
+      data: {
+        decisionState: input.decision,
+        decidedAt: input.decision === "undecided" ? null : new Date(),
+      },
+    });
+    return this.toJobView(updated);
+  }
+
+  /**
+   * Verifies before mastering that compositing an isolated accompaniment over
+   * the source edit window preserves every sample strictly outside the edit
+   * fades, and computes a loudness-matched A/B gain trim.
+   */
+  async verifyPreservationBeforeMaster(
+    userId: string,
+    remixProjectId: string,
+    jobId: string,
+    options?: { fadeSeconds?: number },
+  ): Promise<Lyria4PreservationVerification> {
+    const project = await this.loadOwnedProject(userId, remixProjectId);
+    const job = await prisma.lyriaPilotAccompanimentJob.findFirst({
+      where: { id: jobId, remixProjectId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+    if (job.ownerUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the job owner may verify this take.",
+      });
+    }
+    if (job.status !== "completed" || !job.outputUri) {
+      throw new ConflictException({
+        code: "job_not_completed",
+        message: `Cannot verify preservation for job in status "${job.status}".`,
+      });
+    }
+    if (job.outputIsolationStatus !== "isolated_part") {
+      throw new ConflictException({
+        code: "isolated_part_required",
+        message:
+          "Only isolated accompaniment parts can be verified for source mixing.",
+      });
+    }
+
+    const stemIds = this.extractStemIdsFromSnapshot(job.policySnapshot);
+    await this.eligibilityService.assertAudition({
+      userId,
+      trackId: job.sourceTrackId,
+      sourceVersion: job.sourceVersion,
+      stemIds,
+      provider: job.provider,
+      operation: job.operation,
+      transportMode: this.transport.mode,
+      selectionDurationSeconds: job.durationSeconds,
+    });
+
+    const candidateBuffer = await this.storageProvider.download(job.outputUri);
+    if (!candidateBuffer) {
+      throw new NotFoundException({
+        code: "pilot_draft_missing",
+        message: "Stored private accompaniment draft could not be loaded.",
+      });
+    }
+
+    const candidateWav = parsePcm16Wav(candidateBuffer);
+    const totalDurationSeconds = Math.max(
+      job.startSeconds + job.durationSeconds + 2,
+      candidateWav.frameCount / candidateWav.sampleRate + job.startSeconds + 2,
+    );
+
+    let sourceOrigin: "stored_stem" | "simulated_fixture" = "simulated_fixture";
+    let sourceBuffer: Buffer | null = null;
+    const stemRows = await prisma.stem.findMany({
+      where: { id: { in: stemIds.length ? stemIds : project.stems.map((s) => s.stemId) } },
+      select: { uri: true, mimeType: true },
+    });
+    for (const stem of stemRows) {
+      if (!stem.uri || stem.uri.startsWith("mock://")) continue;
+      if (stem.mimeType && !stem.mimeType.includes("wav")) continue;
+      const downloaded = await this.storageProvider.download(stem.uri).catch(() => null);
+      if (downloaded) {
+        try {
+          const parsed = parsePcm16Wav(downloaded);
+          if (parsed.sampleRate === candidateWav.sampleRate) {
+            sourceBuffer = downloaded;
+            sourceOrigin = "stored_stem";
+            break;
+          }
+        } catch {
+          // Ignore non-PCM stem files and fall back to deterministic fixture.
+        }
+      }
+    }
+
+    if (!sourceBuffer) {
+      sourceBuffer = buildReferenceFixturePcmWav(
+        totalDurationSeconds,
+        job.inputHash,
+        candidateWav.sampleRate,
+        candidateWav.channels,
+      );
+    }
+
+    const fadeSeconds =
+      typeof options?.fadeSeconds === "number" && Number.isFinite(options.fadeSeconds)
+        ? Math.max(0, Math.min(0.5, options.fadeSeconds))
+        : 0.02;
+
+    const sourceWav = parsePcm16Wav(sourceBuffer);
+    const startFrame = Math.max(
+      0,
+      Math.round(job.startSeconds * sourceWav.sampleRate),
+    );
+    const endFrame = Math.min(
+      sourceWav.frameCount,
+      Math.round((job.startSeconds + job.durationSeconds) * sourceWav.sampleRate),
+    );
+    const levelMatchGainDb = computeLevelMatchGainDb(
+      sourceWav.samples,
+      candidateWav.samples,
+      { startFrame, endFrame, channels: sourceWav.channels },
+    );
+    const compositeBuffer = compositeIsolatedAccompaniment(
+      sourceBuffer,
+      candidateBuffer,
+      {
+        startSeconds: job.startSeconds,
+        durationSeconds: job.durationSeconds,
+        fadeSeconds,
+      },
+    );
+    const report = verifyUnchangedSamplesOutsideEditFades(
+      sourceBuffer,
+      compositeBuffer,
+      {
+        startSeconds: job.startSeconds,
+        durationSeconds: job.durationSeconds,
+        fadeSeconds,
+      },
+    );
+
+    if (!report.intact) {
+      throw new ConflictException({
+        code: "source_samples_altered",
+        message:
+          "Compositing changed source samples outside the edit fades; mastering blocked.",
+        report,
+      });
+    }
+
+    return {
+      jobId: job.id,
+      sourceOrigin,
+      levelMatchGainDb,
+      fadeSeconds,
+      report,
     };
   }
 }
