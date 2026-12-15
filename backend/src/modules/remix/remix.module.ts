@@ -16,6 +16,7 @@ import { RemixWatermarkAdminController } from "./remix-watermark-admin.controlle
 import { RemixWatermarkDetectionService } from "./remix-watermark-detection.service";
 import { RemixService } from "./remix.service";
 import { RemixEligibilityService } from "./remix-eligibility.service";
+import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { RemixEntitlementsService } from "./remix-entitlements";
 import {
@@ -67,6 +68,7 @@ import {
   providers: [
     RemixService,
     RemixEligibilityService,
+    Lyria4PilotEligibilityService,
     // #2682: artist approval of one AI-assisted remix version.
     RemixApprovalService,
     // Entitlement seam (#1903): Remix Studio Pro mode, free for everyone.
@@ -140,6 +142,10 @@ import {
       inject: [STEM_AUDIO_MIXER, StorageProvider],
     },
   ],
-  exports: [RemixEligibilityService, RemixProjectService],
+  exports: [
+    RemixEligibilityService,
+    Lyria4PilotEligibilityService,
+    RemixProjectService,
+  ],
 })
 export class RemixModule {}

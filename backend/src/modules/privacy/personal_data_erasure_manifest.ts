@@ -713,6 +713,12 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     matchOn: "userId",
   },
   {
+    model: "LyriaPilotSourceGrant",
+    disposition: "retain",
+    reason:
+      "Rights and consent audit grant authorizing private Lyria 4 fixture use (#2978); retained while dangling operator user ids are rewritten on account erasure.",
+  },
+  {
     model: "LibraryTrack",
     disposition: "anonymize",
     reason:
@@ -1355,6 +1361,8 @@ export const RETAINED_BUT_NOT_EXPORTED: Readonly<Record<string, string>> = {
     "Retained as a billing record (#2497), but not exported: it has no column naming the person and is reached only through its Subscription, which is exported; invoices themselves are at Stripe, reachable from the Customer Portal.",
   ArtistClaimDecisionEvent:
     "Retained as internal operator audit history, but not exported: `actorUserId` identifies a reviewer whose actions may concern another claimant, and the claimant's current request and decision remain in the ArtistClaimRequest export.",
+  LyriaPilotSourceGrant:
+    "Retained as an internal private-pilot fixture consent audit grant (#2978), but not exported: `grantedByUserId` identifies an operator or rights-holder actor whose actions govern track-level pilot eligibility.",
   ContractEvent:
     "Retained as an indexed copy of a public ledger, but not exported: a person's address appears only inside the untyped `args` JSON, so there is no column to query them by. Their transactions reach the export through the typed mirrors instead.",
   ShowCampaignEscrowEvent:
@@ -1529,6 +1537,20 @@ export const DANGLING_PERSON_COLUMNS: readonly DanglingPersonColumn[] = [
     reason:
       "The operator who sent a platform notice (#2146). It has no User relation (system senders use a "
       + "`system:<source>` actor), so the id rotation never reaches it; the kept notice record carries a rewritten id.",
+  },
+  {
+    model: "LyriaPilotSourceGrant",
+    column: "grantedByUserId",
+    action: "rewrite",
+    reason:
+      "The operator or rights-holder user id who granted private Lyria 4 pilot fixture access (#2978). It has no User relation, so the retained grant rewrites it when that account is erased.",
+  },
+  {
+    model: "LyriaPilotSourceGrant",
+    column: "revokedByUserId",
+    action: "rewrite",
+    reason:
+      "The operator or rights-holder user id who revoked a private Lyria 4 pilot fixture grant (#2978). It has no User relation, so the retained grant rewrites it when that account is erased.",
   },
   {
     model: "CommunityRoom",
