@@ -1509,6 +1509,7 @@ model Track {
   composition          TrackComposition?
   artistNote           TrackArtistNote?
   artistIntro          TrackArtistIntro?
+  lyriaPilotGrants     LyriaPilotSourceGrant[]
   rightsRoute          String?
   rightsFlags          Json?
   rightsReason         String?           @db.Text
@@ -2220,6 +2221,35 @@ model RemixWatermarkDetection {
 
   @@index([createdAt])
   @@index([renderWatermarkId])
+}
+
+/// #2978: version-specific, provider- and operation-scoped grant restricting the
+/// private Lyria 4 trial to approved internal instrumental fixtures. Ordinary
+/// remix licenses or artist-wide defaults never satisfy this gate.
+model LyriaPilotSourceGrant {
+  id                 String    @id @default(uuid())
+  trackId            String
+  sourceVersion      String    @db.VarChar(128)
+  provider           String    @db.VarChar(64)
+  operation          String    @db.VarChar(64)
+  internalFixture    Boolean   @default(false)
+  containsThirdParty Boolean   @default(true)
+  containsVocals     Boolean   @default(true)
+  containsSpeech     Boolean   @default(true)
+  grantedByUserId    String
+  authorizedUserIds  String[]  @default([])
+  policyVersion      String    @db.VarChar(64)
+  grantedAt          DateTime  @default(now())
+  revokedAt          DateTime?
+  revokedByUserId    String?
+  revocationReason   String?   @db.VarChar(256)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  track              Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([trackId, sourceVersion, provider, operation])
+  @@index([trackId, revokedAt])
+  @@index([provider, operation])
 }
 
 // Per-chain block cursor for the contract indexer. Also carries the fenced,

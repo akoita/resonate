@@ -1958,9 +1958,32 @@ Code & tests:
   decrypt+mix e2e), `backend/src/tests/remix.integration.spec.ts` (worker-time
   denial never reaches the render/decrypt boundary).
 
+## Lyria 4 Private Accompaniment Trial Gate (#2978)
+
+- **Default-off pilot eligibility:** `Lyria4PilotEligibilityService` +
+  `lyria4-pilot-eligibility.policy.ts` + `LyriaPilotSourceGrant` restrict the
+  private Lyria 4 accompaniment trial to explicitly allowlisted internal
+  instrumental fixtures with a non-revoked, version-specific `(trackId,
+  sourceVersion, provider, operation)` grant (`LYRIA_4_PILOT_ENABLED` defaults
+  `false`; `LYRIA_4_EXTERNAL_REQUESTS_ENABLED` defaults `false` and stays blocked
+  while any requirement in `LYRIA_4_RESOLVED_REQUIREMENTS` is unresolved).
+- **Strict denials:** Ordinary remix licenses and artist-wide defaults never
+  authorize sending audio to Google. Missing/revoked consent, third-party
+  material (`coverOrSamples` / `containsThirdParty`), vocals, speech,
+  unverified/non-instrumental tracks, unapproved source versions, and
+  unauthorized callers are denied before transfer across `enqueue`, `dispatch`,
+  `completion`, `audition`, and `subsequent_edit`. Manual `stem_mix` creation
+  remains available for artists declining AI.
+- **Remaining pilot work:** Quoted asynchronous job execution (#2979), Studio
+  A/B comparison UI (#2980), end-to-end consent/disclosure verification (#2981),
+  and quality evaluation (#2982) stay tracked in Milestone 70.
+- **Tests:** `backend/src/tests/lyria4_pilot_eligibility.policy.spec.ts`,
+  `backend/src/tests/lyria4_pilot_eligibility.integration.spec.ts`.
+
 ## References
 
 - RFC: [Remix Studio](../rfc/remix-studio.md)
+- RFC: [Lyria 4 Private Trial Eligibility](../rfc/lyria-4-private-trial-eligibility.md)
 - RFC: [AI Derivative Rights Policy](../rfc/ai-derivative-rights-policy.md)
 - RFC: [Remix And Contributor Credential Boundaries](../rfc/remix-contributor-credential-boundaries.md)
 - RFC: [Derived-Stem Separation Rights](../rfc/derived-stem-separation-rights.md)
