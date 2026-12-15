@@ -14,6 +14,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { prisma } from "../../db/prisma";
 import { GenerationCreditsService } from "../credits/generation-credits.service";
 import { LEDGER_REASON } from "../credits/metered-actions";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { StorageProvider } from "../storage/storage_provider";
 import {
   LYRIA4_ACCOMPANIMENT_TRANSPORT,
@@ -247,12 +248,14 @@ export class Lyria4AccompanimentJobService {
           select: {
             id: true,
             title: true,
+            artist: true,
             activeAudioRevision: true,
             aiDisclosureLevel: true,
             release: {
               select: {
                 id: true,
                 title: true,
+                primaryArtist: true,
                 artist: {
                   select: {
                     id: true,
@@ -620,8 +623,11 @@ export class Lyria4AccompanimentJobService {
       sourceVersion: decision.grantSnapshot.sourceVersion,
       sourceReleaseId: project.sourceTrack.release?.id ?? null,
       sourceArtistId: project.sourceTrack.release?.artist?.id ?? null,
-      sourceArtistDisplayName:
-        project.sourceTrack.release?.artist?.displayName ?? null,
+      sourceArtistDisplayName: resolveCreditedArtistName({
+        trackArtist: project.sourceTrack.artist,
+        primaryArtist: project.sourceTrack.release?.primaryArtist,
+        accountDisplayName: project.sourceTrack.release?.artist?.displayName,
+      }),
       sourceAiDisclosureLevel: project.sourceTrack.aiDisclosureLevel,
       inputHash: unsignedPayload.inputHash,
       startBar: input.startBar,
