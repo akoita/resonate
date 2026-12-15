@@ -7,6 +7,8 @@ import {
   Headers,
   HttpCode,
   HttpException,
+  NotFoundException,
+  Optional,
   Param,
   Patch,
   Post,
@@ -44,6 +46,8 @@ import {
   DecideRemixApprovalDto,
   RequestRemixApprovalDto,
 } from "./remix-approval.dto";
+import { Lyria4AccompanimentJobService } from "./lyria4-accompaniment-job.service";
+import { CreateLyria4QuoteDto, EnqueueLyria4JobDto } from "./lyria4-pilot.dto";
 
 const GENERATION_ERROR_STATUS: Record<RemixGenerationErrorCode, number> = {
   provider_disabled: 503,
@@ -60,7 +64,15 @@ export class RemixController {
     private readonly projectService: RemixProjectService,
     private readonly workerPrewarmService: RemixWorkerPrewarmService,
     private readonly approvalService: RemixApprovalService,
+    @Optional() private readonly lyria4JobService?: Lyria4AccompanimentJobService,
   ) {}
+
+  private requireLyria4JobService(): Lyria4AccompanimentJobService {
+    if (!this.lyria4JobService) {
+      throw new NotFoundException("Lyria 4 pilot job service is not wired.");
+    }
+    return this.lyria4JobService;
+  }
 
   @UseGuards(AuthGuard("jwt"))
   @Get("eligibility")
@@ -450,6 +462,85 @@ export class RemixController {
       stemIds: body.stemIds,
       title: body.title,
     });
+  }
+
+  /** Legacy compatibility read for the in-memory remix experiment. */
+  @UseGuards(AuthGuard("jwt"))
+  @Post("projects/:id/lyria4/quote")
+  @HttpCode(200)
+  createLyria4Quote(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Body() body: CreateLyria4QuoteDto,
+  ) {
+    return this.requireLyria4JobService().createQuote(req.user.userId, id, body);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Post("projects/:id/lyria4/jobs")
+  enqueueLyria4Job(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Body() body: EnqueueLyria4JobDto,
+  ) {
+    return this.requireLyria4JobService().enqueueJob(req.user.userId, id, body);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Get("projects/:id/lyria4/jobs/:jobId")
+  getLyria4Job(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Param("jobId") jobId: string,
+  ) {
+    return this.requireLyria4JobService().getJob(req.user.userId, id, jobId);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Post("projects/:id/lyria4/jobs/:jobId/cancel")
+  @HttpCode(200)
+  cancelLyria4Job(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Param("jobId") jobId: string,
+  ) {
+    return this.requireLyria4JobService().cancelJob(req.user.userId, id, jobId);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Post("projects/:id/lyria4/jobs/:jobId/reconcile")
+  @HttpCode(200)
+  reconcileLyria4Job(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Param("jobId") jobId: string,
+  ) {
+    return this.requireLyria4JobService().reconcileJob(
+      req.user.userId,
+      id,
+      jobId,
+    );
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Get("projects/:id/lyria4/jobs/:jobId/audio")
+  async getLyria4JobAudio(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Param("jobId") jobId: string,
+    @Headers("range") range: string,
+    @Res() res: Response,
+  ) {
+    const audio = await this.requireLyria4JobService().getJobAudio(
+      req.user.userId,
+      id,
+      jobId,
+    );
+    this.sendAudioResponse(
+      { data: audio.buffer, mimeType: audio.mimeType },
+      range,
+      res,
+    );
   }
 
   /** Legacy compatibility read for the in-memory remix experiment. */

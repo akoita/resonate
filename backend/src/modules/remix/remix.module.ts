@@ -17,6 +17,11 @@ import { RemixWatermarkDetectionService } from "./remix-watermark-detection.serv
 import { RemixService } from "./remix.service";
 import { RemixEligibilityService } from "./remix-eligibility.service";
 import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
+import {
+  LYRIA4_ACCOMPANIMENT_TRANSPORT,
+  SimulatedLyria4AccompanimentTransport,
+} from "./lyria4-accompaniment.adapter";
+import { Lyria4AccompanimentJobService } from "./lyria4-accompaniment-job.service";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { RemixEntitlementsService } from "./remix-entitlements";
 import {
@@ -69,6 +74,11 @@ import {
     RemixService,
     RemixEligibilityService,
     Lyria4PilotEligibilityService,
+    {
+      provide: LYRIA4_ACCOMPANIMENT_TRANSPORT,
+      useClass: SimulatedLyria4AccompanimentTransport,
+    },
+    Lyria4AccompanimentJobService,
     // #2682: artist approval of one AI-assisted remix version.
     RemixApprovalService,
     // Entitlement seam (#1903): Remix Studio Pro mode, free for everyone.
@@ -145,6 +155,7 @@ import {
   exports: [
     RemixEligibilityService,
     Lyria4PilotEligibilityService,
+    Lyria4AccompanimentJobService,
     RemixProjectService,
   ],
 })
