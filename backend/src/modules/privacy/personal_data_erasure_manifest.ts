@@ -719,6 +719,12 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "Rights and consent audit grant authorizing private Lyria 4 fixture use (#2978); retained while dangling operator user ids are rewritten on account erasure.",
   },
   {
+    model: "LyriaPilotAccompanimentJob",
+    disposition: "retain",
+    reason:
+      "Paid private-pilot generation audit row tied to the credit ledger and retained RemixProject (#2979); ownerUserId cascades to the rotated pseudonymous user id and no raw prompt text is stored.",
+  },
+  {
     model: "LibraryTrack",
     disposition: "anonymize",
     reason:
