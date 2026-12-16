@@ -1,7 +1,8 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
+import { Job, UnrecoverableError } from 'bullmq';
 import { GenerationService } from './generation.service';
 import { Injectable, Logger } from '@nestjs/common';
+import { LyriaBlockedError } from './lyria.client';
 
 @Processor('generation', { concurrency: 2 })
 @Injectable()
@@ -37,12 +38,18 @@ export class GenerationProcessor extends WorkerHost {
       // the spec asserts the whole attempt sequence rather than one value.
       const maxAttempts = job.opts?.attempts ?? 1;
       const attemptsFailedIncludingThisOne = attemptNumber;
-      if (attemptsFailedIncludingThisOne >= maxAttempts) {
+      // A provider content block is deterministic: retrying the same request
+      // only delays the refund, so it fails terminally on the first attempt.
+      const isTerminalBlock = error instanceof LyriaBlockedError;
+      if (isTerminalBlock || attemptsFailedIncludingThisOne >= maxAttempts) {
         await this.generationService.refundFailedGenerationJob(
           job.data,
           attemptsFailedIncludingThisOne,
           error,
         );
+      }
+      if (isTerminalBlock) {
+        throw new UnrecoverableError(error.message);
       }
       throw error;
     }

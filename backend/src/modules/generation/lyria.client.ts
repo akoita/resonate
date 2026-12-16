@@ -9,6 +9,38 @@ export type GeminiCreateModelId = 'lyria-4' | 'lyria-3-pro-preview';
 export type LyriaProviderId = 'lyria-002' | GeminiCreateModelId;
 
 const MAX_EDIT_PARENT_AUDIO_BYTES = 10 * 1024 * 1024;
+/**
+ * Inline request ceiling for an edit turn (parent audio + its signature).
+ * Signatures can reach several MB on five-minute tracks, so the pair is
+ * measured together before it is attached.
+ */
+const MAX_EDIT_INLINE_PAYLOAD_BYTES = 14 * 1024 * 1024;
+/** Full songs can take minutes to render; the SDK default is too short. */
+const LYRIA_CREATE_TIMEOUT_MS = 300_000;
+/** Finish reasons that mean the provider withheld the audio. */
+const BLOCKED_FINISH_REASONS = new Set([
+  'SAFETY',
+  'RECITATION',
+  'PROHIBITED_CONTENT',
+  'BLOCKLIST',
+  'SPII',
+  'OTHER',
+]);
+
+/** The provider withheld audio (prompt, upload or output check). Not billed upstream. */
+export class LyriaBlockedError extends Error {
+  constructor(
+    readonly stage: 'input' | 'output',
+    readonly reason: string,
+  ) {
+    super(
+      stage === 'input'
+        ? `Lyria prompt was blocked: ${reason}`
+        : `Lyria output was blocked: ${reason}`,
+    );
+    this.name = 'LyriaBlockedError';
+  }
+}
 
 export interface LyriaGenerationResult {
   audioBytes: Buffer;
@@ -31,6 +63,8 @@ export interface LyriaGenerationParams {
   durationSeconds?: SupportedGenerationDuration;
   editInstruction?: string;
   targetSection?: string;
+  /** `M:SS-M:SS` span of the target section from the prior song plan. */
+  targetSectionTimeSpan?: string;
   parentPrompt?: string;
   parentSongPlanText?: string;
   parentAudioBytes?: Buffer;
@@ -66,7 +100,11 @@ export class LyriaClient {
       this.vertexProject && this.vertexLocation
         ? new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'] })
         : null;
-    this.apiClient = apiKey ? new GoogleGenAI({ apiKey, apiVersion: 'v1beta' }) : null;
+    this.apiClient = apiKey ? new GoogleGenAI({
+          apiKey,
+          apiVersion: 'v1beta',
+          httpOptions: { timeout: LYRIA_CREATE_TIMEOUT_MS },
+        }) : null;
 
     if (this.vertexAuth) {
       this.logger.log(`Configured Lyria client for Vertex AI (${this.vertexProject}/${this.vertexLocation}) via ADC`);
@@ -134,6 +172,7 @@ export class LyriaClient {
     durationSeconds: SupportedGenerationDuration;
     editInstruction?: string;
     targetSection?: string;
+    targetSectionTimeSpan?: string;
     parentPrompt?: string;
     parentSongPlanText?: string;
     parentAudioBytes?: Buffer;
@@ -147,10 +186,12 @@ export class LyriaClient {
       durationSeconds,
       editInstruction,
       targetSection,
+      targetSectionTimeSpan,
       parentPrompt,
       parentSongPlanText,
       parentAudioBytes,
       parentAudioMimeType,
+      parentContinuationSignature,
     } = params;
 
     const isEditTurn = Boolean(editInstruction?.trim());
@@ -161,6 +202,7 @@ export class LyriaClient {
           negativePrompt,
           editInstruction: editInstruction!.trim(),
           targetSection,
+          targetSectionTimeSpan,
           parentPrompt,
           parentSongPlanText,
         })
@@ -172,6 +214,16 @@ export class LyriaClient {
       parentAudioBytes.length > 0 &&
       parentAudioBytes.length <= MAX_EDIT_PARENT_AUDIO_BYTES;
 
+    // A true edit turn hands the provider back its own audio part together
+    // with the signature it returned. Without the signature the audio is only
+    // a fresh reference, and untouched sections are not guaranteed to survive.
+    const signature = parentContinuationSignature?.trim();
+    const replaysSignature =
+      hasAttachableParentAudio &&
+      Boolean(signature) &&
+      parentAudioBytes!.length + Buffer.byteLength(signature!, 'utf8') <=
+        MAX_EDIT_INLINE_PAYLOAD_BYTES;
+
     const contents: unknown = hasAttachableParentAudio
       ? [
           {
@@ -179,13 +231,14 @@ export class LyriaClient {
               mimeType: parentAudioMimeType || 'audio/mpeg',
               data: parentAudioBytes!.toString('base64'),
             },
+            ...(replaysSignature ? { thoughtSignature: signature } : {}),
           },
           { text: composedPrompt },
         ]
       : composedPrompt;
 
     this.logger.log(
-      `Generating audio with ${this.createModel}: duration=${durationSeconds}s edit=${isEditTurn} prompt="${prompt.substring(0, 80)}..." seed=${seed}`,
+      `Generating audio with ${this.createModel}: duration=${durationSeconds}s edit=${isEditTurn} signedEdit=${replaysSignature} prompt="${prompt.substring(0, 80)}..." seed=${seed}`,
     );
 
     const response = await this.apiClient!.models.generateContent({
@@ -195,6 +248,13 @@ export class LyriaClient {
         responseModalities: ['AUDIO', 'TEXT'],
       },
     });
+
+    // Blocked requests come back as HTTP 200 with no audio: input blocks on
+    // promptFeedback, output and recitation blocks on the candidate.
+    const inputBlockReason = response.promptFeedback?.blockReason;
+    if (inputBlockReason) {
+      throw new LyriaBlockedError('input', String(inputBlockReason));
+    }
 
     const parts = (response.candidates?.[0]?.content?.parts ?? []) as Array<{
       text?: string;
@@ -206,22 +266,24 @@ export class LyriaClient {
     let mimeType: string | undefined;
     let continuationSignature: string | undefined;
 
+    let fallbackSignature: string | undefined;
     for (const part of parts) {
-      if (part.thoughtSignature && !continuationSignature) {
-        continuationSignature = part.thoughtSignature;
-      }
       if (part.text) {
         lyrics.push(part.text);
+        fallbackSignature ??= part.thoughtSignature;
       } else if (!audioBytes && part.inlineData?.data) {
         audioBytes = Buffer.from(part.inlineData.data, 'base64');
         mimeType = part.inlineData.mimeType || mimeType;
+        // The signature that matters is the one on the audio part itself.
+        continuationSignature = part.thoughtSignature;
       }
     }
+    continuationSignature ??= fallbackSignature;
 
     if (!audioBytes || audioBytes.length === 0) {
-      const blockReason = response.promptFeedback?.blockReason;
-      if (blockReason) {
-        throw new Error(`Lyria prompt was blocked: ${blockReason}`);
+      const finishReason = String(response.candidates?.[0]?.finishReason ?? '');
+      if (BLOCKED_FINISH_REASONS.has(finishReason)) {
+        throw new LyriaBlockedError('output', finishReason);
       }
       throw new Error(`${this.createModel} returned no audio data`);
     }
@@ -356,6 +418,7 @@ export class LyriaClient {
     negativePrompt?: string;
     editInstruction: string;
     targetSection?: string;
+    targetSectionTimeSpan?: string;
     parentPrompt?: string;
     parentSongPlanText?: string;
   }): string {
@@ -372,7 +435,11 @@ export class LyriaClient {
         ? `Prior song plan:\n${params.parentSongPlanText.trim()}`
         : '',
       params.targetSection?.trim()
-        ? `Target section to modify: ${params.targetSection.trim()}. Keep other sections cohesive with the existing arrangement.`
+        ? `Change only this section: ${params.targetSection.trim()}${
+            params.targetSectionTimeSpan?.trim()
+              ? ` (${params.targetSectionTimeSpan.trim()})`
+              : ''
+          }. Leave every other part of the track exactly as it is.`
         : 'Apply the requested refinement across the arrangement.',
       `Edit instruction: ${params.editInstruction}`,
       params.prompt.trim() && params.prompt.trim() !== params.parentPrompt?.trim()

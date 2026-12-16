@@ -52,6 +52,8 @@ never-paid rule refuses every sale path before that route is consulted.
 - `POST /generation/create`
 - `GET /generation/:jobId/status`
 - `GET /generation/tracks/:trackId/versions`
+- Edit turns hand the provider back the parent audio part with the opaque continuation signature it returned, so untouched sections are kept rather than re-imagined from a reference. The signature is stored in object storage next to the audio (`continuationSignatureUri`), not in the track row. A missing signature degrades to an audio-reference refinement.
+- Provider content blocks (prompt, or output and recitation checks reported on the candidate finish reason) fail the job on the first attempt, refund the credits, record no provider cost, and show a plain message without the provider's reason code.
 - `GET /generation/mine`
 - `PATCH /generation/:trackId/publish`
 - `Release.type = "ai_generated"`
@@ -77,7 +79,7 @@ credit is debited or job enqueued:
   `durationSeconds` one of `30`, `60`, `120`, `180`, `240`, `300` (a JSON number, not a
   string), matching the durations the credit meter prices; optional `parentTrackId`,
   `editInstruction` (`<= 500`), and `targetSection` (`<= 120`) for branching edits (#2990).
-- `GET /generation/tracks/:trackId/versions`: owner-scoped version lineage (`v1`, `v2`, ...) with sanitized song plans (`continuationSignature` stripped server-side) and `aiDisclosureLevel: "ALL"`.
+- `GET /generation/tracks/:trackId/versions`: owner-scoped version lineage (`v1`, `v2`, ...) with sanitized song plans (`continuationSignature` and `continuationSignatureUri` stripped server-side) and `aiDisclosureLevel: "ALL"`.
 - `POST /generation/complementary`: `trackId` and `stemType` required.
 - `PATCH /generation/:trackId/publish` (multipart): `title` and `artist`
   required, at most 100 characters; `genre` at most 50, `label` at most 100,
