@@ -16,6 +16,7 @@ import { prisma } from "../../db/prisma";
 import { AssistantOAuthAdapter } from "./assistant_oauth.adapter";
 import { AssistantOAuthConfig, loadAssistantOAuthConfig } from "./assistant_oauth.config";
 import {
+  CLAUDE_CALLBACK_PATH,
   CLAUDE_OIDC,
   ClaudeIdentityClaims,
   ClaudeSignInClient,
@@ -118,7 +119,32 @@ const CLAUDE_RESULT_KIND = "ClaudeSignInResult";
  */
 export type ClaudeMatch = "linked" | "email" | "new";
 
-type ClaudeSignInRequest = { uid: string; nonce: string; codeVerifier: string; code?: string; error?: string };
+type ClaudeSignInRequest = {
+  uid: string;
+  nonce: string;
+  codeVerifier: string;
+  /** sha256 of the browser-binding cookie set when the browser left for Claude. */
+  browserHash: string;
+  code?: string;
+  error?: string;
+};
+
+/**
+ * Cookie that ties Claude's return to the browser that left for it. Without
+ * it, anyone holding a Claude sign-in link for someone else's request could
+ * have that person's code land on the request (#3004 review).
+ */
+const CLAUDE_BROWSER_COOKIE = "resonate_claude_signin";
+
+function readCookie(req: Request, name: string): string | null {
+  const header = req.headers?.cookie;
+  if (typeof header !== "string") return null;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index > 0 && part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return null;
+}
 
 type ClaudeSignInResult = {
   /** The matched account, if any; named so erasure finds the row. */
@@ -540,7 +566,7 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
       res.status(400).type("text/plain").send("This sign-in request has expired. Start again from your assistant.");
       return;
     }
-    const claudeUrl = await this.startClaudeSignInOnce(uid).catch((error: unknown) => {
+    const claudeUrl = await this.startClaudeSignInOnce(uid, res).catch((error: unknown) => {
       this.logger.warn(`Could not start Claude sign-in: ${error instanceof Error ? error.message : error}`);
       return null;
     });
@@ -563,7 +589,7 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
    * once per request (a second visit goes to the normal consent page, which
    * avoids redirect loops). Returns the Claude URL, or null.
    */
-  private async startClaudeSignInOnce(uid: string): Promise<string | null> {
+  private async startClaudeSignInOnce(uid: string, res: Response): Promise<string | null> {
     if (!this.claude) return null;
     const { interaction } = await this.pendingInteraction(uid);
     if (interaction.params.idp_hint !== "claude") return null;
@@ -583,8 +609,22 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
       .catch(() => false);
     if (!created) return null;
     const start = this.claude.start();
-    const request: ClaudeSignInRequest = { uid, nonce: start.nonce, codeVerifier: start.codeVerifier };
+    const browserSecret = randomBytes(32).toString("base64url");
+    const request: ClaudeSignInRequest = {
+      uid,
+      nonce: start.nonce,
+      codeVerifier: start.codeVerifier,
+      browserHash: sha256(browserSecret),
+    };
     await new AssistantOAuthAdapter(CLAUDE_REQUEST_KIND).upsert(start.state, request, ttl);
+    // Lax: sent on the top-level return from Claude, not on cross-site subrequests.
+    res.cookie(CLAUDE_BROWSER_COOKIE, browserSecret, {
+      httpOnly: true,
+      secure: this.config.issuer.startsWith("https://"),
+      sameSite: "lax",
+      path: CLAUDE_CALLBACK_PATH,
+      maxAge: ttl * 1000,
+    });
     return start.url;
   }
 
@@ -609,17 +649,25 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
    * only checks `state` and `iss`, keeps the code, and moves the browser on to
    * the request's own path, where the cookie proves it is the same browser.
    */
-  async claudeCallback(query: Record<string, unknown>, res: Response) {
+  async claudeCallback(query: Record<string, unknown>, req: Request, res: Response) {
     const state = typeof query.state === "string" && STATE_PATTERN.test(query.state) ? query.state : "";
     const store = new AssistantOAuthAdapter(CLAUDE_REQUEST_KIND);
     const request = state ? ((await store.find(state)) as ClaudeSignInRequest | undefined) : undefined;
-    // An unknown state, or a missing or wrong issuer: an error page here, never the assistant's redirect.
-    if (!request || request.code || request.error || query.iss !== CLAUDE_OIDC.issuer) {
-      return this.claudeErrorPage(res);
-    }
+    // An unknown state, or another browser than the one that left for Claude: an error page here, never the assistant's redirect.
+    const browserSecret = readCookie(req, CLAUDE_BROWSER_COOKIE);
+    if (!request || request.code || request.error || !browserSecret) return this.claudeErrorPage(res);
+    const expected = Buffer.from(request.browserHash, "hex");
+    const given = Buffer.from(sha256(browserSecret), "hex");
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return this.claudeErrorPage(res);
+
     const code = typeof query.code === "string" && query.code.length <= 2048 ? query.code : "";
     const error = typeof query.error === "string" ? query.error.slice(0, 64) : "";
     if (!code && !error) return this.claudeErrorPage(res);
+    // A code is used only with the right issuer. An error without one still
+    // returns to the normal page, which exchanges nothing.
+    if (code && query.iss !== CLAUDE_OIDC.issuer) return this.claudeErrorPage(res);
+    if (query.iss !== undefined && query.iss !== CLAUDE_OIDC.issuer) return this.claudeErrorPage(res);
+    res.clearCookie(CLAUDE_BROWSER_COOKIE, { path: CLAUDE_CALLBACK_PATH });
     const { interaction } = await this.pendingInteraction(request.uid).catch(() => ({ interaction: null }));
     if (!interaction) return this.claudeErrorPage(res);
     await store.upsert(
@@ -737,6 +785,14 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     const result = await this.claudeResult(uid, ticket);
     if (result.match !== "linked" || !result.accountId) {
       throw new ConflictException("Sign in to Resonate to finish connecting.");
+    }
+    // The account may have been unlinked, closed or suspended since the Claude sign-in.
+    const link = await prisma.claudeIdentity.findUnique({
+      where: { subject: result.subject },
+      select: { userId: true, user: { select: { closedAt: true, accountStatus: true } } },
+    });
+    if (!link || link.userId !== result.accountId || link.user.closedAt || link.user.accountStatus !== "active") {
+      throw new ConflictException("This Resonate account can't be used. Start again from Claude.");
     }
     return this.approveInteraction(uid, result.accountId, { claudeSubject: result.subject });
   }

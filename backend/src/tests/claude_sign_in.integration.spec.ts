@@ -273,6 +273,11 @@ describe("Continue with Claude (integration)", () => {
 
     await agent.get("/assistant-auth/claude/callback").query({ code: "c", state, iss: "https://evil.example.test" }).expect(400);
     await agent.get("/assistant-auth/claude/callback").query({ code: "c", state }).expect(400);
+    // Claude's return in a browser that did not leave for Claude from this request (a sign-in link sent to a victim).
+    await request(app.getHttpServer())
+      .get("/assistant-auth/claude/callback")
+      .query({ code: "victim-code", state, iss: CLAUDE_OIDC.issuer })
+      .expect(400);
     await agent.get("/assistant-auth/claude/callback").query({ code: "c", state: "x".repeat(40), iss: CLAUDE_OIDC.issuer }).expect(400);
 
     const back = await agent.get("/assistant-auth/claude/callback").query({ code: "c", state, iss: CLAUDE_OIDC.issuer }).expect(303);
@@ -296,6 +301,26 @@ describe("Continue with Claude (integration)", () => {
       .expect(303);
     const landed = await agent.get(pathOf(back.headers.location)).expect(303);
     expect(new URL(landed.headers.location).searchParams.get("claude_error")).toBe("cancelled");
+
+    // A cancel without `iss` still returns to the normal page.
+    const third = await startRequest(await registerClient(), "claude");
+    const noIss = await third.agent
+      .get("/assistant-auth/claude/callback")
+      .query({ error: "access_denied", state: third.next.searchParams.get("state") })
+      .expect(303);
+    const thirdLanded = await third.agent.get(pathOf(noIss.headers.location)).expect(303);
+    expect(new URL(thirdLanded.headers.location).searchParams.get("claude_error")).toBe("cancelled");
+  });
+
+  it("refuses Allow with Claude once the linked account is suspended", async () => {
+    const sub = `${TEST_PREFIX}sub-new`; // linked to USER_ID
+    const { uid, ticket } = await continueWithClaude({ sub });
+    await prisma.user.update({ where: { id: USER_ID }, data: { accountStatus: "suspended" } });
+    try {
+      await request(app.getHttpServer()).post(`/assistant-auth/interactions/${uid}/claude/allow`).send({ ticket }).expect(409);
+    } finally {
+      await prisma.user.update({ where: { id: USER_ID }, data: { accountStatus: "active" } });
+    }
   });
 
   it("refuses a wrong ticket", async () => {

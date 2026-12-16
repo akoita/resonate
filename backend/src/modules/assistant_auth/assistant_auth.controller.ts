@@ -66,8 +66,8 @@ export class AssistantAuthController {
 
   /** #3004: Claude returns the browser here after "Continue with Claude". */
   @Get("claude/callback")
-  claudeCallback(@Query() query: Record<string, unknown>, @Res() res: Response) {
-    return this.oauth.claudeCallback(query, res);
+  claudeCallback(@Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
+    return this.oauth.claudeCallback(query, req, res);
   }
 
   /** #3004: the browser that started the request, back from Claude (its cookie is checked). */
