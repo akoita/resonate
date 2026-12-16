@@ -13,7 +13,9 @@ import { AddToPlaylistModal } from "../../components/library/AddToPlaylistModal"
 import { ContextMenu, ContextMenuItem } from "../../components/ui/ContextMenu";
 import { useToast } from "../../components/ui/Toast";
 import { MixerConsole } from "../../components/player/MixerConsole";
-import { PlayerActionPanel } from "../../components/player/PlayerActionPanel";
+import { ActionIcon, PlayerActionPanel } from "../../components/player/PlayerActionPanel";
+import { usePlayerActionsCollapsed } from "../../lib/playerActionsCollapsed";
+import { isOwnFileTrack } from "../../lib/trackIdentity";
 import { TrackAboutPanel } from "../../components/track/TrackAboutPanel";
 import { AskDjBox } from "../../components/agent/AskDjBox";
 import { handOffToDj } from "../../lib/askDjHandoff";
@@ -183,6 +185,9 @@ function PlayerContent() {
   }, [recommendationReasonParam]);
 
   const actionTrackId = currentTrack?.catalogTrackId || null;
+  // Folded, the actions are one row of icons and About / Ask the DJ step
+  // aside, so the queue gets the room (remembered on this device).
+  const [actionsCollapsed, toggleActionsCollapsed] = usePlayerActionsCollapsed();
 
   useEffect(() => {
     let active = true;
@@ -599,7 +604,8 @@ function PlayerContent() {
         </div>
 
         <h1 className="hero-title">{displayTrack.title}</h1>
-        {currentTrack ? <AiDisclosureBadge disclosure={currentTrack.aiDisclosure} /> : null}
+        {/* A listener's own file has no declaration to show: no badge. */}
+        {currentTrack && !isOwnFileTrack(currentTrack) ? <AiDisclosureBadge disclosure={currentTrack.aiDisclosure} /> : null}
         <TrackCredits
           className="hero-artist"
           artist={displayTrack.artist}
@@ -755,10 +761,30 @@ function PlayerContent() {
             saved={Boolean((visibleTrackActions ?? panelTrackActions)?.library?.saved)}
             saving={savingTrack}
             onAction={handlePlayerAction}
+            collapsed={actionsCollapsed}
+            onToggleCollapsed={toggleActionsCollapsed}
           />
         )}
 
-        {actionTrackId ? (
+        {currentTrack && !actionTrackId && isOwnFileTrack(currentTrack) ? (
+          // A listener's own file keeps what works on it (Add to playlist) and
+          // says in one quiet line why the catalog actions are not here.
+          <section className="player-action-own" aria-label="Now Playing actions">
+            <button
+              type="button"
+              className="player-action-chip player-action-chip--available"
+              onClick={() => setShowAddToPlaylist(true)}
+            >
+              <ActionIcon k="add_to_playlist" />
+              <span className="player-action-chip-copy">
+                <span className="player-action-chip-label">Add to playlist</span>
+              </span>
+            </button>
+            <span className="player-action-own__note">Your own file: stems, remix and Ask the DJ come with catalog tracks.</span>
+          </section>
+        ) : null}
+
+        {actionTrackId && !actionsCollapsed ? (
           // About this track and Ask the DJ start as two closed rows side by side; an
           // opened one takes the full width, so the queue keeps the room.
           <div className="player-track-extras">

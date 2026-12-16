@@ -420,6 +420,17 @@ left, and Save queue as playlist and Clear queue become icon buttons on that
 line. Queue rows show the title over the artist, Loop and repeat sits under
 the queue, and Share is a closed row. Styles: `web/src/styles/player-calm.css`.
 
+A fold button ends the **Now playing actions** line. Folded, the four main
+actions become one row of icon buttons (their labels stay as accessible
+names), the secondary pills and About this track / Ask the DJ step aside, and
+the queue takes the room. The choice is kept on this device
+(`resonate.player.actionsCollapsed.v1`, `web/src/lib/playerActionsCollapsed.ts`).
+A listener's own file (no catalog identity) keeps **Add to playlist** and one
+quiet line saying stems, remix and Ask the DJ need a catalog track, instead of
+an empty panel; its hero shows no AI-disclosure badge, since a device file
+has no declaration. For a fully AI-generated track, **Buy or license** stays
+disabled and says such music is never sold or licensed (ADR-BM-4 AI policy).
+
 ### Session Dock on every page (#2699)
 
 Off `/player`, the same console layout carries a compact **Session Dock**
