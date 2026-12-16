@@ -20,7 +20,8 @@ and are never sold or paid (ADR-BM-5 amendment). No price changes.
 | One quoted asynchronous accompaniment job | [#2979](https://github.com/akoita/resonate/issues/2979) | ✅ PR #2985 |
 | Compare a take with the untouched performance | [#2980](https://github.com/akoita/resonate/issues/2980) | ✅ PR #2986 |
 | Consent withdrawal, disclosure and protections end to end | [#2981](https://github.com/akoita/resonate/issues/2981) | ✅ PR #2987 |
-| Evaluate quality and decide on expansion | [#2982](https://github.com/akoita/resonate/issues/2982) | ⏸ Blocked: harness and live transport merged (PRs #2988, #2989); the benchmark needs the approvals listed in [the evaluation record](../rfc/lyria-4-pilot-evaluation.md) |
+| Evaluate quality and decide on expansion | [#2982](https://github.com/akoita/resonate/issues/2982) | ⏸ Blocked: harness and live transport merged (PRs #2988, #2989); owner approvals given 2026-12-16, the benchmark still needs paid-tier provider access (see [the evaluation record](../rfc/lyria-4-pilot-evaluation.md)) |
+| A quota refusal is not an uncertain timeout | [#3003](https://github.com/akoita/resonate/issues/3003) | Open |
 
 ## Track 2: Create with AI on Lyria 4
 
@@ -36,6 +37,7 @@ provider's developer guide on 2026-12-16 produced this follow-up scope.
 | 4 | P1 | [#2994](https://github.com/akoita/resonate/issues/2994) | Continuation signatures are deleted with their song; old ones leave track rows |
 | 5 | P1 | [#2995](https://github.com/akoita/resonate/issues/2995) | Guided edits: replace a passage, extend, add an intro, change one layer, restyle |
 | 6 | P2 | [#2996](https://github.com/akoita/resonate/issues/2996) | Own lyrics, and translation of a generated song's lyrics |
+| 5b | P1 | [#3000](https://github.com/akoita/resonate/issues/3000) | Listeners can reach Create, behind a one-time 18+ confirmation |
 | 7 | P2 | [#2997](https://github.com/akoita/resonate/issues/2997) | Lossless 48 kHz download; provider provenance kept intact |
 
 ## Out of scope
@@ -46,6 +48,6 @@ listening sessions.
 
 ## Exit
 
-Track 2 closes when #2992–#2998 are merged. The milestone and its release wait
+Track 2 closes when #2992–#2998 and #3000 are merged. The milestone and its release wait
 for the #2982 decision, whatever its outcome; a recorded "stop" is a valid
 result.
