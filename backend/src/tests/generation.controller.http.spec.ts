@@ -14,8 +14,20 @@ import { GenerationService } from '../modules/generation/generation.service';
 import { createControllerTestApp, authToken } from './e2e-helpers';
 
 const mockGenerationService = {
+  quoteGenerationForCaller: jest.fn().mockResolvedValue({
+    provider: 'lyria-4',
+    durationSeconds: 30,
+    costCents: 10,
+    replayCostCents: 0,
+    isEditTurn: false,
+    targetSection: null,
+    remainingBalanceCents: 100,
+    sufficientBalance: true,
+    aiDisclosureLevel: 'ALL',
+  }),
   createGeneration: jest.fn().mockResolvedValue({ jobId: 'job-1' }),
   createGenerationForCaller: jest.fn().mockResolvedValue({ jobId: 'job-1' }),
+  listTrackVersionsForCaller: jest.fn().mockResolvedValue([]),
   listUserGenerations: jest.fn().mockResolvedValue([]),
   getAnalytics: jest.fn().mockResolvedValue({ totalGenerations: 0 }),
   analyzeTrackStems: jest.fn().mockResolvedValue({ presentTypes: [], missingTypes: [] }),
@@ -43,10 +55,23 @@ describe('GenerationController (e2e)', () => {
 
   // ----- Guard enforcement -----
 
+  it('POST /generation/quote → 401 without JWT', async () => {
+    await request(app.getHttpServer())
+      .post('/generation/quote')
+      .send({ durationSeconds: 60 })
+      .expect(401);
+  });
+
   it('POST /generation/create → 401 without JWT', async () => {
     await request(app.getHttpServer())
       .post('/generation/create')
       .send({ prompt: 'test' })
+      .expect(401);
+  });
+
+  it('GET /generation/tracks/:trackId/versions → 401 without JWT', async () => {
+    await request(app.getHttpServer())
+      .get('/generation/tracks/track-1/versions')
       .expect(401);
   });
 
@@ -144,6 +169,38 @@ describe('GenerationController (e2e)', () => {
       expect(dto).toEqual(body);
       expect(userId).toBe('user-1');
     });
+  });
+
+  it('POST /generation/quote → 201 with JWT and 400 on invalid duration', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/generation/quote')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ durationSeconds: 300, parentTrackId: 'track-1', targetSection: 'Chorus' })
+      .expect(201);
+
+    expect(res.body.provider).toBe('lyria-4');
+    expect(mockGenerationService.quoteGenerationForCaller).toHaveBeenCalledWith(
+      { durationSeconds: 300, parentTrackId: 'track-1', targetSection: 'Chorus' },
+      'user-1',
+    );
+
+    await request(app.getHttpServer())
+      .post('/generation/quote')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ durationSeconds: 45 })
+      .expect(400);
+  });
+
+  it('GET /generation/tracks/:trackId/versions → 200 with JWT', async () => {
+    await request(app.getHttpServer())
+      .get('/generation/tracks/track-1/versions')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(mockGenerationService.listTrackVersionsForCaller).toHaveBeenCalledWith(
+      'track-1',
+      'user-1',
+    );
   });
 
   it('POST /generation/complementary → 400 without trackId', async () => {

@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { createGeneration, getGenerationStatus, isGenerationStatusComplete } from "../lib/api";
+import {
+  createGeneration,
+  getGenerationStatus,
+  isGenerationStatusComplete,
+  type LyriaSongPlan,
+  type SupportedGenerationDuration,
+} from "../lib/api";
 import { useWebSockets, GenerationStatusUpdate, GenerationProgressUpdate } from "./useWebSockets";
 
 export type GenerationState =
@@ -16,6 +22,15 @@ export type GenerationState =
 export interface GenerationResult {
   trackId: string;
   releaseId: string;
+  provider?: "lyria-002" | "lyria-3-pro-preview" | "lyria-4";
+  songPlan?: LyriaSongPlan;
+  parentTrackId?: string | null;
+  rootTrackId?: string | null;
+  versionNumber?: number;
+  editInstruction?: string | null;
+  targetSection?: string | null;
+  durationSeconds?: number;
+  costCents?: number;
 }
 
 export function useGeneration(token: string | null, artistId: string | null) {
@@ -27,20 +42,54 @@ export function useGeneration(token: string | null, artistId: string | null) {
   const completedRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const finalizeCompletedJob = useCallback(
+    async (completedJobId: string, base: { trackId: string; releaseId: string }) => {
+      if (token) {
+        try {
+          const details = await getGenerationStatus(token, completedJobId);
+          if (details.trackId && details.releaseId) {
+            setResult({
+              trackId: details.trackId,
+              releaseId: details.releaseId,
+              provider: details.provider,
+              songPlan: details.songPlan,
+              parentTrackId: details.parentTrackId,
+              rootTrackId: details.rootTrackId,
+              versionNumber: details.versionNumber,
+              editInstruction: details.editInstruction,
+              targetSection: details.targetSection,
+              durationSeconds: details.durationSeconds,
+              costCents: details.costCents,
+            });
+            setState("complete");
+            return;
+          }
+        } catch {
+          // Fall back to base track/release identifiers below.
+        }
+      }
+      setResult({ trackId: base.trackId, releaseId: base.releaseId });
+      setState("complete");
+    },
+    [token],
+  );
+
   const handleGenerationStatus = useCallback((data: GenerationStatusUpdate) => {
     if (activeJobRef.current && data.jobId === activeJobRef.current) {
       if (data.trackId && data.releaseId) {
         completedRef.current = true;
-        setResult({ trackId: data.trackId, releaseId: data.releaseId });
-        setState("complete");
         if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+        void finalizeCompletedJob(data.jobId, {
+          trackId: data.trackId,
+          releaseId: data.releaseId,
+        });
       } else if (data.error) {
         setError(data.error);
         setState("failed");
         if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
       }
     }
-  }, []);
+  }, [finalizeCompletedJob]);
 
   const handleGenerationProgress = useCallback((data: GenerationProgressUpdate) => {
     if (activeJobRef.current && data.jobId === activeJobRef.current) {
@@ -60,7 +109,14 @@ export function useGeneration(token: string | null, artistId: string | null) {
   const startGeneration = useCallback(
     async (
       prompt: string,
-      options?: { negativePrompt?: string; seed?: number; durationSeconds?: 30 | 60 | 120 | 180 },
+      options?: {
+        negativePrompt?: string;
+        seed?: number;
+        durationSeconds?: SupportedGenerationDuration;
+        parentTrackId?: string;
+        editInstruction?: string;
+        targetSection?: string;
+      },
     ) => {
       if (!token || !artistId) {
         setError("Please sign in and set up an artist profile first.");
@@ -68,8 +124,8 @@ export function useGeneration(token: string | null, artistId: string | null) {
         return;
       }
 
+      completedRef.current = false;
       setState("submitting");
-      setResult(null);
       setError(null);
 
       try {
@@ -79,6 +135,9 @@ export function useGeneration(token: string | null, artistId: string | null) {
           negativePrompt: options?.negativePrompt,
           seed: options?.seed,
           durationSeconds: options?.durationSeconds,
+          parentTrackId: options?.parentTrackId,
+          editInstruction: options?.editInstruction,
+          targetSection: options?.targetSection,
         });
         setJobId(res.jobId);
         activeJobRef.current = res.jobId;
@@ -97,7 +156,19 @@ export function useGeneration(token: string | null, artistId: string | null) {
             if (completedRef.current) return; // Double-check after async call
             if (isGenerationStatusComplete(status.status) && status.trackId && status.releaseId) {
               completedRef.current = true;
-              setResult({ trackId: status.trackId, releaseId: status.releaseId });
+              setResult({
+                trackId: status.trackId,
+                releaseId: status.releaseId,
+                provider: status.provider,
+                songPlan: status.songPlan,
+                parentTrackId: status.parentTrackId,
+                rootTrackId: status.rootTrackId,
+                versionNumber: status.versionNumber,
+                editInstruction: status.editInstruction,
+                targetSection: status.targetSection,
+                durationSeconds: status.durationSeconds,
+                costCents: status.costCents,
+              });
               setState("complete");
               clearInterval(pollInterval);
               pollRef.current = null;

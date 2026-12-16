@@ -3,6 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 import { GoogleAuth } from 'google-auth-library';
 import { SupportedGenerationDuration } from './generation.dto';
+import { parseLyriaSongPlan, type LyriaSongPlan } from './lyria-song-plan';
+
+export type GeminiCreateModelId = 'lyria-4' | 'lyria-3-pro-preview';
+export type LyriaProviderId = 'lyria-002' | GeminiCreateModelId;
+
+const MAX_EDIT_PARENT_AUDIO_BYTES = 10 * 1024 * 1024;
 
 export interface LyriaGenerationResult {
   audioBytes: Buffer;
@@ -11,8 +17,11 @@ export interface LyriaGenerationResult {
   seed: number;
   durationSeconds: number;
   sampleRate: number;
-  provider: 'lyria-002' | 'lyria-3-pro-preview';
+  provider: LyriaProviderId;
   lyrics: string[];
+  songPlan?: LyriaSongPlan;
+  /** Opaque provider continuation signature — kept strictly server-side. */
+  continuationSignature?: string;
 }
 
 export interface LyriaGenerationParams {
@@ -20,27 +29,36 @@ export interface LyriaGenerationParams {
   negativePrompt?: string;
   seed?: number;
   durationSeconds?: SupportedGenerationDuration;
+  editInstruction?: string;
+  targetSection?: string;
+  parentPrompt?: string;
+  parentSongPlanText?: string;
+  parentAudioBytes?: Buffer;
+  parentAudioMimeType?: string;
+  parentContinuationSignature?: string;
 }
 
 /**
  * Wrapper service for Google AI Lyria music generation.
  *
  * Uses the @google/genai SDK against Vertex AI via ADC when project/location
- * are configured, and falls back to the Google AI Studio API key path for
- * local/non-Vertex environments.
- * Lyria 3 Pro uses generateContent and returns inline audio data for clips up to
- * a few minutes when prompted for duration/structure.
+ * are configured for 30s clips, and routes Create with AI + iterative edits
+ * through Gemini v1beta (`LYRIA_CREATE_MODEL`, default `lyria-4`) using
+ * `GOOGLE_AI_API_KEY`.
  */
 @Injectable()
 export class LyriaClient {
   private readonly logger = new Logger(LyriaClient.name);
   private readonly apiClient: GoogleGenAI | null;
+  private readonly createModel: GeminiCreateModelId;
   private readonly vertexProject: string;
   private readonly vertexLocation: string;
   private readonly vertexAuth: GoogleAuth | null;
 
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('GOOGLE_AI_API_KEY', '');
+    const configuredModel = (this.configService.get<string>('LYRIA_CREATE_MODEL', 'lyria-4') || 'lyria-4').trim();
+    this.createModel = configuredModel === 'lyria-3-pro-preview' ? 'lyria-3-pro-preview' : 'lyria-4';
     this.vertexProject = this.configService.get<string>('LYRIA_PROJECT_ID', '');
     this.vertexLocation = this.configService.get<string>('LYRIA_LOCATION', '');
 
@@ -53,25 +71,23 @@ export class LyriaClient {
     if (this.vertexAuth) {
       this.logger.log(`Configured Lyria client for Vertex AI (${this.vertexProject}/${this.vertexLocation}) via ADC`);
     } else if (this.apiClient) {
-      this.logger.warn('Configured Lyria client with GOOGLE_AI_API_KEY fallback; Vertex AI ADC not enabled');
+      this.logger.warn(`Configured Lyria client (${this.createModel}) with GOOGLE_AI_API_KEY fallback; Vertex AI ADC not enabled`);
     } else {
       this.logger.warn('Lyria client has no Vertex AI config or GOOGLE_AI_API_KEY fallback');
     }
   }
 
+  getConfiguredCreateModel(): GeminiCreateModelId {
+    return this.createModel;
+  }
+
   /**
-   * Generate music from a text prompt via the Lyria model.
-   *
-   * Uses Lyria 3 Pro via generateContent so we can request longer songs.
-   * The model returns inline audio data with its own mime type; we preserve that
-   * instead of forcing an unsupported responseMimeType.
-   *
-   * @returns Audio bytes and generation metadata
+   * Generate music from a text prompt (or iterative section edit) via Lyria.
    */
   async generate(params: LyriaGenerationParams): Promise<LyriaGenerationResult> {
-    const { prompt, negativePrompt, seed, durationSeconds = 30 } = params;
+    const { prompt, negativePrompt, seed, durationSeconds = 30, editInstruction } = params;
     const actualSeed = seed ?? Math.floor(Math.random() * 2147483647);
-    if (durationSeconds === 30 && this.vertexAuth) {
+    if (durationSeconds === 30 && !editInstruction?.trim() && this.vertexAuth) {
       try {
         return await this.generateWithVertexLyria2({ prompt, negativePrompt, seed: actualSeed });
       } catch (error) {
@@ -80,11 +96,10 @@ export class LyriaClient {
         }
 
         this.logger.warn(
-          `Vertex Lyria 2 failed for 30-second generation; falling back to Lyria 3 Pro: ${this.describeError(error)}`,
+          `Vertex Lyria 2 failed for 30-second generation; falling back to ${this.createModel}: ${this.describeError(error)}`,
         );
-        return this.generateWithGeminiLyria3({
-          prompt,
-          negativePrompt,
+        return this.generateWithGeminiCreateModel({
+          ...params,
           seed: actualSeed,
           durationSeconds,
         });
@@ -92,9 +107,8 @@ export class LyriaClient {
     }
 
     if (this.apiClient) {
-      return this.generateWithGeminiLyria3({
-        prompt,
-        negativePrompt,
+      return this.generateWithGeminiCreateModel({
+        ...params,
         seed: actualSeed,
         durationSeconds,
       });
@@ -102,7 +116,7 @@ export class LyriaClient {
 
     if (this.vertexAuth) {
       throw new Error(
-        'Longer-than-30-second Lyria generation requires the Gemini API key path; Vertex ADC currently supports 30-second lyria-002 clips only.',
+        'Longer-than-30-second or iterative Lyria generation requires the Gemini API key path; Vertex ADC currently supports 30-second lyria-002 clips only.',
       );
     }
 
@@ -113,36 +127,92 @@ export class LyriaClient {
     return error instanceof Error ? error.message : String(error);
   }
 
-  private async generateWithGeminiLyria3(params: {
+  private async generateWithGeminiCreateModel(params: {
     prompt: string;
     negativePrompt?: string;
     seed: number;
     durationSeconds: SupportedGenerationDuration;
+    editInstruction?: string;
+    targetSection?: string;
+    parentPrompt?: string;
+    parentSongPlanText?: string;
+    parentAudioBytes?: Buffer;
+    parentAudioMimeType?: string;
+    parentContinuationSignature?: string;
   }): Promise<LyriaGenerationResult> {
-    const { prompt, negativePrompt, seed, durationSeconds } = params;
-    const composedPrompt = this.buildPrompt(prompt, durationSeconds, negativePrompt);
+    const {
+      prompt,
+      negativePrompt,
+      seed,
+      durationSeconds,
+      editInstruction,
+      targetSection,
+      parentPrompt,
+      parentSongPlanText,
+      parentAudioBytes,
+      parentAudioMimeType,
+    } = params;
+
+    const isEditTurn = Boolean(editInstruction?.trim());
+    const composedPrompt = isEditTurn
+      ? this.buildEditPrompt({
+          prompt,
+          durationSeconds,
+          negativePrompt,
+          editInstruction: editInstruction!.trim(),
+          targetSection,
+          parentPrompt,
+          parentSongPlanText,
+        })
+      : this.buildPrompt(prompt, durationSeconds, negativePrompt);
+
+    const hasAttachableParentAudio =
+      isEditTurn &&
+      Buffer.isBuffer(parentAudioBytes) &&
+      parentAudioBytes.length > 0 &&
+      parentAudioBytes.length <= MAX_EDIT_PARENT_AUDIO_BYTES;
+
+    const contents: unknown = hasAttachableParentAudio
+      ? [
+          {
+            inlineData: {
+              mimeType: parentAudioMimeType || 'audio/mpeg',
+              data: parentAudioBytes!.toString('base64'),
+            },
+          },
+          { text: composedPrompt },
+        ]
+      : composedPrompt;
 
     this.logger.log(
-      `Generating audio with Lyria 3 Pro: duration=${durationSeconds}s prompt="${prompt.substring(0, 80)}..." seed=${seed}`,
+      `Generating audio with ${this.createModel}: duration=${durationSeconds}s edit=${isEditTurn} prompt="${prompt.substring(0, 80)}..." seed=${seed}`,
     );
 
     const response = await this.apiClient!.models.generateContent({
-      model: 'lyria-3-pro-preview',
-      contents: composedPrompt,
+      model: this.createModel,
+      contents: contents as any,
       config: {
         responseModalities: ['AUDIO', 'TEXT'],
       },
     });
 
-    const parts = response.candidates?.[0]?.content?.parts ?? [];
+    const parts = (response.candidates?.[0]?.content?.parts ?? []) as Array<{
+      text?: string;
+      thoughtSignature?: string;
+      inlineData?: { data?: string; mimeType?: string };
+    }>;
     const lyrics: string[] = [];
     let audioBytes: Buffer | null = null;
     let mimeType: string | undefined;
+    let continuationSignature: string | undefined;
 
     for (const part of parts) {
+      if (part.thoughtSignature && !continuationSignature) {
+        continuationSignature = part.thoughtSignature;
+      }
       if (part.text) {
         lyrics.push(part.text);
-      } else if (part.inlineData?.data) {
+      } else if (!audioBytes && part.inlineData?.data) {
         audioBytes = Buffer.from(part.inlineData.data, 'base64');
         mimeType = part.inlineData.mimeType || mimeType;
       }
@@ -153,11 +223,13 @@ export class LyriaClient {
       if (blockReason) {
         throw new Error(`Lyria prompt was blocked: ${blockReason}`);
       }
-      throw new Error('Lyria 3 returned no audio data');
+      throw new Error(`${this.createModel} returned no audio data`);
     }
 
+    const songPlan = parseLyriaSongPlan(lyrics, durationSeconds);
+
     this.logger.log(
-      `Generated ${audioBytes.length} bytes of ${mimeType || 'audio'} via Lyria 3 Pro (${durationSeconds}s target, ${lyrics.length} text parts)`,
+      `Generated ${audioBytes.length} bytes of ${mimeType || 'audio'} via ${this.createModel} (${durationSeconds}s target, ${songPlan.sections.length} planned sections)`,
     );
 
     return {
@@ -166,9 +238,11 @@ export class LyriaClient {
       synthIdPresent: true, // Lyria always embeds SynthID
       seed,
       durationSeconds,
-      sampleRate: 44_100,
-      provider: 'lyria-3-pro-preview',
+      sampleRate: this.createModel === 'lyria-4' ? 48_000 : 44_100,
+      provider: this.createModel,
       lyrics,
+      songPlan,
+      continuationSignature,
     };
   }
 
@@ -266,11 +340,49 @@ export class LyriaClient {
     const parts = [
       `Create a ${durationLabel} track.`,
       prompt.trim(),
+      'Include a concise timestamped song plan listing sections (such as [Intro], [Verse], [Chorus], [Bridge], [Outro]) in text alongside the audio.',
     ];
 
     if (negativePrompt?.trim()) {
       parts.push(`Avoid these elements: ${negativePrompt.trim()}.`);
     }
+
+    return parts.join(' ');
+  }
+
+  private buildEditPrompt(params: {
+    prompt: string;
+    durationSeconds: SupportedGenerationDuration;
+    negativePrompt?: string;
+    editInstruction: string;
+    targetSection?: string;
+    parentPrompt?: string;
+    parentSongPlanText?: string;
+  }): string {
+    const durationLabel =
+      params.durationSeconds >= 60
+        ? `${params.durationSeconds / 60}-minute`
+        : `${params.durationSeconds}-second`;
+    const parts = [
+      `Refine this ${durationLabel} track based on the attached prior version audio and song plan.`,
+      params.parentPrompt?.trim()
+        ? `Original direction: ${params.parentPrompt.trim()}.`
+        : '',
+      params.parentSongPlanText?.trim()
+        ? `Prior song plan:\n${params.parentSongPlanText.trim()}`
+        : '',
+      params.targetSection?.trim()
+        ? `Target section to modify: ${params.targetSection.trim()}. Keep other sections cohesive with the existing arrangement.`
+        : 'Apply the requested refinement across the arrangement.',
+      `Edit instruction: ${params.editInstruction}`,
+      params.prompt.trim() && params.prompt.trim() !== params.parentPrompt?.trim()
+        ? `Updated overall direction: ${params.prompt.trim()}.`
+        : '',
+      'Include the updated timestamped song plan in text alongside the refined audio.',
+      params.negativePrompt?.trim()
+        ? `Avoid these elements: ${params.negativePrompt.trim()}.`
+        : '',
+    ].filter(Boolean);
 
     return parts.join(' ');
   }

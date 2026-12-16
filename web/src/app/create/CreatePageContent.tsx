@@ -1,12 +1,30 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useGeneration } from "../../hooks/useGeneration";
-import { getArtistMe, getReleaseArtworkUrl, getReleaseTrackStreamUrl, saveLibraryTrackAPI, getGenerationAnalytics, GenerationAnalytics, publishAiGeneration, retryRelease, waitForReleaseAvailability, requestGenerationCredits, getCreditsBalance, GenerationCreditBalance } from "../../lib/api";
+import {
+  getArtistMe,
+  getReleaseArtworkUrl,
+  getReleaseTrackStreamUrl,
+  saveLibraryTrackAPI,
+  getGenerationAnalytics,
+  GenerationAnalytics,
+  publishAiGeneration,
+  retryRelease,
+  waitForReleaseAvailability,
+  requestGenerationCredits,
+  getCreditsBalance,
+  GenerationCreditBalance,
+  quoteGeneration,
+  getGenerationVersions,
+  type GenerationQuoteResponse,
+  type GenerationVersionRecord,
+  type SupportedGenerationDuration,
+} from "../../lib/api";
 import { AICreationPublishModal, PublishMetadata } from "../../components/create/AICreationPublishModal";
 import { CreditBalanceMeter } from "../../components/credits/CreditBalanceMeter";
 import { DuplicatePublishWarningModal } from "../../components/create/DuplicatePublishWarningModal";
@@ -24,12 +42,25 @@ const STYLE_PRESETS = [
   { label: "Cinematic", prompt: "Cinematic orchestral score, sweeping strings, epic brass" },
 ];
 
-const DURATION_OPTIONS = [
-  { value: 30 as const, label: "30s" },
-  { value: 60 as const, label: "1 min" },
-  { value: 120 as const, label: "2 min" },
-  { value: 180 as const, label: "3 min" },
+const DURATION_OPTIONS: ReadonlyArray<{ value: SupportedGenerationDuration; label: string }> = [
+  { value: 30, label: "30s" },
+  { value: 60, label: "1 min" },
+  { value: 120, label: "2 min" },
+  { value: 180, label: "3 min" },
+  { value: 240, label: "4 min" },
+  { value: 300, label: "5 min" },
 ];
+
+function formatUsdCents(cents: number): string {
+  return `$${(cents / 100).toFixed(2)} (${cents}¢)`;
+}
+
+function formatProviderLabel(provider?: string): string {
+  if (provider === "lyria-4") return "Lyria 4";
+  if (provider === "lyria-3-pro-preview") return "Lyria 3 Pro";
+  if (provider === "lyria-002") return "Lyria 2";
+  return provider || "Lyria 4";
+}
 
 export default function CreatePageContent() {
   const { token, status } = useAuth();
@@ -38,7 +69,7 @@ export default function CreatePageContent() {
   const [artistId, setArtistId] = useState<string | null>(null);
   const [artistDisplayName, setArtistDisplayName] = useState<string>("");
   const [prompt, setPrompt] = useState("");
-  const [durationSeconds, setDurationSeconds] = useState<(typeof DURATION_OPTIONS)[number]["value"]>(30);
+  const [durationSeconds, setDurationSeconds] = useState<SupportedGenerationDuration>(30);
   const [activeStyles, setActiveStyles] = useState<Set<string>>(new Set());
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [noVocals, setNoVocals] = useState(false);
@@ -56,6 +87,13 @@ export default function CreatePageContent() {
   const [hasPublished, setHasPublished] = useState(false);
   const [credits, setCredits] = useState<GenerationCreditBalance | null>(null);
   const [creditRequestState, setCreditRequestState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [initialQuote, setInitialQuote] = useState<GenerationQuoteResponse | null>(null);
+  const [versions, setVersions] = useState<GenerationVersionRecord[]>([]);
+  const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
+  const [selectedSection, setSelectedSection] = useState<string>("");
+  const [editInstruction, setEditInstruction] = useState<string>("");
+  const [editQuote, setEditQuote] = useState<GenerationQuoteResponse | null>(null);
+  const [showRawPlan, setShowRawPlan] = useState(false);
 
   const { state, result, error, startGeneration, reset, restoreState } = useGeneration(token, artistId);
 
@@ -87,6 +125,7 @@ export default function CreatePageContent() {
           setDurationSeconds(parsed.durationSeconds);
         }
         if (parsed.hasPublished) setHasPublished(parsed.hasPublished);
+        if (parsed.activeTrackId) setActiveTrackId(parsed.activeTrackId);
         if (parsed.state && parsed.result) {
           restoreState(parsed.state, parsed.result);
         }
@@ -101,12 +140,21 @@ export default function CreatePageContent() {
   useEffect(() => {
     if (state === "complete" && result) {
       hasMountedRef.current = true;
-      sessionStorage.setItem("resonate_ai_session", JSON.stringify({ prompt, durationSeconds, state, result, hasPublished }));
+      sessionStorage.setItem(
+        "resonate_ai_session",
+        JSON.stringify({ prompt, durationSeconds, state, result, hasPublished, activeTrackId }),
+      );
     } else if (state === "idle" && hasMountedRef.current) {
       sessionStorage.removeItem("resonate_ai_session");
       setHasPublished(false);
+      setVersions([]);
+      setActiveTrackId(null);
+      setSelectedSection("");
+      setEditInstruction("");
+      setEditQuote(null);
+      setShowRawPlan(false);
     }
-  }, [state, result, prompt, durationSeconds, hasPublished]);
+  }, [state, result, prompt, durationSeconds, hasPublished, activeTrackId]);
 
   // Fetch artist profile on mount
   useEffect(() => {
@@ -126,21 +174,98 @@ export default function CreatePageContent() {
     }
   }, [token, status]);
 
-  // Refresh the meters (credit balance + generation count) each time a
-  // generation finishes, so the CREDITS cell decrements live.
+  // Live pre-generation quote whenever duration changes
   useEffect(() => {
-    if (state === "complete" && token) {
+    if (!token || status !== "authenticated") return;
+    let cancelled = false;
+    quoteGeneration(token, { durationSeconds })
+      .then((quote) => {
+        if (!cancelled) setInitialQuote(quote);
+      })
+      .catch(() => {
+        if (!cancelled) setInitialQuote(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, status, durationSeconds, state]);
+
+  // Refresh meters and version history each time a generation finishes
+  useEffect(() => {
+    if (state === "complete" && result && token) {
+      setActiveTrackId(result.trackId);
+      setSelectedSection("");
+      setEditInstruction("");
       getGenerationAnalytics(token).then(setAnalytics).catch(() => { /* ignore */ });
       getCreditsBalance(token).then(setCredits).catch(() => { /* ignore */ });
+      getGenerationVersions(token, result.trackId)
+        .then((history) => {
+          setVersions(history);
+        })
+        .catch(() => {
+          setVersions([]);
+        });
     }
-  }, [state, token]);
+  }, [state, result, token]);
+
+  const activeVersion =
+    versions.find((v) => v.trackId === activeTrackId) ??
+    versions[versions.length - 1] ??
+    null;
+  const activeTrack = useMemo(
+    () =>
+      activeVersion
+        ? { trackId: activeVersion.trackId, releaseId: activeVersion.releaseId }
+        : result,
+    [activeVersion, result],
+  );
+  const activeSongPlan = activeVersion?.songPlan ?? result?.songPlan ?? null;
+  const activeProvider = activeVersion?.provider ?? result?.provider ?? initialQuote?.provider;
+
+  // Live explicit quote for iterative edit turns
+  useEffect(() => {
+    if (!token || status !== "authenticated" || state !== "complete" || !activeTrack?.trackId) {
+      setEditQuote(null);
+      return;
+    }
+    let cancelled = false;
+    const rawDuration = activeVersion?.durationSeconds ?? result?.durationSeconds ?? durationSeconds;
+    const quoteDuration = (DURATION_OPTIONS.some((opt) => opt.value === rawDuration)
+      ? rawDuration
+      : durationSeconds) as SupportedGenerationDuration;
+
+    quoteGeneration(token, {
+      durationSeconds: quoteDuration,
+      parentTrackId: activeTrack.trackId,
+      targetSection: selectedSection || undefined,
+      editInstruction: editInstruction.trim() || undefined,
+    })
+      .then((quote) => {
+        if (!cancelled) setEditQuote(quote);
+      })
+      .catch(() => {
+        if (!cancelled) setEditQuote(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    token,
+    status,
+    state,
+    activeTrack?.trackId,
+    activeVersion?.durationSeconds,
+    result?.durationSeconds,
+    durationSeconds,
+    selectedSection,
+    editInstruction,
+  ]);
 
   const toggleStyle = useCallback((preset: typeof STYLE_PRESETS[0]) => {
     setActiveStyles((prev) => {
       const next = new Set(prev);
       if (next.has(preset.label)) {
         next.delete(preset.label);
-        // Remove from prompt
         setPrompt((p) => p.replace(preset.prompt, "").replace(/,\s*,/g, ",").replace(/^,\s*|,\s*$/g, "").trim());
       } else {
         next.add(preset.label);
@@ -179,6 +304,11 @@ export default function CreatePageContent() {
     await startFreshGeneration();
   }, [prompt, hasUnpublishedGeneratedTrack, startFreshGeneration]);
 
+  const handleFormSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void handleGenerate();
+  }, [handleGenerate]);
+
   const handleReplaceConfirm = useCallback(async () => {
     setIsReplaceConfirmOpen(false);
     reset();
@@ -189,6 +319,36 @@ export default function CreatePageContent() {
     reset();
     await startFreshGeneration({ seed: Math.floor(Math.random() * 2147483647) });
   }, [startFreshGeneration, reset]);
+
+  const handleApplyEdit = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeTrack?.trackId || !editInstruction.trim()) return;
+    setHasPublished(false);
+    const editDuration = (
+      DURATION_OPTIONS.some((opt) => opt.value === (activeVersion?.durationSeconds ?? result?.durationSeconds))
+        ? (activeVersion?.durationSeconds ?? result?.durationSeconds)
+        : durationSeconds
+    ) as SupportedGenerationDuration;
+    const basePrompt = activeVersion?.prompt || prompt.trim() || editInstruction.trim();
+    await startGeneration(basePrompt, {
+      negativePrompt: buildNegativePrompt(),
+      durationSeconds: editDuration,
+      parentTrackId: activeTrack.trackId,
+      editInstruction: editInstruction.trim(),
+      targetSection: selectedSection || undefined,
+    });
+  }, [
+    activeTrack?.trackId,
+    activeVersion?.durationSeconds,
+    activeVersion?.prompt,
+    result?.durationSeconds,
+    durationSeconds,
+    prompt,
+    editInstruction,
+    selectedSection,
+    buildNegativePrompt,
+    startGeneration,
+  ]);
 
   const handleSendToDemucs = useCallback(() => {
     setPublishActionQueue("demucs");
@@ -214,7 +374,7 @@ export default function CreatePageContent() {
   }, []);
 
   const handlePublishConfirm = useCallback(async (metadata: PublishMetadata) => {
-    if (!result?.trackId || !token || !publishActionQueue) return;
+    if (!activeTrack?.trackId || !token || !publishActionQueue) return;
     try {
       const formData = new FormData();
       formData.append("title", metadata.title);
@@ -223,27 +383,23 @@ export default function CreatePageContent() {
       if (metadata.genre) formData.append("genre", metadata.genre);
       if (metadata.label) formData.append("label", metadata.label);
       if (metadata.releaseDate) formData.append("releaseDate", metadata.releaseDate);
-      console.log("[AI Publish] artworkBlob:", metadata.artworkBlob ? `${metadata.artworkBlob.size} bytes, type=${metadata.artworkBlob.type}` : "none");
       if (metadata.artworkBlob) formData.append("artworkBlob", metadata.artworkBlob, "cover.png");
 
-      // First publish metadata to the global catalog release
-      const publishResult = await publishAiGeneration(token, result.trackId, formData);
-
-      // Use the authoritative releaseId from the backend response
-      const targetReleaseId = publishResult?.releaseId ?? result.releaseId;
+      const publishResult = await publishAiGeneration(token, activeTrack.trackId, formData);
+      const targetReleaseId = publishResult?.releaseId ?? activeTrack.releaseId;
 
       if (publishActionQueue === "library") {
         await saveLibraryTrackAPI(token, {
-          id: result.trackId,
+          id: activeTrack.trackId,
           source: "remote",
           title: metadata.title,
           artist: metadata.artist,
-          album: metadata.title, // Use title as album for singles
+          album: metadata.title,
           albumArtist: metadata.artist,
           genre: metadata.genre,
           year: metadata.releaseDate ? parseInt(metadata.releaseDate.split("-")[0]) : undefined,
-          catalogTrackId: result.trackId,
-          remoteUrl: getReleaseTrackStreamUrl(targetReleaseId, result.trackId),
+          catalogTrackId: activeTrack.trackId,
+          remoteUrl: getReleaseTrackStreamUrl(targetReleaseId, activeTrack.trackId),
           remoteArtworkUrl: getReleaseArtworkUrl(targetReleaseId, {
             artworkRevision: publishResult.artworkRevision,
           }),
@@ -253,7 +409,6 @@ export default function CreatePageContent() {
       }
       setHasPublished(true);
 
-      // The release read returns the committed server-owned artwork revision.
       const actionLabel = publishActionQueue === "demucs" ? "sent to Demucs" : "published";
       addToast({
         type: "success",
@@ -275,28 +430,29 @@ export default function CreatePageContent() {
       setIsPublishModalOpen(false);
       setPublishActionQueue(null);
     }
-  }, [result, token, publishActionQueue, addToast, router]);
+  }, [activeTrack, token, publishActionQueue, addToast, router]);
 
   const getStreamUrl = useCallback(() => {
-    if (!result) return "";
-    return getReleaseTrackStreamUrl(result.releaseId, result.trackId);
-  }, [result]);
+    if (!activeTrack) return "";
+    return getReleaseTrackStreamUrl(activeTrack.releaseId, activeTrack.trackId);
+  }, [activeTrack]);
 
   const handleDownload = useCallback(async () => {
-    if (!result) return;
+    if (!activeTrack) return;
     try {
       const response = await fetch(getStreamUrl());
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${prompt.trim().slice(0, 40) || "ai-track"}.wav`;
+      const versionTag = activeVersion ? `-v${activeVersion.versionNumber}` : "";
+      link.download = `${(prompt.trim().slice(0, 36) || "ai-track")}${versionTag}.wav`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (err) {
       console.error("Download failed:", err);
     }
-  }, [result, getStreamUrl, prompt]);
+  }, [activeTrack, activeVersion, getStreamUrl, prompt]);
 
   const isGenerating = state !== "idle" && state !== "complete" && state !== "failed";
 
@@ -316,17 +472,19 @@ export default function CreatePageContent() {
       <div className="create-page">
         <div className="create-header">
           <h1>✨ Create with AI</h1>
-          <p>Describe the track you want and Lyria 3 Pro will generate up to a 3-minute track.</p>
+          <p>Describe the track you want and Lyria 4 will plan, generate, and refine tracks up to 5 minutes.</p>
           <p className="create-policy-note">
             Made for fun, not for sale: generated tracks are yours to keep, play and share with an
             AI-generated label, but they are never sold or paid on Resonate.
           </p>
         </div>
 
-        <div className="create-card">
+        <form className="create-card" onSubmit={handleFormSubmit} aria-label="Create AI track">
           {/* Prompt Input */}
-          <label className="prompt-label">What kind of track do you want?</label>
+          <label className="prompt-label" htmlFor="create-prompt-input">What kind of track do you want?</label>
           <textarea
+            id="create-prompt-input"
+            name="prompt"
             className="prompt-textarea"
             placeholder="A funky bass-heavy beat with analog synths, 115 BPM, groovy and warm..."
             value={prompt}
@@ -334,10 +492,11 @@ export default function CreatePageContent() {
             disabled={isGenerating}
             maxLength={1000}
             rows={4}
+            required
           />
 
-          <div className="style-chips-section">
-            <span className="style-chips-label">Duration</span>
+          <fieldset className="style-chips-section create-fieldset">
+            <legend className="style-chips-label">Duration</legend>
             <div className="style-chips">
               {DURATION_OPTIONS.map((option) => (
                 <button
@@ -346,16 +505,17 @@ export default function CreatePageContent() {
                   onClick={() => setDurationSeconds(option.value)}
                   disabled={isGenerating}
                   type="button"
+                  aria-pressed={durationSeconds === option.value}
                 >
                   {option.label}
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
           {/* Style Presets */}
-          <div className="style-chips-section">
-            <span className="style-chips-label">Style Presets</span>
+          <fieldset className="style-chips-section create-fieldset">
+            <legend className="style-chips-label">Style Presets</legend>
             <div className="style-chips">
               {STYLE_PRESETS.map((preset) => (
                 <button
@@ -364,12 +524,13 @@ export default function CreatePageContent() {
                   onClick={() => toggleStyle(preset)}
                   disabled={isGenerating}
                   type="button"
+                  aria-pressed={activeStyles.has(preset.label)}
                 >
                   {preset.label}
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
           {/* Advanced / Negative Prompt */}
           <button
@@ -386,8 +547,9 @@ export default function CreatePageContent() {
           {showAdvanced && (
             <div className="advanced-content">
               <div className="exclude-checkboxes">
-                <label className="exclude-checkbox">
+                <label className="exclude-checkbox" htmlFor="create-exclude-vocals">
                   <input
+                    id="create-exclude-vocals"
                     type="checkbox"
                     checked={noVocals}
                     onChange={(e) => setNoVocals(e.target.checked)}
@@ -395,8 +557,9 @@ export default function CreatePageContent() {
                   />
                   No vocals
                 </label>
-                <label className="exclude-checkbox">
+                <label className="exclude-checkbox" htmlFor="create-exclude-drums">
                   <input
+                    id="create-exclude-drums"
                     type="checkbox"
                     checked={noDrums}
                     onChange={(e) => setNoDrums(e.target.checked)}
@@ -405,13 +568,32 @@ export default function CreatePageContent() {
                   No drums
                 </label>
               </div>
+              <label className="style-chips-label" htmlFor="create-custom-exclude">Custom exclusions</label>
               <input
+                id="create-custom-exclude"
                 className="negative-prompt-input"
                 placeholder="Custom exclusions: e.g. no piano, no reverb"
                 value={customExclude}
                 onChange={(e) => setCustomExclude(e.target.value)}
                 disabled={isGenerating}
               />
+            </div>
+          )}
+
+          {/* Explicit Quote Summary */}
+          {initialQuote && (
+            <div className="create-quote-banner" aria-live="polite">
+              <div className="create-quote-row">
+                <span className="create-quote-label">Quote</span>
+                <span className="create-quote-value">
+                  {formatProviderLabel(initialQuote.provider)} · {DURATION_OPTIONS.find((o) => o.value === initialQuote.durationSeconds)?.label ?? `${initialQuote.durationSeconds}s`} ·{" "}
+                  <strong>{formatUsdCents(initialQuote.costCents)}</strong>
+                </span>
+              </div>
+              <p className="create-quote-note">
+                Status stays Fully AI-generated (not for sale). Replaying any saved version is free ($0.00).
+                {!initialQuote.sufficientBalance ? " Insufficient credits for this quote." : ""}
+              </p>
             </div>
           )}
 
@@ -458,9 +640,8 @@ export default function CreatePageContent() {
           {/* Generate Button */}
           <button
             className="generate-btn"
-            onClick={handleGenerate}
             disabled={!prompt.trim() || isGenerating || !artistId}
-            type="button"
+            type="submit"
           >
             {isGenerating ? "Generating..." : "✨ Generate Track"}
           </button>
@@ -474,11 +655,11 @@ export default function CreatePageContent() {
               <span>Set up an <Link href="/artist/onboarding?returnUrl=/create" style={{ color: "inherit", textDecoration: "underline" }}>artist profile</Link> to start generating.</span>
             </div>
           )}
-        </div>
+        </form>
 
         {/* Progress */}
         {isGenerating && (
-          <div className="progress-section">
+          <div className="progress-section" aria-live="polite">
             <div className="progress-phases">
               <div className={`progress-phase ${state === "submitting" || state === "queued" ? "active" : (["generating", "storing"].includes(state) ? "done" : "")}`}>
                 <span className="progress-phase-dot" />
@@ -504,7 +685,7 @@ export default function CreatePageContent() {
 
         {/* Error */}
         {state === "failed" && error && (
-          <div className="error-section">
+          <div className="error-section" role="alert">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" />
             </svg>
@@ -538,21 +719,157 @@ export default function CreatePageContent() {
         )}
 
         {/* Result */}
-        {state === "complete" && result && (
+        {state === "complete" && activeTrack && (
           <div className="result-section">
-            <div className="result-header">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-              Track Generated
+            <div className="result-header-row">
+              <div className="result-header">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+                <span>
+                  Track Generated {activeVersion ? `(v${activeVersion.versionNumber})` : ""}
+                </span>
+              </div>
+              <div className="result-badges">
+                <span className="create-badge">{formatProviderLabel(activeProvider)}</span>
+                <span className="create-badge create-badge-policy">Fully AI-generated · Not for sale</span>
+              </div>
             </div>
 
+            {/* Version History */}
+            {versions.length > 0 && (
+              <fieldset className="version-history-card create-fieldset">
+                <legend className="style-chips-label">Version History (Replay $0.00)</legend>
+                <div className="version-list">
+                  {versions.map((ver) => {
+                    const isSelected = ver.trackId === activeTrack.trackId;
+                    return (
+                      <button
+                        key={ver.trackId}
+                        type="button"
+                        className={`version-chip ${isSelected ? "active" : ""}`}
+                        onClick={() => {
+                          setActiveTrackId(ver.trackId);
+                          setHasPublished(false);
+                        }}
+                        aria-pressed={isSelected}
+                      >
+                        <span className="version-chip-title">v{ver.versionNumber}</span>
+                        <span className="version-chip-meta">
+                          {ver.editInstruction
+                            ? `${ver.targetSection ? `${ver.targetSection}: ` : ""}${ver.editInstruction}`
+                            : "Initial generation"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+
             <div className="result-audio">
-              <audio controls preload="metadata">
+              <audio key={activeTrack.trackId} controls preload="metadata">
                 <source src={getStreamUrl()} />
               </audio>
             </div>
+
+            {/* Song Plan & Section Selector */}
+            {activeSongPlan && (
+              <fieldset className="song-plan-card create-fieldset">
+                <legend className="style-chips-label">Song Plan & Section Selector</legend>
+                <div className="section-selector-grid">
+                  <label className={`section-option ${selectedSection === "" ? "active" : ""}`} htmlFor="section-whole-track">
+                    <input
+                      id="section-whole-track"
+                      type="radio"
+                      name="song-plan-section"
+                      value=""
+                      checked={selectedSection === ""}
+                      onChange={() => setSelectedSection("")}
+                    />
+                    <span className="section-option-name">Whole track</span>
+                    <span className="section-option-summary">Apply edit across the full arrangement</span>
+                  </label>
+                  {activeSongPlan.sections.map((section) => {
+                    const value = section.timestampLabel
+                      ? `${section.label} (${section.timestampLabel})`
+                      : section.label;
+                    const inputId = `section-opt-${section.id}`;
+                    return (
+                      <label
+                        key={section.id}
+                        htmlFor={inputId}
+                        className={`section-option ${selectedSection === value ? "active" : ""}`}
+                      >
+                        <input
+                          id={inputId}
+                          type="radio"
+                          name="song-plan-section"
+                          value={value}
+                          checked={selectedSection === value}
+                          onChange={() => setSelectedSection(value)}
+                        />
+                        <span className="section-option-name">
+                          {section.label}
+                          {section.timestampLabel ? ` · ${section.timestampLabel}` : ""}
+                        </span>
+                        {section.summary && (
+                          <span className="section-option-summary">{section.summary}</span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+                {activeSongPlan.rawText && (
+                  <div className="song-plan-raw-wrap">
+                    <button
+                      type="button"
+                      className="advanced-toggle"
+                      onClick={() => setShowRawPlan((v) => !v)}
+                    >
+                      {showRawPlan ? "Hide song plan & lyrics" : "Show full song plan & lyrics"}
+                    </button>
+                    {showRawPlan && (
+                      <pre className="song-plan-raw">{activeSongPlan.rawText}</pre>
+                    )}
+                  </div>
+                )}
+              </fieldset>
+            )}
+
+            {/* Iterative Edit Branching Form */}
+            <form className="edit-branch-form" onSubmit={handleApplyEdit} aria-label="Refine active version">
+              <label className="prompt-label" htmlFor="create-edit-instruction">
+                Refine {activeVersion ? `v${activeVersion.versionNumber}` : "this track"}
+                {selectedSection ? ` (${selectedSection})` : ""}
+              </label>
+              <textarea
+                id="create-edit-instruction"
+                name="editInstruction"
+                className="edit-branch-textarea"
+                placeholder="e.g. Make the chorus synth brighter and swap brushed snare for tight rimshots..."
+                value={editInstruction}
+                onChange={(e) => setEditInstruction(e.target.value)}
+                maxLength={500}
+                rows={2}
+                required
+              />
+              <div className="edit-branch-footer">
+                <div className="edit-quote-text" aria-live="polite">
+                  {editQuote
+                    ? `Edit turn quote (${formatProviderLabel(editQuote.provider)}): ${formatUsdCents(editQuote.costCents)} · Replaying saved versions stays $0.00`
+                    : "Each new edit creates a separate version and charges the quoted edit cost."}
+                </div>
+                <button
+                  type="submit"
+                  className="result-action-btn primary"
+                  disabled={!editInstruction.trim() || isGenerating || !artistId}
+                >
+                  Apply Edit (New Version)
+                </button>
+              </div>
+            </form>
 
             <div className="result-actions">
               <button className="result-action-btn" onClick={handleRegenerate} type="button">

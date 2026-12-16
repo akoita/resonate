@@ -38,16 +38,20 @@ never-paid rule refuses every sale path before that route is consulted.
 ## How To Use
 
 - UI: `/create`
-- Generate a track from a prompt and duration.
-- Use "Save to Library" to publish metadata and save the track.
+- Check the live credit quote and generate a track from a prompt and duration (`30s` up to `5 min`).
+- Inspect the parsed timestamped song plan, select a section or the whole track, and branch new versions with an explicit per-edit quote while keeping saved-version replay free (`$0.00`).
+- Every initial track and iterative edit remains labeled `Fully AI-generated` (`ALL`, not for sale); existing `lyria-002` and `lyria-3-pro-preview` tracks remain playable.
+- Use "Save to Library" to publish metadata and save any selected version.
 - Use "Send to Demucs" to publish metadata and start stem processing.
 - Open the release page to inspect rights status, provenance, stems, and
   marketplace readiness.
 
 ## Surfaces
 
+- `POST /generation/quote`
 - `POST /generation/create`
 - `GET /generation/:jobId/status`
+- `GET /generation/tracks/:trackId/versions`
 - `GET /generation/mine`
 - `PATCH /generation/:trackId/publish`
 - `Release.type = "ai_generated"`
@@ -65,10 +69,15 @@ backend-wide `ValidationPipe` (#1888, `backend/src/config/validation.ts`). A bod
 that violates a declared constraint is rejected with `400 Bad Request` before any
 credit is debited or job enqueued:
 
+- `POST /generation/quote`: optional `durationSeconds`, `parentTrackId`,
+  `targetSection` (`<= 120`), `editInstruction` (`<= 500`); returns model,
+  quoted cost, remaining spendable credits, and `$0.00` saved-version replay indicator (#2990).
 - `POST /generation/create`: `prompt` required, at most 1000 characters;
   `negativePrompt` at most 500; `seed` an integer in `0..2147483647`;
-  `durationSeconds` one of `30`, `60`, `120`, `180` (a JSON number, not a
-  string), matching the durations the credit meter prices.
+  `durationSeconds` one of `30`, `60`, `120`, `180`, `240`, `300` (a JSON number, not a
+  string), matching the durations the credit meter prices; optional `parentTrackId`,
+  `editInstruction` (`<= 500`), and `targetSection` (`<= 120`) for branching edits (#2990).
+- `GET /generation/tracks/:trackId/versions`: owner-scoped version lineage (`v1`, `v2`, ...) with sanitized song plans (`continuationSignature` stripped server-side) and `aiDisclosureLevel: "ALL"`.
 - `POST /generation/complementary`: `trackId` and `stemType` required.
 - `PATCH /generation/:trackId/publish` (multipart): `title` and `artist`
   required, at most 100 characters; `genre` at most 50, `label` at most 100,

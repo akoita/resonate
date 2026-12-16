@@ -3938,12 +3938,71 @@ export type AlbumLookupDetails = {
 
 // ========== Generation API ==========
 
+export type LyriaSongPlanSection = {
+  id: string;
+  label: string;
+  startSeconds: number | null;
+  endSeconds: number | null;
+  timestampLabel: string | null;
+  summary: string;
+};
+
+export type LyriaSongPlan = {
+  rawText: string;
+  sections: LyriaSongPlanSection[];
+  lyrics: string[];
+};
+
+export type SupportedGenerationDuration = 30 | 60 | 120 | 180 | 240 | 300;
+
+export type GenerationQuoteResponse = {
+  provider: "lyria-002" | "lyria-3-pro-preview" | "lyria-4";
+  durationSeconds: SupportedGenerationDuration;
+  costCents: number;
+  replayCostCents: 0;
+  isEditTurn: boolean;
+  targetSection: string | null;
+  remainingBalanceCents: number;
+  sufficientBalance: boolean;
+  aiDisclosureLevel: "ALL";
+};
+
+export type GenerationVersionRecord = {
+  releaseId: string;
+  trackId: string;
+  artistId: string;
+  versionNumber: number;
+  parentTrackId: string | null;
+  rootTrackId: string;
+  provider: string;
+  title: string;
+  prompt: string;
+  negativePrompt: string | null;
+  editInstruction: string | null;
+  targetSection: string | null;
+  songPlan: LyriaSongPlan | null;
+  durationSeconds: number;
+  costCents: number;
+  generatedAt: string;
+  audioUri: string;
+  aiDisclosureLevel: "ALL";
+};
+
 export type GenerationStatusResponse = {
   jobId: string;
   status: "queued" | "generating" | "storing" | "finalizing" | "complete" | "completed" | "failed";
   trackId?: string;
   releaseId?: string;
   error?: string;
+  provider?: "lyria-002" | "lyria-3-pro-preview" | "lyria-4";
+  songPlan?: LyriaSongPlan;
+  parentTrackId?: string | null;
+  rootTrackId?: string | null;
+  versionNumber?: number;
+  editInstruction?: string | null;
+  targetSection?: string | null;
+  durationSeconds?: number;
+  costCents?: number;
 };
 
 export type GenerationCreditTransaction = {

@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { seconds } from '../shared/rate_limits';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { GenerationService } from './generation.service';
-import { CreateGenerationDto, CreateComplementaryDto, GenerateArtworkDto, PublishGenerationDto } from './generation.dto';
+import { CreateGenerationDto, CreateGenerationQuoteDto, CreateComplementaryDto, GenerateArtworkDto, PublishGenerationDto } from './generation.dto';
 import { getArtworkMaxBytes } from '../shared/artwork-validation';
 import { RequireSurface } from "../product_surfaces/product_surface.guard";
 
@@ -13,8 +13,23 @@ export class GenerationController {
   constructor(private readonly generationService: GenerationService) {}
 
   /**
+   * Explicit pre-generation / pre-edit credit quote (#2990).
+   */
+  @UseGuards(AuthGuard('jwt'))
+  @RequireSurface("aiGeneration")
+  @Post('quote')
+  async quote(
+    @Body() dto: CreateGenerationQuoteDto,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    return this.generationService.quoteGenerationForCaller(dto, userId);
+  }
+
+  /**
    * Create a new AI music generation job.
-   * Accepts a text prompt and returns a job ID for tracking.
+   * Accepts a text prompt (and optional parentTrackId + editInstruction) and
+   * returns a job ID for tracking.
    */
   @UseGuards(AuthGuard('jwt'))
   @RequireSurface("aiGeneration")
@@ -26,6 +41,19 @@ export class GenerationController {
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     return this.generationService.createGenerationForCaller(dto, userId);
+  }
+
+  /**
+   * List version history for an owned AI-generated track (#2990).
+   */
+  @UseGuards(AuthGuard('jwt'))
+  @Get('tracks/:trackId/versions')
+  async trackVersions(
+    @Param('trackId') trackId: string,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.userId || req.user?.id || req.user?.sub;
+    return this.generationService.listTrackVersionsForCaller(trackId, userId);
   }
 
   /**

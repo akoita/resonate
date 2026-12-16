@@ -30,6 +30,7 @@
 export const GENERATION_COST_PATHS = [
   "lyria-002",
   "lyria-3-pro-preview",
+  "lyria-4",
   "stable-audio-3-medium",
   "remix-stub",
 ] as const;
@@ -59,6 +60,7 @@ const DEFAULT_ENTRY: GenerationCostModelEntry = {
 const BASE_COST_MODEL: Record<string, GenerationCostModelEntry> = {
   "lyria-002": { ...DEFAULT_ENTRY },
   "lyria-3-pro-preview": { ...DEFAULT_ENTRY },
+  "lyria-4": { costPer30sUsd: 0, fixedFloorUsd: 0.1 },
   "stable-audio-3-medium": { ...DEFAULT_ENTRY },
   "remix-stub": { ...DEFAULT_ENTRY },
   default: { ...DEFAULT_ENTRY },

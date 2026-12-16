@@ -10,8 +10,20 @@
 import { GenerationController } from '../modules/generation/generation.controller';
 
 const mockGenerationService = {
+  quoteGenerationForCaller: jest.fn().mockResolvedValue({
+    provider: 'lyria-4',
+    durationSeconds: 30,
+    costCents: 10,
+    replayCostCents: 0,
+    isEditTurn: false,
+    targetSection: null,
+    remainingBalanceCents: 100,
+    sufficientBalance: true,
+    aiDisclosureLevel: 'ALL',
+  }),
   createGeneration: jest.fn().mockResolvedValue({ jobId: 'job-1' }),
   createGenerationForCaller: jest.fn().mockResolvedValue({ jobId: 'job-1' }),
+  listTrackVersionsForCaller: jest.fn().mockResolvedValue([]),
   listUserGenerations: jest.fn().mockResolvedValue([]),
   getAnalytics: jest.fn().mockResolvedValue({}),
   analyzeTrackStems: jest.fn().mockResolvedValue({}),
@@ -95,6 +107,23 @@ describe('GenerationController', () => {
       const ctrl = makeController();
       await ctrl.generateArtwork({ prompt: '  cool album art  ' });
       expect(mockGenerationService.generateArtwork).toHaveBeenCalledWith('cool album art');
+    });
+  });
+
+  describe('Lyria 4 quote and version endpoints (#2990)', () => {
+    it('forwards quote and trackVersions with extracted userId', async () => {
+      const ctrl = makeController();
+      await ctrl.quote({ durationSeconds: 240 }, { user: { userId: 'u1' } });
+      expect(mockGenerationService.quoteGenerationForCaller).toHaveBeenCalledWith(
+        { durationSeconds: 240 },
+        'u1',
+      );
+
+      await ctrl.trackVersions('track-1', { user: { sub: 'u2' } });
+      expect(mockGenerationService.listTrackVersionsForCaller).toHaveBeenCalledWith(
+        'track-1',
+        'u2',
+      );
     });
   });
 });

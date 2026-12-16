@@ -6,7 +6,20 @@ import { EventBus } from '../shared/event_bus';
 import { StorageProvider } from '../storage/storage_provider';
 import { CatalogService } from '../catalog/catalog.service';
 import { LyriaClient } from './lyria.client';
-import { CreateGenerationDto, GenerationStatusResponse, GenerationMetadata, ALL_STEM_TYPES, StemAnalysisResult, PublishGenerationDto, SupportedGenerationDuration } from './generation.dto';
+import {
+  CreateGenerationDto,
+  CreateGenerationQuoteDto,
+  GenerationStatusResponse,
+  GenerationMetadata,
+  GenerationQuoteResponse,
+  GenerationVersionRecord,
+  ALL_STEM_TYPES,
+  StemAnalysisResult,
+  PublishGenerationDto,
+  SUPPORTED_GENERATION_DURATIONS,
+  SupportedGenerationDuration,
+} from './generation.dto';
+import { sanitizeGenerationMetadataForClient, type LyriaSongPlan } from './lyria-song-plan';
 import { prisma } from '../../db/prisma';
 import { toPrismaBytes } from '../../db/bytes';
 import { validateArtworkUpload } from '../shared/artwork-validation';
@@ -201,7 +214,102 @@ export class GenerationService {
     if (dto.artistId && !(await this.callerMayGenerateAs(userId, dto.artistId))) {
       throw new ForbiddenException('artistId must be your own artist profile');
     }
+    if (dto.parentTrackId) {
+      await this.assertOwnedParentGenerationTrack(userId, dto.parentTrackId);
+      if (!dto.editInstruction?.trim() && !dto.prompt.trim()) {
+        throw new BadRequestException('editInstruction or prompt is required when editing a version');
+      }
+    }
     return this.createGeneration(dto, userId);
+  }
+
+  /**
+   * Explicit pre-generation / pre-edit credit quote (#2990).
+   */
+  async quoteGenerationForCaller(
+    dto: CreateGenerationQuoteDto,
+    userId: string,
+  ): Promise<GenerationQuoteResponse> {
+    let parentDuration: SupportedGenerationDuration | undefined;
+    if (dto.parentTrackId) {
+      const parent = await this.assertOwnedParentGenerationTrack(userId, dto.parentTrackId);
+      const rawDur = (parent.meta.durationSeconds as number | undefined) ?? 30;
+      if ((SUPPORTED_GENERATION_DURATIONS as readonly number[]).includes(rawDur)) {
+        parentDuration = rawDur as SupportedGenerationDuration;
+      }
+    }
+
+    const durationSeconds: SupportedGenerationDuration =
+      dto.durationSeconds ??
+      parentDuration ??
+      (METERED_ACTIONS.lyria.cost.defaultDurationSeconds as SupportedGenerationDuration);
+    const costCents = this.credits.costForDurationCents(durationSeconds);
+    const balance = await this.credits.getBalance(userId);
+    const remainingBalanceCents = balance.spendableCents ?? balance.balanceCents;
+
+    const configuredModel =
+      (
+        this.lyriaClient as unknown as {
+          getConfiguredCreateModel?: () => 'lyria-4' | 'lyria-3-pro-preview';
+        }
+      ).getConfiguredCreateModel?.() ?? 'lyria-4';
+
+    const hasVertex30sDefault =
+      !dto.parentTrackId &&
+      durationSeconds === 30 &&
+      Boolean(
+        this.configService.get<string>('LYRIA_PROJECT_ID', '') &&
+          this.configService.get<string>('LYRIA_LOCATION', ''),
+      );
+
+    return {
+      provider: hasVertex30sDefault ? 'lyria-002' : configuredModel,
+      durationSeconds,
+      costCents,
+      replayCostCents: 0,
+      isEditTurn: Boolean(dto.parentTrackId),
+      targetSection: dto.targetSection?.trim() || null,
+      remainingBalanceCents,
+      sufficientBalance: remainingBalanceCents >= costCents,
+      aiDisclosureLevel: 'ALL',
+    };
+  }
+
+  private async assertOwnedParentGenerationTrack(userId: string, parentTrackId: string) {
+    const track = await prisma.track.findUnique({
+      where: { id: parentTrackId },
+      include: {
+        release: {
+          select: {
+            id: true,
+            artistId: true,
+            type: true,
+          },
+        },
+        stems: {
+          where: { type: 'master', isCurrent: true },
+          take: 1,
+          select: { uri: true, mimeType: true, data: true },
+        },
+      },
+    });
+    if (!track || !track.release || track.release.type !== 'ai_generated') {
+      throw new NotFoundException('Parent generated track not found');
+    }
+    if (!(await this.callerMayGenerateAs(userId, track.release.artistId))) {
+      throw new ForbiddenException('You can only edit your own AI-generated tracks');
+    }
+    const meta = sanitizeGenerationMetadataForClient(
+      ((track.generationMetadata as Record<string, unknown> | null) ?? {}),
+    );
+    const rawMeta = (track.generationMetadata as Partial<GenerationMetadata> | null) ?? {};
+    return {
+      track,
+      artistId: track.release.artistId,
+      meta,
+      rawMeta,
+      masterStem: track.stems[0] ?? null,
+    };
   }
 
   /**
@@ -245,6 +353,10 @@ export class GenerationService {
         negativePrompt: dto.negativePrompt,
         seed: dto.seed,
         durationSeconds,
+        parentTrackId: dto.parentTrackId,
+        editInstruction: dto.editInstruction?.trim() || undefined,
+        targetSection: dto.targetSection?.trim() || undefined,
+        quotedCostCents: costCents,
       }, {
         jobId,
         attempts: 3,
@@ -350,8 +462,23 @@ export class GenerationService {
     negativePrompt?: string;
     seed?: number;
     durationSeconds?: SupportedGenerationDuration;
+    parentTrackId?: string;
+    editInstruction?: string;
+    targetSection?: string;
+    quotedCostCents?: number;
   }): Promise<GenerationJobResult> {
-    const { jobId, userId, prompt, negativePrompt, seed, durationSeconds = 30 } = data;
+    const {
+      jobId,
+      userId,
+      prompt,
+      negativePrompt,
+      seed,
+      durationSeconds = 30,
+      parentTrackId,
+      editInstruction,
+      targetSection,
+      quotedCostCents,
+    } = data;
     let { artistId } = data;
 
     const durableOutcome = await prisma.generationJobOutcome.findUnique({ where: { jobId } });
@@ -374,6 +501,74 @@ export class GenerationService {
       artistId = artist.id;
     }
 
+      // #1421 realized-cost telemetry
+      let parentPrompt: string | undefined;
+      let parentSongPlanText: string | undefined;
+      let parentAudioBytes: Buffer | undefined;
+      let parentAudioMimeType: string | undefined;
+      let parentContinuationSignature: string | undefined;
+      let resolvedRootTrackId: string | undefined;
+      let nextVersionNumber = 1;
+
+      if (parentTrackId) {
+        const parentTrack = await prisma.track.findUnique({
+          where: { id: parentTrackId },
+          include: {
+            release: { select: { artistId: true, type: true } },
+            stems: {
+              where: { type: 'master', isCurrent: true },
+              take: 1,
+              select: { uri: true, mimeType: true, data: true },
+            },
+          },
+        });
+        if (parentTrack?.release?.type === 'ai_generated') {
+          if (!artistId) {
+            artistId = parentTrack.release.artistId;
+          }
+          const parentMeta = (parentTrack.generationMetadata as Partial<GenerationMetadata> | null) ?? {};
+          parentPrompt = parentMeta.prompt;
+          parentSongPlanText = parentMeta.songPlan?.rawText;
+          parentContinuationSignature = parentMeta.continuationSignature;
+          resolvedRootTrackId = parentMeta.rootTrackId || parentTrack.id;
+
+          const siblingReleases = await prisma.release.findMany({
+            where: { artistId: parentTrack.release.artistId, type: 'ai_generated' },
+            select: { tracks: { select: { id: true, generationMetadata: true } } },
+          });
+          let maxVersion = parentMeta.versionNumber ?? 1;
+          for (const siblingRelease of siblingReleases) {
+            for (const siblingTrack of siblingRelease.tracks) {
+              const sibMeta = (siblingTrack.generationMetadata as Partial<GenerationMetadata> | null) ?? {};
+              if (
+                siblingTrack.id === resolvedRootTrackId ||
+                sibMeta.rootTrackId === resolvedRootTrackId
+              ) {
+                const v = typeof sibMeta.versionNumber === 'number' ? sibMeta.versionNumber : 1;
+                if (v > maxVersion) maxVersion = v;
+              }
+            }
+          }
+          nextVersionNumber = maxVersion + 1;
+
+          const parentStem = parentTrack.stems[0];
+          if (parentStem) {
+            if (parentStem.data) {
+              parentAudioBytes = Buffer.isBuffer(parentStem.data)
+                ? parentStem.data
+                : Buffer.from(parentStem.data);
+              parentAudioMimeType = parentStem.mimeType || undefined;
+            } else if (parentStem.uri && !parentStem.uri.startsWith('mock://')) {
+              const downloaded = await this.storageProvider.download(parentStem.uri).catch(() => null);
+              if (downloaded) {
+                parentAudioBytes = downloaded;
+                parentAudioMimeType = parentStem.mimeType || undefined;
+              }
+            }
+          }
+        }
+      }
+
     // #1421 realized-cost telemetry: measure the provider wall-clock so a
     // settled generation (success or a failure after the provider was called)
     // can record its realized cost. Declared outside the try so the catch can
@@ -394,7 +589,19 @@ export class GenerationService {
 
       providerStartedAt = Date.now();
       providerCallStarted = true;
-      const result = await this.lyriaClient.generate({ prompt, negativePrompt, seed, durationSeconds });
+      const result = await this.lyriaClient.generate({
+        prompt,
+        negativePrompt,
+        seed,
+        durationSeconds,
+        editInstruction,
+        targetSection,
+        parentPrompt,
+        parentSongPlanText,
+        parentAudioBytes,
+        parentAudioMimeType,
+        parentContinuationSignature,
+      });
       providerWallClockMs = Date.now() - providerStartedAt;
 
       // Phase 2: Store audio
@@ -445,6 +652,16 @@ export class GenerationService {
         durationSeconds: result.durationSeconds,
         sampleRate: result.sampleRate,
         cost: this.calculateGenerationCost(result.durationSeconds, result.provider),
+        ...(quotedCostCents !== undefined ? { quotedCostCents } : {}),
+        ...(result.songPlan ? { songPlan: result.songPlan } : {}),
+        ...(parentTrackId ? { parentTrackId } : {}),
+        ...(resolvedRootTrackId ? { rootTrackId: resolvedRootTrackId } : {}),
+        versionNumber: nextVersionNumber,
+        ...(editInstruction ? { editInstruction } : {}),
+        ...(targetSection ? { targetSection } : {}),
+        ...(result.continuationSignature
+          ? { continuationSignature: result.continuationSignature }
+          : {}),
       };
 
       // Create Release + Track via Prisma
@@ -605,12 +822,7 @@ export class GenerationService {
       // Job may have been cleaned up by BullMQ after completion — check DB
       const completed = await this.findGeneratedReleaseForJob(jobId);
       if (completed) {
-        return {
-          jobId,
-          status: 'completed',
-          trackId: completed.trackId,
-          releaseId: completed.releaseId,
-        };
+        return await this.buildCompletedStatusResponse(jobId, completed);
       }
 
       return { jobId, status: 'failed', error: 'Job not found' };
@@ -636,13 +848,15 @@ export class GenerationService {
     if (state === 'completed') {
       const returned = job.returnvalue as Partial<GenerationJobResult> | undefined;
       if (returned?.trackId && returned?.releaseId) {
-        response.trackId = returned.trackId;
-        response.releaseId = returned.releaseId;
+        return await this.buildCompletedStatusResponse(
+          jobId,
+          { trackId: returned.trackId, releaseId: returned.releaseId },
+          response.createdAt,
+        );
       } else {
         const completed = await this.findGeneratedReleaseForJob(jobId);
         if (completed) {
-          response.trackId = completed.trackId;
-          response.releaseId = completed.releaseId;
+          return await this.buildCompletedStatusResponse(jobId, completed, response.createdAt);
         }
       }
     }
@@ -652,6 +866,123 @@ export class GenerationService {
     }
 
     return response;
+  }
+
+  private async buildCompletedStatusResponse(
+    jobId: string,
+    completed: GenerationJobResult,
+    createdAt?: string,
+  ): Promise<GenerationStatusResponse> {
+    const track = await prisma.track
+      .findUnique({
+        where: { id: completed.trackId },
+        select: { generationMetadata: true },
+      })
+      .catch(() => null);
+    const meta = sanitizeGenerationMetadataForClient(
+      (track?.generationMetadata as Record<string, unknown> | null) ?? {},
+    ) as Partial<GenerationMetadata>;
+    const durationSeconds =
+      typeof meta.durationSeconds === 'number' ? meta.durationSeconds : undefined;
+    const costCents =
+      typeof meta.quotedCostCents === 'number'
+        ? meta.quotedCostCents
+        : durationSeconds !== undefined
+          ? this.credits.costForDurationCents(durationSeconds)
+          : undefined;
+
+    return {
+      jobId,
+      status: 'completed',
+      trackId: completed.trackId,
+      releaseId: completed.releaseId,
+      ...(createdAt ? { createdAt } : {}),
+      ...(meta.provider ? { provider: meta.provider } : {}),
+      ...(meta.songPlan ? { songPlan: meta.songPlan } : {}),
+      parentTrackId: meta.parentTrackId ?? null,
+      rootTrackId: meta.rootTrackId ?? completed.trackId,
+      versionNumber: typeof meta.versionNumber === 'number' ? meta.versionNumber : 1,
+      editInstruction: meta.editInstruction ?? null,
+      targetSection: meta.targetSection ?? null,
+      ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+      ...(costCents !== undefined ? { costCents } : {}),
+    };
+  }
+
+  /**
+   * List version lineage for one AI-generated track owned by the caller (#2990).
+   * Replaying any saved version locally is always $0.00.
+   */
+  async listTrackVersionsForCaller(
+    trackId: string,
+    userId: string,
+  ): Promise<GenerationVersionRecord[]> {
+    const target = await this.assertOwnedParentGenerationTrack(userId, trackId);
+    const rootTrackId =
+      (typeof target.meta.rootTrackId === 'string' && target.meta.rootTrackId) ||
+      target.track.id;
+
+    const releases = await prisma.release.findMany({
+      where: { artistId: target.artistId, type: 'ai_generated' },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        tracks: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            generationMetadata: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    const versions: GenerationVersionRecord[] = [];
+    for (const release of releases) {
+      for (const track of release.tracks) {
+        const meta = sanitizeGenerationMetadataForClient(
+          (track.generationMetadata as Record<string, unknown> | null) ?? {},
+        ) as Partial<GenerationMetadata>;
+        const candidateRoot = meta.rootTrackId || track.id;
+        if (track.id !== rootTrackId && candidateRoot !== rootTrackId) {
+          continue;
+        }
+        const durationSeconds = meta.durationSeconds || 30;
+        const costCents =
+          typeof meta.quotedCostCents === 'number'
+            ? meta.quotedCostCents
+            : this.credits.costForDurationCents(durationSeconds);
+        versions.push({
+          releaseId: release.id,
+          trackId: track.id,
+          artistId: target.artistId,
+          versionNumber:
+            typeof meta.versionNumber === 'number' ? meta.versionNumber : versions.length + 1,
+          parentTrackId: meta.parentTrackId ?? null,
+          rootTrackId: candidateRoot,
+          provider: meta.provider || 'lyria-4',
+          title: track.title,
+          prompt: meta.prompt || track.title,
+          negativePrompt: meta.negativePrompt ?? null,
+          editInstruction: meta.editInstruction ?? null,
+          targetSection: meta.targetSection ?? null,
+          songPlan: (meta.songPlan as LyriaSongPlan | undefined) ?? null,
+          durationSeconds,
+          costCents,
+          generatedAt: meta.generatedAt || release.createdAt.toISOString(),
+          audioUri: `/catalog/releases/${release.id}/tracks/${track.id}/stream`,
+          aiDisclosureLevel: 'ALL',
+        });
+      }
+    }
+
+    versions.sort((a, b) =>
+      a.versionNumber !== b.versionNumber
+        ? a.versionNumber - b.versionNumber
+        : a.generatedAt.localeCompare(b.generatedAt),
+    );
+    return versions;
   }
 
   private async findGeneratedReleaseForJob(jobId: string): Promise<GenerationJobResult | null> {
@@ -697,7 +1028,9 @@ export class GenerationService {
 
     return releases.flatMap((release) =>
       release.tracks.map((track) => {
-        const meta = (track.generationMetadata as any) || {};
+        const meta = sanitizeGenerationMetadataForClient(
+          (track.generationMetadata as Record<string, unknown> | null) ?? {},
+        ) as any;
         return {
           releaseId: release.id,
           trackId: track.id,
@@ -711,6 +1044,13 @@ export class GenerationService {
           durationSeconds: meta.durationSeconds || 30,
           cost: meta.cost || this.calculateGenerationCost(meta.durationSeconds || 30, meta.provider),
           audioUri: `/catalog/releases/${release.id}/tracks/${track.id}/stream`,
+          songPlan: meta.songPlan ?? null,
+          parentTrackId: meta.parentTrackId ?? null,
+          rootTrackId: meta.rootTrackId ?? track.id,
+          versionNumber: typeof meta.versionNumber === 'number' ? meta.versionNumber : 1,
+          editInstruction: meta.editInstruction ?? null,
+          targetSection: meta.targetSection ?? null,
+          aiDisclosureLevel: 'ALL' as const,
         };
       }),
     );
