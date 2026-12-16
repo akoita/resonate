@@ -1908,7 +1908,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "Inspect stems", description: "Opens the release page with every stem of the track, so you can hear the parts." },
               { term: "Remix", description: "Opens Remix Studio when you may remix the track, or the license you need first." },
               { term: "AI-contribution badge", description: "Shows the artist's AI-use declaration without leaving the player." },
-              { term: "Licensing", description: "Shown when a stem can be collected or licensed in Browse stems." },
+              { term: "Licensing", description: "Shown when a stem can be collected or licensed in Browse stems. Fully AI-generated music is never sold or licensed." },
               { term: "Support a show", description: "Shown when the artist has a live campaign. Opens the campaign so you can review it before pledging." },
               { term: "Share", description: "Open Share at the bottom of the console. Links to the track's release page with its cover. Tracks with a public Resonate release can be shared; files from your device can't." },
             ],
@@ -1918,6 +1918,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "A shared post invites friends to back the artist's live show campaign when there is one.",
               "It mentions what the artist keeps from a sale only when something of theirs is actually for sale.",
+            ],
+          },
+          { kind: "subheading", text: "More room for the queue" },
+          {
+            kind: "list",
+            items: [
+              "Select the arrow at the end of Now playing actions to fold them into one row of icons. About this track and Ask the DJ step aside too, and the queue fills the space.",
+              "Select the arrow again to bring everything back. This device remembers your choice.",
+              "A file from your own device shows only Add to playlist: stems, remix and Ask the DJ need a catalog track.",
             ],
           },
           {

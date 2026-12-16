@@ -2353,7 +2353,7 @@ export class CatalogService implements OnModuleInit {
               status: "disabled",
               reason: "No public stems are available for this track.",
             },
-        activeListings.length > 0
+        activeListings.length > 0 && track.aiDisclosureLevel !== "ALL"
           ? {
               key: "buy_license",
               label: PLAYER_ACTION_LABELS.buy_license,
@@ -2370,7 +2370,11 @@ export class CatalogService implements OnModuleInit {
               key: "buy_license",
               label: PLAYER_ACTION_LABELS.buy_license,
               status: "disabled",
-              reason: "No active stem license is available.",
+              // Fully AI-generated music is never sold or licensed (ADR-BM-4
+              // AI policy), so say that rather than "no licence yet".
+              reason: track.aiDisclosureLevel === "ALL"
+                ? "Fully AI-generated music is free to play and share, and never sold or licensed."
+                : "No active stem license is available.",
             },
         hasRemixListing || hasRemixableMint
           ? {

@@ -89,7 +89,7 @@ function getActionDetail(action: PlayerTrackAction) {
 
 /* Compact inline glyphs per action — keeps the action layer to a single
  * row instead of stacked cards, so the queue gets the vertical space. */
-function ActionIcon({ k }: { k: PlayerTrackActionKey | string }) {
+export function ActionIcon({ k }: { k: PlayerTrackActionKey | string }) {
   const common = {
     width: 17,
     height: 17,
@@ -120,6 +120,28 @@ function ActionIcon({ k }: { k: PlayerTrackActionKey | string }) {
   }
 }
 
+export const PLAYER_ACTIONS_ID = "player-track-actions";
+
+/** Folds the actions (and the About / Ask the DJ rows) to give the queue room. */
+function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const label = collapsed ? "Show all track actions" : "Fold track actions";
+  return (
+    <button
+      type="button"
+      className="console-icon-btn player-action-toggle"
+      onClick={onToggle}
+      aria-expanded={!collapsed}
+      aria-controls={PLAYER_ACTIONS_ID}
+      aria-label={label}
+      title={label}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {collapsed ? <path d="m6 9 6 6 6-6" /> : <path d="m18 15-6-6-6 6" />}
+      </svg>
+    </button>
+  );
+}
+
 export function PlayerActionPanel({
   actionState,
   loading,
@@ -127,6 +149,8 @@ export function PlayerActionPanel({
   saved = false,
   saving = false,
   onAction,
+  collapsed = false,
+  onToggleCollapsed,
 }: {
   actionState: PlayerTrackActionsResponse | null;
   /** First load with nothing to show yet: renders a same-height skeleton. */
@@ -140,14 +164,25 @@ export function PlayerActionPanel({
   saved?: boolean;
   saving?: boolean;
   onAction: (action: PlayerTrackAction) => void;
+  /** Folded into one row of icon buttons, so the queue below gets the room. */
+  collapsed?: boolean;
+  /** Shows the fold/unfold button when given. */
+  onToggleCollapsed?: () => void;
 }) {
+  const toggle = onToggleCollapsed ? (
+    <CollapseToggle collapsed={collapsed} onToggle={onToggleCollapsed} />
+  ) : null;
+  const panelClass = (extra: string) =>
+    ["player-action-panel", extra, collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ");
+
   if (loading && !actionState) {
     // Same slots and grid as the loaded panel, so nothing below moves when
     // the actions arrive.
     return (
-      <section className="player-action-panel is-loading" aria-label="Now Playing actions" aria-busy="true">
+      <section id={PLAYER_ACTIONS_ID} className={panelClass("is-loading")} aria-label="Now Playing actions" aria-busy="true">
         <div className="player-action-kicker-row">
           <div className="studio-label player-action-kicker">Now Playing Actions</div>
+          {toggle}
         </div>
         <div className="player-action-row" aria-hidden="true">
           {PRIMARY_ACTION_SLOTS.map((k) => (
@@ -180,7 +215,8 @@ export function PlayerActionPanel({
 
   return (
     <section
-      className={`player-action-panel${inert ? " is-stale" : ""}`}
+      id={PLAYER_ACTIONS_ID}
+      className={panelClass(inert ? "is-stale" : "")}
       aria-label="Now Playing actions"
       aria-busy={inert || undefined}
       style={inert ? { opacity: 0.55, transition: "opacity 0.15s ease" } : { transition: "opacity 0.15s ease" }}
@@ -192,6 +228,7 @@ export function PlayerActionPanel({
             {actionState.recommendation.summary}
           </p>
         )}
+        {toggle}
       </div>
 
       <div className="player-action-row" aria-label="Track actions">
@@ -231,7 +268,7 @@ export function PlayerActionPanel({
         })}
       </div>
 
-      {secondaryActions.length > 0 && (
+      {secondaryActions.length > 0 && !collapsed && (
         <div className="player-action-locked" aria-label="More actions">
           {secondaryActions.map((action) => {
             const available = action.status === "available";

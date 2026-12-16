@@ -2715,6 +2715,37 @@ describe('CatalogService (integration)', () => {
     });
   });
 
+  it('says a fully AI-generated track is never sold in the player Buy or license slot', async () => {
+    const releaseId = `${TEST_PREFIX}player_actions_ai_release`;
+    const trackId = `${TEST_PREFIX}player_actions_ai_track`;
+
+    await prisma.release.create({
+      data: {
+        id: releaseId,
+        artistId: `${TEST_PREFIX}artist`,
+        title: 'Generated Release',
+        status: 'published',
+        type: 'single',
+        primaryArtist: 'TC Test Artist',
+        tracks: {
+          create: {
+            id: trackId,
+            title: 'Generated Track',
+            processingStatus: 'complete',
+            aiDisclosureLevel: 'ALL',
+          },
+        },
+      },
+    });
+
+    const result = await catalog.getPlayerTrackActions(trackId);
+
+    expect(result!.actions.find((action) => action.key === 'buy_license')).toMatchObject({
+      status: 'disabled',
+      reason: expect.stringContaining('never sold'),
+    });
+  });
+
   it('links the player Support a show action to the artist active campaign', async () => {
     const artistId = `${TEST_PREFIX}player_actions_show_artist`;
     const releaseId = `${TEST_PREFIX}player_actions_show_release`;

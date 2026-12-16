@@ -179,3 +179,96 @@ aside.player-floating-console > .queue-section:has(> details.listening-controls[
   flex: 0 0 auto;
   max-height: 30vh;
 }
+
+/* ---- Track actions folded: one row of icons ----------------------------
+ * The fold button sits at the end of the "Now playing actions" line. Folded,
+ * the four main actions shrink to one row of icons, the secondary pills and
+ * About / Ask the DJ step aside, and the queue takes the room. */
+
+.player-action-toggle {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0 -4px auto;
+}
+
+.player-action-kicker-row .player-action-reason + .player-action-toggle {
+  margin-left: 0;
+}
+
+.player-floating-console .player-action-panel.is-collapsed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 8px;
+  padding: 6px 0;
+}
+
+.player-action-panel.is-collapsed .player-action-kicker-row {
+  display: contents;
+}
+
+/* Folded, the icons speak for themselves (the panel keeps its accessible
+ * name), so the label steps aside and the fold button ends the row. */
+.player-action-panel.is-collapsed .player-action-kicker {
+  display: none;
+}
+
+.player-action-panel.is-collapsed .player-action-reason,
+.player-action-panel.is-collapsed .player-action-locked {
+  display: none;
+}
+
+.player-action-panel.is-collapsed .player-action-row {
+  display: flex;
+  gap: 4px;
+  order: 1;
+}
+
+.player-action-panel.is-collapsed .player-action-toggle {
+  order: 2;
+  width: 36px;
+  height: 36px;
+  margin: 0 0 0 auto;
+}
+
+.player-action-panel.is-collapsed .player-action-chip {
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+/* The label stays the button's accessible name, out of sight. */
+.player-action-panel.is-collapsed .player-action-chip-copy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A listener's own file: Add to playlist, and one quiet line on why the
+ * catalog actions are not here. */
+.player-action-own {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--r-chrome-border);
+  border-bottom: 1px solid var(--r-chrome-border);
+}
+
+.player-action-own > .player-action-chip {
+  flex: 0 0 auto;
+}
+
+.player-action-own__note {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--r-on-surface-muted);
+}
