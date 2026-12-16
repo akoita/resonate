@@ -29,6 +29,27 @@ describe("RemixController Lyria 4 routes (#2979)", () => {
       status: "completed",
       audioAvailable: true,
     }),
+    listJobs: jest.fn().mockResolvedValue([
+      {
+        id: "job-1",
+        status: "completed",
+        audioAvailable: true,
+        decisionState: "undecided",
+        canMixOverSource: true,
+      },
+    ]),
+    setJobDecision: jest.fn().mockResolvedValue({
+      id: "job-1",
+      status: "completed",
+      decisionState: "kept",
+    }),
+    verifyPreservationBeforeMaster: jest.fn().mockResolvedValue({
+      jobId: "job-1",
+      sourceOrigin: "simulated_fixture",
+      levelMatchGainDb: -1.5,
+      fadeSeconds: 0.02,
+      report: { intact: true, checkedSamples: 1000, mismatchedSamples: 0 },
+    }),
     cancelJob: jest.fn().mockResolvedValue({
       id: "job-1",
       status: "cancelled",
@@ -71,6 +92,17 @@ describe("RemixController Lyria 4 routes (#2979)", () => {
       .expect(401);
     await request(app.getHttpServer())
       .get("/remix/projects/proj-1/lyria4/jobs/job-1")
+      .expect(401);
+    await request(app.getHttpServer())
+      .get("/remix/projects/proj-1/lyria4/jobs")
+      .expect(401);
+    await request(app.getHttpServer())
+      .patch("/remix/projects/proj-1/lyria4/jobs/job-1/decision")
+      .send({ decision: "kept" })
+      .expect(401);
+    await request(app.getHttpServer())
+      .post("/remix/projects/proj-1/lyria4/jobs/job-1/verify-preservation")
+      .send({})
       .expect(401);
     await request(app.getHttpServer())
       .post("/remix/projects/proj-1/lyria4/jobs/job-1/cancel")
@@ -200,5 +232,47 @@ describe("RemixController Lyria 4 routes (#2979)", () => {
     );
     expect(audioRes.headers["content-type"]).toContain("audio/wav");
     expect(audioRes.headers["cache-control"]).toBe("private, no-store");
+
+    await request(app.getHttpServer())
+      .get("/remix/projects/proj-1/lyria4/jobs")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+    expect(mockLyria4JobService.listJobs).toHaveBeenCalledWith(
+      "user-1",
+      "proj-1",
+    );
+
+    await request(app.getHttpServer())
+      .patch("/remix/projects/proj-1/lyria4/jobs/job-1/decision")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ decision: "publish_publicly" })
+      .expect(400);
+    expect(mockLyria4JobService.setJobDecision).not.toHaveBeenCalled();
+
+    await request(app.getHttpServer())
+      .patch("/remix/projects/proj-1/lyria4/jobs/job-1/decision")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ decision: "kept" })
+      .expect(200);
+    expect(mockLyria4JobService.setJobDecision).toHaveBeenCalledWith(
+      "user-1",
+      "proj-1",
+      "job-1",
+      expect.objectContaining({ decision: "kept" }),
+    );
+
+    await request(app.getHttpServer())
+      .post("/remix/projects/proj-1/lyria4/jobs/job-1/verify-preservation")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ fadeSeconds: 0.02 })
+      .expect(200);
+    expect(
+      mockLyria4JobService.verifyPreservationBeforeMaster,
+    ).toHaveBeenCalledWith(
+      "user-1",
+      "proj-1",
+      "job-1",
+      expect.objectContaining({ fadeSeconds: 0.02 }),
+    );
   });
 });

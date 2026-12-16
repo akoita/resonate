@@ -47,7 +47,12 @@ import {
   RequestRemixApprovalDto,
 } from "./remix-approval.dto";
 import { Lyria4AccompanimentJobService } from "./lyria4-accompaniment-job.service";
-import { CreateLyria4QuoteDto, EnqueueLyria4JobDto } from "./lyria4-pilot.dto";
+import {
+  CreateLyria4QuoteDto,
+  EnqueueLyria4JobDto,
+  UpdateLyria4JobDecisionDto,
+  VerifyLyria4PreservationDto,
+} from "./lyria4-pilot.dto";
 
 const GENERATION_ERROR_STATUS: Record<RemixGenerationErrorCode, number> = {
   provider_disabled: 503,
@@ -487,6 +492,12 @@ export class RemixController {
   }
 
   @UseGuards(AuthGuard("jwt"))
+  @Get("projects/:id/lyria4/jobs")
+  listLyria4Jobs(@Req() req: any, @Param("id") id: string) {
+    return this.requireLyria4JobService().listJobs(req.user.userId, id);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
   @Get("projects/:id/lyria4/jobs/:jobId")
   getLyria4Job(
     @Req() req: any,
@@ -494,6 +505,39 @@ export class RemixController {
     @Param("jobId") jobId: string,
   ) {
     return this.requireLyria4JobService().getJob(req.user.userId, id, jobId);
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Patch("projects/:id/lyria4/jobs/:jobId/decision")
+  setLyria4JobDecision(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Param("jobId") jobId: string,
+    @Body() body: UpdateLyria4JobDecisionDto,
+  ) {
+    return this.requireLyria4JobService().setJobDecision(
+      req.user.userId,
+      id,
+      jobId,
+      body,
+    );
+  }
+
+  @UseGuards(AuthGuard("jwt"))
+  @Post("projects/:id/lyria4/jobs/:jobId/verify-preservation")
+  @HttpCode(200)
+  verifyLyria4JobPreservation(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Param("jobId") jobId: string,
+    @Body() body: VerifyLyria4PreservationDto,
+  ) {
+    return this.requireLyria4JobService().verifyPreservationBeforeMaster(
+      req.user.userId,
+      id,
+      jobId,
+      body,
+    );
   }
 
   @UseGuards(AuthGuard("jwt"))

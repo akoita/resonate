@@ -3383,4 +3383,36 @@ describe("Remix is play (Vision Sprint 69)", () => {
     expect(html).not.toContain("remix-play-vibe");
     expect(html).toContain("remix-session");
   });
+
+  it("blocks publish and export when the project has a kept Lyria 4 private pilot take (#2980)", () => {
+    const baseInput = {
+      status: "draft",
+      generationStatus: "completed" as const,
+      hasDraftOutput: true,
+      dirty: false,
+      eligibility: {
+        allowed: true,
+        allowedActions: ["publish_resonate", "export"],
+        creatorOwner: true,
+        policyVersion: "2026-11-26.v8",
+        reason: null,
+        limits: [],
+      } as unknown as Parameters<typeof describePublishAvailability>[0]["eligibility"],
+      hasKeptLyria4PilotTake: true,
+    };
+
+    expect(
+      describePublishAvailability({ ...baseInput, publishing: false }),
+    ).toMatchObject({
+      enabled: false,
+      reasonCode: "publish_lyria4_pilot_private",
+    });
+
+    expect(
+      describeExportAvailability({ ...baseInput, exporting: false }),
+    ).toMatchObject({
+      enabled: false,
+      reasonCode: "export_lyria4_pilot_private",
+    });
+  });
 });

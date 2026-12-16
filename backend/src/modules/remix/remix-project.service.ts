@@ -3760,6 +3760,31 @@ export class RemixProjectService {
    * distinguishes the two. The release is created behind a conditional
    * status claim so a double publish can never create two releases.
    */
+  /**
+   * #2980: fails closed on publish/export when a private Lyria 4 pilot take is kept.
+   */
+  private async assertNoKeptLyria4PilotTake(projectId: string): Promise<void> {
+    const findFirst = (
+      prisma as unknown as {
+        lyriaPilotAccompanimentJob?: {
+          findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+        };
+      }
+    ).lyriaPilotAccompanimentJob?.findFirst;
+    if (!findFirst) return;
+    const keptTake = await findFirst({
+      where: { remixProjectId: projectId, decisionState: "kept" },
+      select: { id: true },
+    });
+    if (keptTake) {
+      throw new ForbiddenException({
+        code: "lyria4_pilot_private_only",
+        message:
+          "Projects with a kept Lyria 4 private pilot take stay private and cannot be published or exported.",
+      });
+    }
+  }
+
   async publishProject(userId: string, projectId: string) {
     const project = await this.loadOwnedProject(userId, projectId);
 
@@ -3817,6 +3842,8 @@ export class RemixProjectService {
     }
     // #2602: generated audio is not published unmarked.
     assertDraftMarkedForRelease(project.generationMetadata);
+    // #2980: projects with a kept Lyria 4 private pilot take stay private.
+    await this.assertNoKeptLyria4PilotTake(project.id);
 
     // #2682: the artists' approvals of this exact version travel with the
     // release's provenance.
@@ -4330,6 +4357,8 @@ export class RemixProjectService {
     }
     // #2602: generated audio does not leave unmarked.
     assertDraftMarkedForRelease(project.generationMetadata);
+    // #2980: projects with a kept Lyria 4 private pilot take stay private.
+    await this.assertNoKeptLyria4PilotTake(project.id);
 
     // DJ extended (#2540, Pro): checked before any audio is read.
     let djPlan: ReturnType<typeof djExtendedPlan> | null = null;

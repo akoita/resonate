@@ -2302,6 +2302,8 @@ model LyriaPilotAccompanimentJob {
   cancelledAt           DateTime?
   completedAt           DateTime?
   reconciledAt          DateTime?
+  decisionState         String    @default("undecided") @db.VarChar(24)
+  decidedAt             DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   remixProject          RemixProject @relation(fields: [remixProjectId], references: [id], onDelete: Cascade)
@@ -2309,6 +2311,7 @@ model LyriaPilotAccompanimentJob {
   sourceTrack           Track        @relation(fields: [sourceTrackId], references: [id], onDelete: Cascade)
 
   @@index([remixProjectId, createdAt])
+  @@index([remixProjectId, decisionState])
   @@index([ownerUserId, status])
   @@index([sourceTrackId, sourceVersion])
 }

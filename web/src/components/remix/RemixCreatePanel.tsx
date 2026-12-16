@@ -162,6 +162,8 @@ export type RemixCreatePanelProps = {
    * and the whole-track intents move under an "Experimental" disclosure.
    */
   parts?: RemixPartsModel;
+  /** Private Lyria 4 accompaniment comparison trial (#2980); absent = hidden. */
+  lyria4Pilot?: ReactNode;
   /**
    * The Add AI side is showing while the intent is still the free mix (the
    * part flow doesn't change the saved mode). With `onAiSideChange`, the
@@ -1518,6 +1520,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
     attribution,
     locked,
     parts,
+    lyria4Pilot,
     aiSide,
     onAiSideChange,
   } = props;
@@ -1622,6 +1625,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
       ) : (
         <div className="mt-4 remix-create-ai">
           {parts && <RemixPartsSection model={parts} locked={locked} />}
+          {lyria4Pilot}
           {parts && (
             <div className="mt-5 border-t border-zinc-800 pt-3 remix-experimental">
               <button

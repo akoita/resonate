@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -132,4 +133,17 @@ export class EnqueueLyria4JobDto {
   @IsArray()
   @IsString({ each: true })
   stemIds?: string[];
+}
+
+export class UpdateLyria4JobDecisionDto {
+  @IsIn(["undecided", "kept", "discarded"])
+  decision!: "undecided" | "kept" | "discarded";
+}
+
+export class VerifyLyria4PreservationDto {
+  @IsOptional()
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(0.5)
+  fadeSeconds?: number;
 }

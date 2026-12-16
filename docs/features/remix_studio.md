@@ -1975,9 +1975,8 @@ Code & tests:
   unauthorized callers are denied before transfer across `enqueue`, `dispatch`,
   `completion`, `audition`, and `subsequent_edit`. Manual `stem_mix` creation
   remains available for artists declining AI.
-- **Remaining pilot work:** Studio A/B comparison UI (#2980), end-to-end
-  consent/disclosure verification (#2981), and quality evaluation (#2982) stay
-  tracked in Milestone 70.
+- **Remaining pilot work:** End-to-end consent/disclosure verification (#2981)
+  and quality evaluation (#2982) stay tracked in Milestone 70.
 - **Quoted asynchronous accompaniment job (#2979):**
   `Lyria4AccompanimentJobService`, `SimulatedLyria4AccompanimentTransport` (a
   separate adapter from `LyriaRemixGenerationProvider`, `StubRemixGenerationProvider`,
@@ -1992,11 +1991,30 @@ Code & tests:
   credits idempotently, preserves original source provenance and marking
   evidence, keeps raw prompts/secrets private, and restricts drafts strictly to
   their owner.
+- **Remix Studio comparison, isolation, preservation & private gating (#2980):**
+  `RemixLyria4PilotPanel`, `lyria4Comparison.ts`, and `lyria4-sample-preservation.ts`
+  let authorized owners select an 8-bar section (reusing Vision Sprint 70's
+  section grid), review the outgoing selection, provider, transport mode, and
+  quoted cost before confirmation, inspect pending/denied/cancelled/failed states,
+  compare level-matched A/B (`A · Untouched`, `B · With AI take`, `Solo · AI take`)
+  with keyboard shortcuts (`A`, `B`, `S`, `K`, `D`, `Ctrl/Cmd+Z`), reopen/undo/discard
+  saved takes without recharging (`GET /remix/projects/:id/lyria4/jobs`,
+  `PATCH /remix/projects/:id/lyria4/jobs/:jobId/decision`), and verify bit-exact
+  source sample preservation outside edit fades before mastering
+  (`POST /remix/projects/:id/lyria4/jobs/:jobId/verify-preservation`). Only
+  `isolated_part` candidates may be mixed over or kept in a private project;
+  `full_stereo` and `leaky_candidate` outputs are restricted to separate
+  audition only, and `publishProject` / `exportDraft` + Studio availability
+  gates block publishing or exporting any project with a kept Lyria 4 pilot
+  take (`lyria4_pilot_private_only`).
 - **Tests:** `backend/src/tests/lyria4_pilot_eligibility.policy.spec.ts`,
   `backend/src/tests/lyria4_pilot_eligibility.integration.spec.ts`,
   `backend/src/tests/lyria4_accompaniment.adapter.spec.ts`,
   `backend/src/tests/lyria4_accompaniment.controller.http.spec.ts`,
-  `backend/src/tests/lyria4_accompaniment_job.integration.spec.ts`.
+  `backend/src/tests/lyria4_sample_preservation.spec.ts`,
+  `backend/src/tests/lyria4_accompaniment_job.integration.spec.ts`,
+  `web/src/lib/lyria4Comparison.test.ts`,
+  `web/src/components/remix/RemixLyria4PilotPanel.test.tsx`.
 
 ## References
 
