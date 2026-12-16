@@ -2015,6 +2015,16 @@ Code & tests:
   audition only, and `publishProject` / `exportDraft` + Studio availability
   gates block publishing or exporting any project with a kept Lyria 4 pilot
   take (`lyria4_pilot_private_only`).
+- **Quality evaluation rubric & blocked gate (#2982):**
+  `evaluateLyria4PilotGate` (`backend/src/modules/remix/lyria4-pilot-evaluation.ts`)
+  and `docs/rfc/lyria-4-pilot-evaluation.md` enforce the 12-instrumental x
+  2-attempt (`$4.80` / `480¢` cap at `$0.10`/call) evaluation protocol against
+  manual `stem_mix` edits and authorized engines, matched-level metrics
+  (drift, bleed, unintended vocals, acceptance including `neither`, elapsed time,
+  cost per accepted edit, undo/reopen), and hard stops (unauthorized transfer,
+  double billing, source sample mutation, public exposure). **Status: blocked**
+  under simulated-only responses until provider clearance, fixture permission,
+  pricing reconfirmation, and spend approval are granted.
 - **Tests:** `backend/src/tests/lyria4_pilot_eligibility.policy.spec.ts`,
   `backend/src/tests/lyria4_pilot_eligibility.integration.spec.ts`,
   `backend/src/tests/lyria4_accompaniment.adapter.spec.ts`,
@@ -2023,6 +2033,7 @@ Code & tests:
   `backend/src/tests/lyria4_accompaniment_job.integration.spec.ts`,
   `backend/src/tests/lyria4_disclosure_and_protections.spec.ts`,
   `backend/src/tests/lyria4_pilot_protections_e2e.integration.spec.ts`,
+  `backend/src/tests/lyria4_pilot_evaluation.spec.ts`,
   `web/src/lib/lyria4Comparison.test.ts`,
   `web/src/components/remix/RemixLyria4PilotPanel.test.tsx`.
 
