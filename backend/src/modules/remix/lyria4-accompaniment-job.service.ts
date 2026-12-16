@@ -1,0 +1,1238 @@
+import { InjectQueue } from "@nestjs/bullmq";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { Queue } from "bullmq";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { prisma } from "../../db/prisma";
+import { GenerationCreditsService } from "../credits/generation-credits.service";
+import { LEDGER_REASON } from "../credits/metered-actions";
+import { resolveCreditedArtistName } from "../shared/artist_attribution";
+import { StorageProvider } from "../storage/storage_provider";
+import {
+  LYRIA4_ACCOMPANIMENT_TRANSPORT,
+  validateLyria4ReturnedAudio,
+  type Lyria4AccompanimentTransport,
+  type Lyria4AccompanimentTransportResponse,
+} from "./lyria4-accompaniment.adapter";
+import {
+  LYRIA4_AUDIO_REFERENCE_MAX_SECONDS,
+  LYRIA4_PILOT_OPERATION,
+  LYRIA4_PILOT_PROVIDER,
+  type Lyria4PilotEligibilityDecision,
+  type Lyria4PilotGrantSnapshot,
+} from "./lyria4-pilot-eligibility.policy";
+import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
+import { REMIX_GENERATION_QUEUE } from "./remix-project.service";
+import { AI_GENERATED_AUDIO_TAGS } from "./remix-watermark";
+
+export const LYRIA4_ACCOMPANIMENT_JOB = "lyria4-accompaniment" as const;
+
+export const LYRIA4_QUOTE_TTL_MS = 15 * 60 * 1000;
+
+export type Lyria4AccompanimentJobData = {
+  jobId: string;
+  remixProjectId: string;
+  ownerUserId: string;
+  /** Kept in job payload for dispatch only; never persisted or logged. */
+  prompt?: string;
+};
+
+export type CreateLyria4QuoteInput = {
+  inputHash: string;
+  startBar: number;
+  bars: number;
+  startSeconds: number;
+  durationSeconds: number;
+  accompanimentRole: string;
+  prompt: string;
+  stemIds?: string[];
+  inputBytes?: number;
+};
+
+export type Lyria4QuoteResponse = {
+  quoteId: string;
+  remixProjectId: string;
+  sourceTrackId: string;
+  sourceVersion: string;
+  inputHash: string;
+  startBar: number;
+  bars: number;
+  startSeconds: number;
+  durationSeconds: number;
+  accompanimentRole: string;
+  promptHash: string;
+  provider: string;
+  operation: string;
+  transportMode: string;
+  quotedCostCents: number;
+  policyVersion: string;
+  grantId: string;
+  grantSnapshot: Lyria4PilotGrantSnapshot;
+  expiresAt: string;
+  quoteSignature: string;
+};
+
+export type EnqueueLyria4JobInput = {
+  quoteId: string;
+  quoteSignature: string;
+  expiresAt: string;
+  quotedCostCents: number;
+  policyVersion: string;
+  grantId: string;
+  userApprovedQuote: boolean;
+  idempotencyKey: string;
+  inputHash: string;
+  startBar: number;
+  bars: number;
+  startSeconds: number;
+  durationSeconds: number;
+  accompanimentRole: string;
+  prompt: string;
+  stemIds?: string[];
+};
+
+export type Lyria4AccompanimentJobView = {
+  id: string;
+  remixProjectId: string;
+  sourceTrackId: string;
+  sourceVersion: string;
+  inputHash: string;
+  startBar: number;
+  bars: number;
+  startSeconds: number;
+  durationSeconds: number;
+  accompanimentRole: string;
+  promptHash: string;
+  provider: string;
+  operation: string;
+  transportMode: string;
+  quoteId: string;
+  quotedCostCents: number;
+  policyVersion: string;
+  grantId: string;
+  status: string;
+  attemptCount: number;
+  creditStatus: string;
+  creditDebitedCents: number;
+  creditRefundedCents: number;
+  audioAvailable: boolean;
+  outputMimeType: string | null;
+  outputBytes: number | null;
+  outputSha256: string | null;
+  outputDurationSeconds: number | null;
+  outputIsolationStatus: string | null;
+  quarantineReason: string | null;
+  lineageEvidence: Prisma.JsonValue | null;
+  markingEvidence: Prisma.JsonValue | null;
+  failureCode: string | null;
+  failureMessage: string | null;
+  cancelledAt: string | null;
+  completedAt: string | null;
+  reconciledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const TERMINAL_JOB_STATUSES = new Set([
+  "completed",
+  "cancelled",
+  "rejected",
+  "revoked",
+  "failed",
+  "quarantined",
+]);
+
+function sha256Hex(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function extensionForMimeType(mimeType: string): string {
+  switch (mimeType) {
+    case "audio/mpeg":
+      return "mp3";
+    case "audio/flac":
+      return "flac";
+    default:
+      return "wav";
+  }
+}
+
+@Injectable()
+export class Lyria4AccompanimentJobService {
+  private readonly logger = new Logger(Lyria4AccompanimentJobService.name);
+
+  constructor(
+    private readonly eligibilityService: Lyria4PilotEligibilityService,
+    private readonly creditsService: GenerationCreditsService,
+    private readonly storageProvider: StorageProvider,
+    @Inject(LYRIA4_ACCOMPANIMENT_TRANSPORT)
+    private readonly transport: Lyria4AccompanimentTransport,
+    @InjectQueue(REMIX_GENERATION_QUEUE)
+    private readonly generationQueue: Queue<Lyria4AccompanimentJobData>,
+  ) {}
+
+  private quoteSigningSecret(): string {
+    return (
+      process.env.LYRIA_4_QUOTE_SIGNING_SECRET ||
+      process.env.JWT_SECRET ||
+      "lyria4-pilot-dev-quote-key"
+    );
+  }
+
+  private signQuote(payload: Omit<Lyria4QuoteResponse, "quoteSignature">): string {
+    const canonical = JSON.stringify({
+      quoteId: payload.quoteId,
+      remixProjectId: payload.remixProjectId,
+      sourceTrackId: payload.sourceTrackId,
+      sourceVersion: payload.sourceVersion,
+      inputHash: payload.inputHash,
+      startBar: payload.startBar,
+      bars: payload.bars,
+      startSeconds: payload.startSeconds,
+      durationSeconds: payload.durationSeconds,
+      accompanimentRole: payload.accompanimentRole,
+      promptHash: payload.promptHash,
+      provider: payload.provider,
+      operation: payload.operation,
+      transportMode: payload.transportMode,
+      quotedCostCents: payload.quotedCostCents,
+      policyVersion: payload.policyVersion,
+      grantId: payload.grantId,
+      expiresAt: payload.expiresAt,
+    });
+    return createHmac("sha256", this.quoteSigningSecret())
+      .update(canonical)
+      .digest("hex");
+  }
+
+  private verifyQuoteSignature(
+    payload: Omit<Lyria4QuoteResponse, "quoteSignature">,
+    providedSignature: string,
+  ): boolean {
+    const expected = this.signQuote(payload);
+    const actualBuf = Buffer.from(providedSignature, "utf8");
+    const expectedBuf = Buffer.from(expected, "utf8");
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return timingSafeEqual(actualBuf, expectedBuf);
+  }
+
+  /** Single storage upload point registered in GENERATED_AUDIO_OUTPUT_PATHS. */
+  private async storePilotAudio(
+    buffer: Buffer,
+    filename: string,
+    mimeType: string,
+  ): Promise<string> {
+    const stored = await this.storageProvider.upload(buffer, filename, mimeType);
+    return stored.uri;
+  }
+
+  private async loadOwnedProject(userId: string, remixProjectId: string) {
+    const project = await prisma.remixProject.findUnique({
+      where: { id: remixProjectId },
+      select: {
+        id: true,
+        creatorUserId: true,
+        sourceTrackId: true,
+        stems: {
+          select: { stemId: true },
+        },
+        sourceTrack: {
+          select: {
+            id: true,
+            title: true,
+            artist: true,
+            activeAudioRevision: true,
+            aiDisclosureLevel: true,
+            release: {
+              select: {
+                id: true,
+                title: true,
+                primaryArtist: true,
+                artist: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!project) {
+      throw new NotFoundException(`Remix project ${remixProjectId} not found`);
+    }
+    if (project.creatorUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the project owner may access private Lyria 4 pilot jobs.",
+      });
+    }
+    return project;
+  }
+
+  private validateCommonRangeAndPrompt(input: {
+    inputHash: string;
+    startBar: number;
+    bars: number;
+    startSeconds: number;
+    durationSeconds: number;
+    accompanimentRole: string;
+    prompt: string;
+  }) {
+    if (!/^[a-f0-9]{64}$/i.test(input.inputHash?.trim() ?? "")) {
+      throw new BadRequestException("inputHash must be a 64-character SHA-256 hex digest");
+    }
+    if (!Number.isInteger(input.startBar) || input.startBar < 1) {
+      throw new BadRequestException("startBar must be an integer >= 1");
+    }
+    if (!Number.isInteger(input.bars) || input.bars < 1 || input.bars > 16) {
+      throw new BadRequestException("bars must be an integer between 1 and 16");
+    }
+    if (!Number.isFinite(input.startSeconds) || input.startSeconds < 0) {
+      throw new BadRequestException("startSeconds must be >= 0");
+    }
+    if (
+      !Number.isFinite(input.durationSeconds) ||
+      input.durationSeconds <= 0 ||
+      input.durationSeconds > LYRIA4_AUDIO_REFERENCE_MAX_SECONDS
+    ) {
+      throw new BadRequestException(
+        `durationSeconds must be > 0 and <= ${LYRIA4_AUDIO_REFERENCE_MAX_SECONDS}`,
+      );
+    }
+    if (!input.accompanimentRole?.trim() || input.accompanimentRole.trim().length > 64) {
+      throw new BadRequestException("accompanimentRole is required");
+    }
+    const prompt = input.prompt?.trim() ?? "";
+    if (!prompt || prompt.length > 500) {
+      throw new BadRequestException("prompt must be between 1 and 500 characters");
+    }
+  }
+
+  private toJobView(job: {
+    id: string;
+    remixProjectId: string;
+    sourceTrackId: string;
+    sourceVersion: string;
+    inputHash: string;
+    startBar: number;
+    bars: number;
+    startSeconds: number;
+    durationSeconds: number;
+    accompanimentRole: string;
+    promptHash: string;
+    provider: string;
+    operation: string;
+    transportMode: string;
+    quoteId: string;
+    quotedCostCents: number;
+    policyVersion: string;
+    grantId: string;
+    status: string;
+    attemptCount: number;
+    creditStatus: string;
+    creditDebitedCents: number;
+    creditRefundedCents: number;
+    outputUri: string | null;
+    outputMimeType: string | null;
+    outputBytes: number | null;
+    outputSha256: string | null;
+    outputDurationSeconds: number | null;
+    outputIsolationStatus: string | null;
+    quarantineReason: string | null;
+    lineageEvidence: Prisma.JsonValue | null;
+    markingEvidence: Prisma.JsonValue | null;
+    failureCode: string | null;
+    failureMessage: string | null;
+    cancelledAt: Date | null;
+    completedAt: Date | null;
+    reconciledAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  }): Lyria4AccompanimentJobView {
+    return {
+      id: job.id,
+      remixProjectId: job.remixProjectId,
+      sourceTrackId: job.sourceTrackId,
+      sourceVersion: job.sourceVersion,
+      inputHash: job.inputHash,
+      startBar: job.startBar,
+      bars: job.bars,
+      startSeconds: job.startSeconds,
+      durationSeconds: job.durationSeconds,
+      accompanimentRole: job.accompanimentRole,
+      promptHash: job.promptHash,
+      provider: job.provider,
+      operation: job.operation,
+      transportMode: job.transportMode,
+      quoteId: job.quoteId,
+      quotedCostCents: job.quotedCostCents,
+      policyVersion: job.policyVersion,
+      grantId: job.grantId,
+      status: job.status,
+      attemptCount: job.attemptCount,
+      creditStatus: job.creditStatus,
+      creditDebitedCents: job.creditDebitedCents,
+      creditRefundedCents: job.creditRefundedCents,
+      audioAvailable: job.status === "completed" && !!job.outputUri,
+      outputMimeType: job.outputMimeType,
+      outputBytes: job.outputBytes,
+      outputSha256: job.outputSha256,
+      outputDurationSeconds: job.outputDurationSeconds,
+      outputIsolationStatus: job.outputIsolationStatus,
+      quarantineReason: job.quarantineReason,
+      lineageEvidence: job.lineageEvidence,
+      markingEvidence: job.markingEvidence,
+      failureCode: job.failureCode,
+      failureMessage: job.failureMessage,
+      cancelledAt: job.cancelledAt ? job.cancelledAt.toISOString() : null,
+      completedAt: job.completedAt ? job.completedAt.toISOString() : null,
+      reconciledAt: job.reconciledAt ? job.reconciledAt.toISOString() : null,
+      createdAt: job.createdAt.toISOString(),
+      updatedAt: job.updatedAt.toISOString(),
+    };
+  }
+
+  async createQuote(
+    userId: string,
+    remixProjectId: string,
+    input: CreateLyria4QuoteInput,
+  ): Promise<Lyria4QuoteResponse> {
+    this.validateCommonRangeAndPrompt(input);
+    const project = await this.loadOwnedProject(userId, remixProjectId);
+    const stemIds = input.stemIds?.length
+      ? input.stemIds
+      : project.stems.map((s) => s.stemId);
+
+    const decision = await this.eligibilityService.assertEnqueue({
+      userId,
+      trackId: project.sourceTrackId,
+      sourceVersion: project.sourceTrack.activeAudioRevision,
+      stemIds,
+      provider: LYRIA4_PILOT_PROVIDER,
+      operation: LYRIA4_PILOT_OPERATION,
+      transportMode: this.transport.mode,
+      selectionDurationSeconds: input.durationSeconds,
+      inputBytes: input.inputBytes,
+    });
+
+    if (!decision.grantSnapshot) {
+      throw new ForbiddenException({
+        code: "grant_missing",
+        message: "Approved Lyria 4 pilot grant snapshot is missing.",
+      });
+    }
+
+    const quotedCostCents = this.creditsService.costForDurationCents(
+      input.durationSeconds,
+    );
+    const promptHash = sha256Hex(input.prompt.trim());
+    const unsignedQuote: Omit<Lyria4QuoteResponse, "quoteSignature"> = {
+      quoteId: `l4q_${randomUUID()}`,
+      remixProjectId: project.id,
+      sourceTrackId: project.sourceTrackId,
+      sourceVersion: decision.grantSnapshot.sourceVersion,
+      inputHash: input.inputHash.trim().toLowerCase(),
+      startBar: input.startBar,
+      bars: input.bars,
+      startSeconds: input.startSeconds,
+      durationSeconds: input.durationSeconds,
+      accompanimentRole: input.accompanimentRole.trim(),
+      promptHash,
+      provider: LYRIA4_PILOT_PROVIDER,
+      operation: LYRIA4_PILOT_OPERATION,
+      transportMode: this.transport.mode,
+      quotedCostCents,
+      policyVersion: decision.policyVersion,
+      grantId: decision.grantSnapshot.grantId,
+      grantSnapshot: decision.grantSnapshot,
+      expiresAt: new Date(Date.now() + LYRIA4_QUOTE_TTL_MS).toISOString(),
+    };
+
+    return {
+      ...unsignedQuote,
+      quoteSignature: this.signQuote(unsignedQuote),
+    };
+  }
+
+  async enqueueJob(
+    userId: string,
+    remixProjectId: string,
+    input: EnqueueLyria4JobInput,
+  ): Promise<Lyria4AccompanimentJobView> {
+    this.validateCommonRangeAndPrompt(input);
+    if (input.userApprovedQuote !== true) {
+      throw new BadRequestException({
+        code: "quote_approval_required",
+        message: "Explicit user approval of the quoted cost is required before starting a job.",
+      });
+    }
+    if (!input.idempotencyKey?.trim()) {
+      throw new BadRequestException("idempotencyKey is required");
+    }
+
+    const project = await this.loadOwnedProject(userId, remixProjectId);
+    const idempotencyKey = input.idempotencyKey.trim();
+
+    const existingByIdempotency =
+      await prisma.lyriaPilotAccompanimentJob.findUnique({
+        where: { idempotencyKey },
+      });
+    if (existingByIdempotency) {
+      if (existingByIdempotency.ownerUserId !== userId) {
+        throw new ForbiddenException({
+          code: "project_owner_required",
+          message: "Only the job owner may access this job.",
+        });
+      }
+      if (existingByIdempotency.status === "uncertain_timeout") {
+        throw new ConflictException({
+          code: "reconciliation_required",
+          jobId: existingByIdempotency.id,
+          message:
+            "Reconcile the timed-out attempt before retrying so duplicate charges are avoided.",
+        });
+      }
+      return this.toJobView(existingByIdempotency);
+    }
+
+    const existingByQuote = await prisma.lyriaPilotAccompanimentJob.findUnique({
+      where: { quoteId: input.quoteId },
+    });
+    if (existingByQuote) {
+      if (existingByQuote.ownerUserId !== userId) {
+        throw new ForbiddenException({
+          code: "project_owner_required",
+          message: "Only the job owner may access this job.",
+        });
+      }
+      if (existingByQuote.status === "uncertain_timeout") {
+        throw new ConflictException({
+          code: "reconciliation_required",
+          jobId: existingByQuote.id,
+          message:
+            "Reconcile the timed-out attempt before retrying so duplicate charges are avoided.",
+        });
+      }
+      return this.toJobView(existingByQuote);
+    }
+
+    const stemIds = input.stemIds?.length
+      ? input.stemIds
+      : project.stems.map((s) => s.stemId);
+    const decision = await this.eligibilityService.assertEnqueue({
+      userId,
+      trackId: project.sourceTrackId,
+      sourceVersion: project.sourceTrack.activeAudioRevision,
+      stemIds,
+      provider: LYRIA4_PILOT_PROVIDER,
+      operation: LYRIA4_PILOT_OPERATION,
+      transportMode: this.transport.mode,
+      selectionDurationSeconds: input.durationSeconds,
+    });
+    if (!decision.grantSnapshot) {
+      throw new ForbiddenException({
+        code: "grant_missing",
+        message: "Approved Lyria 4 pilot grant snapshot is missing.",
+      });
+    }
+
+    const promptHash = sha256Hex(input.prompt.trim());
+    const unsignedPayload: Omit<Lyria4QuoteResponse, "quoteSignature"> = {
+      quoteId: input.quoteId,
+      remixProjectId: project.id,
+      sourceTrackId: project.sourceTrackId,
+      sourceVersion: decision.grantSnapshot.sourceVersion,
+      inputHash: input.inputHash.trim().toLowerCase(),
+      startBar: input.startBar,
+      bars: input.bars,
+      startSeconds: input.startSeconds,
+      durationSeconds: input.durationSeconds,
+      accompanimentRole: input.accompanimentRole.trim(),
+      promptHash,
+      provider: LYRIA4_PILOT_PROVIDER,
+      operation: LYRIA4_PILOT_OPERATION,
+      transportMode: this.transport.mode,
+      quotedCostCents: input.quotedCostCents,
+      policyVersion: input.policyVersion,
+      grantId: input.grantId,
+      grantSnapshot: decision.grantSnapshot,
+      expiresAt: input.expiresAt,
+    };
+
+    if (!this.verifyQuoteSignature(unsignedPayload, input.quoteSignature)) {
+      throw new BadRequestException({
+        code: "invalid_quote_binding",
+        message: "Quote signature does not match the requested job parameters.",
+      });
+    }
+
+    const expiresAtMs = Date.parse(input.expiresAt);
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs < Date.now()) {
+      throw new BadRequestException({
+        code: "quote_expired",
+        message: "Quote has expired. Request a fresh quote before generating.",
+      });
+    }
+
+    const expectedCostCents = this.creditsService.costForDurationCents(
+      input.durationSeconds,
+    );
+    if (
+      input.quotedCostCents !== expectedCostCents ||
+      input.policyVersion !== decision.policyVersion ||
+      input.grantId !== decision.grantSnapshot.grantId
+    ) {
+      throw new BadRequestException({
+        code: "quote_policy_mismatch",
+        message: "Quote cost or policy snapshot no longer matches current terms.",
+      });
+    }
+
+    const jobId = randomUUID();
+    await this.creditsService.debit(
+      userId,
+      input.quotedCostCents,
+      LEDGER_REASON.remixPart,
+      jobId,
+      "remix_draft",
+    );
+
+    const policySnapshot: Prisma.InputJsonValue = {
+      policyVersion: decision.policyVersion,
+      transportMode: decision.transportMode,
+      externalTransferAllowed: decision.externalTransferAllowed,
+      grantSnapshot: decision.grantSnapshot,
+      stemIds,
+    };
+
+    const initialLineage: Prisma.InputJsonValue = {
+      schemaVersion: "lyria4-pilot-lineage/v1",
+      privatePilotOnly: true,
+      sourceTrackId: project.sourceTrackId,
+      sourceVersion: decision.grantSnapshot.sourceVersion,
+      sourceReleaseId: project.sourceTrack.release?.id ?? null,
+      sourceArtistId: project.sourceTrack.release?.artist?.id ?? null,
+      sourceArtistDisplayName: resolveCreditedArtistName({
+        trackArtist: project.sourceTrack.artist,
+        primaryArtist: project.sourceTrack.release?.primaryArtist,
+        accountDisplayName: project.sourceTrack.release?.artist?.displayName,
+      }),
+      sourceAiDisclosureLevel: project.sourceTrack.aiDisclosureLevel,
+      inputHash: unsignedPayload.inputHash,
+      startBar: input.startBar,
+      bars: input.bars,
+      startSeconds: input.startSeconds,
+      durationSeconds: input.durationSeconds,
+      accompanimentRole: unsignedPayload.accompanimentRole,
+      promptHash,
+      provider: LYRIA4_PILOT_PROVIDER,
+      operation: LYRIA4_PILOT_OPERATION,
+      grantId: decision.grantSnapshot.grantId,
+      policyVersion: decision.policyVersion,
+    };
+
+    let created;
+    try {
+      created = await prisma.lyriaPilotAccompanimentJob.create({
+        data: {
+          id: jobId,
+          remixProjectId: project.id,
+          ownerUserId: userId,
+          sourceTrackId: project.sourceTrackId,
+          sourceVersion: decision.grantSnapshot.sourceVersion,
+          inputHash: unsignedPayload.inputHash,
+          startBar: input.startBar,
+          bars: input.bars,
+          startSeconds: input.startSeconds,
+          durationSeconds: input.durationSeconds,
+          accompanimentRole: unsignedPayload.accompanimentRole,
+          promptHash,
+          provider: LYRIA4_PILOT_PROVIDER,
+          operation: LYRIA4_PILOT_OPERATION,
+          transportMode: this.transport.mode,
+          idempotencyKey,
+          quoteId: input.quoteId,
+          quotedCostCents: input.quotedCostCents,
+          quoteApprovedAt: new Date(),
+          policyVersion: decision.policyVersion,
+          grantId: decision.grantSnapshot.grantId,
+          policySnapshot,
+          status: "queued",
+          creditStatus: "debited",
+          creditDebitedCents: input.quotedCostCents,
+          lineageEvidence: initialLineage,
+        },
+      });
+    } catch (error) {
+      await this.creditsService.refund(
+        userId,
+        input.quotedCostCents,
+        LEDGER_REASON.remixPart,
+        jobId,
+      );
+      throw error;
+    }
+
+    try {
+      await this.generationQueue.add(
+        LYRIA4_ACCOMPANIMENT_JOB,
+        {
+          jobId: created.id,
+          remixProjectId: project.id,
+          ownerUserId: userId,
+          prompt: input.prompt.trim(),
+        },
+        {
+          jobId: created.id,
+          attempts: 1,
+          removeOnComplete: true,
+          removeOnFail: false,
+        },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to enqueue Lyria 4 job ${created.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      await this.refundJobCredits(created.id);
+      const failed = await prisma.lyriaPilotAccompanimentJob.update({
+        where: { id: created.id },
+        data: {
+          status: "failed",
+          failureCode: "enqueue_failed",
+          failureMessage: "Failed to enqueue accompaniment job; credits refunded.",
+        },
+      });
+      return this.toJobView(failed);
+    }
+
+    return this.toJobView(created);
+  }
+
+  private async refundJobCredits(jobId: string): Promise<void> {
+    const job = await prisma.lyriaPilotAccompanimentJob.findUnique({
+      where: { id: jobId },
+      select: {
+        id: true,
+        ownerUserId: true,
+        creditStatus: true,
+        creditDebitedCents: true,
+      },
+    });
+    if (
+      !job ||
+      job.creditStatus !== "debited" ||
+      job.creditDebitedCents <= 0
+    ) {
+      return;
+    }
+
+    await this.creditsService.refund(
+      job.ownerUserId,
+      job.creditDebitedCents,
+      LEDGER_REASON.remixPart,
+      job.id,
+    );
+
+    await prisma.lyriaPilotAccompanimentJob.updateMany({
+      where: { id: job.id, creditStatus: "debited" },
+      data: {
+        creditStatus: "refunded",
+        creditRefundedCents: job.creditDebitedCents,
+      },
+    });
+  }
+
+  private extractStemIdsFromSnapshot(snapshot: Prisma.JsonValue): string[] {
+    if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+      return [];
+    }
+    const raw = (snapshot as { stemIds?: unknown }).stemIds;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((item): item is string => typeof item === "string");
+  }
+
+  async processAccompanimentJob(
+    data: Lyria4AccompanimentJobData,
+  ): Promise<Lyria4AccompanimentJobView | null> {
+    const job = await prisma.lyriaPilotAccompanimentJob.findUnique({
+      where: { id: data.jobId },
+    });
+    if (!job) {
+      return null;
+    }
+    if (TERMINAL_JOB_STATUSES.has(job.status) || job.status === "uncertain_timeout") {
+      return this.toJobView(job);
+    }
+
+    const stemIds = this.extractStemIdsFromSnapshot(job.policySnapshot);
+    const dispatchDecision = await this.eligibilityService.checkDispatch({
+      userId: job.ownerUserId,
+      trackId: job.sourceTrackId,
+      sourceVersion: job.sourceVersion,
+      stemIds,
+      provider: job.provider,
+      operation: job.operation,
+      transportMode: this.transport.mode,
+      selectionDurationSeconds: job.durationSeconds,
+    });
+
+    if (!dispatchDecision.allowed) {
+      const code = dispatchDecision.reasons[0]?.code ?? "dispatch_denied";
+      const isRevoked =
+        code === "consent_revoked" || code === "artist_ai_declined";
+      await this.refundJobCredits(job.id);
+      const updated = await prisma.lyriaPilotAccompanimentJob.update({
+        where: { id: job.id },
+        data: {
+          status: isRevoked ? "revoked" : "failed",
+          failureCode: code,
+          failureMessage:
+            dispatchDecision.reasons[0]?.message.slice(0, 256) ??
+            "Permission denied before dispatch.",
+        },
+      });
+      return this.toJobView(updated);
+    }
+
+    const providerRequestId = job.providerRequestId ?? `l4r_${randomUUID()}`;
+    const claimed = await prisma.lyriaPilotAccompanimentJob.updateMany({
+      where: { id: job.id, status: "queued" },
+      data: {
+        status: "dispatching",
+        providerRequestId,
+        attemptCount: { increment: 1 },
+      },
+    });
+    if (claimed.count === 0) {
+      const latest = await prisma.lyriaPilotAccompanimentJob.findUnique({
+        where: { id: job.id },
+      });
+      return latest ? this.toJobView(latest) : null;
+    }
+
+    let response: Lyria4AccompanimentTransportResponse;
+    try {
+      response = await this.transport.submitAccompaniment({
+        jobId: job.id,
+        providerRequestId,
+        inputHash: job.inputHash,
+        startBar: job.startBar,
+        bars: job.bars,
+        startSeconds: job.startSeconds,
+        durationSeconds: job.durationSeconds,
+        accompanimentRole: job.accompanimentRole,
+        promptHash: job.promptHash,
+        prompt: data.prompt,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Lyria 4 job ${job.id} hit ambiguous transport exception: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      response = {
+        status: "timeout_uncertain",
+        providerRequestId,
+        errorCode: "transport_timeout_uncertain",
+        retryable: true,
+      };
+    }
+
+    if (response.status === "timeout_uncertain") {
+      const uncertain = await prisma.lyriaPilotAccompanimentJob.update({
+        where: { id: job.id },
+        data: {
+          status: "uncertain_timeout",
+          failureCode: response.errorCode ?? "timeout_uncertain",
+          failureMessage:
+            "Provider request timed out with an uncertain outcome; reconcile before retrying.",
+        },
+      });
+      return this.toJobView(uncertain);
+    }
+
+    if (response.status === "rejected" || response.status === "failed") {
+      await this.refundJobCredits(job.id);
+      const updated = await prisma.lyriaPilotAccompanimentJob.update({
+        where: { id: job.id },
+        data: {
+          status: response.status === "rejected" ? "rejected" : "failed",
+          failureCode:
+            response.rejectionCode ??
+            response.errorCode ??
+            "provider_failed",
+          failureMessage: (
+            response.rejectionMessage ??
+            "Provider could not render this accompaniment; credits refunded."
+          ).slice(0, 256),
+        },
+      });
+      return this.toJobView(updated);
+    }
+
+    return this.settleCompletedResponse(job.id, response, stemIds);
+  }
+
+  private async quarantineOutput(params: {
+    job: {
+      id: string;
+      remixProjectId: string;
+      sourceTrackId: string;
+      ownerUserId: string;
+      lineageEvidence: Prisma.JsonValue | null;
+    };
+    reason: string;
+    message: string;
+    response: Lyria4AccompanimentTransportResponse;
+  }): Promise<Lyria4AccompanimentJobView> {
+    await this.refundJobCredits(params.job.id);
+
+    const quarantineUri =
+      params.response.audio && params.response.audio.length > 0
+        ? `quarantine://lyria4/${params.job.remixProjectId}/${params.job.id}`
+        : null;
+
+    const existingLineage =
+      params.job.lineageEvidence &&
+      typeof params.job.lineageEvidence === "object" &&
+      !Array.isArray(params.job.lineageEvidence)
+        ? (params.job.lineageEvidence as Record<string, unknown>)
+        : {};
+
+    const updated = await prisma.lyriaPilotAccompanimentJob.update({
+      where: { id: params.job.id },
+      data: {
+        status: "quarantined",
+        outputUri: null,
+        quarantineUri,
+        quarantineReason: params.reason.slice(0, 128),
+        failureCode: params.reason.slice(0, 64),
+        failureMessage: params.message.slice(0, 256),
+        lineageEvidence: {
+          ...existingLineage,
+          quarantined: true,
+          quarantineReason: params.reason,
+        },
+      },
+    });
+    return this.toJobView(updated);
+  }
+
+  private async settleCompletedResponse(
+    jobId: string,
+    response: Lyria4AccompanimentTransportResponse,
+    stemIds: string[],
+  ): Promise<Lyria4AccompanimentJobView> {
+    const job = await prisma.lyriaPilotAccompanimentJob.findUnique({
+      where: { id: jobId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+
+    if (job.status === "cancelled") {
+      return this.quarantineOutput({
+        job,
+        reason: "late_result_after_cancellation",
+        message: "Provider output arrived after cancellation and was quarantined.",
+        response,
+      });
+    }
+
+    const completionDecision: Lyria4PilotEligibilityDecision =
+      await this.eligibilityService.checkCompletion({
+        userId: job.ownerUserId,
+        trackId: job.sourceTrackId,
+        sourceVersion: job.sourceVersion,
+        stemIds,
+        provider: job.provider,
+        operation: job.operation,
+        transportMode: this.transport.mode,
+        selectionDurationSeconds: job.durationSeconds,
+      });
+
+    if (!completionDecision.allowed) {
+      const code =
+        completionDecision.reasons[0]?.code ?? "permission_revoked_before_completion";
+      return this.quarantineOutput({
+        job,
+        reason: code,
+        message:
+          "Eligibility was revoked or invalidated before accepting output; result quarantined and credits refunded.",
+        response,
+      });
+    }
+
+    const validation = validateLyria4ReturnedAudio({
+      audio: response.audio,
+      mimeType: response.mimeType,
+      reportedDurationSeconds: response.durationSeconds,
+      requestedDurationSeconds: job.durationSeconds,
+      inputHash: job.inputHash,
+    });
+
+    if (!validation.valid) {
+      return this.quarantineOutput({
+        job,
+        reason: validation.reason,
+        message: `Returned audio failed validation (${validation.reason}) and was quarantined.`,
+        response,
+      });
+    }
+
+    const ext = extensionForMimeType(validation.mimeType);
+    const filename = `lyria4-pilot-${job.remixProjectId}-${job.id}.${ext}`;
+    const outputUri = await this.storePilotAudio(
+      response.audio!,
+      filename,
+      validation.mimeType,
+    );
+
+    const existingLineage =
+      job.lineageEvidence &&
+      typeof job.lineageEvidence === "object" &&
+      !Array.isArray(job.lineageEvidence)
+        ? (job.lineageEvidence as Record<string, unknown>)
+        : {};
+
+    const isolationStatus = response.isolationStatus ?? "full_stereo";
+
+    const lineageEvidence: Prisma.InputJsonValue = {
+      ...existingLineage,
+      modelVersion: response.modelVersion ?? job.provider,
+      providerRequestId: response.providerRequestId,
+      outputSha256: validation.sha256,
+      outputBytes: validation.bytes,
+      outputMimeType: validation.mimeType,
+      outputDurationSeconds: validation.durationSeconds,
+      isolationStatus,
+    };
+
+    const markingEvidence: Prisma.InputJsonValue = {
+      schemaVersion: "lyria4-pilot-marking/v1",
+      marking: "provider_mark",
+      providerMark: {
+        synthIdPresent: Boolean(response.synthIdPresent),
+        provider: job.provider,
+        modelVersion: response.modelVersion ?? job.provider,
+      },
+      fileTags: AI_GENERATED_AUDIO_TAGS,
+    };
+
+    const completed = await prisma.lyriaPilotAccompanimentJob.update({
+      where: { id: job.id },
+      data: {
+        status: "completed",
+        outputUri,
+        outputMimeType: validation.mimeType,
+        outputBytes: validation.bytes,
+        outputSha256: validation.sha256,
+        outputDurationSeconds: validation.durationSeconds,
+        outputIsolationStatus: isolationStatus,
+        lineageEvidence,
+        markingEvidence,
+        failureCode: null,
+        failureMessage: null,
+        completedAt: new Date(),
+      },
+    });
+    return this.toJobView(completed);
+  }
+
+  async cancelJob(
+    userId: string,
+    remixProjectId: string,
+    jobId: string,
+  ): Promise<Lyria4AccompanimentJobView> {
+    await this.loadOwnedProject(userId, remixProjectId);
+    const job = await prisma.lyriaPilotAccompanimentJob.findFirst({
+      where: { id: jobId, remixProjectId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+    if (job.ownerUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the job owner may cancel this job.",
+      });
+    }
+    if (job.status === "cancelled") {
+      return this.toJobView(job);
+    }
+    if (job.status === "uncertain_timeout") {
+      throw new ConflictException({
+        code: "reconciliation_required",
+        jobId: job.id,
+        message:
+          "Cannot cancel while provider outcome is uncertain; reconcile the job first.",
+      });
+    }
+    if (TERMINAL_JOB_STATUSES.has(job.status)) {
+      throw new ConflictException({
+        code: "job_already_terminal",
+        message: `Cannot cancel job in terminal status "${job.status}".`,
+      });
+    }
+
+    if (job.providerRequestId && this.transport.cancelRequest) {
+      try {
+        await this.transport.cancelRequest(job.providerRequestId);
+      } catch (error) {
+        this.logger.warn(
+          `Best-effort cancelRequest failed for ${job.id}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    await this.refundJobCredits(job.id);
+
+    const cancelled = await prisma.lyriaPilotAccompanimentJob.update({
+      where: { id: job.id },
+      data: {
+        status: "cancelled",
+        cancelledAt: new Date(),
+        failureCode: "cancelled_by_user",
+        failureMessage: "Job cancelled by owner; unused credits refunded.",
+      },
+    });
+    return this.toJobView(cancelled);
+  }
+
+  async reconcileJob(
+    userId: string,
+    remixProjectId: string,
+    jobId: string,
+  ): Promise<Lyria4AccompanimentJobView> {
+    await this.loadOwnedProject(userId, remixProjectId);
+    const job = await prisma.lyriaPilotAccompanimentJob.findFirst({
+      where: { id: jobId, remixProjectId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+    if (job.ownerUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the job owner may reconcile this job.",
+      });
+    }
+    if (job.status !== "uncertain_timeout") {
+      return this.toJobView(job);
+    }
+
+    const requestId = job.providerRequestId ?? job.id;
+    const outcome = await this.transport.reconcileRequest(requestId);
+    if (outcome.status === "pending") {
+      return this.toJobView(job);
+    }
+
+    if (outcome.status === "completed" && outcome.response) {
+      await prisma.lyriaPilotAccompanimentJob.update({
+        where: { id: job.id },
+        data: { reconciledAt: new Date() },
+      });
+      const stemIds = this.extractStemIdsFromSnapshot(job.policySnapshot);
+      return this.settleCompletedResponse(job.id, outcome.response, stemIds);
+    }
+
+    await this.refundJobCredits(job.id);
+    const updated = await prisma.lyriaPilotAccompanimentJob.update({
+      where: { id: job.id },
+      data: {
+        status: outcome.status === "rejected" ? "rejected" : "failed",
+        reconciledAt: new Date(),
+        failureCode: outcome.errorCode ?? `reconcile_${outcome.status}`,
+        failureMessage:
+          "Timed-out provider request did not succeed after reconciliation; credits refunded.",
+      },
+    });
+    return this.toJobView(updated);
+  }
+
+  async getJob(
+    userId: string,
+    remixProjectId: string,
+    jobId: string,
+  ): Promise<Lyria4AccompanimentJobView> {
+    await this.loadOwnedProject(userId, remixProjectId);
+    const job = await prisma.lyriaPilotAccompanimentJob.findFirst({
+      where: { id: jobId, remixProjectId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+    if (job.ownerUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the job owner may view this job.",
+      });
+    }
+    return this.toJobView(job);
+  }
+
+  async getJobAudio(
+    userId: string,
+    remixProjectId: string,
+    jobId: string,
+  ): Promise<{ buffer: Buffer; mimeType: string }> {
+    await this.loadOwnedProject(userId, remixProjectId);
+    const job = await prisma.lyriaPilotAccompanimentJob.findFirst({
+      where: { id: jobId, remixProjectId },
+    });
+    if (!job) {
+      throw new NotFoundException(`Lyria 4 job ${jobId} not found`);
+    }
+    if (job.ownerUserId !== userId) {
+      throw new ForbiddenException({
+        code: "project_owner_required",
+        message: "Only the job owner may audition private Lyria 4 pilot drafts.",
+      });
+    }
+    if (job.status !== "completed" || !job.outputUri) {
+      throw new NotFoundException({
+        code: "pilot_draft_unavailable",
+        message: `Accompaniment audio is unavailable for job in status "${job.status}".`,
+      });
+    }
+
+    const stemIds = this.extractStemIdsFromSnapshot(job.policySnapshot);
+    await this.eligibilityService.assertAudition({
+      userId,
+      trackId: job.sourceTrackId,
+      sourceVersion: job.sourceVersion,
+      stemIds,
+      provider: job.provider,
+      operation: job.operation,
+      transportMode: this.transport.mode,
+      selectionDurationSeconds: job.durationSeconds,
+    });
+
+    const buffer = await this.storageProvider.download(job.outputUri);
+    if (!buffer) {
+      throw new NotFoundException({
+        code: "pilot_draft_missing",
+        message: "Stored private accompaniment draft could not be loaded.",
+      });
+    }
+    return {
+      buffer,
+      mimeType: job.outputMimeType ?? "audio/wav",
+    };
+  }
+}

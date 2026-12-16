@@ -129,6 +129,7 @@ model User {
   waitlistEntries             WaitlistEntry[]
   supportRequests             SupportRequest[]
   emailDeliveries             EmailDelivery[]
+  lyriaPilotJobs              LyriaPilotAccompanimentJob[]
   // #2166 operational activity for account administration (legitimate interest):
   // the last sign-in and the last authenticated request, the latter written at
   // most about once an hour per person (`UserActivityService`). Shown to
@@ -1510,6 +1511,7 @@ model Track {
   artistNote           TrackArtistNote?
   artistIntro          TrackArtistIntro?
   lyriaPilotGrants     LyriaPilotSourceGrant[]
+  lyriaPilotJobs       LyriaPilotAccompanimentJob[]
   rightsRoute          String?
   rightsFlags          Json?
   rightsReason         String?           @db.Text
@@ -2057,6 +2059,7 @@ model RemixProject {
   stems              RemixProjectStem[]
   partTakes          RemixPartTake[]
   approvalRequests   RemixApprovalRequest[]
+  lyriaPilotJobs     LyriaPilotAccompanimentJob[]
 
   @@index([creatorUserId, createdAt])
   @@index([sourceTrackId])
@@ -2250,6 +2253,64 @@ model LyriaPilotSourceGrant {
   @@unique([trackId, sourceVersion, provider, operation])
   @@index([trackId, revokedAt])
   @@index([provider, operation])
+}
+
+/// #2979: quoted asynchronous accompaniment job for the private Lyria 4 trial.
+/// Binds input hash, selected range, operation, provider, policy snapshot, and
+/// user-approved quote to one owner-scoped job with idempotent credit handling.
+model LyriaPilotAccompanimentJob {
+  id                    String    @id @default(uuid())
+  remixProjectId        String
+  ownerUserId           String
+  sourceTrackId         String
+  sourceVersion         String    @db.VarChar(128)
+  inputHash             String    @db.VarChar(64)
+  startBar              Int
+  bars                  Int
+  startSeconds          Float
+  durationSeconds       Float
+  accompanimentRole     String    @db.VarChar(64)
+  promptHash            String    @db.VarChar(64)
+  provider              String    @db.VarChar(64)
+  operation             String    @db.VarChar(64)
+  transportMode         String    @db.VarChar(16)
+  idempotencyKey        String    @unique @db.VarChar(128)
+  quoteId               String    @unique @db.VarChar(128)
+  quotedCostCents       Int
+  quoteApprovedAt       DateTime
+  policyVersion         String    @db.VarChar(64)
+  grantId               String
+  policySnapshot        Json
+  status                String    @default("queued") @db.VarChar(32)
+  providerRequestId     String?   @db.VarChar(128)
+  attemptCount          Int       @default(0)
+  creditStatus          String    @default("none") @db.VarChar(16)
+  creditDebitedCents    Int       @default(0)
+  creditRefundedCents   Int       @default(0)
+  outputUri             String?
+  outputMimeType        String?   @db.VarChar(64)
+  outputBytes           Int?
+  outputSha256          String?   @db.VarChar(64)
+  outputDurationSeconds Float?
+  outputIsolationStatus String?   @db.VarChar(32)
+  quarantineUri         String?
+  quarantineReason      String?   @db.VarChar(128)
+  lineageEvidence       Json?
+  markingEvidence       Json?
+  failureCode           String?   @db.VarChar(64)
+  failureMessage        String?   @db.VarChar(256)
+  cancelledAt           DateTime?
+  completedAt           DateTime?
+  reconciledAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  remixProject          RemixProject @relation(fields: [remixProjectId], references: [id], onDelete: Cascade)
+  owner                 User         @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  sourceTrack           Track        @relation(fields: [sourceTrackId], references: [id], onDelete: Cascade)
+
+  @@index([remixProjectId, createdAt])
+  @@index([ownerUserId, status])
+  @@index([sourceTrackId, sourceVersion])
 }
 
 // Per-chain block cursor for the contract indexer. Also carries the fenced,

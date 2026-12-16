@@ -100,6 +100,15 @@ export const GENERATED_AUDIO_OUTPUT_PATHS: readonly GeneratedAudioOutputPath[] =
     how: "The FLAC carries `AI_GENERATED` and the IPTC digital source type tags. The owner auditions it in the studio; it leaves only inside a render, which carries the remix mark.",
   },
   {
+    id: "lyria4-pilot-accompaniment",
+    what: "Private Lyria 4 pilot accompaniment take (owner-only)",
+    source: "remix/lyria4-accompaniment-job.service.ts",
+    uploads: 1,
+    routes: ["GET /remix/projects/:id/lyria4/jobs/:jobId/audio"],
+    marking: "provider_mark",
+    how: "Private owner-only pilot take recording provider mark (`synthIdPresent`), AI file-tag metadata, and source lineage; invalid or late outputs are quarantined and never leave the studio.",
+  },
+  {
     id: "published-remix",
     what: "Published remix audio",
     source: "remix/remix-project.service.ts",

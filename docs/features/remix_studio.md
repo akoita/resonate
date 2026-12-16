@@ -1662,6 +1662,7 @@ from the JWT, never the request body.
   | `audio-conditioned-draft` | Draft returned whole by the audio-conditioned model | `remix_mark_required` | Marked before it is stored (`markGeneratedAudio`); the draft fails if the mark cannot be embedded. |
   | `provider-draft` | Draft or layer returned whole by the Lyria provider | `provider_mark` | The provider embeds its own mark and the draft records `synthIdPresent`. Used as a layer, the finished mix is the layered draft above. |
   | `ai-part-take` | AI part take (one instrument, 4 or 8 bars) | `file_tags` | The FLAC carries `AI_GENERATED` and the IPTC digital source type tags. The owner auditions it in the studio; it leaves only inside a render, which carries the remix mark. |
+  | `lyria4-pilot-accompaniment` | Private Lyria 4 pilot accompaniment take (owner-only) | `provider_mark` | Private owner-only pilot take recording provider mark (`synthIdPresent`), AI file-tag metadata, and source lineage; invalid or late outputs are quarantined and never leave the studio. |
   | `published-remix` | Published remix audio | `inherits_draft_mark` | A byte copy of the draft. Publishing an AI draft that is not marked is refused (`draft_unmarked`). |
   | `draft-export` | Export audio, DJ extended export and stems export | `inherits_draft_mark` | The draft's own bytes, a re-encode of them, or its marked stems. Exporting an AI draft that is not marked is refused (`draft_unmarked`). The DJ sidecar and the stems manifest carry the AI disclosure. |
   | `draft-playback` | Draft playback in the studio | `studio_playback` | Owner-only stream of a draft covered by the rows above; no download. |
@@ -1974,11 +1975,28 @@ Code & tests:
   unauthorized callers are denied before transfer across `enqueue`, `dispatch`,
   `completion`, `audition`, and `subsequent_edit`. Manual `stem_mix` creation
   remains available for artists declining AI.
-- **Remaining pilot work:** Quoted asynchronous job execution (#2979), Studio
-  A/B comparison UI (#2980), end-to-end consent/disclosure verification (#2981),
-  and quality evaluation (#2982) stay tracked in Milestone 70.
+- **Remaining pilot work:** Studio A/B comparison UI (#2980), end-to-end
+  consent/disclosure verification (#2981), and quality evaluation (#2982) stay
+  tracked in Milestone 70.
+- **Quoted asynchronous accompaniment job (#2979):**
+  `Lyria4AccompanimentJobService`, `SimulatedLyria4AccompanimentTransport` (a
+  separate adapter from `LyriaRemixGenerationProvider`, `StubRemixGenerationProvider`,
+  and `AudioConditionedRemixGenerationProvider`), and `LyriaPilotAccompanimentJob`
+  bind the input SHA-256, selected bar/time range, operation, provider, policy
+  snapshot, and HMAC-signed user-approved quote (`POST /remix/projects/:id/lyria4/quote`,
+  `POST /remix/projects/:id/lyria4/jobs`, `GET /remix/projects/:id/lyria4/jobs/:jobId`,
+  `.../cancel`, `.../reconcile`, `.../audio`). Reuses `REMIX_GENERATION_QUEUE`
+  with `attempts: 1`, rechecks permissions before dispatch and completion,
+  quarantines late/invalid/revoked outputs, reconciles `uncertain_timeout`
+  outcomes before allowing retry, prevents duplicate debits, refunds unused
+  credits idempotently, preserves original source provenance and marking
+  evidence, keeps raw prompts/secrets private, and restricts drafts strictly to
+  their owner.
 - **Tests:** `backend/src/tests/lyria4_pilot_eligibility.policy.spec.ts`,
-  `backend/src/tests/lyria4_pilot_eligibility.integration.spec.ts`.
+  `backend/src/tests/lyria4_pilot_eligibility.integration.spec.ts`,
+  `backend/src/tests/lyria4_accompaniment.adapter.spec.ts`,
+  `backend/src/tests/lyria4_accompaniment.controller.http.spec.ts`,
+  `backend/src/tests/lyria4_accompaniment_job.integration.spec.ts`.
 
 ## References
 

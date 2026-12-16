@@ -320,6 +320,13 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       + "and when. The embedded token and the key id are redacted.",
   },
   {
+    model: "LyriaPilotAccompanimentJob",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "ownerUserId" }],
+    note:
+      "Added by #2979/#2980. Private Lyria 4 accompaniment pilot jobs owned by this person, including quoted cost, credit status, decision state, and provenance metadata (raw prompts are never stored).",
+  },
+  {
     model: "Session",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -1242,5 +1249,8 @@ export const REVIEWED_SAFE_FIELDS: Readonly<Record<string, Readonly<Record<strin
   },
   CommunityDiscordBridge: {
     webhookUrlMasked: "The deliberately masked form, which exists so the URL can be displayed without disclosing it.",
+  },
+  LyriaPilotAccompanimentJob: {
+    quoteApprovedAt: "Timestamp when the job owner explicitly approved the quoted credit cost (#2979), not a credential or secret.",
   },
 };
