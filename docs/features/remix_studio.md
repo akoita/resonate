@@ -1975,7 +1975,17 @@ Code & tests:
   unauthorized callers are denied before transfer across `enqueue`, `dispatch`,
   `completion`, `audition`, and `subsequent_edit`. Manual `stem_mix` creation
   remains available for artists declining AI.
-- **Remaining pilot work:** Quality evaluation (#2982) stays tracked in Milestone 70 and is blocked while only simulated transport responses exist.
+- **Live external accompaniment adapter (default off, #2982):**
+  `GeminiLyria4AccompanimentTransport` + `createLyria4AccompanimentTransportFromEnv`
+  wire the stateless Gemini `v1beta` `generateContent` (`lyria-4`, `GOOGLE_AI_API_KEY`)
+  path only when `LYRIA_4_PILOT_ENABLED=true`, `LYRIA_4_EXTERNAL_REQUESTS_ENABLED=true`,
+  all 6 `LYRIA_4_RESOLVED_REQUIREMENTS` keys are resolved, and `GOOGLE_AI_API_KEY`
+  is present; otherwise `RemixModule` stays on `SimulatedLyria4AccompanimentTransport`.
+  Before external dispatch, `Lyria4AccompanimentJobService` extracts and minimizes
+  only the selected `[startSeconds, startSeconds + durationSeconds]` instrumental window
+  (`<= 30s`, `<= 10 MiB`) and treats live full-mix outputs as `full_stereo` (separate
+  audition only).
+- **Remaining pilot work:** Quality evaluation (#2982) stays open until the 12 internal cleared instrumental fixtures and provider clearance/spend sign-off are supplied for real-output benchmarking.
 - **Consent withdrawal, disclosure & protections E2E verification (#2981):**
   `evaluateLyria4PilotDisclosure` in `backend/src/modules/catalog/ai-disclosure.policy.ts`
   enforces fail-closed disclosure (`ALL` held for review when only a reference upload,
