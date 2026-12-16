@@ -123,16 +123,16 @@ type ClaudeSignInRequest = {
   uid: string;
   nonce: string;
   codeVerifier: string;
-  /** sha256 of the browser-binding cookie set when the browser left for Claude. */
-  browserHash: string;
   code?: string;
   error?: string;
 };
 
 /**
- * Cookie that ties Claude's return to the browser that left for it. Without
- * it, anyone holding a Claude sign-in link for someone else's request could
- * have that person's code land on the request (#3004 review).
+ * Cookie holding the `state` of the Claude sign-in this browser started: it
+ * ties Claude's return to the browser that left for it. Without it, anyone
+ * holding a Claude sign-in link for someone else's request could have that
+ * person's code land on the request (#3004 review). `state` already travels
+ * in the URL, so the cookie adds no new secret.
  */
 const CLAUDE_BROWSER_COOKIE = "resonate_claude_signin";
 
@@ -609,16 +609,10 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
       .catch(() => false);
     if (!created) return null;
     const start = this.claude.start();
-    const browserSecret = randomBytes(32).toString("base64url");
-    const request: ClaudeSignInRequest = {
-      uid,
-      nonce: start.nonce,
-      codeVerifier: start.codeVerifier,
-      browserHash: sha256(browserSecret),
-    };
+    const request: ClaudeSignInRequest = { uid, nonce: start.nonce, codeVerifier: start.codeVerifier };
     await new AssistantOAuthAdapter(CLAUDE_REQUEST_KIND).upsert(start.state, request, ttl);
     // Lax: sent on the top-level return from Claude, not on cross-site subrequests.
-    res.cookie(CLAUDE_BROWSER_COOKIE, browserSecret, {
+    res.cookie(CLAUDE_BROWSER_COOKIE, start.state, {
       httpOnly: true,
       secure: this.config.issuer.startsWith("https://"),
       sameSite: "lax",
@@ -654,11 +648,11 @@ export class AssistantOAuthService implements OnModuleInit, OnModuleDestroy {
     const store = new AssistantOAuthAdapter(CLAUDE_REQUEST_KIND);
     const request = state ? ((await store.find(state)) as ClaudeSignInRequest | undefined) : undefined;
     // An unknown state, or another browser than the one that left for Claude: an error page here, never the assistant's redirect.
-    const browserSecret = readCookie(req, CLAUDE_BROWSER_COOKIE);
-    if (!request || request.code || request.error || !browserSecret) return this.claudeErrorPage(res);
-    const expected = Buffer.from(request.browserHash, "hex");
-    const given = Buffer.from(sha256(browserSecret), "hex");
-    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return this.claudeErrorPage(res);
+    const startedState = readCookie(req, CLAUDE_BROWSER_COOKIE);
+    if (!request || request.code || request.error || !startedState) return this.claudeErrorPage(res);
+    const expected = Buffer.from(sha256(state), "hex");
+    const given = Buffer.from(sha256(startedState), "hex");
+    if (!timingSafeEqual(expected, given)) return this.claudeErrorPage(res);
 
     const code = typeof query.code === "string" && query.code.length <= 2048 ? query.code : "";
     const error = typeof query.error === "string" ? query.error.slice(0, 64) : "";
