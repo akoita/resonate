@@ -160,6 +160,43 @@ cannot add a server yet. The server meets ChatGPT's requirements this way:
   oidc-provider support is still experimental). DCR works meanwhile.
 - Help: `/help` article `try-in-claude-or-chatgpt`.
 
+## Continue with Claude (#3004)
+
+**Status:** `partial`. The connector side is built; the sign-in button on the
+Resonate sign-in page and the Settings entry are still to come
+([#3004](https://github.com/akoita/resonate/issues/3004)).
+
+Claude can offer "Continue with Claude" when someone adds a connector. It adds
+`idp_hint=claude` to the authorization request, and Resonate signs the person in
+with their Claude account (OpenID Connect, code flow with PKCE; Anthropic is the
+OpenID provider). Docs: [Let people sign up from your connector](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-from-your-connector).
+
+1. The first stop on the API origin sees `idp_hint=claude` and sends the browser
+   to Claude, once per request, with fresh state, nonce and PKCE values. Only
+   `openid email profile` is asked for, never `offline_access`.
+2. Claude returns to `/assistant-auth/claude/callback`. Resonate checks `state`
+   and `iss` there, then moves to the request's own path, where the request
+   cookie proves it is the same browser, exchanges the code and validates the
+   ID token (signature, issuer, audience, expiry, nonce).
+3. The account is matched by the Claude `sub` (a linked account signs in with
+   Claude alone), then by a verified Claude email that is a confirmed contact
+   email (the person signs in to that account to link it). Otherwise the
+   person signs up the normal way; wallet keys stay with the audited provider
+   and the invitation rule still applies.
+4. The permission screen always shows. Allow links the Claude account
+   (`ClaudeIdentity`: the pairwise `sub` only, no email or name). The existing
+   cookie plus one-time secret binding guards the last step.
+
+If Claude sign-in is cancelled or fails, the page offers the normal sign-in or
+Cancel. Settings: `CLAUDE_SIGN_IN_CLIENT_ID`, `CLAUDE_SIGN_IN_CLIENT_SECRET`
+([environment](../deployment/environment.md)). Tests: `claude_sign_in.spec.ts`,
+`claude_sign_in.integration.spec.ts`, `assistantConsent.test.ts`.
+
+Claude shows the dialog only for a verified directory listing whose OAuth app
+is published and reviewed; a custom connector never sees it. To try it with a
+custom connector, add `&idp_hint=claude` to the authorization URL by hand (the
+Claude account must be a test user of the OAuth app).
+
 ## How to test
 
 - `backend/src/tests/assistant_oauth.integration.spec.ts` runs the whole flow

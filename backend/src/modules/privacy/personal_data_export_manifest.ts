@@ -253,6 +253,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "A passkey added next to the email sign-in: when it was added and its public key.",
   },
   {
+    model: "ClaudeIdentity",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "A Claude account linked through \"Continue with Claude\" (#3004): when it was linked and last used.",
+  },
+  {
     model: "Artist",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -1135,6 +1141,10 @@ export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, st
   PasskeyIdentity: {
     publicKeyHash:
       "The hash the account is derived and looked up by; publishing it would expose the link between a passkey and the smart account it controls.",
+  },
+  ClaudeIdentity: {
+    subject:
+      "Claude's opaque identifier for this account within Resonate's sign-in app; it identifies nothing to the person and is the key a Claude sign-in is looked up by.",
   },
   PasskeySignInSigner: {
     publicKeyHash:

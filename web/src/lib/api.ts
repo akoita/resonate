@@ -5175,6 +5175,17 @@ export type AssistantSignInRequest = {
   expiresAt: string;
 };
 
+/**
+ * #3004: who the person is after "Continue with Claude". `linked`: their
+ * Claude account signs them in; `email`: an account has their Claude email and
+ * they sign in to it to link; `new`: they create a Resonate account to finish.
+ */
+export type ClaudeSignInMatch = "linked" | "email" | "new";
+
+export type AssistantSignInRequestWithClaude = AssistantSignInRequest & {
+  claude: { match: ClaudeSignInMatch; email: string | null; name: string | null };
+};
+
 export type ConnectedAssistant = {
   id: string;
   clientName: string;
@@ -5217,11 +5228,41 @@ export async function answerAssistantSignInRequest(
   token: string,
   uid: string,
   answer: "allow" | "cancel",
+  /** #3004: links the Claude account the person continued with, when it is theirs. */
+  claudeTicket?: string | null,
 ): Promise<{ redirectTo: string }> {
   return apiRequest<{ redirectTo: string }>(
     `/assistant-auth/interactions/${encodeURIComponent(uid)}/${answer}`,
-    { method: "POST" },
+    {
+      method: "POST",
+      ...(answer === "allow" && claudeTicket ? { body: JSON.stringify({ claudeTicket }) } : {}),
+    },
     token,
+  );
+}
+
+/** #3004: the request after "Continue with Claude"; the one-time ticket stands in for a Resonate session. */
+export async function getAssistantSignInRequestWithClaude(
+  uid: string,
+  ticket: string,
+): Promise<AssistantSignInRequestWithClaude> {
+  return apiRequest<AssistantSignInRequestWithClaude>(
+    `/assistant-auth/interactions/${encodeURIComponent(uid)}/claude?ticket=${encodeURIComponent(ticket)}`,
+    {},
+    null,
+  );
+}
+
+/** #3004: Allow or Cancel for a person whose linked Claude account signed them in. */
+export async function answerAssistantSignInRequestWithClaude(
+  uid: string,
+  ticket: string,
+  answer: "allow" | "cancel",
+): Promise<{ redirectTo: string }> {
+  return apiRequest<{ redirectTo: string }>(
+    `/assistant-auth/interactions/${encodeURIComponent(uid)}/claude/${answer}`,
+    { method: "POST", body: JSON.stringify({ ticket }) },
+    null,
   );
 }
 
