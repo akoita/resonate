@@ -1,9 +1,48 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GoogleGenAI } from '@google/genai';
 import { randomUUID } from 'crypto';
 import { EventBus } from '../shared/event_bus';
 import { RealtimeAudioEvent, RealtimeDisconnectedEvent } from '../../events/event_types';
+
+export const LYRIA_REALTIME_UNAVAILABLE_CODE = 'REALTIME_UNAVAILABLE' as const;
+export const LYRIA_REALTIME_RETIRED_REASON = 'lyria_realtime_retired' as const;
+export const LYRIA_REALTIME_RETIRED_MESSAGE =
+  'Live AI music sessions are unavailable because Google retired the Lyria RealTime Live Music endpoint. Manual stem mixing and your saved drafts are unaffected; no credits were used.';
+
+export interface RealtimeAvailability {
+  available: boolean;
+  code?: typeof LYRIA_REALTIME_UNAVAILABLE_CODE;
+  reason?: typeof LYRIA_REALTIME_RETIRED_REASON;
+  message?: string;
+}
+
+export class LyriaRealtimeUnavailableError extends Error {
+  readonly code = LYRIA_REALTIME_UNAVAILABLE_CODE;
+  readonly reason = LYRIA_REALTIME_RETIRED_REASON;
+
+  constructor(message: string = LYRIA_REALTIME_RETIRED_MESSAGE) {
+    super(message);
+    this.name = 'LyriaRealtimeUnavailableError';
+  }
+}
+
+export interface RealtimeTransportCallbacks {
+  onmessage: (message: any) => void;
+  onerror: (error: any) => void;
+  onclose: () => void;
+}
+
+export interface RealtimeSdkSession {
+  setWeightedPrompts: (args: any) => Promise<void>;
+  setMusicGenerationConfig: (args: any) => Promise<void>;
+  resetContext: () => Promise<void>;
+  play: () => Promise<void>;
+  stop: () => void | Promise<void>;
+}
+
+export interface RealtimeSessionTransport {
+  connect: (options: { callbacks: RealtimeTransportCallbacks }) => Promise<RealtimeSdkSession>;
+}
 
 /** Verified identity and connection that own a realtime session. */
 export interface RealtimeSessionOwner {
@@ -35,7 +74,7 @@ interface RealtimeSession {
   userId: string;
   socketId: string;
   trackId: string;
-  sdkSession: any | null; // @google/genai music session
+  sdkSession: RealtimeSdkSession | null;
   controls: Required<RealtimeControlUpdate>;
   chunks: Buffer[];
   isRecording: boolean;
@@ -53,33 +92,45 @@ class RealtimeSessionCancelledError extends Error {
 }
 
 /**
- * Manages Lyria RealTime sessions for live AI music generation.
+ * Manages Lyria RealTime session lifecycle and compatibility guards.
  *
- * Uses the @google/genai SDK's `client.live.music.connect()` to establish
- * WebSocket sessions with the Lyria RealTime API. Streams audio chunks
- * back to the frontend via the EventBus. The service handles:
- * - Session lifecycle (start/stop/timeout) via SDK session controls
- * - Control mapping (BPM, key, density, brightness)
- * - Session recording (concatenate chunks into WAV)
+ * Google retired the upstream Live Music endpoint (`lyria-realtime-exp`), so
+ * production configuration provides no live transport and all session attempts
+ * fail closed with `LyriaRealtimeUnavailableError` without initiating any paid
+ * render or touching generation credits.
  *
- * EXPERIMENTAL: Lyria RealTime API may change. The service degrades
- * gracefully if the API is unavailable.
+ * Tests can override `createTransport()` to exercise session ownership and
+ * lifecycle invariants with a simulated transport.
  */
 @Injectable()
 export class LyriaRealtimeService implements OnModuleDestroy {
   private readonly logger = new Logger(LyriaRealtimeService.name);
   private readonly sessions = new Map<string, RealtimeSession>();
-  private readonly client: GoogleGenAI;
-  private readonly apiKey: string;
   private readonly idleTimeoutMs = 60_000; // 60s idle timeout
+  private transport: RealtimeSessionTransport | null | undefined;
   private shuttingDown = false;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly eventBus: EventBus,
   ) {
-    this.apiKey = this.configService.get<string>('GOOGLE_AI_API_KEY', '');
-    this.client = new GoogleGenAI({ apiKey: this.apiKey, apiVersion: 'v1alpha' });
+    // Keep ConfigService injected for Nest module wiring compatibility.
+    void this.configService;
+  }
+
+  /**
+   * Returns null in production because Google retired the Live Music endpoint.
+   * Subclasses in unit tests may override this to supply a simulated transport.
+   */
+  protected createTransport(): RealtimeSessionTransport | null {
+    return null;
+  }
+
+  private getTransport(): RealtimeSessionTransport | null {
+    if (this.transport === undefined) {
+      this.transport = this.createTransport();
+    }
+    return this.transport;
   }
 
   onModuleDestroy() {
@@ -93,17 +144,32 @@ export class LyriaRealtimeService implements OnModuleDestroy {
   }
 
   /**
-   * Check whether the Lyria RealTime API is configured and available.
+   * Describe whether live realtime sessions are available.
+   */
+  getAvailability(): RealtimeAvailability {
+    if (this.shuttingDown || !this.getTransport()) {
+      return {
+        available: false,
+        code: LYRIA_REALTIME_UNAVAILABLE_CODE,
+        reason: LYRIA_REALTIME_RETIRED_REASON,
+        message: LYRIA_REALTIME_RETIRED_MESSAGE,
+      };
+    }
+    return { available: true };
+  }
+
+  /**
+   * Check whether a live realtime session transport is available.
    */
   isAvailable(): boolean {
-    return !!this.apiKey;
+    return this.getAvailability().available;
   }
 
   /**
    * Start a new realtime generation session.
    *
-   * Connects to the Lyria RealTime API via the @google/genai SDK and
-   * begins streaming audio chunks. Emits `realtime.audio` events via EventBus.
+   * Fails closed with `LyriaRealtimeUnavailableError` when the endpoint is
+   * retired or provider setup fails, without leaving degraded sessions active.
    */
   async startSession(params: RealtimeSessionParams): Promise<string> {
     if (
@@ -114,11 +180,11 @@ export class LyriaRealtimeService implements OnModuleDestroy {
       throw new Error('Invalid realtime session request');
     }
 
-    const sessionId = `rt_${randomUUID()}`;
-
     if (!this.isAvailable()) {
-      this.logger.warn('Lyria RealTime API not configured (no API key), creating mock session');
+      throw new LyriaRealtimeUnavailableError();
     }
+
+    const sessionId = `rt_${randomUUID()}`;
 
     const session: RealtimeSession = {
       id: sessionId,
@@ -141,7 +207,7 @@ export class LyriaRealtimeService implements OnModuleDestroy {
 
     this.sessions.set(sessionId, session);
 
-    // Attempt to connect via SDK
+    // Attempt to connect via transport
     try {
       await this.connectSession(session);
       this.assertCurrentActiveSession(session);
@@ -151,9 +217,11 @@ export class LyriaRealtimeService implements OnModuleDestroy {
         throw new RealtimeSessionCancelledError();
       }
 
-      this.logger.warn(`Failed to connect to Lyria RealTime API: ${error}. Session ${sessionId} in degraded mode.`);
-      // Session stays active but in degraded mode (no SDK session)
-      // Frontend can still use existing stems
+      this.logger.warn(`Realtime session ${sessionId} unavailable: ${error instanceof Error ? error.message : error}`);
+      this.cleanupSession(session, { publishDisconnect: false, stopProvider: false });
+      throw error instanceof LyriaRealtimeUnavailableError
+        ? error
+        : new LyriaRealtimeUnavailableError();
     }
 
     this.assertCurrentActiveSession(session);
@@ -327,7 +395,7 @@ export class LyriaRealtimeService implements OnModuleDestroy {
     return session;
   }
 
-  private stopSdkSession(sdkSession: any): void {
+  private stopSdkSession(sdkSession: RealtimeSdkSession | null): void {
     if (!sdkSession || typeof sdkSession.stop !== 'function') return;
 
     try {
@@ -384,18 +452,17 @@ export class LyriaRealtimeService implements OnModuleDestroy {
   }
 
   /**
-   * Connect to the Lyria RealTime API via @google/genai SDK.
+   * Connect via the configured session transport.
    */
   private async connectSession(session: RealtimeSession): Promise<void> {
-    if (!this.apiKey) {
-      // No API key configured — session works in degraded mode
-      return;
+    const transport = this.getTransport();
+    if (!transport) {
+      throw new LyriaRealtimeUnavailableError();
     }
 
     this.assertCurrentActiveSession(session);
 
-    const sdkSession = await this.client.live.music.connect({
-      model: 'models/lyria-realtime-exp',
+    const sdkSession = await transport.connect({
       callbacks: {
         onmessage: (message: any) => {
           if (message.serverContent?.audioChunks) {

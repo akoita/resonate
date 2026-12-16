@@ -5,6 +5,11 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE } from '../lib/api';
 import { useAuth } from '../components/auth/AuthProvider';
 
+export const LYRIA_REALTIME_UNAVAILABLE_CODE = 'REALTIME_UNAVAILABLE' as const;
+export const LYRIA_REALTIME_RETIRED_REASON = 'lyria_realtime_retired' as const;
+export const LYRIA_REALTIME_UNAVAILABLE_MESSAGE =
+  'Live AI music sessions are unavailable because Google retired the Lyria RealTime Live Music endpoint. Manual stem mixing and your saved drafts are unaffected; no credits were used.';
+
 interface RealtimeControls {
   bpm: number;
   key: string;
@@ -12,13 +17,27 @@ interface RealtimeControls {
   brightness: number;
 }
 
-interface UseLyriaRealtimeReturn {
+export interface UseLyriaRealtimeOptions {
+  /** Allow opening a Socket.IO connection for testing stale-client/server retirement flows. */
+  allowSocketConnect?: boolean;
+}
+
+interface RealtimeErrorPayload {
+  code?: string;
+  message?: string;
+  reason?: string;
+  retired?: boolean;
+}
+
+export interface UseLyriaRealtimeReturn {
   /** Whether a realtime session is active */
   isStreaming: boolean;
   /** Whether currently recording the session */
   isRecording: boolean;
   /** Whether the Lyria RealTime API is available */
   isAvailable: boolean;
+  /** Structured reason when realtime sessions are unavailable */
+  unavailableReason: string | null;
   /** Current control values */
   controls: RealtimeControls;
   /** Error message if any */
@@ -40,15 +59,19 @@ interface UseLyriaRealtimeReturn {
 /**
  * Hook for managing Lyria RealTime interactive generation sessions.
  *
- * Connects to the backend via Socket.IO and receives streamed PCM audio
- * chunks which are decoded and played via the Web Audio API using
- * double-buffered AudioBufferSourceNodes for gapless playback.
+ * Google retired the upstream Live Music endpoint, so this hook defaults to
+ * unavailable (`allowSocketConnect = false`) and never dials a live session or
+ * triggers another paid render. Existing manual mixing and recordings stay intact.
  */
-export function useLyriaRealtime(): UseLyriaRealtimeReturn {
+export function useLyriaRealtime(options: UseLyriaRealtimeOptions = {}): UseLyriaRealtimeReturn {
+  const allowSocketConnect = options.allowSocketConnect ?? false;
   const { token } = useAuth();
   const [isStreaming, setIsStreaming] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [isAvailable, setIsAvailable] = useState(true);
+  const [isAvailable, setIsAvailable] = useState(allowSocketConnect);
+  const [unavailableReason, setUnavailableReason] = useState<string | null>(
+    allowSocketConnect ? null : LYRIA_REALTIME_RETIRED_REASON,
+  );
   const [error, setError] = useState<string | null>(null);
   const [recordedAudio, setRecordedAudio] = useState<string | null>(null);
   const [controls, setControls] = useState<RealtimeControls>({
@@ -58,6 +81,7 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
     brightness: 50,
   });
 
+  const unavailableRef = useRef(!allowSocketConnect);
   const socketRef = useRef<Socket | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -126,7 +150,7 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
 
   // Get or create Socket.IO connection
   const getSocket = useCallback(() => {
-    if (socketRef.current?.connected) return socketRef.current;
+    if (socketRef.current) return socketRef.current;
 
     const backendUrl = API_BASE;
     const socket = io(backendUrl, {
@@ -135,6 +159,7 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
     });
 
     socket.on('connect', () => {
+      if (socketRef.current !== socket) return;
       console.log('[LyriaRealtime] Socket connected');
     });
 
@@ -143,15 +168,27 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
       sessionIdRef.current = null;
       setIsStreaming(false);
       setIsRecording(false);
-      setRecordedAudio(null);
-      setError(null);
+      if (!unavailableRef.current) {
+        setError(null);
+      }
     });
 
     socket.on('realtime:started', (data: { sessionId: string; available: boolean }) => {
       if (socketRef.current !== socket) return;
+      if (!data.available) {
+        unavailableRef.current = true;
+        sessionIdRef.current = null;
+        setIsAvailable(false);
+        setUnavailableReason(LYRIA_REALTIME_RETIRED_REASON);
+        setIsStreaming(false);
+        setIsRecording(false);
+        setError(LYRIA_REALTIME_UNAVAILABLE_MESSAGE);
+        return;
+      }
       sessionIdRef.current = data.sessionId;
       setIsStreaming(true);
-      setIsAvailable(data.available);
+      setIsAvailable(true);
+      setUnavailableReason(null);
       setError(null);
       console.log(`[LyriaRealtime] Session started: ${data.sessionId}`);
     });
@@ -189,10 +226,26 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
       setIsRecording(false);
     });
 
-    socket.on('realtime:error', (data: { message: string }) => {
+    socket.on('realtime:error', (data: RealtimeErrorPayload) => {
       if (socketRef.current !== socket) return;
-      setError(data.message);
-      console.error(`[LyriaRealtime] Error: ${data.message}`);
+      const message = data.message || 'Realtime operation failed';
+      if (data.code === LYRIA_REALTIME_UNAVAILABLE_CODE || data.retired) {
+        unavailableRef.current = true;
+        sessionIdRef.current = null;
+        setIsAvailable(false);
+        setUnavailableReason(data.reason ?? LYRIA_REALTIME_RETIRED_REASON);
+        setIsStreaming(false);
+        setIsRecording(false);
+        setError(data.message || LYRIA_REALTIME_UNAVAILABLE_MESSAGE);
+      } else if (data.code === 'SESSION_ACCESS_DENIED' || data.code === 'AUTH_REQUIRED') {
+        sessionIdRef.current = null;
+        setIsStreaming(false);
+        setIsRecording(false);
+        setError(message);
+      } else {
+        setError(message);
+      }
+      console.error(`[LyriaRealtime] Error: ${message}`);
     });
 
     socketRef.current = socket;
@@ -201,6 +254,16 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
 
 
   const start = useCallback((trackId: string) => {
+    if (unavailableRef.current) {
+      sessionIdRef.current = null;
+      setIsAvailable(false);
+      setUnavailableReason((prev) => prev ?? LYRIA_REALTIME_RETIRED_REASON);
+      setIsStreaming(false);
+      setIsRecording(false);
+      setError((prev) => prev || LYRIA_REALTIME_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
     if (!token) {
       setError('Authentication required');
       return;
@@ -257,14 +320,18 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
   }, []);
 
   // A token change invalidates the connection and any session it carried.
-  // Recreate it lazily only when this hook already had an active socket.
+  // Recreate it lazily only when this hook already had an active socket and
+  // realtime sessions are not marked unavailable.
   useEffect(() => {
-    const hadSocket = socketRef.current !== null;
-    socketRef.current?.disconnect();
-    socketRef.current = null;
+    const previousSocket = socketRef.current;
+    const hadSocket = previousSocket !== null;
+    previousSocket?.disconnect();
+    if (socketRef.current === previousSocket) {
+      socketRef.current = null;
+    }
     sessionIdRef.current = null;
 
-    if (hadSocket && token) {
+    if (hadSocket && token && !unavailableRef.current) {
       getSocket();
     }
   }, [getSocket, token]);
@@ -284,6 +351,7 @@ export function useLyriaRealtime(): UseLyriaRealtimeReturn {
     isStreaming,
     isRecording,
     isAvailable,
+    unavailableReason,
     controls,
     error,
     start,
