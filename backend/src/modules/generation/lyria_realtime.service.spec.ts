@@ -1,16 +1,31 @@
-const mockConnect = jest.fn();
-
-jest.mock('@google/genai', () => ({
-  GoogleGenAI: jest.fn().mockImplementation(() => ({
-    live: { music: { connect: mockConnect } },
-  })),
-}));
-
+import * as fs from 'fs';
+import * as path from 'path';
 import { EventBus } from '../shared/event_bus';
 import {
+  LYRIA_REALTIME_RETIRED_MESSAGE,
+  LYRIA_REALTIME_RETIRED_REASON,
+  LYRIA_REALTIME_UNAVAILABLE_CODE,
   LyriaRealtimeService,
+  LyriaRealtimeUnavailableError,
+  RealtimeSdkSession,
   RealtimeSessionOwner,
+  RealtimeSessionTransport,
+  RealtimeTransportCallbacks,
 } from './lyria_realtime.service';
+
+class SimulatedLyriaRealtimeService extends LyriaRealtimeService {
+  constructor(
+    configService: any,
+    eventBus: EventBus,
+    private readonly simulatedTransport: RealtimeSessionTransport,
+  ) {
+    super(configService, eventBus);
+  }
+
+  protected override createTransport(): RealtimeSessionTransport {
+    return this.simulatedTransport;
+  }
+}
 
 describe('LyriaRealtimeService', () => {
   const owner: RealtimeSessionOwner = { userId: 'user-1', socketId: 'socket-a' };
@@ -18,6 +33,7 @@ describe('LyriaRealtimeService', () => {
   const otherSocket = { userId: 'user-1', socketId: 'socket-b' };
   let service: LyriaRealtimeService;
   let eventBus: EventBus;
+  let mockConnect: jest.Mock<Promise<RealtimeSdkSession>, [{ callbacks: RealtimeTransportCallbacks }]>;
   let sdkSession: {
     setWeightedPrompts: jest.Mock;
     setMusicGenerationConfig: jest.Mock;
@@ -25,7 +41,16 @@ describe('LyriaRealtimeService', () => {
     play: jest.Mock;
     stop: jest.Mock;
   };
-  let callbacks: { onmessage: (message: any) => void; onclose: () => void };
+  let callbacks: RealtimeTransportCallbacks;
+
+  function makeConfigService(apiKey = 'test-api-key') {
+    return {
+      get: jest.fn().mockImplementation((key: string, fallback?: string) => {
+        if (key === 'GOOGLE_AI_API_KEY') return apiKey;
+        return fallback ?? '';
+      }),
+    };
+  }
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -39,17 +64,15 @@ describe('LyriaRealtimeService', () => {
       stop: jest.fn().mockResolvedValue(undefined),
     };
     callbacks = undefined as any;
-    mockConnect.mockImplementation(async ({ callbacks: nextCallbacks }) => {
+    mockConnect = jest.fn(async ({ callbacks: nextCallbacks }: { callbacks: RealtimeTransportCallbacks }) => {
       callbacks = nextCallbacks;
       return sdkSession;
     });
-    const configService = {
-      get: jest.fn().mockImplementation((key: string, fallback?: string) => {
-        if (key === 'GOOGLE_AI_API_KEY') return 'test-api-key';
-        return fallback ?? '';
-      }),
-    };
-    service = new LyriaRealtimeService(configService as any, eventBus);
+    service = new SimulatedLyriaRealtimeService(
+      makeConfigService() as any,
+      eventBus,
+      { connect: mockConnect },
+    );
   });
 
   afterEach(() => {
@@ -179,5 +202,68 @@ describe('LyriaRealtimeService', () => {
     expect(audio).toHaveBeenCalledTimes(1);
     expect(() => service.stopRecording(sessionId, owner))
       .toThrow('Realtime session unavailable');
+  });
+
+  describe('retired Live Music compatibility (#2977)', () => {
+    it('fails closed by default even when GOOGLE_AI_API_KEY is configured', async () => {
+      const defaultService = new LyriaRealtimeService(makeConfigService('live-key') as any, eventBus);
+      const published: string[] = [];
+      eventBus.subscribe('realtime.audio', () => published.push('realtime.audio'));
+      eventBus.subscribe('realtime.disconnected', () => published.push('realtime.disconnected'));
+
+      expect(defaultService.isAvailable()).toBe(false);
+      expect(defaultService.getAvailability()).toEqual({
+        available: false,
+        code: LYRIA_REALTIME_UNAVAILABLE_CODE,
+        reason: LYRIA_REALTIME_RETIRED_REASON,
+        message: LYRIA_REALTIME_RETIRED_MESSAGE,
+      });
+
+      await expect(defaultService.startSession({ trackId: 'track-1', owner }))
+        .rejects.toThrow(LyriaRealtimeUnavailableError);
+      expect((defaultService as any).sessions.size).toBe(0);
+      expect(published).toEqual([]);
+      expect(mockConnect).not.toHaveBeenCalled();
+
+      await expect(defaultService.updateControls('rt_stale', owner, { bpm: 130 }))
+        .rejects.toThrow('Realtime session unavailable');
+      expect(() => defaultService.startRecording('rt_stale', owner))
+        .toThrow('Realtime session unavailable');
+      expect(() => defaultService.stopRecording('rt_stale', owner))
+        .toThrow('Realtime session unavailable');
+      expect(() => defaultService.stopSession('rt_stale', owner))
+        .toThrow('Realtime session unavailable');
+
+      defaultService.onModuleDestroy();
+    });
+
+    it('fails closed without leaving a silent degraded session when transport connect rejects', async () => {
+      mockConnect.mockRejectedValueOnce(new Error('404 models/lyria-realtime-exp not found'));
+
+      await expect(service.startSession({ trackId: 'track-1', owner }))
+        .rejects.toThrow(LyriaRealtimeUnavailableError);
+      expect((service as any).sessions.size).toBe(0);
+    });
+
+    it('never references the retired endpoint or paid generation/credit services in realtime paths', () => {
+      const serviceSource = fs.readFileSync(
+        path.resolve(__dirname, 'lyria_realtime.service.ts'),
+        'utf8',
+      );
+      const gatewaySource = fs.readFileSync(
+        path.resolve(__dirname, '../shared/events.gateway.ts'),
+        'utf8',
+      );
+
+      for (const source of [serviceSource, gatewaySource]) {
+        expect(source).not.toMatch(/models\/lyria-realtime-exp/);
+        expect(source).not.toMatch(/\bGenerationCreditsService\b/);
+        expect(source).not.toMatch(/\bGenerationService\b/);
+        expect(source).not.toMatch(/\bLyriaClient\b/);
+        expect(source).not.toMatch(/\bRemixService\b/);
+        expect(source).not.toMatch(/\bcreateGeneration\b/);
+      }
+      expect(serviceSource).not.toMatch(/@google\/genai/);
+    });
   });
 });

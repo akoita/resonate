@@ -1,5 +1,11 @@
 import { EventsGateway } from "./events.gateway";
 import { EventBus } from "./event_bus";
+import {
+  LYRIA_REALTIME_RETIRED_MESSAGE,
+  LYRIA_REALTIME_RETIRED_REASON,
+  LyriaRealtimeService,
+  LyriaRealtimeUnavailableError,
+} from "../generation/lyria_realtime.service";
 
 describe("EventsGateway", () => {
   function createGateway() {
@@ -410,6 +416,116 @@ describe("EventsGateway", () => {
     );
     expect(client.emit).not.toHaveBeenCalledWith("realtime:started", expect.anything());
     gateway.onModuleDestroy();
+  });
+
+  describe("retired Lyria RealTime compatibility (#2977)", () => {
+    it("emits REALTIME_UNAVAILABLE with retirement explanation when realtime is unavailable", async () => {
+      const { gateway, lyriaRealtime } = createGateway();
+      lyriaRealtime.isAvailable.mockReturnValue(false);
+      lyriaRealtime.getAvailability = jest.fn().mockReturnValue({
+        available: false,
+        code: "REALTIME_UNAVAILABLE",
+        reason: LYRIA_REALTIME_RETIRED_REASON,
+        message: LYRIA_REALTIME_RETIRED_MESSAGE,
+      });
+      const client = createClient("socket-retired");
+
+      await gateway.handleRealtimeStart(client, { trackId: "track-1" });
+
+      expect(lyriaRealtime.startSession).not.toHaveBeenCalled();
+      expect(client.emit).not.toHaveBeenCalledWith("realtime:started", expect.anything());
+      expect(client.emit).toHaveBeenCalledWith("realtime:error", {
+        code: "REALTIME_UNAVAILABLE",
+        reason: LYRIA_REALTIME_RETIRED_REASON,
+        retired: true,
+        message: LYRIA_REALTIME_RETIRED_MESSAGE,
+      });
+      gateway.onModuleDestroy();
+    });
+
+    it("maps LyriaRealtimeUnavailableError from startSession to REALTIME_UNAVAILABLE", async () => {
+      const { gateway, lyriaRealtime } = createGateway();
+      lyriaRealtime.startSession.mockRejectedValueOnce(new LyriaRealtimeUnavailableError());
+      const client = createClient("socket-race");
+
+      await gateway.handleRealtimeStart(client, { trackId: "track-1" });
+
+      expect(client.emit).not.toHaveBeenCalledWith("realtime:started", expect.anything());
+      expect(client.emit).toHaveBeenCalledWith("realtime:error", {
+        code: "REALTIME_UNAVAILABLE",
+        reason: LYRIA_REALTIME_RETIRED_REASON,
+        retired: true,
+        message: LYRIA_REALTIME_RETIRED_MESSAGE,
+      });
+      gateway.onModuleDestroy();
+    });
+
+    it("returns clear retirement error to stale clients and reconnects without invoking mutations", async () => {
+      const eventBus = new EventBus();
+      const configService = { get: jest.fn().mockReturnValue("configured-key") } as any;
+      const realLyriaRealtime = new LyriaRealtimeService(configService, eventBus);
+      const authService = {
+        verifyAccessToken: jest.fn().mockReturnValue({ userId: "user-1" }),
+      } as any;
+      const gateway = new EventsGateway(eventBus, realLyriaRealtime, authService);
+      gateway.server = {
+        emit: jest.fn(),
+        to: jest.fn().mockReturnValue({ emit: jest.fn() }),
+        sockets: { sockets: new Map() },
+      } as any;
+
+      const published: string[] = [];
+      for (const name of [
+        "generation.started",
+        "generation.progress",
+        "generation.completed",
+        "generation.failed",
+        "generation.credits_debited",
+        "generation.credits_insufficient",
+        "realtime.audio",
+      ] as const) {
+        eventBus.subscribe(name, () => published.push(name));
+      }
+
+      const staleClient = createClient("socket-stale-1");
+      await gateway.handleRealtimeControl(staleClient, { sessionId: "rt_old", bpm: 128 });
+      await gateway.handleRecordStart(staleClient, { sessionId: "rt_old" });
+      await gateway.handleRecordStop(staleClient, { sessionId: "rt_old" });
+      await gateway.handleRealtimeStop(staleClient, { sessionId: "rt_old" });
+      gateway.handleDisconnect(staleClient);
+
+      const reconnectedClient = createClient("socket-reconnected-2");
+      await gateway.handleRealtimeStart(reconnectedClient, { trackId: "track-1" });
+      await gateway.handleRealtimeControl(reconnectedClient, { sessionId: "rt_old", bpm: 140 });
+
+      expect(staleClient.emit).toHaveBeenCalledTimes(4);
+      for (const call of staleClient.emit.mock.calls) {
+        expect(call[0]).toBe("realtime:error");
+        expect(call[1]).toEqual(expect.objectContaining({
+          code: "REALTIME_UNAVAILABLE",
+          reason: LYRIA_REALTIME_RETIRED_REASON,
+          retired: true,
+        }));
+      }
+      expect(staleClient.emit).not.toHaveBeenCalledWith("realtime:recorded", expect.anything());
+      expect(staleClient.emit).not.toHaveBeenCalledWith("realtime:stopped", expect.anything());
+
+      expect(reconnectedClient.emit).toHaveBeenCalledTimes(2);
+      expect(reconnectedClient.emit).not.toHaveBeenCalledWith("realtime:started", expect.anything());
+      for (const call of reconnectedClient.emit.mock.calls) {
+        expect(call[0]).toBe("realtime:error");
+        expect(call[1]).toEqual(expect.objectContaining({
+          code: "REALTIME_UNAVAILABLE",
+          reason: LYRIA_REALTIME_RETIRED_REASON,
+          retired: true,
+        }));
+      }
+      expect(published).toEqual([]);
+
+      realLyriaRealtime.onModuleDestroy();
+      gateway.onModuleDestroy();
+      eventBus.onModuleDestroy();
+    });
   });
 
   it("has no client message that broadcasts a marketplace listing", () => {

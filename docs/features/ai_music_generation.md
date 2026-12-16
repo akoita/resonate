@@ -82,21 +82,32 @@ and are not subject to this HTTP-boundary check.
 
 ## Realtime Generation Sessions
 
-Interactive Lyria sessions use the Socket.IO transport and require an access
-token in the connection `auth` payload. The backend derives the user identity
-from the verified JWT subject and binds each opaque `rt_<UUID>` session to both
-that user and the originating socket connection. Control, stop, and recording
-operations are accepted only from that same connection; recorded audio is
-delivered only to its owner.
+Google retired the upstream Live Music endpoint (`models/lyria-realtime-exp`), so
+interactive Lyria RealTime sessions are disabled and fail closed across every
+entry point (#2977; the original streaming mixer proposal in #348 stays separate):
 
-Session ownership, audio buffers, and provider lifecycle state are process
-local. Deployments with more than one backend instance therefore need sticky
-routing for the lifetime of a realtime socket/session (or a future shared
-session store and event transport).
+- `LyriaRealtimeService.getAvailability()` / `isAvailable()` report
+  `available: false` with `code: "REALTIME_UNAVAILABLE"` and
+  `reason: "lyria_realtime_retired"`.
+- `EventsGateway` refuses `realtime:start` as well as stale-client or
+  reconnected `realtime:control`, `realtime:stop`, `realtime:record-start`, and
+  `realtime:record-stop` requests with `realtime:error` (`code: "REALTIME_UNAVAILABLE"`,
+  `reason: "lyria_realtime_retired"`, `retired: true`) and a clear explanation.
+- `useLyriaRealtime` defaults to retired without opening a realtime socket,
+  never dials another paid render as a fallback, and preserves manual stem mixing
+  (`MixerConsole`), existing drafts, and any previously captured local recording
+  across disconnects and reconnects.
+- Retired realtime attempts never debit generation credits or strand reservations
+  (and ownership/auth isolation from #1678 remains enforced for any simulated
+  transport).
 
 ## Verification
 
-- Realtime ownership: `cd backend && npx jest --runInBand --no-cache src/modules/shared/events.gateway.spec.ts src/modules/generation/lyria_realtime.service.spec.ts`
+- Realtime retirement & ownership (unit):
+  `cd backend && npx jest --runInBand --no-cache src/modules/generation/lyria_realtime.service.spec.ts src/modules/shared/events.gateway.spec.ts`
+- Realtime retirement (integration):
+  `cd backend && npm run test:integration -- src/tests/lyria_realtime_retired.integration.spec.ts`
 - Backend: `cd backend && npm run test -- generation.error_normalization.spec.ts generation.controller.spec.ts`
 - Integration: `cd backend && npm run test:integration -- generation.integration.spec.ts`
-- Frontend: `cd web && npm run test:unit -- rightsOnboarding.test.ts`
+- Frontend: `cd web && npx vitest run src/hooks/useLyriaRealtime.test.ts src/components/player/MixerConsole.test.tsx src/lib/help`
+- Frontend rights onboarding: `cd web && npm run test:unit -- rightsOnboarding.test.ts`
