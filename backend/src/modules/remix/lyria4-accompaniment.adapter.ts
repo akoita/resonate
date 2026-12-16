@@ -1,10 +1,20 @@
+import { GoogleGenAI } from "@google/genai";
 import { Injectable } from "@nestjs/common";
 import { createHash } from "crypto";
-import type { Lyria4TransportMode } from "./lyria4-pilot-eligibility.policy";
+import {
+  getUnresolvedLyria4Requirements,
+  LYRIA4_AUDIO_REFERENCE_MAX_BYTES,
+  LYRIA4_AUDIO_REFERENCE_MAX_SECONDS,
+  resolveLyria4PilotConfigFromEnv,
+  type Lyria4TransportMode,
+} from "./lyria4-pilot-eligibility.policy";
 
 export const LYRIA4_ACCOMPANIMENT_TRANSPORT = Symbol(
   "LYRIA4_ACCOMPANIMENT_TRANSPORT",
 );
+
+export const LYRIA4_DEFAULT_ACCOMPANIMENT_MODEL = "lyria-4" as const;
+export const LYRIA4_DEFAULT_TIMEOUT_MS = 180_000;
 
 export const LYRIA4_MAX_OUTPUT_BYTES = 25 * 1024 * 1024;
 export const LYRIA4_ALLOWED_OUTPUT_MIME_TYPES = [
@@ -31,6 +41,9 @@ export type Lyria4AccompanimentTransportRequest = {
   promptHash: string;
   /** Kept in memory for the transport call only; never logged or persisted. */
   prompt?: string;
+  /** Minimized rights-cleared instrumental clip sent only in external mode. */
+  referenceAudio?: Buffer;
+  referenceAudioMimeType?: string;
 };
 
 export type Lyria4AccompanimentTransportResponse = {
@@ -343,7 +356,312 @@ export class SimulatedLyria4AccompanimentTransport
   ): Promise<Lyria4AccompanimentReconcileResult> {
     return {
       status: "not_found",
-      errorCode: `simulated_not_found:${providerRequestId}`,
+      errorCode: `stateless_reconcile_unsupported:${providerRequestId}`,
     };
   }
+}
+
+export function detectLyria4AudioMimeType(
+  audio: Buffer,
+  declaredMimeType?: string,
+): string {
+  const normalized = normalizeMimeType(declaredMimeType);
+  if (
+    (LYRIA4_ALLOWED_OUTPUT_MIME_TYPES as readonly string[]).includes(normalized)
+  ) {
+    return normalized;
+  }
+  if (
+    audio.length >= 12 &&
+    audio.subarray(0, 4).toString("ascii") === "RIFF" &&
+    audio.subarray(8, 12).toString("ascii") === "WAVE"
+  ) {
+    return "audio/wav";
+  }
+  if (hasFlacHeader(audio)) {
+    return "audio/flac";
+  }
+  if (hasMp3Header(audio)) {
+    return "audio/mpeg";
+  }
+  return "audio/mpeg";
+}
+
+export function buildControlledAccompanimentPrompt(
+  request: Pick<
+    Lyria4AccompanimentTransportRequest,
+    "accompanimentRole" | "startBar" | "bars" | "durationSeconds" | "prompt"
+  >,
+): string {
+  const endBar = request.startBar + request.bars - 1;
+  const lines = [
+    `Generate a ${request.durationSeconds}-second isolated ${request.accompanimentRole} accompaniment for bars ${request.startBar}-${endBar} matching the tempo, key, and rhythmic pocket of the provided instrumental reference clip.`,
+    "Return an instrumental-only part without any vocals, singing, speech, or spoken words.",
+    "Preserve the timing of the reference performance.",
+  ];
+  const userBrief = request.prompt?.trim();
+  if (userBrief) {
+    lines.push(`Musician direction: ${userBrief}`);
+  }
+  return lines.join(" ");
+}
+
+type GenerateContentPartLike = {
+  text?: string;
+  inlineData?: { data?: string; mimeType?: string };
+};
+
+type GenerateContentClientLike = {
+  generateContent: (params: {
+    model: string;
+    contents: unknown;
+    config?: Record<string, unknown>;
+  }) => Promise<{
+    candidates?: Array<{ content?: { parts?: GenerateContentPartLike[] } }>;
+    promptFeedback?: { blockReason?: string };
+  }>;
+};
+
+export type GeminiLyria4AccompanimentTransportOptions = {
+  apiKey?: string;
+  model?: string;
+  timeoutMs?: number;
+  modelsClient?: GenerateContentClientLike;
+};
+
+function isTimeoutOrTransientError(error: unknown): boolean {
+  const status =
+    typeof (error as { status?: unknown })?.status === "number"
+      ? (error as { status: number }).status
+      : undefined;
+  if (status !== undefined && (status === 408 || status === 429 || status >= 500)) {
+    return true;
+  }
+  const message =
+    error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return (
+    message.includes("timeout") ||
+    message.includes("timed out") ||
+    message.includes("abort") ||
+    message.includes("econnreset") ||
+    message.includes("etimedout") ||
+    message.includes("fetch failed") ||
+    message.includes("network")
+  );
+}
+
+/**
+ * Live stateless Lyria 4 accompaniment transport (#2982).
+ *
+ * Uses Gemini v1beta `generateContent` with explicit instrumental reference bounds
+ * and zero silent fallback to other providers.
+ */
+export class GeminiLyria4AccompanimentTransport
+  implements Lyria4AccompanimentTransport
+{
+  readonly mode = "external" as const;
+  private readonly model: string;
+  private readonly timeoutMs: number;
+  private readonly modelsClient: GenerateContentClientLike | null;
+
+  constructor(options: GeminiLyria4AccompanimentTransportOptions = {}) {
+    const apiKey = (options.apiKey ?? process.env.GOOGLE_AI_API_KEY ?? "").trim();
+    const configuredModel = (
+      options.model ??
+      process.env.LYRIA_4_ACCOMPANIMENT_MODEL ??
+      LYRIA4_DEFAULT_ACCOMPANIMENT_MODEL
+    ).trim();
+    this.model = configuredModel || LYRIA4_DEFAULT_ACCOMPANIMENT_MODEL;
+
+    const rawTimeout =
+      options.timeoutMs ??
+      Number.parseInt(process.env.LYRIA_4_REQUEST_TIMEOUT_MS ?? "", 10);
+    this.timeoutMs =
+      Number.isFinite(rawTimeout) && rawTimeout > 0
+        ? rawTimeout
+        : LYRIA4_DEFAULT_TIMEOUT_MS;
+
+    if (options.modelsClient) {
+      this.modelsClient = options.modelsClient;
+    } else if (apiKey) {
+      const client = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
+      this.modelsClient = client.models as unknown as GenerateContentClientLike;
+    } else {
+      this.modelsClient = null;
+    }
+  }
+
+  async submitAccompaniment(
+    request: Lyria4AccompanimentTransportRequest,
+  ): Promise<Lyria4AccompanimentTransportResponse> {
+    if (!this.modelsClient) {
+      return {
+        status: "failed",
+        providerRequestId: request.providerRequestId,
+        errorCode: "lyria4_api_key_missing",
+        retryable: false,
+      };
+    }
+
+    if (!request.referenceAudio || request.referenceAudio.length === 0) {
+      return {
+        status: "failed",
+        providerRequestId: request.providerRequestId,
+        errorCode: "missing_reference_audio",
+        retryable: false,
+      };
+    }
+
+    if (
+      request.referenceAudio.length > LYRIA4_AUDIO_REFERENCE_MAX_BYTES ||
+      !Number.isFinite(request.durationSeconds) ||
+      request.durationSeconds <= 0 ||
+      request.durationSeconds > LYRIA4_AUDIO_REFERENCE_MAX_SECONDS
+    ) {
+      return {
+        status: "failed",
+        providerRequestId: request.providerRequestId,
+        errorCode: "audio_reference_limit_exceeded",
+        retryable: false,
+      };
+    }
+
+    const referenceMimeType =
+      normalizeMimeType(request.referenceAudioMimeType) || "audio/wav";
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Lyria 4 request timed out after ${this.timeoutMs}ms`));
+        }, this.timeoutMs);
+      });
+
+      const response = await Promise.race([
+        this.modelsClient.generateContent({
+          model: this.model,
+          contents: [
+            {
+              inlineData: {
+                mimeType: referenceMimeType,
+                data: request.referenceAudio.toString("base64"),
+              },
+            },
+            {
+              text: buildControlledAccompanimentPrompt(request),
+            },
+          ],
+          config: {
+            responseModalities: ["AUDIO", "TEXT"],
+          },
+        }),
+        timeoutPromise,
+      ]);
+
+      const blockReason = response.promptFeedback?.blockReason;
+      if (blockReason) {
+        return {
+          status: "rejected",
+          providerRequestId: request.providerRequestId,
+          rejectionCode: String(blockReason),
+          rejectionMessage:
+            "Provider blocked this accompaniment request under content safety rules.",
+        };
+      }
+
+      const parts = response.candidates?.[0]?.content?.parts ?? [];
+      let audioBytes: Buffer | null = null;
+      let rawMimeType: string | undefined;
+      const textNotes: string[] = [];
+
+      for (const part of parts) {
+        if (part.text) {
+          textNotes.push(part.text);
+        } else if (!audioBytes && part.inlineData?.data) {
+          audioBytes = Buffer.from(part.inlineData.data, "base64");
+          rawMimeType = part.inlineData.mimeType;
+        }
+      }
+
+      if (!audioBytes || audioBytes.length === 0) {
+        return {
+          status: "failed",
+          providerRequestId: request.providerRequestId,
+          errorCode: "empty_provider_audio",
+          retryable: false,
+        };
+      }
+
+      const mimeType = detectLyria4AudioMimeType(audioBytes, rawMimeType);
+      // Treat live provider renders as full-stereo reference auditions unless a
+      // verified stem-isolation pipeline certifies an isolated part (#2980/#2982).
+      const isolationStatus: Lyria4IsolationStatus = "full_stereo";
+
+      return {
+        status: "completed",
+        providerRequestId: request.providerRequestId,
+        audio: audioBytes,
+        mimeType,
+        durationSeconds: request.durationSeconds,
+        sampleRate: 48_000,
+        channels: 2,
+        synthIdPresent: true,
+        isolationStatus,
+        modelVersion: this.model,
+      };
+    } catch (error) {
+      if (isTimeoutOrTransientError(error)) {
+        return {
+          status: "timeout_uncertain",
+          providerRequestId: request.providerRequestId,
+          errorCode: "provider_timeout_uncertain",
+          retryable: true,
+        };
+      }
+      return {
+        status: "failed",
+        providerRequestId: request.providerRequestId,
+        errorCode: "provider_request_failed",
+        retryable: false,
+      };
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+    }
+  }
+
+  async reconcileRequest(
+    providerRequestId: string,
+  ): Promise<Lyria4AccompanimentReconcileResult> {
+    return {
+      status: "not_found",
+      errorCode: `stateless_reconcile_unsupported:${providerRequestId}`,
+    };
+  }
+}
+
+export function createLyria4AccompanimentTransportFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): Lyria4AccompanimentTransport {
+  const config = resolveLyria4PilotConfigFromEnv(env);
+  const unresolved = getUnresolvedLyria4Requirements(config.resolvedRequirements);
+  const apiKey = env.GOOGLE_AI_API_KEY?.trim();
+
+  if (
+    config.pilotEnabled &&
+    config.externalRequestsEnabled &&
+    unresolved.length === 0 &&
+    Boolean(apiKey)
+  ) {
+    return new GeminiLyria4AccompanimentTransport({
+      apiKey,
+      model: env.LYRIA_4_ACCOMPANIMENT_MODEL?.trim() || undefined,
+      timeoutMs: env.LYRIA_4_REQUEST_TIMEOUT_MS
+        ? Number.parseInt(env.LYRIA_4_REQUEST_TIMEOUT_MS, 10)
+        : undefined,
+    });
+  }
+
+  return new SimulatedLyria4AccompanimentTransport();
 }

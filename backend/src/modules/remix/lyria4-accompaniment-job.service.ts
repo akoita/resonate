@@ -1,3 +1,4 @@
+import { execFile } from "child_process";
 import { InjectQueue } from "@nestjs/bullmq";
 import {
   BadRequestException,
@@ -11,6 +12,10 @@ import {
 import { Prisma } from "@prisma/client";
 import { Queue } from "bullmq";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
+import { promisify } from "util";
 import { prisma } from "../../db/prisma";
 import { GenerationCreditsService } from "../credits/generation-credits.service";
 import { LEDGER_REASON } from "../credits/metered-actions";
@@ -31,6 +36,7 @@ import {
   type SamplePreservationReport,
 } from "./lyria4-sample-preservation";
 import {
+  LYRIA4_AUDIO_REFERENCE_MAX_BYTES,
   LYRIA4_AUDIO_REFERENCE_MAX_SECONDS,
   LYRIA4_PILOT_OPERATION,
   LYRIA4_PILOT_PROVIDER,
@@ -40,6 +46,8 @@ import {
 import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
 import { REMIX_GENERATION_QUEUE } from "./remix-project.service";
 import { AI_GENERATED_AUDIO_TAGS } from "./remix-watermark";
+
+const execFileAsync = promisify(execFile);
 
 export const LYRIA4_ACCOMPANIMENT_JOB = "lyria4-accompaniment" as const;
 
@@ -880,6 +888,32 @@ export class Lyria4AccompanimentJobService {
       return latest ? this.toJobView(latest) : null;
     }
 
+    let referenceAudio: Buffer | undefined;
+    let referenceAudioMimeType: string | undefined;
+    if (this.transport.mode === "external") {
+      const minimized = await this.loadMinimizedReferenceClip({
+        sourceTrackId: job.sourceTrackId,
+        stemIds,
+        startSeconds: job.startSeconds,
+        durationSeconds: job.durationSeconds,
+      });
+      if (!minimized) {
+        await this.refundJobCredits(job.id);
+        const failed = await prisma.lyriaPilotAccompanimentJob.update({
+          where: { id: job.id },
+          data: {
+            status: "failed",
+            failureCode: "reference_audio_unavailable",
+            failureMessage:
+              "Approved instrumental reference audio window could not be prepared within bounds; credits refunded.",
+          },
+        });
+        return this.toJobView(failed);
+      }
+      referenceAudio = minimized.buffer;
+      referenceAudioMimeType = minimized.mimeType;
+    }
+
     let response: Lyria4AccompanimentTransportResponse;
     try {
       response = await this.transport.submitAccompaniment({
@@ -893,6 +927,8 @@ export class Lyria4AccompanimentJobService {
         accompanimentRole: job.accompanimentRole,
         promptHash: job.promptHash,
         prompt: data.prompt,
+        referenceAudio,
+        referenceAudioMimeType,
       });
     } catch (error) {
       this.logger.warn(
@@ -941,6 +977,113 @@ export class Lyria4AccompanimentJobService {
     }
 
     return this.settleCompletedResponse(job.id, response, stemIds);
+  }
+
+  private async loadMinimizedReferenceClip(params: {
+    sourceTrackId: string;
+    stemIds: string[];
+    startSeconds: number;
+    durationSeconds: number;
+  }): Promise<{ buffer: Buffer; mimeType: string } | null> {
+    const stemRows = await prisma.stem.findMany({
+      where: {
+        trackId: params.sourceTrackId,
+        isCurrent: true,
+        type: { not: "vocals" },
+        ...(params.stemIds.length > 0 ? { id: { in: params.stemIds } } : {}),
+      },
+      orderBy: { id: "asc" },
+      select: { id: true, uri: true, mimeType: true, data: true },
+    });
+
+    for (const stem of stemRows) {
+      let rawBuffer: Buffer | null = null;
+      if (stem.data) {
+        rawBuffer = Buffer.isBuffer(stem.data) ? stem.data : Buffer.from(stem.data);
+      } else if (stem.uri && !stem.uri.startsWith("mock://")) {
+        rawBuffer = await this.storageProvider.download(stem.uri).catch(() => null);
+      }
+      if (!rawBuffer || rawBuffer.length === 0) {
+        continue;
+      }
+
+      const rawMime = (stem.mimeType ?? "").toLowerCase();
+      if (rawMime.includes("wav") && params.startSeconds === 0) {
+        try {
+          const parsed = parsePcm16Wav(rawBuffer);
+          const wavDuration = parsed.frameCount / parsed.sampleRate;
+          if (
+            wavDuration <= params.durationSeconds + 0.5 &&
+            rawBuffer.length <= LYRIA4_AUDIO_REFERENCE_MAX_BYTES
+          ) {
+            return { buffer: rawBuffer, mimeType: "audio/wav" };
+          }
+        } catch {
+          // Fall through to ffmpeg slicing below for non-standard WAV containers.
+        }
+      }
+
+      const sliced = await this.sliceReferenceAudioWindow(
+        rawBuffer,
+        rawMime,
+        params.startSeconds,
+        params.durationSeconds,
+      );
+      if (sliced && sliced.length > 0 && sliced.length <= LYRIA4_AUDIO_REFERENCE_MAX_BYTES) {
+        return { buffer: sliced, mimeType: "audio/wav" };
+      }
+    }
+
+    return null;
+  }
+
+  private async sliceReferenceAudioWindow(
+    rawBuffer: Buffer,
+    mimeType: string,
+    startSeconds: number,
+    durationSeconds: number,
+  ): Promise<Buffer | null> {
+    const ext = mimeType.includes("wav")
+      ? "wav"
+      : mimeType.includes("flac")
+        ? "flac"
+        : "mp3";
+    const workDir = await mkdtemp(join(tmpdir(), "lyria4-ref-"));
+    try {
+      const inputPath = join(workDir, `input.${ext}`);
+      const outputPath = join(workDir, "slice.wav");
+      await writeFile(inputPath, rawBuffer);
+      await execFileAsync(
+        "ffmpeg",
+        [
+          "-y",
+          "-ss",
+          String(Math.max(0, startSeconds)),
+          "-t",
+          String(durationSeconds),
+          "-i",
+          inputPath,
+          "-ac",
+          "2",
+          "-ar",
+          "44100",
+          "-f",
+          "wav",
+          outputPath,
+        ],
+        { timeout: 30_000 },
+      );
+      return await readFile(outputPath);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to slice instrumental reference window via ffmpeg: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
+    } finally {
+      await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
+    }
   }
 
   private async quarantineOutput(params: {
