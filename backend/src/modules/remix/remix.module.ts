@@ -18,8 +18,8 @@ import { RemixService } from "./remix.service";
 import { RemixEligibilityService } from "./remix-eligibility.service";
 import { Lyria4PilotEligibilityService } from "./lyria4-pilot-eligibility.service";
 import {
+  createLyria4AccompanimentTransportFromEnv,
   LYRIA4_ACCOMPANIMENT_TRANSPORT,
-  SimulatedLyria4AccompanimentTransport,
 } from "./lyria4-accompaniment.adapter";
 import { Lyria4AccompanimentJobService } from "./lyria4-accompaniment-job.service";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
@@ -76,7 +76,7 @@ import {
     Lyria4PilotEligibilityService,
     {
       provide: LYRIA4_ACCOMPANIMENT_TRANSPORT,
-      useClass: SimulatedLyria4AccompanimentTransport,
+      useFactory: () => createLyria4AccompanimentTransportFromEnv(process.env),
     },
     Lyria4AccompanimentJobService,
     // #2682: artist approval of one AI-assisted remix version.
