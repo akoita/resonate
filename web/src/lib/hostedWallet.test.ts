@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { LocalAccount } from "viem";
+import { sha256, stringToBytes } from "viem";
 import {
+  GOOGLE_RETURN_CHANNEL,
   HostedWalletError,
+  checkGoogleLoginUrl,
+  readGoogleReturn,
+  signInWithGoogle,
   normalizeEmailCode,
   normalizeSignInEmail,
   restoreHostedSigner,
@@ -158,6 +163,118 @@ describe("handing the server one provider read (#2876)", () => {
     });
     await expect(signInEmailProof(async () => failing.wallet, failing.host)).resolves.toBeNull();
     expect(failing.host.fetch).toBe(failing.original);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("Google sign-in through the hosted signer (#2876)", () => {
+  const PROJECT = "00000000-0000-4000-8000-000000000000";
+  const ORIGIN = "https://app.example.test";
+  const KEY = "02ABCDEF";
+  const nonce = sha256(stringToBytes("02abcdef")).slice(2);
+  const LOGIN = `https://accounts.google.com/o/oauth2/v2/auth?client_id=x&nonce=${nonce}`;
+
+  it("accepts only Google's page carrying this browser's key fingerprint", () => {
+    expect(checkGoogleLoginUrl(LOGIN, `0x${KEY}`)).toBe(LOGIN);
+    expect(() => checkGoogleLoginUrl(LOGIN.replace("accounts.google.com", "accounts.evil.test"), KEY)).toThrow();
+    expect(() => checkGoogleLoginUrl(LOGIN.replace(nonce, "0".repeat(64)), KEY)).toThrow();
+    expect(() => checkGoogleLoginUrl("https://accounts.google.com/o/oauth2/v2/auth", KEY)).toThrow();
+    expect(() => checkGoogleLoginUrl("not a url", KEY)).toThrow();
+  });
+
+  it("reads the return page and nothing else", () => {
+    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?oauth_success=true&session_id=s-1`, ORIGIN)).toEqual({ sessionId: "s-1" });
+    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?error=access_denied`, ORIGIN)).toEqual({ error: "access_denied" });
+    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?oauth_success=true`, ORIGIN)).toEqual({ error: "missing_session" });
+    expect(readGoogleReturn(`https://other.test/oauth-return.html?oauth_success=true&session_id=s-1`, ORIGIN)).toBeNull();
+    expect(readGoogleReturn(`${ORIGIN}/?oauth_success=true&session_id=s-1`, ORIGIN)).toBeNull();
+    expect(readGoogleReturn("about:blank", ORIGIN)).toBeNull();
+  });
+
+  function popupThatReturns(after: string | null) {
+    let href = "about:blank";
+    const popup = {
+      closed: false,
+      close: vi.fn(() => {
+        popup.closed = true;
+      }),
+      location: {
+        get href() {
+          return href;
+        },
+        set href(value: string) {
+          href = value;
+          if (after) setTimeout(() => (href = after), 30);
+        },
+      },
+    };
+    return popup;
+  }
+
+  function googleSdk() {
+    return sdk({
+      getPublicKey: vi.fn(async () => KEY),
+      client: { getOAuthLoginUrl: vi.fn(async () => LOGIN) },
+    });
+  }
+
+  it("opens Google, waits for the return page, then signs in with the session id", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    const wallet = googleSdk();
+    const popup = popupThatReturns(`${ORIGIN}/oauth-return.html?oauth_success=true&oauth_provider=google&session_id=sess-9`);
+    const signer = await signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, timeoutMs: 2000 });
+    expect(signer).toBe(ACCOUNT);
+    expect(wallet.client?.getOAuthLoginUrl).toHaveBeenCalledWith({
+      provider: "google",
+      projectId: PROJECT,
+      publicKey: KEY,
+      returnTo: `${ORIGIN}/oauth-return.html?oauth_success=true&oauth_provider=google`,
+    });
+    expect(wallet.auth).toHaveBeenCalledWith({ type: "oauth", provider: "google", sessionId: "sess-9" });
+    expect(popup.close).toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("hears the return page on the shared channel when the window can't be read", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    const wallet = googleSdk();
+    const popup = popupThatReturns(null);
+    const run = signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, timeoutMs: 2000 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const channel = new BroadcastChannel(GOOGLE_RETURN_CHANNEL);
+    channel.postMessage({ href: `${ORIGIN}/oauth-return.html?oauth_success=true&session_id=sess-7` });
+    channel.close();
+    await expect(run).resolves.toBe(ACCOUNT);
+    expect(wallet.auth).toHaveBeenCalledWith({ type: "oauth", provider: "google", sessionId: "sess-7" });
+    vi.unstubAllEnvs();
+  });
+
+  it("never opens a page that is not Google's own for this key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    const wallet = sdk({
+      getPublicKey: vi.fn(async () => KEY),
+      client: { getOAuthLoginUrl: vi.fn(async () => LOGIN.replace(nonce, "1".repeat(64))) },
+    });
+    const popup = popupThatReturns(null);
+    expect(await codeOf(signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN }))).toBe("unavailable");
+    expect(popup.location.href).toBe("about:blank");
+    expect(wallet.auth).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("reports a blocked window, a refusal and a cancel", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    expect(await codeOf(signInWithGoogle(null, { load: async () => googleSdk(), origin: ORIGIN }))).toBe("unavailable");
+
+    const refused = popupThatReturns(`${ORIGIN}/oauth-return.html?error=access_denied`);
+    expect(await codeOf(signInWithGoogle(refused as unknown as Window, { load: async () => googleSdk(), origin: ORIGIN }))).toBe("code_rejected");
+
+    const abort = new AbortController();
+    const waiting = popupThatReturns(null);
+    const run = signInWithGoogle(waiting as unknown as Window, { load: async () => googleSdk(), origin: ORIGIN, signal: abort.signal });
+    setTimeout(() => abort.abort(), 40);
+    expect(await codeOf(run)).toBe("cancelled");
+    expect(waiting.close).toHaveBeenCalled();
     vi.unstubAllEnvs();
   });
 });

@@ -1,11 +1,11 @@
 ---
-title: "Email sign-in: a code instead of a passkey"
+title: "Email and Google sign-in: a code or Google instead of a passkey"
 status: in-progress
 owner: "@akoita"
 issue: 2876
 ---
 
-# Email sign-in
+# Email and Google sign-in
 
 Issue [#2876](https://github.com/akoita/resonate/issues/2876), part of Vision
 Sprint 68. Vision-neutral infrastructure/quality (ADR-BM-6): no fee, split,
@@ -59,6 +59,44 @@ An account opened with an emailed code uses that address for required notices
 
 Needs `ZERODEV_PROJECT_ID` on the backend; without it nothing changes.
 
+## Continue with Google
+
+**Continue with Google** sits at the top of the same window, above the email
+form. One button serves sign-in and sign-up, like email.
+
+- The click opens a small Google window. Resonate asks the wallet provider for
+  Google's sign-in address and opens it only if it is Google's own page and
+  carries the fingerprint of the new session key this browser just made: the
+  provider cannot swap in a key of its own.
+- Google sends the window back to `/oauth-return.html`, a static page that
+  loads nothing but a few lines telling the Resonate tab it is back (same-site
+  channel; the tab also reads the window's address) and closing itself. The
+  tab finishes sign-in with the provider; the key stays with the provider, as
+  for email.
+- From there it is the email path: the same smart account kind, the same
+  sign-in message and server checks, the same invitation step for a new account
+  ("Your Google account is confirmed…"), and the Google address becomes the
+  notice address when the provider reports it.
+- While the Google window is open the sign-in window says so and offers Cancel.
+  A closed Google window is not taken as a refusal, because some browsers lose
+  sight of a window that visited Google's pages.
+- Settings → Sign-in methods describes a Google account as such. The browser
+  remembers that Google was used last and offers "Continue with Google" first.
+
+**One email, one account.** An email code and a Google account are separate
+ways in at the provider, so the same address could reach two different
+accounts. When an email or Google sign-in would create a new account, the
+browser sends the same provider read as above with the sign-in; if the
+provider's address is already confirmed on an account, the server answers
+`email_has_account` before any invitation is spent and the window tells the
+person to sign in the way they created their account. With no provider setup or
+no answer, sign-up goes on as before.
+
+Google needs the return page allowed in the provider project (dashboard,
+Wallets tab, Google redirect URL) and stays hidden until it is turned on:
+`NEXT_PUBLIC_GOOGLE_SIGN_IN=true` for a deployment, or `?preview=google-sign-in`
+for one browser (`?preview=google-off` hides it again).
+
 ## How it is switched on
 
 On wherever the hosted wallet is configured (`NEXT_PUBLIC_ZERODEV_PROJECT_ID`).
@@ -71,7 +109,8 @@ buttons; `true` forces it on. A browser can override either way with
 
 | Gap | Tracking |
 | --- | --- |
-| Google sign-in | #2876 |
+| Google sign-in on by default (after the first real run on staging) | #2876 |
+| Apple sign-in (the provider has none) | #2876 |
 | Quick checkout for email accounts (they use the standard checkout) | #2876 |
 | Key export, and email as a second method on a passkey account | #2877, #2878 |
 | Spending caps for single-method accounts | #2879 |

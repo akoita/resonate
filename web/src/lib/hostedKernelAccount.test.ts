@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SIGN_IN_METHOD_KEY,
   emailSignInEnabled,
+  googleSignInEnabled,
   parseEmailSignerTarget,
   rememberEmailSignerTarget,
   rememberSignInMethod,
@@ -80,5 +81,18 @@ describe("email signer target (#2877)", () => {
     expect(rememberedEmailSignerTarget(store)?.accountAddress).toBe(target.accountAddress.toLowerCase());
     rememberSignInMethod("passkey", store);
     expect(rememberedEmailSignerTarget(store)).toBeNull();
+  });
+});
+
+describe("googleSignInEnabled (#2876)", () => {
+  it("stays off unless the deployment or this browser turns it on, and needs the hosted wallet", () => {
+    expect(googleSignInEnabled(undefined, memory(), "", true)).toBe(false);
+    expect(googleSignInEnabled("true", memory(), "", true)).toBe(true);
+    expect(googleSignInEnabled("true", memory(), "", false)).toBe(false);
+    const s = memory();
+    expect(googleSignInEnabled(undefined, s, "?preview=google-sign-in", true)).toBe(true);
+    expect(googleSignInEnabled(undefined, s, "", true)).toBe(true);
+    expect(googleSignInEnabled("true", s, "?preview=google-off", true)).toBe(false);
+    expect(googleSignInEnabled("true", s, "", true)).toBe(false);
   });
 });

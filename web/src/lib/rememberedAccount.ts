@@ -2,8 +2,8 @@
  * The account this browser signed in to last (#2876), so the sign-in window
  * can offer it first without forcing it. Only public hints are kept: which
  * method was used, the account address of the passkey, the email address
- * typed. None of them can sign in; the passkey still needs the device unlock
- * and email still needs a fresh code.
+ * typed (none for Google). None of them can sign in; the passkey still needs
+ * the device unlock, email a fresh code and Google its own sign-in.
  */
 import { LAST_PASSKEY_KEY } from "./passkeyDevice";
 
@@ -13,7 +13,8 @@ type KeyValue = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type RememberedAccount =
   | { kind: "passkey"; address: string; label: string }
-  | { kind: "email"; email: string; label: string };
+  | { kind: "email"; email: string; label: string }
+  | { kind: "google"; label: string };
 
 function storage(): KeyValue | null {
   if (typeof window === "undefined") return null;
@@ -38,8 +39,12 @@ export function shortAccount(address: string): string {
 }
 
 /** Called after a successful sign-in. */
-export function rememberSignIn(entry: { kind: "passkey" } | { kind: "email"; email: string }, s: KeyValue | null = storage()): void {
+export function rememberSignIn(entry: { kind: "passkey" } | { kind: "google" } | { kind: "email"; email: string }, s: KeyValue | null = storage()): void {
   if (!s) return;
+  if (entry.kind === "google") {
+    s.setItem(LAST_SIGN_IN_KEY, JSON.stringify({ kind: "google" }));
+    return;
+  }
   if (entry.kind === "email") {
     const email = entry.email.trim();
     if (!EMAIL.test(email)) return;
@@ -57,6 +62,7 @@ export function rememberedAccount(s: KeyValue | null = storage()): RememberedAcc
     if (last?.kind === "email" && typeof last.email === "string" && EMAIL.test(last.email)) {
       return { kind: "email", email: last.email, label: maskEmail(last.email) };
     }
+    if (last?.kind === "google") return { kind: "google", label: "Google" };
     // A passkey remembered before this record existed still counts.
     const passkey = JSON.parse(s.getItem(LAST_PASSKEY_KEY) ?? "null") as { address?: unknown } | null;
     if (typeof passkey?.address === "string" && ADDRESS.test(passkey.address)) {

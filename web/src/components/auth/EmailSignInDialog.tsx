@@ -4,7 +4,7 @@ import Link from "next/link";
 import { forgetRememberedAccount, rememberedAccount, type RememberedAccount } from "../../lib/rememberedAccount";
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useAuth, type EmailSignInResult } from "./AuthProvider";
-import { EMAIL_CODE_LENGTH, type EmailCodeChallenge } from "../../lib/hostedWallet";
+import { EMAIL_CODE_LENGTH, openGoogleWindow, type EmailCodeChallenge } from "../../lib/hostedWallet";
 import styles from "./InviteSignupDialog.module.css";
 
 type Props = {
@@ -13,6 +13,8 @@ type Props = {
   initialInviteCode?: string;
   /** Which button opened the window; only the wording of the passkey choice differs. */
   intent?: SignInIntent;
+  /** Offer "Continue with Google" (#2876). */
+  google?: boolean;
   /** The person chose a passkey instead. The window closes first. */
   onPasskey?: (intent: SignInIntent, options?: { another?: boolean }) => void;
   /** The person has no invitation code and wants the waiting list. The window closes first. */
@@ -33,8 +35,8 @@ function problemText(error: unknown): string {
  * last step, without a second email. A native modal `<dialog>`, like the
  * invitation dialog whose styles it shares.
  */
-export default function EmailSignInDialog({ open, initialInviteCode = "", intent = "sign-in", onPasskey, onWaitlist, onClose }: Props) {
-  const { emailSendCode, emailVerify, emailFinish } = useAuth();
+export default function EmailSignInDialog({ open, initialInviteCode = "", intent = "sign-in", google = false, onPasskey, onWaitlist, onClose }: Props) {
+  const { emailSendCode, emailVerify, emailFinish, googleSignIn } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const ids = useId();
   const [step, setStep] = useState<EmailSignInStep>("email");
@@ -45,6 +47,9 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // Which proof the invitation step follows: the wording differs.
+  const [via, setVia] = useState<SignInVia>("email");
+  const googleAbort = useRef<AbortController | null>(null);
   const stepFieldRef = useRef<HTMLInputElement>(null);
   // Read when the window opens: the hint can change between two openings.
   const [remembered, setRemembered] = useState<RememberedAccount | null>(null);
@@ -65,7 +70,10 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
   }, [open, step]);
 
   const reset = () => {
+    googleAbort.current?.abort();
+    googleAbort.current = null;
     setStep("email");
+    setVia("email");
     setCode("");
     setChallenge(null);
     setProblem(null);
@@ -117,8 +125,49 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
       setResent(true);
     });
 
+  // The Google window must open during the click itself, before any wait.
+  const continueWithGoogle = () => {
+    const popup = openGoogleWindow();
+    const abort = new AbortController();
+    googleAbort.current = abort;
+    setVia("google");
+    setStep("google");
+    const invite = (inviteCode || initialInviteCode).trim();
+    void run(async () => {
+      try {
+        const result = await googleSignIn(popup, { inviteCode: invite || undefined, signal: abort.signal });
+        if (abort.signal.aborted) return;
+        const next = afterEmailSignIn(result, "google");
+        if (next.close) {
+          close();
+          return;
+        }
+        // A refusal other than the invitation goes back to the first step.
+        setStep(next.step === "invite" ? "invite" : "email");
+        setProblem(next.problem);
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        setStep("email");
+        throw error;
+      } finally {
+        if (googleAbort.current === abort) googleAbort.current = null;
+      }
+    });
+  };
+
+  const cancelGoogle = () => {
+    googleAbort.current?.abort();
+    googleAbort.current = null;
+    setStep("email");
+    setBusy(false);
+  };
+
   const continueRemembered = () => {
     if (!remembered) return;
+    if (remembered.kind === "google") {
+      continueWithGoogle();
+      return;
+    }
     if (remembered.kind === "passkey") {
       close();
       onPasskey?.("sign-in");
@@ -172,6 +221,9 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
         onCheckCode={checkCode}
         onFinish={finishWithInvite}
         intent={intent}
+        via={via}
+        onGoogle={google ? continueWithGoogle : undefined}
+        onCancelGoogle={cancelGoogle}
         onPasskey={onPasskey ? () => { close(); onPasskey(intent, { another: remembered?.kind === "passkey" }); } : undefined}
         remembered={remembered}
         onContinue={continueRemembered}
@@ -182,7 +234,8 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
   );
 }
 
-export type EmailSignInStep = "email" | "code" | "invite";
+export type EmailSignInStep = "email" | "code" | "google" | "invite";
+export type SignInVia = "email" | "google";
 export type SignInIntent = "sign-in" | "create";
 
 /**
@@ -220,6 +273,12 @@ export type EmailSignInViewProps = {
   onCheckCode: (event: FormEvent) => void;
   onFinish: (event: FormEvent) => void;
   intent?: SignInIntent;
+  /** Whether the person proved an email code or a Google account. */
+  via?: SignInVia;
+  /** Absent hides "Continue with Google". */
+  onGoogle?: () => void;
+  /** Stop waiting for the Google window. */
+  onCancelGoogle?: () => void;
   /** Absent hides the passkey choice. */
   onPasskey?: () => void;
   /** The account this browser signed in to last, offered first on sign-in. */
@@ -236,9 +295,11 @@ export type EmailSignInViewProps = {
 export function EmailSignInView({
   ids, step, email, code, inviteCode, sentTo, busy, problem, resent, fieldRef,
   onEmail, onCode, onInviteCode, onSendCode, onResend, onStartOver, onCheckCode, onFinish,
-  intent = "sign-in", onPasskey, onWaitlist, remembered, onContinue, onForget,
+  intent = "sign-in", via = "email", onGoogle, onCancelGoogle, onPasskey, onWaitlist, remembered, onContinue, onForget,
 }: EmailSignInViewProps) {
-  const offered = intent === "sign-in" && remembered && onContinue ? remembered : null;
+  // A remembered Google account is offered only where Google is on.
+  const offered = intent === "sign-in" && remembered && onContinue && (remembered.kind !== "google" || onGoogle) ? remembered : null;
+  const proof = via === "google" ? "Your Google account is confirmed" : "Your email is confirmed";
   return (
     <>
   {step === "email" ? (
@@ -247,12 +308,16 @@ export function EmailSignInView({
         <>
           <p className={styles.lead}>Last time on this browser:</p>
           <button type="button" className={styles.button} onClick={onContinue} disabled={busy}>
-            {offered.kind === "passkey" ? "Continue with your passkey" : `Continue as ${offered.label}`}
+            {offered.kind === "passkey"
+              ? "Continue with your passkey"
+              : offered.kind === "google" ? "Continue with Google" : `Continue as ${offered.label}`}
           </button>
           <p className={styles.rememberedHint}>
             {offered.kind === "passkey"
               ? `Account ${offered.label}. Your device asks for its passkey.`
-              : "We email a new code to that address."}
+              : offered.kind === "google"
+                ? "A Google window opens to confirm it's you."
+                : "We email a new code to that address."}
             {onForget ? (
               <>
                 {" "}
@@ -264,6 +329,15 @@ export function EmailSignInView({
           </p>
           <hr className={styles.divider} />
           <h3 className={styles.subtitle}>Use another account</h3>
+        </>
+      ) : null}
+      {onGoogle ? (
+        <>
+          <button type="button" className={styles.google} onClick={onGoogle} disabled={busy}>
+            <GoogleMark />
+            Continue with Google
+          </button>
+          <p className={styles.orLine}><span>or use your email</span></p>
         </>
       ) : null}
       <p className={styles.lead}>
@@ -377,12 +451,30 @@ export function EmailSignInView({
     </>
   ) : null}
 
+  {step === "google" ? (
+    <>
+      <p className={styles.lead}>
+        Finish signing in in the Google window. If you don&rsquo;t see it, it may be behind this one.
+      </p>
+      <p className={styles.hint}>
+        We get your name and email address from Google, never your password.
+      </p>
+      <div className={styles.row}>
+        <button type="button" className={styles.secondary} onClick={onCancelGoogle}>
+          Cancel
+        </button>
+      </div>
+    </>
+  ) : null}
+
   {step === "invite" ? (
     <>
       {intent === "sign-in" ? (
         <>
           <p className={styles.lead}>
-            Your email is confirmed, but no Resonate account signs in with this address yet.
+            {via === "google"
+              ? "Your Google account is confirmed, but no Resonate account signs in with it yet."
+              : "Your email is confirmed, but no Resonate account signs in with this address yet."}
           </p>
           {onPasskey ? (
             <p className={styles.lead}>
@@ -398,7 +490,7 @@ export function EmailSignInView({
         </>
       ) : (
         <p className={styles.lead}>
-          Your email is confirmed. Resonate is open by invitation during the preview, so a new account needs an invitation code.
+          {proof}. Resonate is open by invitation during the preview, so a new account needs an invitation code.
         </p>
       )}
       <form className={styles.form} onSubmit={onFinish}>
@@ -438,5 +530,17 @@ export function EmailSignInView({
     {problem ?? (resent ? "We sent a new code." : "")}
   </p>
     </>
+  );
+}
+
+/** Google's "G", in its own colours, as its sign-in branding asks. */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
   );
 }

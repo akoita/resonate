@@ -24,6 +24,12 @@ jest.mock('../modules/auth/kernel_passkey_signature', () => ({
   ...jest.requireActual('../modules/auth/kernel_passkey_signature'),
   provenKernelPasskey: jest.fn().mockResolvedValue(null),
 }));
+// The provider-backed address check has its own spec (sign_in_email_guard.spec.ts).
+jest.mock('../modules/auth/sign_in_email_guard', () => ({
+  signInEmailHasAccount: jest.fn().mockResolvedValue(false),
+}));
+import { signInEmailHasAccount } from '../modules/auth/sign_in_email_guard';
+const mockEmailHasAccount = signInEmailHasAccount as jest.Mock;
 import { recoverMessageAddress } from 'viem';
 import { provenKernelPasskey } from '../modules/auth/kernel_passkey_signature';
 const mockRecover = recoverMessageAddress as jest.Mock;
@@ -457,6 +463,25 @@ describe('verify() in invitation mode', () => {
     expect(result).toEqual({ status: 'invite_required' });
     expect(mockAuthService.upsertWalletIdentity).not.toHaveBeenCalled();
     expect(mockAuthService.issueTokenForAddress).not.toHaveBeenCalled();
+  });
+
+  it('refuses a second account for an address the provider says already has one, before spending a code (#2876)', async () => {
+    const proof = { authorization: 'Bearer x', stamp: 'stamp-value-0123456', timestamp: '1796000000000' };
+    mockEmailHasAccount.mockResolvedValueOnce(true);
+    const result = await makeGatedController().verify(body({ inviteCode: 'ABCD-EFGH-JKMN', signInEmailProof: proof }));
+    expect(result).toEqual({ status: 'email_has_account' });
+    expect(mockEmailHasAccount).toHaveBeenCalledWith(proof);
+    expect(invitations.reserve).not.toHaveBeenCalled();
+    expect(mockAuthService.upsertWalletIdentity).not.toHaveBeenCalled();
+  });
+
+  it('never asks the provider about an account that already exists (#2876)', async () => {
+    accountExists.mockResolvedValue(true);
+    mockEmailHasAccount.mockClear();
+    const proof = { authorization: 'Bearer x', stamp: 'stamp-value-0123456', timestamp: '1796000000000' };
+    const result = await makeGatedController().verify(body({ signInEmailProof: proof }));
+    expect(result).toEqual(expect.objectContaining({ accessToken: 'tok-addr' }));
+    expect(mockEmailHasAccount).not.toHaveBeenCalled();
   });
 
   it('refuses a new passkey whose code cannot be used', async () => {

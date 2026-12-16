@@ -1,4 +1,6 @@
-import { IsNumber, IsOptional, IsString, MaxLength } from "class-validator";
+import { Type } from "class-transformer";
+import { IsNumber, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
+import { SignInEmailProofDto } from "../email/email.dto";
 import type { AuthMode } from "./signup_faucet.service";
 
 /**
@@ -53,6 +55,16 @@ export class AuthVerifyDto {
   @IsString()
   @MaxLength(64)
   inviteCode?: string;
+
+  /**
+   * #2876: for an account opened through the sign-in provider (email code or
+   * Google), the provider read that says which address it belongs to. Only
+   * used to refuse a second account for an address that already has one.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SignInEmailProofDto)
+  signInEmailProof?: SignInEmailProofDto;
 }
 
 /** #2877: record an email sign-in the person's passkey has just approved. */

@@ -1,5 +1,5 @@
 /**
- * Email sign-in through a provider-hosted signer (#2876).
+ * Email and Google sign-in through a provider-hosted signer (#2876).
  *
  * The provider holds the key in its own secure hardware and signs for a person
  * who proved their email with a one-time code. This module never sees the key:
@@ -7,7 +7,7 @@
  * uses like any other. The wallet kit is loaded on demand, so pages that never
  * sign in with email do not pay for it.
  */
-import type { LocalAccount } from "viem";
+import { sha256, stringToBytes, type LocalAccount } from "viem";
 import { getPasskeyRpId, getZeroDevProjectId } from "./passkeyConfig";
 
 /** The part of the wallet kit this module uses; injectable for tests. */
@@ -15,9 +15,11 @@ export type HostedWalletSdk = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   auth: (params: any) => Promise<any>;
   getSession: () => Promise<{ expiry?: number | string; token?: string; organizationId?: string } | undefined>;
+  getPublicKey?: () => Promise<string | null>;
   client?: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     getAuthenticators?: (params: any) => Promise<unknown>;
+    getOAuthLoginUrl?: (params: { provider: "google"; projectId: string; publicKey: string; returnTo: string }) => Promise<string>;
   };
   toAccount: () => Promise<LocalAccount>;
   logout: (options?: { force?: boolean }) => Promise<boolean>;
@@ -37,6 +39,7 @@ export type HostedWalletErrorCode =
   | "invalid_email"
   | "invalid_code"
   | "code_rejected"
+  | "cancelled"
   | "unavailable";
 
 export class HostedWalletError extends Error {
@@ -215,5 +218,165 @@ export async function signOutHostedWallet(load: HostedWalletLoader = loadHostedW
     if (!(await sdk.logout())) await sdk.logout({ force: true });
   } catch {
     // Nothing to end, or the kit is not configured.
+  }
+}
+
+/** Where the Google window lands after sign-in; a static page that loads nothing. */
+export const GOOGLE_RETURN_PATH = "/oauth-return.html";
+const GOOGLE_HOST = "accounts.google.com";
+const GOOGLE_WINDOW_TIMEOUT_MS = 5 * 60 * 1000;
+const GOOGLE_POLL_MS = 250;
+
+/**
+ * Opens an empty window for Google sign-in. Call it straight from the click:
+ * browsers only allow a new window during the click itself, and the address
+ * of Google's page is known a moment later.
+ */
+export function openGoogleWindow(host: Pick<Window, "open" | "screenX" | "screenY" | "innerWidth" | "innerHeight"> = window): Window | null {
+  const width = 500;
+  const height = 620;
+  const left = Math.round(host.screenX + (host.innerWidth - width) / 2);
+  const top = Math.round(host.screenY + (host.innerHeight - height) / 2);
+  const popup = host.open("about:blank", "_blank", `popup,width=${width},height=${height},left=${left},top=${top}`);
+  // The window never needs this page; Google's pages get no handle on it.
+  if (popup) popup.opener = null;
+  return popup;
+}
+
+/**
+ * Accepts the provider's Google address only when it is Google's own page and
+ * carries the fingerprint of this browser's new session key. The provider is
+ * not trusted to choose which key Google signs in: a page for another key
+ * would hand that key the account.
+ */
+export function checkGoogleLoginUrl(loginUrl: string, publicKey: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(loginUrl);
+  } catch {
+    throw new Error("not a valid address");
+  }
+  if (parsed.protocol !== "https:" || parsed.host !== GOOGLE_HOST) throw new Error("not Google's sign-in page");
+  const nonce = parsed.searchParams.get("nonce");
+  const expected = sha256(stringToBytes(publicKey.replace(/^0x/, "").toLowerCase())).replace(/^0x/, "");
+  if (!nonce || nonce.toLowerCase() !== expected) throw new Error("sign-in page is not for this browser");
+  return parsed.href;
+}
+
+/** What the Google window says when it comes back to our page, or null while it is elsewhere. */
+export function readGoogleReturn(href: string, origin: string): { sessionId: string } | { error: string } | null {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (url.origin !== origin || url.pathname !== GOOGLE_RETURN_PATH) return null;
+  const error = url.searchParams.get("error");
+  if (error) return { error };
+  const sessionId = url.searchParams.get("session_id");
+  if (url.searchParams.get("oauth_success") === "true" && sessionId) return { sessionId };
+  return { error: "missing_session" };
+}
+
+/** The return page announces itself here; see public/oauth-return.js. */
+export const GOOGLE_RETURN_CHANNEL = "resonate-google-sign-in";
+
+type ReturnWatch = { popup: Window; origin: string; timeoutMs: number; signal?: AbortSignal };
+
+/**
+ * Waits for the Google window to come back to our return page. The page
+ * reports on a same-site channel; reading the window's address is a second
+ * route for browsers that keep the handle. A closed window is not taken as a
+ * refusal: some browsers lose sight of a window that visited Google's pages,
+ * so the person cancels in our own window instead.
+ */
+function waitForGoogleReturn({ popup, origin, timeoutMs, signal }: ReturnWatch): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let channel: BroadcastChannel | null = null;
+    let settled = false;
+    const finish = (outcome: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(timer);
+      clearTimeout(deadline);
+      channel?.close();
+      signal?.removeEventListener("abort", onAbort);
+      try {
+        popup.close();
+      } catch {
+        // Already closed.
+      }
+      outcome();
+    };
+    const take = (answer: ReturnType<typeof readGoogleReturn>) => {
+      if (!answer) return;
+      if ("sessionId" in answer) finish(() => resolve(answer.sessionId));
+      else finish(() => reject(new HostedWalletError("code_rejected", "Google sign-in didn't finish. Please try again.")));
+    };
+    const onAbort = () => finish(() => reject(new HostedWalletError("cancelled", "Google sign-in was cancelled.")));
+    if (signal?.aborted) return onAbort();
+    signal?.addEventListener("abort", onAbort);
+    try {
+      channel = new BroadcastChannel(GOOGLE_RETURN_CHANNEL);
+      channel.onmessage = (event: MessageEvent) => {
+        const href = (event.data as { href?: unknown } | null)?.href;
+        if (typeof href === "string") take(readGoogleReturn(href, origin));
+      };
+    } catch {
+      channel = null;
+    }
+    const timer = setInterval(() => {
+      try {
+        // Reading the address throws while the window is on Google's pages.
+        take(readGoogleReturn(popup.location.href, origin));
+      } catch {
+        // Not back yet.
+      }
+    }, GOOGLE_POLL_MS);
+    const deadline = setTimeout(
+      () => finish(() => reject(new HostedWalletError("cancelled", "Google sign-in took too long. Please try again."))),
+      timeoutMs,
+    );
+  });
+}
+
+/**
+ * Signs in with Google in the window `openGoogleWindow` opened, and returns
+ * the signer for that Google account. Like the email code, Google proves who
+ * the person is to the provider; the key stays with the provider.
+ */
+export async function signInWithGoogle(
+  popup: Window | null,
+  options: { signal?: AbortSignal; load?: HostedWalletLoader; origin?: string; timeoutMs?: number } = {},
+): Promise<LocalAccount> {
+  const { signal, load = loadHostedWallet, origin = window.location.origin, timeoutMs = GOOGLE_WINDOW_TIMEOUT_MS } = options;
+  if (!popup) {
+    throw new HostedWalletError("unavailable", "Your browser blocked the Google window. Allow pop-ups for this site and try again.");
+  }
+  try {
+    const projectId = getZeroDevProjectId();
+    const sdk = await load();
+    if (!projectId || !sdk.getPublicKey || !sdk.client?.getOAuthLoginUrl) {
+      throw new HostedWalletError("not_configured", "Google sign-in is not available here.");
+    }
+    const publicKey = await sdk.getPublicKey();
+    if (!publicKey) throw new Error("no session key");
+    const returnTo = new URL(GOOGLE_RETURN_PATH, origin);
+    returnTo.searchParams.set("oauth_success", "true");
+    returnTo.searchParams.set("oauth_provider", "google");
+    const loginUrl = await sdk.client.getOAuthLoginUrl({ provider: "google", projectId, publicKey, returnTo: returnTo.href });
+    popup.location.href = checkGoogleLoginUrl(loginUrl, publicKey);
+    const sessionId = await waitForGoogleReturn({ popup, origin, timeoutMs, signal });
+    await sdk.auth({ type: "oauth", provider: "google", sessionId });
+    return await sdk.toAccount();
+  } catch (error) {
+    try {
+      popup.close();
+    } catch {
+      // Already closed.
+    }
+    if (error instanceof HostedWalletError) throw error;
+    throw new HostedWalletError("unavailable", "We couldn't sign you in with Google. Please try again in a moment.", { cause: error });
   }
 }

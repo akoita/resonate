@@ -29,7 +29,7 @@ export type SignInMethodsViewProps = {
    * Set when this session was opened with an emailed code. `label` is the
    * masked address this browser remembers, when it has one.
    */
-  emailAccount?: { label: string | null };
+  emailAccount?: { label: string | null; google?: boolean };
   /** The "Add a passkey" block (or its removal), for an account that signs in with email. */
   addPasskey?: ReactNode;
 };
@@ -69,13 +69,16 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
   const addedPasskeys = load.methods.addedPasskeys ?? [];
   if (passkeys.length === 0 && (emailAccount || addedPasskeys.length > 0)) {
     const hasPasskey = addedPasskeys.length > 0;
+    const google = Boolean(emailAccount?.google);
     return (
       <div className="email-notices" data-state={hasPasskey ? "email-passkey" : "email"}>
         <ul className="sign-in-methods__list">
           <li className="email-notices__address">
-            <span className="email-notices__address-text">Email code</span>
+            <span className="email-notices__address-text">{google ? "Google" : "Email code"}</span>
             <span className="email-notices__hint">
-              {emailAccount?.label ? `Sent to ${emailAccount.label}` : "Sent to the address you signed up with"}
+              {google
+                ? "The Google account you signed up with"
+                : emailAccount?.label ? `Sent to ${emailAccount.label}` : "Sent to the address you signed up with"}
             </span>
           </li>
           {addedPasskeys.map((passkey) => {
@@ -90,27 +93,34 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
         </ul>
         {hasPasskey ? (
           <p className="email-notices__note">
-            You have two ways in: a 6-digit code we email you, or your passkey. Either one can sign
-            in and pay, so keep both safe. If you lose one, sign in with the other.
+            {google
+              ? "You have two ways in: your Google account, or your passkey. Either one can sign in and pay, so keep both safe. If you lose one, sign in with the other."
+              : "You have two ways in: a 6-digit code we email you, or your passkey. Either one can sign in and pay, so keep both safe. If you lose one, sign in with the other."}
           </p>
         ) : (
           <p className="email-notices__note">
-            You sign in with a 6-digit code we email you. There is no password and no passkey on this
-            account. The same address always opens this account.
+            {google
+              ? "You sign in with your Google account. There is no password here and no passkey on this account. The same Google account always opens this account."
+              : "You sign in with a 6-digit code we email you. There is no password and no passkey on this account. The same address always opens this account."}
           </p>
         )}
         <p className="email-notices__warning">
-          {hasPasskey
-            ? "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification."
-            : "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification. If you lose access to the mailbox, you lose the way into this account."}
+          {google
+            ? hasPasskey
+              ? "Whoever can sign in to that Google account can sign in here, so protect it with a strong password and two-step verification."
+              : "Whoever can sign in to that Google account can sign in here, so protect it with a strong password and two-step verification. If you lose access to it, you lose the way into this account."
+            : hasPasskey
+              ? "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification."
+              : "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification. If you lose access to the mailbox, you lose the way into this account."}
         </p>
         {addPasskey}
         {hasPasskey && !emailAccount ? (
           <p className="email-notices__hint">To remove the passkey, sign in with your email code first.</p>
         ) : null}
         <p className="email-notices__hint">
-          The code always goes to the address you signed up with. Changing your address for notices
-          does not change it.
+          {google
+            ? "Changing your address for notices does not change the Google account you sign in with."
+            : "The code always goes to the address you signed up with. Changing your address for notices does not change it."}
         </p>
         <div className="email-notices__actions">
           <Button variant="ghost" onClick={onOpenEmail}>
@@ -193,6 +203,7 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
     () => {
       if (!signedInWithEmail()) return "";
       const last = rememberedAccount();
+      if (last?.kind === "google") return "google:";
       return last?.kind === "email" ? `email:${last.label}` : "email:";
     },
     () => "",
@@ -231,7 +242,11 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
       load={load}
       onRetry={retry}
       onOpenEmail={onOpenEmail}
-      emailAccount={emailSession ? { label: emailSession.slice("email:".length) || null } : undefined}
+      emailAccount={
+        emailSession === "google:"
+          ? { label: null, google: true }
+          : emailSession ? { label: emailSession.slice("email:".length) || null } : undefined
+      }
       addPasskey={
         canManagePasskey && token && load.status === "ready" ? (
           <AddPasskeySignIn

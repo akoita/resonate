@@ -25,6 +25,7 @@ const ALLOWED_BARE_INTERVALS = new Set<string>([
   "hooks/useGeneration.ts", // generation job the user started
   "hooks/useManagementInvitations.ts", // skips hidden ticks itself
   "hooks/useUpdateAvailable.ts", // skips hidden ticks itself
+  "lib/hostedWallet.ts", // Google sign-in window the person opened; stops at return, cancel or 5 min
   "lib/playerContext.tsx", // stem sync must follow audio in a background tab
   "lib/visibleInterval.ts", // the helper itself
 ]);
