@@ -147,7 +147,7 @@ describe('LyriaClient', () => {
     expect(result.mimeType).toBe('audio/wav');
   });
 
-  it('falls back to Gemini Lyria 3 for 30-second generation when Vertex fails and an API key is configured', async () => {
+  it('falls back to Gemini Lyria 4 for 30-second generation when Vertex fails and an API key is configured', async () => {
     setConfig({
       LYRIA_PROJECT_ID: 'resonate-vertex',
       LYRIA_LOCATION: 'us-central1',
@@ -169,14 +169,15 @@ describe('LyriaClient', () => {
 
     expect(global.fetch).toHaveBeenCalled();
     expect(mockGenerateContent).toHaveBeenCalledWith({
-      model: 'lyria-3-pro-preview',
-      contents: 'Create a 30-second track. fallback groove',
+      model: 'lyria-4',
+      contents: expect.stringContaining('Create a 30-second track. fallback groove'),
       config: {
         responseModalities: ['AUDIO', 'TEXT'],
       },
     });
-    expect(result.provider).toBe('lyria-3-pro-preview');
+    expect(result.provider).toBe('lyria-4');
     expect(result.durationSeconds).toBe(30);
+    expect(result.sampleRate).toBe(48_000);
   });
 
   it('surfaces Vertex failure for 30-second generation when no API key fallback is configured', async () => {
@@ -205,12 +206,25 @@ describe('LyriaClient', () => {
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
-  it('uses lyria-3-pro-preview with audio response modalities only', async () => {
+  it('defaults to lyria-4 with 48 kHz sample rate, songPlan parsing, and thoughtSignature capture', async () => {
+    mockGenerateContent.mockResolvedValueOnce({
+      candidates: [
+        {
+          content: {
+            parts: [
+              { text: '[Intro] (0:00-0:15)\nWarm pads\n[Chorus] (0:15-0:30)\nDriving bass', thoughtSignature: 'opaque-ts-1' },
+              { inlineData: { data: Buffer.from('fake-mp3-data').toString('base64'), mimeType: 'audio/mpeg' } },
+            ],
+          },
+        },
+      ],
+    });
+
     const result = await client.generate({ prompt: 'dreamy ambient' });
 
     expect(mockGenerateContent).toHaveBeenCalledWith({
-      model: 'lyria-3-pro-preview',
-      contents: 'Create a 30-second track. dreamy ambient',
+      model: 'lyria-4',
+      contents: expect.stringContaining('Create a 30-second track. dreamy ambient'),
       config: {
         responseModalities: ['AUDIO', 'TEXT'],
       },
@@ -218,25 +232,83 @@ describe('LyriaClient', () => {
 
     expect(result.audioBytes).toEqual(Buffer.from('fake-mp3-data'));
     expect(result.mimeType).toBe('audio/mpeg');
-    expect(result.provider).toBe('lyria-3-pro-preview');
+    expect(result.provider).toBe('lyria-4');
     expect(result.durationSeconds).toBe(30);
-    expect(result.sampleRate).toBe(44_100);
-    expect(result.lyrics).toEqual(['[Intro]\nInstrumental only']);
+    expect(result.sampleRate).toBe(48_000);
+    expect(result.songPlan?.sections.map((s) => s.label)).toEqual(['Intro', 'Chorus']);
+    expect(result.continuationSignature).toBe('opaque-ts-1');
   });
 
-  it('uses Gemini Lyria 3 for longer durations even when Vertex config is present', async () => {
+  it('supports LYRIA_CREATE_MODEL=lyria-3-pro-preview rollback override at 44.1 kHz', async () => {
+    setConfig({ LYRIA_CREATE_MODEL: 'lyria-3-pro-preview' });
+    client = new LyriaClient(mockConfigService as any);
+
+    const result = await client.generate({ prompt: 'dreamy ambient' });
+
+    expect(mockGenerateContent).toHaveBeenCalledWith({
+      model: 'lyria-3-pro-preview',
+      contents: expect.stringContaining('Create a 30-second track. dreamy ambient'),
+      config: {
+        responseModalities: ['AUDIO', 'TEXT'],
+      },
+    });
+    expect(result.provider).toBe('lyria-3-pro-preview');
+    expect(result.sampleRate).toBe(44_100);
+  });
+
+  it('routes iterative edit turns through lyria-4 even on 30s with Vertex configured and attaches parent audio + targetSection', async () => {
+    setConfig({
+      LYRIA_PROJECT_ID: 'resonate-vertex',
+      LYRIA_LOCATION: 'us-central1',
+    });
+    client = new LyriaClient(mockConfigService as any);
+
+    const parentAudioBytes = Buffer.from('parent-audio');
+    const result = await client.generate({
+      prompt: 'afrobeat groove',
+      durationSeconds: 30,
+      editInstruction: 'Swap brushed drums for tight rimshots',
+      targetSection: 'Chorus (0:20-0:50)',
+      parentPrompt: 'afrobeat groove',
+      parentSongPlanText: '[Chorus] (0:20-0:50)\nBrushed drums',
+      parentAudioBytes,
+      parentAudioMimeType: 'audio/mpeg',
+    });
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(mockGenerateContent).toHaveBeenCalledWith({
+      model: 'lyria-4',
+      contents: [
+        {
+          inlineData: {
+            mimeType: 'audio/mpeg',
+            data: parentAudioBytes.toString('base64'),
+          },
+        },
+        {
+          text: expect.stringContaining('Target section to modify: Chorus (0:20-0:50)'),
+        },
+      ],
+      config: {
+        responseModalities: ['AUDIO', 'TEXT'],
+      },
+    });
+    expect(result.provider).toBe('lyria-4');
+  });
+
+  it('uses Gemini Lyria 4 for longer durations up to 5 minutes even when Vertex config is present', async () => {
     setConfig({
       LYRIA_PROJECT_ID: 'resonate-vertex',
       LYRIA_LOCATION: 'us-central1',
     });
 
     client = new LyriaClient(mockConfigService as any);
-    await client.generate({ prompt: 'cinematic longform', durationSeconds: 60 });
+    await client.generate({ prompt: 'cinematic longform', durationSeconds: 300 });
 
     expect(mockGenerateContent).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'lyria-3-pro-preview',
-        contents: 'Create a 1-minute track. cinematic longform',
+        model: 'lyria-4',
+        contents: expect.stringContaining('Create a 5-minute track. cinematic longform'),
       }),
     );
   });
@@ -251,7 +323,7 @@ describe('LyriaClient', () => {
     client = new LyriaClient(mockConfigService as any);
 
     await expect(client.generate({ prompt: 'vertex only fail', durationSeconds: 60 })).rejects.toThrow(
-      'Longer-than-30-second Lyria generation requires the Gemini API key path; Vertex ADC currently supports 30-second lyria-002 clips only.',
+      'Longer-than-30-second or iterative Lyria generation requires the Gemini API key path; Vertex ADC currently supports 30-second lyria-002 clips only.',
     );
   });
 
@@ -278,7 +350,7 @@ describe('LyriaClient', () => {
 
     expect(mockGenerateContent).toHaveBeenCalledWith(
       expect.objectContaining({
-        contents: 'Create a 2-minute track. cinematic score with strings',
+        contents: expect.stringContaining('Create a 2-minute track. cinematic score with strings'),
       }),
     );
   });
@@ -292,8 +364,7 @@ describe('LyriaClient', () => {
 
     expect(mockGenerateContent).toHaveBeenCalledWith(
       expect.objectContaining({
-        contents:
-          'Create a 1-minute track. afrobeat groove with guitars Avoid these elements: no vocals, no drums.',
+        contents: expect.stringContaining('Avoid these elements: no vocals, no drums.'),
       }),
     );
   });
@@ -315,7 +386,7 @@ describe('LyriaClient', () => {
     );
 
     await expect(client.generate({ prompt: 'test' })).rejects.toThrow(
-      'Lyria 3 returned no audio data',
+      'lyria-4 returned no audio data',
     );
   });
 

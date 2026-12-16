@@ -3936,17 +3936,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open Create with AI (in the artist tools of the sidebar) and sign in if needed.",
-              "Describe the music you want — genre, mood, instruments, tempo.",
-              "Pick a duration and an optional style preset.",
-              "Generate, preview the result, and refine your prompt until you're happy.",
+              "Describe the music you want — genre, mood, instruments, tempo — and check the live credit quote.",
+              "Pick a duration (30s up to 5 min) and any optional style presets.",
+              "Generate, inspect the timestamped song plan, pick a section to refine if needed, or replay saved versions in Version History at $0.00.",
             ],
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/create.png`,
-              alt: "The 'Create with AI' page with a prompt text area describing a track, duration options (30s, 1 min, 2 min, 3 min), and style presets such as Lo-fi Chill, Afrobeat, Ambient, Funk, and Jazz.",
-              caption: "Create: describe the track, choose a length and style, and generate.",
+              alt: "The 'Create with AI' page with a prompt text area describing a track, duration options (30s to 5 min), style presets, and explicit cost quote.",
+              caption: "Create with Lyria 4: check your quote, plan structure, generate, and refine versions.",
               width: 1440,
               height: 900,
               source: LOCAL,

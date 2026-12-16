@@ -129,7 +129,10 @@ import type {
   GenerationAnalytics,
   GenerationCreditBalance,
   GenerationListItem,
+  GenerationQuoteResponse,
   GenerationStatusResponse,
+  GenerationVersionRecord,
+  SupportedGenerationDuration,
   HomeFeedResponse,
   HumanVerificationStatus,
   IncomingRemixApproval,
@@ -3401,6 +3404,22 @@ export function isGenerationStatusComplete(status: GenerationStatusResponse["sta
   return status === "complete" || status === "completed";
 }
 
+export async function quoteGeneration(
+  token: string,
+  input: {
+    durationSeconds?: SupportedGenerationDuration;
+    parentTrackId?: string;
+    targetSection?: string;
+    editInstruction?: string;
+  }
+) {
+  return apiRequest<GenerationQuoteResponse>(
+    "/generation/quote",
+    { method: "POST", body: JSON.stringify(input) },
+    token
+  );
+}
+
 export async function createGeneration(
   token: string,
   input: {
@@ -3408,12 +3427,23 @@ export async function createGeneration(
     artistId: string;
     negativePrompt?: string;
     seed?: number;
-    durationSeconds?: 30 | 60 | 120 | 180;
+    durationSeconds?: SupportedGenerationDuration;
+    parentTrackId?: string;
+    editInstruction?: string;
+    targetSection?: string;
   }
 ) {
   return apiRequest<{ jobId: string }>(
     "/generation/create",
     { method: "POST", body: JSON.stringify(input) },
+    token
+  );
+}
+
+export async function getGenerationVersions(token: string, trackId: string) {
+  return apiRequest<GenerationVersionRecord[]>(
+    `/generation/tracks/${encodeURIComponent(trackId)}/versions`,
+    { cache: "no-store" },
     token
   );
 }
