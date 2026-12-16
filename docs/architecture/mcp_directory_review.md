@@ -27,6 +27,11 @@ directories.
    asking and for what, and allows or cancels.
 4. The listener can disconnect the assistant, or stop sharing their taste
    summary, in Settings → Connected assistants.
+5. Continue with Claude ([#3004](https://github.com/akoita/resonate/issues/3004)):
+   when Claude adds `idp_hint=claude`, Resonate signs the person in with
+   their Claude account (OpenID Connect, PKCE), links or creates their
+   Resonate account, and still shows the permission screen. Every account
+   keeps another sign-in method. See [Assistant sign-in](../features/assistant-sign-in.md#continue-with-claude-3004).
 
 ## Tools and permissions
 

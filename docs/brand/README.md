@@ -1,6 +1,6 @@
 # Resonate brand guide
 
-**Status:** `implemented` · Version 1.0 · November 2026
+**Status:** `implemented` · Version 1.1 · December 2026
 
 This is the working copy of the Resonate brand book for people and agents who
 build Resonate surfaces. The full designed book is
@@ -169,6 +169,40 @@ Social card and README banner: the lockup on Jet Black with a soft Hyacinth
 glow from below, the tagline and subline. One Tomato accent at most (the leg
 of the R already is one).
 
+### Sign in with Claude
+
+Resonate supports signing in with a Claude account
+([#3004](https://github.com/akoita/resonate/issues/3004)). The Claude button is
+Anthropic's mark, not ours: it keeps Claude's own look and is the one place
+where our palette and type do not apply.
+
+- **Where:** next to the other sign-in options, on the sign-in page and the
+  assistant consent page. Never as the only way in: some Claude accounts
+  cannot use it, so every account keeps another sign-in method.
+- **Words:** one of Claude's approved labels only: "Sign in with Claude",
+  "Sign up with Claude", "Continue with Claude", "Log in with Claude", "Link
+  your Claude account" or "Link your Claude identity". We use "Continue with
+  Claude" for sign-in and sign-up, and "Link your Claude account" in Settings.
+- **Look:** Claude's dark button on our dark surfaces (background `#141413`,
+  text `#FAF9F5`, border `#73726C`, hover `#262624`, logo `#D97757`), or the
+  light button on light surfaces. Only its size may change, by its
+  `font-size`; never recolour it in Hyacinth or Tomato, never swap the font
+  for Be Vietnam Pro, and keep the logo-to-text proportions. Keep our own
+  global button styles from overriding it.
+- **Logo:** Claude's logo file from Anthropic's button guide, hidden from
+  screen readers because the label already names it. Don't draw, crop or
+  animate it.
+- **Rules:** Anthropic's [button guide](https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons#sign-in-with-claude)
+  and the [Linked Identity Terms](https://www.anthropic.com/legal/linked-identity-terms)
+  govern the Claude name and logo. Where they and this page differ, theirs win.
+- **In the Claude Console:** the app is named "Resonate", with the Resonate
+  app icon (`resonate-app-icon.svg`, exported to PNG) as its logo and our
+  own domain as its homepage. That is what people see on Claude's approval
+  page.
+
+Status: the connector side is built; the button on Resonate's own sign-in
+page comes next (tracked in #3004).
+
 ## 7. History
 
 - **2026-11:** first brand book. A draft generated with
@@ -178,6 +212,9 @@ of the R already is one).
   designed in-house and the book was finished around it. Rollout: tokens,
   Be Vietnam Pro for headings (Space Grotesk and Inter retired), the new
   logo, favicon and app icons, manifest, social card and README banner.
+
+- **2026-12:** version 1.1 adds page 08, Partner sign-in: how the Sign in
+  with Claude button sits beside ours (#3004).
 
 ## 8. Credits
 

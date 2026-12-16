@@ -8069,7 +8069,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener"],
     status: "available",
-    keywords: ["claude", "chatgpt", "openai", "try", "demo", "connector", "custom connector", "plugin", "custom mcp server", "mcp", "address", "invitation", "invite code", "sign in", "allow", "catalog", "assistant"],
+    keywords: ["claude", "chatgpt", "openai", "try", "demo", "connector", "custom connector", "plugin", "custom mcp server", "mcp", "address", "invitation", "invite code", "sign in", "continue with claude", "claude account", "allow", "catalog", "assistant"],
     sections: [
       {
         id: "what-you-need",
@@ -8198,6 +8198,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "note",
             title: "Free actions only",
             text: "No assistant can buy, pay or move money on Resonate. You can disconnect it at any time in Settings → Connected assistants.",
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Continue with Claude (coming soon)",
+            text: "Resonate is getting ready for Claude's Continue with Claude option: when Claude offers it, you sign in or sign up with your Claude account, link it to your Resonate account, and still see this Allow page. It isn't offered on custom connectors, and your passkey keeps working either way.",
           },
         ],
       },
