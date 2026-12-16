@@ -226,6 +226,8 @@ export const GOOGLE_RETURN_PATH = "/oauth-return.html";
 const GOOGLE_HOST = "accounts.google.com";
 const GOOGLE_WINDOW_TIMEOUT_MS = 5 * 60 * 1000;
 const GOOGLE_POLL_MS = 250;
+/** Ties a return to the attempt that asked for it: two tabs may sign in at once. */
+const ATTEMPT_PARAM = "attempt";
 
 /**
  * Opens an empty window for Google sign-in. Call it straight from the click:
@@ -263,8 +265,11 @@ export function checkGoogleLoginUrl(loginUrl: string, publicKey: string): string
   return parsed.href;
 }
 
-/** What the Google window says when it comes back to our page, or null while it is elsewhere. */
-export function readGoogleReturn(href: string, origin: string): { sessionId: string } | { error: string } | null {
+/**
+ * What the Google window says when it comes back to our page, or null while
+ * it is elsewhere or the return belongs to another tab's attempt.
+ */
+export function readGoogleReturn(href: string, origin: string, attempt: string): { sessionId: string } | { error: string } | null {
   let url: URL;
   try {
     url = new URL(href);
@@ -272,6 +277,7 @@ export function readGoogleReturn(href: string, origin: string): { sessionId: str
     return null;
   }
   if (url.origin !== origin || url.pathname !== GOOGLE_RETURN_PATH) return null;
+  if (url.searchParams.get(ATTEMPT_PARAM) !== attempt) return null;
   const error = url.searchParams.get("error");
   if (error) return { error };
   const sessionId = url.searchParams.get("session_id");
@@ -279,10 +285,14 @@ export function readGoogleReturn(href: string, origin: string): { sessionId: str
   return { error: "missing_session" };
 }
 
+export function cancelledError(): HostedWalletError {
+  return new HostedWalletError("cancelled", "Google sign-in was cancelled.");
+}
+
 /** The return page announces itself here; see public/oauth-return.js. */
 export const GOOGLE_RETURN_CHANNEL = "resonate-google-sign-in";
 
-type ReturnWatch = { popup: Window; origin: string; timeoutMs: number; signal?: AbortSignal };
+type ReturnWatch = { popup: Window; origin: string; attempt: string; timeoutMs: number; signal?: AbortSignal };
 
 /**
  * Waits for the Google window to come back to our return page. The page
@@ -291,7 +301,7 @@ type ReturnWatch = { popup: Window; origin: string; timeoutMs: number; signal?: 
  * refusal: some browsers lose sight of a window that visited Google's pages,
  * so the person cancels in our own window instead.
  */
-function waitForGoogleReturn({ popup, origin, timeoutMs, signal }: ReturnWatch): Promise<string> {
+function waitForGoogleReturn({ popup, origin, attempt, timeoutMs, signal }: ReturnWatch): Promise<string> {
   return new Promise((resolve, reject) => {
     let channel: BroadcastChannel | null = null;
     let settled = false;
@@ -314,14 +324,14 @@ function waitForGoogleReturn({ popup, origin, timeoutMs, signal }: ReturnWatch):
       if ("sessionId" in answer) finish(() => resolve(answer.sessionId));
       else finish(() => reject(new HostedWalletError("code_rejected", "Google sign-in didn't finish. Please try again.")));
     };
-    const onAbort = () => finish(() => reject(new HostedWalletError("cancelled", "Google sign-in was cancelled.")));
+    const onAbort = () => finish(() => reject(cancelledError()));
     if (signal?.aborted) return onAbort();
     signal?.addEventListener("abort", onAbort);
     try {
       channel = new BroadcastChannel(GOOGLE_RETURN_CHANNEL);
       channel.onmessage = (event: MessageEvent) => {
         const href = (event.data as { href?: unknown } | null)?.href;
-        if (typeof href === "string") take(readGoogleReturn(href, origin));
+        if (typeof href === "string") take(readGoogleReturn(href, origin, attempt));
       };
     } catch {
       channel = null;
@@ -329,7 +339,7 @@ function waitForGoogleReturn({ popup, origin, timeoutMs, signal }: ReturnWatch):
     const timer = setInterval(() => {
       try {
         // Reading the address throws while the window is on Google's pages.
-        take(readGoogleReturn(popup.location.href, origin));
+        take(readGoogleReturn(popup.location.href, origin, attempt));
       } catch {
         // Not back yet.
       }
@@ -348,9 +358,15 @@ function waitForGoogleReturn({ popup, origin, timeoutMs, signal }: ReturnWatch):
  */
 export async function signInWithGoogle(
   popup: Window | null,
-  options: { signal?: AbortSignal; load?: HostedWalletLoader; origin?: string; timeoutMs?: number } = {},
+  options: { signal?: AbortSignal; load?: HostedWalletLoader; origin?: string; timeoutMs?: number; attempt?: string } = {},
 ): Promise<LocalAccount> {
-  const { signal, load = loadHostedWallet, origin = window.location.origin, timeoutMs = GOOGLE_WINDOW_TIMEOUT_MS } = options;
+  const {
+    signal,
+    load = loadHostedWallet,
+    origin = window.location.origin,
+    timeoutMs = GOOGLE_WINDOW_TIMEOUT_MS,
+    attempt = crypto.randomUUID(),
+  } = options;
   if (!popup) {
     throw new HostedWalletError("unavailable", "Your browser blocked the Google window. Allow pop-ups for this site and try again.");
   }
@@ -365,10 +381,17 @@ export async function signInWithGoogle(
     const returnTo = new URL(GOOGLE_RETURN_PATH, origin);
     returnTo.searchParams.set("oauth_success", "true");
     returnTo.searchParams.set("oauth_provider", "google");
+    returnTo.searchParams.set(ATTEMPT_PARAM, attempt);
     const loginUrl = await sdk.client.getOAuthLoginUrl({ provider: "google", projectId, publicKey, returnTo: returnTo.href });
     popup.location.href = checkGoogleLoginUrl(loginUrl, publicKey);
-    const sessionId = await waitForGoogleReturn({ popup, origin, timeoutMs, signal });
+    const sessionId = await waitForGoogleReturn({ popup, origin, attempt, timeoutMs, signal });
+    if (signal?.aborted) throw cancelledError();
     await sdk.auth({ type: "oauth", provider: "google", sessionId });
+    if (signal?.aborted) {
+      // Cancelled while the provider was finishing: end that session again.
+      await signOutHostedWallet(load);
+      throw cancelledError();
+    }
     return await sdk.toAccount();
   } catch (error) {
     try {

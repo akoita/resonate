@@ -182,13 +182,15 @@ describe("Google sign-in through the hosted signer (#2876)", () => {
     expect(() => checkGoogleLoginUrl("not a url", KEY)).toThrow();
   });
 
-  it("reads the return page and nothing else", () => {
-    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?oauth_success=true&session_id=s-1`, ORIGIN)).toEqual({ sessionId: "s-1" });
-    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?error=access_denied`, ORIGIN)).toEqual({ error: "access_denied" });
-    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?oauth_success=true`, ORIGIN)).toEqual({ error: "missing_session" });
-    expect(readGoogleReturn(`https://other.test/oauth-return.html?oauth_success=true&session_id=s-1`, ORIGIN)).toBeNull();
-    expect(readGoogleReturn(`${ORIGIN}/?oauth_success=true&session_id=s-1`, ORIGIN)).toBeNull();
-    expect(readGoogleReturn("about:blank", ORIGIN)).toBeNull();
+  it("reads this attempt's return page and nothing else", () => {
+    const back = `${ORIGIN}/oauth-return.html?attempt=a-1&oauth_success=true`;
+    expect(readGoogleReturn(`${back}&session_id=s-1`, ORIGIN, "a-1")).toEqual({ sessionId: "s-1" });
+    expect(readGoogleReturn(`${ORIGIN}/oauth-return.html?attempt=a-1&error=access_denied`, ORIGIN, "a-1")).toEqual({ error: "access_denied" });
+    expect(readGoogleReturn(back, ORIGIN, "a-1")).toEqual({ error: "missing_session" });
+    expect(readGoogleReturn(`${back}&session_id=s-1`, ORIGIN, "another-tab")).toBeNull();
+    expect(readGoogleReturn(`https://other.test/oauth-return.html?attempt=a-1&oauth_success=true&session_id=s-1`, ORIGIN, "a-1")).toBeNull();
+    expect(readGoogleReturn(`${ORIGIN}/?attempt=a-1&oauth_success=true&session_id=s-1`, ORIGIN, "a-1")).toBeNull();
+    expect(readGoogleReturn("about:blank", ORIGIN, "a-1")).toBeNull();
   });
 
   function popupThatReturns(after: string | null) {
@@ -221,14 +223,14 @@ describe("Google sign-in through the hosted signer (#2876)", () => {
   it("opens Google, waits for the return page, then signs in with the session id", async () => {
     vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
     const wallet = googleSdk();
-    const popup = popupThatReturns(`${ORIGIN}/oauth-return.html?oauth_success=true&oauth_provider=google&session_id=sess-9`);
-    const signer = await signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, timeoutMs: 2000 });
+    const popup = popupThatReturns(`${ORIGIN}/oauth-return.html?oauth_success=true&oauth_provider=google&attempt=a-1&session_id=sess-9`);
+    const signer = await signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, timeoutMs: 2000, attempt: "a-1" });
     expect(signer).toBe(ACCOUNT);
     expect(wallet.client?.getOAuthLoginUrl).toHaveBeenCalledWith({
       provider: "google",
       projectId: PROJECT,
       publicKey: KEY,
-      returnTo: `${ORIGIN}/oauth-return.html?oauth_success=true&oauth_provider=google`,
+      returnTo: `${ORIGIN}/oauth-return.html?oauth_success=true&oauth_provider=google&attempt=a-1`,
     });
     expect(wallet.auth).toHaveBeenCalledWith({ type: "oauth", provider: "google", sessionId: "sess-9" });
     expect(popup.close).toHaveBeenCalled();
@@ -239,13 +241,34 @@ describe("Google sign-in through the hosted signer (#2876)", () => {
     vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
     const wallet = googleSdk();
     const popup = popupThatReturns(null);
-    const run = signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, timeoutMs: 2000 });
+    const run = signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, timeoutMs: 2000, attempt: "a-2" });
     await new Promise((resolve) => setTimeout(resolve, 50));
     const channel = new BroadcastChannel(GOOGLE_RETURN_CHANNEL);
-    channel.postMessage({ href: `${ORIGIN}/oauth-return.html?oauth_success=true&session_id=sess-7` });
+    // Another tab's return is ignored; this attempt's is taken.
+    channel.postMessage({ href: `${ORIGIN}/oauth-return.html?attempt=other&oauth_success=true&session_id=sess-x` });
+    channel.postMessage({ href: `${ORIGIN}/oauth-return.html?attempt=a-2&oauth_success=true&session_id=sess-7` });
     channel.close();
     await expect(run).resolves.toBe(ACCOUNT);
     expect(wallet.auth).toHaveBeenCalledWith({ type: "oauth", provider: "google", sessionId: "sess-7" });
+    vi.unstubAllEnvs();
+  });
+
+  it("ends the provider session again when cancelled after Google came back", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
+    const abort = new AbortController();
+    const wallet = sdk({
+      getPublicKey: vi.fn(async () => KEY),
+      client: { getOAuthLoginUrl: vi.fn(async () => LOGIN) },
+      auth: vi.fn(async () => {
+        abort.abort();
+        return {};
+      }),
+    });
+    const popup = popupThatReturns(`${ORIGIN}/oauth-return.html?attempt=a-4&oauth_success=true&session_id=sess-4`);
+    const run = signInWithGoogle(popup as unknown as Window, { load: async () => wallet, origin: ORIGIN, attempt: "a-4", signal: abort.signal });
+    expect(await codeOf(run)).toBe("cancelled");
+    expect(wallet.logout).toHaveBeenCalled();
+    expect(wallet.toAccount).not.toHaveBeenCalled();
     vi.unstubAllEnvs();
   });
 
@@ -266,8 +289,8 @@ describe("Google sign-in through the hosted signer (#2876)", () => {
     vi.stubEnv("NEXT_PUBLIC_ZERODEV_PROJECT_ID", PROJECT);
     expect(await codeOf(signInWithGoogle(null, { load: async () => googleSdk(), origin: ORIGIN }))).toBe("unavailable");
 
-    const refused = popupThatReturns(`${ORIGIN}/oauth-return.html?error=access_denied`);
-    expect(await codeOf(signInWithGoogle(refused as unknown as Window, { load: async () => googleSdk(), origin: ORIGIN }))).toBe("code_rejected");
+    const refused = popupThatReturns(`${ORIGIN}/oauth-return.html?attempt=a-3&error=access_denied`);
+    expect(await codeOf(signInWithGoogle(refused as unknown as Window, { load: async () => googleSdk(), origin: ORIGIN, attempt: "a-3" }))).toBe("code_rejected");
 
     const abort = new AbortController();
     const waiting = popupThatReturns(null);

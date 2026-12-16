@@ -70,7 +70,9 @@ form. One button serves sign-in and sign-up, like email.
   provider cannot swap in a key of its own.
 - Google sends the window back to `/oauth-return.html`, a static page that
   loads nothing but a few lines telling the Resonate tab it is back (same-site
-  channel; the tab also reads the window's address) and closing itself. The
+  channel; the tab also reads the window's address) and closing itself. A
+  random attempt id in the return address ties it to the tab that asked, so
+  two tabs signing in at once never take each other's return. The
   tab finishes sign-in with the provider; the key stays with the provider, as
   for email.
 - From there it is the email path: the same smart account kind, the same
@@ -78,6 +80,8 @@ form. One button serves sign-in and sign-up, like email.
   ("Your Google account is confirmed…"), and the Google address becomes the
   notice address when the provider reports it.
 - While the Google window is open the sign-in window says so and offers Cancel.
+  Cancel holds even if Google has already come back: the provider session it
+  opened is ended again and nothing signs in.
   A closed Google window is not taken as a refusal, because some browsers lose
   sight of a window that visited Google's pages.
 - Settings → Sign-in methods describes a Google account as such. The browser

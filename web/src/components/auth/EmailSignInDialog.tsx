@@ -155,11 +155,11 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
     });
   };
 
+  // The attempt's own `run` ends once the abort is seen and turns the buttons back on.
   const cancelGoogle = () => {
     googleAbort.current?.abort();
     googleAbort.current = null;
     setStep("email");
-    setBusy(false);
   };
 
   const continueRemembered = () => {

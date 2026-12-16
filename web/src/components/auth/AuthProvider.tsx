@@ -36,6 +36,7 @@ import {
   signedInWithEmail,
 } from "../../lib/hostedKernelAccount";
 import {
+  cancelledError,
   sendEmailCode,
   signInWithGoogle,
   signInEmailProof,
@@ -679,10 +680,16 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const googleSignIn = useCallback(async (popup: Window | null, options: { inviteCode?: string; signal?: AbortSignal } = {}): Promise<EmailSignInResult> => {
     clearSignInError();
     const signer = await signInWithGoogle(popup, { signal: options.signal });
-    pendingEmailAddress.current = null;
     const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
+    const account = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+    // Cancelled while the account was being prepared: sign in to nothing.
+    if (options.signal?.aborted) {
+      void signOutHostedWallet();
+      throw cancelledError();
+    }
+    pendingEmailAddress.current = null;
     pendingEmailTarget.current = target;
-    pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+    pendingEmailAccount.current = account;
     return emailFinish(options.inviteCode);
   }, [publicClient, chainId, emailFinish, clearSignInError]);
 
