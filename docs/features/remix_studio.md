@@ -1975,8 +1975,16 @@ Code & tests:
   unauthorized callers are denied before transfer across `enqueue`, `dispatch`,
   `completion`, `audition`, and `subsequent_edit`. Manual `stem_mix` creation
   remains available for artists declining AI.
-- **Remaining pilot work:** End-to-end consent/disclosure verification (#2981)
-  and quality evaluation (#2982) stay tracked in Milestone 70.
+- **Remaining pilot work:** Quality evaluation (#2982) stays tracked in Milestone 70 and is blocked while only simulated transport responses exist.
+- **Consent withdrawal, disclosure & protections E2E verification (#2981):**
+  `evaluateLyria4PilotDisclosure` in `backend/src/modules/catalog/ai-disclosure.policy.ts`
+  enforces fail-closed disclosure (`ALL` held for review when only a reference upload,
+  muted/token human layer, altered outer samples, or disputed origin exist; never
+  auto-granting `PARTLY` from an upload alone; coordinating with #1164 and #2884).
+  `RemixApprovalService.requestApproval` shares `assertNoKeptLyria4PilotTake` so kept
+  pilot takes cannot be sent for artist sharing approval, published, exported, listed,
+  purchased by agents, paid out, promoted, or counted in fan analytics while the original
+  artist retains catalog visibility and earnings eligibility (`docs/rfc/lyria-4-private-trial-verification.md`).
 - **Quoted asynchronous accompaniment job (#2979):**
   `Lyria4AccompanimentJobService`, `SimulatedLyria4AccompanimentTransport` (a
   separate adapter from `LyriaRemixGenerationProvider`, `StubRemixGenerationProvider`,
@@ -2013,6 +2021,8 @@ Code & tests:
   `backend/src/tests/lyria4_accompaniment.controller.http.spec.ts`,
   `backend/src/tests/lyria4_sample_preservation.spec.ts`,
   `backend/src/tests/lyria4_accompaniment_job.integration.spec.ts`,
+  `backend/src/tests/lyria4_disclosure_and_protections.spec.ts`,
+  `backend/src/tests/lyria4_pilot_protections_e2e.integration.spec.ts`,
   `web/src/lib/lyria4Comparison.test.ts`,
   `web/src/components/remix/RemixLyria4PilotPanel.test.tsx`.
 

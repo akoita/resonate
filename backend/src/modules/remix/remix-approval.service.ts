@@ -10,6 +10,7 @@ import {
 import { prisma } from "../../db/prisma";
 import { StorageProvider } from "../storage/storage_provider";
 import { NoticeService } from "../notifications/notice.service";
+import { assertNoKeptLyria4PilotTake } from "./lyria4-accompaniment-job.service";
 import {
   currentDraftVersionKey,
   draftMimeTypeFromUri,
@@ -238,6 +239,10 @@ export class RemixApprovalService {
         message: "Only a draft remix can be sent for approval.",
       });
     }
+    await assertNoKeptLyria4PilotTake(
+      project.id,
+      "shared for artist approval",
+    );
     const versionKey = currentDraftVersionKey(project);
     if (!versionKey) {
       throw new ConflictException({

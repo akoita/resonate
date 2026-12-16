@@ -297,3 +297,106 @@ function remixGroundingDisclosure(grounding: string): {
       );
   }
 }
+
+export type Lyria4PilotDisclosureScenario =
+  | "reference_only"
+  | "isolated_ai_part"
+  | "retained_human_layers"
+  | "muted_token_layer"
+  | "disputed_origin";
+
+export type Lyria4PilotDisclosureInput = {
+  /** Whether human source audio was uploaded/referenced for generation. */
+  uploadedReferenceAudio: boolean;
+  /** Whether an isolated AI accompaniment layer is mixed into the output. */
+  isolatedAiPartMixed: boolean;
+  /** Whether independent verification confirms human performance stems survived. */
+  retainedHumanLayersVerified: boolean;
+  /** False when retained human stems are muted or below audible contribution. */
+  retainedHumanLayerAudible: boolean;
+  /** True when human samples outside edit fades remain bit-exact unchanged. */
+  humanSamplesPreservedOutsideFades: boolean;
+  /** True when provenance or human origin is disputed. */
+  originDisputed?: boolean;
+  /** True when human survival cannot be established cleanly. */
+  uncertainHumanSurvival?: boolean;
+  /** Defaults true for pilot outputs (always non-distributable). */
+  privatePilot?: boolean;
+};
+
+export type Lyria4PilotDisclosureResult = {
+  classifiedLevel: Exclude<AiDisclosureLevel, "UNDECLARED">;
+  facets: AiContributionFacet[];
+  holdForReview: boolean;
+  reason: string;
+  earningEligibleIfReleased: boolean;
+  promotionEligibleIfReleased: boolean;
+  privatePilotOnly: boolean;
+  pilotEarningEligible: false;
+  pilotPromotionEligible: false;
+  pilotDistributionAllowed: false;
+};
+
+/**
+ * #2981: Evaluates disclosure and earning/promotion rules for private Lyria 4
+ * accompaniment compositions. A reference upload alone never grants `PARTLY`;
+ * muted/token human layers, missing survival proof, unverified fades, and
+ * disputed/uncertain origins fail closed to `ALL` and are held for review.
+ */
+export function evaluateLyria4PilotDisclosure(
+  input: Lyria4PilotDisclosureInput,
+): Lyria4PilotDisclosureResult {
+  const privatePilotOnly = input.privatePilot !== false;
+  let classifiedLevel: Exclude<AiDisclosureLevel, "UNDECLARED">;
+  let facets: AiContributionFacet[];
+  let holdForReview: boolean;
+  let reason: string;
+
+  if (
+    input.originDisputed ||
+    input.uncertainHumanSurvival ||
+    !input.humanSamplesPreservedOutsideFades
+  ) {
+    classifiedLevel = "ALL";
+    facets = ["instruments", "production"];
+    holdForReview = true;
+    reason = "disputed_or_uncertain_origin_held_for_review";
+  } else if (!input.retainedHumanLayersVerified) {
+    classifiedLevel = "ALL";
+    facets = ["instruments", "production"];
+    holdForReview = true;
+    reason = input.uploadedReferenceAudio
+      ? "reference_upload_alone_cannot_grant_partly"
+      : "missing_verified_human_survival";
+  } else if (!input.retainedHumanLayerAudible) {
+    classifiedLevel = "ALL";
+    facets = ["instruments", "production"];
+    holdForReview = true;
+    reason = "muted_or_token_human_layer_cannot_grant_partly";
+  } else if (input.isolatedAiPartMixed) {
+    classifiedLevel = "PARTLY";
+    facets = ["instruments"];
+    holdForReview = false;
+    reason = "verified_human_layers_with_isolated_ai_part";
+  } else {
+    classifiedLevel = "NONE";
+    facets = [];
+    holdForReview = false;
+    reason = "untouched_human_performance";
+  }
+
+  return {
+    classifiedLevel,
+    facets,
+    holdForReview,
+    reason,
+    earningEligibleIfReleased:
+      !holdForReview && isEarningEligible(classifiedLevel),
+    promotionEligibleIfReleased:
+      !holdForReview && isPromotionEligible(classifiedLevel),
+    privatePilotOnly,
+    pilotEarningEligible: false,
+    pilotPromotionEligible: false,
+    pilotDistributionAllowed: false,
+  };
+}

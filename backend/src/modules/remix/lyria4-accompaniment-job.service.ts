@@ -43,6 +43,34 @@ import { AI_GENERATED_AUDIO_TAGS } from "./remix-watermark";
 
 export const LYRIA4_ACCOMPANIMENT_JOB = "lyria4-accompaniment" as const;
 
+/**
+ * Shared fail-closed gate (#2980/#2981): blocks publishing, exporting, or
+ * requesting sharing approval while a project holds a kept Lyria 4 pilot take.
+ */
+export async function assertNoKeptLyria4PilotTake(
+  projectId: string,
+  actionDescription = "published or exported",
+): Promise<void> {
+  const findFirst = (
+    prisma as unknown as {
+      lyriaPilotAccompanimentJob?: {
+        findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+      };
+    }
+  ).lyriaPilotAccompanimentJob?.findFirst;
+  if (!findFirst) return;
+  const keptTake = await findFirst({
+    where: { remixProjectId: projectId, decisionState: "kept" },
+    select: { id: true },
+  });
+  if (keptTake) {
+    throw new ForbiddenException({
+      code: "lyria4_pilot_private_only",
+      message: `Projects with a kept Lyria 4 private pilot take stay private and cannot be ${actionDescription}.`,
+    });
+  }
+}
+
 export const LYRIA4_QUOTE_TTL_MS = 15 * 60 * 1000;
 
 export type Lyria4AccompanimentJobData = {
