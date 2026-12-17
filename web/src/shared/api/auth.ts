@@ -16,6 +16,11 @@ export type AuthVerifyInput = {
   pubKeyY?: string;
   /** #2662: the invitation code a new account signs up with, in invitation mode. */
   inviteCode?: string;
+  /**
+   * #2876: for an email or Google sign-in, one provider read the server can
+   * replay to learn the address, so it can refuse a second account for it.
+   */
+  signInEmailProof?: { authorization: string; stamp: string; timestamp: string };
 };
 
 export type AuthVerifyResponse =
@@ -33,7 +38,11 @@ export type AuthVerifyResponse =
         amountUsdc?: string;
       };
     }
-  | { status: "invalid_signature" | "invalid_nonce" | "error" | AuthInviteStatus; message?: string };
+  | {
+      /** `email_has_account` (#2876): the provider's address already has another account. */
+      status: "invalid_signature" | "invalid_nonce" | "error" | "email_has_account" | AuthInviteStatus;
+      message?: string;
+    };
 
 /** Wallet sign-in: ask for a nonce, sign it, trade the signature for an access token. */
 export function createAuthApi({ request }: ApiContext) {

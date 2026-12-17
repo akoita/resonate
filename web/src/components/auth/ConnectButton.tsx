@@ -7,7 +7,7 @@ import { useAuth } from "./AuthProvider";
 import { useTranslations } from "next-intl";
 import InviteSignupDialog from "./InviteSignupDialog";
 import EmailSignInDialog, { type SignInIntent } from "./EmailSignInDialog";
-import { OPEN_SIGN_IN_EVENT, emailSignInEnabled } from "../../lib/hostedKernelAccount";
+import { OPEN_SIGN_IN_EVENT, emailSignInEnabled, googleSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
 import SignedInChip from "./SignedInChip";
@@ -40,6 +40,7 @@ export default function ConnectButton() {
   const [emailOpen, setEmailOpen] = useState(false);
   const [signInIntent, setSignInIntent] = useState<SignInIntent>("sign-in");
   const emailEnabled = useSyncExternalStore(subscribe, () => emailSignInEnabled(), () => false);
+  const googleEnabled = useSyncExternalStore(subscribe, () => googleSignInEnabled(), () => false);
 
   useEffect(() => {
     if (!sessionChecked || status === "authenticated") return;
@@ -226,6 +227,7 @@ export default function ConnectButton() {
         open={emailOpen}
         initialInviteCode={inviteCode || readRememberedInvite(sessionStorageOrNull())}
         intent={signInIntent}
+        google={googleEnabled}
         onPasskey={usePasskey}
         onWaitlist={registrationMode === "invite" ? () => openInvite(false) : undefined}
         onClose={() => setEmailOpen(false)}

@@ -73,6 +73,22 @@ describe("SignInMethodsView", () => {
     expect(unknown).toContain("Sent to the address you signed up with");
   });
 
+  it("describes an account opened with Google as what it is (#2876)", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsView
+        load={{ status: "ready", methods: { passkeys: [] } }}
+        onRetry={vi.fn()}
+        onOpenEmail={vi.fn()}
+        emailAccount={{ label: null, google: true }}
+      />,
+    );
+    expect(html).toContain("The Google account you signed up with");
+    expect(html).toContain("You sign in with your Google account");
+    expect(html).toContain("Whoever can sign in to that Google account");
+    expect(html).not.toContain("Email code");
+    expect(html).not.toContain("6-digit code");
+  });
+
   it("keeps the passkey view for a passkey account even when this session used the emailed code", () => {
     const methods = { passkeys: [PASSKEY], emails: [{ id: "em-1", addedAt: "2026-12-07T03:00:00.000Z" }] };
     const html = renderToStaticMarkup(

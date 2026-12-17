@@ -36,7 +36,9 @@ import {
   signedInWithEmail,
 } from "../../lib/hostedKernelAccount";
 import {
+  cancelledError,
   sendEmailCode,
+  signInWithGoogle,
   signInEmailProof,
   signOutHostedWallet,
   verifyEmailCode,
@@ -85,8 +87,13 @@ type AuthState = {
   emailSendCode: (email: string) => Promise<EmailCodeChallenge>;
   /** #2876: check the code, then sign in or create the account. Throws `HostedWalletError` on a bad code. */
   emailVerify: (challenge: EmailCodeChallenge, code: string, inviteCode?: string) => Promise<EmailSignInResult>;
-  /** #2876: retry the last verified email sign-in with an invitation code. */
+  /** #2876: retry the last verified email or Google sign-in with an invitation code. */
   emailFinish: (inviteCode?: string) => Promise<EmailSignInResult>;
+  /**
+   * #2876: sign in or create the account with Google, in a window the caller
+   * opened during the click (`openGoogleWindow`). Throws `HostedWalletError`.
+   */
+  googleSignIn: (popup: Window | null, options?: { inviteCode?: string; signal?: AbortSignal }) => Promise<EmailSignInResult>;
   // Returns the freshly-built kernel account and the webAuthnKey for callers
   // that need to operate on a different chain (e.g. x402 builds a parallel
   // Base Sepolia account from the same passkey). The return is null on error.
@@ -230,6 +237,13 @@ export function formatPasskeyAuthError(error: unknown): string {
 
 /** How long sign-in may wait for the notice address to be saved. */
 const KEEP_SIGN_IN_EMAIL_TIMEOUT_MS = 6000;
+
+export const EMAIL_HAS_ACCOUNT_MESSAGE =
+  "This email address already has a Resonate account. Sign in the way you created it: with a code sent to that address, with Google, or with your passkey.";
+
+function withinTimeout<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([work.catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+}
 
 async function keepSignInEmailForNotices(accessToken: string): Promise<void> {
   const work = (async () => {
@@ -487,6 +501,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       const signature = await signVerifiableMessage(account as SigningAccount, message);
       signed = true;
 
+      // #2876: an email or Google sign-in tells the server which address it
+      // belongs to, so a new account is refused when that address has one.
+      const signInProof = preset ? await withinTimeout(signInEmailProof(), KEEP_SIGN_IN_EMAIL_TIMEOUT_MS) : null;
+
       // Send P-256 public key alongside signature so the backend can persist it
       // for future cross-device off-chain verification
       const result = await verifySignature({
@@ -498,6 +516,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         pubKeyX: webAuthnKey?.pubX?.toString(16)?.padStart(64, "0"),
         pubKeyY: webAuthnKey?.pubY?.toString(16)?.padStart(64, "0"),
         ...(inviteCode?.trim() ? { inviteCode: inviteCode.trim() } : {}),
+        ...(signInProof ? { signInEmailProof: signInProof } : {}),
       });
 
       if (!("accessToken" in result)) {
@@ -505,6 +524,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           failureCode = result.status;
           if (!preset) setErrorCode(result.status);
           throw new Error(INVITE_STATUS_MESSAGES[result.status]);
+        }
+        if (result.status === "email_has_account") {
+          failureCode = result.status;
+          throw new Error(EMAIL_HAS_ACCOUNT_MESSAGE);
         }
         throw new Error(result.status);
       }
@@ -631,6 +654,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     if (outcome.account) {
       rememberEmailSignerTarget(pendingEmailTarget.current);
       if (pendingEmailAddress.current) rememberSignIn({ kind: "email", email: pendingEmailAddress.current });
+      else rememberSignIn({ kind: "google" });
       pendingEmailTarget.current = null;
       pendingEmailAccount.current = null;
       setActiveAccount(account);
@@ -650,6 +674,24 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     pendingEmailAccount.current = await buildHostedKernelAccount(publicClient, chainId, signer, target);
     return emailFinish(inviteCode);
   }, [publicClient, chainId, emailFinish]);
+
+  // #2876: Google proves the person to the provider instead of an emailed
+  // code; from the signer on, it is the same account path as email.
+  const googleSignIn = useCallback(async (popup: Window | null, options: { inviteCode?: string; signal?: AbortSignal } = {}): Promise<EmailSignInResult> => {
+    clearSignInError();
+    const signer = await signInWithGoogle(popup, { signal: options.signal });
+    const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
+    const account = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+    // Cancelled while the account was being prepared: sign in to nothing.
+    if (options.signal?.aborted) {
+      void signOutHostedWallet();
+      throw cancelledError();
+    }
+    pendingEmailAddress.current = null;
+    pendingEmailTarget.current = target;
+    pendingEmailAccount.current = account;
+    return emailFinish(options.inviteCode);
+  }, [publicClient, chainId, emailFinish, clearSignInError]);
 
   const signMessage = useCallback(async (message: string) => {
     // Default to Login mode for signing (as we assume user is registered)
@@ -746,8 +788,9 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       emailSendCode,
       emailVerify,
       emailFinish,
+      googleSignIn,
     }),
-    [loginWithPasskey, emailSendCode, emailVerify, emailFinish, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
+    [loginWithPasskey, emailSendCode, emailVerify, emailFinish, googleSignIn, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
   );
 
 
