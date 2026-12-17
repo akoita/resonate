@@ -102,6 +102,8 @@ export class FingerprintService {
 
     const matches = await this.findMatchingTracks({ fingerprint, fingerprintHash, duration, excludeTrackId: trackId });
     if (matches.length === 0) {
+      // #3011: the check passed; a release that waited for it may go public.
+      await this.uploadRightsRoutingService.releaseAfterAudioCheck(releaseId);
       return { quarantined: false };
     }
 
@@ -116,6 +118,7 @@ export class FingerprintService {
     const decision = decideOnMatches(matches, currentTrack.release.artistId);
     if (!decision.quarantine) {
       this.logger.warn(`Same-artist duplicate detected for track ${trackId}`);
+      await this.uploadRightsRoutingService.releaseAfterAudioCheck(releaseId);
       return { quarantined: false, duplicate: true, sameWallet: true };
     }
 

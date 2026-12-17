@@ -12,6 +12,7 @@ import {
   getUploadRightsActions,
   normalizeSourceType,
   parseTrustedSourceTypes,
+  publicStreamingRequiresCheck,
   type UploadRightsActionProfile,
   type UploadRightsDecision,
   type UploadRightsFlag,
@@ -35,7 +36,7 @@ export class UploadRightsRoutingService {
     title?: string | null;
     primaryArtist?: string | null;
     sourceType?: string | null;
-  }): Promise<UploadRightsDecision> {
+  }, options: { audioCheckPending?: boolean } = {}): Promise<UploadRightsDecision> {
     const uploaderTier = await this.getUploaderTier(input.artistId);
     const metadataConflict = await this.findMetadataConflict({
       releaseId: input.releaseId,
@@ -58,6 +59,8 @@ export class UploadRightsRoutingService {
       hasMetadataConflict: !!metadataConflict,
       hasQuarantinedContent: false,
       hasDmcaContent: false,
+      // #3011: nothing has been checked yet at upload time.
+      audioCheckPending: options.audioCheckPending ?? publicStreamingRequiresCheck(),
     });
 
     const flags = metadataConflict
@@ -80,6 +83,47 @@ export class UploadRightsRoutingService {
 
     await this.persistReleaseDecision(input.releaseId, finalDecision);
     return finalDecision;
+  }
+
+  /**
+   * #3011: once every track of a release waiting for its audio check has a
+   * fingerprint and none is held, decide its route again without the wait.
+   * Does nothing for a release that is not waiting (a reviewer may already
+   * have decided it). Returns the new route, or null when nothing changed.
+   */
+  async releaseAfterAudioCheck(releaseId: string): Promise<UploadRightsRoute | null> {
+    const release = await prisma.release.findUnique({
+      where: { id: releaseId },
+      select: {
+        id: true,
+        artistId: true,
+        title: true,
+        primaryArtist: true,
+        rightsRoute: true,
+        rightsFlags: true,
+        rightsSourceType: true,
+        tracks: { select: { contentStatus: true, fingerprint: { select: { id: true } } } },
+      },
+    });
+    if (!release || release.rightsRoute !== "QUARANTINED_REVIEW") return null;
+    if (!this.parseFlags(release.rightsFlags).includes("AWAITING_AUDIO_CHECK")) return null;
+    if (release.tracks.length === 0) return null;
+    const allChecked = release.tracks.every(
+      (track) => track.fingerprint !== null && track.contentStatus === "clean",
+    );
+    if (!allChecked) return null;
+
+    const decision = await this.evaluateAndPersistInitialDecision(
+      {
+        releaseId: release.id,
+        artistId: release.artistId,
+        title: release.title,
+        primaryArtist: release.primaryArtist,
+        sourceType: release.rightsSourceType,
+      },
+      { audioCheckPending: false },
+    );
+    return decision.route;
   }
 
   async syncTrackRightsFromContentStatus(trackId: string) {
