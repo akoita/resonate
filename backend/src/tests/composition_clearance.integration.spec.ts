@@ -66,12 +66,13 @@ describe("composition clearance against stored details (#3009)", () => {
     await prisma.remixProject.create({
       data: {
         id: remixProjectId,
-        userId,
+        creatorUserId: userId,
         sourceTrackId: cleared,
+        title: "Remix",
         status: "published",
         policyVersion: "test",
         publishedReleaseId: remixReleaseId,
-      } as never,
+      },
     });
   });
 
