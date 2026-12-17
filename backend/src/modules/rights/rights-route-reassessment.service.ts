@@ -73,8 +73,10 @@ function parseFlags(value: Prisma.JsonValue | null | undefined): UploadRightsFla
   return value.filter((entry): entry is UploadRightsFlag => typeof entry === "string") as UploadRightsFlag[];
 }
 
-function flagsForRoute(route: UploadRightsRoute, existingFlags: readonly string[] = []) {
+function flagsForRoute(route: UploadRightsRoute, rawExistingFlags: readonly string[] = []) {
   const actions = getUploadRightsActions(route);
+  // #3011: a reviewer's decision ends the wait for the audio check.
+  const existingFlags = rawExistingFlags.filter((flag) => flag !== "AWAITING_AUDIO_CHECK");
   const routeFlags: UploadRightsFlag[] = [];
 
   if (!actions.marketplaceAllowed) {

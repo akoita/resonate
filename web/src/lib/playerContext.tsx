@@ -93,7 +93,7 @@ import { useAuth } from "../components/auth/AuthProvider";
 import { useToast } from "../components/ui/Toast";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
-import { isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent } from "./api";
+import { finishCountedPlay, isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent, startCountedPlay } from "./api";
 import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent";
 import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
 import { LocalTrack, resolveTrackPlayback, getArtworkUrl, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
@@ -129,6 +129,7 @@ import { decideDjIntro, djIntroLabel, DJ_INTRO_TIMEOUT_MS, loadDjIntroPlan, read
 import { queueSourceKind, validateSegment, createFiniteRepeat, consumeRepeat, scheduleTrackRepeat, scheduledRepeatFor, takeScheduledRepeat, type SegmentLoop, type FiniteRepeat, type QueueSource, type QueuePlayOptions, type ScheduledRepeats } from "./listeningSession";
 
 import { recordProductAnalyticsFromBrowser, type ProductAnalyticsEventName, type ProductAnalyticsPayload } from "./productAnalytics";
+import { CountedPlayTracker } from "./countedPlay";
 
 interface PlayerContextType {
     segmentLoop: SegmentLoop | null;
@@ -633,6 +634,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         authTokenRef.current = token;
     }, [token]);
 
+    // #3012: counted plays for artist reporting, independent of analytics consent.
+    const countedPlayTrackerRef = useRef<CountedPlayTracker | null>(null);
+    if (!countedPlayTrackerRef.current) {
+        countedPlayTrackerRef.current = new CountedPlayTracker({ start: startCountedPlay, finish: finishCountedPlay });
+    }
+
     const recordPlaybackLifecycleEvent = useCallback((
         action: PlaybackLifecycleAction,
         trackOverride?: LocalTrack | null,
@@ -644,6 +651,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const activeTrack = trackOverride ?? queueRef.current[currentIndexRef.current] ?? null;
         if (!token || !playbackInstanceId || !activeTrack) {
             return;
+        }
+        // #3012: the counted play starts with the playback instance. It is not
+        // product analytics, so it comes before the consent check below.
+        if (action === "started") {
+            countedPlayTrackerRef.current?.begin(token, activeTrack, playbackInstanceId);
         }
         // #1772: playback telemetry is product analytics too, and is refused at
         // ingest without consent. Unknown consent means do not send.
@@ -1246,6 +1258,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 playbackHeartbeatBucketsRef.current.add(heartbeatBucket);
                 recordPlaybackLifecycleEvent("heartbeat", activeTrack);
             }
+
+            // #3012: report progress of the counted play (no consent needed).
+            countedPlayTrackerRef.current?.progress(authTokenRef.current, playbackInstanceIdRef.current, audio.currentTime);
 
             const alreadyReported =
                 !!activeTrack &&

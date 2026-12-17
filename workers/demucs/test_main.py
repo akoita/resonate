@@ -410,6 +410,73 @@ class AudioRevisionTest(unittest.TestCase):
             captured["payload"]["audioRevision"], self.REVISION_ONE
         )
 
+    def test_fingerprint_submission_failure_fails_closed(self):
+        """#3010: a refused or unreachable audio check stops the job."""
+
+        class RefusedResponse:
+            status_code = 500
+            text = "boom"
+
+        class FakeAsyncClient:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_args):
+                return None
+
+            async def post(self, *_args, **_kwargs):
+                return RefusedResponse()
+
+        class UnreachableClient(FakeAsyncClient):
+            async def post(self, *_args, **_kwargs):
+                raise OSError("connection refused")
+
+        for client in (FakeAsyncClient, UnreachableClient):
+            with self.subTest(client=client.__name__):
+                with patch.object(main.httpx, "AsyncClient", client):
+                    with self.assertRaises(main.FingerprintCheckError):
+                        asyncio.run(
+                            main.submit_fingerprint(
+                                "http://backend", "rel_test", "trk_test", 1.0, "1,2", "hash"
+                            )
+                        )
+
+    def test_missing_fingerprint_fails_closed_unless_turned_off(self):
+        """#3010: no fingerprint means no audio check, so no separation."""
+        separated = []
+
+        async def fake_download(_uri, dest_path):
+            dest_path.write_bytes(b"fake audio")
+
+        async def fake_run_demucs_separation(*_args, **_kwargs):
+            separated.append(True)
+            raise RuntimeError("stop after the check")
+
+        message = {
+            "jobId": "job_test",
+            "releaseId": "rel_test",
+            "trackId": "trk_test",
+            "originalStemUri": "https://example.test/audio.flac",
+            "mimeType": "audio/flac",
+            "callbackUrl": "http://backend",
+        }
+        with (
+            patch.object(main, "download_audio", fake_download),
+            patch.object(main, "generate_fingerprint", return_value=(0.0, "", "")),
+            patch.object(main, "run_demucs_separation", fake_run_demucs_separation),
+        ):
+            with patch.dict(os.environ, {"FINGERPRINT_REQUIRED": "true"}):
+                with self.assertRaises(main.FingerprintCheckError):
+                    asyncio.run(main.process_pubsub_message(dict(message)))
+            self.assertEqual(separated, [])
+            with patch.dict(os.environ, {"FINGERPRINT_REQUIRED": "false"}):
+                with self.assertRaises(RuntimeError):
+                    asyncio.run(main.process_pubsub_message(dict(message)))
+            self.assertEqual(separated, [True])
+
     def test_pubsub_completed_and_quarantined_results_echo_audio_revision(self):
         published = []
 

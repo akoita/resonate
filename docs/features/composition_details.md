@@ -53,8 +53,43 @@ Usage export: one CSV line per track with `playback.started` or
 `playback.completed` facts in the window (`AnalyticsEvent`, which exists only
 for listeners who allowed product analytics), with ISRC, ISWC, writers
 (`name | role | share | society | ipi`, `;`-separated), publisher, the
-cover/samples flag and both counts. Cells that a spreadsheet would read as a
+cover/samples flag, the analytics counts, and `plays_counted` from server-side
+play records ([counted plays](counted_plays.md), #3012), which cover every
+listener. Cells that a spreadsheet would read as a
 formula are prefixed with `'`.
+
+## Song clearance before selling (#3009)
+
+A stem or a licence lets the buyer reuse the song as well as the recording, so
+everyone who owns the song must agree. The editor has one more field,
+**Everyone who owns this song agrees to licences for reuse**
+(`TrackComposition.reuseAuthorized`); it is dropped on a cover or a recording
+with samples, it needs at least one writer, and it is not copied to other
+tracks. Every selling path (pricing, minting, x402) checks the same tracks: a
+remix's sources for any of its stems, otherwise the stem's own track
+(`compositionTrackIdsForStem`).
+
+`checkCompositionClearance` (`composition-clearance.ts`, pure rules in
+`composition-clearance.policy.ts`) clears a track only when its composition
+details exist, it is not a cover and has no samples, and the agreement is
+recorded. A published remix is checked through its source tracks (both for a
+mashup). Refusals answer `{ code: "composition_not_cleared", reason, message,
+resolution }` with `reason` one of `composition_details_required`,
+`composition_cover_or_samples`, `composition_reuse_not_authorized`.
+
+Checked at: stem pricing (`StemPricingService`), marketplace mint authorization
+(`MintAuthorizationService`), the assistant stem quote and the x402 payment
+middleware (settled purchases stay honoured). Listings already on chain are
+not touched.
+
+`COMPOSITION_CLEARANCE_MODE=required` turns it on; real money
+(`BILLING_LIVE_MODE=true`) always requires it. Default off, so demo catalogs
+keep working until a deployment turns it on. Revenue line: ADR-BM-6 line 3
+(marketplace take-rate) and licensed derivatives; no fee, split or price
+change.
+
+Tests: `composition_clearance.spec.ts`, `composition_clearance.integration.spec.ts`,
+web `composition.test.ts`.
 
 ## Privacy
 

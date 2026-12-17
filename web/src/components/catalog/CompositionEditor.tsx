@@ -205,6 +205,23 @@ export function CompositionEditor({
         )}
         {errors.coverNote && <p className="composition-editor__error" role="alert">{errors.coverNote}</p>}
       </fieldset>
+
+      <fieldset className="composition-editor__group" disabled={disabled || value.coverOrSamples}>
+        <legend>Selling stems and licences</legend>
+        <label className="composition-editor__check">
+          <input
+            type="checkbox"
+            checked={value.reuseAuthorized && !value.coverOrSamples}
+            onChange={(event) => set({ reuseAuthorized: event.target.checked })}
+          />
+          <span>Everyone who owns this song agrees to licences for reuse</span>
+        </label>
+        <p className="composition-editor__hint">
+          {value.coverOrSamples
+            ? "Covers and recordings with samples can be played, but their stems and licences are not sold."
+            : "Tick this only if you own the whole song, or have the written agreement of every co-writer and publisher. It is needed before stems or licences of this track can be sold."}
+        </p>
+      </fieldset>
     </div>
   );
 }

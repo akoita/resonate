@@ -314,6 +314,15 @@ async def run_demucs_attempt(
     return process.returncode, combined_output, attempt_output_dir
 
 
+class FingerprintCheckError(RuntimeError):
+    """The upload's audio check could not run, so the job must not continue (#3010)."""
+
+
+def fingerprint_required() -> bool:
+    """Audio checks are required unless FINGERPRINT_REQUIRED=false (local development only)."""
+    return os.getenv("FINGERPRINT_REQUIRED", "true").strip().lower() != "false"
+
+
 def generate_fingerprint(audio_path: Path) -> Tuple[float, str, str]:
     """Generate a Chromaprint fingerprint for an audio file.
 
@@ -361,12 +370,15 @@ async def submit_fingerprint(callback_url: str, release_id: str, track_id: str,
             response = await client.post(url, json=payload, headers=internal_service_headers())
             if response.status_code == 200 or response.status_code == 201:
                 return response.json()
-            else:
-                logger.warning(f"Fingerprint submission returned {response.status_code}: {response.text}")
-                return {"quarantined": False}
+            raise FingerprintCheckError(
+                f"Fingerprint submission returned {response.status_code}"
+            )
+    except FingerprintCheckError:
+        raise
     except Exception as e:
-        logger.warning(f"Failed to submit fingerprint: {e}")
-        return {"quarantined": False}  # Don't block separation on fingerprint failures
+        # Fail closed (#3010): an upload whose audio could not be checked is
+        # not separated or published. The job fails and can be retried.
+        raise FingerprintCheckError(f"Failed to submit fingerprint: {e}") from e
 
 
 def get_gcs_client():
@@ -762,6 +774,10 @@ async def process_pubsub_message(message_data: dict):
 
         # ─── Fingerprint full track BEFORE separation ─────────────────
         duration, fingerprint, fingerprint_hash = generate_fingerprint(input_path)
+        if not fingerprint and callback_url and fingerprint_required():
+            # Fail closed (#3010): no fingerprint means no audio check, so the
+            # track is not separated or published.
+            raise FingerprintCheckError("The audio check could not run for this track")
         if fingerprint and callback_url:
             logger.info(f"[PubSub] Submitting fingerprint for {track_id}")
             fp_result = await submit_fingerprint(

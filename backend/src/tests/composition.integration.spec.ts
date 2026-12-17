@@ -163,9 +163,9 @@ describe("track composition (#2669)", () => {
     const first = lines.find((line) => line.includes(trackIds[0]));
     expect(first).toContain("FRXXX260001,T-034.524.680-1");
     expect(first).toContain("Ada Lovelace | composer | 60 | SACEM | 123456789; =Grace Hopper | lyricist | 40 |  | ");
-    expect(first?.endsWith(",yes,2,1")).toBe(true);
+    expect(first?.endsWith(",yes,2,1,0")).toBe(true);
     const second = lines.find((line) => line.includes(trackIds[1]));
-    expect(second?.endsWith(",1,0")).toBe(true);
+    expect(second?.endsWith(",1,0,0")).toBe(true);
     expect(lines.some((line) => line.includes(trackIds[2]))).toBe(false);
   });
 

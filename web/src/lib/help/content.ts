@@ -5575,6 +5575,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
             ],
           },
           {
+            kind: "callout",
+            tone: "note",
+            title: "Audio check",
+            text: "Every upload is compared with music already on Resonate, including re-encoded or trimmed copies. If your account is not verified yet, your release stays private until the check passes, usually within minutes. You can still play it yourself.",
+          },
+          {
+            kind: "list",
+            items: [
+              "A match with another artist's track, or with a work removed after a rights complaint, sends the release to review.",
+              "If the check cannot run, processing fails and you can try again.",
+            ],
+          },
+          {
             kind: "paragraph",
             text: "After publishing, open Your catalog to follow processing. Release and track statuses update while the page is open, including failures. The catalog checks again when you return to the tab, so you do not need to reload it to see the latest result.",
           },
@@ -5605,7 +5618,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Record who wrote each song, who publishes it, its work code and whether it is a cover or uses samples. For operators: the usage report.",
     category: "artists",
     audiences: ["artist", "operator"],
-    keywords: ["composition", "songwriter", "writer", "composer", "lyricist", "arranger", "publisher", "self-published", "iswc", "work code", "ipi", "society", "collecting society", "sacem", "prs", "ascap", "bmi", "cover", "sample", "split", "share", "usage report"],
+    keywords: ["composition", "songwriter", "writer", "composer", "lyricist", "arranger", "publisher", "self-published", "iswc", "work code", "ipi", "society", "collecting society", "sacem", "prs", "ascap", "bmi", "cover", "sample", "split", "share", "usage report", "reuse", "licence", "stems for sale", "counted plays"],
     sections: [
       {
         id: "why",
@@ -5629,7 +5642,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Shares are optional. If you enter one, give every writer a share, and make them add up to 100%.",
               "Name the publisher, or tick Self-published. Add the work code if the song has one.",
               "If the recording is a cover, or contains samples, tick the box and say what it covers or samples.",
-              "Choose Save. On a release with several tracks, Copy to all tracks fills the other tracks with the same writers and publisher. Work codes are not copied, because each song has its own.",
+              "If you want to sell stems or licences of the track, tick Everyone who owns this song agrees to licences for reuse. See Selling stems and licences below.",
+              "Choose Save. On a release with several tracks, Copy to all tracks fills the other tracks with the same writers and publisher. Work codes and the reuse agreement are not copied, because each song has its own.",
             ],
           },
           {
@@ -5637,6 +5651,30 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "tip",
             title: "Codes are checked",
             text: "A work code looks like T-123.456.789-0, and its last digit is a check digit, so a typo is caught. An IPI number has 9 to 11 digits.",
+          },
+        ],
+      },
+      {
+        id: "selling",
+        heading: "Selling stems and licences",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "A stem or a licence lets someone reuse your song as well as your recording. So the song's owners must agree: every co-writer and the publisher, if there is one.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Tick Everyone who owns this song agrees to licences for reuse only if you own the whole song, or have the written agreement of every co-writer and publisher.",
+              "Covers and recordings with samples use someone else's song. They can be played, but their stems and licences are not sold.",
+              "For a remix, the songs it was made from need this agreement.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "When Resonate checks it",
+            text: "Where the check is on, setting a price, listing a stem or selling to an assistant is refused until the track has its composition details and this agreement. The message says what to fix.",
           },
         ],
       },
@@ -5668,7 +5706,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Play counts include only listeners who allowed product analytics. Each download is recorded in the admin audit log.",
+            text: "Counted plays come from Resonate's own play records: a play counts after 30 seconds (or the whole of a shorter track), at most 10 times a day per listener and track, whatever the listener chose about analytics. Started and completed counts include only listeners who allowed product analytics. Each download is recorded in the admin audit log.",
           },
         ],
       },

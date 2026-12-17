@@ -899,6 +899,14 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     note: "Deleting the row makes the link return 404 at once (public reads are cached for at most two minutes per instance).",
   },
   {
+    model: "PlayRecord",
+    disposition: "retain",
+    reason:
+      "Counted plays are the usage record behind artist statements and collecting-society reports, so they are kept; they hold no analytics context.",
+    note:
+      "The listener foreign key cascades to the rotated pseudonymous user id, so the rows no longer point at the person (#3012).",
+  },
+  {
     model: "ArtistFollow",
     disposition: "delete",
     reason:
