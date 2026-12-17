@@ -35,6 +35,7 @@ export interface StoredComposition {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  reuseAuthorized: boolean;
   updatedAt: string;
 }
 
@@ -46,6 +47,7 @@ type CompositionRow = {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  reuseAuthorized: boolean;
   updatedAt: Date;
 };
 
@@ -57,6 +59,7 @@ function toStored(row: CompositionRow): StoredComposition {
     iswc: row.iswc,
     coverOrSamples: row.coverOrSamples,
     coverNote: row.coverNote,
+    reuseAuthorized: row.reuseAuthorized,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -69,6 +72,7 @@ function toWriteData(data: CompositionData) {
     iswc: data.iswc,
     coverOrSamples: data.coverOrSamples,
     coverNote: data.coverNote,
+    reuseAuthorized: data.reuseAuthorized,
   };
 }
 
@@ -209,6 +213,9 @@ export class CompositionService {
         iswc: null,
         coverOrSamples: source.coverOrSamples,
         coverNote: source.coverNote,
+        // Reuse authorisation is about one song; each track's owners agree
+        // separately, so it is not copied (#3009).
+        reuseAuthorized: false,
       };
       for (const other of others) {
         await tx.trackComposition.upsert({

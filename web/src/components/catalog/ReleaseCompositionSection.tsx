@@ -232,6 +232,8 @@ export function CompositionSummary({ composition }: { composition: Composition |
           <dd>{composition.coverNote || "Yes"}</dd>
         </>
       )}
+      <dt>Reuse licences</dt>
+      <dd>{composition.reuseAuthorized ? "All owners agree" : "Not confirmed"}</dd>
     </dl>
   );
 }

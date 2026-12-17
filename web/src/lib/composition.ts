@@ -70,6 +70,8 @@ export interface Composition {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  /** #3009: everyone who owns the song agrees to licences for reuse. */
+  reuseAuthorized?: boolean;
   updatedAt?: string;
 }
 
@@ -80,6 +82,7 @@ export interface CompositionInput {
   iswc: string | null;
   coverOrSamples: boolean;
   coverNote: string | null;
+  reuseAuthorized: boolean;
 }
 
 export type ReleaseComposition =
@@ -112,6 +115,7 @@ export interface CompositionDraft {
   iswc: string;
   coverOrSamples: boolean;
   coverNote: string;
+  reuseAuthorized: boolean;
 }
 
 export const EMPTY_WRITER: WriterDraft = { name: "", role: "composer", share: "", society: "", ipi: "" };
@@ -123,6 +127,7 @@ export const EMPTY_COMPOSITION_DRAFT: CompositionDraft = {
   iswc: "",
   coverOrSamples: false,
   coverNote: "",
+  reuseAuthorized: false,
 };
 
 export function formatIswc(compact: string | null | undefined): string {
@@ -145,6 +150,7 @@ export function draftFromComposition(composition: Composition | null | undefined
     iswc: formatIswc(composition.iswc),
     coverOrSamples: composition.coverOrSamples,
     coverNote: composition.coverNote ?? "",
+    reuseAuthorized: composition.reuseAuthorized === true,
   };
 }
 
@@ -155,7 +161,8 @@ export function isDraftEmpty(draft: CompositionDraft): boolean {
     !draft.publisher.trim() &&
     !draft.selfPublished &&
     !draft.iswc.trim() &&
-    !draft.coverOrSamples
+    !draft.coverOrSamples &&
+    !draft.reuseAuthorized
   );
 }
 
@@ -264,6 +271,7 @@ export function toCompositionInput(draft: CompositionDraft): CompositionInput | 
     iswc: draft.iswc.trim() || null,
     coverOrSamples: draft.coverOrSamples,
     coverNote: draft.coverOrSamples ? draft.coverNote.trim() || null : null,
+    reuseAuthorized: draft.reuseAuthorized && !draft.coverOrSamples,
   };
 }
 

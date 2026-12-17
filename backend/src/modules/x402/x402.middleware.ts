@@ -1,3 +1,5 @@
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
+import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { createHash } from 'node:crypto';
@@ -124,6 +126,13 @@ export class X402Middleware implements NestMiddleware {
     // Settled purchases above stay honoured; no new challenge or settlement.
     if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
       return res.status(409).json(FULLY_AI_NOT_PAID_REFUSAL);
+    }
+
+    // #3009: a sale licenses reuse of the song, which everyone who owns it
+    // must have agreed to. Settled purchases above stay honoured.
+    const clearance = await checkCompositionClearanceForStem(stemId);
+    if (!clearance.cleared) {
+      return res.status(409).json(compositionRefusalBody(clearance));
     }
 
     const listedSettlementCheck = await this.validateListedStemSettlementRequest(req, stemId);

@@ -1550,6 +1550,10 @@ model TrackComposition {
   iswc           String?  @db.VarChar(11)
   coverOrSamples Boolean  @default(false)
   coverNote      String?  @db.VarChar(1000)
+  /// #3009: the artist declares that everyone who owns the song (writers,
+  /// publishers) agrees to licences for reuse. Required, with no cover or
+  /// samples, before stems or reuse licences of the track are sold.
+  reuseAuthorized Boolean @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   track          Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)

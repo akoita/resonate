@@ -1677,7 +1677,7 @@ export default function ArtistUploadPage() {
                               if (!source) return;
                               setStems(prev => prev.map(s => s.id === selectedStemId ? s : {
                                 ...s,
-                                metadata: { ...s.metadata, composition: { ...source, writers: source.writers.map((w) => ({ ...w })), iswc: "" } },
+                                metadata: { ...s.metadata, composition: { ...source, writers: source.writers.map((w) => ({ ...w })), iswc: "", reuseAuthorized: false } },
                               }));
                               addToast({ type: "success", title: "Copied", message: "Copied to the other tracks, without the work code." });
                             }}

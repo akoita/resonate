@@ -35,6 +35,7 @@ describe("composition rules (#2669)", () => {
       iswc: "T0345246801",
       coverOrSamples: false,
       coverNote: null,
+      reuseAuthorized: false,
     });
   });
 
