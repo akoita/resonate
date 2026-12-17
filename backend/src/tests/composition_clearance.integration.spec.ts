@@ -42,8 +42,8 @@ describe("composition clearance against stored details (#3009)", () => {
     await prisma.trackComposition.createMany({
       data: [
         { trackId: cleared, artistId, selfPublished: true, reuseAuthorized: true, writers: [{ name: "Ada", role: "composer" }] },
-        { trackId: notAgreed, artistId, selfPublished: true, reuseAuthorized: false },
-        { trackId: cover, artistId, coverOrSamples: true, reuseAuthorized: false },
+        { trackId: notAgreed, artistId, selfPublished: true, reuseAuthorized: false, writers: [{ name: "Ada", role: "composer" }] },
+        { trackId: cover, artistId, coverOrSamples: true, reuseAuthorized: false, writers: [{ name: "Ada", role: "composer" }] },
       ],
     });
     for (const trackId of [cleared, bare]) {
