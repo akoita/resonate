@@ -205,6 +205,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "resolve the erased account, and an anonymized identity is a live credential with a fake owner.",
   },
   {
+    model: "ClaudeIdentity",
+    disposition: "delete",
+    reason:
+      "The link from a Claude account to this account (#3004); keeping it would let a later "
+      + "\"Continue with Claude\" sign in to the erased account.",
+  },
+  {
     model: "EmailSignInSigner",
     disposition: "delete",
     reason:

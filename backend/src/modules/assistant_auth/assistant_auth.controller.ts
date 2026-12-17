@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
-import { IsBoolean } from "class-validator";
+import { IsBoolean, IsOptional, IsString, Matches } from "class-validator";
 import type { Request, Response } from "express";
 import { AuthGuard } from "@nestjs/passport";
 import { SkipThrottle } from "@nestjs/throttler";
@@ -10,6 +10,23 @@ import { AssistantTasteService } from "./assistant_taste.service";
 export class TasteSharingDto {
   @IsBoolean()
   enabled!: boolean;
+}
+
+const TICKET_PATTERN = /^[A-Za-z0-9_-]{20,100}$/;
+
+/** #3004: the one-time ticket the web app got back from "Continue with Claude". */
+export class ClaudeTicketDto {
+  @IsString()
+  @Matches(TICKET_PATTERN)
+  ticket!: string;
+}
+
+/** Body of a signed-in Allow; `claudeTicket` links the Claude account the person continued with (#3004). */
+export class AllowAssistantDto {
+  @IsOptional()
+  @IsString()
+  @Matches(TICKET_PATTERN)
+  claudeTicket?: string;
 }
 
 type AuthedRequest = { user: { userId: string } };
@@ -47,6 +64,34 @@ export class AssistantAuthController {
     return this.oauth.finishApproval(checkedUid(uid), value, req, res);
   }
 
+  /** #3004: Claude returns the browser here after "Continue with Claude". */
+  @Get("claude/callback")
+  claudeCallback(@Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
+    return this.oauth.claudeCallback(query, req, res);
+  }
+
+  /** #3004: the browser that started the request, back from Claude (its cookie is checked). */
+  @Get("consent/:uid/claude")
+  claudeReturn(@Param("uid") uid: string, @Query("state") state: string, @Req() req: Request, @Res() res: Response) {
+    return this.oauth.claudeReturn(checkedUid(uid), typeof state === "string" ? state : "", req, res);
+  }
+
+  @Get("interactions/:uid/claude")
+  describeWithClaude(@Param("uid") uid: string, @Query("ticket") ticket: string) {
+    if (typeof ticket !== "string" || !TICKET_PATTERN.test(ticket)) throw new BadRequestException("Invalid ticket");
+    return this.oauth.describeClaudeInteraction(checkedUid(uid), ticket);
+  }
+
+  @Post("interactions/:uid/claude/allow")
+  allowWithClaude(@Param("uid") uid: string, @Body() body: ClaudeTicketDto) {
+    return this.oauth.approveWithClaude(checkedUid(uid), body.ticket);
+  }
+
+  @Post("interactions/:uid/claude/cancel")
+  cancelWithClaude(@Param("uid") uid: string, @Body() body: ClaudeTicketDto) {
+    return this.oauth.denyWithClaude(checkedUid(uid), body.ticket);
+  }
+
   @Get("interactions/:uid")
   @UseGuards(AuthGuard("jwt"))
   describe(@Param("uid") uid: string) {
@@ -55,8 +100,12 @@ export class AssistantAuthController {
 
   @Post("interactions/:uid/allow")
   @UseGuards(AuthGuard("jwt"))
-  allow(@Param("uid") uid: string, @Req() req: AuthedRequest) {
-    return this.oauth.approveInteraction(checkedUid(uid), req.user.userId);
+  async allow(@Param("uid") uid: string, @Body() body: AllowAssistantDto, @Req() req: AuthedRequest) {
+    const checked = checkedUid(uid);
+    const claudeSubject = body?.claudeTicket
+      ? await this.oauth.claudeSubjectForSignedIn(checked, body.claudeTicket, req.user.userId).catch(() => undefined)
+      : undefined;
+    return this.oauth.approveInteraction(checked, req.user.userId, { claudeSubject });
   }
 
   @Post("interactions/:uid/cancel")

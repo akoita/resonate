@@ -30,3 +30,26 @@ export function lastUsedLabel(lastUsedAt: string | null, now: Date = new Date())
   if (days < 30) return `Used ${days} day${days === 1 ? "" : "s"} ago`;
   return `Last used ${then.toLocaleDateString()}`;
 }
+
+/**
+ * #3004: the line above the consent card after "Continue with Claude".
+ * `linked` needs none: the card itself says who is signed in.
+ */
+export function claudeNotice(claude: { match: "linked" | "email" | "new"; email: string | null }): string | null {
+  const who = claude.email ? ` as ${claude.email}` : "";
+  if (claude.match === "email") {
+    return `You signed in with Claude${who}. A Resonate account already uses this email: sign in to it to link Claude, then allow.`;
+  }
+  if (claude.match === "new") {
+    return `You signed in with Claude${who}. Create your Resonate account (or sign in) to finish. Your Claude account will then sign you in next time.`;
+  }
+  return null;
+}
+
+/** #3004: why "Continue with Claude" did not finish, from the page's `claude_error`. */
+export function claudeErrorMessage(code: string | null): string | null {
+  if (code === "cancelled") return "Claude sign-in was cancelled. Sign in to Resonate another way, or cancel.";
+  if (code === "unavailable") return "The Resonate account linked to this Claude account can't be used. Contact support, or cancel.";
+  if (code === "failed") return "Claude sign-in didn't work this time. Sign in to Resonate another way, or start again from Claude.";
+  return null;
+}

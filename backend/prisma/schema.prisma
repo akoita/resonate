@@ -78,6 +78,7 @@ model User {
   passkeyIdentities           PasskeyIdentity[]
   emailSignInSigners          EmailSignInSigner[]
   passkeySignInSigners        PasskeySignInSigner[]
+  claudeIdentity              ClaudeIdentity?
   sessionKeys                 SessionKey[]
   showCampaignEvents          ShowCampaignEvent[]           @relation("ShowCampaignEventActor")
   showCampaignDisputes        ShowCampaignDispute[]         @relation("ShowCampaignDisputeInitiator")
@@ -1118,6 +1119,19 @@ model EmailSignInSigner {
   user           User     @relation(fields: [userId], references: [id])
 
   @@index([userId])
+}
+
+/// #3004: a Claude account linked to this Resonate account through "Continue
+/// with Claude" on the assistant sign-in. `subject` is Claude's pairwise `sub`
+/// for Resonate's OAuth app: opaque, stable, and different for every app. No
+/// email or name from Claude is stored.
+model ClaudeIdentity {
+  id           String    @id @default(uuid())
+  subject      String    @unique
+  userId       String    @unique
+  createdAt    DateTime  @default(now())
+  lastSignInAt DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 }
 
 /// #2877: a passkey the person added to an account whose main key is an email

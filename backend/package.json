@@ -90,6 +90,7 @@
     "class-validator": "^0.15.1",
     "google-auth-library": "^10.5.0",
     "ioredis": "^5.11.1",
+    "jose": "5.10.0",
     "music-metadata": "^11.15.0",
     "node-id3": "^0.2.9",
     "nodemailer": "^10.0.13",

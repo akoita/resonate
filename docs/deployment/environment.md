@@ -164,6 +164,8 @@ When adding a new environment variable:
 | `ASSISTANT_OAUTH_SIGNING_JWKS` | Backend secret | JSON Web Key Set holding the private ES256 (P-256) key that signs assistant access tokens; several keys allow rotation (the first signs). Required in a deployed environment; locally a key is generated at start-up and tokens end at restart |
 | `ASSISTANT_OAUTH_COOKIE_KEYS` | Backend secret | Comma-separated keys (32+ characters each) that sign the sign-in flow's cookies; the first signs, all verify. Required in a deployed environment |
 | `ASSISTANT_OAUTH_ENABLED` | Backend | `false` turns assistant sign-in off. Otherwise it is on whenever its keys are set (or always, locally) |
+| `CLAUDE_SIGN_IN_CLIENT_ID` | Backend | Client ID of that OAuth app (public). Its redirect URI must be `<PUBLIC_API_URL origin>/assistant-auth/claude/callback` (#3004) |
+| `CLAUDE_SIGN_IN_CLIENT_SECRET` | Backend secret | Client secret of Resonate's "Sign in with Claude" OAuth app (Claude Console). With `CLAUDE_SIGN_IN_CLIENT_ID`, turns on "Continue with Claude" for assistant sign-in (#3004); without both it is off and `idp_hint=claude` is ignored |
 | `EMAIL_TRANSPORT` | Backend / email job | `log` or `smtp`. Unset means `log` outside production and email **disabled** in production; `log` is refused in production. `log` sends nothing (it logs only that a message was accepted). The API's `available` flag and the job both follow this setting (#2169) |
 | `EMAIL_FROM` | Backend / email job | Sender address and display name for notice emails, e.g. `Name <address@domain>`. Required for `smtp` |
 | `EMAIL_SMTP_URL` | Backend / email job secret | SMTP connection URL including credentials. Required for `smtp`; never logged |
