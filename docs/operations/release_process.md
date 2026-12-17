@@ -105,7 +105,7 @@ confirm it does not apply to the release source, before dispatching.
 | Input | Contract |
 | --- | --- |
 | `mode` | `preview` or `publish`. |
-| `release_kind` | `planned` or `on-demand`; this is release audit metadata, not an automatic schedule. |
+| `release_kind` | `planned` or `on-demand`; this is release audit metadata. Daily Staging Release dispatches use `planned`. |
 | `source_sha` | Required full 40-character source SHA. Moving or ambiguous refs are rejected. |
 | `ci_run_id` | Required successful CI run ID for exactly `source_sha`. |
 | `environment` | `dev` or `staging`; `dev` maps to `develop`, and `staging` maps to `main`. |
@@ -173,6 +173,40 @@ The direct-dispatch Sigstore certificate identifies the workflow at
 identity; the source SHA is checked separately against the dispatch revision
 and immutable image build metadata. A commit SHA in place of the certificate
 ref rejects valid signatures before template publication.
+
+## Daily Staging Release
+
+Staging releases are batched: merges to `main` no longer get one Release
+Deployment each. **Daily Staging Release**
+(`.github/workflows/daily-staging-release.yml`) runs at 03:30 UTC, after
+Nightly Full Validation and before the daily Staging Lifecycle Smoke. It
+dispatches Release Deployment with `mode=publish`, `release_kind=planned`,
+`environment=staging`, `services=auto` and `deploy=true` for the current `main`
+head, so every gate above still applies. It never publishes or deploys by
+itself.
+
+It skips the day when:
+
+- the last successful (or still running) staging publish already used the
+  current `main` head. It reads the inputs from the Release Deployment run name,
+  `Release Deployment (<mode>, <environment>, deploy=<bool>, <sha>)`;
+- every file changed since that release is under `docs/`, `.agents/` or
+  `.claude/`, or is a Markdown file at the repository root.
+
+It waits up to about 45 minutes for the `main` push CI run of that exact SHA,
+and fails (so the owner is notified) if that CI run fails or `main` moves while
+it waits.
+
+Operators and agents:
+
+- Do not dispatch Release Deployment for staging after each merge. Let the daily
+  run pick the merges up.
+- For an urgent staging fix, dispatch Daily Staging Release by hand once the
+  fix is on `main`; set `force=true` to release even when nothing deployable
+  changed. A direct Release Deployment dispatch, as described above, still
+  works.
+- To pause the schedule, set the repository variable `DAILY_STAGING_RELEASE` to
+  `off`. Manual dispatch keeps working.
 
 ## Protected Controls And Credential Boundaries
 
