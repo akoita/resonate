@@ -147,6 +147,7 @@ model User {
   @@index([lastActiveAt])
   @@index([lastSignInAt])
   @@index([createdAt])
+  playRecords                PlayRecord[]                        @relation("PlayRecordListener")
 }
 
 enum AccountStatus {
@@ -4750,4 +4751,34 @@ model CatalogAccess {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, requestedAt])
+}
+
+/// #3012: a play counted on the server for artist reporting and, later,
+/// listener payouts. Separate from product analytics: it is recorded under
+/// the terms of service, whether or not the listener allowed analytics, and
+/// holds no surface, ranking, place or session data. The server issues the
+/// token when playback starts and decides on its own clock whether the play
+/// counts; the artist comes from the track, never from the request.
+model PlayRecord {
+  id                String    @id @default(uuid()) @db.Uuid
+  token             String    @unique @db.VarChar(64)
+  listenerUserId    String
+  trackId           String
+  releaseId         String
+  artistId          String
+  issuedAt          DateTime  @default(now())
+  finishedAt        DateTime?
+  /// Seconds the listener needed to reach: 30, or the whole track when shorter.
+  requiredSeconds   Int
+  counted           Boolean   @default(false)
+  /// Why a finished play did not count: too_short, expired, repeat_cap.
+  notCountedReason  String?   @db.VarChar(32)
+  /// `external_agent` when an outside assistant started it (#2812).
+  initiator         String?   @db.VarChar(32)
+  playbackCommandId String?   @db.VarChar(128)
+  listener          User      @relation("PlayRecordListener", fields: [listenerUserId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([listenerUserId, trackId, finishedAt])
+  @@index([artistId, counted, finishedAt])
+  @@index([trackId, counted, finishedAt])
 }

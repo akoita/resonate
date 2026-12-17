@@ -11,6 +11,7 @@ import { AnalyticsModule } from "./analytics/analytics.module";
 import { AgentsModule } from "./agents/agents.module";
 import { ArtistModule } from "./artist/artist.module";
 import { ArtistFollowModule } from "./artist_follows/artist_follow.module";
+import { PlaysModule } from "./plays/plays.module";
 import { AuthModule } from "./auth/auth.module";
 import { RolesGuard } from "./auth/roles.guard";
 import { CatalogModule } from "./catalog/catalog.module";
@@ -100,6 +101,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     AgentsModule,
     ArtistModule,
     ArtistFollowModule,
+    PlaysModule,
     CurationModule,
     IngestionModule,
     CatalogModule,

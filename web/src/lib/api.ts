@@ -401,6 +401,8 @@ export const {
 export const {
   recordPlaybackCompleted,
   recordPlaybackEvent,
+  startCountedPlay,
+  finishCountedPlay,
 } = sharedApi.playback;
 export { isClientTelemetryRefused };
 

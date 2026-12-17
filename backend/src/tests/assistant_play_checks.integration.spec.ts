@@ -1,7 +1,7 @@
 /**
  * #2812 (ADR-TE-9.4): an assistant-started play counts toward payout totals
  * only after its check passed, and the AI DJ quality dashboard reports
- * assistant use as counts.
+ * assistant use as counts. Plays are server-side play records (#3012).
  */
 import { prisma } from "../db/prisma";
 import { recordAssistantPlayCheck } from "../modules/sessions/playback_intents.service";
@@ -16,21 +16,23 @@ const COMMAND_PENDING = `${TEST_PREFIX}cmd_pending`;
 const COMMAND_DECLINED = `${TEST_PREFIX}cmd_declined`;
 const eventIds: string[] = [];
 
-async function completedPlay(payload: Record<string, unknown>, occurredAt: Date) {
-  const eventId = `${TEST_PREFIX}evt_${eventIds.length}`;
-  eventIds.push(eventId);
-  await prisma.analyticsEvent.create({
+/** A counted server-side play record (#3012). */
+async function completedPlay(payload: { initiator?: string; playbackCommandId?: string }, finishedAt: Date) {
+  const token = `${TEST_PREFIX}tok_${eventIds.length}`;
+  eventIds.push(token);
+  await prisma.playRecord.create({
     data: {
-      eventId,
-      eventName: "playback.completed",
-      eventVersion: 1,
-      occurredAt,
-      receivedAt: occurredAt,
-      producer: "web",
-      environment: "test",
-      privacyTier: "pseudonymous",
-      payload: { trackId: `${TEST_PREFIX}track`, artistId: ARTIST_ID, ...payload },
-      envelope: {},
+      token,
+      listenerUserId: USER_ID,
+      trackId: `${TEST_PREFIX}track`,
+      releaseId: `${TEST_PREFIX}release`,
+      artistId: ARTIST_ID,
+      issuedAt: new Date(finishedAt.getTime() - 60_000),
+      finishedAt,
+      requiredSeconds: 30,
+      counted: true,
+      initiator: payload.initiator ?? null,
+      playbackCommandId: payload.playbackCommandId ?? null,
     },
   });
 }
@@ -50,14 +52,14 @@ describe("assistant play checks (#2812)", () => {
     // assistant play with no check at all.
     await completedPlay({ initiator: "listener" }, at);
     await completedPlay({}, at);
-    await completedPlay({ initiator: "external_agent", agentOriginated: true, playbackCommandId: COMMAND_PASSED }, at);
-    await completedPlay({ initiator: "external_agent", agentOriginated: true, playbackCommandId: COMMAND_PENDING }, at);
-    await completedPlay({ initiator: "external_agent", agentOriginated: true, playbackCommandId: COMMAND_DECLINED }, at);
-    await completedPlay({ initiator: "external_agent", agentOriginated: true, playbackCommandId: `${TEST_PREFIX}unknown` }, at);
+    await completedPlay({ initiator: "external_agent", playbackCommandId: COMMAND_PASSED }, at);
+    await completedPlay({ initiator: "external_agent", playbackCommandId: COMMAND_PENDING }, at);
+    await completedPlay({ initiator: "external_agent", playbackCommandId: COMMAND_DECLINED }, at);
+    await completedPlay({ initiator: "external_agent", playbackCommandId: `${TEST_PREFIX}unknown` }, at);
   });
 
   afterAll(async () => {
-    await prisma.analyticsEvent.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.playRecord.deleteMany({ where: { token: { in: eventIds } } });
     await prisma.assistantPlayCheck.deleteMany({ where: { userId: USER_ID } });
     await prisma.user.deleteMany({ where: { id: USER_ID } });
   });

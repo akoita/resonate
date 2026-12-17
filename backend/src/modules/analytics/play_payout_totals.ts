@@ -5,6 +5,9 @@ import { prisma } from "../../db/prisma";
 /**
  * Which completed plays may count toward an artist payout (#2812, ADR-TE-9.4).
  *
+ * Plays are server-side play records (#3012), counted whether or not the
+ * listener allowed product analytics.
+ *
  * Resonate pays no per-play payouts yet (Listener Pro's pre-funded,
  * user-centric pay-per-play is a later phase, docs/rfc/business-model.md).
  * This is the one place a payout total of plays is computed, so the rule
@@ -29,19 +32,22 @@ export class PlayPayoutTotalsService {
   async totals(input: { since: Date; until?: Date; artistId?: string }): Promise<PlayPayoutTotals> {
     const until = input.until ?? new Date();
     const artistFilter = input.artistId
-      ? Prisma.sql`AND event."payload"->>'artistId' = ${input.artistId}`
+      ? Prisma.sql`AND play."artistId" = ${input.artistId}`
       : Prisma.empty;
+    // #3012: counted plays come from server-side play records (30 s on the
+    // server's clock, daily repeat cap, artist from the catalog), not from
+    // browser-reported analytics.
     const rows = await prisma.$queryRaw<Array<{ countable: bigint; held: bigint; checked: bigint }>>(Prisma.sql`
       WITH plays AS (
         SELECT
-          COALESCE(event."payload"->>'initiator', '') = 'external_agent' AS "byAssistant",
+          COALESCE(play."initiator", '') = 'external_agent' AS "byAssistant",
           check_row."status" AS "checkStatus"
-        FROM "AnalyticsEvent" event
+        FROM "PlayRecord" play
         LEFT JOIN "AssistantPlayCheck" check_row
-          ON check_row."commandId" = NULLIF(event."payload"->>'playbackCommandId', '')
-        WHERE event."eventName" = 'playback.completed'
-          AND event."occurredAt" >= ${input.since}
-          AND event."occurredAt" < ${until}
+          ON check_row."commandId" = play."playbackCommandId"
+        WHERE play."counted" = true
+          AND play."finishedAt" >= ${input.since}
+          AND play."finishedAt" < ${until}
           ${artistFilter}
       )
       SELECT
