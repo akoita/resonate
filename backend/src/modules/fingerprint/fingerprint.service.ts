@@ -3,6 +3,51 @@ import { prisma } from "../../db/prisma";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { EventBus } from "../shared/event_bus";
 import { reconcileAndAnnounceRemixSourceHolds } from "../catalog/remix-source-hold";
+import {
+  compareFingerprints,
+  durationWindow,
+  isSameRecording,
+  parseRawFingerprint,
+} from "./fingerprint-similarity";
+
+/** Most stored fingerprints compared by similarity for one upload. */
+export const SIMILARITY_CANDIDATE_LIMIT = 300;
+
+export interface AudioMatch {
+  trackId: string;
+  artistId: string;
+  artistName: string;
+  /** Removed after an upheld rights notice: a block reference (stay-down). */
+  removed: boolean;
+  bitErrorRate: number;
+}
+
+/**
+ * What a set of audio matches means for an upload (#3010): a match with a
+ * work removed after an upheld notice blocks it, whoever uploads it; a match
+ * with another artist's track holds it for review; matches with the
+ * uploader's own tracks only warn.
+ */
+export function decideOnMatches(
+  matches: AudioMatch[],
+  uploaderArtistId: string,
+): { quarantine: false } | { quarantine: true; stayDown: boolean; reason: string } {
+  if (matches.some((match) => match.removed)) {
+    return {
+      quarantine: true,
+      stayDown: true,
+      reason: "This audio matches a work that was removed after a rights complaint.",
+    };
+  }
+  const foreign = matches.filter((match) => match.artistId !== uploaderArtistId);
+  if (foreign.length === 0) return { quarantine: false };
+  const names = [...new Set(foreign.map((match) => match.artistName))];
+  return {
+    quarantine: true,
+    stayDown: false,
+    reason: `Duplicate content detected. This audio matches existing track(s) uploaded by: ${names.join(", ")}`,
+  };
+}
 
 @Injectable()
 export class FingerprintService {
@@ -55,56 +100,28 @@ export class FingerprintService {
 
     this.logger.log(`Fingerprint stored for track ${trackId} (hash=${fingerprintHash.slice(0, 16)}...)`);
 
-    // Check for duplicates — find other tracks with the same fingerprint hash
-    const duplicates = await prisma.audioFingerprint.findMany({
-      where: {
-        fingerprintHash,
-        trackId: { not: trackId }, // Exclude self
-      },
-      include: {
-        track: {
-          include: {
-            release: {
-              include: { artist: true },
-            },
-          },
-        },
-      },
-    });
-
-    if (duplicates.length === 0) {
+    const matches = await this.findMatchingTracks({ fingerprint, fingerprintHash, duration, excludeTrackId: trackId });
+    if (matches.length === 0) {
       return { quarantined: false };
     }
 
-    // Found a duplicate — check if same wallet (same artist)
     const currentTrack = await prisma.track.findUnique({
       where: { id: trackId },
-      include: {
-        release: {
-          include: { artist: true },
-        },
-      },
+      select: { release: { select: { artistId: true } } },
     });
-
     if (!currentTrack) {
       return { quarantined: false };
     }
 
-    const currentArtistId = currentTrack.release.artistId;
-    const sameWalletDuplicates = duplicates.filter(
-      (d) => d.track.release.artistId === currentArtistId,
-    );
-
-    if (sameWalletDuplicates.length > 0 && sameWalletDuplicates.length === duplicates.length) {
-      // All duplicates are from the same artist — warn but don't quarantine
-      this.logger.warn(`Same-wallet duplicate detected for track ${trackId}`);
+    const decision = decideOnMatches(matches, currentTrack.release.artistId);
+    if (!decision.quarantine) {
+      this.logger.warn(`Same-artist duplicate detected for track ${trackId}`);
       return { quarantined: false, duplicate: true, sameWallet: true };
     }
 
-    // Cross-wallet duplicate — quarantine!
     this.logger.warn(
-      `Cross-wallet duplicate detected for track ${trackId}! ` +
-      `Matching track(s): ${duplicates.map((d) => d.trackId).join(", ")}`,
+      `${decision.stayDown ? "Removed-work" : "Cross-artist"} audio match for track ${trackId}: ` +
+        matches.map((match) => match.trackId).join(", "),
     );
 
     await prisma.track.update({
@@ -115,15 +132,74 @@ export class FingerprintService {
     // Published remixes built on a held track are held with it (#2601).
     await reconcileAndAnnounceRemixSourceHolds(this.eventBus, { trackIds: [trackId] });
 
-    // Notify the original uploader(s) — TODO: implement notification system
-    const originalArtists = [...new Set(duplicates.map((d) => d.track.release.artist.displayName))];
-
     return {
       quarantined: true,
       duplicate: true,
       sameWallet: false,
-      reason: `Duplicate content detected. This audio matches existing track(s) uploaded by: ${originalArtists.join(", ")}`,
+      reason: decision.reason,
     };
+  }
+
+  /**
+   * Tracks whose audio matches (#3010): the same fingerprint hash, or a
+   * fingerprint of the same recording found by similarity among tracks of a
+   * close duration. Includes tracks removed after an upheld notice, which
+   * stay as references so the work stays down.
+   */
+  async findMatchingTracks(input: {
+    fingerprint: string;
+    fingerprintHash: string;
+    duration: number;
+    excludeTrackId: string;
+  }, client: Pick<typeof prisma, "audioFingerprint"> = prisma): Promise<AudioMatch[]> {
+    const select = {
+      trackId: true,
+      fingerprint: true,
+      fingerprintHash: true,
+      track: {
+        select: {
+          contentStatus: true,
+          release: { select: { artistId: true, artist: { select: { displayName: true } } } },
+        },
+      },
+    } as const;
+    const window = durationWindow(input.duration);
+    const [exact, nearby] = await Promise.all([
+      client.audioFingerprint.findMany({
+        where: { fingerprintHash: input.fingerprintHash, trackId: { not: input.excludeTrackId } },
+        select,
+      }),
+      input.duration > 0
+        ? client.audioFingerprint.findMany({
+            where: {
+              trackId: { not: input.excludeTrackId },
+              fingerprintHash: { not: input.fingerprintHash },
+              duration: { gte: window.min, lte: window.max },
+            },
+            select,
+            orderBy: { createdAt: "desc" },
+            take: SIMILARITY_CANDIDATE_LIMIT,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const toMatch = (row: (typeof exact)[number], bitErrorRate: number): AudioMatch => ({
+      trackId: row.trackId,
+      artistId: row.track.release.artistId,
+      artistName: row.track.release.artist.displayName,
+      removed: row.track.contentStatus === "dmca_removed",
+      bitErrorRate,
+    });
+
+    const matches = exact.map((row) => toMatch(row, 0));
+    const probe = parseRawFingerprint(input.fingerprint);
+    for (const row of nearby) {
+      const comparison = compareFingerprints(probe, parseRawFingerprint(row.fingerprint));
+      if (isSameRecording(comparison)) {
+        matches.push(toMatch(row, comparison!.bitErrorRate));
+      }
+    }
+    return matches;
   }
 
   private async registerReplacementFingerprint(input: {
@@ -150,14 +226,9 @@ export class FingerprintService {
         return { quarantined: true, reason: "This audio replacement is no longer active" };
       }
 
-      const [activeDuplicates, pendingDuplicates] = await Promise.all([
-        tx.audioFingerprint.findMany({
-          where: { fingerprintHash, trackId: { not: trackId } },
-          select: {
-            trackId: true,
-            track: { select: { release: { select: { artistId: true, artist: { select: { displayName: true } } } } } },
-          },
-        }),
+      const [activeMatches, pendingDuplicates] = await Promise.all([
+        // Similarity as well as the exact hash (#3010), removed works included.
+        this.findMatchingTracks({ fingerprint, fingerprintHash, duration, excludeTrackId: trackId }, tx),
         tx.track.findMany({
           where: {
             id: { not: trackId },
@@ -170,32 +241,25 @@ export class FingerprintService {
           },
         }),
       ]);
-      const duplicates = new Map<string, { artistId: string; artistName: string }>();
-      for (const row of activeDuplicates) {
-        duplicates.set(row.trackId, {
-          artistId: row.track.release.artistId,
-          artistName: row.track.release.artist.displayName,
-        });
-      }
-      for (const row of pendingDuplicates) {
-        duplicates.set(row.id, {
+      const matches: AudioMatch[] = [
+        ...activeMatches,
+        ...pendingDuplicates.map((row) => ({
+          trackId: row.id,
           artistId: row.release.artistId,
           artistName: row.release.artist.displayName,
-        });
-      }
+          removed: false,
+          bitErrorRate: 0,
+        })),
+      ];
 
-      const foreignArtists = [...new Set(
-        [...duplicates.values()]
-          .filter((duplicate) => duplicate.artistId !== current.release.artistId)
-          .map((duplicate) => duplicate.artistName),
-      )];
-      if (foreignArtists.length > 0) {
-        this.logger.warn(`Cross-wallet pending audio duplicate detected for track ${trackId}`);
+      const decision = decideOnMatches(matches, current.release.artistId);
+      if (decision.quarantine) {
+        this.logger.warn(`Pending audio match for track ${trackId} (stayDown=${decision.stayDown})`);
         return {
           quarantined: true,
           duplicate: true,
           sameWallet: false,
-          reason: `Duplicate content detected. This audio matches existing track(s) uploaded by: ${foreignArtists.join(", ")}`,
+          reason: decision.reason,
         };
       }
 
@@ -211,7 +275,7 @@ export class FingerprintService {
         return { quarantined: true, reason: "This audio replacement is no longer active" };
       }
       this.logger.log(`Fingerprint staged for audio revision ${audioRevision} on track ${trackId}`);
-      return duplicates.size > 0
+      return matches.length > 0
         ? { quarantined: false, duplicate: true, sameWallet: true }
         : { quarantined: false };
     });
