@@ -64,6 +64,34 @@ resolving the report again sends nothing new. See
 [Platform notices](platform_notices.md) and
 [#2146](https://github.com/akoita/resonate/issues/2146).
 
+### Audio matching and the audio-check wait (#3010, #3011)
+
+- **Similarity, not only hashes.** `FingerprintService.findMatchingTracks`
+  keeps the exact-hash lookup and adds a similarity search: stored Chromaprint
+  fingerprints of tracks within 10% or 20 s of the upload's duration (newest
+  300) are compared by bit error rate over the best alignment within about
+  15 s (`fingerprint-similarity.ts`); at or under 0.2 is the same recording.
+  Re-encoded, level-changed and trimmed copies match. The same applies to
+  audio replacements.
+- **Stay-down.** A match with a track removed after an upheld notice
+  (`contentStatus = dmca_removed`) quarantines the upload, whoever uploads it.
+  A match with another artist's track quarantines it as before; matches with
+  the uploader's own tracks only warn.
+- **Fail closed.** The Demucs worker fails the job when it cannot make the
+  fingerprint or the backend cannot record it (`FINGERPRINT_REQUIRED`, default
+  `true`), instead of separating unchecked audio.
+- **Audio-check wait.** With `PUBLIC_STREAMING_REQUIRES_CHECK` on (default),
+  the first decision for an uploader without platform trust is
+  `QUARANTINED_REVIEW` with the `AWAITING_AUDIO_CHECK` flag, so the release is
+  not public. When every track has a fingerprint and none is held,
+  `UploadRightsRoutingService.releaseAfterAudioCheck` decides the route again
+  without the wait (normally `LIMITED_MONITORING`). A reviewer's route decision
+  clears the flag. Verified and trusted-source uploaders never wait.
+
+Tests: `fingerprint_similarity.spec.ts`, `fingerprint_similarity.integration.spec.ts`,
+`audio_check_hold.spec.ts`, `audio_check_hold.integration.spec.ts`, worker
+`test_main.py`.
+
 ### Report form and counter-notices (#2664)
 
 The public report form at `/report` is the notice channel named in the Terms.
