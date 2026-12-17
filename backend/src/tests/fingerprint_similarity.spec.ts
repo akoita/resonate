@@ -4,6 +4,7 @@
  */
 import {
   compareFingerprints,
+  findSameRecording,
   durationWindow,
   isSameRecording,
   parseRawFingerprint,
@@ -112,5 +113,12 @@ describe("what audio matches mean for an upload (#3010)", () => {
       quarantine: true,
       stayDown: true,
     });
+  });
+
+  it("finds the same recording quickly, and agrees with the full comparison", () => {
+    const song = randomFrames(1200, 5);
+    expect(findSameRecording(song, withNoise(song, 0.08, 11))).not.toBeNull();
+    expect(findSameRecording(song, song.slice(40))).toMatchObject({ offsetFrames: 40 });
+    expect(findSameRecording(song, randomFrames(1200, 99))).toBeNull();
   });
 });

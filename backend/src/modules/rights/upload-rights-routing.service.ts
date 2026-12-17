@@ -82,16 +82,26 @@ export class UploadRightsRoutingService {
     };
 
     await this.persistReleaseDecision(input.releaseId, finalDecision);
+    if (finalDecision.flags.includes("AWAITING_AUDIO_CHECK")) {
+      // The checks may already have finished before this decision was saved.
+      const released = await this.decideAfterAudioCheck(input.releaseId);
+      if (released) return released;
+    }
     return finalDecision;
   }
 
   /**
-   * #3011: once every track of a release waiting for its audio check has a
-   * fingerprint and none is held, decide its route again without the wait.
+   * #3011: once every track of a release waiting for its audio check has had
+   * its fingerprint checked against the catalog and none is held, decide its
+   * route again without the wait.
    * Does nothing for a release that is not waiting (a reviewer may already
    * have decided it). Returns the new route, or null when nothing changed.
    */
   async releaseAfterAudioCheck(releaseId: string): Promise<UploadRightsRoute | null> {
+    return (await this.decideAfterAudioCheck(releaseId))?.route ?? null;
+  }
+
+  private async decideAfterAudioCheck(releaseId: string): Promise<UploadRightsDecision | null> {
     const release = await prisma.release.findUnique({
       where: { id: releaseId },
       select: {
@@ -102,14 +112,14 @@ export class UploadRightsRoutingService {
         rightsRoute: true,
         rightsFlags: true,
         rightsSourceType: true,
-        tracks: { select: { contentStatus: true, fingerprint: { select: { id: true } } } },
+        tracks: { select: { contentStatus: true, fingerprint: { select: { matchCheckedAt: true } } } },
       },
     });
     if (!release || release.rightsRoute !== "QUARANTINED_REVIEW") return null;
     if (!this.parseFlags(release.rightsFlags).includes("AWAITING_AUDIO_CHECK")) return null;
     if (release.tracks.length === 0) return null;
     const allChecked = release.tracks.every(
-      (track) => track.fingerprint !== null && track.contentStatus === "clean",
+      (track) => track.fingerprint?.matchCheckedAt != null && track.contentStatus === "clean",
     );
     if (!allChecked) return null;
 
@@ -123,7 +133,7 @@ export class UploadRightsRoutingService {
       },
       { audioCheckPending: false },
     );
-    return decision.route;
+    return decision;
   }
 
   async syncTrackRightsFromContentStatus(trackId: string) {

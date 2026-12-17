@@ -1,4 +1,4 @@
-import { checkCompositionClearance } from "../composition/composition-clearance";
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
 import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import {
   BadRequestException,
@@ -394,6 +394,17 @@ export class MintAuthorizationService {
   }
 
   /**
+   * Song clearance (#3009) for the tracks whose songs this stem carries: a
+   * remix's sources for any of its stems, otherwise the stem's own track.
+   */
+  private async assertCompositionCleared(stem: StemAuthorizationRecord): Promise<void> {
+    const clearance = await checkCompositionClearanceForStem(stem.id);
+    if (!clearance.cleared) {
+      throw new ForbiddenException(compositionRefusalBody(clearance));
+    }
+  }
+
+  /**
    * Sell-rights gate for remix masters (#1413). A stem is only a "remix
    * master" when it is the `master` stem of a `Track` whose `Release` is the
    * one a `RemixProject` published. For those stems (and only those), the
@@ -402,17 +413,6 @@ export class MintAuthorizationService {
    * license, or the caller owns the source artist profile. Non-remix and
    * non-master stems are unaffected: this is a no-op for them.
    */
-  private async assertCompositionCleared(stem: StemAuthorizationRecord): Promise<void> {
-    const lineage = this.resolveRemixPublishLineage(stem);
-    const trackIds = lineage
-      ? [lineage.sourceTrackId, lineage.secondarySourceTrackId ?? ""]
-      : [stem.trackId];
-    const clearance = await checkCompositionClearance(trackIds);
-    if (!clearance.cleared) {
-      throw new ForbiddenException(compositionRefusalBody(clearance));
-    }
-  }
-
   private async assertRemixSellRightsIfApplicable(
     userId: string,
     stem: StemAuthorizationRecord,

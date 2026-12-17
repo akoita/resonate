@@ -64,7 +64,10 @@ A stem or a licence lets the buyer reuse the song as well as the recording, so
 everyone who owns the song must agree. The editor has one more field,
 **Everyone who owns this song agrees to licences for reuse**
 (`TrackComposition.reuseAuthorized`); it is dropped on a cover or a recording
-with samples, and it is not copied to other tracks.
+with samples, it needs at least one writer, and it is not copied to other
+tracks. Every selling path (pricing, minting, x402) checks the same tracks: a
+remix's sources for any of its stems, otherwise the stem's own track
+(`compositionTrackIdsForStem`).
 
 `checkCompositionClearance` (`composition-clearance.ts`, pure rules in
 `composition-clearance.policy.ts`) clears a track only when its composition

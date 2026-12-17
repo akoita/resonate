@@ -3479,6 +3479,8 @@ model AudioFingerprint {
   duration        Float // Audio duration in seconds
   source          String   @default("upload") // "upload" | "stem"
   createdAt       DateTime @default(now())
+  /// When this fingerprint was checked against the catalog (#3011); null until then.
+  matchCheckedAt  DateTime?
   track           Track    @relation(fields: [trackId], references: [id])
 
   @@index([fingerprintHash])

@@ -6,6 +6,10 @@ import type { LocalTrack } from "./localLibrary";
 const remote = { id: "t1", catalogTrackId: "t1", source: "remote", title: "Song" } as unknown as LocalTrack;
 const local = { id: "local-1", source: "local", title: "Local" } as unknown as LocalTrack;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Simulates normal playback updates every quarter second from `from` to `to`. */
+const play = (tracker: CountedPlayTracker, instanceId: string, from: number, to: number) => {
+  for (let t = from; t <= to; t += 0.25) tracker.progress("jwt", instanceId, t);
+};
 
 describe("counted plays (#3012)", () => {
   const api = { start: vi.fn(), finish: vi.fn() };
@@ -34,21 +38,33 @@ describe("counted plays (#3012)", () => {
 
   it("finishes once the required seconds were heard, and only once", async () => {
     tracker.begin("jwt", remote, "i1");
-    tracker.progress("jwt", "i1", 12);
+    play(tracker, "i1", 0, 12);
     await flush();
     expect(api.finish).not.toHaveBeenCalled();
-    tracker.progress("jwt", "i1", 31);
+    play(tracker, "i1", 12.25, 31);
     await flush();
-    tracker.progress("jwt", "i1", 45);
+    play(tracker, "i1", 31.25, 45);
     await flush();
     expect(api.finish).toHaveBeenCalledTimes(1);
     expect(api.finish).toHaveBeenCalledWith("jwt", { playToken: "tok", listenedSeconds: 31 });
   });
 
+  it("does not count a resumed position or a seek forward as time heard", async () => {
+    tracker.begin("jwt", remote, "i1");
+    tracker.progress("jwt", "i1", 95);
+    play(tracker, "i1", 95.25, 100);
+    tracker.progress("jwt", "i1", 180);
+    await flush();
+    expect(api.finish).not.toHaveBeenCalled();
+    play(tracker, "i1", 180.25, 206);
+    await flush();
+    expect(api.finish).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores progress from an older playback instance", async () => {
     tracker.begin("jwt", remote, "i1");
     tracker.begin("jwt", remote, "i2");
-    tracker.progress("jwt", "i1", 40);
+    play(tracker, "i1", 0, 40);
     await flush();
     expect(api.finish).not.toHaveBeenCalled();
   });
@@ -56,9 +72,9 @@ describe("counted plays (#3012)", () => {
   it("does nothing more when the server says the track cannot count", async () => {
     api.start.mockResolvedValue({ playToken: null });
     tracker.begin("jwt", remote, "i1");
-    tracker.progress("jwt", "i1", 40);
+    play(tracker, "i1", 0, 40);
     await flush();
-    tracker.progress("jwt", "i1", 50);
+    play(tracker, "i1", 40.25, 50);
     await flush();
     expect(api.finish).not.toHaveBeenCalled();
   });

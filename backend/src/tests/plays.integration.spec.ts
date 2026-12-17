@@ -39,6 +39,7 @@ describe("server-side play records (#3012)", () => {
           create: [
             { id: trackId, title: "Long", position: 1 },
             { id: shortTrackId, title: "Short", position: 2 },
+            { id: `${P}trk_measured`, title: "Measured", position: 3 },
           ],
         },
       },
@@ -59,6 +60,13 @@ describe("server-side play records (#3012)", () => {
     await prisma.stem.create({
       data: { id: `${P}stem_short`, trackId: shortTrackId, type: "original", uri: "mock://short", mimeType: "audio/mpeg", durationSeconds: 12, isCurrent: true },
     });
+    // A stem with no duration: the audio check's measurement is used instead.
+    await prisma.stem.create({
+      data: { id: `${P}stem_measured`, trackId: `${P}trk_measured`, type: "original", uri: "mock://measured", mimeType: "audio/mpeg", isCurrent: true },
+    });
+    await prisma.audioFingerprint.create({
+      data: { trackId: `${P}trk_measured`, fingerprint: "1,2,3", fingerprintHash: `${P}hash_measured`, duration: 15.4 },
+    });
   });
 
   afterAll(async () => {
@@ -66,6 +74,7 @@ describe("server-side play records (#3012)", () => {
     else process.env.PLAY_COUNT_DAILY_REPEAT_CAP = previousCap;
     await prisma.playRecord.deleteMany({ where: { trackId: { startsWith: P } } });
     await prisma.stem.deleteMany({ where: { trackId: { startsWith: P } } });
+    await prisma.audioFingerprint.deleteMany({ where: { trackId: { startsWith: P } } });
     await prisma.track.deleteMany({ where: { id: { startsWith: P } } });
     await prisma.release.deleteMany({ where: { id: { in: [releaseId, heldReleaseId] } } });
     await prisma.artist.deleteMany({ where: { id: artistId } });
@@ -94,6 +103,10 @@ describe("server-side play records (#3012)", () => {
 
   it("needs only the whole of a short track", async () => {
     await expect(service.start(listener, { trackId: shortTrackId })).resolves.toMatchObject({ requiredSeconds: 12 });
+  });
+
+  it("uses the measured length of a track whose stems carry none", async () => {
+    await expect(service.start(listener, { trackId: `${P}trk_measured` })).resolves.toMatchObject({ requiredSeconds: 15 });
   });
 
   it("does not count a finish before 30 seconds have passed on the server", async () => {

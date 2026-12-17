@@ -92,3 +92,50 @@ export function durationWindow(durationSeconds: number): { min: number; max: num
   const slack = Math.max(20, durationSeconds * 0.1);
   return { min: Math.max(0, durationSeconds - slack), max: durationSeconds + slack };
 }
+
+/** Every how many frames the quick first pass samples. */
+const PREFILTER_STRIDE = 8;
+/** A sampled bit error rate above this rules an offset out before the full pass. */
+const PREFILTER_MAX_BER = 0.35;
+
+/**
+ * Whether `b` is the same recording as `a`, at any offset within the window.
+ * Cheaper than `compareFingerprints` for the yes/no question: each offset is
+ * first checked on every eighth frame, and the full pass stops as soon as the
+ * offset can no longer reach the threshold. Returns the first offset that
+ * qualifies, or null.
+ */
+export function findSameRecording(
+  a: Uint32Array,
+  b: Uint32Array,
+  options: { maxOffsetFrames?: number; minOverlapFrames?: number; maxBitErrorRate?: number } = {},
+): FingerprintComparison | null {
+  const maxOffset = options.maxOffsetFrames ?? DEFAULT_MAX_OFFSET_FRAMES;
+  const minOverlap = Math.max(1, options.minOverlapFrames ?? MIN_OVERLAP_FRAMES);
+  const maxBer = options.maxBitErrorRate ?? SAME_RECORDING_MAX_BER;
+  for (let offset = -maxOffset; offset <= maxOffset; offset += 1) {
+    const startA = Math.max(0, offset);
+    const startB = Math.max(0, -offset);
+    const overlap = Math.min(a.length - startA, b.length - startB);
+    if (overlap < minOverlap) continue;
+
+    let sampledDiffering = 0;
+    let sampled = 0;
+    for (let i = 0; i < overlap; i += PREFILTER_STRIDE) {
+      sampledDiffering += popcount32((a[startA + i] ^ b[startB + i]) >>> 0);
+      sampled += 1;
+    }
+    if (sampledDiffering / (sampled * 32) > PREFILTER_MAX_BER) continue;
+
+    const budget = maxBer * overlap * 32;
+    let differing = 0;
+    let i = 0;
+    for (; i < overlap && differing <= budget; i += 1) {
+      differing += popcount32((a[startA + i] ^ b[startB + i]) >>> 0);
+    }
+    if (i === overlap && differing <= budget) {
+      return { bitErrorRate: differing / (overlap * 32), overlapFrames: overlap, offsetFrames: offset };
+    }
+  }
+  return null;
+}

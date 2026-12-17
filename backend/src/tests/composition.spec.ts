@@ -39,6 +39,13 @@ describe("composition rules (#2669)", () => {
     });
   });
 
+  it("refuses agreement to reuse when no writer is named (#3009)", () => {
+    expect(() => normalizeCompositionInput({ reuseAuthorized: true })).toThrow(CompositionValidationError);
+    expect(normalizeCompositionInput({ writers: [{ name: "Ada", role: "composer" }], reuseAuthorized: true })).toMatchObject({
+      reuseAuthorized: true,
+    });
+  });
+
   it("requires shares to total 100 once any share is given", () => {
     expect(() =>
       normalizeCompositionInput({

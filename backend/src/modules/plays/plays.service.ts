@@ -38,6 +38,7 @@ export class PlaysService {
           select: { artistId: true, status: true, rightsRoute: true, withdrawnAt: true, withdrawalReason: true },
         },
         stems: { where: { isCurrent: true }, select: { durationSeconds: true } },
+        fingerprint: { select: { duration: true } },
       },
     });
     if (!track) throw new NotFoundException("Track not found");
@@ -47,7 +48,10 @@ export class PlaysService {
     const durations = track.stems
       .map((stem) => stem.durationSeconds)
       .filter((value): value is number => typeof value === "number" && value > 0);
-    const requiredSeconds = requiredSecondsFor(durations.length ? Math.max(...durations) : null);
+    // Stems may carry no duration; the audio check measured the whole track.
+    const requiredSeconds = requiredSecondsFor(
+      durations.length ? Math.max(...durations) : track.fingerprint?.duration ?? null,
+    );
     const playToken = randomBytes(24).toString("base64url");
     await prisma.playRecord.create({
       data: {

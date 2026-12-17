@@ -204,6 +204,10 @@ export function normalizeCompositionInput(input: unknown): CompositionData | nul
   // A cover or a recording with samples uses someone else's work, so it is
   // never authorised for reuse licences, whatever the input says.
   const reuseAuthorized = raw.reuseAuthorized === true && !coverOrSamples;
+  // Agreement to reuse means nothing without the people who agreed.
+  if (reuseAuthorized && writers.length === 0) {
+    fail("Add the song's writers before confirming that everyone who owns it agrees to reuse.");
+  }
 
   const data: CompositionData = { writers, publisher, selfPublished, iswc, coverOrSamples, coverNote, reuseAuthorized };
   return isEmptyComposition(data) ? null : data;
@@ -215,8 +219,7 @@ export function isEmptyComposition(data: CompositionData): boolean {
     !data.publisher &&
     !data.selfPublished &&
     !data.iswc &&
-    !data.coverOrSamples &&
-    !data.reuseAuthorized
+    !data.coverOrSamples
   );
 }
 

@@ -18,6 +18,8 @@ export type CompositionClearanceCode =
   | "composition_reuse_not_authorized";
 
 export interface CompositionClearanceInput {
+  /** Stored writers; a composition with none records no owner of the song. */
+  writers: unknown;
   coverOrSamples: boolean;
   reuseAuthorized: boolean;
 }
@@ -46,6 +48,9 @@ export function evaluateCompositionClearance(
   composition: CompositionClearanceInput | null | undefined,
 ): CompositionClearance {
   if (!composition) return refusal("composition_details_required");
+  if (!Array.isArray(composition.writers) || composition.writers.length === 0) {
+    return refusal("composition_details_required");
+  }
   if (composition.coverOrSamples) return refusal("composition_cover_or_samples");
   if (!composition.reuseAuthorized) return refusal("composition_reuse_not_authorized");
   return { cleared: true };

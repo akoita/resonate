@@ -69,10 +69,13 @@ resolving the report again sends nothing new. See
 - **Similarity, not only hashes.** `FingerprintService.findMatchingTracks`
   keeps the exact-hash lookup and adds a similarity search: stored Chromaprint
   fingerprints of tracks within 10% or 20 s of the upload's duration (newest
-  300) are compared by bit error rate over the best alignment within about
-  15 s (`fingerprint-similarity.ts`); at or under 0.2 is the same recording.
-  Re-encoded, level-changed and trimmed copies match. The same applies to
-  audio replacements.
+  300, plus every removed work of that length however old) are compared by
+  bit error rate over the best alignment within about 15 s
+  (`fingerprint-similarity.ts`); at or under 0.2 is the same recording. A
+  sampled first pass rules most offsets out cheaply, and the search yields to
+  other requests between batches. Re-encoded, level-changed and trimmed copies
+  match. The same applies to audio replacements, where the search runs before
+  the replacement's transaction.
 - **Stay-down.** A match with a track removed after an upheld notice
   (`contentStatus = dmca_removed`) quarantines the upload, whoever uploads it.
   A match with another artist's track quarantines it as before; matches with
@@ -83,9 +86,13 @@ resolving the report again sends nothing new. See
 - **Audio-check wait.** With `PUBLIC_STREAMING_REQUIRES_CHECK` on (default),
   the first decision for an uploader without platform trust is
   `QUARANTINED_REVIEW` with the `AWAITING_AUDIO_CHECK` flag, so the release is
-  not public. When every track has a fingerprint and none is held,
+  not public. When every track's fingerprint has been checked against the
+  catalog (`AudioFingerprint.matchCheckedAt`) and none is held,
   `UploadRightsRoutingService.releaseAfterAudioCheck` decides the route again
-  without the wait (normally `LIMITED_MONITORING`). A reviewer's route decision
+  without the wait (normally `LIMITED_MONITORING`); if the checks finished
+  before the first decision was saved, that decision releases it at once. Local
+  development without `fpcalc` sets `PUBLIC_STREAMING_REQUIRES_CHECK=false`,
+  otherwise new releases wait for a reviewer. A reviewer's route decision
   clears the flag. Verified and trusted-source uploaders never wait.
 
 Tests: `fingerprint_similarity.spec.ts`, `fingerprint_similarity.integration.spec.ts`,

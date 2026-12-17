@@ -229,6 +229,9 @@ export function validateCompositionDraft(draft: CompositionDraft): CompositionDr
   });
   if (Object.keys(rows).length) errors.writerRows = rows;
 
+  if (!errors.writers && draft.reuseAuthorized && !draft.coverOrSamples && !writers.some((writer) => writer.name.trim())) {
+    errors.writers = "Add the song's writers before confirming that everyone who owns it agrees to reuse.";
+  }
   if (!errors.writers && withShare > 0) {
     if (withShare !== writers.length) errors.writers = "When you enter shares, give every writer a share.";
     else if (totalHundredths !== 10000) {

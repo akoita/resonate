@@ -7,7 +7,7 @@ import {
   compositionRefusalBody,
   evaluateCompositionClearance,
 } from "../modules/composition/composition-clearance.policy";
-import { normalizeCompositionInput } from "../modules/composition/composition";
+import { normalizeCompositionInput, CompositionValidationError } from "../modules/composition/composition";
 
 describe("composition clearance policy (#3009)", () => {
   it("refuses a track with no composition details", () => {
@@ -15,21 +15,28 @@ describe("composition clearance policy (#3009)", () => {
   });
 
   it("refuses covers and recordings with samples, even when reuse is declared", () => {
-    expect(evaluateCompositionClearance({ coverOrSamples: true, reuseAuthorized: true })).toMatchObject({
+    expect(evaluateCompositionClearance({ writers: [{ name: "A" }], coverOrSamples: true, reuseAuthorized: true })).toMatchObject({
       cleared: false,
       code: "composition_cover_or_samples",
     });
   });
 
   it("refuses when the song's owners have not all agreed", () => {
-    expect(evaluateCompositionClearance({ coverOrSamples: false, reuseAuthorized: false })).toMatchObject({
+    expect(evaluateCompositionClearance({ writers: [{ name: "A" }], coverOrSamples: false, reuseAuthorized: false })).toMatchObject({
       cleared: false,
       code: "composition_reuse_not_authorized",
     });
   });
 
   it("clears an original song whose owners agreed to reuse", () => {
-    expect(evaluateCompositionClearance({ coverOrSamples: false, reuseAuthorized: true })).toEqual({ cleared: true });
+    expect(evaluateCompositionClearance({ writers: [{ name: "A" }], coverOrSamples: false, reuseAuthorized: true })).toEqual({ cleared: true });
+  });
+
+  it("refuses a composition that names no writer, even with the reuse box ticked", () => {
+    expect(evaluateCompositionClearance({ writers: [], coverOrSamples: false, reuseAuthorized: true })).toMatchObject({
+      cleared: false,
+      code: "composition_details_required",
+    });
   });
 
   it("builds a stable refusal body with a plain message and a fix", () => {
@@ -70,7 +77,7 @@ describe("reuse declaration in composition details (#3009)", () => {
     expect(normalizeCompositionInput({ writers, reuseAuthorized: "yes" })).toMatchObject({ reuseAuthorized: false });
   });
 
-  it("stores a declaration on its own as composition details", () => {
-    expect(normalizeCompositionInput({ reuseAuthorized: true })).toMatchObject({ reuseAuthorized: true, writers: [] });
+  it("refuses a declaration that names no writer", () => {
+    expect(() => normalizeCompositionInput({ reuseAuthorized: true })).toThrow(CompositionValidationError);
   });
 });

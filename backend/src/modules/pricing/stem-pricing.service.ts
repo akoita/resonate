@@ -1,4 +1,4 @@
-import { checkCompositionClearance } from "../composition/composition-clearance";
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
 import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import {
   ConflictException,
@@ -407,7 +407,7 @@ export class StemPricingService {
     }
     // #3009: a price offers licences to reuse the song, which everyone who
     // owns it must have agreed to.
-    const clearance = await checkCompositionClearance([stem.trackId]);
+    const clearance = await checkCompositionClearanceForStem(stemId);
     if (!clearance.cleared) {
       throw new ForbiddenException(compositionRefusalBody(clearance));
     }

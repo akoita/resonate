@@ -23,7 +23,14 @@ type OpenPlay = {
   /** Resolves to the server's token, or null when the play cannot count. */
   started: Promise<{ playToken: string; requiredSeconds: number } | null>;
   finishing: boolean;
+  /** Seconds actually played in this instance (seeks and resumes excluded). */
+  heard: number;
+  /** Last playback position seen, or null before the first update. */
+  lastPosition: number | null;
 };
+
+/** Largest forward step between two updates that still counts as listening. */
+const MAX_PLAYED_STEP_SECONDS = 2;
 
 export class CountedPlayTracker {
   private open: OpenPlay | null = null;
@@ -51,28 +58,38 @@ export class CountedPlayTracker {
         response.playToken ? { playToken: response.playToken, requiredSeconds: response.requiredSeconds ?? 30 } : null,
       )
       .catch(() => null);
-    this.open = { instanceId, started, finishing: false };
+    this.open = { instanceId, started, finishing: false, heard: 0, lastPosition: null };
   }
 
   /**
-   * Called as playback progresses. Sends the finish once the listener has
-   * heard the required seconds of this instance; the server checks its own
-   * clock as well.
+   * Called as playback progresses with the current position. Only small
+   * forward steps count as listening, so a resumed position or a seek forward
+   * never counts as time heard. Sends the finish once the listener has heard
+   * the required seconds of this instance; the server checks its own clock as
+   * well.
    */
-  progress(authToken: string | null | undefined, instanceId: string | null | undefined, listenedSeconds: number) {
+  progress(authToken: string | null | undefined, instanceId: string | null | undefined, position: number) {
     const open = this.open;
-    if (!authToken || !open || open.instanceId !== instanceId || open.finishing) return;
-    if (!Number.isFinite(listenedSeconds) || listenedSeconds <= 0) return;
+    if (!authToken || !open || open.instanceId !== instanceId) return;
+    if (!Number.isFinite(position) || position < 0) return;
+    const previous = open.lastPosition;
+    open.lastPosition = position;
+    if (previous !== null) {
+      const step = position - previous;
+      if (step > 0 && step <= MAX_PLAYED_STEP_SECONDS) open.heard += step;
+    }
+    if (open.finishing || open.heard <= 0) return;
     open.finishing = true;
     const jwt = authToken;
     void open.started.then(async (started) => {
+      const listenedSeconds = open.heard;
       if (!started || listenedSeconds < started.requiredSeconds) {
         // Not there yet (or not countable): allow a later progress call.
         open.finishing = !started;
         return;
       }
       try {
-        await this.api.finish(jwt, { playToken: started.playToken, listenedSeconds });
+        await this.api.finish(jwt, { playToken: started.playToken, listenedSeconds: Math.round(listenedSeconds) });
       } catch {
         // A lost finish only loses one count; never interrupt playback.
       }
