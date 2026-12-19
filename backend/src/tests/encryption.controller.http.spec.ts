@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { INestApplication, Logger } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { EncryptionController } from '../modules/encryption/encryption.controller';
 import { EncryptionService } from '../modules/encryption/encryption.service';
 import { AuthService } from '../modules/auth/auth.service';

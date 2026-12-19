@@ -1,8 +1,8 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { EventBus } from '../shared/event_bus';
-import { RealtimeAudioEvent, RealtimeDisconnectedEvent } from '../../events/event_types';
+import { type RealtimeAudioEvent, type RealtimeDisconnectedEvent } from '../../events/event_types';
 
 export const LYRIA_REALTIME_UNAVAILABLE_CODE = 'REALTIME_UNAVAILABLE' as const;
 export const LYRIA_REALTIME_RETIRED_REASON = 'lyria_realtime_retired' as const;

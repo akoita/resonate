@@ -8,7 +8,7 @@ import type { DiscoveryCandidate } from "./discovery-ranking.service";
 import {
   buildSteeringEvents,
   SESSION_STEERING_ACTIONS,
-  SessionSteering,
+  type SessionSteering,
   steeringArtistKey,
   steeringFamilyIds,
 } from "./session_steering";

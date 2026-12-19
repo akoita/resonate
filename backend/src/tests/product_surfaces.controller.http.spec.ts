@@ -1,4 +1,4 @@
-import { Controller, INestApplication, Post } from "@nestjs/common";
+import { Controller, type INestApplication, Post } from "@nestjs/common";
 import request from "supertest";
 import { createControllerTestApp } from "./e2e-helpers";
 import { ProductSurfacesController } from "../modules/product_surfaces/product_surfaces.controller";

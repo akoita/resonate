@@ -15,7 +15,7 @@ import { ANALYTICS_CONSENT_POLICY_VERSION } from "../analytics/analytics_consent
 import {
   readTasteMemoryPolicy,
   scoreMultiplierForSignal,
-  TasteMemoryPolicy,
+  type TasteMemoryPolicy,
   TasteMemoryService,
 } from "../recommendations/taste_memory.service";
 import { DISCOVERY_REASON_CODES } from "../recommendations/discovery-explanations";

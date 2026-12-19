@@ -4,7 +4,7 @@
  * AccountStatusInterceptor, the real admin/account/notice controllers and the
  * real services. Only the probe routes are stand-ins for "some mutating route".
  */
-import { Controller, Get, INestApplication, Post, Req, UseGuards } from "@nestjs/common";
+import { Controller, Get, type INestApplication, Post, Req, UseGuards } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";

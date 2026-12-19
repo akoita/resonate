@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
-import { AGENT_GOLDEN_SET, AgentGoldenCase, AgentGoldenRubricDimension } from "../../evals/agent_golden_set";
+import { AGENT_GOLDEN_SET, type AgentGoldenCase, type AgentGoldenRubricDimension } from "../../evals/agent_golden_set";
 import { AgentRunnerService } from "./agent_runner.service";
 
 export const AGENT_GOLDEN_EVAL_SCHEMA_VERSION = "agent-golden-eval/v1";

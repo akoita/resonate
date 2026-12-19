@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { prisma } from "../../db/prisma";
-import { PunchlineDropPublishedEvent } from "../../events/event_types";
+import { type PunchlineDropPublishedEvent } from "../../events/event_types";
 import { EventBus } from "../shared/event_bus";
 import {
   PunchlineClipException,

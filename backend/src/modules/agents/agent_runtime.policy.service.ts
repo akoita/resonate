@@ -11,9 +11,9 @@ import {
 } from "../recommendations/discovery-policy";
 import { DiscoveryPolicyContextService } from "../recommendations/discovery-policy-context.service";
 import {
-  DiscoveryCandidate,
+  type DiscoveryCandidate,
   DiscoveryRankingService,
-  RankedDiscoveryCandidate,
+  type RankedDiscoveryCandidate,
 } from "../recommendations/discovery-ranking.service";
 import { RecommendationsService } from "../recommendations/recommendations.service";
 import { TasteMemoryService } from "../recommendations/taste_memory.service";
@@ -50,7 +50,7 @@ import {
   type AgentRequestScope,
   type RequestTier,
 } from "./agent_session_request";
-import { AgentSelectorService, HeldBack, isHiddenTasteQuery } from "./agent_selector.service";
+import { AgentSelectorService, type HeldBack, isHiddenTasteQuery } from "./agent_selector.service";
 import type {
   AgentRuntimeInput,
   AgentRuntimeResult,

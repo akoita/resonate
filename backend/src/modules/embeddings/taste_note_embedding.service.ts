@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import { EmbeddingService } from "./embedding.service";
 import { EmbeddingStore } from "./embedding.store";
-import { SimilarTrack, TrackEmbeddingService } from "./track_embedding.service";
+import { type SimilarTrack, TrackEmbeddingService } from "./track_embedding.service";
 
 /** Most written notes that steer one Home request. */
 export const NOTE_SEED_LIMIT = 2;

@@ -17,7 +17,7 @@ import { AgentsModule } from "../modules/agents/agents.module";
 import { AGENT_RUNTIME_CORE_PROVIDERS } from "../modules/agents/agent_runtime.providers";
 import { AgentPolicyService } from "../modules/agents/agent_policy.service";
 import { AgentRunnerService } from "../modules/agents/agent_runner.service";
-import { ResonateEvent } from "../events/event_types";
+import { type ResonateEvent } from "../events/event_types";
 import { prisma } from "../db/prisma";
 
 jest.mock("../db/prisma", () => ({

@@ -1,5 +1,5 @@
-import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
-import { ResonateEvent } from "../../events/event_types";
+import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
+import { type ResonateEvent } from "../../events/event_types";
 import { Subject, Subscription, filter } from "rxjs";
 
 type Handler<T extends ResonateEvent> = (event: T) => void | Promise<void> | unknown;

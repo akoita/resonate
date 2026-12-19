@@ -1,15 +1,15 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
-import { AgentPurchaseInput, AgentPurchaseService } from "./agent_purchase.service";
+import { type AgentPurchaseInput, AgentPurchaseService } from "./agent_purchase.service";
 import type { AgentLicenseType } from "./agent_runtime.types";
 import {
-  AgentPaymentRail,
+  type AgentPaymentRail,
   PolicyGuardService,
   type PolicyGuardResult,
 } from "./policy_guard.service";
 import { X402Config } from "../x402/x402.config";
 import {
-  X402PaymentChallenge,
+  type X402PaymentChallenge,
   X402PaymentService,
 } from "../x402/x402.payment.service";
 import { buildStemX402Receipt } from "../x402/x402.receipt";

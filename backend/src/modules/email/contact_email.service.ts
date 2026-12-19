@@ -15,7 +15,7 @@ import { NoticeService } from "../notifications/notice.service";
 import {
   EMAIL_REQUIRED_NOTICE_CATEGORIES,
   NOTICE_CATEGORIES,
-  NoticeCategory,
+  type NoticeCategory,
   isEmailRequiredCategory,
 } from "../notifications/notice_validation";
 import { writeStructuredLog } from "../shared/structured_logging";

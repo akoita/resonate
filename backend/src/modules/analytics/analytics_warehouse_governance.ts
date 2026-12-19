@@ -10,7 +10,7 @@ import {
 } from "./analytics_bigquery_batch";
 import { analyticsBigQueryReportConfigFromEnv } from "./analytics_bigquery_report";
 import {
-  AnalyticsWarehouseConfig,
+  type AnalyticsWarehouseConfig,
   analyticsWarehouseConfigFromEnv,
   buildAnalyticsWarehouseExport,
 } from "./analytics_warehouse";

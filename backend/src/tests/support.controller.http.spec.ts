@@ -7,7 +7,7 @@
  */
 
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { SupportController } from "../modules/support/support.controller";
 import { SupportService } from "../modules/support/support.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";

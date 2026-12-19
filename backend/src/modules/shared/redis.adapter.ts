@@ -2,7 +2,7 @@ import { IoAdapter } from '@nestjs/platform-socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { createClient } from 'redis';
 import { Logger } from '@nestjs/common';
-import { ServerOptions } from 'socket.io';
+import { type ServerOptions } from 'socket.io';
 
 /**
  * Custom Socket.IO adapter backed by Redis pub/sub.

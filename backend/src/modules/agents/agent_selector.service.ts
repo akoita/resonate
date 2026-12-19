@@ -2,8 +2,8 @@ import { steerCandidateFilter, type SessionSteerExclusions } from "./agent_sessi
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ToolRegistry } from "./tools/tool_registry";
 import { expandAgentTasteQueries } from "./agent_taste_expansion";
-import { AgentAudioFeatureService, AgentAudioFeatures } from "./agent_audio_feature.service";
-import { AgentBigQueryTasteSignalService, AgentTasteScore } from "./agent_bigquery_taste_signal.service";
+import { AgentAudioFeatureService, type AgentAudioFeatures } from "./agent_audio_feature.service";
+import { AgentBigQueryTasteSignalService, type AgentTasteScore } from "./agent_bigquery_taste_signal.service";
 import { CommunityCohortService } from "../community/community_cohort.service";
 import {
   applyFirstListenerReservationOutcome,
@@ -21,7 +21,7 @@ import { FirstListenerDiscoveryService } from "../recommendations/first_listener
 import { FIRST_LISTENER_CANDIDATE_LIMIT } from "../recommendations/first_listener.contracts";
 import {
   hasSignal,
-  TasteMemoryPolicy,
+  type TasteMemoryPolicy,
   TasteMemoryService,
 } from "../recommendations/taste_memory.service";
 import { DISCOVERY_EXPLANATION_VARIANTS, type DiscoveryReasonCode } from "../recommendations/discovery-explanations";
@@ -37,10 +37,10 @@ import {
   hasAudioRangeRequest,
   hybridRetrievalConfig,
   HybridRetrievalUnavailableError,
-  RankedList,
+  type RankedList,
   reciprocalRankFusion,
-  RetrievalReport,
-  RetrievalSource,
+  type RetrievalReport,
+  type RetrievalSource,
   runSource,
 } from "./agent_hybrid_retrieval";
 import {
@@ -59,8 +59,8 @@ import { DISCOVERY_EXPLANATIONS, trendingExplanation } from "../recommendations/
 import {
   buildMixCoverage,
   matchingMyMixLaneIds,
-  MixCoverage,
-  ResolvedMyMixPlan,
+  type MixCoverage,
+  type ResolvedMyMixPlan,
 } from "./agent_my_mix";
 
 // Expanded catalog queries can return many candidates; keep the freshness

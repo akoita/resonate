@@ -1,4 +1,4 @@
-import { AgentAudioFeatures } from "../modules/agents/agent_audio_feature.service";
+import { type AgentAudioFeatures } from "../modules/agents/agent_audio_feature.service";
 import {
   audioFeatureReason,
   DiscoveryRankingService,

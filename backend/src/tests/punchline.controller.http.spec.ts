@@ -6,7 +6,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { PunchlineController } from '../modules/punchline/punchline.controller';
 import { PunchlineCollectService } from '../modules/punchline/punchline-collect.service';
 import { PunchlineDropService } from '../modules/punchline/punchline-drop.service';

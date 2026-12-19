@@ -4,7 +4,7 @@
  * the client (403 off the rights route, 400 with a readable reason).
  */
 import request from "supertest";
-import { BadRequestException, ConflictException, ForbiddenException, INestApplication } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, type INestApplication } from "@nestjs/common";
 import { OfficialStemsController } from "../modules/ingestion/official-stems.controller";
 import { OfficialStemsService } from "../modules/ingestion/official-stems.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";

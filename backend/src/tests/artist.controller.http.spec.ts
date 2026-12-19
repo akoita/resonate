@@ -5,7 +5,7 @@
  */
 
 import request from "supertest";
-import { ForbiddenException, INestApplication, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, type INestApplication, NotFoundException } from "@nestjs/common";
 import { ArtistController } from "../modules/artist/artist.controller";
 import { ArtistService } from "../modules/artist/artist.service";
 import { authToken, createControllerTestApp } from "./e2e-helpers";

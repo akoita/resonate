@@ -2,7 +2,7 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { formatUnits } from "viem";
 import { PaymentsService } from "../payments/payments.service";
 import { X402Config } from "./x402.config";
-import { formatUsdcAmount, QuoteLicenseKey } from "./x402.quote";
+import { formatUsdcAmount, type QuoteLicenseKey } from "./x402.quote";
 import { resolveX402AssetInfo } from "./x402.public";
 import { prisma } from "../../db/prisma";
 

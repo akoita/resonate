@@ -1,5 +1,5 @@
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { CommunityController } from "../modules/community/community.controller";
 import { CommunityCohortService } from "../modules/community/community_cohort.service";
 import { CommunityDiscordBridgeService } from "../modules/community/community_discord_bridge.service";

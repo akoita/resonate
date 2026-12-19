@@ -1,4 +1,4 @@
-import { AgentWalletService, AgentWalletStatus } from "./agent_wallet.service";
+import { AgentWalletService, type AgentWalletStatus } from "./agent_wallet.service";
 
 // ─── mocks ──────────────────────────────────────────────
 const mockWalletService = {

@@ -6,7 +6,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { RecommendationsController } from '../modules/recommendations/recommendations.controller';
 import { RecommendationsService } from '../modules/recommendations/recommendations.service';
 import { TasteMemoryService } from '../modules/recommendations/taste_memory.service';

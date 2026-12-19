@@ -7,7 +7,7 @@
  * people behind one address get separate budgets, that a forged token is
  * counted by address, and that the route's own guard still refuses it.
  */
-import { Controller, INestApplication, Post, UseGuards } from "@nestjs/common";
+import { Controller, type INestApplication, Post, UseGuards } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { AuthGuard, PassportModule } from "@nestjs/passport";
 import { JwtModule } from "@nestjs/jwt";

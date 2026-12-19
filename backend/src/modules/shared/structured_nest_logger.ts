@@ -1,6 +1,6 @@
-import { ConsoleLogger, LoggerService } from "@nestjs/common";
+import { ConsoleLogger, type LoggerService } from "@nestjs/common";
 import {
-  StructuredLogLevel,
+  type StructuredLogLevel,
   redactForLog,
   writeStructuredLog,
 } from "./structured_logging";

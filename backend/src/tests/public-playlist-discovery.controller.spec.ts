@@ -7,7 +7,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { PublicPlaylistDiscoveryController } from '../modules/playlist/playlist.controller';
 import { PlaylistService } from '../modules/playlist/playlist.service';
 import { createControllerTestApp } from './e2e-helpers';

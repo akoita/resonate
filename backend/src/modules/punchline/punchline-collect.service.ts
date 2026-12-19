@@ -9,8 +9,8 @@ import {
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import {
-  PunchlineMomentCollectedEvent,
-  PunchlineSetCompletedEvent,
+  type PunchlineMomentCollectedEvent,
+  type PunchlineSetCompletedEvent,
 } from "../../events/event_types";
 import { EventBus } from "../shared/event_bus";
 import { PUNCHLINE_RIGHTS_SUMMARY } from "./punchline-rights";

@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { Job } from "bullmq";
 import { IngestionService } from "./ingestion.service";
 import { Injectable, Logger } from "@nestjs/common";
-import { StemPubSubPublisher, StemSeparateMessage } from "./stem-pubsub.publisher";
+import { StemPubSubPublisher, type StemSeparateMessage } from "./stem-pubsub.publisher";
 import { toWorkerFetchableUri } from "./worker-fetchable-uri";
 
 @Processor("stems", { concurrency: 1 })

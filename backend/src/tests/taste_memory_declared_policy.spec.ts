@@ -9,8 +9,8 @@ import {
   DOWNRANKED_SCORE_MULTIPLIER,
   filterPreferencesWithPolicy,
   scoreMultiplierForSignal,
-  TasteSignalControlDto,
-  TasteMemorySettingsDto,
+  type TasteSignalControlDto,
+  type TasteMemorySettingsDto,
 } from "../modules/recommendations/taste_memory.service";
 import {
   DECLARED_PREFERENCE_WEIGHT,

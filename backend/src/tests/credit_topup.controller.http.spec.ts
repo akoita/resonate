@@ -5,7 +5,7 @@
  * any consent is recorded. Prisma is never reached: the service is real but
  * every request here stops before it reads the database.
  */
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { BillingConfig } from "../modules/billing/billing_config";
 import { CreditPackConfig } from "../modules/billing/credit_packs";

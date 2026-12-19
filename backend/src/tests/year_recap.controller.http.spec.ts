@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { YearRecapController, parseRecapYear } from "../modules/listening_stats/year_recap.controller";
 import { YearRecapService } from "../modules/listening_stats/year_recap.service";

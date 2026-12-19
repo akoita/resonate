@@ -11,9 +11,9 @@ import {
     BoundedRemoteResponseLimitError,
 } from '../storage/bounded_remote_fetch';
 import {
-    GcsStorageUri,
-    LighthouseStorageUri,
-    LocalStorageUri,
+    type GcsStorageUri,
+    type LighthouseStorageUri,
+    type LocalStorageUri,
     resolveGcsStorageUri,
     resolveLighthouseStorageUri,
     resolveLocalStorageUri,
@@ -21,13 +21,13 @@ import {
 } from '../storage/storage_uri_policy';
 import {
     EncryptionProvider,
-    EncryptionContext,
-    EncryptedPayload,
-    DecryptionContext,
+    type EncryptionContext,
+    type EncryptedPayload,
+    type DecryptionContext,
 } from './encryption_provider';
 
 // Re-export for backward compatibility
-export { EncryptionContext, EncryptedPayload, DecryptionContext } from './encryption_provider';
+export type { EncryptionContext, EncryptedPayload, DecryptionContext } from './encryption_provider';
 
 // Legacy interface for backward compatibility with existing code
 export interface EncryptionResult {

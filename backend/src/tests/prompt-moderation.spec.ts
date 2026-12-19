@@ -9,7 +9,7 @@
 
 import {
   PromptModerationService,
-  PromptModerationCategory,
+  type PromptModerationCategory,
 } from "../modules/moderation/prompt-moderation.service";
 
 const svc = new PromptModerationService();

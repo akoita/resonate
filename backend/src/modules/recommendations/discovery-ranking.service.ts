@@ -1,23 +1,23 @@
 import { Injectable, Optional } from "@nestjs/common";
-import { AgentAudioFeatures } from "../agents/agent_audio_feature.service";
+import { type AgentAudioFeatures } from "../agents/agent_audio_feature.service";
 import {
   AgentBigQueryTasteSignalService,
-  AgentTasteScore,
+  type AgentTasteScore,
 } from "../agents/agent_bigquery_taste_signal.service";
-import { CommunityCohortDiscoveryContext } from "../community/community_cohort.service";
+import { type CommunityCohortDiscoveryContext } from "../community/community_cohort.service";
 import {
   analyticsExplanationSentence,
   classifyAnalyticsExplanation,
   DISCOVERY_EXPLANATION_VARIANTS,
   DISCOVERY_EXPLANATIONS,
-  DiscoveryReasonCode,
+  type DiscoveryReasonCode,
   energyMatchExplanation,
   primaryReasonFor,
 } from "./discovery-explanations";
 import {
   hasSignal,
   scoreMultiplierForSignal,
-  TasteMemoryPolicy,
+  type TasteMemoryPolicy,
 } from "./taste_memory.service";
 import {
   TASTE_EDIT_GENRES,
@@ -34,7 +34,7 @@ import {
 } from "./genre_families";
 import { discoveryArtistKey } from "./discovery-policy";
 import {
-  SessionSteering,
+  type SessionSteering,
   steeringArtistKey,
   steeringFamilyIds,
   steeringPointsFor,

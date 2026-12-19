@@ -1,5 +1,5 @@
 import {
-  AnalyticsEventPublisher,
+  type AnalyticsEventPublisher,
   DisabledAnalyticsEventPublisher,
   PubSubAnalyticsEventPublisher,
   analyticsEventPublisherFromEnv,

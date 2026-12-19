@@ -1,6 +1,6 @@
 import { installWireToolNames, normalizeToolCallNames, wireText } from "./mcp_wire_names";
 import { MODEL_VOCABULARY } from "../shared/model_vocabulary";
-import { Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy, Optional } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import type { Request, Response } from "express";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";

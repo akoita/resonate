@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../../db/prisma";
 import { classifyTrackAvailability, isPlayableAvailability } from "../catalog/track-availability";
-import { dailyRepeatCap, decidePlay, NotCountedReason, requiredSecondsFor } from "./play-counting.policy";
+import { dailyRepeatCap, decidePlay, type NotCountedReason, requiredSecondsFor } from "./play-counting.policy";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

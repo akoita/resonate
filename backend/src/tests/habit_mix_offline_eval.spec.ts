@@ -1,7 +1,7 @@
 import {
   evaluateHabitMixOffline,
-  HabitMixCatalogRow,
-  HabitMixSignalMartRow,
+  type HabitMixCatalogRow,
+  type HabitMixSignalMartRow,
 } from "../modules/recommendations/habit_mix_offline_eval";
 
 const CUTOFF = new Date("2026-06-01T00:00:00.000Z");

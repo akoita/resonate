@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, OnModuleInit, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, type OnModuleInit, NotFoundException } from "@nestjs/common";
 import { mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
 import { EventBus } from "../shared/event_bus";
@@ -13,11 +13,11 @@ import {
   resolveLocalStorageUri,
 } from "../storage/storage_uri_policy";
 import {
-  CatalogTrackStatusEvent,
-  IpNftMintedEvent,
-  StemsFailedEvent,
-  StemsProcessedEvent,
-  StemsUploadedEvent,
+  type CatalogTrackStatusEvent,
+  type IpNftMintedEvent,
+  type StemsFailedEvent,
+  type StemsProcessedEvent,
+  type StemsUploadedEvent,
 } from "../../events/event_types";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";

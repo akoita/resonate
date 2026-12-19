@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import { FundLocalDevWalletDto } from "./payments.dto";
-import { PaymentSurface, PaymentsService } from "./payments.service";
+import { type PaymentSurface, PaymentsService } from "./payments.service";
 
 /**
  * Payment asset discovery, quotes, funding options, and local-dev funding.

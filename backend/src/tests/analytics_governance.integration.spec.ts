@@ -5,9 +5,9 @@ import { AnalyticsGovernanceService } from "../modules/analytics/analytics_gover
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import { InMemoryAnalyticsEventStore } from "../modules/analytics/analytics_event_store";
 import {
-  AnalyticsWarehouseGovernanceTarget,
-  WarehouseErasureRequest,
-  WarehouseErasureResult,
+  type AnalyticsWarehouseGovernanceTarget,
+  type WarehouseErasureRequest,
+  type WarehouseErasureResult,
 } from "../modules/analytics/analytics_warehouse_governance";
 
 /** Stands in for the BigQuery warehouse; external services stay mocked. */

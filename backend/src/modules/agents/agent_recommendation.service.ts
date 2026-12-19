@@ -1,9 +1,9 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import {
-  AgentRecommendationAdapter,
-  AgentRecommendationInput,
-  AgentRecommendationResult,
-  AgentRecommendationStrategy,
+  type AgentRecommendationAdapter,
+  type AgentRecommendationInput,
+  type AgentRecommendationResult,
+  type AgentRecommendationStrategy,
 } from "./agent_recommendation.adapter";
 import { DeterministicRecommendationAdapter } from "./deterministic_recommendation.adapter";
 import { ModelAssistedRecommendationAdapter } from "./model_assisted_recommendation.adapter";

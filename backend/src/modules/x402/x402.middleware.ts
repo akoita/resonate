@@ -1,7 +1,7 @@
 import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
 import { compositionRefusalBody } from "../composition/composition-clearance.policy";
-import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
-import { Request, Response, NextFunction } from 'express';
+import { Injectable, type NestMiddleware, Logger } from '@nestjs/common';
+import type { Request, Response, NextFunction } from 'express';
 import { createHash } from 'node:crypto';
 import { getAddress } from 'viem';
 import { X402Config } from './x402.config';

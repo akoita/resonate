@@ -1,7 +1,7 @@
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../modules/app.module";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { restoreEnv } from "./env-helpers";
 import { applyGlobalValidation } from "../config/validation";

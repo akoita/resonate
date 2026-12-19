@@ -5,8 +5,8 @@ import {
     keccak256,
     encodeAbiParameters,
     parseAbiParameters,
-    Hex,
-    Address,
+    type Hex,
+    type Address,
 } from "viem";
 
 // Kernel initialization types

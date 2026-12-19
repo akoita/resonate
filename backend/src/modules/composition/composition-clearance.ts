@@ -1,6 +1,6 @@
 import { prisma } from "../../db/prisma";
 import {
-  CompositionClearance,
+  type CompositionClearance,
   compositionClearanceRequired,
   evaluateCompositionClearance,
 } from "./composition-clearance.policy";

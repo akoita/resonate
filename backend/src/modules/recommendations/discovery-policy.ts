@@ -1,14 +1,14 @@
 import { isPromotionEligible } from "../catalog/ai-disclosure.policy";
 import {
   DISCOVERY_EXPLANATIONS,
-  DiscoveryReasonCode,
+  type DiscoveryReasonCode,
   primaryReasonFor,
 } from "./discovery-explanations";
 import type {
   DiscoveryCandidate,
   RankedDiscoveryCandidate,
 } from "./discovery-ranking.service";
-import { hasSignal, TasteMemoryPolicy } from "./taste_memory.service";
+import { hasSignal, type TasteMemoryPolicy } from "./taste_memory.service";
 import type { RequestTier } from "../agents/agent_session_request";
 
 /**

@@ -8,7 +8,7 @@ import {
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import {
-  AnalyticsWarehouseGovernanceTarget,
+  type AnalyticsWarehouseGovernanceTarget,
   analyticsWarehouseGovernanceFromEnv,
 } from "../modules/analytics/analytics_warehouse_governance";
 import { AccountClosureService } from "../modules/privacy/account_closure.service";
@@ -22,17 +22,17 @@ import {
 import {
   AUDIT_EVENT_NAMES,
   CONSENT_WITHDRAWN_ACTION,
-  Expectation,
+  type Expectation,
   GOVERNANCE_VALIDATION_PHASES,
-  GovernanceValidationInvocation,
+  type GovernanceValidationInvocation,
   PAYLOAD_KEPT_KEY,
   PAYLOAD_REDACTED_KEY,
   REDACTED_VALUE,
   RETENTION_DELETED_ACTION,
   RETENTION_REDACTED_ACTION,
-  RetentionFixture,
-  RetentionWindows,
-  VerificationReport,
+  type RetentionFixture,
+  type RetentionWindows,
+  type VerificationReport,
   WAREHOUSE_ERASURE_ACTION,
   analyticsEnvironmentLabel,
   assessEnvironment,

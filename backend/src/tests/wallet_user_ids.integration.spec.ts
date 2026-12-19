@@ -14,7 +14,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { prisma } from '../db/prisma';
 import { AuthService } from '../modules/auth/auth.service';
 import { WalletController } from '../modules/identity/wallet.controller';

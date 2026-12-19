@@ -1,7 +1,7 @@
 import {
   HABIT_MIX_MEASUREMENT,
   HABIT_MIX_SESSION_SOURCES,
-  HabitMixSessionSource,
+  type HabitMixSessionSource,
 } from "../../config/habit_measurement";
 import type { AnalyticsFactRow } from "./analytics_warehouse";
 

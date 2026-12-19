@@ -15,7 +15,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { auditRef } from "../admin_audit/admin_audit.interceptor";
-import { AnalyticsGeoDimension } from "../analytics/analytics_event";
+import { type AnalyticsGeoDimension } from "../analytics/analytics_event";
 import { pseudonymousAnalyticsActorId } from "../analytics/analytics_identity";
 import { AnalyticsInstrumentationService } from "../analytics/analytics_instrumentation.service";
 import { ANALYTICS_CONSENT_POLICY_VERSION } from "../analytics/analytics_consent.service";

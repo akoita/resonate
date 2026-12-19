@@ -1,5 +1,5 @@
 import { PubSub, Topic } from "@google-cloud/pubsub";
-import { AnalyticsEventEnvelope } from "./analytics_event";
+import { type AnalyticsEventEnvelope } from "./analytics_event";
 import { writeStructuredLog } from "../shared/structured_logging";
 
 export const ANALYTICS_EVENT_PUBLISHER = Symbol("ANALYTICS_EVENT_PUBLISHER");

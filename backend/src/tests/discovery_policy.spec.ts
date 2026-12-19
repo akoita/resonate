@@ -18,9 +18,9 @@ import {
   hasPositiveFirstListenerTasteSignal,
 } from "../modules/recommendations/discovery-policy";
 import {
-  DiscoveryCandidate,
+  type DiscoveryCandidate,
   DiscoveryRankingService,
-  RankedDiscoveryCandidate,
+  type RankedDiscoveryCandidate,
 } from "../modules/recommendations/discovery-ranking.service";
 import type { TasteMemoryPolicy } from "../modules/recommendations/taste_memory.service";
 
