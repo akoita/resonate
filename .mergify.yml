@@ -53,8 +53,9 @@ pull_request_rules:
   # full CI that source Dependabot PRs skip. Once every required check and the
   # slow desktop smoke has finished (green, or skipped by path filtering) and
   # nothing failed, it is queued with no human label. There is deliberately no
-  # "#check-pending = 0": Mergify's own queue check stays in progress while the
-  # PR is queued, so that condition can never hold and the entry times out.
+  # "#check-pending = 0" or "#check-failure = 0": Mergify's own rule check stays
+  # in progress while queued and is marked cancelled while CI runs, so either
+  # count would block the train forever.
   # Once queued, the queue revalidates it against main. Merging it closes the source Dependabot PRs. Major or risky
   # updates never enter the train and stay individually reviewable.
   # Detect Changes and Lint must really run (a source Dependabot PR skips
@@ -68,7 +69,9 @@ pull_request_rules:
       - "title = chore(deps): consolidate Dependabot updates"
       - -draft
       - -conflict
-      - "#check-failure = 0"
+      # No failing check except Mergify's own "Rule: ..." check, which it marks
+      # cancelled while CI is still running; counting it would block forever.
+      - "-check-failure~=^(?!Rule: )"
       - "check-success = Detect Changes"
       - "check-success = Lint"
       - or:
