@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sidebarDestinations } from "./Sidebar";
+import { isSecondaryItemActive, sidebarDestinations } from "./Sidebar";
 import { ALL_SURFACES_OFF, PRODUCT_SURFACE_NAMES } from "../../lib/productSurfaces";
 import en from "../../i18n/messages/en.json";
 
@@ -51,5 +51,15 @@ describe("sidebar destinations (#2663)", () => {
     expect(offSeason.primary.map(label)).not.toContain("Resonance");
     const seen = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, resonanceYear: 2026, resonanceSeen: true });
     expect(seen.primary.find((item) => label(item) === "Resonance")?.badge).toBeUndefined();
+  });
+});
+
+describe("artist and account entries stay highlighted on their sub-pages", () => {
+  it("matches the entry and its sub-pages, not look-alike paths", () => {
+    expect(isSecondaryItemActive("/artist/catalog", "/artist/catalog")).toBe(true);
+    expect(isSecondaryItemActive("/artist/upload/review", "/artist/upload")).toBe(true);
+    expect(isSecondaryItemActive("/artist/catalogue", "/artist/catalog")).toBe(false);
+    expect(isSecondaryItemActive("/help/sidebar", "/help")).toBe(true);
+    expect(isSecondaryItemActive("/", "/help")).toBe(false);
   });
 });
