@@ -56,24 +56,37 @@ class DependencyTrainAuthTests(unittest.TestCase):
         self.assertIn('- cron: "15 6 * * *"', text)
 
     def test_only_the_green_app_authored_train_is_auto_queued(self):
+        # Plain text on purpose: CI runs these tests on the runner's bare
+        # python3, without PyYAML.
         text = MERGIFY.read_text(encoding="utf-8")
-        rule = text.split("- name: queue the green dependency train", maxsplit=1)[1]
-        rule = rule.split("\n  - name:", maxsplit=1)[0].split("\n# ", maxsplit=1)[0]
+        rule = text.split("  - name: queue the green dependency train\n", maxsplit=1)[1]
+        rule = rule.split("\n\n", maxsplit=1)[0]
+        lines = rule.splitlines()
 
         for condition in (
-            "- base = main",
-            "- head = automation/dependency-train",
-            "- author = resonate-dependency-train[bot]",
-            "- title = chore(deps): consolidate Dependabot updates",
-            "- -draft",
-            "- -conflict",
-            '- "#check-failure = 0"',
-            '- "#check-pending = 0"',
-            '- "#check-success >= 6"',
+            "      - base = main",
+            "      - head = automation/dependency-train",
+            "      - author = resonate-dependency-train[bot]",
+            # Quoted, or YAML reads the ": " as a mapping and Mergify rejects it.
+            '      - "title = chore(deps): consolidate Dependabot updates"',
+            "      - -draft",
+            "      - -conflict",
+            '      - "#check-failure = 0"',
+            '      - "#check-pending = 0"',
+            '      - "check-success = Detect Changes"',
+            '      - "check-success = Lint"',
         ):
-            self.assertIn(condition, rule)
-        self.assertIn("name: main-batch", rule)
+            self.assertIn(condition, lines)
+        for required in ("Backend Tests", "Build", "E2E Tests", "Smart Contract Tests"):
+            self.assertIn(
+                f'      - or:\n          - "check-success = {required}"\n'
+                f'          - "check-skipped = {required}"\n',
+                rule,
+            )
+        self.assertIn("      queue:\n        name: dependency-train", rule)
 
+        queue = text.split("  - name: dependency-train\n", maxsplit=1)[1].split("\n\n", maxsplit=1)[0]
+        self.assertIn("    update_method: merge", queue.splitlines())
 
 if __name__ == "__main__":
     unittest.main()

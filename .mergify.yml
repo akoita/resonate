@@ -16,6 +16,21 @@ queue_rules:
       - -draft
       - -conflict
 
+  # The train is built from merge commits, so the queue refreshes it with a
+  # merge rather than a rebase that would replay each update in a line.
+  - name: dependency-train
+    merge_method: squash
+    batch_size: 1
+    branch_protection_injection_mode: queue
+    checks_timeout: 60 min
+    queue_branch_prefix: mergify/merge-queue/
+    update_method: merge
+    queue_conditions:
+      - base = main
+      - head = automation/dependency-train
+      - -draft
+      - -conflict
+
 pull_request_rules:
   # The operator's merge gesture is the `ready-to-merge` label: once applied,
   # Mergify queues the PR as soon as nothing is red. The queue itself
@@ -35,24 +50,50 @@ pull_request_rules:
   # Dependency Train auto-merge. The train PR is rebuilt by
   # .github/workflows/dependency-train.yml from non-major Dependabot updates
   # that touch no workflows, containers, contracts or scripts, and it runs the
-  # full CI that source Dependabot PRs skip. Once that CI is fully green it is
-  # queued with no human label; the queue revalidates it against main. Merging
-  # it closes the source Dependabot PRs. Major or risky updates never enter the
-  # train and stay individually reviewable.
+  # full CI that source Dependabot PRs skip. Once every required check has
+  # finished (green, or skipped by path filtering) and nothing failed or is
+  # still running, it is queued with no human label; the queue revalidates it
+  # against main. Merging it closes the source Dependabot PRs. Major or risky
+  # updates never enter the train and stay individually reviewable.
+  # Detect Changes and Lint must really run (a source Dependabot PR skips
+  # both); the other required checks may be skipped by path filtering. Keep
+  # the list in step with the main ruleset's required checks.
   - name: queue the green dependency train
     conditions:
       - base = main
       - head = automation/dependency-train
       - author = resonate-dependency-train[bot]
-      - title = chore(deps): consolidate Dependabot updates
+      - "title = chore(deps): consolidate Dependabot updates"
       - -draft
       - -conflict
       - "#check-failure = 0"
       - "#check-pending = 0"
-      - "#check-success >= 6"
+      - "check-success = Detect Changes"
+      - "check-success = Lint"
+      - or:
+          - "check-success = Smart Contract Tests"
+          - "check-skipped = Smart Contract Tests"
+      - or:
+          - "check-success = Backend Unit Tests"
+          - "check-skipped = Backend Unit Tests"
+      - or:
+          - "check-success = Backend Integration Tests"
+          - "check-skipped = Backend Integration Tests"
+      - or:
+          - "check-success = Backend Tests"
+          - "check-skipped = Backend Tests"
+      - or:
+          - "check-success = Demucs Worker Tests"
+          - "check-skipped = Demucs Worker Tests"
+      - or:
+          - "check-success = Build"
+          - "check-skipped = Build"
+      - or:
+          - "check-success = E2E Tests"
+          - "check-skipped = E2E Tests"
     actions:
       queue:
-        name: main-batch
+        name: dependency-train
 
 # Post-merge branch deletion is handled by GitHub's native repo setting
 # (`delete_branch_on_merge`, enabled 2026-07-13) — Mergify's
