@@ -50,10 +50,12 @@ pull_request_rules:
   # Dependency Train auto-merge. The train PR is rebuilt by
   # .github/workflows/dependency-train.yml from non-major Dependabot updates
   # that touch no workflows, containers, contracts or scripts, and it runs the
-  # full CI that source Dependabot PRs skip. Once every required check has
-  # finished (green, or skipped by path filtering) and nothing failed or is
-  # still running, it is queued with no human label; the queue revalidates it
-  # against main. Merging it closes the source Dependabot PRs. Major or risky
+  # full CI that source Dependabot PRs skip. Once every required check and the
+  # slow desktop smoke has finished (green, or skipped by path filtering) and
+  # nothing failed, it is queued with no human label. There is deliberately no
+  # "#check-pending = 0": Mergify's own queue check stays in progress while the
+  # PR is queued, so that condition can never hold and the entry times out.
+  # Once queued, the queue revalidates it against main. Merging it closes the source Dependabot PRs. Major or risky
   # updates never enter the train and stay individually reviewable.
   # Detect Changes and Lint must really run (a source Dependabot PR skips
   # both); the other required checks may be skipped by path filtering. Keep
@@ -67,7 +69,6 @@ pull_request_rules:
       - -draft
       - -conflict
       - "#check-failure = 0"
-      - "#check-pending = 0"
       - "check-success = Detect Changes"
       - "check-success = Lint"
       - or:
@@ -91,6 +92,15 @@ pull_request_rules:
       - or:
           - "check-success = E2E Tests"
           - "check-skipped = E2E Tests"
+      - or:
+          - "check-success = Desktop Package Smoke (windows-latest, desktop-win-unpacked)"
+          - "check-skipped = Desktop Package Smoke (windows-latest, desktop-win-unpacked)"
+      - or:
+          - "check-success = Desktop Package Smoke (macos-latest, desktop-mac-unpacked)"
+          - "check-skipped = Desktop Package Smoke (macos-latest, desktop-mac-unpacked)"
+      - or:
+          - "check-success = Desktop Package Smoke (ubuntu-latest, desktop-linux-unpacked)"
+          - "check-skipped = Desktop Package Smoke (ubuntu-latest, desktop-linux-unpacked)"
     actions:
       queue:
         name: dependency-train
