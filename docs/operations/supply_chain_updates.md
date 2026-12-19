@@ -31,12 +31,14 @@ merged into `main` would change nothing, because their update is already on
 
 The train pull request merges itself. A Mergify rule in `.mergify.yml` queues
 it, with no label, once it was opened by the Dependency Train app
-(`resonate-dependency-train[bot]`) from `automation/dependency-train`, nothing
+(`resonate-dependency-train[bot]`) from `automation/dependency-train`, no check
 failed, `Detect Changes` and `Lint` passed (so the full CI really ran, not the
 cut-down source CI), and every other required check of the `main` ruleset and
 the three desktop package smokes passed or were skipped by path filtering. The
-rule has no "nothing pending" condition on purpose: Mergify's own queue check
-stays in progress while the PR is queued, so it would never be met. It goes through its own
+rule ignores Mergify's own `Rule: …` check on purpose: Mergify keeps it in
+progress while the PR is queued and marks it cancelled while CI is still
+running, so a plain "nothing pending" or "nothing failed" count would never be
+met. It goes through its own
 `dependency-train` queue, which refreshes it against `main` with a merge,
 because the train is built from merge commits. Keep the rule's check list in
 step with the ruleset. When it merges, a
