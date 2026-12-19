@@ -17,7 +17,10 @@ name: Dependency Train
 # publishes a new train.
 on:
   schedule:
-    - cron: "15 6 * * 1"
+    # Daily, so a new Dependabot PR waits at most a day for the train. An
+    # unchanged, green or running train is not rebuilt, so quiet days cost
+    # one short job.
+    - cron: "15 6 * * *"
   workflow_dispatch:
   push:
     branches: [main]
