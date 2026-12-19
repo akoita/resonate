@@ -238,11 +238,16 @@ function toNativeRealm<T>(value: T): T {
 }
 
 /**
- * Loads oidc-provider, an ES module, with Node's own `require`. Node 22 can
- * require an ES module that has no top-level await; asking the built-in module
- * system directly also works under the Jest runtime, which cannot.
+ * Loads oidc-provider, an ES module. Node 22 can `require` an ES module that
+ * has no top-level await. In the app this is a plain `require` with a constant
+ * name, so an ahead-of-time compiled build (#3015) includes the package. The
+ * Jest runtime cannot require an ES module, so under Jest it asks Node's own
+ * module system instead.
  */
 function loadOidcProvider(): ProviderModule {
+  if (process.env.JEST_WORKER_ID === undefined) {
+    return require("oidc-provider") as ProviderModule;
+  }
   return nodeModuleApi().createRequire(__filename)("oidc-provider") as ProviderModule;
 }
 

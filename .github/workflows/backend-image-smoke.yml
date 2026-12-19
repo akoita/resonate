@@ -4,12 +4,21 @@ name: Backend Image Smoke
 # when its Dockerfile changes and proves the remix render mark program
 # (audiowmark, #2573) starts and round-trips a token inside the image, so a
 # broken image is caught on the pull request, not during a release.
+#
+# It also builds the opt-in ahead-of-time compiled image (`--target aot`,
+# #3015), runs its migrations and boots the compiled backend against Postgres
+# and Redis, so a source change that breaks `bun compile` shows up here.
 on:
   pull_request:
     branches: [main]
     paths:
       - backend/Dockerfile
       - backend/.dockerignore
+      - backend/package.json
+      - backend/package-lock.json
+      - backend/src/main.ts
+      - backend/src/tracing.ts
+      - backend/src/modules/shared/request_tracing.ts
       - .github/workflows/backend-image-smoke.yml
   workflow_dispatch:
 
@@ -52,3 +61,70 @@ jobs:
             test -f /usr/share/doc/audiowmark/COPYING
             test -f /usr/share/doc/audiowmark/SOURCE
           '
+
+  backend-aot-image-smoke:
+    name: Backend AOT Image Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:a36250871de0833b8757561c72f2477ef1ddd1101afa4e617fb552e0de514c6b
+        env:
+          POSTGRES_USER: resonate
+          POSTGRES_PASSWORD: resonate
+          POSTGRES_DB: resonate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U resonate"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7@sha256:595cc6f2bb3af6e03347b90deb6123c6aa2c81dea05ce08128de8a174b6ac67b
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build AOT backend image
+        run: docker build --target aot --build-arg BUILD_AOT=true --tag backend-aot-smoke:${{ github.run_id }} backend
+
+      - name: Migrate and boot the compiled backend
+        env:
+          IMAGE: backend-aot-smoke:${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # Local-only values for a throwaway database; nothing here is a real secret.
+          docker run -d --name aot --network host \
+            -e DATABASE_URL=postgresql://resonate:resonate@localhost:5432/resonate \
+            -e REDIS_URL=redis://localhost:6379 -e REDIS_HOST=localhost -e REDIS_PORT=6379 \
+            -e JWT_SECRET=ci-smoke-only-not-a-secret-0123456789 \
+            -e ANALYTICS_ACTOR_ID_SALT=ci-smoke-only \
+            -e NODE_ENV=development -e PORT=3000 \
+            "${IMAGE}"
+          ready=""
+          for _ in $(seq 1 120); do
+            if curl -fsS http://localhost:3000/health >/dev/null 2>&1; then ready=1; break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' aot)" != "true" ]; then break; fi
+            sleep 1
+          done
+          if [ -z "${ready}" ]; then docker logs aot; exit 1; fi
+          for path in /health /catalog/published /catalog/trending /.well-known/oauth-authorization-server; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000${path}")
+            echo "${path} -> ${code}"
+            test "${code}" = 200
+          done
+          # The compiled build must boot cleanly: no error-level log lines.
+          if docker logs aot 2>&1 | grep -q '"level":"error"'; then
+            docker logs aot 2>&1 | grep '"level":"error"'
+            exit 1
+          fi
+          docker rm -f aot >/dev/null
