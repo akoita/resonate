@@ -185,7 +185,10 @@ build variables, and the optional Cloud Build controls
 `GCP_BILLING_QUOTA_PROJECT`, `GCP_CLOUD_BUILD_SOURCE_STAGING_DIR`, and
 `GCP_CLOUD_BUILD_POLLING_INTERVAL_SECONDS`. `CI_FORCE_IMAGE_REBUILD` may be
 set as an environment variable when an operator must bypass content-addressed
-image reuse. Analytics additionally reads
+image reuse. `BACKEND_IMAGE_TARGET` picks the backend image: `aot` (the
+default when unset) builds the Bun ahead-of-time compiled image, and `node`
+falls back to the Node image (see `docs/engineering/bun-aot-backend.md`).
+Analytics additionally reads
 `ANALYTICS_DATAFLOW_ARTIFACT_REGISTRY_REPOSITORY`,
 `ANALYTICS_DATAFLOW_TEMPLATE_BUCKET`,
 `ANALYTICS_DATAFLOW_TEMPLATE_PREFIX`, and
