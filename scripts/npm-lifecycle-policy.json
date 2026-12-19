@@ -41,7 +41,7 @@
           "executionOrder": 20,
           "rationale": "The Prisma CLI performs a supported-platform preinstall check needed before explicit prisma generate invocations."
         },
-        "node_modules/protobufjs@7.6.5": {
+        "node_modules/protobufjs@7.6.6": {
           "disposition": "deny",
           "rationale": "The protobufjs postinstall only prints a project support message and is not required for generated runtime artifacts."
         },
