@@ -72,7 +72,6 @@ class DependencyTrainAuthTests(unittest.TestCase):
             "      - -draft",
             "      - -conflict",
             '      - "#check-failure = 0"',
-            '      - "#check-pending = 0"',
             '      - "check-success = Detect Changes"',
             '      - "check-success = Lint"',
         ):
@@ -83,6 +82,13 @@ class DependencyTrainAuthTests(unittest.TestCase):
                 f'          - "check-skipped = {required}"\n',
                 rule,
             )
+        self.assertIn(
+            '      - or:\n          - "check-success = Desktop Package Smoke (macos-latest, desktop-mac-unpacked)"\n',
+            rule,
+        )
+        # Mergify's own queue check is in progress while queued, so a pending
+        # count would never reach zero and the entry would time out.
+        self.assertNotIn("#check-pending", rule)
         self.assertIn("      queue:\n        name: dependency-train", rule)
 
         queue = text.split("  - name: dependency-train\n", maxsplit=1)[1].split("\n\n", maxsplit=1)[0]
