@@ -853,6 +853,23 @@ jobs:
           name: web-build
           path: web
 
+      # The Playwright harness starts the backend with `npm run start:dev`,
+      # which runs on Bun (the default backend runtime, #3015). Same pinned
+      # release and checksum as the backend Dockerfile's aot-build stage.
+      - name: Install Bun
+        env:
+          BUN_VERSION: "1.5.0"
+          BUN_SHA256: a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/bun.zip "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-x64.zip"
+          echo "${BUN_SHA256}  /tmp/bun.zip" | sha256sum -c -
+          unzip -q /tmp/bun.zip -d /tmp/bun
+          mkdir -p "$HOME/.bun/bin"
+          install -m 0755 /tmp/bun/bun-linux-x64/bun "$HOME/.bun/bin/bun"
+          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          "$HOME/.bun/bin/bun" --version
+
       - name: Install backend dependencies
         run: node ../scripts/hardened-npm-install.mjs --project backend
         working-directory: backend
