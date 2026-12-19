@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { PlaysController } from "../modules/plays/plays.controller";
 import { PlaysService } from "../modules/plays/plays.service";

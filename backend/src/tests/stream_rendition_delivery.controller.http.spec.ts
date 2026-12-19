@@ -3,7 +3,7 @@
  * bytes only, answer "not ready" instead of falling back to an original, and
  * read storage in bounded chunks.
  */
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { createControllerTestApp } from "./e2e-helpers";
 import { CatalogController } from "../modules/catalog/catalog.controller";

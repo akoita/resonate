@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { CommunityCohort, CommunityCohortMembership } from "@prisma/client";
+import { type CommunityCohort, type CommunityCohortMembership } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { normalizeUserId } from "../identity/user_id";
 import { EventBus } from "../shared/event_bus";

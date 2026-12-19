@@ -14,7 +14,7 @@ import {
   withCamelot,
 } from "./stem-audio-features";
 import {
-  StemAnalysisResultMessage,
+  type StemAnalysisResultMessage,
   StemPubSubPublisher,
 } from "./stem-pubsub.publisher";
 import { toWorkerFetchableUri } from "./worker-fetchable-uri";

@@ -4,7 +4,7 @@
  */
 import {
   DECLARED_PREFERENCE_WEIGHT,
-  DiscoveryCandidate,
+  type DiscoveryCandidate,
   DiscoveryRankingService,
   EMBEDDING_SIMILARITY_WEIGHT,
 } from "../modules/recommendations/discovery-ranking.service";

@@ -3,8 +3,8 @@ import {
   Logger,
   NotFoundException,
   ConflictException,
-  OnModuleDestroy,
-  OnModuleInit,
+  type OnModuleDestroy,
+  type OnModuleInit,
   Optional,
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
@@ -14,11 +14,11 @@ import { createHash, createPublicKey, KeyObject, randomBytes, timingSafeEqual } 
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../../db/prisma";
 import { AssistantOAuthAdapter } from "./assistant_oauth.adapter";
-import { AssistantOAuthConfig, loadAssistantOAuthConfig } from "./assistant_oauth.config";
+import { type AssistantOAuthConfig, loadAssistantOAuthConfig } from "./assistant_oauth.config";
 import {
   CLAUDE_CALLBACK_PATH,
   CLAUDE_OIDC,
-  ClaudeIdentityClaims,
+  type ClaudeIdentityClaims,
   ClaudeSignInClient,
   ClaudeSignInError,
   loadClaudeSignInConfig,
@@ -26,7 +26,7 @@ import {
 import {
   ASSISTANT_REFRESH_SCOPE,
   ASSISTANT_SCOPES,
-  AssistantScope,
+  type AssistantScope,
   describeAssistantScopes,
   parseAssistantScopes,
 } from "./assistant_scopes";

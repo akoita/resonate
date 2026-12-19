@@ -1,5 +1,5 @@
 import { prisma } from "../../db/prisma";
-import { hasSignal, TasteMemoryPolicy } from "./taste_memory.service";
+import { hasSignal, type TasteMemoryPolicy } from "./taste_memory.service";
 
 /**
  * Embedding seeds for Home (#2003): the listener's own positive engagement,

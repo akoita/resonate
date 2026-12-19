@@ -1,16 +1,16 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from "@nestjs/common";
 import { EventBus } from "../shared/event_bus";
 import { createPrismaClient } from "../../db/prisma_client";
 import { Subscription } from "rxjs";
 import {
-  ContractDisputeFiledEvent,
-  ContractDisputeResolvedEvent,
-  ContractDisputeAppealedEvent,
-  GenerationCreditsGrantedEvent,
-  GenerationCreditsRequestedEvent,
-  RemixSourceHoldChangedEvent,
-  RemixDraftSourceRemovedEvent,
-  X402RefundDueStaleEvent,
+  type ContractDisputeFiledEvent,
+  type ContractDisputeResolvedEvent,
+  type ContractDisputeAppealedEvent,
+  type GenerationCreditsGrantedEvent,
+  type GenerationCreditsRequestedEvent,
+  type RemixSourceHoldChangedEvent,
+  type RemixDraftSourceRemovedEvent,
+  type X402RefundDueStaleEvent,
 } from "../../events/event_types";
 import { parseEnvList } from "../../config/env";
 import { formatUsdCents, notifiableWalletForUserId } from "./notification_format";

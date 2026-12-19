@@ -9,7 +9,7 @@
  */
 
 import "reflect-metadata";
-import { INestApplication, Type } from "@nestjs/common";
+import { type INestApplication, type Type } from "@nestjs/common";
 import request from "supertest";
 import { AgentConfigController } from "../modules/agents/agent_config.controller";
 import { AgentsController } from "../modules/agents/agents.controller";

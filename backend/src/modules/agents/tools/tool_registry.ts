@@ -2,7 +2,7 @@ import { PLAYABLE_TRACK_WHERE } from "../../catalog/track-availability";
 import { Injectable, Optional } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../../db/prisma";
-import { calculatePrice, PricingInput } from "../../../pricing/pricing";
+import { calculatePrice, type PricingInput } from "../../../pricing/pricing";
 import { EmbeddingService } from "../../embeddings/embedding.service";
 import { EmbeddingStore } from "../../embeddings/embedding.store";
 import { TrackEmbeddingService, TRACK_EMBEDDABLE_WHERE } from "../../embeddings/track_embedding.service";

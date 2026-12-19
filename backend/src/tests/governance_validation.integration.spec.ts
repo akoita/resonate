@@ -17,8 +17,8 @@
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { pseudonymousAnalyticsActorId } from "../modules/analytics/analytics_identity";
 import {
-  AnalyticsWarehouseGovernanceTarget,
-  WarehouseErasureRequest,
+  type AnalyticsWarehouseGovernanceTarget,
+  type WarehouseErasureRequest,
 } from "../modules/analytics/analytics_warehouse_governance";
 import { PersonalDataResolverService } from "../modules/identity/personal_data_resolver.service";
 import { AccountClosureService } from "../modules/privacy/account_closure.service";
@@ -35,7 +35,7 @@ import {
   withdrawalIdentities,
 } from "../scripts/governance_validation";
 import {
-  GovernanceValidationInvocation,
+  type GovernanceValidationInvocation,
   parseInvocation,
 } from "../scripts/governance_validation_support";
 

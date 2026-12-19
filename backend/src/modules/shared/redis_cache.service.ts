@@ -1,5 +1,5 @@
-import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
-import { createClient, RedisClientType } from "redis";
+import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
+import { createClient, type RedisClientType } from "redis";
 
 /**
  * Minimal shared Redis JSON cache (#1448 WS-1).

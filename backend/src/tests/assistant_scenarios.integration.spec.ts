@@ -6,7 +6,7 @@
  * The full list of scenarios is in modules/mcp/assistant_scenarios.ts.
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { prisma } from "../db/prisma";
 import { McpController } from "../modules/mcp/mcp.controller";

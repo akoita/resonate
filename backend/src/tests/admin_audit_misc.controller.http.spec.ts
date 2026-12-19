@@ -4,7 +4,7 @@
  * curation. Services are stubbed; the real guards and interceptor run.
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";
 import { AgentEvaluationService } from "../modules/agents/agent_evaluation.service";
 import { AgentGoldenEvalService } from "../modules/agents/agent_golden_eval.service";

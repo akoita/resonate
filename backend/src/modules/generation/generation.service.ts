@@ -9,15 +9,15 @@ import { LyriaClient } from './lyria.client';
 import {
   CreateGenerationDto,
   CreateGenerationQuoteDto,
-  GenerationStatusResponse,
-  GenerationMetadata,
-  GenerationQuoteResponse,
-  GenerationVersionRecord,
+  type GenerationStatusResponse,
+  type GenerationMetadata,
+  type GenerationQuoteResponse,
+  type GenerationVersionRecord,
   ALL_STEM_TYPES,
-  StemAnalysisResult,
+  type StemAnalysisResult,
   PublishGenerationDto,
   SUPPORTED_GENERATION_DURATIONS,
-  SupportedGenerationDuration,
+  type SupportedGenerationDuration,
 } from './generation.dto';
 import { sanitizeGenerationMetadataForClient, type LyriaSongPlan } from './lyria-song-plan';
 import { prisma } from '../../db/prisma';

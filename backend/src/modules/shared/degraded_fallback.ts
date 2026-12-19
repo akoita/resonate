@@ -1,4 +1,4 @@
-import { StructuredLogEntry, writeStructuredLog } from "./structured_logging";
+import { type StructuredLogEntry, writeStructuredLog } from "./structured_logging";
 
 /**
  * Components that silently fall back to a degraded path. Keep this a closed

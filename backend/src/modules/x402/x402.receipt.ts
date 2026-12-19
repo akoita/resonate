@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { QuoteLicenseKey, formatUsdcAmount, quoteEntitledNet } from './x402.quote';
+import { type QuoteLicenseKey, formatUsdcAmount, quoteEntitledNet } from './x402.quote';
 import { ZERO_PAYMENT_TOKEN } from '../payments/payment-asset-metadata';
 import { plainLicenseTerms } from '../contracts/stem_license_tier';
 import { stemSourceFacts } from '../shared/stem-source';

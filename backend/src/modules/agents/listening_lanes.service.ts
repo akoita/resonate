@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { readTasteHistory } from "./agent_learning.service";
-import { analyzeListeningLanes, ListeningLane, ListeningLanesEmptyReason } from "./listening_lanes";
-import { readTasteMemoryPolicy, TasteMemoryPolicy } from "../recommendations/taste_memory.service";
+import { analyzeListeningLanes, type ListeningLane, type ListeningLanesEmptyReason } from "./listening_lanes";
+import { readTasteMemoryPolicy, type TasteMemoryPolicy } from "../recommendations/taste_memory.service";
 
 export type ListeningLaneSummary = ListeningLane & { hidden: boolean };
 /** The lanes (hidden ones included) and, when there are none, why (#2270). */

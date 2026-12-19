@@ -9,7 +9,7 @@ import {
   isSameRecording,
   parseRawFingerprint,
 } from "../modules/fingerprint/fingerprint-similarity";
-import { AudioMatch, decideOnMatches } from "../modules/fingerprint/fingerprint.service";
+import { type AudioMatch, decideOnMatches } from "../modules/fingerprint/fingerprint.service";
 
 /** Deterministic pseudo-random 32-bit values (xorshift). */
 function randomFrames(count: number, seed: number): Uint32Array {

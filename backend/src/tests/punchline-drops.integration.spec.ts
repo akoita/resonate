@@ -34,7 +34,7 @@ import { toPrismaBytes } from "../db/bytes";
 import { EncryptionService } from "../modules/encryption/encryption.service";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
 import { EventBus } from "../modules/shared/event_bus";
-import { PunchlineDropPublishedEvent } from "../events/event_types";
+import { type PunchlineDropPublishedEvent } from "../events/event_types";
 import { PunchlineClipService } from "../modules/punchline/punchline-clip.service";
 import { PunchlineDropService } from "../modules/punchline/punchline-drop.service";
 import { PunchlineEligibilityService } from "../modules/punchline/punchline-eligibility.service";

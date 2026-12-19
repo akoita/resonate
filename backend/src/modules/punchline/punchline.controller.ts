@@ -24,7 +24,7 @@ import { PunchlineMetricsService } from "./punchline-metrics.service";
 import { PunchlineEligibilityService } from "./punchline-eligibility.service";
 import {
   PunchlineUnlockService,
-  SetDropUnlockInput,
+  type SetDropUnlockInput,
 } from "./punchline-unlock.service";
 import { Put } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";

@@ -24,7 +24,7 @@ import { LicenseType, type AiDisclosureLevel, type Prisma } from "@prisma/client
 import { prisma } from "../../db/prisma";
 import { createPublicClient, http, keccak256, toHex, type Address, type Chain } from "viem";
 import { foundry, sepolia, baseSepolia } from "viem/chains";
-import { NATIVE_STAKE_TOKEN, StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
+import { NATIVE_STAKE_TOKEN, type StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
 import { isPubliclyPurchasableListing, REFUSED_LISTING_STATUS } from "./listing-lifecycle";

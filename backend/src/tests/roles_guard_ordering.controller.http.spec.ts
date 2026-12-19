@@ -13,7 +13,7 @@ import "reflect-metadata";
 import { execSync } from "child_process";
 import * as path from "path";
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { AuthGuard } from "@nestjs/passport";
 import { ROLES_KEY } from "../modules/auth/roles.decorator";

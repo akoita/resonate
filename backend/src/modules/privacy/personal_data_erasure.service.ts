@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import {
-  AccountClosureRequest,
+  type AccountClosureRequest,
   ManagementGrantStatus,
   ManagementTransferStatus,
   Prisma,
@@ -20,7 +20,7 @@ import {
 } from "../catalog/track-availability";
 import {
   PersonalDataResolverService,
-  ResolvedPersonalIdentifiers,
+  type ResolvedPersonalIdentifiers,
 } from "../identity/personal_data_resolver.service";
 import { reconcileAndAnnounceRemixSourceHolds } from "../catalog/remix-source-hold";
 import { EventBus } from "../shared/event_bus";
@@ -32,7 +32,7 @@ import {
   ERASED_NOTICE_BODY,
   ERASED_NOTICE_TITLE,
   ERASURE_RULES,
-  ErasureRule,
+  type ErasureRule,
   erasedEmailFor,
 } from "./personal_data_erasure_manifest";
 

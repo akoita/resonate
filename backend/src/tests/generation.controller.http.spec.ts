@@ -8,7 +8,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { GenerationController } from '../modules/generation/generation.controller';
 import { GenerationService } from '../modules/generation/generation.service';
 import { createControllerTestApp, authToken } from './e2e-helpers';

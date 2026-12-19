@@ -1,17 +1,17 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { Subscription } from "rxjs";
 import {
-  CatalogReleaseReadyEvent,
-  CatalogTrackStatusEvent,
-  CommerceSettledEvent,
-  StemsFailedEvent,
-  StemsProcessedEvent,
-  StemsUploadedEvent,
-  ResonateEvent,
+  type CatalogReleaseReadyEvent,
+  type CatalogTrackStatusEvent,
+  type CommerceSettledEvent,
+  type StemsFailedEvent,
+  type StemsProcessedEvent,
+  type StemsUploadedEvent,
+  type ResonateEvent,
 } from "../../events/event_types";
 import { pseudonymousAnalyticsActorId } from "./analytics_identity";
 import { EventBus } from "../shared/event_bus";
-import { AnalyticsEventInput, AnalyticsPrivacyTier } from "./analytics_event";
+import { type AnalyticsEventInput, type AnalyticsPrivacyTier } from "./analytics_event";
 import { AnalyticsIngestService } from "./analytics_ingest.service";
 import { commerceSettledAnalyticsEvent } from "./analytics_commerce_settled";
 

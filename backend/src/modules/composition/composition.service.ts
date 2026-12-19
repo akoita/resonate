@@ -5,9 +5,9 @@ import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { auditAdminBranch } from "../admin_audit/admin_branch_audit";
 import { hasReleaseManagementAccess } from "../management/management-access";
 import {
-  CompositionData,
+  type CompositionData,
   CompositionValidationError,
-  CompositionWriter,
+  type CompositionWriter,
   formatIswc,
   normalizeCompositionInput,
   publicWriters,

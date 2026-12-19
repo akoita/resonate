@@ -1,4 +1,4 @@
-import { BigQueryBatchAnalyticsWarehouseTarget, buildBatchQuery, validateBatchBounds, BatchSchemas } from "../modules/analytics/analytics_bigquery_batch";
+import { BigQueryBatchAnalyticsWarehouseTarget, buildBatchQuery, validateBatchBounds, type BatchSchemas } from "../modules/analytics/analytics_bigquery_batch";
 import { buildAnalyticsWarehouseExport } from "../modules/analytics/analytics_warehouse";
 
 const request = jest.fn();

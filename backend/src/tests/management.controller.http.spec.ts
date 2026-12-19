@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { ManagementController } from "../modules/management/management.controller";

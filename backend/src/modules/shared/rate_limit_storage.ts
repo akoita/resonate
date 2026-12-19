@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { ThrottlerStorage, ThrottlerStorageService } from "@nestjs/throttler";
 import Redis from "ioredis";
 

@@ -10,7 +10,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
-import { PunchlineUnlockGrantedEvent } from "../../events/event_types";
+import { type PunchlineUnlockGrantedEvent } from "../../events/event_types";
 import { EventBus } from "../shared/event_bus";
 import { resolvePunchlineClipBounds } from "./punchline-clip.config";
 import { PunchlineClipException, PunchlineClipService } from "./punchline-clip.service";

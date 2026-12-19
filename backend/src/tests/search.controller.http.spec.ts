@@ -3,7 +3,7 @@
  * through. The service is mocked (see search.integration.spec.ts).
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { SearchController } from "../modules/search/search.controller";
 import { SearchService } from "../modules/search/search.service";
 import { createControllerTestApp } from "./e2e-helpers";

@@ -5,7 +5,7 @@ import { prisma } from "../../db/prisma";
 import { endOpenSessions } from "./open_sessions";
 import { EventBus } from "../shared/event_bus";
 import { AgentPurchaseService } from "../agents/agent_purchase.service";
-import { AgentRuntimeCommerceResult } from "../agents/agent_runtime.types";
+import { type AgentRuntimeCommerceResult } from "../agents/agent_runtime.types";
 import { AgentRuntimeService } from "../agents/agent_runtime.service";
 import type { MyMixContext, MyMixPreferences } from "../agents/agent_my_mix";
 import { djPickVariantFields } from "./dj_pick_variant";

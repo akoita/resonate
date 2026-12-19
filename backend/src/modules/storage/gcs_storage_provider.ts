@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleAuth } from 'google-auth-library';
-import { StorageProvider, StorageRangeResult, StorageResult, type StorageUploadOptions } from './storage_provider';
+import { StorageProvider, type StorageRangeResult, type StorageResult, type StorageUploadOptions } from './storage_provider';
 import {
     BOUNDED_REMOTE_RESPONSE_CEILING_BYTES,
     fetchBoundedRemote,
@@ -9,7 +9,7 @@ import {
     BoundedRemoteResponseLimitError,
 } from './bounded_remote_fetch';
 import {
-    GcsStorageUri,
+    type GcsStorageUri,
     resolveGcsStorageUri,
     StorageUriPolicyError,
 } from './storage_uri_policy';

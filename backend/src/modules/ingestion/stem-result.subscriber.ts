@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from "@nestjs/common";
 import { PubSub, Subscription, Message } from "@google-cloud/pubsub";
 import { EventBus } from "../shared/event_bus";
 import { StorageProvider } from "../storage/storage_provider";

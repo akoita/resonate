@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
     EncryptionProvider,
-    EncryptionContext,
-    EncryptedPayload,
-    DecryptionContext,
+    type EncryptionContext,
+    type EncryptedPayload,
+    type DecryptionContext,
 } from '../encryption_provider';
 
 /**

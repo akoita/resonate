@@ -3,7 +3,7 @@
  * admin audit record.
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import { ParticipationController } from "../modules/participation/participation.controller";
 import { ParticipationService } from "../modules/participation/participation.service";

@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { PubSub, Topic } from "@google-cloud/pubsub";
 import { GoogleAuth } from "google-auth-library";
 import { resolvePubSubRuntimeConfig } from "./pubsub-runtime";

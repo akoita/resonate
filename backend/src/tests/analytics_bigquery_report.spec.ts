@@ -1,5 +1,5 @@
 import {
-  AnalyticsBigQueryQueryClient,
+  type AnalyticsBigQueryQueryClient,
   analyticsBigQueryReportConfigFromEnv,
   analyticsReportSourceFromEnv,
   BigQueryArtistAnalyticsReportSource,

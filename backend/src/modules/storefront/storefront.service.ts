@@ -6,7 +6,7 @@ import type { StemSourceValue } from "../shared/stem-source";
 import {
   buildStorefrontStemDetail,
   buildStorefrontStemItem,
-  StorefrontStemPresentationRow,
+  type StorefrontStemPresentationRow,
 } from "./storefront.presenter";
 
 type StorefrontStemSearchFilters = {

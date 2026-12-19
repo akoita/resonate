@@ -7,10 +7,10 @@ import {
   LYRIA_REALTIME_UNAVAILABLE_CODE,
   LyriaRealtimeService,
   LyriaRealtimeUnavailableError,
-  RealtimeSdkSession,
-  RealtimeSessionOwner,
-  RealtimeSessionTransport,
-  RealtimeTransportCallbacks,
+  type RealtimeSdkSession,
+  type RealtimeSessionOwner,
+  type RealtimeSessionTransport,
+  type RealtimeTransportCallbacks,
 } from './lyria_realtime.service';
 
 class SimulatedLyriaRealtimeService extends LyriaRealtimeService {

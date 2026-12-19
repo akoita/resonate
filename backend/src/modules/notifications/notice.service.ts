@@ -3,21 +3,21 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleDestroy,
-  OnModuleInit,
+  type OnModuleDestroy,
+  type OnModuleInit,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { Subscription } from "rxjs";
 import { prisma } from "../../db/prisma";
-import { CatalogReleaseReadyEvent, CommunityModerationActionTakenEvent } from "../../events/event_types";
+import { type CatalogReleaseReadyEvent, type CommunityModerationActionTakenEvent } from "../../events/event_types";
 import { PUBLIC_RELEASE_ROUTES } from "../catalog/catalog-public.constants";
 import { writeAdminAuditEvent } from "../admin_audit/admin_audit_event";
 import { AuditService } from "../audit/audit.service";
 import { EventBus } from "../shared/event_bus";
 import {
-  BroadcastNoticeInput,
-  NoticeCategory,
-  TargetedNoticeInput,
+  type BroadcastNoticeInput,
+  type NoticeCategory,
+  type TargetedNoticeInput,
   parseBroadcastNoticeInput,
   parseTargetedNoticeInput,
 } from "./notice_validation";

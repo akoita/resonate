@@ -1,7 +1,7 @@
 import {
   BigQueryWarehouseGovernanceTarget,
   DisabledWarehouseGovernanceTarget,
-  WarehouseGovernanceHttpRequest,
+  type WarehouseGovernanceHttpRequest,
   analyticsWarehouseGovernanceFromEnv,
   buildViewRecomputeQuery,
 } from "../modules/analytics/analytics_warehouse_governance";

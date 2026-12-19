@@ -3,7 +3,7 @@ import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { AgentConfigController } from "../modules/agents/agent_config.controller";
 import { AgentLearningService } from "../modules/agents/agent_learning.service";
-import { AgentSessionRequest } from "../modules/agents/agent_session_request";
+import { type AgentSessionRequest } from "../modules/agents/agent_session_request";
 import { CrateEntitlementsService } from "../modules/crates/crate-entitlements";
 import { defaultCrateFilters } from "../modules/crates/crate_filters";
 import { deterministicCrateRequestParser } from "../modules/crates/crate_request_parser";

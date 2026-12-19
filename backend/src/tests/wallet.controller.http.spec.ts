@@ -8,7 +8,7 @@
  */
 
 import request from 'supertest';
-import { ConflictException, ForbiddenException, INestApplication, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, type INestApplication, NotFoundException } from '@nestjs/common';
 import { WalletController } from '../modules/identity/wallet.controller';
 import { WalletService } from '../modules/identity/wallet.service';
 import { SessionKeyService } from '../modules/identity/session_key.service';

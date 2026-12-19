@@ -4,14 +4,14 @@ import { readTasteHistory } from "./agent_learning.service";
 import type { AgentTasteSignalInput } from "./agent_learning.service";
 import type { ResolvedMyMixPlan } from "./agent_my_mix";
 import {
-  HabitEnergyBand,
-  HabitOrderTrack,
-  HabitOrderingObservation,
+  type HabitEnergyBand,
+  type HabitOrderTrack,
+  type HabitOrderingObservation,
   deriveHabitOrderingState,
   orderHabitTracks,
 } from "./habit_ordering";
 import { AnalyticsConsentService } from "../analytics/analytics_consent.service";
-import { readTasteMemoryPolicy, hasSignal, TasteMemoryPolicy } from "../recommendations/taste_memory.service";
+import { readTasteMemoryPolicy, hasSignal, type TasteMemoryPolicy } from "../recommendations/taste_memory.service";
 import { genreFamilyById, genreMatchesRequest } from "../recommendations/genre_families";
 import {
   TASTE_EDIT_GENRES,

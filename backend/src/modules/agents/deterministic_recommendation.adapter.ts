@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import {
-  AgentRecommendationAdapter,
-  AgentRecommendationInput,
-  AgentRecommendationResult,
+  type AgentRecommendationAdapter,
+  type AgentRecommendationInput,
+  type AgentRecommendationResult,
 } from "./agent_recommendation.adapter";
 import { AgentSelectorService } from "./agent_selector.service";
 import type { AgentSelectorInput } from "./agent_selector.service";

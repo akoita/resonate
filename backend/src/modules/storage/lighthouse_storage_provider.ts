@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { StorageProvider, StorageResult } from './storage_provider';
+import { StorageProvider, type StorageResult } from './storage_provider';
 import { ConfigService } from '@nestjs/config';
 import lighthouse from '@lighthouse-web3/sdk';
 import {
@@ -9,7 +9,7 @@ import {
     BoundedRemoteResponseLimitError,
 } from './bounded_remote_fetch';
 import {
-    LighthouseStorageUri,
+    type LighthouseStorageUri,
     resolveLighthouseStorageUri,
     StorageUriPolicyError,
 } from './storage_uri_policy';

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
-import { AnalyticsEventEnvelope, normalizeAnalyticsGeoDimension } from "./analytics_event";
+import { type AnalyticsEventEnvelope, normalizeAnalyticsGeoDimension } from "./analytics_event";
 
 export const ANALYTICS_EVENT_STORE = Symbol("ANALYTICS_EVENT_STORE");
 

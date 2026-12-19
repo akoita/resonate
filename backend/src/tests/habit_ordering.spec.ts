@@ -4,10 +4,10 @@ import {
 import { HABIT_ORDERING_SHORT_RUN_MAX } from "../config/habit_ordering";
 import {
   deriveHabitOrderingState,
-  HabitEnergyBand,
-  HabitOrderTrack,
-  HabitOrderingObservation,
-  HabitOrderingState,
+  type HabitEnergyBand,
+  type HabitOrderTrack,
+  type HabitOrderingObservation,
+  type HabitOrderingState,
   orderHabitTracks,
 } from "../modules/agents/habit_ordering";
 

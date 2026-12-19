@@ -15,9 +15,9 @@ import {
   DECLARED_ENERGY_VALUES,
   DECLARED_TEXT_EDIT_SOURCE,
   isAllowedDeclaredEdit,
-  ParsedTasteEdits,
+  type ParsedTasteEdits,
   TASTE_EDIT_MAX_TEXT_LENGTH,
-  TasteEditParser,
+  type TasteEditParser,
   deterministicTasteEditParser,
 } from "./taste_edit_parser";
 

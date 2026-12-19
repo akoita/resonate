@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  OnModuleInit,
+  type OnModuleInit,
   Logger,
 } from "@nestjs/common";
 import { EventBus } from "../shared/event_bus";

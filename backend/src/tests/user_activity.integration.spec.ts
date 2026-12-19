@@ -3,7 +3,7 @@
  * write per person per hour, whichever instance serves the request, and no
  * failure ever reaches the request.
  */
-import { CallHandler, ExecutionContext } from "@nestjs/common";
+import { type CallHandler, type ExecutionContext } from "@nestjs/common";
 import { of } from "rxjs";
 import { prisma } from "../db/prisma";
 import { UserActivityInterceptor } from "../modules/accounts/user_activity.interceptor";

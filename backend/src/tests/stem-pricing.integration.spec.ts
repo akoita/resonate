@@ -8,7 +8,7 @@
  */
 
 import { prisma } from '../db/prisma';
-import { StemPricingService, StemPricingDto } from '../modules/pricing/stem-pricing.service';
+import { StemPricingService, type StemPricingDto } from '../modules/pricing/stem-pricing.service';
 
 const TEST_PREFIX = `sp_${Date.now()}_`;
 

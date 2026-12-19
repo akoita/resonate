@@ -352,7 +352,7 @@ infra-destroy:
 
 
 
-backend-dev: dev-clean
+backend-dev-prep: dev-clean
 	@# Ensure PubSub emulator env is set for the NestJS process
 	@if ! grep -q '^PUBSUB_EMULATOR_HOST' backend/.env 2>/dev/null; then \
 		echo 'PUBSUB_EMULATOR_HOST=localhost:8085' >> backend/.env; \
@@ -366,7 +366,19 @@ backend-dev: dev-clean
 		echo "backend/.env currently points DATABASE_URL at localhost:5432."; \
 		exit 1; \
 	fi
+
+# Local backend dev server on Bun (default): runs src/ directly and restarts on change.
+backend-dev: backend-dev-prep
+	@command -v bun >/dev/null 2>&1 || { \
+		echo "❌ Bun is not installed. The backend runs on Bun by default (docs/engineering/bun-aot-backend.md)."; \
+		echo "Install Bun 1.5+ (https://bun.com/docs/installation), or run 'make backend-dev-node' to use Node."; \
+		exit 1; \
+	}
 	cd backend && npm run prisma:generate && npm run prisma:migrate && npm run start:dev
+
+# Fallback: the same dev server on Node (ts-node-dev) instead of Bun.
+backend-dev-node: backend-dev-prep
+	cd backend && npm run prisma:generate && npm run prisma:migrate && npm run start:dev:node
 
 web-dev: dev-clean
 	cd web && NEXT_PUBLIC_API_URL=http://localhost:3000 npm run dev

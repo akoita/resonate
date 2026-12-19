@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "fs";
 import path from "path";
 import { encodeFunctionData, formatUnits, parseEther, parseUnits } from "viem";
 import { EventBus } from "../shared/event_bus";
-import { decoratePaymentAmount, PaymentAmountMetadata } from "./payment-asset-metadata";
+import { decoratePaymentAmount, type PaymentAmountMetadata } from "./payment-asset-metadata";
 
 interface PaymentRecord {
   id: string;

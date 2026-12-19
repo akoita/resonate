@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { LibraryController } from '../modules/library/library.controller';
 import { LibraryService } from '../modules/library/library.service';

@@ -4,7 +4,7 @@
  * The service is mocked; Postgres is remix-watermark-detection.integration.spec.ts.
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { RemixWatermarkAdminController } from "../modules/remix/remix-watermark-admin.controller";
 import { RemixWatermarkDetectionService } from "../modules/remix/remix-watermark-detection.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";

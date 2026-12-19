@@ -2,7 +2,7 @@ import request from "supertest";
 import {
   ConflictException,
   ForbiddenException,
-  INestApplication,
+  type INestApplication,
   NotFoundException,
 } from "@nestjs/common";
 import { RolesGuard } from "../modules/auth/roles.guard";

@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { AnalyticsAuthorizationService } from "../modules/analytics/analytics_authorization.service";
 import {

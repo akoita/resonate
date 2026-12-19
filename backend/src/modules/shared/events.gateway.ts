@@ -1,24 +1,24 @@
 import {
     WebSocketGateway,
     WebSocketServer,
-    OnGatewayInit,
-    OnGatewayConnection,
-    OnGatewayDisconnect,
+    type OnGatewayInit,
+    type OnGatewayConnection,
+    type OnGatewayDisconnect,
     SubscribeMessage,
     MessageBody,
     ConnectedSocket,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Optional } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit, type OnModuleDestroy, Optional } from '@nestjs/common';
 import { EventBus } from './event_bus';
 import {
-    CatalogReleaseReadyEvent, CatalogTrackStatusEvent, StemsUploadedEvent, StemsProgressEvent,
-    StemsFailedEvent, GenerationStartedEvent, GenerationProgressEvent, GenerationCompletedEvent,
-    GenerationFailedEvent, RealtimeAudioEvent, RealtimeDisconnectedEvent, MarketplaceListingNotifyEvent,
-    SessionStartedEvent, SessionEndedEvent, AgentSelectionEvent, AgentMixPlannedEvent,
-    AgentDecisionMadeEvent, AgentPicksRecordedEvent, ContractStemListedEvent, ContractStemSoldEvent,
-    ContractListingCancelledEvent, NotificationCreatedEvent, ReleaseRightsRequestUpdatedEvent,
-    ContractDisputeFiledEvent, ContractDisputeResolvedEvent, ContractDisputeAppealedEvent,
+    type CatalogReleaseReadyEvent, type CatalogTrackStatusEvent, type StemsUploadedEvent, type StemsProgressEvent,
+    type StemsFailedEvent, type GenerationStartedEvent, type GenerationProgressEvent, type GenerationCompletedEvent,
+    type GenerationFailedEvent, type RealtimeAudioEvent, type RealtimeDisconnectedEvent, type MarketplaceListingNotifyEvent,
+    type SessionStartedEvent, type SessionEndedEvent, type AgentSelectionEvent, type AgentMixPlannedEvent,
+    type AgentDecisionMadeEvent, type AgentPicksRecordedEvent, type ContractStemListedEvent, type ContractStemSoldEvent,
+    type ContractListingCancelledEvent, type NotificationCreatedEvent, type ReleaseRightsRequestUpdatedEvent,
+    type ContractDisputeFiledEvent, type ContractDisputeResolvedEvent, type ContractDisputeAppealedEvent,
 } from '../../events/event_types';
 import {
     LYRIA_REALTIME_RETIRED_MESSAGE,

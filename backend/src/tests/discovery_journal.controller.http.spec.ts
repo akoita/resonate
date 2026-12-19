@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { DiscoveryJournalController } from "../modules/discovery_journal/discovery_journal.controller";
 import { DiscoveryJournalService } from "../modules/discovery_journal/discovery_journal.service";

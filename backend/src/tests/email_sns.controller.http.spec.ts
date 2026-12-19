@@ -5,7 +5,7 @@
  * `email_notices.integration.spec.ts` against real Postgres.
  */
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { ContactEmailService } from "../modules/email/contact_email.service";
 import { EmailConfig } from "../modules/email/email_config";
 import { EmailDeliveryService } from "../modules/email/email_delivery.service";
