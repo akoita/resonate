@@ -71,7 +71,7 @@ class DependencyTrainAuthTests(unittest.TestCase):
             '      - "title = chore(deps): consolidate Dependabot updates"',
             "      - -draft",
             "      - -conflict",
-            '      - "-check-failure~=^(?!Rule: )"',
+            '      - "-check-failure~=^(?!@mergify/|Rule: )"',
             '      - "check-success = Detect Changes"',
             '      - "check-success = Lint"',
         ):

@@ -69,9 +69,10 @@ pull_request_rules:
       - "title = chore(deps): consolidate Dependabot updates"
       - -draft
       - -conflict
-      # No failing check except Mergify's own "Rule: ..." check, which it marks
-      # cancelled while CI is still running; counting it would block forever.
-      - "-check-failure~=^(?!Rule: )"
+      # No failing check except Mergify's own (shown as "@mergify/..." in
+      # conditions). Mergify marks its "Rule: ..." check cancelled while CI is
+      # still running, and counting it would block the train forever.
+      - "-check-failure~=^(?!@mergify/|Rule: )"
       - "check-success = Detect Changes"
       - "check-success = Lint"
       - or:
