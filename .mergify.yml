@@ -32,6 +32,28 @@ pull_request_rules:
       queue:
         name: main-batch
 
+  # Dependency Train auto-merge. The train PR is rebuilt by
+  # .github/workflows/dependency-train.yml from non-major Dependabot updates
+  # that touch no workflows, containers, contracts or scripts, and it runs the
+  # full CI that source Dependabot PRs skip. Once that CI is fully green it is
+  # queued with no human label; the queue revalidates it against main. Merging
+  # it closes the source Dependabot PRs. Major or risky updates never enter the
+  # train and stay individually reviewable.
+  - name: queue the green dependency train
+    conditions:
+      - base = main
+      - head = automation/dependency-train
+      - author = resonate-dependency-train[bot]
+      - title = chore(deps): consolidate Dependabot updates
+      - -draft
+      - -conflict
+      - "#check-failure = 0"
+      - "#check-pending = 0"
+      - "#check-success >= 6"
+    actions:
+      queue:
+        name: main-batch
+
 # Post-merge branch deletion is handled by GitHub's native repo setting
 # (`delete_branch_on_merge`, enabled 2026-07-13) — Mergify's
 # `delete_head_branch` action is deprecated in favor of it.

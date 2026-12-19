@@ -20,23 +20,45 @@ an install script.
 
 The `Dependency Train` workflow automates that consolidation. It runs from the
 default branch, collects same-repository pull requests authored by
-`dependabot[bot]`, and rebuilds the review-only
+`dependabot[bot]`, and rebuilds the
 `automation/dependency-train` branch. Ordinary source pull requests keep the
 deterministic supply-chain baseline but skip the expensive CI, advisory scan,
 and formal-verification jobs; those jobs run once on the train pull request.
-The workflow never merges a source pull request. Each run closes, with an
-explanatory comment, the source pull requests whose head merged into `main`
-would change nothing, because their update is already on `main`. When a train
-pull request merges, a push-triggered close-only run closes the superseded
-sources right away without building a new train; Dependabot opens a new pull
-request if a newer version is released.
+The workflow runs daily and never merges a source pull request itself. Each
+run closes, with an explanatory comment, the source pull requests whose head
+merged into `main` would change nothing, because their update is already on
+`main`.
+
+The train pull request merges itself. A Mergify rule in `.mergify.yml` queues
+it, with no label, once it was opened by the Dependency Train app from
+`automation/dependency-train`, has no failing or pending check, and reports at
+least six successful checks (so the full CI really ran, not the cut-down source
+CI). The merge queue revalidates it against `main`. When it merges, a
+push-triggered close-only run closes the superseded sources right away without
+building a new train; Dependabot opens a new pull request if a newer version is
+released.
+
+Two cases keep a train moving without a person:
+
+- **Denied install scripts follow the bump.** When an update changes the
+  version of a package whose install script `scripts/npm-lifecycle-policy.json`
+  denies, the train moves that `deny` decision to the new version of the same
+  package path in a separate commit and lists it in the PR body. Denying is the
+  conservative choice, and the train's full CI proves the package still works
+  without the script. An `execute` decision is never carried forward, nor is a
+  decision when the package path has more than one stale entry: those trains
+  stay red until a person reviews the new script.
+- **A red train is retried after `main` moves.** An unchanged source set is not
+  rebuilt while its train is green or still running, so quiet days cost one
+  short job. If the train failed and `main` has moved since it was built, the
+  next run rebuilds it on the new `main`.
 
 Major upgrades and changes to workflows, containers, contracts, deployment
 configuration, or executable scripts stay outside the automatic train and are
 listed as requiring individual review. Pull requests with pending or failed
 checks and changes that conflict with another selected update are also listed
-rather than forced into the train. Use the workflow's manual trigger when a
-reviewed batch should be refreshed before its weekly schedule.
+rather than forced into the train. Use the workflow's manual trigger to refresh
+the train before the next daily run.
 
 ### Dependency Train authentication
 
@@ -120,7 +142,7 @@ Three checkpoints keep the queue small:
   High or higher).
 - **Every week.** Advisories published against code already on `main` arrive
   as Dependabot alerts and grouped security PRs. Review the Security tab
-  alongside the Monday Dependency Train and apply the targets above.
+  alongside the daily Dependency Train and apply the targets above.
 - **Every release.** `Software Release` runs
   `scripts/check-release-advisories.mjs`, which fails on any high or critical
   advisory in the production dependencies of `backend`, `web`, or `desktop`

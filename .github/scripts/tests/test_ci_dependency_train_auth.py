@@ -6,6 +6,7 @@ import unittest
 
 
 WORKFLOW = Path(__file__).resolve().parents[2] / "workflows/dependency-train.yml"
+MERGIFY = Path(__file__).resolve().parents[3] / ".mergify.yml"
 
 
 class DependencyTrainAuthTests(unittest.TestCase):
@@ -48,6 +49,30 @@ class DependencyTrainAuthTests(unittest.TestCase):
         self.assertIn("'chore(deps): consolidate Dependabot updates'", job_condition)
         self.assertIn("--close-superseded-only", rebuild)
         self.assertIn("EVENT_NAME: ${{ github.event_name }}", rebuild)
+
+    def test_train_runs_daily(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+
+        self.assertIn('- cron: "15 6 * * *"', text)
+
+    def test_only_the_green_app_authored_train_is_auto_queued(self):
+        text = MERGIFY.read_text(encoding="utf-8")
+        rule = text.split("- name: queue the green dependency train", maxsplit=1)[1]
+        rule = rule.split("\n  - name:", maxsplit=1)[0].split("\n# ", maxsplit=1)[0]
+
+        for condition in (
+            "- base = main",
+            "- head = automation/dependency-train",
+            "- author = resonate-dependency-train[bot]",
+            "- title = chore(deps): consolidate Dependabot updates",
+            "- -draft",
+            "- -conflict",
+            '- "#check-failure = 0"',
+            '- "#check-pending = 0"',
+            '- "#check-success >= 6"',
+        ):
+            self.assertIn(condition, rule)
+        self.assertIn("name: main-batch", rule)
 
 
 if __name__ == "__main__":
