@@ -58,7 +58,7 @@ all 6 requirements below are marked resolved in `LYRIA_4_RESOLVED_REQUIREMENTS`:
 | `provider_terms_cleared` | **Provider eligibility** | Confirm paid-tier Gemini API / Vertex AI contract terms cover sending licensed/internal reference audio for accompaniment edits, verify training/reuse opt-out (Paid Services data handling, not unpaid-tier terms), and verify audio-reference input limits (`https://ai.google.dev/gemini-api/terms`, `https://ai.google.dev/gemini-api/docs/music-generation#audio-reference`). | Unresolved |
 | `audience_approved` | **Audience** | Restrict the trial to explicitly allowlisted internal musicians/testers (`LyriaPilotSourceGrant.authorizedUserIds`). Zero public users, customer recruitment, or listener generation. | Unresolved |
 | `region_approved` | **Region** | Confirm the serving Google Cloud / Gemini API region (`LYRIA_LOCATION` / API endpoint) and any EEA/UK/Switzerland cross-border transfer safeguards for pilot testers and fixture recordings. | Unresolved |
-| `processing_scope_approved` | **Processing** | Confirm processing is limited to the approved `lyria-4` provider and `accompaniment_edit` operation on short (`<= 30s`, `<= 10 MiB`), verified human instrumental internal fixtures with no third-party material, vocals, or speech, and zero silent fallback to other providers. | Unresolved |
+| `processing_scope_approved` | **Processing** | Confirm processing is limited to the approved `lyria-4` provider and `accompaniment_edit` operation on short (`<= 30s`, `<= 10 MiB`), verified human instrumental internal fixtures with no third-party material, vocals, or speech (or, for the offline benchmark only, the evaluation fixtures of §3a), and zero silent fallback to other providers. | Unresolved |
 | `retention_policy_confirmed` | **Retention** | Confirm upstream prompt/audio retention windows (zero training retention and bounded abuse-monitoring logs under Paid Services terms) and local draft/quarantine retention limits. | Unresolved |
 | `deletion_flow_verified` | **Deletion** | Verify that grant revocation (`revokedAt`), account erasure, or fixture removal immediately blocks further transfer/audition and deletes or quarantines associated pilot artifacts and upstream/local references. | Unresolved |
 
@@ -86,6 +86,27 @@ Every pilot operation requires a matching row in `LyriaPilotSourceGrant` keyed b
 5. **Rights & artist preference:** `Track.contentStatus === "clean"`, `rightsRoute` in `STANDARD_ESCROW | TRUSTED_FAST_PATH`, and neither `Artist.remixConsent` nor `Artist.aiSourceUse` is `"disabled"`.
 6. **Allowlisted caller & non-revoked consent:** `grant.revokedAt === null` and `callerUserId` is present in `grant.authorizedUserIds`.
 7. **Audio-reference input bounds:** Selection duration in `(0, 30]` seconds and payload in `(0, 10 MiB]`.
+
+## 3a. Evaluation fixtures for the offline benchmark (amended 2026-12-16)
+
+The #2982 benchmark runs outside the product, against the transport directly,
+with no account, catalog track or customer audio involved. No first-party
+instrumental recordings exist, so the owner approved two kinds of fixture for
+the benchmark only:
+
+1. **Public-domain dedicated recordings.** Instrumental recordings whose
+   performer released the recording itself under CC0 (not merely an old
+   composition). Each file's source page, performer, licence and download date
+   are recorded next to the audio before use.
+2. **Locally rendered pieces.** Short instrumental pieces written for the trial
+   and rendered with a software synthesizer. They test plumbing and timing, not
+   human feel, and are reported separately from group 1.
+
+Still excluded: vocals, speech, catalog tracks, customer uploads, fully
+AI-generated sources, and anything under a licence narrower than CC0. Only a
+clip of at most 30 seconds per fixture is sent. The grant rules of §3 for the
+in-product trial are unchanged: a real account still needs a
+`LyriaPilotSourceGrant` on an internal fixture.
 
 ## 4. Reusable Lifecycle Enforcement
 

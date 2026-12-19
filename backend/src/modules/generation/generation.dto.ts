@@ -146,7 +146,12 @@ export interface GenerationMetadata {
   versionNumber?: number;
   editInstruction?: string;
   targetSection?: string;
-  /** Internal opaque token stored on the track only; stripped before returning to clients. */
+  /**
+   * Storage location of the provider's opaque continuation signature for this
+   * version. Server-side only; stripped before returning to clients.
+   */
+  continuationSignatureUri?: string;
+  /** @deprecated Inline signature written before it moved to object storage. */
   continuationSignature?: string;
 }
 

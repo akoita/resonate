@@ -89,6 +89,7 @@ describe('LyriaClient', () => {
     expect(GoogleGenAI).toHaveBeenCalledWith({
       apiKey: 'test-api-key-123',
       apiVersion: 'v1beta',
+      httpOptions: { timeout: 300_000 },
     });
   });
 
@@ -286,7 +287,7 @@ describe('LyriaClient', () => {
           },
         },
         {
-          text: expect.stringContaining('Target section to modify: Chorus (0:20-0:50)'),
+          text: expect.stringContaining('Change only this section: Chorus (0:20-0:50). Leave every other part'),
         },
       ],
       config: {
@@ -294,6 +295,79 @@ describe('LyriaClient', () => {
       },
     });
     expect(result.provider).toBe('lyria-4');
+  });
+
+  it('hands the audio part back with its signature on an edit turn, and prefers the signature on the audio part', async () => {
+    mockGenerateContent.mockResolvedValueOnce({
+      candidates: [
+        {
+          content: {
+            parts: [
+              { text: '[Intro] (0:00-0:15)', thoughtSignature: 'text-sig' },
+              {
+                inlineData: { data: Buffer.from('v2').toString('base64'), mimeType: 'audio/mpeg' },
+                thoughtSignature: 'audio-sig-v2',
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const parentAudioBytes = Buffer.from('parent-audio');
+
+    const result = await client.generate({
+      prompt: 'afrobeat groove',
+      durationSeconds: 60,
+      editInstruction: 'Mute the drums',
+      targetSection: 'Chorus',
+      targetSectionTimeSpan: '0:15-0:45',
+      parentAudioBytes,
+      parentAudioMimeType: 'audio/mpeg',
+      parentContinuationSignature: 'audio-sig-v1',
+    });
+
+    const call = mockGenerateContent.mock.calls[0][0];
+    expect(call.contents[0]).toEqual({
+      inlineData: { mimeType: 'audio/mpeg', data: parentAudioBytes.toString('base64') },
+      thoughtSignature: 'audio-sig-v1',
+    });
+    expect(call.contents[1].text).toContain('Change only this section: Chorus (0:15-0:45).');
+    expect(result.continuationSignature).toBe('audio-sig-v2');
+  });
+
+  it('never sends a signature without the audio it belongs to', async () => {
+    await client.generate({
+      prompt: 'afrobeat groove',
+      durationSeconds: 60,
+      editInstruction: 'Mute the drums',
+      parentContinuationSignature: 'audio-sig-v1',
+    });
+    expect(typeof mockGenerateContent.mock.calls[0][0].contents).toBe('string');
+  });
+
+  it('reports an output block from the candidate finish reason', async () => {
+    mockGenerateContent.mockResolvedValueOnce({
+      candidates: [{ finishReason: 'RECITATION', content: { parts: [] } }],
+    });
+    await expect(client.generate({ prompt: 'a famous song', durationSeconds: 60 })).rejects.toMatchObject({
+      name: 'LyriaBlockedError',
+      stage: 'output',
+      reason: 'RECITATION',
+    });
+  });
+
+  it('reports an input block even when no candidate is returned', async () => {
+    mockGenerateContent.mockResolvedValueOnce({ promptFeedback: { blockReason: 'PROHIBITED_CONTENT' } });
+    await expect(client.generate({ prompt: 'x', durationSeconds: 60 })).rejects.toMatchObject({
+      name: 'LyriaBlockedError',
+      stage: 'input',
+    });
+  });
+
+  it('gives full songs a five-minute client timeout', () => {
+    expect(GoogleGenAI).toHaveBeenCalledWith(
+      expect.objectContaining({ apiVersion: 'v1beta', httpOptions: { timeout: 300_000 } }),
+    );
   });
 
   it('uses Gemini Lyria 4 for longer durations up to 5 minutes even when Vertex config is present', async () => {

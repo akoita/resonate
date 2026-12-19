@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import { EventBus } from '../shared/event_bus';
 import { StorageProvider } from '../storage/storage_provider';
 import { CatalogService } from '../catalog/catalog.service';
-import { LyriaClient } from './lyria.client';
+import { LyriaBlockedError, LyriaClient } from './lyria.client';
 import {
   CreateGenerationDto,
   CreateGenerationQuoteDto,
@@ -19,7 +19,11 @@ import {
   SUPPORTED_GENERATION_DURATIONS,
   SupportedGenerationDuration,
 } from './generation.dto';
-import { sanitizeGenerationMetadataForClient, type LyriaSongPlan } from './lyria-song-plan';
+import {
+  resolveTargetSectionTimeSpan,
+  sanitizeGenerationMetadataForClient,
+  type LyriaSongPlan,
+} from './lyria-song-plan';
 import { prisma } from '../../db/prisma';
 import { toPrismaBytes } from '../../db/bytes';
 import { validateArtworkUpload } from '../shared/artwork-validation';
@@ -66,6 +70,13 @@ export interface GenerationJobResult {
  */
 export function normalizeGenerationErrorMessage(error: unknown): string {
   const raw = typeof error === 'string' ? error : (error as { message?: string } | null)?.message ?? '';
+  // Provider content blocks (#2990): never echo the provider's reason code.
+  if (/^Lyria prompt was blocked\b/.test(raw)) {
+    return 'The prompt was rejected by the generation provider. Try rephrasing it.';
+  }
+  if (/^Lyria output was blocked\b/.test(raw)) {
+    return 'The provider withheld this result because it was too close to existing material or broke its content rules. Try a different direction.';
+  }
   const jsonStart = raw.indexOf('{');
   if (jsonStart !== -1) {
     try {
@@ -101,6 +112,7 @@ export function classifyGenerationFailure(error: unknown): string {
   const message = normalizeGenerationErrorMessage(error);
   if (message.includes('rate-limited')) return 'provider_rate_limited';
   if (message.includes('prompt was rejected')) return 'provider_rejected_prompt';
+  if (message.includes('provider withheld this result')) return 'provider_blocked_output';
   if (message.includes('provider is not available')) return 'provider_unavailable';
   return 'generation_failed';
 }
@@ -507,6 +519,7 @@ export class GenerationService {
       let parentAudioBytes: Buffer | undefined;
       let parentAudioMimeType: string | undefined;
       let parentContinuationSignature: string | undefined;
+      let targetSectionTimeSpan: string | undefined;
       let resolvedRootTrackId: string | undefined;
       let nextVersionNumber = 1;
 
@@ -529,7 +542,11 @@ export class GenerationService {
           const parentMeta = (parentTrack.generationMetadata as Partial<GenerationMetadata> | null) ?? {};
           parentPrompt = parentMeta.prompt;
           parentSongPlanText = parentMeta.songPlan?.rawText;
-          parentContinuationSignature = parentMeta.continuationSignature;
+          parentContinuationSignature = await this.loadContinuationSignature(parentMeta);
+          targetSectionTimeSpan = resolveTargetSectionTimeSpan(
+            parentMeta.songPlan,
+            targetSection,
+          );
           resolvedRootTrackId = parentMeta.rootTrackId || parentTrack.id;
 
           const siblingReleases = await prisma.release.findMany({
@@ -596,6 +613,7 @@ export class GenerationService {
         durationSeconds,
         editInstruction,
         targetSection,
+        targetSectionTimeSpan,
         parentPrompt,
         parentSongPlanText,
         parentAudioBytes,
@@ -632,6 +650,27 @@ export class GenerationService {
       const filename = `generated-${jobId}${this.audioExtensionForMimeType(audioMimeType)}`;
       const storageResult = await this.storageProvider.upload(finalAudioBytes, filename, audioMimeType);
 
+      // The continuation signature can run to several MB on long tracks, so it
+      // lives in object storage beside the audio, never in the track row.
+      let continuationSignatureUri: string | undefined;
+      if (result.continuationSignature) {
+        try {
+          const stored = await this.storageProvider.upload(
+            Buffer.from(result.continuationSignature, 'utf8'),
+            `generated-${jobId}.continuation`,
+            'application/octet-stream',
+          );
+          continuationSignatureUri = stored.uri;
+        } catch (signatureError) {
+          // Later edits fall back to audio-reference refinement.
+          this.logger.warn(
+            `Could not store the continuation signature for job ${jobId} (error=${
+              signatureError instanceof Error ? signatureError.name : 'unknown'
+            })`,
+          );
+        }
+      }
+
       // Phase 3: Create DB records
       this.eventBus.publish({
         eventName: 'generation.progress',
@@ -659,9 +698,7 @@ export class GenerationService {
         versionNumber: nextVersionNumber,
         ...(editInstruction ? { editInstruction } : {}),
         ...(targetSection ? { targetSection } : {}),
-        ...(result.continuationSignature
-          ? { continuationSignature: result.continuationSignature }
-          : {}),
+        ...(continuationSignatureUri ? { continuationSignatureUri } : {}),
       };
 
       // Create Release + Track via Prisma
@@ -794,7 +831,8 @@ export class GenerationService {
       // GPU/API cost worth reconciling. The exact Lyria variant is unknown on
       // failure, so the baseline path key is used (both variants default to the
       // same rate). Best-effort and isolated: never masks the original error.
-      if (providerCallStarted) {
+      // A provider content block is not billed upstream, so it records no cost.
+      if (providerCallStarted && !(error instanceof LyriaBlockedError)) {
         const wallClockMs = providerWallClockMs ?? Date.now() - providerStartedAt;
         const failurePath = 'lyria-002';
         await this.recordGenerationCost({
@@ -1326,6 +1364,23 @@ export class GenerationService {
     // flat $0.06/30s (#1421), so with default config this returns the same
     // value as the previous inline arithmetic for every provider.
     return estimateGenerationCostUsd(provider ?? 'lyria-002', durationSeconds);
+  }
+
+  /**
+   * Reads a parent version's continuation signature from object storage
+   * (or the inline copy older versions carried). Missing is fine: the edit
+   * then runs as an audio-reference refinement.
+   */
+  private async loadContinuationSignature(
+    meta: Partial<GenerationMetadata>,
+  ): Promise<string | undefined> {
+    if (meta.continuationSignatureUri) {
+      const stored = await this.storageProvider
+        .download(meta.continuationSignatureUri)
+        .catch(() => null);
+      if (stored && stored.length > 0) return stored.toString('utf8');
+    }
+    return meta.continuationSignature || undefined;
   }
 
   private audioExtensionForMimeType(mimeType: string): string {
