@@ -1547,6 +1547,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "release-page",
+        heading: "On a release or artist page",
+        blocks: [
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play, Save, Share", description: "First under the title. Save keeps the release in your library; Share opens your channels and a link to copy. Queue and Add to playlist sit beside them." },
+              { term: "The artist's note", description: "Their words about the opening track or, without one, from their profile." },
+              { term: "Credits and More by", description: "Below the tracks: label, date and songwriters, then the artist's other releases." },
+              { term: "About this release", description: "One plain line on the rights. Open See every detail for each signal, and use Report this release if something is wrong." },
+              { term: "Artist page", description: "Play and Follow, the artist's first tracks, then every release. The tracks are headed Popular when people are playing them now." },
+            ],
+          },
+        ],
+      },
+      {
         id: "ai-disclosure",
         heading: "Understanding AI labels",
         blocks: [
@@ -6642,6 +6658,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "paragraph",
             text: "These signals answer different questions and are not interchangeable. Account trust can make a publishing route smoother, but every release keeps its own rights state.",
+          },
+          {
+            kind: "paragraph",
+            text: "On a release page, listeners read one plain line about the rights and open See every detail for the signals below. You see them all at once on your own releases.",
           },
           {
             kind: "definitions",

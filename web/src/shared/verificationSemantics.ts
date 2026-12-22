@@ -38,7 +38,7 @@ export const HUMAN_VERIFICATION_COPY: Record<HumanVerificationState, Verificatio
   unverified: {
     label: "Not Human Verified",
     description: "No personhood or anti-sybil check is recorded for this wallet.",
-    color: "#6b7280",
+    color: "#9ca3af",
   },
   human_verified: {
     label: "Human Verified",
@@ -51,7 +51,7 @@ export const CONTENT_PROVENANCE_COPY: Record<ContentProvenanceState, Verificatio
   unverified: {
     label: "Not Self-Attested",
     description: "No creator wallet self-attestation is recorded for this release.",
-    color: "#6b7280",
+    color: "#9ca3af",
   },
   self_attested: {
     label: "Self-Attested On-Chain",
@@ -69,7 +69,7 @@ export const RIGHTS_VERIFICATION_COPY: Record<RightsVerificationState, Verificat
   not_reviewed: {
     label: "Rights Not Reviewed",
     description: "Resonate has not independently reviewed rights evidence for this release.",
-    color: "#6b7280",
+    color: "#9ca3af",
   },
   evidence_submitted: {
     label: "Evidence Submitted",
@@ -140,7 +140,7 @@ export const PLATFORM_REVIEW_COPY: Record<PlatformReviewState, VerificationDispl
   not_reviewed: {
     label: "Not Platform Reviewed",
     description: "No platform review state is recorded for this creator.",
-    color: "#6b7280",
+    color: "#9ca3af",
   },
   platform_review_pending: {
     label: "Platform Review Pending",

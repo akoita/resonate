@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 const MIGRATED_FILES = [
   "src/app/artist/onboarding/page.tsx",
   "src/components/artist/ArtistPicturePicker.tsx",
+  "src/components/artist/ArtistTopTracks.tsx",
   "src/components/auth/AuthGate.tsx",
   "src/components/auth/ConnectButton.tsx",
   "src/components/auth/SignedInChip.tsx",
@@ -26,6 +27,10 @@ const MIGRATED_FILES = [
   "src/components/layout/TopbarSearch.tsx",
   "src/components/legal/LegalFooter.tsx",
   "src/components/player/SessionDock.tsx",
+  "src/components/release/MoreByArtist.tsx",
+  "src/components/release/ReleaseAbout.tsx",
+  "src/components/release/ReleaseArtistNote.tsx",
+  "src/components/release/ReleaseShareButton.tsx",
   "src/components/settings/LanguageSelect.tsx",
   "src/components/settings/LanguageSettingsPanel.tsx",
   "src/components/system/UpdateAvailablePrompt.tsx",

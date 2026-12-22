@@ -638,5 +638,49 @@
     },
     "passkeyCancelled": "The passkey confirmation didn’t finish. Try again and approve it.",
     "byte": "B"
+  },
+  "Release": {
+    "play": "Play",
+    "playAll": "Play all",
+    "meta": "{count, plural, one {# track} other {# tracks}}",
+    "save": "Save",
+    "saved": "In your library",
+    "addToPlaylist": "Add to playlist",
+    "share": "Share",
+    "shareTitle": "Share “{title}”",
+    "noteOnTrack": "{name}, about “{title}”",
+    "noteFromProfile": "From {name}’s profile",
+    "moreBy": "More by {artist}",
+    "aboutTitle": "About this release",
+    "details": "See every detail",
+    "detailsWithLicence": "See every detail and the licence terms",
+    "licenceTerms": "Licence terms",
+    "rightsUnavailable": "We couldn’t load the rights details. Open the page again in a moment.",
+    "credits": "Credits",
+    "label": "Label",
+    "independent": "Independent",
+    "released": "Released",
+    "unknown": "Unknown",
+    "featuring": "Featuring",
+    "rights": {
+      "not_reviewed": "Resonate hasn’t reviewed the rights to this release.",
+      "evidence_submitted": "The artist sent proof of their rights to this release. Resonate hasn’t reviewed it yet.",
+      "evidence_requested": "Resonate asked for more proof of the rights to this release.",
+      "under_review": "Resonate is reviewing the rights to this release.",
+      "approved_with_limits": "Resonate reviewed the proof sent for this release and approved it with limits. That isn’t proof of ownership.",
+      "rights_verified": "Resonate reviewed the proof sent for this release, and it supports the artist’s rights to this music.",
+      "denied": "Resonate didn’t accept the proof of rights sent for this release.",
+      "disputed": "The rights to this release are disputed.",
+      "ai_generated": "This release was made with Resonate’s AI tools. Resonate recorded how it was made."
+    },
+    "loading": "Loading the release…",
+    "report": "Report this release"
+  },
+  "ArtistPage": {
+    "popular": "Popular",
+    "tracks": "Tracks",
+    "playTrack": "Play {title}",
+    "releases": "Releases",
+    "from": "From {release}"
   }
 }
