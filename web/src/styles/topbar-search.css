@@ -270,7 +270,12 @@
     gap: 6px;
   }
 
+  .app-topbar .wallet-connect-actions {
+    gap: 4px;
+  }
+
   .app-topbar .wallet-connect-btn {
-    padding-inline: 4px;
+    padding-inline: 3px;
+    font-size: 11.5px;
   }
 }
