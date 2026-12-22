@@ -33,6 +33,11 @@ const MIGRATED_FILES = [
   "src/components/ui/ConfirmDialog.tsx",
   "src/components/ui/ContextMenu.tsx",
   "src/components/ui/Toast.tsx",
+  "src/components/upload/AiDeclaration.tsx",
+  "src/components/upload/CoverPicker.tsx",
+  "src/components/upload/UploadFold.tsx",
+  "src/components/upload/UploadProgress.tsx",
+  "src/components/upload/UploadTrackCard.tsx",
 ];
 
 const LABEL_ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "ariaLabel", "label"];

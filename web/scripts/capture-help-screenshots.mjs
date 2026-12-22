@@ -281,7 +281,47 @@ const AUTH_TARGETS = [
       await page.getByRole("heading", { name: "Recommended next actions" }).scrollIntoViewIfNeeded();
     },
   }],
-  ["/artist/upload", "upload.png"],
+  ["/artist/upload", "upload.png", {
+    // #3032: a song was dropped and its cover chosen; nothing is sent.
+    viewportHeight: 1160,
+    selectors: [".file-drop-zone"],
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      const cover = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 900;
+        const context = canvas.getContext("2d");
+        ["#1b1038", "#3b1f7a", "#6b2fa8", "#c2417a", "#ff8a5c", "#ffd9a0"].forEach((color, index) => {
+          context.fillStyle = color;
+          if (index === 0) return context.fillRect(0, 0, 900, 900);
+          context.beginPath();
+          context.arc(450, 490, 500 - index * 85, 0, Math.PI * 2);
+          context.fill();
+        });
+        return canvas.toDataURL("image/png").split(",")[1];
+      });
+      // One second of silence is enough of a song for the page to read.
+      const song = Buffer.alloc(44 + 88200);
+      song.write("RIFF", 0);
+      song.writeUInt32LE(song.length - 8, 4);
+      song.write("WAVEfmt ", 8);
+      song.writeUInt32LE(16, 16);
+      song.writeUInt16LE(1, 20);
+      song.writeUInt16LE(1, 22);
+      song.writeUInt32LE(44100, 24);
+      song.writeUInt32LE(88200, 28);
+      song.writeUInt16LE(2, 32);
+      song.writeUInt16LE(16, 34);
+      song.write("data", 36);
+      song.writeUInt32LE(88200, 40);
+      await page.locator("input[type=file][accept*=audio]").setInputFiles({ name: "Night Drive.wav", mimeType: "audio/wav", buffer: song });
+      await page.locator("#release-cover").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(cover, "base64") });
+      await page.locator("label[for=release-cover] img").waitFor();
+      await page.locator("#release-genre").fill("Electronic");
+      await page.getByRole("radio", { name: /Human-made/ }).check();
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  }],
   ["/artist/onboarding", "artist-agreement.png", {
     // #2666: step 2 of artist onboarding, drawn from a fixed agreement and
     // status so the picture needs no backend.

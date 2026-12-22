@@ -7,6 +7,7 @@ import {
 import { createResonateApi } from "../shared/api/client";
 import { isClientTelemetryRefused } from "../shared/api/playback";
 import { invalidateStoredAuthSession, TOKEN_KEY } from "./authSession";
+import { postFormWithProgress } from "./uploadWithProgress";
 import { rememberDjAttribution } from "./discoveryAttribution";
 import { withCurrentMyMixContext } from "./agentMyMix";
 import type { BillingCurrency } from "./billingCurrency";
@@ -2529,15 +2530,16 @@ export async function moderateCommunityRoomMember(
   );
 }
 
-export async function uploadStems(
+export function uploadStems(
   token: string,
-  formData: FormData
+  formData: FormData,
+  onProgress?: (sent: number) => void,
 ) {
-  return apiRequest<{ releaseId: string; status: string }>(
-    "/ingestion/upload",
-    { method: "POST", body: formData },
-    token
-  );
+  return postFormWithProgress<{ releaseId: string; status: string }>(`${API_BASE}/ingestion/upload`, formData, {
+    token,
+    onProgress,
+    onUnauthorized: () => invalidateStoredAuthSession(),
+  });
 }
 
 export async function replaceTrackAudio(

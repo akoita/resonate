@@ -33,5 +33,5 @@ test("sidebar navigation works", async ({ page }) => {
   // accounts; the routes stay reachable directly and ask to sign in.
   await expect(page.getByRole("navigation", { name: "Artist and account" }).getByRole("link", { name: "Upload" })).toHaveCount(0);
   await page.goto("/artist/upload");
-  await expect(page.getByText("Sign in to upload releases.")).toBeVisible();
+  await expect(page.getByText("Sign in to upload your music.")).toBeVisible();
 });

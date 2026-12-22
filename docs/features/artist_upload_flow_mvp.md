@@ -68,6 +68,30 @@ GPU is enabled by default in the `resonate-iac` stack. Requires NVIDIA GPU + Con
 
 See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup and troubleshooting.
 
+## The upload page (#3032)
+
+`/artist/upload` asks for the file first and reads the rest from it.
+
+1. **Drop a song.** Title, artist, genre, date, label, ISRC and cover come from
+   its tags (`lib/metadataExtractor.ts`). A file that is not audio or is too
+   large is named with the reason; a picture dropped with the songs becomes the
+   cover.
+2. **Check and publish.** Cover, title, artist and genre are on one screen, with
+   each track's AI answer, which is required and never filled in. "More
+   details", "Track details" and, only while a selling surface is on, "Selling"
+   are folded behind one line that says what they hold. A deposit and the upload
+   limits appear only when they apply.
+3. **Progress.** Passkey confirmation, files sent (the real share, from
+   `lib/uploadWithProgress.ts`), files received. The browser warns before the
+   tab is closed while files are on their way. Then the page says what happens
+   next.
+
+A cover within the server's limits is sent as chosen; a larger one is shrunk in
+the browser (`lib/releaseCover.ts`). An account that manages other artists is
+offered its own name as the credited artist with one tap, and it is never filled
+in silently (#1492). `lib/releaseUpload.ts` builds the request; its test pins
+the payload. The rights evidence and deposit panels are still in English only.
+
 ## Deposit mode and upload limits (#2659)
 
 Publishing can run with no Content Protection deposit (`PUBLISH_DEPOSIT_MODE=none`); the release is still attested. Accounts that are not yet verified have daily and total upload limits, checked before any file is stored, which an admin can lift per account. Upload limits do not change a release's rights route. See [Publishing Without a Deposit, With Upload Limits](publish_deposit_and_upload_limits.md).

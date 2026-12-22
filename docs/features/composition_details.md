@@ -27,7 +27,7 @@ Existing tracks are unaffected; the details are empty until filled.
 
 | Surface | Who | What |
 | --- | --- | --- |
-| Upload page, per track, "Composition details (optional)" | artist | Entered with the upload and sent as `metadata.tracks[i].composition`; checked before any audio is stored. "Copy to all tracks" copies everything except the work code. |
+| Upload page, per track, Track details → "Writers and publisher (optional)" | artist | Entered with the upload and sent as `metadata.tracks[i].composition`; checked before any audio is stored. "Copy to all tracks" copies everything except the work code. |
 | Release page, "Composition" section | release owner, track-metadata managers | Edit per track; "Copy to all tracks" (confirmation) replaces the other tracks' details, without work codes. |
 | Release page, "Composition" section (read-only) | admins, operators | Full details. |
 | Release page, "Songwriting" | everyone, public releases only | Writer names and roles only. |

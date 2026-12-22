@@ -17,7 +17,6 @@ const SRC = path.resolve(__dirname, "..");
 
 const ALLOWED_BARE_INTERVALS = new Set<string>([
   "app/artist/catalog/catalogRealtime.ts", // injectable timers; caller guards visibility
-  "app/artist/upload/page.tsx", // upload progress while an upload runs
   "components/agent/AgentSessionPrompt.tsx", // live agent session
   "components/player/PlaybackIntentBridge.tsx", // device heartbeat: backend drops a device unseen for 45 s
   "components/remix/RemixStudioEditor.tsx", // active remix render
