@@ -2787,7 +2787,7 @@ function ReleaseDetailsContent() {
                 <th>Artist</th>
                 <th>Genre</th>
                 <th className="th-duration">Time</th>
-                <th className="th-actions" aria-label="Actions"></th>
+                <th className="th-actions"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
