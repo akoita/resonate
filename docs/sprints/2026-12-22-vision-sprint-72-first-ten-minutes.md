@@ -1,6 +1,7 @@
 # Vision Sprint 72: First ten minutes
 
-**Status:** 🚧 In progress. Started 2026-12-22.
+**Status:** ✅ All ten items shipped 2026-12-22, the day it started. The changelog
+release closes the milestone.
 **Milestone:** [71](https://github.com/akoita/resonate/milestone/71), no due
 date.
 **Goal:** Someone who opens Resonate for the first time hears music, or
@@ -38,6 +39,13 @@ publishes a release, within ten minutes and without help.
   walk-through without hitting a dead end.
 - The milestone's release exists (`docs/sprints/releases/milestone-71.md`,
   "Close A Milestone" in `docs/operations/release_process.md`).
+
+## Outcome
+
+All ten items shipped, with no carried-over issue. Left to try on real devices:
+the passkey step at the end of an upload, and hearing one part alone on an
+iPhone. See the [release notes](releases/milestone-71.md). The next milestone is
+not selected yet.
 
 ## Not in this sprint
 
