@@ -1669,6 +1669,19 @@ model TrackDescriptor {
   @@index([families], type: Gin)
 }
 
+/// How loud a stem is over time (#3033, #3035): one byte per step, 0 for
+/// silence and 255 for full scale, on a decibel scale. Measured once from the
+/// audio, so drawing a song never downloads it. No curve means not measured.
+model StemLoudness {
+  stemId       String   @id
+  /// Steps per second.
+  hz           Int
+  curve        Bytes?
+  failureCount Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  stem         Stem     @relation(fields: [stemId], references: [id], onDelete: Cascade)
+}
+
 model Stem {
   id                 String              @id @default(uuid())
   trackId            String
@@ -1714,6 +1727,7 @@ model Stem {
   listings           StemListing[]
   nftMint            StemNftMint?
   pricing            StemPricing?
+  loudness           StemLoudness?
   qualityRatings     StemQualityRating[]
   remixProjectStems  RemixProjectStem[]
   x402Settlements    X402Settlement[]

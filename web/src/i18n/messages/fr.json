@@ -715,5 +715,21 @@
     "settingTitle": "Me demander mon avis",
     "settingBody": "Une courte question après votre première session AI DJ ou votre première sortie, une fois par semaine au plus. Ce navigateur retient votre choix.",
     "addMore": "Ajouter quelques mots ou une image"
+  },
+  "ReleaseLive": {
+    "title": "Votre musique est en ligne",
+    "lede": "Toute personne qui a ce lien peut écouter tout de suite, sans compte.",
+    "link": "Lien vers votre sortie",
+    "copy": "Copier le lien",
+    "copied": "Copié",
+    "copiedStatus": "Lien copié.",
+    "copyFailed": "Impossible de copier le lien. Sélectionnez-le et copiez-le vous-même.",
+    "share": "Partager",
+    "saveImage": "Enregistrer une image :",
+    "formats": {
+      "square": "Carré",
+      "story": "Story"
+    },
+    "close": "Voir la sortie"
   }
 }

@@ -1,3 +1,4 @@
+import type { TrackLoudness } from "./loudness";
 import {
   ApiRequestError,
   createApiRequest,
@@ -2038,6 +2039,16 @@ export async function getRelease(releaseId: string, token?: string | null) {
     }
   }
   return release;
+}
+
+/** #3033: how loud a track is over time, or null while it isn't measured or can't be streamed. */
+export async function getTrackLoudness(trackId: string, token?: string | null): Promise<TrackLoudness | null> {
+  try {
+    return await apiRequest<TrackLoudness>(`/catalog/tracks/${encodeURIComponent(trackId)}/loudness`, { silentErrorCodes: [404] }, token);
+  } catch (error) {
+    if (isApiStatusError(error, [404])) return null;
+    throw error;
+  }
 }
 
 export async function waitForReleaseAvailability(

@@ -3,7 +3,9 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import type { ShareableTrack } from "../../lib/listeningShare";
+import type { Release } from "../../lib/api";
 import SocialShare from "../social/SocialShare";
+import { ReleaseImageLinks } from "./ReleaseImageLinks";
 import styles from "./release.module.css";
 
 /**
@@ -11,7 +13,7 @@ import styles from "./release.module.css";
  * channels and copy rules as the player's Share. The browser closes it on
  * Escape or a tap outside and returns focus to the button.
  */
-export function ReleaseShareButton({ share }: { share: ShareableTrack }) {
+export function ReleaseShareButton({ share, release }: { share: ShareableTrack; /** Set when it has share images. */ release: Release | null }) {
   const t = useTranslations("Release");
   const id = `release-share${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
@@ -27,6 +29,7 @@ export function ReleaseShareButton({ share }: { share: ShareableTrack }) {
       <div id={id} popover="auto" role="dialog" aria-label={t("shareTitle", { title: share.title })} className={styles.sharePopover}>
         <p className={styles.shareTitle}>{t("shareTitle", { title: share.title })}</p>
         <SocialShare track={share} source="release_page" />
+        {release ? <ReleaseImageLinks release={release} /> : null}
       </div>
     </>
   );
