@@ -88,7 +88,8 @@ async function run() {
   console.log("ok  other windows are refused");
 
   await js(`location.href = "/leave"; 0`);
-  await until("the redirect to go to the system browser", () => openedOutside.includes("https://elsewhere.invalid/"));
+  await until("the redirect to go to the system browser", () => openedOutside.length > 0);
+  assert.deepEqual(openedOutside, ["https://elsewhere.invalid/"]);
   assert.equal(win.webContents.getURL(), `${origin}/`);
   assert.equal(await js("document.body.textContent"), "app page");
   console.log("ok  a redirect cannot take the window to another site");

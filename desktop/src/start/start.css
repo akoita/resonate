@@ -1,9 +1,12 @@
 /* The shell's own screen: shown while the app loads, and when it can't.
- * It can't read the web app's tokens, so these two follow --r-canvas and
- * --r-on-surface in web/src/styles/tokens.css (and CANVAS in main.cjs). */
+ * It can't read the web app's tokens, so these follow --r-canvas,
+ * --r-on-surface, --r-play and --r-on-play in web/src/styles/tokens.css
+ * (and CANVAS in main.cjs). */
 :root {
-  --canvas: #08080f;
-  --ink: #fff;
+  --canvas: #0a0a0a;
+  --ink: #f5f5f5;
+  --action: #ff6b4a;
+  --on-action: #0a0a0a;
   color-scheme: dark;
   font-family: "Be Vietnam Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
@@ -84,15 +87,15 @@ button {
   padding: 0 24px;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--canvas);
+  background: var(--action);
+  color: var(--on-action);
   font: 600 14.5px/1 inherit;
   font-family: inherit;
   cursor: pointer;
   -webkit-app-region: no-drag;
 }
 
-button:hover { background: color-mix(in srgb, var(--ink) 86%, var(--canvas)); }
+button:hover { background: color-mix(in srgb, var(--action) 88%, var(--ink)); }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 [data-state="connecting"] :is(.message, button) {

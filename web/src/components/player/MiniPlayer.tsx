@@ -61,12 +61,8 @@ function MiniPlayer() {
   return (
     <div className="mini" role="region" aria-label={t("miniPlayer")}>
       {artworkUrl ? (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="mini__glow" src={artworkUrl} alt="" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="mini__cover" src={artworkUrl} alt="" draggable={false} />
-        </>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="mini__cover" src={artworkUrl} alt="" draggable={false} />
       ) : (
         <div className="mini__cover mini__cover--empty" aria-hidden="true">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

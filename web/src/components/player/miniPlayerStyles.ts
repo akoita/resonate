@@ -4,11 +4,11 @@
  * tokens (styles/tokens.css), copied from the page when the window opens.
  */
 export const MINI_PLAYER_TOKENS = [
-  "--r-canvas",
   "--r-surface-mid",
+  "--r-surface-high",
   "--r-on-surface",
-  "--r-primary-soft",
   "--r-play",
+  "--r-on-play",
 ] as const;
 
 export const MINI_PLAYER_CSS = `
@@ -17,7 +17,7 @@ export const MINI_PLAYER_CSS = `
 html, body { margin: 0; height: 100%; }
 body {
   overflow: hidden;
-  background: var(--r-canvas);
+  background: var(--r-surface-mid);
   color: var(--r-on-surface);
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -29,21 +29,11 @@ body {
   grid-template-columns: 100vh minmax(0, 1fr);
   height: 100vh;
   min-height: 96px;
-  isolation: isolate;
   -webkit-app-region: drag;
 }
 .mini :is(button, input) { -webkit-app-region: no-drag; }
-.mini__glow {
-  position: absolute;
-  inset: -40px;
-  z-index: -1;
-  width: calc(100% + 80px);
-  height: calc(100% + 80px);
-  object-fit: cover;
-  filter: blur(36px) saturate(150%) brightness(0.42);
-}
-.mini__cover { width: 100%; height: 100%; object-fit: cover; background: var(--r-surface-mid); }
-.mini__cover--empty { display: grid; place-items: center; color: var(--r-primary-soft); }
+.mini__cover { width: 100%; height: 100%; object-fit: cover; background: var(--r-surface-high); }
+.mini__cover--empty { display: grid; place-items: center; color: color-mix(in srgb, var(--r-on-surface) 60%, transparent); }
 .mini__body {
   display: grid;
   grid-template-rows: 1fr auto auto;
@@ -74,8 +64,8 @@ body {
 }
 .mini button:hover:not(:disabled) { background: color-mix(in srgb, var(--r-on-surface) 14%, transparent); color: var(--r-on-surface); }
 .mini button:disabled { opacity: 0.35; cursor: default; }
-.mini :is(button, input):focus-visible { outline: 2px solid var(--r-primary-soft); outline-offset: 2px; }
-.mini .mini__play, .mini .mini__play:hover:not(:disabled) { width: 36px; height: 36px; background: var(--r-on-surface); color: var(--r-canvas); }
+.mini :is(button, input):focus-visible { outline: 2px solid var(--r-on-surface); outline-offset: 2px; }
+.mini .mini__play, .mini .mini__play:hover:not(:disabled) { width: 36px; height: 36px; background: var(--r-play); color: var(--r-on-play); }
 .mini__window { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; }
 .mini .mini__window button { width: 26px; height: 26px; color: color-mix(in srgb, var(--r-on-surface) 72%, transparent); }
 .mini__seek {

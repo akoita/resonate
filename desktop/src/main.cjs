@@ -19,7 +19,7 @@ const isMac = process.platform === "darwin";
 const START_PAGE = path.join(__dirname, "start", "start.html");
 const START_URL = pathToFileURL(START_PAGE).href;
 /** --r-canvas in the web app (web/src/styles/tokens.css) and start.css. */
-const CANVAS = "#08080F";
+const CANVAS = "#0A0A0A";
 const TITLE_BAR_HEIGHT = 44;
 /**
  * A thin strip that moves the window on pages without the app's top bar: the
@@ -47,7 +47,7 @@ function titleBarOptions() {
     titleBarStyle: "hidden",
     titleBarOverlay: isMac
       ? { height: TITLE_BAR_HEIGHT }
-      : { color: "#00000000", symbolColor: "#D9D6E8", height: TITLE_BAR_HEIGHT },
+      : { color: "#00000000", symbolColor: "#D4D4D4", height: TITLE_BAR_HEIGHT },
     ...(isMac ? { trafficLightPosition: { x: 14, y: 15 } } : {}),
   };
 }
