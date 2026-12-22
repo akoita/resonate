@@ -901,6 +901,18 @@ a.ls-track-title:hover {
   color: var(--r-on-surface-variant);
 }
 
+.ls-consent {
+  width: min(100%, 520px);
+  padding: var(--r-md);
+  border: 1px solid var(--r-outline-variant);
+  border-radius: var(--r-radius-lg);
+  text-align: left;
+}
+
+.ls-consent .analytics-consent-body p {
+  max-width: none;
+}
+
 .ls-empty-visual {
   display: flex;
   align-items: flex-end;

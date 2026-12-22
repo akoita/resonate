@@ -1172,6 +1172,123 @@
   max-width: 480px;
 }
 
+/* Home with no open show: the music leads (#3026). The covers are the set the
+ * button plays, and the light behind them is the first cover, blurred. All of
+ * it is painted once: no animation runs while the page is idle (#2436). */
+.home-ng .ng-hero.ng-hero--play {
+  isolation: isolate;
+  justify-content: center;
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.home-ng .ng-hero--play .ng-hero__title { text-wrap: balance; }
+
+.home-ng .ng-play-hero__light {
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  opacity: 0.5;
+  filter: blur(56px) saturate(1.5);
+}
+
+.home-ng .ng-hero--play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(8, 8, 15, 0.94) 0%, rgba(8, 8, 15, 0.82) 38%, rgba(8, 8, 15, 0.12) 78%);
+}
+
+.home-ng .ng-play-hero__wall {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: -4%;
+  width: min(56%, 720px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  transform: translateY(-50%) rotate(-9deg);
+}
+
+.home-ng .ng-play-hero__cover {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2a2352, #14121f);
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* The middle column sits lower, so the wall reads as records, not a table. */
+.home-ng .ng-play-hero__cover:nth-child(3n + 2) { transform: translateY(18%); }
+
+.home-ng .ng-play-hero__cover img,
+.home-ng .ng-play-hero__light img { object-fit: cover; }
+
+.home-ng .ng-play-hero__blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(240, 237, 255, 0.5);
+  font: 700 48px/1 var(--ds-font-display);
+}
+
+.home-ng .ng-hero.ng-hero--play .ng-hero__card {
+  max-width: min(560px, 62%);
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.home-ng .ng-hero.ng-hero--play .ng-hero__card::before { display: none; }
+
+/* Coral, the sound colour, and big enough to be the first thing seen. */
+.home-ng .ng-hero__actions .ng-play-hero__play {
+  min-height: 56px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--r-grad-energy);
+  color: var(--r-on-play);
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px -8px rgba(255, 107, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.home-ng .ng-hero__actions .ng-play-hero__play svg { width: 22px; height: 22px; }
+
+/* Beside Play, a show's own button steps back to violet: one coral per hero. */
+.home-ng .ng-hero__actions .ng-play-hero__play ~ .ng-btn--primary {
+  background: var(--r-grad-brand-bright);
+  color: #fff;
+  box-shadow: none;
+}
+
+.home-ng .ng-play-hero__first {
+  margin: 18px 0 0;
+  overflow: hidden;
+  color: rgba(240, 237, 255, 0.72);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Every hero without a show needs less height than a rotating campaign. */
+@media (min-width: 1024px) {
+  .home-ng .ng-hero.ng-hero--play,
+  .home-ng .ng-hero.ng-hero--empty {
+    height: clamp(400px, 340px + 6vw, 460px);
+  }
+}
+
 /* ---------- Responsive ----------------------------------------------- */
 
 @container page (max-width: 900px) {
@@ -1200,6 +1317,14 @@
 @media (max-width: 767px) {
   .home-ng .ng-main--v3 > .ng-section:not(.ng-section--tight) {
     margin-bottom: 36px;
+  }
+
+  /* Phones: covers above, words and Play below, all on the first screen. */
+  .home-ng .ng-hero.ng-hero--play { min-height: 420px; justify-content: flex-end; padding-bottom: 24px; }
+  .home-ng .ng-hero.ng-hero--play .ng-hero__card { max-width: none; width: 100%; }
+  .home-ng .ng-play-hero__wall { top: 20%; right: -12%; width: 124%; gap: 10px; }
+  .home-ng .ng-hero--play::after {
+    background: linear-gradient(180deg, rgba(8, 8, 15, 0.05) 0%, rgba(8, 8, 15, 0.9) 50%, rgba(8, 8, 15, 0.98) 100%);
   }
 
   .home-ng .ng-hero-skeleton__line--title,

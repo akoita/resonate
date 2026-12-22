@@ -1,16 +1,8 @@
-import Link from "next/link";
-
 /**
- * Home hero states that exist alongside the (approved, frozen) featured
- * campaign hero in `app/page.tsx` (#1869):
- *
- * - `HomeHeroSkeleton` — campaigns not loaded yet. Same `.ng-hero` frame, no
- *   text claims, no rail, no CTAs, so the real hero swaps in without layout
- *   shift and nothing invented is ever shown.
- * - `HomeHeroEmpty` — campaigns loaded and none is open for pledges. An honest
- *   invitation to start one instead of sample campaigns dressed up as real,
- *   with the three steps of a show where the campaign rail would sit, so the
- *   hero reads as complete rather than as a missing list.
+ * `HomeHeroSkeleton` stands in while campaigns and the catalog load (#1869).
+ * Same `.ng-hero` frame, no text claims, no rail, no CTAs, so the real hero
+ * swaps in without layout shift and nothing invented is ever shown. With no
+ * open show the hero is `HomePlayHero`.
  *
  * `HomeHeroMotif` is the purely decorative concentric motif shared with the
  * campaign hero. The rings are static and painted once; the ping ring is its
@@ -65,50 +57,6 @@ export function HomeHeroSkeleton() {
           <span className="ng-hero-skeleton__pill ng-hero-skeleton__pill--secondary" />
         </span>
       </div>
-    </div>
-  );
-}
-
-const SHOW_STEPS: ReadonlyArray<{ title: string; text: string }> = [
-  { title: "Propose a show", text: "Pick an artist you love and your city." },
-  { title: "Fans pledge", text: "Pledges are held safely until the show is booked." },
-  { title: "The show is booked", text: "If it isn't, every backer claims their pledge back." },
-];
-
-export function HomeHeroEmpty() {
-  return (
-    <div className="ng-hero ng-hero--empty">
-      <HomeHeroMotif />
-      <div className="ng-hero__card">
-        <span className="ng-kicker ng-kicker--primary">Resonate Shows</span>
-        <h2 className="ng-hero__title">Fans bring the show.</h2>
-        <p className="ng-hero__body">
-          No shows are open right now. Be the first to bring an artist you love
-          to your city.
-        </p>
-        <div className="ng-hero__actions">
-          <Link href="/shows/create" className="ng-btn ng-btn--primary">
-            <span className="ms-icon" data-fill="1" aria-hidden>rocket_launch</span>
-            Start a campaign
-          </Link>
-          <Link href="/shows" className="ng-btn ng-btn--glass">
-            Browse shows
-          </Link>
-        </div>
-      </div>
-      <ol className="ng-hero__steps" aria-label="How a show comes together">
-        {SHOW_STEPS.map((step, index) => (
-          <li key={step.title} className="ng-hero__step">
-            <span className="ng-hero__step-index" aria-hidden>
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <span className="ng-hero__step-copy">
-              <strong>{step.title}</strong>
-              <span>{step.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

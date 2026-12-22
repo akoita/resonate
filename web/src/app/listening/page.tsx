@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { AnalyticsConsentChoice, useAnalyticsConsentDecision } from "../../components/analytics/AnalyticsConsentPrompt";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useToast } from "../../components/ui/Toast";
@@ -564,7 +565,19 @@ function RecordingNote({ stats }: { stats: ListeningStats | null }) {
   );
 }
 
-function EmptyState({ stats, days }: { stats: ListeningStats; days: ListeningStatsWindow }) {
+function EmptyState({
+  stats,
+  days,
+  onAllowed,
+}: {
+  stats: ListeningStats;
+  days: ListeningStatsWindow;
+  onAllowed: () => void;
+}) {
+  const { consent, submitting, textChanged, decide } = useAnalyticsConsentDecision();
+  // Not remembered because usage measurement is off or unanswered: ask here
+  // (#3027). When it is on, taste memory is what stopped it: that is in Settings.
+  const askHere = !stats.recording && consent.known && (consent.needsDecision || !consent.productAnalytics);
   return (
     <section className="ls-card ls-empty" aria-labelledby="ls-empty-title">
       <div className="ls-empty-visual" aria-hidden="true">
@@ -576,13 +589,28 @@ function EmptyState({ stats, days }: { stats: ListeningStats; days: ListeningSta
       <p>
         {stats.recording
           ? "Play something from the catalog and it shows up here: your top artists, tracks, genres and the times you listen."
-          : "Resonate is not remembering your plays, so there is nothing to show. Allow it in Privacy settings to start your stats."}
+          : askHere
+            ? "This page is empty because usage measurement is off, so Resonate does not remember your plays. Turn it on and your stats start with your next play."
+            : "Resonate is not remembering your plays, so there is nothing to show. Allow it in Privacy settings to start your stats."}
       </p>
+      {askHere && (
+        <div className="ls-consent">
+          <AnalyticsConsentChoice
+            textChanged={textChanged}
+            submitting={submitting}
+            onDecide={(allow) => {
+              void decide(allow).then((recorded) => {
+                if (recorded && allow) onAllowed();
+              });
+            }}
+          />
+        </div>
+      )}
       <div className="ls-empty-actions">
         <Link href="/" className="ls-primary-link">
           Find something to play
         </Link>
-        {!stats.recording && (
+        {!stats.recording && !askHere && (
           <Link href="/settings?section=privacy" className="ls-secondary-link">
             Open Privacy settings
           </Link>
@@ -634,7 +662,7 @@ export default function ListeningStatsPage() {
           </div>
         )}
         {!current && isLoading && <Skeleton />}
-        {current && current.summary.plays === 0 && <EmptyState stats={current} days={shown} />}
+        {current && current.summary.plays === 0 && <EmptyState stats={current} days={shown} onAllowed={() => void retry()} />}
         {current && current.summary.plays > 0 && (
           <div className="ls-grid">
             {local && <Trend stats={current} local={local} />}

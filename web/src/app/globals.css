@@ -17019,60 +17019,89 @@ tr[draggable="true"]:hover {
   .update-prompt__dot { animation: none; }
 }
 
-/* ─────────────── Analytics consent (#1772) ───────────────
- * A persistent banner, NOT a modal. No overlay, no backdrop, no focus trap:
- * the app stays usable and audio keeps playing while the question sits there.
- * Blocking the product to ask a question whose own copy says refusing is free
- * would contradict itself, and a consent-text change would otherwise interrupt
- * every signed-in session at once.
+/* ─────────────── Analytics consent (#1772, #3027) ───────────────
+ * A strip in the page flow under the top bar, NOT a modal and not an overlay:
+ * it takes its own space, so it never covers a page's main action.
  *
  * The two actions are styled identically on purpose. Refusing must be exactly
  * as easy and as visible as accepting, so do not demote either one to a ghost
  * button, a link, or a smaller size. */
-.analytics-consent-banner-wrap {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--space-5) + 4.5rem);
-  /* Above `.update-prompt` (9998), which shares this exact anchor. The two can
-     coincide, and when they do the consent question must win: it is a legal
-     obligation with no dismiss control, while the update pill is a transient
-     nicety the person can act on later. Losing the stacking contest would hide
-     a banner the user cannot dismiss and may never see again this session.
-     Coordinating the two into a shared bottom stack is tracked separately. */
-  z-index: 9999;
-  display: flex;
-  justify-content: center;
-  padding: 0 var(--space-4);
-  /* The positioning layer must never swallow a click meant for the app. */
-  pointer-events: none;
+.analytics-consent-banner {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-3) var(--space-12);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised, var(--color-surface));
+  color: var(--color-text);
 }
 
-.analytics-consent-banner {
-  pointer-events: auto;
-  width: 100%;
-  max-width: min(94vw, 34rem);
-  max-height: min(60vh, 32rem);
-  /* The title and the two answers always stay in view; only the explanation
-     scrolls. On a phone the full text is taller than the banner, and the
-     answers used to sit below the fold of an inner scroll nobody noticed. */
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: var(--space-4) var(--space-5);
-  border-radius: 20px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-raised, var(--color-surface));
-  backdrop-filter: blur(var(--glass-blur, 12px)) saturate(1.2);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-  color: var(--color-text);
+.analytics-consent-banner > :not(.analytics-consent-actions) {
+  grid-column: 1;
+}
+
+.analytics-consent-banner > .analytics-consent-actions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.analytics-consent-banner .analytics-consent-action {
+  min-width: 190px;
+  white-space: nowrap;
+}
+
+/* The full text opens in place; long text scrolls, the answers stay in view. */
+.analytics-consent-banner > .analytics-consent-body {
+  max-height: 38vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.analytics-consent-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: 0.85rem;
+  color: var(--r-primary-soft, var(--color-accent));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.analytics-consent-details[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .analytics-consent-banner {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .analytics-consent-banner > .analytics-consent-actions {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: var(--space-2);
+  }
+
+  .analytics-consent-banner .analytics-consent-action {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: var(--space-2);
+    font-size: 0.85rem;
+  }
 }
 
 .analytics-consent-title {
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 600;
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
 }
 
 .analytics-consent-notice {
@@ -17084,34 +17113,8 @@ tr[draggable="true"]:hover {
   font-size: 0.82rem;
 }
 
-.analytics-consent-banner > .analytics-consent-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* A soft edge tells the reader there is more text below. */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
-  padding-bottom: 1rem;
-}
-
-.analytics-consent-banner > .analytics-consent-actions {
-  flex: none;
-}
-
-@media (max-width: 640px) {
-  .analytics-consent-banner {
-    max-height: min(52vh, 28rem);
-    padding: var(--space-4);
-  }
-
-  .analytics-consent-banner .analytics-consent-action {
-    min-width: 0;
-    flex-basis: 0;
-  }
-}
-
 .analytics-consent-body p {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   font-size: 0.85rem;
   line-height: 1.5;
   color: var(--color-text-muted);
@@ -17178,6 +17181,8 @@ tr[draggable="true"]:hover {
     flex-direction: column;
   }
   .analytics-consent-action {
+    /* In a column the row's 180px basis would become the button's height. */
+    flex: none;
     width: 100%;
   }
 }

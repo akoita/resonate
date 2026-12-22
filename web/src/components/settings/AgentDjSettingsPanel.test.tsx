@@ -80,6 +80,8 @@ describe("AgentDjSettingsPanel", () => {
     expect(canSaveDjPreferences(stored, { name: "  ", vibes: ["Focus"] })).toBe(false);
     expect(canSaveDjPreferences(stored, { name: "Night DJ", vibes: [] })).toBe(false);
     expect(canSaveDjPreferences(stored, { name: "Day DJ", vibes: ["Focus", "Jazz"] })).toBe(true);
+    // A DJ created by a first tap has no vibes; naming it alone is enough (#3028).
+    expect(canSaveDjPreferences(config({ name: "My DJ", vibes: [] }), { name: "Nova", vibes: [] })).toBe(true);
     expect(canSaveDjPreferences(stored, { name: "Night DJ", vibes: ["Focus", "Lo-fi"] })).toBe(true);
   });
 

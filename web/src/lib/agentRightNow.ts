@@ -19,14 +19,17 @@ export function rightNowPhrase(context: ListeningLaneContextKey): string {
   return `${WEEKDAY_WORDS[day]}-${hour}`;
 }
 
-/** The starter's visible reason. A cold start says so and names the fallback. */
-export function rightNowReason(rightNow: AgentRightNow): string {
+/** The starter's visible reason. A cold start says so and names the fallback: the saved vibes, if there are any. */
+export function rightNowReason(rightNow: AgentRightNow, hasSavedVibes = true): string {
   if (rightNow.status === "ready") {
     return `Your usual ${rightNowPhrase(rightNow.context)} mix: ${rightNow.highlights.join(", ")}.`;
   }
+  const fallback = hasSavedVibes
+    ? "Your DJ will start from your saved vibes."
+    : "Your DJ will start from the whole catalog.";
   return rightNow.reason === "no_context_history"
-    ? `Not enough listening history for a ${rightNowPhrase(rightNow.context)} yet. Your DJ will start from your saved vibes.`
-    : "Not enough listening history yet. Your DJ will start from your saved vibes.";
+    ? `Not enough listening history for a ${rightNowPhrase(rightNow.context)} yet. ${fallback}`
+    : `Not enough listening history yet. ${fallback}`;
 }
 
 /**

@@ -1306,7 +1306,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "A featured Shows campaign, or an invitation to start one when none is open for pledges.",
+              "Play: one tap starts a short set from the artists on Resonate, with or without an account. The covers are the songs it plays, and the set changes a little every day.",
+              "When a show is open for pledges, it leads, with Play beside it.",
               "The Tuner: genre and mood chips with a small energy meter.",
               "Your personalized feed: shelves such as Because you save a lot of Afrobeat, New from artists you play and Trending in your genre.",
             ],
@@ -1971,8 +1972,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open AI DJ in the sidebar, right under Catalog, and sign in if asked.",
-              "The first time, give your DJ a name and choose your vibes. You can change both later in Settings → AI DJ.",
-              "Tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
+              "The first time, tap a moment, such as Discover something new, Focus or Late night, or type a few words and press Play. The music starts, with nothing to set up.",
+              "After that, tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
               "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
               "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
             ],
@@ -1982,6 +1983,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Home's Your AI DJ card opens the same page. A moment on the card, such as Focus, Chill or Late night, starts that session right away. So do the Home tuner and feed prompts.",
+              "Your DJ says in one sentence why it opened with the first track. The sentence goes once that track ends.",
+              "Name your DJ and choose its vibes whenever you like, in Settings → AI DJ. The page offers it after your first session.",
+              "Signed out, the page has a short set you can play without an account.",
               "Start without choosing anything and your DJ starts from Right now, or from your saved vibes. The page shows those vibes with an Edit link.",
               "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
               "Once a session is live, Start session becomes Update session.",
@@ -1990,7 +1994,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
             ],
           },
-          { kind: "subheading", text: "If something goes wrong" },
+        ],
+      },
+      {
+        id: "session-problems",
+        heading: "If a session doesn't go as expected",
+        blocks: [
           {
             kind: "table",
             columns: ["You see", "What it means"],
@@ -3014,7 +3023,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "Your history, your choice",
-            text: "The page is built from the plays you let Resonate remember. If usage measurement is off, new plays are not remembered and the page says so. Resetting your taste memory also starts this page fresh. See Settings & privacy controls.",
+            text: "The page is built from the plays you let Resonate remember. If usage measurement is off, new plays are not remembered, and the empty page says so and lets you turn it on there. Resetting your taste memory also starts this page fresh. See Settings & privacy controls.",
           },
         ],
       },
@@ -7383,7 +7392,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The first time you sign in, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
+            text: "After you have looked around or listened for a little, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
           },
           {
             kind: "list",
@@ -7396,10 +7405,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/analytics-consent-banner.png`,
-              alt: "The Resonate analytics consent banner explains optional usage measurement and gives equally prominent No, do not measure and Yes, measure my use buttons.",
-              caption: "The choice explains optional usage measurement and city demand. Saying no and saying yes have equal weight.",
-              width: 544,
-              height: 411,
+              alt: "The question May we measure how you use Resonate?, one sentence about what is recorded, a What this covers link, and two equal buttons: No, do not measure and Yes, measure my use.",
+              caption: "What this covers opens the full text. Saying no and saying yes have equal weight.",
+              width: 1064,
+              height: 153,
               source: LOCAL,
             },
           },
@@ -7425,7 +7434,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "No answer means no",
-            text: "Until you answer, nothing is recorded. The question waits at the bottom of the screen and does not get in your way — you can keep listening and browsing while you think about it — but it stays until you pick one, because permission only starts when you actively give it.",
+            text: "Until you answer, nothing is recorded. The question sits in a strip under the top bar and never covers the page, so you can keep listening and browsing. It stays until you pick an answer, because permission only starts when you actively give it.",
           },
         ],
       },

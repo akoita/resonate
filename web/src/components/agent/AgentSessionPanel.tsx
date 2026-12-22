@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useAgentConfig } from "../../hooks/useAgentConfig";
 import { useAgentEvents } from "../../hooks/useAgentEvents";
@@ -62,7 +63,9 @@ import { pickNotesFromResponse } from "../../lib/agentUpNext";
 import AgentSessionPrompt from "./AgentSessionPrompt";
 import { SESSION_PRESETS, newArtistsPresetFor, type SessionPreset } from "./sessionPresetData";
 import { buildPickPreferences, buildSessionPreferences, offersFillSimilarFor, toIntentPreferences } from "./sessionPreferences";
-import AgentSetupWizard from "./AgentSetupWizard";
+import DjFirstVisit from "./DjFirstVisit";
+import DjNameOffer from "./DjNameOffer";
+import { DEFAULT_DJ, isUnnamedDj } from "./djDefaults";
 import AgentCommandBar from "./AgentCommandBar";
 import AgentEventsDebug from "./AgentEventsDebug";
 import { ANALYTICS_SURFACE, useDjFirstPicks } from "./useDjFirstPicks";
@@ -116,7 +119,8 @@ export function starterLinkMayStart(nav: { userActivation?: { hasBeenActive?: bo
 
 export default function AgentSessionPanel({ refreshKey }: Props) {
     const { token } = useAuth();
-    const { config, isLoading, createConfig, updateConfig, startSession, stopSession, refetch: refetchConfig } =
+    const tFirst = useTranslations("DjFirstVisit");
+    const { config, isLoading, loadFailed, createConfig, updateConfig, startSession, stopSession, refetch: refetchConfig } =
         useAgentConfig({ fromPage: true });
     const events = useAgentEvents();
     const { sessions, summary: historySummary, isLoading: historyLoading, refetch: refetchHistory } = useAgentHistory({
@@ -134,7 +138,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const { addToast } = useToast();
     const player = usePlayer();
     const { playQueue } = player;
-    const [wizardOpen, setWizardOpen] = useState(false);
+    // The first session (#3028): what was tapped while its default DJ is being created.
+    const [firstStart, setFirstStart] = useState<string | null>(null);
+    // No DJ yet, known for sure: a failed read must never create one over an existing DJ.
+    const isFirstVisit = !isLoading && !config && !loadFailed;
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
     // What this session is for: the sentence, chips, starter, seed, My Mix and Fine-tune, changed
     // only through `reduceSetup` (#2752). A live set's own Fill and Discovery are picked up again
@@ -509,23 +516,29 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     // choose it again. Followed from inside the app, it starts the session like a tapped starter (#2748).
     const starterLinkHandledRef = useRef(false);
     useEffect(() => {
-        if (starterLinkHandledRef.current || typeof window === "undefined" || !config) return;
+        if (starterLinkHandledRef.current || typeof window === "undefined") return;
+        if (!config && !isFirstVisit) return;
         starterLinkHandledRef.current = true;
         const intent = starterIntentFrom(window.location.search);
         if (!intent) return;
         const url = new URL(window.location.href);
         url.searchParams.delete(AI_DJ_STARTER_PARAM);
         window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-        if (config.isActive) return;
+        if (config?.isActive) return;
         const preset = SESSION_PRESETS.find((candidate) => candidate.intent === intent);
         if (!preset) return;
+        if (!config) {
+            // First visit: the same rule. A link from outside leaves the moments open to choose.
+            if (starterLinkMayStart(typeof navigator === "undefined" ? undefined : navigator)) handleFirstPreset(preset);
+            return;
+        }
         handleSelectPreset(preset);
         // Only a link followed inside the app starts the session (the listener tapped a starter on
         // Home). A fresh page load from an email, another site or a bookmark only chooses it.
         if (!starterLinkMayStart(typeof navigator === "undefined" ? undefined : navigator)) setStarterAutoStart(false);
-        // Runs once, when the config first arrives; handleSelectPreset reads that render's state.
+        // Runs once, when the config (or its absence) is first known; it reads that render's state.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [config]);
+    }, [config, isFirstVisit]);
 
     // Start the session a tapped starter asked for (#2748), once its filters are in the prompt. A
     // debounced re-plan from the tap is dropped: the start itself carries the starter. The flag is
@@ -831,29 +844,46 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         });
     }, [config?.id, token]);
 
-    const handleWizardComplete = async (data: {
-        name: string;
-        vibes: string[];
-        monthlyCapUsd: number;
-    }) => {
-        await createConfig(data);
-        setWizardOpen(false);
-        void recordProductAnalytics(token, "onboarding.completed", {
-            source: "agent_setup",
-            subjectType: "agent_config",
-            payload: {
-                flow: "agent",
-                vibeCount: data.vibes.length,
-                walletEnabled: false,
-                monthlyCapUsd: data.monthlyCapUsd,
-            },
-        });
-        addToast({
-            type: "success",
-            title: "DJ Activated",
-            message: `${data.name} is ready to curate!`,
-        });
+    /**
+     * A first session in one tap (#3028): a default DJ is created behind the choice, then the
+     * session starts from it like a tapped starter. Naming the DJ is offered after a session.
+     */
+    const startFirstSession = async (choice: string, choose?: () => void) => {
+        if (firstStart !== null) return;
+        setFirstStart(choice);
+        choose?.();
+        try {
+            await createConfig({ ...DEFAULT_DJ, vibes: [...DEFAULT_DJ.vibes] });
+            setStarterAutoStart(true);
+            void recordProductAnalytics(token, "onboarding.completed", {
+                source: "agent_setup",
+                subjectType: "agent_config",
+                payload: {
+                    flow: "agent",
+                    surface: "first_session",
+                    vibeCount: DEFAULT_DJ.vibes.length,
+                    walletEnabled: false,
+                    monthlyCapUsd: DEFAULT_DJ.monthlyCapUsd,
+                },
+            });
+        } catch (error) {
+            addToast({
+                type: "error",
+                title: "Couldn't start the DJ",
+                message: error instanceof Error ? error.message : "Please try again.",
+            });
+        } finally {
+            setFirstStart(null);
+        }
     };
+    const handleFirstPreset = (preset: SessionPreset) =>
+        void startFirstSession(preset.intent, () => handleSelectPreset(preset));
+    /** "Discover something new": no filters, and more artists the listener hasn't played. */
+    const handleFirstDiscover = () =>
+        void startFirstSession("discover", () => {
+            if (text) handleTextChange("");
+            changeSetup({ type: "discovery_changed", discovery: "new" });
+        });
 
     const handleToggle = async () => {
         if (config?.isActive) {
@@ -960,12 +990,13 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     };
 
     // Start the session a queued seed asked for, once the DJ is loaded and the seed is in the
-    // prompt. A live session already re-planned around the seed, and a listener with no DJ yet
-    // keeps the chip for after setup. The flag is cleared first, so it starts at most once.
+    // prompt. A live session already re-planned around the seed; a listener with no DJ yet gets the
+    // default one (#3028). The flag is cleared first, so it starts at most once.
     useEffect(() => {
         if (!seedAutoStart || isLoading) return;
         if (!config || config.isActive || !seed) {
             setSeedAutoStart(false);
+            if (isFirstVisit && seed) void startFirstSession("seed");
             return;
         }
         if (isParsing || isStarting || isReplanning) return;
@@ -987,7 +1018,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         // reads as, without waiting for the parser. The listener can edit either.
         cancelParseTimer();
         changeSetup(action);
-        if (!config?.isActive && !isStarting) setStarterAutoStart(true);
+        // With no DJ yet, the first session starts once its default DJ exists (#3028).
+        if (config && !config.isActive && !isStarting) setStarterAutoStart(true);
         scheduleReplan();
         void recordProductAnalytics(token, "agent.intent_selected", {
             source: "agent_session_intent_panel",
@@ -1015,20 +1047,20 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     // #2773: a start or steer sentence typed in Now Playing arrives here, once, in memory.
     const handoffTakenRef = useRef(false);
     useEffect(() => {
-        if (handoffTakenRef.current || !config) return;
+        if (handoffTakenRef.current || (!config && !isFirstVisit)) return;
         // A steer needs the live session's id; wait for history before deciding there is none.
-        if (config.isActive && !openSessionId && historyLoading) return;
+        if (config?.isActive && !openSessionId && historyLoading) return;
         const handoff = takeDjHandoff();
         handoffTakenRef.current = true;
         if (!handoff) return;
-        if (handoff.intent === "steer" && config.isActive && openSessionId) {
+        if (handoff.intent === "steer" && config?.isActive && openSessionId) {
             void upNext.steerWith(handoff.text);
         } else {
             handleAskStart(handoff.text);
         }
         // Runs once the DJ config (and, for a live session, its id) has loaded.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [config, openSessionId, historyLoading]);
+    }, [config, isFirstVisit, openSessionId, historyLoading]);
 
     /** The prompt's main action: start a session, or update the live one right now. */
     const handleSubmit = async () => {
@@ -1054,15 +1086,22 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                     <span className="aid-spinner" />
                     <span>Loading your DJ…</span>
                 </div>
-            ) : !config ? (
+            ) : !config && loadFailed ? (
                 <div className="aid-empty">
-                    <div className="aid-empty-icon">🤖</div>
-                    <h2>Set up your DJ</h2>
-                    <p>Name your DJ and it will build listening sessions around your mood, explaining why each pick fits.</p>
-                    <button className="aid-primary-btn" onClick={() => setWizardOpen(true)}>
-                        Set up your DJ
+                    <p role="alert">{tFirst("loadFailed")}</p>
+                    <button type="button" className="aid-primary-btn" onClick={() => void refetchConfig()}>
+                        {tFirst("retry")}
                     </button>
                 </div>
+            ) : !config ? (
+                <DjFirstVisit
+                    starting={firstStart}
+                    text={text}
+                    onTextChange={handleTextChange}
+                    onDiscover={handleFirstDiscover}
+                    onSelectPreset={handleFirstPreset}
+                    onSubmit={() => void startFirstSession("prompt")}
+                />
             ) : (
                 <>
                     {/* #2747: on a wide page the session setup is the left column and the DJ's status
@@ -1076,6 +1115,15 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                 stopping={isStopping}
                                 onStop={() => handleToggle()}
                             />
+                            {/* Why it opened with this track (#3028), beside the DJ's name while that track plays. */}
+                            {config.isActive && upNext.view.opening ? (
+                                <p className="dj-opening" role="status" data-testid="agent-opening-line">
+                                    {upNext.view.opening}
+                                </p>
+                            ) : null}
+                            {isUnnamedDj(config) && !config.isActive && sessions.some((session) => session.endedAt) ? (
+                                <DjNameOffer />
+                            ) : null}
                         </div>
 
                         {/* What's this session for? */}
@@ -1224,13 +1272,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                         <Link href="/settings?section=dj">Settings → AI DJ</Link>.
                     </p>
                 </>
-            )}
-
-            {wizardOpen && (
-                <AgentSetupWizard
-                    onComplete={handleWizardComplete}
-                    onClose={() => setWizardOpen(false)}
-                />
             )}
         </div>
     );
