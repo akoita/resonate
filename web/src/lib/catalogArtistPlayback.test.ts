@@ -14,6 +14,7 @@ describe("catalog artist playback (#1820)", () => {
         id: "track-1",
         title: "Track One",
         createdAt: "2026-09-20T00:00:00.000Z",
+        aiDisclosure: { level: "none" },
         stems: [{ durationSeconds: 123 }],
       }],
     }] as Release[];
@@ -28,6 +29,8 @@ describe("catalog artist playback (#1820)", () => {
         catalogTrackId: "track-1",
         releaseId: "release-1",
         source: "remote",
+        // The player labels the track from this (#3030).
+        aiDisclosure: { level: "none" },
       }),
     ]);
   });

@@ -62,7 +62,7 @@ export default function ConnectButton() {
   // #2663 follow-up: on phones the three-line legal note made the signed-out top
   // bar 150px tall. When sign-up goes through the invitation dialog, the dialog
   // carries the same note next to the button that creates the account, so the
-  // bar can drop it on small screens.
+  // bar can drop it on small screens. The email sign-in window carries it too.
   const [registrationMode, setRegistrationMode] = useState<string | null>(null);
   useEffect(() => {
     if (!sessionChecked || status === "authenticated") return;
@@ -200,7 +200,7 @@ export default function ConnectButton() {
         </button>
       </div>
 
-      <p className={`wallet-legal-links${registrationMode === "invite" ? " wallet-legal-links--in-dialog" : ""}`}>
+      <p className={`wallet-legal-links${registrationMode === "invite" || emailEnabled ? " wallet-legal-links--in-dialog" : ""}`}>
         {t.rich("legal", {
           terms: (chunks) => <Link href="/terms">{chunks}</Link>,
           privacy: (chunks) => <Link href="/privacy">{chunks}</Link>,

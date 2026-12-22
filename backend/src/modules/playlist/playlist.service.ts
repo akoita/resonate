@@ -7,6 +7,7 @@ import {
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { EventBus } from "../shared/event_bus";
+import { toAiDisclosureRecord, type AiDisclosureRecord } from "../catalog/ai-disclosure.policy";
 import {
     LOCAL_FILE_AVAILABILITY,
     REMOVED_AVAILABILITY,
@@ -74,6 +75,8 @@ export interface PublicPlaylistTrack {
      * catalog track whose availability is anything but "available".
      */
     playable: boolean;
+    /** The catalog track's AI declaration, which the player labels it from. Null for local files. */
+    aiDisclosure: AiDisclosureRecord | null;
     /**
      * Why the entry is or is not streamable (#1793). A withdrawn track KEEPS its
      * place in the playlist and is reported as `{ state: "withdrawn" }` — the
@@ -489,10 +492,25 @@ export class PlaylistService {
 
         // One batched availability lookup for every catalog track referenced here
         // (#1793) — never one query per entry.
-        const availabilityByCatalogId = await resolveTrackAvailability(
-            records
-                .map((record) => extractCatalogRefs(record).trackId)
-                .filter((id): id is string => Boolean(id)),
+        const catalogIds = records
+            .map((record) => extractCatalogRefs(record).trackId ?? record.catalogTrackId)
+            .filter((id): id is string => Boolean(id));
+        const [availabilityByCatalogId, disclosures] = await Promise.all([
+            resolveTrackAvailability(catalogIds),
+            prisma.track.findMany({
+                where: { id: { in: catalogIds } },
+                select: {
+                    id: true,
+                    aiDisclosureLevel: true,
+                    aiContributionFacets: true,
+                    aiDisclosureSource: true,
+                    aiDisclosureVersion: true,
+                    aiDeclaredAt: true,
+                },
+            }),
+        ]);
+        const disclosureByCatalogId = new Map(
+            disclosures.map(({ id, ...track }) => [id, toAiDisclosureRecord(track)]),
         );
 
         const resolved: PublicPlaylistTrack[] = [];
@@ -523,6 +541,7 @@ export class PlaylistService {
                 catalogTrackId,
                 releaseId: refs.releaseId ?? null,
                 playable: Boolean(streamPath) && isPlayableAvailability(availability),
+                aiDisclosure: (catalogTrackId && disclosureByCatalogId.get(catalogTrackId)) || null,
                 availability,
             });
         }

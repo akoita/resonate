@@ -16,6 +16,13 @@ import { loadPublicCommunityBadges, type PublicCommunityBadgeDto } from "./commu
 // inventory. Kept small so a large collection never balloons the public payload.
 const OWNED_MOMENTS_SHOWCASE_CAP = 12;
 
+/**
+ * The name a profile carries until its owner chooses one. Never derived from
+ * the account id: that is the wallet address, and other members can read this
+ * name (#3030). The web app shows "Your account" for it (useAccountName.ts).
+ */
+const DEFAULT_PROFILE_DISPLAY_NAME = "Community member";
+
 export const COMMUNITY_PROFILE_VISIBILITIES = ["private", "community", "followers", "public"] as const;
 
 export type CommunityProfileVisibility = (typeof COMMUNITY_PROFILE_VISIBILITIES)[number];
@@ -167,7 +174,7 @@ export class CommunityService {
         update: profileData,
         create: {
           userId,
-          displayName: profileData.displayName ?? defaultDisplayName(userId),
+          displayName: profileData.displayName ?? DEFAULT_PROFILE_DISPLAY_NAME,
           bio: profileData.bio,
           avatarUrl: profileData.avatarUrl,
           profileVisibility: profileData.profileVisibility ?? "private",
@@ -256,7 +263,7 @@ export class CommunityService {
       update: {},
       create: {
         userId,
-        displayName: defaultDisplayName(userId),
+        displayName: DEFAULT_PROFILE_DISPLAY_NAME,
         profileVisibility: "private",
       },
     });
@@ -620,11 +627,4 @@ function normalizeProfileVisibilityForDto(input: string): CommunityProfileVisibi
   return COMMUNITY_PROFILE_VISIBILITIES.includes(input as CommunityProfileVisibility)
     ? input as CommunityProfileVisibility
     : "private";
-}
-
-function defaultDisplayName(userId: string) {
-  if (userId.startsWith("0x") && userId.length > 10) {
-    return `${userId.slice(0, 6)}...${userId.slice(-4)}`;
-  }
-  return userId.slice(0, 80);
 }

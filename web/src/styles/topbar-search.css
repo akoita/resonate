@@ -237,3 +237,40 @@
     display: none;
   }
 }
+
+/* The signed-out bar on small phones: the two buttons share what the menu and
+ * search buttons leave, so "Create account" ends inside a 360px screen in
+ * every language (#3030). The words carry the meaning; the icons step aside. */
+@media (max-width: 480px) {
+  .app-topbar .wallet-connect {
+    min-width: 0;
+  }
+
+  .app-topbar .wallet-connect-btn {
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+
+  .app-topbar .wallet-connect-btn-content svg {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-topbar .wallet-connect-btn {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 340px) {
+  .app-topbar {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .app-topbar .wallet-connect-btn {
+    padding-inline: 4px;
+  }
+}
