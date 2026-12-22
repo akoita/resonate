@@ -76,13 +76,14 @@ async function pauseAt(page: Page, percent: number) {
   await page.mouse.click(box.x + (box.width * percent) / 100, box.y + box.height / 2);
 }
 
-/** How strongly a part is drawn where the song is now, a little off the middle of its lane. */
+/** How strongly a part is drawn where the song is now, a little off the middle of its lane.
+ * Read just before the playhead: what has played is in full colour, what is to come is held back. */
 function ink(page: Page, lane: number) {
   return page.getByTestId("song-stage").locator("canvas").evaluate((canvas: HTMLCanvasElement, index) => {
     const density = canvas.width / canvas.clientWidth;
     const height = (canvas.clientHeight - 128) / 4;
     const y = 64 + height * (index + 0.5) - 14;
-    const pixels = canvas.getContext("2d")!.getImageData((canvas.clientWidth * 0.36 + 2) * density, y * density, 16 * density, 1).data;
+    const pixels = canvas.getContext("2d")!.getImageData((canvas.clientWidth * 0.36 - 18) * density, y * density, 16 * density, 1).data;
     return Math.max(...pixels.filter((_, at) => at % 4 === 3));
   }, lane);
 }
