@@ -152,6 +152,31 @@ test("less motion gets the whole song at once, standing still", async ({ page })
   expect(await picture()).toBe(before);
 });
 
+test("nothing is drawn while the stage is scrolled away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 540 });
+  await openStage(page);
+  const play = console_(page).getByRole("button", { name: "Play", exact: true });
+  if (await play.isVisible()) await play.click();
+  const framesIn = (milliseconds: number) =>
+    page.evaluate((wait) => new Promise<number>((resolve) => {
+      const context = CanvasRenderingContext2D.prototype;
+      const clear = context.clearRect;
+      let frames = 0;
+      context.clearRect = function (...area) {
+        frames += 1;
+        clear.apply(this, area);
+      };
+      setTimeout(() => {
+        context.clearRect = clear;
+        resolve(frames);
+      }, wait);
+    }), milliseconds);
+  await page.locator(".player-master-stage").evaluate((stage) => stage.scrollTo(0, 0));
+  await expect.poll(() => framesIn(400)).toBeGreaterThan(3);
+  await page.locator(".player-master-stage").evaluate((stage) => stage.scrollTo(0, stage.scrollHeight));
+  await expect.poll(() => framesIn(400)).toBe(0);
+});
+
 test("a song that isn't separated is one shape without solo", async ({ page }) => {
   await openStage(page, { original: PARTS.original });
   await expect(page.getByTestId("song-stage").getByText("Whole song")).toBeVisible();

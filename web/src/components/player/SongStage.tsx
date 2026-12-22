@@ -43,13 +43,23 @@ export function SongStage({ song, artworkUrl }: { song: SongParts; artworkUrl: s
     draw(performance.now());
     if (!isPlaying || still) return;
     let last = 0;
-    let request = requestAnimationFrame(function next(now) {
+    let request = 0;
+    const next = (now: number) => {
       request = requestAnimationFrame(next);
       if (now - last < FRAME_MS - 2) return;
       last = now;
       draw(now);
+    };
+    // A hidden tab gets no frames; a stage scrolled away on a phone must ask for none.
+    const seen = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(request);
+      if (entry.isIntersecting) request = requestAnimationFrame(next);
     });
-    return () => cancelAnimationFrame(request);
+    seen.observe(element);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(request);
+    };
   }, [size, song, colours, solo, still, isPlaying, getPlaybackTime]);
 
   // Paused, the picture follows a seek.

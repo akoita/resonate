@@ -138,7 +138,7 @@ colours taken from the cover.
   track that isn't separated is one shape, and one that isn't measured (or a
   listener's own file) keeps its cover.
 - **Cost.** One canvas at 30 frames a second and at most 1.5× density, only
-  while the song plays in full screen. Paused, it draws once per change. The
+  while the song plays in full screen and the stage is in view. Paused, it draws once per change. The
   blurred backdrop holds still behind it. Measure with
   `IDLE_ROUTES=/player,/player#full npm run perf:idle`.
 - **Less motion.** With reduced motion, the whole song stands still at once and
