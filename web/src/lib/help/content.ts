@@ -8040,7 +8040,21 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Still maturing",
-            text: "The app isn't signed yet, so your computer may warn you when you install it, and it doesn't update itself. Follow the project's release notes for the latest version.",
+            text: "The app doesn't update itself yet. Come back to the download page for the latest version.",
+          },
+        ],
+      },
+      {
+        id: "install",
+        heading: "Install it",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Open the download page on your computer and choose Download. It picks the file for Windows, Mac or Linux.",
+              "Open the file. The download page shows the steps for your computer.",
+              "Your computer may warn you, because the app isn't signed yet. Only continue with a file from that page.",
+            ],
           },
         ],
       },
@@ -8089,6 +8103,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
     ],
+    appLinks: [{ label: "Download the desktop app", href: "/download", description: "For Windows, Mac and Linux." }],
     related: ["getting-started"],
   },
   {

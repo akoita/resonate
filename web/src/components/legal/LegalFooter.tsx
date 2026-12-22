@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { DesktopAppLink } from "../download/DesktopAppLink";
 import { LanguageSelect } from "../settings/LanguageSelect";
 import { showcaseFeaturesUrl, showcaseSiteUrl } from "../../lib/showcase";
 
@@ -13,6 +14,7 @@ export function LegalFooter() {
       <nav aria-label={t("links")}>
         {site ? <a href={site} target="_blank" rel="noopener">{t("aboutResonate")}</a> : null}
         {features ? <a href={features} target="_blank" rel="noopener">{t("whatsNew")}</a> : null}
+        <DesktopAppLink />
         <Link href="/terms">{t("terms")}</Link>
         <Link href="/privacy">{t("privacy")}</Link>
         <Link href="/refunds">{t("refunds")}</Link>

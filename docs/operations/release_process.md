@@ -367,6 +367,8 @@ software release train:
 2. Check the notes in `desktop/PREVIEW_NOTES.md`.
 3. Run **Desktop Preview** (`.github/workflows/desktop-preview.yml`) on `main`
    with that run's id and the next preview number.
+4. Point the web app's Download page at it: `PREVIEW_TAG` and `VERSION` in
+   `web/src/lib/desktopDownloads.ts`.
 
 It publishes those exact files as `desktop-preview-<number>`, marked as a
 pre-release and never as the latest release. It builds and deploys nothing.

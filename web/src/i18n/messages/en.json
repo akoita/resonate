@@ -123,7 +123,8 @@
       "imprint": "Imprint & Contact",
       "contactSupport": "Contact Support",
       "reportRespond": "Notices About Your Tracks",
-      "report": "Report Content"
+      "report": "Report Content",
+      "download": "Desktop App"
     }
   },
   "Common": {
@@ -402,6 +403,7 @@
     "links": "Legal links",
     "aboutResonate": "About Resonate",
     "whatsNew": "What's new",
+    "desktopApp": "Desktop app",
     "terms": "Terms",
     "privacy": "Privacy",
     "refunds": "Refunds",
@@ -749,5 +751,48 @@
       "mix": "Whole song"
     },
     "open": "Full screen"
+  },
+  "Download": {
+    "title": "Resonate on your computer",
+    "lead": "A window of its own, and a mini player that stays on top of your other apps while you work.",
+    "button": {
+      "windows": "Download for Windows",
+      "mac": "Download for Mac",
+      "linux": "Download for Linux"
+    },
+    "systems": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux"
+    },
+    "needs": {
+      "windows": "Early version {version}, for Windows 10 or 11.",
+      "mac": "Early version {version}, for Macs with an Apple chip (M1 or newer).",
+      "linux": "Early version {version}, an AppImage for 64-bit computers."
+    },
+    "deb": "Debian or Ubuntu: download the .deb",
+    "others": "Other computers:",
+    "choose": "Choose yours:",
+    "onComputer": "The desktop app is for computers. Open this page on yours to install it.",
+    "stepsTitle": "Open it the first time",
+    "steps": {
+      "windows": {
+        "open": "Open the file you downloaded.",
+        "allow": "If Windows says it protected your PC, choose More info, then Run anyway."
+      },
+      "mac": {
+        "open": "Open the file you downloaded and drag Resonate into Applications.",
+        "allow": "Open Resonate. If your Mac blocks it, go to System Settings → Privacy & Security and choose Open Anyway."
+      },
+      "linux": {
+        "open": "In the file's properties, allow it to run as a program.",
+        "allow": "Open the file. Nothing gets installed."
+      },
+      "start": "Sign in and press play."
+    },
+    "whyWarning": "Your computer may warn you because this early version isn't signed yet. Only install it from this page.",
+    "unavailable": "The desktop app isn't available here yet.",
+    "pictureAlt": "The Resonate desktop app playing a song, with the mini player in the corner.",
+    "guide": "Read the desktop app guide"
   }
 }

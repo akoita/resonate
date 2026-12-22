@@ -21,6 +21,10 @@ product screens.
 - environment-driven shell URL configuration
 - generated packaged runtime config for double-click QA builds
 - tag-triggered and manually-triggered GitHub Actions release artifacts
+- a Download page (`/download`, linked in the footer): one button for the
+  visitor's own computer, the others one tap away, and what to do the first time
+  the app opens. Files come straight from the published preview; hidden with the
+  `desktopApp` surface and inside the desktop app
 - one surface: no system title bar or menu strip. The web app's top bar moves
   the window, holds Back and Forward, and leaves room for the system's own
   window buttons
@@ -120,4 +124,5 @@ Use the manual checklist in `docs/qa/desktop_app_checklist.md` for OS QA.
 - [Desktop app QA checklist](../qa/desktop_app_checklist.md)
 - [Environment variables](../deployment/environment.md)
 - [Issue #781](https://github.com/akoita/resonate/issues/781)
+- `web/src/lib/desktopDownloads.ts`: the preview the Download page offers
 - [Issue #3046](https://github.com/akoita/resonate/issues/3046): one surface, start screen, mini player
