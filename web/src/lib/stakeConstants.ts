@@ -228,7 +228,7 @@ export const STAKE_STATUS_COLORS: Record<StakeStatus, string> = {
   releasable: "#3b82f6",
   refunded: "#a1a1aa",
   slashed: "#ef4444",
-  not_staked: "#6b7280",
+  not_staked: "#9ca3af",
 };
 
 // ============ Escrow Helpers ============

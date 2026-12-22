@@ -638,5 +638,49 @@
     },
     "passkeyCancelled": "La confirmation par clé d’accès n’a pas abouti. Réessayez et approuvez-la.",
     "byte": "o"
+  },
+  "Release": {
+    "play": "Écouter",
+    "playAll": "Tout écouter",
+    "meta": "{count, plural, one {# titre} other {# titres}}",
+    "save": "Enregistrer",
+    "saved": "Dans votre bibliothèque",
+    "addToPlaylist": "Ajouter à une playlist",
+    "share": "Partager",
+    "shareTitle": "Partager « {title} »",
+    "noteOnTrack": "{name}, à propos de « {title} »",
+    "noteFromProfile": "Extrait du profil de {name}",
+    "moreBy": "Autres sorties de {artist}",
+    "aboutTitle": "À propos de cette sortie",
+    "details": "Voir tous les détails",
+    "detailsWithLicence": "Voir tous les détails et les conditions de licence",
+    "licenceTerms": "Conditions de licence",
+    "rightsUnavailable": "Impossible de charger les informations sur les droits. Rouvrez la page dans un instant.",
+    "credits": "Crédits",
+    "label": "Label",
+    "independent": "Indépendant",
+    "released": "Date de sortie",
+    "unknown": "Inconnue",
+    "featuring": "Avec",
+    "rights": {
+      "not_reviewed": "Resonate n’a pas examiné les droits de cette sortie.",
+      "evidence_submitted": "L’artiste a envoyé une preuve de ses droits sur cette sortie. Resonate ne l’a pas encore examinée.",
+      "evidence_requested": "Resonate a demandé d’autres preuves des droits sur cette sortie.",
+      "under_review": "Resonate examine les droits de cette sortie.",
+      "approved_with_limits": "Resonate a examiné la preuve envoyée pour cette sortie et l’a acceptée avec des limites. Ce n’est pas une preuve de propriété.",
+      "rights_verified": "Resonate a examiné la preuve envoyée pour cette sortie, et elle appuie les droits de l’artiste sur cette musique.",
+      "denied": "Resonate n’a pas accepté la preuve de droits envoyée pour cette sortie.",
+      "disputed": "Les droits de cette sortie sont contestés.",
+      "ai_generated": "Cette sortie a été créée avec les outils d’IA de Resonate. Resonate a gardé la trace de sa création."
+    },
+    "loading": "Chargement de la sortie…",
+    "report": "Signaler cette sortie"
+  },
+  "ArtistPage": {
+    "popular": "Titres populaires",
+    "tracks": "Titres",
+    "playTrack": "Écouter {title}",
+    "releases": "Sorties",
+    "from": "Extrait de {release}"
   }
 }

@@ -10932,7 +10932,8 @@ tr[draggable="true"]:hover {
 @media (max-width: 720px) {
   .artist-hero {
     padding: var(--space-6);
-    padding-top: var(--space-12);
+    /* Clears the Back button, which sits on top of the hero. */
+    padding-top: calc(var(--space-6) + 64px);
     min-height: 0;
   }
 

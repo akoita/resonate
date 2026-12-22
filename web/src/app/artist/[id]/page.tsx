@@ -4,6 +4,7 @@ import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { getArtistPublic, getArtistManagementAccess, listArtistReleases, listPublishedReleases, Release, ArtistProfile, type ResourceManagementAccess } from "../../../lib/api";
 import { Card } from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
@@ -22,6 +23,7 @@ import { libraryArtistNameForProfile } from "../../../lib/libraryNavigation";
 import { catalogArtistPlaybackTracks } from "../../../lib/catalogArtistPlayback";
 import { usePlayer } from "../../../lib/playerContext";
 import { QueueActionsButton } from "../../../components/player/QueueActionsButton";
+import { ArtistTopTracks } from "../../../components/artist/ArtistTopTracks";
 import { ArtistCampaignLink } from "../../../components/shows/ArtistCampaignLink";
 import { CollectionPlayButton } from "../../../components/player/CollectionPlayButton";
 
@@ -31,6 +33,8 @@ export default function ArtistPage() {
     const params = useParams();
     const router = useRouter();
     const { token } = useAuth();
+    const t = useTranslations("Release");
+    const tPage = useTranslations("ArtistPage");
     const { playQueue } = usePlayer();
     const { surfaces } = useProductSurfaces();
     const artistId = typeof params.id === 'string' ? decodeURIComponent(params.id) : null;
@@ -206,6 +210,11 @@ export default function ArtistPage() {
         );
     }
 
+    // Play and Follow sit side by side, first in the row (#3029).
+    const followButton = artist && !isAccountManager ? (
+        <FollowArtistButton artistId={artist.id} source="artist_page" hidden={isOwnProfile} />
+    ) : null;
+
     return (
         <div className="page-container artist-page">
             <div className="artist-hero glass-panel">
@@ -268,10 +277,7 @@ export default function ArtistPage() {
                             <p className="artist-bio">{artist.summary}</p>
                         ) : null}
                         <ArtistSocialLinksRow website={artist?.website} socialLinks={artist?.socialLinks} />
-                        {artist && !isAccountManager ? (
-                            <FollowArtistButton artistId={artist.id} source="artist_page" hidden={isOwnProfile} />
-                        ) : null}
-                        {playbackTracks.length > 0 || libraryArtistName ? (
+                        {playbackTracks.length > 0 || libraryArtistName || (artist && !isAccountManager && !isOwnProfile) ? (
                             <div className="library-artist-actions">
                                 {playbackTracks.length > 0 ? (
                                     <>
@@ -279,15 +285,16 @@ export default function ArtistPage() {
                                             trackIds={playbackTracks.map((track) => track.id)}
                                             collectionName={artist?.displayName}
                                             onPlay={() => void playQueue(playbackTracks, 0)}
-                                            label="Play all"
+                                            label={t("play")}
                                         />
+                                        {followButton}
                                         <QueueActionsButton
                                             tracks={playbackTracks}
                                             label="Queue artist"
                                             nextLabel="Play artist next"
                                         />
                                     </>
-                                ) : null}
+                                ) : followButton}
                                 {libraryArtistName ? (
                                 <Button
                                     variant="ghost"
@@ -342,15 +349,8 @@ export default function ArtistPage() {
                 <>
                   {(releases.length > 0 || loading) && (
                     <>
-                    <div className="section-header border-b border-white/10 pb-4 mb-6">
-                        <div className="flex items-center gap-3">
-                            <span className="text-xl">🌐</span>
-                            <div>
-                                <h2 className="text-xl font-bold">Discography</h2>
-                                <p className="text-sm text-gray-400 mt-1">Official releases</p>
-                            </div>
-                        </div>
-                    </div>
+                    {isAccountManager ? null : <ArtistTopTracks tracks={playbackTracks} />}
+                    <h2 className="text-xl font-bold mb-4">{tPage("releases")}</h2>
 
                     {loading ? (
                         <div className="loading-spinner">Loading...</div>

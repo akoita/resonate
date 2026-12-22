@@ -4,6 +4,7 @@ import { formatRightsRoute } from "../../../lib/rightsRoute";
 import { Suspense, useRef, useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ApiRequestError,
   getRelease,
@@ -60,8 +61,10 @@ import { useToast } from "../../../components/ui/Toast";
 // import { addTracksByCriteria } from "../../../lib/playlistStore";
 import { formatDuration } from "../../../lib/metadataExtractor";
 import { useAuth } from "../../../components/auth/AuthProvider";
-import { artistCreditHref, libraryAlbumHref, publicReleaseHref } from "../../../lib/artistRoutes";
-import { getCatalogReleaseArtworkUrl } from "../../../lib/catalogDisplay";
+import { artistCreditHref, creditedArtistForName, libraryAlbumHref, publicReleaseHref } from "../../../lib/artistRoutes";
+import { displayGenre, formatReleaseType, getCatalogReleaseArtworkUrl } from "../../../lib/catalogDisplay";
+import { seesFullRightsPanel } from "../../../lib/releaseRights";
+import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { useRecordRecentView } from "../../../components/home/RecordRecentView";
 import { isCatalogReleaseFullySaved, releaseActionNoun } from "../../../lib/libraryNavigation";
 import { buildTrackStreamUrl } from "../../../lib/urlUtils";
@@ -89,6 +92,11 @@ import {
   type PunchlineCollectSummary,
 } from "../../../components/punchline/punchlineCollectHelpers";
 import { LicensingInfoSection } from "../../../components/release/LicensingInfoSection";
+import { LicenceTermsFold, ReleaseAbout } from "../../../components/release/ReleaseAbout";
+import { ReleaseArtistNote } from "../../../components/release/ReleaseArtistNote";
+import { ReleaseShareButton } from "../../../components/release/ReleaseShareButton";
+import { MoreByArtist } from "../../../components/release/MoreByArtist";
+import { DeferredMount } from "../../../components/system/DeferredMount";
 import { ProcessingFailureCallout } from "../../../components/release/ProcessingFailureCallout";
 import { ReleaseOverviewStrip } from "../../../components/release/ReleaseOverviewStrip";
 import { FollowArtistButton } from "../../../components/artist/FollowArtistButton";
@@ -432,7 +440,10 @@ function ReleaseDetailsContent() {
   } = usePlayer();
   const queueActions = useQueueActions();
   const { addToast } = useToast();
-  const { token, userId, login } = useAuth();
+  const { token, userId, login, role } = useAuth();
+  const t = useTranslations("Release");
+  const locale = useLocale();
+  const { surfaces } = useProductSurfaces();
   const { trustTier } = useTrustTier();
   const { attestAndStake, pending: attestationPending } = useAttestAndStake();
   const { isPhone } = useBreakpoint();
@@ -506,7 +517,8 @@ function ReleaseDetailsContent() {
   const [freshReleaseProtectionId, setFreshReleaseProtectionId] = useState<bigint | undefined>(undefined);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showRightsUpgradeModal, setShowRightsUpgradeModal] = useState(false);
-  const [releaseProtection, setReleaseProtection] = useState<ReleaseContentProtectionData | null>(null);
+  // `undefined` until the first answer, so the page never guesses while it loads.
+  const [releaseProtection, setReleaseProtection] = useState<ReleaseContentProtectionData | null | undefined>(undefined);
   const [rightsUpgradeRequest, setRightsUpgradeRequest] = useState<ReleaseRightsUpgradeRequestRecord | null>(null);
   const [trustedSourceLinks, setTrustedSourceLinks] = useState<TrustedSourceArtistLinkRecord[]>([]);
   const [errorDetails, setErrorDetails] = useState<{ title: string; message: string } | null>(null);
@@ -520,7 +532,8 @@ function ReleaseDetailsContent() {
   const rightsFlagsForDisplay = isAiGeneratedRelease
     ? release?.rightsFlags?.filter((flag) => flag !== "NEEDS_PROOF_OF_CONTROL")
     : release?.rightsFlags;
-  const isOwner = release?.artist?.userId?.toLowerCase() === userId?.toLowerCase();
+  // Both must be known: a signed-out visitor never owns a release without an account id.
+  const isOwner = Boolean(userId && release?.artist?.userId?.toLowerCase() === userId.toLowerCase());
   const demandContext = useMemo(() => stemDemandContext(searchParams), [searchParams]);
   const demandTrack = ownedDemandTrack(demandContext, release?.tracks, Boolean(token && userId && isOwner));
   const demandContextHandledRef = useRef<string | null>(null);
@@ -1124,7 +1137,7 @@ function ReleaseDetailsContent() {
 
   useEffect(() => {
     if (!release?.id) {
-      setReleaseProtection(null);
+      setReleaseProtection(undefined);
       return;
     }
 
@@ -1873,12 +1886,66 @@ function ReleaseDetailsContent() {
       : null;
   useRecordRecentView(recentReleaseView);
 
-  if (loading) return <div className="loading-state">Initializing Studio...</div>;
+  if (loading) return <div className="loading-state">{t("loading")}</div>;
   if (!release) return <div className="error-state">Release not found.</div>;
   const releaseNoun = releaseActionNoun(release.type);
   const displayedReleaseArtist = getReleaseArtistCredit(release);
   const releaseArtistHref = artistCreditHref(displayedReleaseArtist, release);
   const savedLibraryHref = libraryAlbumHref(release.title, displayedReleaseArtist, release.id);
+
+  const fullRightsPanel = seesFullRightsPanel({ manages: isOwner || Boolean(isCatalogOwner), role });
+  const licencesOnSale = surfaces.stemPurchases || surfaces.paidCollects;
+  // Listeners need the column only while a track is still being processed.
+  const showTrackStatus = Boolean(release.tracks?.some((track) =>
+    (track.processingStatus && track.processingStatus !== "complete") || recentlyCompletedTracks.has(track.id)));
+  const shownArtist = release.primaryArtist || release.artist?.displayName || null;
+  const creditedArtist = creditedArtistForName(shownArtist, release.artistCredits);
+  const releaseShare = {
+    title: release.title,
+    artist: shownArtist,
+    releaseId: release.id,
+    hasStems: Boolean(release.tracks?.some((track) => hasMixerStem(track.stems))),
+  };
+  /* Reporting, for visitors only. "Report this release" is the plain
+     notice form (#2664): no account or stake needed, so it is the main
+     action. The curator-judged ownership dispute needs a counter-stake,
+     so it is offered only while publishing itself takes a deposit; with
+     the deposit off (#2659) a second, money-backed report path would
+     only confuse. */
+  const reportActions = isOwner ? null : (
+    <div className="release-report-actions">
+      <style>{`
+        .release-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
+        .release-report-actions .report-btn {
+          display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px;
+          border: 1px solid rgba(239, 68, 68, 0.15); border-radius: 10px;
+          background: rgba(239, 68, 68, 0.06); color: #ef4444;
+          font-size: 13px; font-weight: 500; text-decoration: none; transition: all 0.2s;
+        }
+        .release-report-actions .report-btn:hover { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.3); }
+        .release-report-actions .report-dispute {
+          background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit;
+          color: var(--color-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
+        }
+      `}</style>
+      <Link
+        href={`/report?release=${encodeURIComponent(release.id)}`}
+        prefetch={false}
+        className="report-btn"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+          <line x1="4" y1="22" x2="4" y2="15" />
+        </svg>
+        {t("report")}
+      </Link>
+      {!releaseProtection || releaseProtection.depositWaived ? null : (
+        <button type="button" className="report-dispute" onClick={() => setShowReportModal(true)}>
+          Report stolen content
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -1960,12 +2027,15 @@ function ReleaseDetailsContent() {
         />
 
         <div className="header-info">
-          <div className="header-metadata">
-            <span className="release-type-badge">{release.type}</span>
-            <span className="release-year">
-              Resonate Catalog · {release.releaseDate ? new Date(release.releaseDate).getFullYear() : '2026'}
-            </span>
-          </div>
+          <p className="release-meta-line" data-testid="release-meta">
+            {[
+              formatReleaseType(release.type),
+              release.releaseDate ? String(new Date(release.releaseDate).getFullYear()) : null,
+              t("meta", { count: release.tracks?.length ?? 0 }),
+              totalDurationSeconds > 0 ? formatDuration(totalDurationSeconds) : null,
+              displayGenre(release.genre),
+            ].filter(Boolean).join(" · ")}
+          </p>
           {canEditTitle && isEditingTitle ? (
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <input
@@ -2090,8 +2160,6 @@ function ReleaseDetailsContent() {
                 </>
               );
             })()}
-            <span className="dot" />
-            <span className="track-count">{release.tracks?.length || 0} {(release.tracks?.length || 0) === 1 ? "track" : "tracks"}</span>
             <FollowArtistButton
               artistId={release.artist?.id || release.artistId}
               releaseId={release.id}
@@ -2194,7 +2262,8 @@ function ReleaseDetailsContent() {
             </div>
           )}
 
-          <ReleaseOverviewStrip items={overviewItems} />
+          {/* Release state at a glance, for the people who manage or review it. */}
+          {fullRightsPanel ? <ReleaseOverviewStrip items={overviewItems} /> : null}
 
           <div className="header-actions">
             <div className="header-action-group header-action-group--primary">
@@ -2202,19 +2271,10 @@ function ReleaseDetailsContent() {
                 trackIds={releaseTrackIds}
                 collectionName={release.title}
                 onPlay={handlePlayAll}
-                label="Play all"
+                label={(release.tracks?.length ?? 0) > 1 ? t("playAll") : t("play")}
                 className="btn-play-all"
                 disabled={releaseTrackIds.length === 0}
               />
-              <QueueActionsButton
-                tracks={queueSelectionTracks}
-                label={selectedTrackIds.size > 0 ? `Queue ${selectedTrackIds.size} selected` : `Queue ${releaseNoun}`}
-                nextLabel={selectedTrackIds.size > 0 ? "Play selection next" : `Play ${releaseNoun} next`}
-                disabled={!release.tracks?.length}
-              />
-              <Button variant="ghost" className="btn-save" onClick={handleAddReleaseToPlaylist}>
-                Add to Playlist
-              </Button>
               <Button
                 variant="ghost"
                 className="btn-save"
@@ -2222,7 +2282,17 @@ function ReleaseDetailsContent() {
                   ? () => router.push(savedLibraryHref)
                   : handleSaveToLibrary}
               >
-                {isReleaseSaved ? "Open in My Library" : "Save to Library"}
+                {isReleaseSaved ? t("saved") : t("save")}
+              </Button>
+              <ReleaseShareButton share={releaseShare} />
+              <QueueActionsButton
+                tracks={queueSelectionTracks}
+                label={selectedTrackIds.size > 0 ? `Queue ${selectedTrackIds.size} selected` : `Queue ${releaseNoun}`}
+                nextLabel={selectedTrackIds.size > 0 ? "Play selection next" : `Play ${releaseNoun} next`}
+                disabled={!release.tracks?.length}
+              />
+              <Button variant="ghost" className="btn-save" onClick={handleAddReleaseToPlaylist}>
+                {t("addToPlaylist")}
               </Button>
               {canUseMixerPreview && hasMixerStem(currentTrack?.stems) && (
                 <Button
@@ -2687,6 +2757,9 @@ function ReleaseDetailsContent() {
           border: 0,
         }}
       />
+      {release.tracks?.[0] ? (
+        <ReleaseArtistNote key={release.tracks[0].id} trackId={release.tracks[0].id} trackTitle={release.tracks[0].title} />
+      ) : null}
       <section className="tracklist-section glass-panel">
         <div className="tracklist-scroll-container">
           <table className="track-table">
@@ -2705,15 +2778,16 @@ function ReleaseDetailsContent() {
                     }}
                     onClick={(e) => e.stopPropagation()}
                     title="Select all tracks"
+                    aria-label="Select all tracks"
                   />
                 </th>
                 <th>#</th>
                 <th>Title</th>
-                <th>Status</th>
+                {showTrackStatus ? <th>Status</th> : null}
                 <th>Artist</th>
                 <th>Genre</th>
                 <th className="th-duration">Time</th>
-                <th className="th-actions"></th>
+                <th className="th-actions" aria-label="Actions"></th>
               </tr>
             </thead>
             <tbody>
@@ -2757,6 +2831,7 @@ function ReleaseDetailsContent() {
                     <td className="track-select-cell">
                       <input
                         type="checkbox"
+                        aria-label={`Select ${track.title}`}
                         checked={isSelected}
                         onChange={(e) => {
                           e.stopPropagation();
@@ -2892,7 +2967,7 @@ function ReleaseDetailsContent() {
                         </div>
                       )}
                     </td>
-                    <td className="track-status-cell">
+                    {showTrackStatus ? <td className="track-status-cell">
                       {/* Processing status badge */}
                       {(track.processingStatus && track.processingStatus !== "complete") || recentlyCompletedTracks.has(track.id) ? (() => {
                         const isFailed = track.processingStatus === "failed";
@@ -2971,9 +3046,10 @@ function ReleaseDetailsContent() {
                           </span>
                         );
                       })() : null}
-                    </td>
+                    </td> : null}
                     <td
                       className="track-artist"
+                      data-same-artist={getTrackArtistCredit(track, release) === displayedReleaseArtist || undefined}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {(() => {
@@ -3040,6 +3116,26 @@ function ReleaseDetailsContent() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="credits-section" aria-labelledby="release-credits-title">
+        <h2 id="release-credits-title">{t("credits")}</h2>
+        <dl className="credits-grid">
+          <div className="credit-item">
+            <dt className="credit-label">{t("label")}</dt>
+            <dd className="credit-value">{release.label || t("independent")}</dd>
+          </div>
+          <div className="credit-item">
+            <dt className="credit-label">{t("released")}</dt>
+            <dd className="credit-value">{release.releaseDate ? new Date(release.releaseDate).toLocaleDateString(locale) : t("unknown")}</dd>
+          </div>
+          {release.featuredArtists && (
+            <div className="credit-item">
+              <dt className="credit-label">{t("featuring")}</dt>
+              <dd className="credit-value">{release.featuredArtists}</dd>
+            </div>
+          )}
+        </dl>
       </section>
 
       {/* #2669: songwriting credits for everyone; full composition details for the artist and operators. */}
@@ -3401,49 +3497,10 @@ function ReleaseDetailsContent() {
         />
       )}
 
-      {/* Content Protection — visible to ALL users */}
-      <ReleaseContentProtection releaseId={release.id} />
-
-      {/* Reporting, for visitors only. "Report this release" is the plain
-          notice form (#2664): no account or stake needed, so it is the main
-          action. The curator-judged ownership dispute needs a counter-stake,
-          so it is offered only while publishing itself takes a deposit; with
-          the deposit off (#2659) a second, money-backed report path would
-          only confuse. */}
-      {!isOwner && (
-        <div className="release-report-actions">
-          <style>{`
-            .release-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
-            .release-report-actions .report-btn {
-              display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px;
-              border: 1px solid rgba(239, 68, 68, 0.15); border-radius: 10px;
-              background: rgba(239, 68, 68, 0.06); color: #ef4444;
-              font-size: 13px; font-weight: 500; text-decoration: none; transition: all 0.2s;
-            }
-            .release-report-actions .report-btn:hover { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.3); }
-            .release-report-actions .report-dispute {
-              background: none; border: 0; padding: 0; cursor: pointer;
-              color: var(--color-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
-            }
-          `}</style>
-          <Link
-            href={`/report?release=${encodeURIComponent(release.id)}`}
-            prefetch={false}
-            className="report-btn"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-              <line x1="4" y1="22" x2="4" y2="15" />
-            </svg>
-            Report this release
-          </Link>
-          {releaseProtection?.depositWaived ? null : (
-            <button type="button" className="report-dispute" onClick={() => setShowReportModal(true)}>
-              Report stolen content
-            </button>
-          )}
-        </div>
-      )}
+      {/* Everyone who manages or reviews the release gets the full panel;
+          listeners get one plain line at the end of the page (#3029). */}
+      {fullRightsPanel ? <ReleaseContentProtection releaseId={release.id} /> : null}
+      {fullRightsPanel && !licencesOnSale ? <LicenceTermsFold /> : null}
 
       {/* Modals rendered outside this container via fragment — see bottom of return */}
 
@@ -3495,30 +3552,25 @@ function ReleaseDetailsContent() {
         <PunchlineDropsPanel releaseId={release.id} tracks={release.tracks} />
       )}
 
-      {/* Public Licensing Info — visible to ALL users */}
-      <LicensingInfoSection />
+      {/* The terms sit on the page only where a licence can be bought. */}
+      {licencesOnSale ? <LicensingInfoSection /> : null}
 
-      <footer className="release-footer">
-        <div className="credits-section">
-          <h3>Credits</h3>
-          <div className="credits-grid">
-            <div className="credit-item">
-              <span className="credit-label">Label</span>
-              <span className="credit-value">{release.label || "Independent"}</span>
-            </div>
-            <div className="credit-item">
-              <span className="credit-label">Released</span>
-              <span className="credit-value">{release.releaseDate ? new Date(release.releaseDate).toLocaleDateString() : "Unknown"}</span>
-            </div>
-            {release.featuredArtists && (
-              <div className="credit-item">
-                <span className="credit-label">Featuring</span>
-                <span className="credit-value">{release.featuredArtists}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </footer>
+      {creditedArtist ? (
+        <DeferredMount fallback={null}>
+          <MoreByArtist artistId={creditedArtist.id} artistName={creditedArtist.name} releaseId={release.id} />
+        </DeferredMount>
+      ) : null}
+
+      {fullRightsPanel ? reportActions : (
+        <ReleaseAbout
+          releaseId={release.id}
+          protection={releaseProtection}
+          aiGenerated={isAiGeneratedRelease}
+          showLicenceTerms={!licencesOnSale}
+          report={reportActions}
+        />
+      )}
+
 
       <style jsx>{`
         .release-details-container {
@@ -3526,7 +3578,7 @@ function ReleaseDetailsContent() {
           margin: 0 auto;
           display: flex;
           flex-direction: column;
-          gap: 60px;
+          gap: 48px;
           padding: 40px 60px 120px;
         }
 
@@ -3540,7 +3592,6 @@ function ReleaseDetailsContent() {
           /* center (not flex-end) so a long, multi-line title doesn't
              strand the artwork at the bottom and look unbalanced. */
           align-items: center;
-          padding-top: 40px;
         }
 
         .header-artwork-container {
@@ -3623,26 +3674,11 @@ function ReleaseDetailsContent() {
           flex-direction: column;
         }
 
-        .header-metadata {
-          display: flex;
-          gap: 12px;
-          align-items: center;
-          margin-bottom: 20px;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-        }
-
-        .release-type-badge {
-          background: var(--color-accent);
-          color: #fff;
-          padding: 4px 10px;
-          border-radius: 4px;
-        }
-
-        .release-year {
+        .release-meta-line {
+          margin: 0 0 14px;
           color: var(--color-muted);
+          font-size: 14px;
+          font-weight: 600;
         }
 
         .release-title-lg {
@@ -3651,8 +3687,11 @@ function ReleaseDetailsContent() {
              long words wrap instead of forcing the artwork to shrink. */
           font-size: clamp(36px, 4.6cqi, 68px);
           font-weight: 900;
-          line-height: 0.98;
-          margin-bottom: 28px;
+          /* Room under the baseline: the gradient is clipped to this box, and
+             a tighter one cut the tail off a g or a y. */
+          line-height: 1.1;
+          padding-bottom: 0.08em;
+          margin-bottom: 20px;
           letter-spacing: -0.03em;
           overflow-wrap: anywhere;
           max-width: 18ch;
@@ -3662,7 +3701,7 @@ function ReleaseDetailsContent() {
           display: flex;
           align-items: center;
           gap: 12px;
-          margin-bottom: 22px;
+          margin: 14px 0 22px;
           font-size: 16px;
         }
 
@@ -3687,18 +3726,6 @@ function ReleaseDetailsContent() {
         .release-artist-row :global(a.artist-name:hover) {
           color: var(--color-accent);
           text-decoration: underline;
-        }
-
-        .dot {
-          width: 4px;
-          height: 4px;
-          background: var(--color-muted);
-          border-radius: 50%;
-        }
-
-        .track-count {
-          color: var(--color-muted);
-          font-weight: 600;
         }
 
         .header-actions {
@@ -3968,22 +3995,17 @@ function ReleaseDetailsContent() {
           width: 120px;
         }
 
-        .release-footer {
-          margin-top: 40px;
-          border-top: 1px solid rgba(255, 255, 255, 0.05);
-          padding-top: 60px;
-        }
-
-        .credits-section h3 {
+        .credits-section h2 {
           font-size: 20px;
           font-weight: 800;
-          margin-bottom: 32px;
+          margin-bottom: 16px;
         }
 
         .credits-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-          gap: 40px;
+          gap: 20px 32px;
+          margin: 0;
         }
 
         .credit-item {
@@ -4000,6 +4022,7 @@ function ReleaseDetailsContent() {
         }
 
         .credit-value {
+          margin: 0;
           font-size: 15px;
           color: #fff;
           font-weight: 600;
@@ -4414,7 +4437,6 @@ function ReleaseDetailsContent() {
 
           .release-header {
             gap: 32px;
-            padding-top: 24px;
           }
 
           .header-artwork-container {
@@ -4442,7 +4464,6 @@ function ReleaseDetailsContent() {
             flex-direction: column;
             align-items: stretch;
             gap: 20px;
-            padding-top: 16px;
           }
 
           .header-artwork-container {
@@ -4455,8 +4476,7 @@ function ReleaseDetailsContent() {
 
           .release-title-lg {
             font-size: 36px;
-            line-height: 1;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
             word-break: break-word;
           }
 
@@ -4521,7 +4541,8 @@ function ReleaseDetailsContent() {
             display: none;
           }
 
-          .track-row {
+          /* Two classes, to win over the block rule above. */
+          .track-table .track-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -4592,16 +4613,19 @@ function ReleaseDetailsContent() {
             box-shadow: none !important;
           }
 
-          /* Artist + actions share the bottom row of the card: artist
-           * left, ⋮ overflow anchored right. Previously artist took
-           * flex: 1 1 100% which forced actions onto yet another row
-           * where it floated alone, centered. */
-          .track-artist {
-            flex: 1 1 0;
+          /* The artist sits on its own line under the title, and only when it
+           * differs from the release's artist: repeating one name on every
+           * row squeezed the titles. */
+          .track-table .track-row .track-artist {
+            order: 1;
+            flex: 1 1 100%;
+            padding: 0 0 0 30px;
             font-size: 12px;
             color: var(--color-muted);
-            padding-top: 2px;
-            min-width: 0;
+          }
+
+          .track-table .track-row .track-artist[data-same-artist] {
+            display: none;
           }
 
           .track-actions-cell {
@@ -4613,6 +4637,7 @@ function ReleaseDetailsContent() {
            * card layout. In card mode the <td>s below still render but
            * contribute nothing — hide them so they don't take row
            * space. */
+          .track-select-cell,
           .track-status-cell,
           .track-genre,
           .track-duration {
