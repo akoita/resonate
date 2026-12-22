@@ -18,6 +18,15 @@ cd ../desktop && npm ci
 - The app window opens at a desktop-sized layout.
 - Home, Discover, Player, Library, Marketplace, Upload, Wallet, and AI DJ routes
   render without duplicated desktop-only screens.
+- The window has no grey title bar; dragging the top bar moves it, and every
+  button in the top bar still clicks.
+- The system's window buttons never cover the app's own (also zoomed in, and
+  in full screen).
+- With the web app stopped, the start screen explains it and recovers alone
+  once the web app is back.
+- Mini player: opens from the player bar and Ctrl/Cmd+Shift+M, stays on top,
+  plays, pauses, skips and seeks; music goes on when it closes.
+- Closing and reopening restores the window's size and position.
 - External links open in the system browser.
 - Downloads ask for a save location.
 - File inputs open the native file picker.
@@ -31,6 +40,8 @@ cd ../desktop && npm ci
 ```bash
 cd desktop
 npm run lint
+npm test
+npm run test:smoke
 npm run package:dir
 ```
 

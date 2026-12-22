@@ -68,6 +68,8 @@
     }
   },
   "Topbar": {
+    "back": "Retour",
+    "forward": "Suivant",
     "openNavigation": "Ouvrir la navigation",
     "closeNavigation": "Fermer la navigation",
     "openPlaylistPanel": "Ouvrir le panneau des playlists",
@@ -211,6 +213,10 @@
     "skip": "Plus tard"
   },
   "Player": {
+    "miniPlayer": "Mini-lecteur",
+    "openMiniPlayer": "Ouvrir le mini-lecteur",
+    "closeMiniPlayer": "Fermer le mini-lecteur",
+    "showResonate": "Afficher Resonate",
     "region": "Lecture en cours",
     "openPlayer": "Double-cliquez pour ouvrir le lecteur",
     "passageLoop": "Boucle de passage active",

@@ -58,14 +58,35 @@ The desktop shell must not hardcode staging or production URLs.
 
 ## Native Capabilities
 
-Initial shell responsibilities:
+Shell responsibilities:
 
-- create the native application window
+- create the native application window, without a system title bar
+- show its own start screen until the web app answers, and again when it stops
+- keep the mini player's window on top
+- send menu and Dock playback commands to the page
 - keep product navigation inside the configured app origin
 - open external origins in the system browser
 - prompt before saving downloads
 - provide a small preload bridge for runtime detection and future native file
   picker adapters
+
+### How the shell and the web app meet
+
+They ship separately, so an installed shell can be older or newer than the
+deployed web app. The preload script exposes `window.resonateDesktop` with a
+`features` list (`title-bar`, `mini-player`, `commands`); the web app asks for
+each one through `web/src/lib/desktopApp.ts` and does nothing special without it.
+
+| Concern | Shell | Web app |
+| --- | --- | --- |
+| Title bar | hidden, with the system's buttons drawn over the page | `<html data-desktop>` before first paint; `styles/desktop-app.css` uses `env(titlebar-area-*)` |
+| Start and errors | `src/connection.cjs` checks the server before each load; `src/start/` is the screen | nothing |
+| Mini player | recognises the window name `resonate-mini-player`, makes it frameless and always on top, closes it with its page | `lib/miniPlayer.ts` opens it; React renders into it, so there is one player |
+| Commands | menu, Dock | `DesktopCommands` in `components/player/MiniPlayer.tsx` |
+
+Electron exposes Document Picture-in-Picture but closes its window at once
+([electron#39633](https://github.com/electron/electron/issues/39633)), so the
+web app only uses that API in browsers.
 
 Existing web file inputs and drag/drop continue to use Chromium-native behavior.
 Audio playback remains browser-based inside the app window for this slice.
@@ -87,7 +108,9 @@ The shell uses:
 - `nodeIntegration: false`
 - `sandbox: true`
 - a preload bridge with narrow IPC methods
-- external navigation interception
+- external navigation interception, applied to every window
+- IPC that answers only pages of the configured origin (or the start screen)
+- permission requests granted only to the configured origin
 - external OS handoff limited to `http:`, `https:`, and `mailto:` URLs
 - save-dialog mediation for downloads
 

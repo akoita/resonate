@@ -1,6 +1,7 @@
 {
   "name": "@resonate/desktop",
   "version": "0.1.0",
+  "desktopName": "resonate.desktop",
   "private": true,
   "author": "Resonate",
   "description": "Native desktop shell for the Resonate web experience.",
@@ -15,6 +16,8 @@
     "dev": "node scripts/start-dev.mjs",
     "start": "electron .",
     "lint": "node scripts/validate-config.mjs",
+    "test": "node --test test/*.test.cjs",
+    "test:smoke": "electron --no-sandbox test/smoke.cjs",
     "prepare:runtime-config": "node scripts/write-runtime-config.mjs",
     "package:dir": "npm run prepare:runtime-config && electron-builder --dir --config electron-builder.yml",
     "dist": "npm run prepare:runtime-config && electron-builder --config electron-builder.yml",
@@ -23,7 +26,7 @@
     "dist:linux": "npm run prepare:runtime-config && electron-builder --linux AppImage deb --config electron-builder.yml"
   },
   "devDependencies": {
-    "electron": "42.11.16",
+    "electron": "45.7.0",
     "electron-builder": "26.15.3"
   },
   "overrides": {

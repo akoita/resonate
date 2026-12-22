@@ -9,6 +9,7 @@ import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { playerArtistHref } from "../../lib/artistRoutes";
 import { useToast } from "../ui/Toast";
 import { useUIStore } from "../../lib/uiStore";
+import { MiniPlayerButton } from "../player/MiniPlayer";
 import { MixerConsole } from "../player/MixerConsole";
 import { VolumeIcon } from "../player/VolumeIcon";
 import { useSyncExternalStore } from "react";
@@ -318,6 +319,7 @@ export default function PlayerBar() {
           </span>
         </button>
       </div>
+      <MiniPlayerButton />
       <div className={`player-volume ${muted ? "is-muted" : ""}`}>
         <button
           type="button"
