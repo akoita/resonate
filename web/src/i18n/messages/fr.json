@@ -416,5 +416,46 @@
     "emptyBody": "Le catalogue n’a encore rien à écouter. Si vous faites de la musique, la vôtre peut être la première.",
     "emptyUpload": "Importer un titre",
     "emptyShows": "Voir les concerts"
+  },
+  "DjFirstVisit": {
+    "title": "Envie de quoi ?",
+    "lede": "Touchez une ambiance et la musique démarre. Vous pouvez guider, passer ou arrêter à tout moment.",
+    "starting": "Choix des premiers titres…",
+    "discover": {
+      "name": "Découvrir du nouveau",
+      "hint": "Sans filtre, avec plus d’artistes que vous n’avez pas écoutés"
+    },
+    "focus": {
+      "name": "Concentration",
+      "hint": "Des titres calmes et réguliers"
+    },
+    "lateNight": {
+      "name": "Tard le soir",
+      "hint": "Lent et feutré"
+    },
+    "chill": {
+      "name": "Détente",
+      "hint": "Doux et tranquille"
+    },
+    "energy": {
+      "name": "Pleine énergie",
+      "hint": "Fort, rapide, intense"
+    },
+    "warm": {
+      "name": "Chaleureux",
+      "hint": "Cosy et accueillant"
+    },
+    "askLabel": "Ou dites-le avec vos mots",
+    "askPlaceholder": "De la soul chaleureuse pour cuisiner",
+    "askPlay": "Écouter",
+    "offerTitle": "Envie d’un DJ à votre image ?",
+    "offerBody": "Donnez-lui un nom et les ambiances dont il doit partir.",
+    "offerAction": "Nommer votre DJ",
+    "meanwhileTitle": "De quoi écouter en attendant",
+    "meanwhileBody": "{count, plural, one {Un titre} other {# titres}} des artistes de Resonate. Sans compte.",
+    "meanwhilePlay": "Écouter",
+    "meanwhileSet": "une première sélection",
+    "loadFailed": "Votre DJ n’a pas pu se charger.",
+    "retry": "Réessayer"
   }
 }

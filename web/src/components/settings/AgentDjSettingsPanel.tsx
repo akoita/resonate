@@ -99,7 +99,8 @@ export function canSaveDjPreferences(
 ): boolean {
     if (!config) return false;
     const name = draft.name.trim();
-    if (name.length === 0 || draft.vibes.length === 0) return false;
+    // Vibes can't be emptied, but a DJ that never had any can still be named (#3028).
+    if (name.length === 0 || (draft.vibes.length === 0 && config.vibes.length > 0)) return false;
     return (
         name !== config.name ||
         draft.vibes.length !== config.vibes.length ||

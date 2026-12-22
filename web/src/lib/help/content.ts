@@ -1972,8 +1972,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open AI DJ in the sidebar, right under Catalog, and sign in if asked.",
-              "The first time, give your DJ a name and choose your vibes. You can change both later in Settings → AI DJ.",
-              "Tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
+              "The first time, tap a moment, such as Discover something new, Focus or Late night, or type a few words and press Play. The music starts, with nothing to set up.",
+              "After that, tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
               "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
               "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
             ],
@@ -1983,6 +1983,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Home's Your AI DJ card opens the same page. A moment on the card, such as Focus, Chill or Late night, starts that session right away. So do the Home tuner and feed prompts.",
+              "Your DJ says in one sentence why it opened with the first track. The sentence goes once that track ends.",
+              "Name your DJ and choose its vibes whenever you like, in Settings → AI DJ. The page offers it after your first session.",
+              "Signed out, the page has a short set you can play without an account.",
               "Start without choosing anything and your DJ starts from Right now, or from your saved vibes. The page shows those vibes with an Edit link.",
               "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
               "Once a session is live, Start session becomes Update session.",
@@ -1991,7 +1994,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
             ],
           },
-          { kind: "subheading", text: "If something goes wrong" },
+        ],
+      },
+      {
+        id: "session-problems",
+        heading: "If a session doesn't go as expected",
+        blocks: [
           {
             kind: "table",
             columns: ["You see", "What it means"],

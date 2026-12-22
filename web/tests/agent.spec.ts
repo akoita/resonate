@@ -37,30 +37,13 @@ test.describe("AI DJ (page, Home card + Settings)", () => {
         await expect(signIn.or(panel).first()).toBeVisible({ timeout: 10000 });
     });
 
-    test("Set up your DJ opens the wizard when authenticated with no DJ", async ({ page }) => {
+    test("signed out, there is something to play without an account", async ({ page }) => {
+        await page.route("**/catalog/published**", (route) => route.fulfill({ json: [{
+            id: "r-1", title: "First Light", primaryArtist: "Lune Mercier", status: "published",
+            tracks: [{ id: "t-1", title: "First Light", processingStatus: "complete" }],
+        }] }));
         await page.goto("/dj");
-        const btn = page.getByRole("button", { name: "Set up your DJ" });
-        if (await btn.isVisible({ timeout: 5000 }).catch(() => false)) {
-            await btn.click();
-            // Wizard step 1 should show the name input
-            await expect(page.getByText("Name Your DJ")).toBeVisible();
-        }
-    });
-
-    test("wizard allows completing all steps when authenticated", async ({ page }) => {
-        await page.goto("/dj");
-        const btn = page.getByRole("button", { name: "Set up your DJ" });
-        if (await btn.isVisible({ timeout: 5000 }).catch(() => false)) {
-            await btn.click();
-            // Step 1: Name
-            await expect(page.getByText("Name Your DJ")).toBeVisible();
-            const nameInput = page.getByRole("textbox");
-            await nameInput.fill("test-dj");
-            await page.getByRole("button", { name: "Next" }).click();
-
-            // Step 2: Vibe
-            await expect(page.getByText("Choose Your Vibes")).toBeVisible();
-        }
+        await expect(page.getByTestId("dj-meanwhile").getByRole("button", { name: /^play/i })).toBeVisible({ timeout: 15000 });
     });
 
     test("Settings deep link opens the AI DJ section", async ({ page }) => {

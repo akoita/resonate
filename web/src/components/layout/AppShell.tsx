@@ -9,7 +9,6 @@ import { GlobalPlaylistPanel } from "./GlobalPlaylistPanel";
 import { useUIStore } from "../../lib/uiStore";
 import { AddToPlaylistModal } from "../library/AddToPlaylistModal";
 import { ResaleModal } from "../marketplace/ResaleModal";
-import AgentOnboardingGate from "../agent/AgentOnboardingGate";
 import AgentDjContinuation from "../agent/AgentDjContinuation";
 import AnalyticsConsentPrompt from "../analytics/AnalyticsConsentPrompt";
 import AccountClosureNotice from "../settings/AccountClosureNotice";
@@ -101,7 +100,6 @@ export default function AppShell({
           onClose={() => setResaleModal(null)}
         />
       </div>
-      <AgentOnboardingGate />
       <PlaybackIntentBridge />
       {/* Keeps a live AI DJ set going on every page, not just while Home is open. */}
       <AgentDjContinuation />

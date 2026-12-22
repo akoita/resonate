@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import AuthGate from "../../components/auth/AuthGate";
+import DjMeanwhile from "../../components/agent/DjMeanwhile";
 import DjPickRules from "../../components/agent/DjPickRules";
 import "../../styles/ai-dj-page.css";
 
@@ -33,9 +34,10 @@ export default function AiDjPage() {
         </p>
         <DjPickRules />
       </header>
-      <AuthGate title="Sign in to start a session with your AI DJ.">
+      <AuthGate title="Sign in, pick a moment, and your DJ starts playing.">
         <AgentSessionPanel />
       </AuthGate>
+      <DjMeanwhile />
     </main>
   );
 }

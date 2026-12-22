@@ -438,7 +438,7 @@ export default function AgentSessionPrompt({
                                 className="aid-prompt-hint"
                                 data-testid="agent-right-now-reason"
                             >
-                                {rightNowReason(rightNow.summary)}
+                                {rightNowReason(rightNow.summary, savedVibes?.length !== 0)}
                             </p>
                         ) : null}
                         {myMixNote ? (

@@ -306,6 +306,9 @@ describe("AgentSessionPrompt", () => {
       expect(withHabits).toContain("<strong>Chill, Jazz</strong>");
       // Cold start: nothing else to follow, so the saved vibes are what the DJ starts from.
       const coldStart = render({ rightNow: rightNow(cold), savedVibes: ["Chill", "Jazz"] });
+      expect(coldStart).toContain("Your DJ will start from your saved vibes.");
+      // A default DJ has none (#3028): don't promise them.
+      expect(render({ rightNow: rightNow(cold), savedVibes: [] })).toContain("Your DJ will start from the whole catalog.");
       expect(coldStart).toContain("With no filters, your DJ starts from:");
     });
   });

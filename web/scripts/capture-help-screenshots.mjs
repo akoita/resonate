@@ -700,7 +700,6 @@ async function capture(page, targets, passName) {
       }));
     }
     if (ready?.mockMyMix) {
-      await page.addInitScript(() => sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1"));
       await page.route("**/agents/config", (request) => request.fulfill({ json: {
         id: "guide-dj", userId: "guide-listener", name: "Your DJ",
         vibes: ["Soul", "Ambient"], stemTypes: [], isActive: false,
@@ -984,9 +983,6 @@ async function captureSeeded(browser) {
       deviceScaleFactor: 1,
       locale: "en-US",
       timezoneId: "UTC",
-    });
-    await ctx.addInitScript(() => {
-      sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
     });
     await capture(await ctx.newPage(), SEEDED_TARGETS, "seeded-public");
     await ctx.close();
@@ -1437,7 +1433,6 @@ async function captureCrates(browser) {
     localStorage.setItem("resonate.token", auth.token);
     localStorage.setItem("resonate.address", auth.address);
     localStorage.setItem("resonate.mock_auth", "true");
-    sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
   }, MOCK_AUTH);
   for (const target of CRATE_TARGETS) {
     if (process.env.CAPTURE_ONLY && target.file !== process.env.CAPTURE_ONLY) continue;
@@ -1530,7 +1525,6 @@ async function captureOfficialStems(browser) {
     localStorage.setItem("resonate.token", auth.token);
     localStorage.setItem("resonate.address", auth.address);
     localStorage.setItem("resonate.mock_auth", "true");
-    sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
   }, MOCK_AUTH);
   for (const target of OFFICIAL_STEMS_TARGETS) {
     if (process.env.CAPTURE_ONLY && target.file !== process.env.CAPTURE_ONLY) continue;
@@ -1609,7 +1603,6 @@ async function captureSignIn(browser) {
     });
     await ctx.addInitScript(({ auth, signedIn }) => {
       localStorage.setItem("resonate.preview.emailSignIn", "1");
-      sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
       if (signedIn) {
         localStorage.setItem("resonate.token", auth.token);
         localStorage.setItem("resonate.address", auth.address);
@@ -1670,7 +1663,6 @@ async function main() {
         localStorage.setItem("resonate.token", auth.token);
         localStorage.setItem("resonate.address", auth.address);
         localStorage.removeItem("resonate.mock_auth");
-        sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
       }, ownerAuth);
       await capture(ownerPage, OWNER_TARGETS, "seeded-owner");
       await ownerCtx.close();

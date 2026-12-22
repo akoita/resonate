@@ -1,5 +1,6 @@
 import { creditedProfileId } from "./artistRoutes";
-import type { AgentNextPickResponse, AgentSessionLicense } from "./api";
+import { chipsFromRequest } from "./agentSessionRequest";
+import type { AgentNextPickResponse, AgentNextPreferences, AgentSessionLicense } from "./api";
 import type { DjPickNote, DjSet } from "./agentDjSet";
 import type { LocalTrack } from "./localLibrary";
 
@@ -91,6 +92,8 @@ export type UpNextItem = {
 export type UpNextView = {
     now: UpNextItem | null;
     upNext: UpNextItem[];
+    /** Why the DJ opened with this track (#3028); only while the set's first track plays. */
+    opening?: string;
 };
 
 const setId = (track: LocalTrack) => track.catalogTrackId || track.id;
@@ -120,6 +123,22 @@ function inSet(track: LocalTrack, set: DjSet): boolean {
 }
 
 /**
+ * One sentence on why the session opened with this track (#3028). It names only
+ * what the client knows: the moment or filters the pick matched, else the
+ * server's own reason, else that nothing guided the choice yet.
+ */
+export function openingLine(title: string, note: DjPickNote | undefined, preferences: AgentNextPreferences): string {
+    const opened = `Your DJ opened with \u201c${title}\u201d`;
+    if (note?.matched) {
+        if (preferences.sessionIntentName) return `${opened} because it fits ${preferences.sessionIntentName}.`;
+        const asked = chipsFromRequest(preferences.request).map((chip) => chip.label);
+        if (asked.length > 0) return `${opened} because it matches what you asked for: ${asked.join(", ")}.`;
+    }
+    if (note?.reason) return `${opened}: ${note.reason.charAt(0).toLowerCase()}${note.reason.slice(1)}.`;
+    return `${opened} as a first guess. Tell it Not this or More like this, and the next picks follow.`;
+}
+
+/**
  * The DJ track playing now and the next DJ picks queued after it. Tracks the
  * listener queued themselves are not the DJ's and are left out.
  */
@@ -137,5 +156,10 @@ export function buildUpNext(
         const track = queue[index];
         if (inSet(track, set)) upNext.push(toItem(track, index, set));
     }
-    return { now, upNext };
+    const opens = current !== undefined && now !== null && now.id === set.trackIds[0];
+    return {
+        now,
+        upNext,
+        ...(opens ? { opening: openingLine(now.title, set.picks?.[now.id] ?? set.picks?.[current.id], set.preferences) } : {}),
+    };
 }

@@ -416,5 +416,46 @@
     "emptyBody": "There is nothing to play in the catalog yet. If you make music, yours can be the first.",
     "emptyUpload": "Upload a song",
     "emptyShows": "See shows"
+  },
+  "DjFirstVisit": {
+    "title": "What do you feel like?",
+    "lede": "Tap one and it plays. You can steer, skip or stop at any time.",
+    "starting": "Picking your first tracks…",
+    "discover": {
+      "name": "Discover something new",
+      "hint": "No filters, and more artists you haven’t played"
+    },
+    "focus": {
+      "name": "Focus",
+      "hint": "Calm, steady tracks"
+    },
+    "lateNight": {
+      "name": "Late night",
+      "hint": "Slow and hushed"
+    },
+    "chill": {
+      "name": "Chill",
+      "hint": "Easy and mellow"
+    },
+    "energy": {
+      "name": "High energy",
+      "hint": "Loud, fast, big moments"
+    },
+    "warm": {
+      "name": "Warm",
+      "hint": "Cosy and friendly"
+    },
+    "askLabel": "Or say it in your own words",
+    "askPlaceholder": "Warm soul for cooking",
+    "askPlay": "Play",
+    "offerTitle": "Want to make this DJ yours?",
+    "offerBody": "Give it a name and the vibes it should start from.",
+    "offerAction": "Name your DJ",
+    "meanwhileTitle": "Something to listen to meanwhile",
+    "meanwhileBody": "{count, plural, one {One song} other {# songs}} from the artists on Resonate. No account needed.",
+    "meanwhilePlay": "Play",
+    "meanwhileSet": "a first set",
+    "loadFailed": "Your DJ couldn’t load just now.",
+    "retry": "Try again"
   }
 }
