@@ -731,5 +731,17 @@
       "story": "Story"
     },
     "close": "Go to the release"
+  },
+  "SongStage": {
+    "label": "Parts of the song",
+    "hint": "Hold a part to hear it alone. Tap to keep it.",
+    "parts": {
+      "voice": "Voice",
+      "drums": "Drums",
+      "bass": "Bass",
+      "rest": "Everything else",
+      "mix": "Whole song"
+    },
+    "open": "Full screen"
   }
 }

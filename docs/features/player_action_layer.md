@@ -120,6 +120,36 @@ when fullscreen is unavailable or denied, it uses an in-page immersive fallback.
 Escape and the visible exit control leave immersive mode without replacing the
 audio element or queue.
 
+### The song as its parts (#3035)
+
+Full screen draws a measured catalog track as voice, drums, bass and everything
+else, scrolling with the song: what was played on the left, what comes on the
+right. Each part has its own shape, sized by that stem's real loudness, in
+colours taken from the cover.
+
+- **Hearing one part.** Hold a shape to hear it alone and let go to bring the
+  song back; a short tap keeps it until the next tap. Mouse, finger, and Space
+  or Enter work the same. `soloStems` in `playerContext.tsx` uses the stem
+  mixer's playback, so the part stays in step with the song, and the full mix
+  goes on until the part is really playing. Only that part is downloaded.
+- **Data.** The loudness curves of
+  [the release live screen](release_live_and_share_images.md#loudness-curves):
+  no audio is analysed in the browser. `lib/songParts.ts` groups the stems; a
+  track that isn't separated is one shape, and one that isn't measured (or a
+  listener's own file) keeps its cover.
+- **Cost.** One canvas at 30 frames a second and at most 1.5× density, only
+  while the song plays in full screen and the stage is in view. Paused, it draws once per change. The
+  blurred backdrop holds still behind it. Measure with
+  `IDLE_ROUTES=/player,/player#full npm run perf:idle`.
+- **Less motion.** With reduced motion, the whole song stands still at once and
+  only a thin line marks the place.
+
+**Full screen** under the track's title opens it, as does the control in the
+console. On a phone the parts come first and the console follows below.
+
+Covered by `web/src/lib/songParts.test.ts` and `web/tests/song-stage.spec.ts`,
+both against a song with known silences.
+
 ### Console layout (#2569)
 
 The console docks to the right edge (the default) or the left edge, floats

@@ -33,7 +33,7 @@ test.describe("Player Page", () => {
 
     test("PLAYER-03: Volume label is present", async ({ page }) => {
         await page.goto("/player");
-        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true })).toBeVisible();
+        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-04: Track Title is present", async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe("Player console layout", () => {
         await expect(stage).toHaveAttribute("data-console-dock", "left");
         await expect(panel.getByRole("button", { name: "Restore player console" })).toBeVisible();
         await panel.getByRole("button", { name: "Restore player console" }).click();
-        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true })).toBeVisible();
+        await expect(page.locator("#player-console .studio-label").getByText("Volume", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-07: dragging the header undocks the console and moves it", async ({ page }) => {

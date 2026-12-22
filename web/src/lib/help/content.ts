@@ -1635,7 +1635,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Play any track and use the Now Playing console to manage a fair persistent queue, mute or go immersive, save tracks, inspect stems, and take available actions.",
     category: "discover",
     audiences: ["listener"],
-    keywords: ["A–B", "passage", "finite repeats", "set repeats", "select", "multi-select", "select several tracks", "shift click", "range", "loop these", "bulk", "save queue", "play", "player", "now playing", "queue", "shuffle", "mute", "fullscreen", "immersive", "controls", "keyboard", "screen reader", "accessibility", "stem", "listen", "playback", "saved", "live sync", "shows", "campaign", "support a show", "ai-assisted", "ai-generated", "ai disclosure", "badge", "share", "broadcast signal", "ai dj queue", "steer", "outside your request", "picked by your ai dj", "add to queue", "play next", "queue from catalog", "album", "go to album", "go to artist", "dock", "undock", "minimize", "fold the dock", "hide the queue", "queue chip", "move console", "float", "console layout", "session dock", "session", "capsule", "drag and drop", "drag to queue", "drop", "play now", "up next", "later", "every page", "reorder queue", "move in queue", "insert", "playlists tab", "pause playlist", "resume", "play all", "lock screen", "notification controls", "headphone buttons", "media keys", "car controls", "offline", "no connection", "home screen", "ask the dj", "about this track", "credits", "key", "measured tempo", "not known yet", "artist note"],
+    keywords: ["A–B", "passage", "finite repeats", "set repeats", "select", "multi-select", "select several tracks", "shift click", "range", "loop these", "bulk", "save queue", "play", "player", "now playing", "queue", "shuffle", "mute", "fullscreen", "full screen", "immersive", "visualizer", "stems", "solo", "hear one part", "controls", "keyboard", "screen reader", "accessibility", "stem", "listen", "playback", "saved", "live sync", "shows", "campaign", "support a show", "ai-assisted", "ai-generated", "ai disclosure", "badge", "share", "broadcast signal", "ai dj queue", "steer", "outside your request", "picked by your ai dj", "add to queue", "play next", "queue from catalog", "album", "go to album", "go to artist", "dock", "undock", "minimize", "fold the dock", "hide the queue", "queue chip", "move console", "float", "console layout", "session dock", "session", "capsule", "drag and drop", "drag to queue", "drop", "play now", "up next", "later", "every page", "reorder queue", "move in queue", "insert", "playlists tab", "pause playlist", "resume", "play all", "lock screen", "notification controls", "headphone buttons", "media keys", "car controls", "offline", "no connection", "home screen", "ask the dj", "about this track", "credits", "key", "measured tempo", "not known yet", "artist note"],
     sections: [
       {
         id: "playing",
@@ -1681,6 +1681,39 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Your lock screen, notifications, headphone and car buttons, and keyboard media keys show the track and cover. They play, pause, skip and seek.",
               "Added Resonate to your home screen? Opened without a connection, it shows a short You're offline page and reloads by itself once you're back online.",
             ],
+          },
+        ],
+      },
+      {
+        id: "song-parts",
+        heading: "See and hear a song's parts",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Choose Full screen under the title. Voice, drums, bass and everything else each have their own moving shape, in the colours of the cover. What comes next arrives from the right.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/song-stage.png`,
+              alt: "The full-screen player for Glass Rivers by Aya Lune: small cover and title at the top, then four rows labelled Voice, Drums, Bass and Everything else, each with its own shape in a colour from the cover.",
+              caption: "Each shape is as big as that part is loud.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Hold a shape", description: "Hear that part alone. Let go and the song comes back. On a keyboard, hold Space or Enter." },
+              { term: "Tap a shape", description: "Keep it alone until you tap again." },
+              { term: "Stay still", description: "The controls step aside after a few seconds. Move, tap or press a key to bring them back, and Escape to leave." },
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "New songs show their cover until their parts are measured, a few minutes after they go live. Your own files always do.",
           },
         ],
       },
@@ -1819,7 +1852,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "In the dock, select a queue row to play it, its × to remove it, or the expand button to open the full player.",
               "On a phone, the console stays under the artwork and only minimize applies. Tap the queue count on the player bar to slide up your session.",
-              "Open immersive mode from the Player for artwork, details, controls, volume and the queue. Leave it with its control or Escape without losing your place.",
               "Select the sound icon to mute, and again to restore your volume.",
             ],
           },

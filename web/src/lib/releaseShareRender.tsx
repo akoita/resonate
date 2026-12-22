@@ -2,6 +2,7 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import type { Release } from "./api";
+import { accentOf } from "./coverColours";
 import { mixCurve, waveformBars, type TrackLoudness } from "./loudness";
 import { serverBackendBase } from "./momentShare";
 import { ReleaseImage, RELEASE_IMAGE_SIZES, type ReleaseImageFormat, type ReleaseImageModel } from "./releaseShareImage";
@@ -18,38 +19,6 @@ function read(path: string): Promise<Response | null> {
     (response) => (response.ok ? response : null),
     () => null,
   );
-}
-
-function hslToHex(hue: number, saturation: number, lightness: number): string {
-  const channel = (n: number) => {
-    const k = (n + hue * 12) % 12;
-    const value = lightness - saturation * Math.min(lightness, 1 - lightness) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(value * 255).toString(16).padStart(2, "0");
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
-}
-
-/** The cover's most present strong colour, made light enough to read on a dark ground. */
-export function accentOf(pixels: Uint8Array): string {
-  const buckets = Array.from({ length: 24 }, () => ({ weight: 0, x: 0, y: 0, saturation: 0 }));
-  for (let index = 0; index + 2 < pixels.length; index += 3) {
-    const [r, g, b] = [pixels[index] / 255, pixels[index + 1] / 255, pixels[index + 2] / 255];
-    const max = Math.max(r, g, b);
-    const chroma = max - Math.min(r, g, b);
-    if (chroma < 0.12) continue;
-    const sector = max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
-    const angle = (sector / 6) * 2 * Math.PI;
-    const bucket = buckets[Math.floor((sector / 6) * buckets.length) % buckets.length];
-    bucket.weight += chroma;
-    bucket.x += Math.cos(angle) * chroma;
-    bucket.y += Math.sin(angle) * chroma;
-    bucket.saturation += (chroma / max) * chroma;
-  }
-  const best = buckets.reduce((a, b) => (b.weight > a.weight ? b : a));
-  // A black and white cover gets a plain light accent, not an invented colour.
-  if (best.weight < pixels.length / 3 / 100) return "#DAD7E6";
-  const hue = (Math.atan2(best.y, best.x) / (2 * Math.PI) + 1) % 1;
-  return hslToHex(hue, Math.min(0.95, 0.45 + (best.saturation / best.weight) * 0.5), 0.76);
 }
 
 /** The cover ready to draw: any format the catalog holds, resized, with its blurred backdrop and accent. */

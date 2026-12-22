@@ -1,0 +1,104 @@
+/* The song as its parts (#3035). The canvas never changes size when the
+ * console fades: it runs the full width underneath. */
+.stage {
+  position: absolute;
+  inset: clamp(150px, 24vh, 230px) 0 44px;
+  z-index: 2;
+}
+
+.canvas {
+  position: absolute;
+  /* STAGE_BLEED in songStageDraw.ts */
+  inset: -64px 0;
+  width: 100%;
+  height: calc(100% + 128px);
+  pointer-events: none;
+}
+
+.playhead {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.lanes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lane {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 clamp(16px, 3vw, 40px) 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+button.lane {
+  cursor: pointer;
+}
+
+button.lane:hover,
+button.lane[aria-pressed="true"] {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.07), transparent 70%);
+}
+
+/* Controls gone, pointer hidden: nothing is being pointed at. */
+:global(.is-settled) button.lane[aria-pressed="false"] {
+  background: none;
+}
+
+button.lane:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+
+.name {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgb(5 5 10 / 0.62);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+button.lane[aria-pressed="true"] .name {
+  background: #fff;
+  color: #0a0912;
+}
+
+.hint {
+  position: absolute;
+  inset: 100% auto auto clamp(16px, 3vw, 40px);
+  margin: 10px 0 0;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 13px;
+}
+
+/* On a phone the parts are the first screen and the console follows. */
+@media (max-width: 767px) {
+  .stage {
+    position: relative;
+    inset: auto;
+    flex: none;
+    order: 1;
+    width: 100%;
+    height: max(300px, calc(100dvh - 330px));
+    margin-bottom: 44px;
+  }
+}

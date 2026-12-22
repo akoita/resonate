@@ -287,7 +287,8 @@
   height: 100vh;
   height: 100dvh; /* mobile browser chrome must not crop the console */
   max-width: none;
-  overflow: auto;
+  /* The blurred backdrop is wider than the screen: never scroll sideways to it. */
+  overflow: hidden auto;
   background: var(--r-canvas);
 }
 
@@ -388,7 +389,7 @@
 }
 
 .player-master-stage.is-immersive.is-settled
-  .player-floating-console:not(:focus-within) {
+  .player-floating-console:not(:has(:focus-visible)) {
   opacity: 0;
   transform: translateX(24px) scale(0.985);
   pointer-events: none;
@@ -399,12 +400,12 @@
 }
 
 /* With the console gone the hero re-centres instead of sitting off-axis. */
-.player-master-stage.is-immersive.is-settled:not(:focus-within)
+.player-master-stage.is-immersive.is-settled:not(:has(:focus-visible))
   .player-hero-stage {
   padding-right: var(--r-lg);
 }
 
-.player-master-stage.is-immersive.is-settled:not(:focus-within)
+.player-master-stage.is-immersive.is-settled:not(:has(:focus-visible))
   .player-art-master {
   max-width: min(74vw, 100%);
 }
@@ -427,6 +428,133 @@
   transform-origin: left center;
   background: var(--r-grad-brand-bright);
   box-shadow: 0 0 12px rgba(124, 92, 255, 0.55);
+}
+
+.hero-full-screen {
+  margin-top: var(--space-3);
+}
+
+/* ---- The song as its parts (#3035) ------------------------------------
+ * The cover steps up beside the title and the parts take the room. */
+.player-master-stage.is-immersive.has-parts .player-hero-stage {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto auto 1fr;
+  align-items: center;
+  justify-content: start;
+  column-gap: clamp(14px, 2vw, 24px);
+  row-gap: 4px;
+  height: clamp(110px, 24vh, 190px);
+  padding-block: 0;
+  padding-left: clamp(16px, 3vw, 40px);
+  text-align: left;
+  pointer-events: none;
+}
+
+.player-master-stage.is-immersive.has-parts .player-hero-stage > * {
+  pointer-events: auto;
+}
+
+.player-master-stage.is-immersive.has-parts[data-console-dock="left"]:not(.is-settled) .player-hero-stage {
+  padding-left: clamp(340px, 32vw, 520px);
+}
+
+.player-master-stage.is-immersive.has-parts .player-art-container {
+  grid-row: 1 / -1;
+  width: clamp(80px, 16vh, 132px);
+  height: clamp(80px, 16vh, 132px);
+}
+
+.player-master-stage.is-immersive.has-parts .player-art-master {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+  animation: none;
+}
+
+/* Hold a shape: that is the mixer here. */
+.player-master-stage.is-immersive.has-parts .artwork-mixer-toggle {
+  display: none;
+}
+
+.player-master-stage.is-immersive.has-parts .hero-title {
+  grid-row: 2;
+  margin: 0;
+  font-size: clamp(1.6rem, 1rem + 2.2vw, 3.1rem);
+  text-align: left;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* Room for descenders inside the clamp. */
+  padding-bottom: 0.08em;
+}
+
+.player-master-stage.is-immersive.has-parts .player-hero-stage > span {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: start;
+}
+
+.player-master-stage.is-immersive.has-parts .hero-artist {
+  grid-row: 4;
+  justify-content: flex-start;
+  margin: 0;
+  text-align: left;
+}
+
+.player-master-stage.is-immersive.has-parts .player-floating-console {
+  z-index: 4;
+  /* No blur here: the picture behind changes every frame, and so would the blur. */
+  background: rgb(15 10 22 / 0.94);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The shapes move here; the room behind them holds still, so no blur is
+ * worked out again for every frame. */
+.player-master-stage.is-immersive.has-parts .player-mesh-bg {
+  animation: none;
+}
+
+/* Phone: title, picture and console stacked, each at full width. */
+.player-master-stage.is-immersive[data-console-dock="stacked"] {
+  justify-content: flex-start;
+}
+
+.player-master-stage.is-immersive[data-console-dock="stacked"] .player-hero-stage {
+  flex: none;
+  height: auto;
+  padding: 20px 16px 12px;
+}
+
+.player-master-stage.is-immersive[data-console-dock="stacked"]:not(.has-parts) .player-art-master {
+  width: min(76vw, 44dvh);
+  height: min(76vw, 44dvh);
+  max-width: none;
+}
+
+.player-master-stage.is-immersive.has-parts[data-console-dock="stacked"] .player-hero-stage {
+  position: relative;
+  order: 0;
+}
+
+/* Below the picture, not over it: nothing to clear out of the way. */
+.player-master-stage.is-immersive.is-settled[data-console-dock="stacked"] .player-floating-console:not(:has(:focus-visible)) {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.player-master-stage.is-immersive.has-parts[data-console-dock="stacked"] .player-floating-console {
+  flex: none;
+  order: 2;
 }
 
 @keyframes immersive-float {
@@ -663,11 +791,11 @@
 }
 
 .player-master-stage.is-immersive.is-settled[data-console-dock="left"]
-  .player-floating-console:not(:focus-within) {
+  .player-floating-console:not(:has(:focus-visible)) {
   transform: translateX(-24px) scale(0.985);
 }
 
-.player-master-stage.is-immersive.is-settled:not(:focus-within)[data-console-dock="left"]
+.player-master-stage.is-immersive.is-settled:not(:has(:focus-visible))[data-console-dock="left"]
   .player-hero-stage {
   padding-left: var(--r-lg);
 }
