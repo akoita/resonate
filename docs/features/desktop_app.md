@@ -67,7 +67,11 @@ Build downloadable installers from GitHub Actions:
 3. Provide `desktop_web_url` when the build should open a deployed environment.
 4. Download the uploaded artifacts from the workflow run.
 
-The same workflow runs automatically when `v*` or `desktop-v*` tags are pushed.
+For testers, the `Desktop Preview` workflow then publishes those files as a
+GitHub pre-release with direct downloads. See
+[Publish A Desktop Preview](../operations/release_process.md#publish-a-desktop-preview).
+
+The artifacts workflow also runs automatically when `v*` tags are pushed.
 Tag builds require the `DESKTOP_WEB_URL` repository variable.
 
 ## Configuration

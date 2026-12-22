@@ -136,7 +136,7 @@ short-lived smoke artifacts.
 
 The `Desktop Release Artifacts` workflow builds installer/distribution files
 with `npm run dist:win`, `npm run dist:mac`, and `npm run dist:linux`. It runs
-automatically for `v*` and `desktop-v*` tags, can be started manually for one or
+automatically for `v*` tags, can be started manually for one or
 all platforms, uploads downloadable workflow artifacts, and attaches artifacts
 to a GitHub Release for tag builds. Tag builds require the `DESKTOP_WEB_URL`
 repository variable so release packages do not accidentally ship with the local
