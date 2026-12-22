@@ -100,7 +100,6 @@ const PRIMARY_ITEMS = [
   {
     labelKey: "shows" as const,
     href: "/shows",
-    badge: "NEW" as const,
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 10h18" /><path d="M7 10V4" /><path d="M17 10V4" /><rect x="3" y="4" width="18" height="16" rx="2" />
@@ -110,7 +109,6 @@ const PRIMARY_ITEMS = [
   {
     labelKey: "drops" as const,
     href: "/drops",
-    badge: "NEW" as const,
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" /><path d="m4 7 8 4 8-4" /><path d="M12 11v10" />
@@ -267,7 +265,7 @@ export function accountMenuDestinations(
   ];
 }
 
-type NavItem = { labelKey: NavLabelKey; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "NEW" | "dot" };
+type NavItem = { labelKey: NavLabelKey; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "dot" };
 
 /**
  * The destinations the sidebar offers (#2663): the listening ones and the
@@ -283,7 +281,7 @@ export function sidebarDestinations(
     hasDiscoveries?: boolean;
     /** During the Resonance season (December and January), the year it celebrates. */
     resonanceYear?: number | null;
-    /** Whether this device has already opened that year's Resonance (drops the NEW badge). */
+    /** Whether this device has already opened that year's Resonance (drops the dot). */
     resonanceSeen?: boolean;
   },
 ): { primary: NavItem[]; artist: NavItem[]; account: NavItem[] } {
@@ -297,10 +295,10 @@ export function sidebarDestinations(
     const at = primary.findIndex((item) => item.href === "/library");
     primary.splice(at < 0 ? primary.length : at + 1, 0, {
       // Short on purpose: the sidebar sizes to its longest label, and a year
-      // plus the NEW badge widened it enough to squeeze laptop pages.
+      // would widen it enough to squeeze laptop pages.
       labelKey: "resonance" as const,
       href: RESONANCE_HREF,
-      // A dot, not the NEW pill: the pill would widen the sidebar too.
+      // A dot, not a worded pill: a pill would widen the sidebar too.
       ...(input.resonanceSeen ? {} : { badge: "dot" as const }),
       icon: RESONANCE_ICON,
     });
@@ -461,8 +459,6 @@ export default function Sidebar() {
                 <span className="sidebar-link__dot">
                   <span className="visually-hidden">{t("newDot")}</span>
                 </span>
-              ) : badge === "NEW" ? (
-                <span className="sidebar-link__new">{t("newPill")}</span>
               ) : null}
               {isActive && <div className="active-pill" />}
             </Link>

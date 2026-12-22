@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 /*
  * Shows wedge smoke — home page leads with the featured campaign, the
  * CTA lands on a real detail page (not a 404), sidebar exposes the
- * Shows nav with a "NEW" pill. Covered on chromium-desktop only; the
+ * Shows nav entry. Covered on chromium-desktop only; the
  * existing responsive.spec.ts already covers no-horizontal-overflow
  * across all three viewport projects.
  *
@@ -62,13 +62,12 @@ test("home hero shows an honest empty state when no campaign is open", async ({ 
   await expect(page.locator(".ng-hero").getByText(/Featured Campaign|SennaRin/)).toHaveCount(0);
 });
 
-test("sidebar exposes a Shows nav entry with a NEW pill", async ({ page }) => {
+test("sidebar exposes a Shows nav entry", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("domcontentloaded");
 
   const showsLink = page.locator(".app-sidebar").getByRole("link", { name: /Shows/ }).first();
   await expect(showsLink).toBeVisible();
-  await expect(showsLink.locator(".sidebar-link__new")).toHaveText("NEW");
   await expect(showsLink).toHaveAttribute("href", "/shows");
 });
 

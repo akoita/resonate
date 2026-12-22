@@ -1354,6 +1354,7 @@ function ReleaseDetailsContent() {
         catalogTrackId: t.id,
         artistId: release.artist?.id || release.artistId,
         source: "remote",
+        aiDisclosure: t.aiDisclosure,
         stems: withPreviewUrlsForMixerStems(t.stems),
       };
     }));
@@ -1459,6 +1460,7 @@ function ReleaseDetailsContent() {
       remoteUrl: remoteUrlOverride || streamUrl,
       remoteArtworkUrl: release?.artworkUrl || undefined,
       source: "remote",
+      aiDisclosure: t.aiDisclosure,
       stems: withPreviewUrlsForMixerStems(t.stems),
     };
   }, [release]);

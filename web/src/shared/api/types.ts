@@ -339,6 +339,8 @@ export type PublicPlaylistTrack = {
   catalogTrackId: string | null;
   releaseId: string | null;
   playable: boolean;
+  /** The track's AI declaration; null for local files, absent on older responses. */
+  aiDisclosure?: AiDisclosure | null;
   /**
    * Why the entry is (not) playable (#1793). Absent on older responses, in
    * which case `playable` alone decides.

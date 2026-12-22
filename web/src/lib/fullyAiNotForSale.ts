@@ -1,3 +1,5 @@
+import type { AiDisclosure } from "./api";
+
 /**
  * ADR-BM-5 amendment (2026-12-05): fully AI-generated music (AI disclosure
  * level `all`) is free to make, play and share, but it is never sold. The
@@ -9,6 +11,14 @@
 export const FULLY_AI_NOT_FOR_SALE_LABEL = "Not for sale";
 export const FULLY_AI_NOT_FOR_SALE_REASON =
   "Fully AI-generated music is free to play and share on Resonate, but it is never sold.";
+
+/** The declaration of a track made with Resonate's own generator: always fully AI. */
+export const FULLY_AI_GENERATED: AiDisclosure = {
+  level: "all",
+  containsAI: "All",
+  facets: [],
+  source: "resonate_native",
+};
 
 /**
  * True when the AI disclosure (an object with `level`, or a bare level

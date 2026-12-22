@@ -30,6 +30,7 @@ export function catalogArtistPlaybackTracks(releases: Release[]): LocalTrack[] {
           ? getReleaseArtworkUrl(release.id, { artworkRevision: release.artworkRevision })
           : undefined),
       source: "remote" as const,
+      aiDisclosure: track.aiDisclosure,
     })),
   );
 }

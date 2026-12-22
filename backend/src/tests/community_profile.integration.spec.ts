@@ -169,6 +169,16 @@ describe("CommunityService public profile integration", () => {
     await prisma.$disconnect();
   });
 
+  it("never names a new profile by its account address (#3030)", async () => {
+    const newcomerId = `0x${Date.now().toString(16).padStart(40, "0")}`;
+    try {
+      const mine = await service.getMyProfile(newcomerId);
+      expect(mine.profile.displayName).toBe("Community member");
+    } finally {
+      await prisma.user.deleteMany({ where: { id: newcomerId } });
+    }
+  });
+
   it("shows opted-in campaign support from trusted pledges without badge sync", async () => {
     const profile = await service.getPublicProfile(userId);
 

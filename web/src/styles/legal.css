@@ -27,8 +27,8 @@
 .report-page__lead { max-width: 640px; margin: 0 0 16px; line-height: 1.6; color: var(--color-muted); }
 .report-page__lead a { color: var(--color-accent); text-underline-offset: 3px; }
 
-/* Invitation-only sign-up: the invitation dialog shows this note beside the
-   button that creates the account, so phones drop it from the top bar. */
+/* Sign-up through a dialog (invitation or email): the dialog shows this note
+   beside the button that creates the account, so phones drop it from the top bar. */
 @media (max-width: 640px) {
   .wallet-legal-links--in-dialog { display: none; }
 }

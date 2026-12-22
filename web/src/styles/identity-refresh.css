@@ -115,12 +115,6 @@
   box-shadow: 2px 0 12px rgba(124, 92, 255, 0.6);
 }
 
-.sidebar-link__new {
-  background: rgba(255, 107, 74, 0.16);
-  color: var(--r-play-soft);
-  border: 1px solid rgba(255, 107, 74, 0.30);
-}
-
 /* User chip — violet avatar glow (account = platform identity). */
 .user-avatar {
   background: var(--r-grad-brand);

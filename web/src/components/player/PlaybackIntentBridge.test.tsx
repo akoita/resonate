@@ -94,6 +94,11 @@ describe("PlaybackIntentBridge helpers", () => {
     ).toBeNull();
   });
 
+  it("keeps the AI declaration the player labels the track from (#3030)", () => {
+    const aiDisclosure = { level: "none" } as NonNullable<typeof catalogTrack.aiDisclosure>;
+    expect(mapCatalogTrackToLocalTrack({ ...catalogTrack, aiDisclosure }).aiDisclosure).toEqual(aiDisclosure);
+  });
+
   it("maps catalog tracks into browser-playable player tracks", () => {
     const track = mapCatalogTrackToLocalTrack(catalogTrack);
 

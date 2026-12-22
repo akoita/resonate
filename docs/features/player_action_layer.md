@@ -497,7 +497,7 @@ open it; the arrow keys, Home and End resize it. The choice is stored per device
 under `resonate.sidebar.v1` (`web/src/lib/sidebarLayout.ts`) and applied by the
 root layout's first-paint script, so the page does not shift on load. Tablets
 always use the rail. The rail (folded or tablet) shows icon tooltips, turns the
-environment label and NEW badges into dots, and hides labels visually only, so
+environment label and new-item badges into dots, and hides labels visually only, so
 links keep their names for screen readers.
 ### Analytics and API
 

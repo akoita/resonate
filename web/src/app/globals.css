@@ -10646,6 +10646,7 @@ a.listener-cohort-detail__action:focus-visible {
 
 .topbar-playlist-btn {
   display: flex;
+  color: var(--color-text);
   align-items: center;
   justify-content: center;
   width: 36px;

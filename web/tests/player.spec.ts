@@ -28,7 +28,7 @@ test.describe("Player Page", () => {
 
     test("PLAYER-02: Now playing label is visible", async ({ page }) => {
         await page.goto("/player");
-        await expect(page.locator("#player-console .studio-label").getByText("Now playing", { exact: true })).toBeVisible();
+        await expect(page.locator("#player-console .studio-label").getByText("Now playing", { exact: true }).filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-03: Volume label is present", async ({ page }) => {
@@ -38,8 +38,9 @@ test.describe("Player Page", () => {
 
     test("PLAYER-04: Track Title is present", async ({ page }) => {
         await page.goto("/player");
-        // Default text when no track is selected
-        await expect(page.getByText("No track selected")).toBeVisible();
+        // Default text when no track is selected. Streaming can briefly leave a
+        // hidden second copy of the page in the DOM: look at the one on screen.
+        await expect(page.getByText("No track selected").filter({ visible: true })).toBeVisible();
     });
 
     test("PLAYER-05: Progress slider is present", async ({ page }) => {

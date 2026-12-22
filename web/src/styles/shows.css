@@ -3383,21 +3383,8 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
- * SIDEBAR "NEW" PILL
+ * SIDEBAR "NEW" MARK
  * ══════════════════════════════════════════════════════════════════ */
-
-.sidebar-link__new {
-  margin-left: auto;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--color-signal);
-  color: #021210;
-  line-height: 1;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-signal) 40%, transparent);
-}
 
 /* A quieter "new" mark that takes no width beside the label. */
 .sidebar-link__dot {

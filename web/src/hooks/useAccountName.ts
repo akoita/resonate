@@ -3,6 +3,16 @@
 import { useEffect, useState } from "react";
 import { getArtistMe, getMyCommunityProfile } from "../lib/api";
 
+/** The name the server gives a profile until its owner chooses one. */
+const UNCHOSEN_PROFILE_NAME = "Community member";
+
+/** A profile name its owner chose: not the default, nor the shortened address older profiles got. */
+export function chosenProfileName(displayName: string | null | undefined): string | null {
+  const name = displayName?.trim();
+  if (!name || name === UNCHOSEN_PROFILE_NAME) return null;
+  return /^0x[0-9a-f]{4,}(?:(?:\.{3}|…)[0-9a-f]{4})?$/i.test(name) ? null : name;
+}
+
 /**
  * The name to show for the signed-in person: their artist name, else the name
  * on their community profile, else nothing (callers then say "Your account").
@@ -19,8 +29,7 @@ async function lookUp(token: string): Promise<string | null> {
   const artistName = artist?.displayName?.trim();
   if (artistName) return artistName;
   const community = await getMyCommunityProfile(token).catch(() => null);
-  const communityName = community?.profile?.displayName?.trim();
-  return communityName || null;
+  return chosenProfileName(community?.profile?.displayName);
 }
 
 export function accountNameFor(token: string): Promise<string | null> {

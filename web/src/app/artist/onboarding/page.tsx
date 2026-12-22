@@ -679,6 +679,7 @@ function ArtistOnboardingPageContent() {
           border-radius: 14px !important;
           padding: 0.875rem 1rem !important;
           font-size: 0.95rem !important;
+          color: var(--color-text) !important;
           transition: all 0.2s !important;
           width: 100% !important;
           box-sizing: border-box !important;

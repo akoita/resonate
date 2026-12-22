@@ -146,6 +146,7 @@ export function mapCatalogTrackToLocalTrack(track: Track): LocalTrack {
     duration: null,
     createdAt: track.createdAt || new Date().toISOString(),
     source: "remote",
+    aiDisclosure: track.aiDisclosure,
     catalogTrackId,
     // Only a single credited identity; never the uploading account's profile.
     artistId: release ? getReleaseCreditProfileId(release) : null,

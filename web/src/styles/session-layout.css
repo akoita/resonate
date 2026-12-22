@@ -148,22 +148,6 @@ html.is-resizing-sidebar .app-sidebar {
     position: relative;
   }
 
-  .app-shell .app-sidebar .sidebar-link__new {
-    position: absolute;
-    top: 7px;
-    left: calc(50% + 6px);
-    width: 9px;
-    height: 9px;
-    padding: 0;
-    margin: 0;
-    border-radius: 50%;
-    border: 2px solid var(--studio-surface, #0e0d16);
-    background: var(--r-play, #ff6b4a);
-    font-size: 0;
-    line-height: 0;
-    letter-spacing: 0;
-  }
-
   .app-shell .app-sidebar .env-badge {
     position: absolute;
     top: calc(var(--space-5) - 2px);
@@ -207,22 +191,6 @@ html.is-resizing-sidebar .app-sidebar {
     position: relative;
     justify-content: center;
     padding: 10px 0;
-  }
-
-  html[data-sidebar="rail"] .app-sidebar .sidebar-link__new {
-    position: absolute;
-    top: 7px;
-    left: calc(50% + 6px);
-    width: 9px;
-    height: 9px;
-    padding: 0;
-    margin: 0;
-    border-radius: 50%;
-    border: 2px solid var(--studio-surface, #0e0d16);
-    background: var(--r-play, #ff6b4a);
-    font-size: 0;
-    line-height: 0;
-    letter-spacing: 0;
   }
 
   html[data-sidebar="rail"] .app-sidebar .env-badge {
