@@ -5591,6 +5591,30 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "live",
+        heading: "When your release is live",
+        blocks: [
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/release-live.png`,
+              alt: "The 'Your music is live' window for Glass Rivers by Aya Lune, with the cover, the song's waveform, a link with a Copy link button, sharing buttons and links to save a square or story image.",
+              caption: "Shown the first time you open a release that just went live.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Copy link", description: "Anyone who opens it can listen, without an account. In a chat it shows a picture of your release." },
+              { term: "Save an image", description: "Your cover and the real shape of your song, square for a post or tall for a story. Find both again under Share on the release page." },
+            ],
+          },
+        ],
+      },
+      {
         id: "publish",
         heading: "Rights & publishing",
         blocks: [

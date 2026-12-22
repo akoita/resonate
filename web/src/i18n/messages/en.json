@@ -715,5 +715,21 @@
     "settingTitle": "Ask me how it went",
     "settingBody": "One short question after your first AI DJ session or release, at most one a week. This browser remembers your choice.",
     "addMore": "Add a few words or a picture"
+  },
+  "ReleaseLive": {
+    "title": "Your music is live",
+    "lede": "Anyone with this link can listen right away, without an account.",
+    "link": "Link to your release",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "copiedStatus": "Link copied.",
+    "copyFailed": "The link couldn’t be copied. Select it and copy it yourself.",
+    "share": "Share",
+    "saveImage": "Save an image:",
+    "formats": {
+      "square": "Square",
+      "story": "Story"
+    },
+    "close": "Go to the release"
   }
 }

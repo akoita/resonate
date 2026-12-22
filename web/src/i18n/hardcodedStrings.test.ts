@@ -31,6 +31,8 @@ const MIGRATED_FILES = [
   "src/components/release/ReleaseAbout.tsx",
   "src/components/release/ReleaseArtistNote.tsx",
   "src/components/release/ReleaseShareButton.tsx",
+  "src/components/release/ReleaseLive.tsx",
+  "src/components/release/ReleaseImageLinks.tsx",
   "src/components/feedback/FeedbackButton.tsx",
   "src/components/feedback/FeedbackForm.tsx",
   "src/components/feedback/FeedbackPrompt.tsx",

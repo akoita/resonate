@@ -243,7 +243,29 @@ async function seedDjQueue(page) {
   await page.mouse.move(0, 0);
 }
 
+/** An invented cover for the live screen, drawn here so that no one's artwork is used. */
+const LIVE_COVER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#1c1266"/><stop offset=".7" stop-color="#b0504a"/></linearGradient></defs><rect width="600" height="600" fill="url(#s)"/><circle cx="310" cy="220" r="112" fill="#ffcf70"/><path d="M0 380q120-60 260-20t340-20v260H0z" fill="#7a2a78"/><path d="M0 450q160-50 300-10t300-30v190H0z" fill="#4d1c58"/><path d="M0 520q180-40 320-5t280-20v105H0z" fill="#25132f"/></svg>`;
+
 const AUTH_TARGETS = [
+  ["/about", "release-live.png", {
+    prepare: async (page) => {
+      const createdAt = new Date().toISOString();
+      const release = {
+        id: "guide-live", artistId: "guide-artist", title: "Glass Rivers", primaryArtist: "Aya Lune", status: "ready", type: "single",
+        explicit: false, createdAt, rightsRoute: "STANDARD_ESCROW", artworkMimeType: "image/svg+xml",
+        artist: { id: "guide-artist", displayName: "Aya Lune", userId: "test-user" },
+        tracks: [{ id: "guide-track", title: "Glass Rivers", position: 1, explicit: false, createdAt, processingStatus: "complete", stems: [] }],
+      };
+      // Steady verse, breakdown, louder ending: a shape to look at.
+      const curve = Buffer.from(Array.from({ length: 720 }, (_, i) => 170 + (i > 300 && i < 400 ? -45 : i / 14) + 22 * Math.sin(i * 1.7) * Math.sin(i / 60)));
+      await page.route("**/releases/guide-live", (route) => route.fulfill({ json: release }));
+      await page.route("**/releases/guide-live/artwork**", (route) => route.fulfill({ contentType: "image/svg+xml", body: LIVE_COVER }));
+      await page.route("**/tracks/guide-track/loudness", (route) => route.fulfill({ json: { hz: 20, parts: { original: curve.toString("base64") } } }));
+      await page.goto(`${BASE_URL}/release/guide-live`, { waitUntil: "domcontentloaded", timeout: 90000 });
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("dialog", { name: "Your music is live" }).waitFor({ state: "visible", timeout: 30000 });
+    },
+  }],
   ["/", "tell-us.png", {
     prepare: async (page) => {
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });

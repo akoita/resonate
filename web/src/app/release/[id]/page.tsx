@@ -2,7 +2,7 @@
 
 import { formatRightsRoute } from "../../../lib/rightsRoute";
 import { Suspense, useRef, useEffect, useMemo, useState, useCallback } from "react";
-import { isNewlyLive, offerFeedbackMoment } from "../../../lib/feedback";
+import { isReleaseShareable } from "../../../lib/releaseShare";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -95,6 +95,7 @@ import {
 import { LicensingInfoSection } from "../../../components/release/LicensingInfoSection";
 import { LicenceTermsFold, ReleaseAbout } from "../../../components/release/ReleaseAbout";
 import { ReleaseArtistNote } from "../../../components/release/ReleaseArtistNote";
+import { ReleaseLive } from "../../../components/release/ReleaseLive";
 import { ReleaseShareButton } from "../../../components/release/ReleaseShareButton";
 import { MoreByArtist } from "../../../components/release/MoreByArtist";
 import { DeferredMount } from "../../../components/system/DeferredMount";
@@ -1100,11 +1101,6 @@ function ReleaseDetailsContent() {
       }
     });
   }, [addToast, isOwner, release?.id, token]);
-
-  // #3034: an artist looking at music that just went live may be asked how it went.
-  useEffect(() => {
-    if (isOwner && release && isNewlyLive(release, Date.now())) offerFeedbackMoment("release_live");
-  }, [isOwner, release]);
 
   // Subscribe to WebSocket events for real-time updates
   useWebSockets(
@@ -2290,7 +2286,7 @@ function ReleaseDetailsContent() {
               >
                 {isReleaseSaved ? t("saved") : t("save")}
               </Button>
-              <ReleaseShareButton share={releaseShare} />
+              <ReleaseShareButton share={releaseShare} release={isReleaseShareable(release) ? release : null} />
               <QueueActionsButton
                 tracks={queueSelectionTracks}
                 label={selectedTrackIds.size > 0 ? `Queue ${selectedTrackIds.size} selected` : `Queue ${releaseNoun}`}
@@ -4756,6 +4752,7 @@ function ReleaseDetailsContent() {
       message={errorDetails?.message ?? ""}
       onClose={() => setErrorDetails(null)}
     />
+      {isOwner ? <ReleaseLive release={release} share={releaseShare} /> : null}
     </>
   );
 }
