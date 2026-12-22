@@ -587,6 +587,9 @@ jobs:
             artifact-name: desktop-linux-unpacked
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # The Mac app's ad-hoc signature (desktop/electron-builder.yml) uses no
+      # certificate; without this the builder skips it on pull requests.
+      CSC_FOR_PULL_REQUEST: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
