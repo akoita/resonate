@@ -21,6 +21,15 @@ const START_URL = pathToFileURL(START_PAGE).href;
 /** --r-canvas in the web app (web/src/styles/tokens.css) and start.css. */
 const CANVAS = "#08080F";
 const TITLE_BAR_HEIGHT = 44;
+/**
+ * A thin strip that moves the window on pages without the app's top bar: the
+ * offline page, an error page, or a web app from before it knew this shell.
+ */
+const DRAG_STRIP_CSS = `
+  html:not([data-desktop])::before, html:not(:has(.app-topbar))::before {
+    content: ""; position: fixed; inset: 0 0 auto; height: 14px;
+    z-index: 2147483647; -webkit-app-region: drag;
+  }`;
 /** A load that was replaced by another one; not a failure. */
 const ERR_ABORTED = -3;
 
@@ -176,6 +185,9 @@ function createMainWindow() {
   });
   connection = link;
 
+  webContents.on("dom-ready", () => {
+    void webContents.insertCSS(DRAG_STRIP_CSS).catch(() => {});
+  });
   webContents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
     if (isMainFrame && code !== ERR_ABORTED && isAllowedNavigation(url, config)) void link.lost(url);
   });

@@ -61,6 +61,8 @@ async function run() {
   assert.equal((await js("resonateDesktop.getRuntime()")).webOrigin, origin);
   assert.equal(await js("typeof require"), "undefined");
   assert.equal(win.webContents.navigationHistory.canGoBack(), false);
+  await until("a way to move the window on a page without the top bar", () =>
+    js(`getComputedStyle(document.documentElement, "::before").getPropertyValue("-webkit-app-region") === "drag"`));
   console.log("ok  Try again opens the app, with the bridge and no way back to the start screen");
 
   await js(`window.mini = window.open("about:blank", "resonate-mini-player"); mini.document.body.textContent = "mini"; 0`);
