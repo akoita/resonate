@@ -492,6 +492,13 @@ export class PersonalDataErasureService {
     const introUris = introWhere
       ? (await prisma.trackArtistIntro.findMany({ where: introWhere, select: { uri: true } })).map((row) => row.uri)
       : [];
+    // Pictures added to feedback (#3034), likewise.
+    const feedbackUris = (
+      await prisma.supportRequest.findMany({
+        where: { userId, screenshotUri: { not: null } },
+        select: { screenshotUri: true },
+      })
+    ).flatMap((row) => (row.screenshotUri ? [row.screenshotUri] : []));
     // The picture this person uploaded for their artist profile (#3031), likewise.
     const pictureUris = (
       await prisma.artist.findMany({
@@ -539,7 +546,7 @@ export class PersonalDataErasureService {
 
     // 3c. A recorded voice is personal data: its files go too. After the
     //     commit, and a failed delete is logged by count, never by path.
-    await this.deleteErasedFiles([...introUris, ...pictureUris]);
+    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris]);
 
     const summary: AccountErasureSummary = {
       status: "erased",

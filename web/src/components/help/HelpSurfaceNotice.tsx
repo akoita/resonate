@@ -15,6 +15,7 @@ const SURFACE_LABELS: Record<ProductSurface, string> = {
   sceneScout: "Scene Scout cards",
   sonicRadar: "Sonic Radar",
   desktopApp: "the desktop app",
+  feedback: "the Tell us button",
 };
 
 /**

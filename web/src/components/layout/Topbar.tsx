@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations, type Messages } from "next-intl";
 import ConnectButton from "../auth/ConnectButton";
+import { FeedbackButton } from "../feedback/FeedbackButton";
 import NotificationBell from "../notifications/NotificationBell";
 import TopbarSearch from "./TopbarSearch";
 import { useUIStore } from "../../lib/uiStore";
@@ -124,6 +125,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
         </Link>
+        <FeedbackButton />
         <NotificationBell />
         {actions ?? <ConnectButton />}
       </div>

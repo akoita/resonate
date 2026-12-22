@@ -682,5 +682,38 @@
     "playTrack": "Play {title}",
     "releases": "Releases",
     "from": "From {release}"
+  },
+  "Feedback": {
+    "open": "Tell us what you think",
+    "title": "How does this page feel?",
+    "message": "Anything to add? (optional)",
+    "addPicture": "Add a picture (optional)",
+    "preparing": "Getting the picture ready…",
+    "pictureAlt": "The picture you’re sending",
+    "removePicture": "Remove picture",
+    "tapToSend": "Tap one to send",
+    "feelings": {
+      "love": "Love it",
+      "confusing": "Confusing",
+      "broken": "Broken"
+    },
+    "sending": "Sending…",
+    "sentTitle": "Thank you",
+    "sentBody": "The Resonate team reads every message.",
+    "problems": {
+      "picture": "We couldn’t read that picture. Try a PNG or JPEG under 40 MB.",
+      "tooMany": "That’s a lot of feedback for one day, thank you. Please come back tomorrow.",
+      "failed": "It wasn’t sent. Please try again."
+    },
+    "context": "Sent with your account, the kind of page (<code>{page}</code>) and the app version (<code>{version}</code>). Never what you’re listening to.",
+    "moments": {
+      "dj_session": "How was your AI DJ session?",
+      "release_live": "Your music is live. How did it go?"
+    },
+    "notNow": "Not now",
+    "dontAsk": "Don’t ask again",
+    "settingTitle": "Ask me how it went",
+    "settingBody": "One short question after your first AI DJ session or release, at most one a week. This browser remembers your choice.",
+    "addMore": "Add a few words or a picture"
   }
 }

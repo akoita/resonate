@@ -44,6 +44,7 @@ describe("product surfaces over HTTP (#2658)", () => {
       sceneScout: true,
       sonicRadar: true,
       desktopApp: true,
+      feedback: true,
     });
   });
 

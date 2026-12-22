@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { offerFeedbackMoment } from "../../lib/feedback";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
@@ -925,6 +926,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 title: "Session Stopped",
                 message: "Your DJ has paused.",
             });
+            offerFeedbackMoment("dj_session");
             // Refetch history to show the completed session
             setTimeout(() => refetchHistory(), 500);
         } else {

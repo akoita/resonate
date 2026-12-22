@@ -4794,6 +4794,34 @@ export interface AdminSupportRequest {
   replyTo: string | null;
   createdAt: string;
   statusChangedAt: string | null;
+  kind: SupportKind;
+  feeling: FeedbackFeeling | null;
+  /** The page's route, such as `/release/[id]`: never which release. */
+  page: string | null;
+  appVersion: string | null;
+  moment: FeedbackMoment | null;
+  hasScreenshot: boolean;
+}
+
+/** "Tell us" feedback (#3034) shares the support queue as its own kind. */
+export type SupportKind = "request" | "feedback";
+export type FeedbackFeeling = "love" | "confusing" | "broken";
+export type FeedbackMoment = "dj_session" | "release_live";
+
+export interface FeedbackInput {
+  feeling: FeedbackFeeling;
+  message: string;
+  page: string;
+  appVersion: string;
+  moment?: FeedbackMoment;
+  screenshot: File | null;
+}
+
+export interface AdminSupportList {
+  requests: AdminSupportRequest[];
+  counts: Record<SupportRequestStatus, number>;
+  /** Feedback only: how many each page received. */
+  pages: Array<{ page: string; count: number }>;
 }
 
 // ============ Email notices (#2169) ============

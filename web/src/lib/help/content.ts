@@ -7816,7 +7816,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Ask the Resonate team for help, signed in or not, and see whether something is wrong with the service right now. For operators: answering requests and posting a service status.",
     category: "account",
     audiences: ["everyone", "operator"],
-    keywords: ["support", "help", "contact", "question", "problem", "stuck", "status", "outage", "down", "not working", "email us"],
+    keywords: ["support", "help", "contact", "feedback", "tell us", "opinion", "bug", "question", "problem", "stuck", "status", "outage", "down", "not working", "email us"],
     sections: [
       {
         id: "send-a-message",
@@ -7863,7 +7863,36 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Messages you send while signed in are part of your data download, and they are deleted if you delete your account.",
+            text: "Messages and feedback you send while signed in are part of your data download, and they are deleted if you delete your account.",
+          },
+        ],
+      },
+      {
+        id: "tell-us",
+        heading: "Tell us how a page feels",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Signed in, choose the speech bubble at the top of any page and tap Love it, Confusing or Broken. That sends it. Before you tap, you can add a few words or a picture.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/tell-us.png`,
+              alt: "The Tell us panel open under the top bar, with a box for words, a link to add a picture and three buttons: Love it, Confusing and Broken.",
+              caption: "Tapping a feeling sends it.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "list",
+            items: [
+              "We get your account, the kind of page and the app version, shown in the panel. Never which release was open or what you are listening to.",
+              "The team reads all of it but does not answer. If you need an answer, contact support.",
+              "Resonate may ask you itself after an AI DJ session or when your release goes live, at most once a week. Turn that off in Settings, under Help & tips.",
+            ],
           },
         ],
       },
@@ -7887,6 +7916,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Open Support Requests in the sidebar (operators and admins only). New requests are listed first.",
               "Read the message and answer from your own mailbox, using the reply address shown. If there is none, the person cannot be answered.",
+              "Choose Feedback at the top to read what people sent with Tell us, and pick a page to see everything about it.",
               "Choose Mark answered, or Mark closed if no answer is needed. Reopen a request if it needs more work.",
             ],
           },

@@ -115,7 +115,7 @@ describe("support requests (#2667)", () => {
 
   it("lists requests for operators with the reply address, and marks one answered", async () => {
     const created = await service.create(signedIn, { topic: "payments", message: "A question about a payment." });
-    const { requests, counts } = await service.list("new");
+    const { requests, counts } = await service.list({ status: "new" });
     const row = requests.find((r) => r.id === created.id);
     expect(row).toEqual(
       expect.objectContaining({ topic: "payments", signedIn: true, replyTo: `${TEST_PREFIX}contact@example.com` }),
@@ -126,7 +126,7 @@ describe("support requests (#2667)", () => {
     expect(updated.status).toBe("answered");
     const stored = await prisma.supportRequest.findUniqueOrThrow({ where: { id: created.id } });
     expect(stored).toEqual(expect.objectContaining({ status: "answered", statusChangedBy: "operator-1" }));
-    const answered = await service.list("answered");
+    const answered = await service.list({ status: "answered" });
     expect(answered.requests.some((r) => r.id === created.id)).toBe(true);
   });
 
@@ -187,5 +187,62 @@ describe("support requests (#2667)", () => {
       noticeIds.push(targeted.id);
       await expect(notices.endBroadcast(targeted.id)).rejects.toMatchObject({ status: 404 });
     });
+  });
+});
+
+describe("feedback in the support queue (#3034)", () => {
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const files = new Map<string, Buffer>();
+  const storage = {
+    upload: async (data: Buffer, name: string) => (files.set(`mem://${name}`, data), { uri: `mem://${name}` }),
+    download: async (uri: string) => files.get(uri) ?? null,
+    delete: async (uri: string) => void files.delete(uri),
+  };
+  const service = new SupportService(null, undefined, storage as never);
+  const tester = `${TEST_PREFIX}tester`;
+  const page = "/dj/[testRoute]";
+
+  beforeAll(async () => {
+    await prisma.user.create({ data: { id: tester, email: `${tester}@test.resonate` } });
+  });
+  afterAll(async () => {
+    await prisma.supportRequest.deleteMany({ where: { userId: tester } });
+    await prisma.user.deleteMany({ where: { id: tester } });
+  });
+
+  it("keeps feedback apart from messages that wait for an answer", async () => {
+    const { id } = await service.createFeedback(tester, { feeling: "love", page, appVersion: "abc1234", moment: "dj_session" });
+    const feedback = await service.list({ kind: "feedback", page });
+    expect(feedback.requests).toEqual([
+      expect.objectContaining({ id, kind: "feedback", feeling: "love", page, appVersion: "abc1234", moment: "dj_session", message: "", hasScreenshot: false }),
+    ]);
+    expect(feedback.counts.new).toBe(1);
+    expect(feedback.pages).toContainEqual({ page, count: 1 });
+    const requests = await service.list({});
+    expect(requests.requests.some((row) => row.id === id)).toBe(false);
+    expect(requests.pages).toEqual([]);
+  });
+
+  it("stores a picture only when it is one, and serves it back to the queue", async () => {
+    const { id } = await service.createFeedback(tester, { feeling: "broken", page, message: "  The bar overlaps  " }, {
+      buffer: PNG, mimetype: "image/png", size: PNG.length, originalname: "shot.png",
+    } as never);
+    expect(await service.getScreenshot(id)).toEqual({ data: PNG, mimeType: "image/png" });
+    const [row] = (await service.list({ kind: "feedback", page })).requests.filter((item) => item.id === id);
+    expect(row).toMatchObject({ hasScreenshot: true, message: "The bar overlaps" });
+    await expect(service.createFeedback(tester, { feeling: "broken", page }, {
+      buffer: Buffer.from("<svg/>"), mimetype: "image/png", size: 6, originalname: "x.png",
+    } as never)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("refuses a page that names a release, and doesn't use up support messages", async () => {
+    await expect(service.createFeedback(tester, { feeling: "love", page: "/release/9f8e-1234" })).rejects.toMatchObject({ status: 400 });
+    for (let index = 0; index < SUPPORT_REQUESTS_PER_DAY; index += 1) {
+      await service.createFeedback(tester, { feeling: "confusing", page });
+    }
+    await expect(service.create(tester, { topic: "other", message: "Still able to write to support." })).resolves.toMatchObject({ status: "new" });
   });
 });

@@ -2,6 +2,7 @@
 
 import { formatRightsRoute } from "../../../lib/rightsRoute";
 import { Suspense, useRef, useEffect, useMemo, useState, useCallback } from "react";
+import { isNewlyLive, offerFeedbackMoment } from "../../../lib/feedback";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -1099,6 +1100,11 @@ function ReleaseDetailsContent() {
       }
     });
   }, [addToast, isOwner, release?.id, token]);
+
+  // #3034: an artist looking at music that just went live may be asked how it went.
+  useEffect(() => {
+    if (isOwner && release && isNewlyLive(release, Date.now())) offerFeedbackMoment("release_live");
+  }, [isOwner, release]);
 
   // Subscribe to WebSocket events for real-time updates
   useWebSockets(

@@ -11,6 +11,7 @@ import { AddToPlaylistModal } from "../library/AddToPlaylistModal";
 import { ResaleModal } from "../marketplace/ResaleModal";
 import AgentDjContinuation from "../agent/AgentDjContinuation";
 import AnalyticsConsentPrompt from "../analytics/AnalyticsConsentPrompt";
+import FeedbackPrompt from "../feedback/FeedbackPrompt";
 import AccountClosureNotice from "../settings/AccountClosureNotice";
 import PlatformNoticeBanner from "../notifications/PlatformNoticeBanner";
 import AccountStatusBanner from "../account/AccountStatusBanner";
@@ -67,6 +68,8 @@ export default function AppShell({
             * everyone rather than wait for them to find a settings panel. In
             * flow like the notices above, so it never covers a page (#3027). */}
           <AnalyticsConsentPrompt />
+          {/* #3034: one question after a first DJ session or release, never beside the one above. */}
+          <FeedbackPrompt />
           <div ref={stageRef} className="app-stage">
           <main id="main-content" className="app-content" tabIndex={-1}>
             <div className="app-page">

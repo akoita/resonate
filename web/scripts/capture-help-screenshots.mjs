@@ -244,6 +244,13 @@ async function seedDjQueue(page) {
 }
 
 const AUTH_TARGETS = [
+  ["/", "tell-us.png", {
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("button", { name: "Tell us what you think" }).click();
+      await page.getByRole("button", { name: "Love it" }).waitFor({ state: "visible", timeout: 15000 });
+    },
+  }],
   ["/about", "analytics-consent-banner.png", {
     mockAnalyticsConsent: true,
     screenshotSelector: ".analytics-consent-banner",
