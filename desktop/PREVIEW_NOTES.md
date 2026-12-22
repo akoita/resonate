@@ -5,7 +5,7 @@ An early version of the Resonate desktop app, for testers.
 | Your computer | File |
 | --- | --- |
 | Windows | the file ending in `setup.exe` (or `portable.exe`, which runs without installing) |
-| Mac | the file ending in `.dmg` |
+| Mac with an Apple chip (M1 or newer) | the file ending in `.dmg` |
 | Linux | the file ending in `.AppImage`, or `.deb` for Debian and Ubuntu |
 
 ## Before you install

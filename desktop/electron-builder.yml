@@ -24,6 +24,11 @@ nsis:
   allowToChangeInstallationDirectory: true
 mac:
   category: public.app-category.music
+  # No Apple certificate yet. Without any signature, macOS calls a downloaded
+  # app "damaged" and refuses it on Apple silicon; an ad-hoc one gets the usual
+  # "unknown developer" warning. Ad-hoc needs the hardened runtime off.
+  identity: "-"
+  hardenedRuntime: false
   target:
     - dmg
     - zip

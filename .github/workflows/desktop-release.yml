@@ -135,6 +135,14 @@ jobs:
         run: ${{ matrix.build_script }}
         working-directory: desktop
 
+      - name: Check the Mac app's signature
+        if: env.SHOULD_BUILD == 'true' && matrix.platform == 'macos'
+        run: |
+          for app in dist/mac*/Resonate.app; do
+            codesign --verify --deep --strict --verbose=2 "${app}"
+          done
+        working-directory: desktop
+
       - name: List desktop artifacts
         if: env.SHOULD_BUILD == 'true'
         shell: bash
