@@ -66,8 +66,8 @@ npm run dist:linux
 ```
 
 GitHub Actions can build downloadable desktop artifacts from
-`Desktop Release Artifacts`. The workflow runs automatically for `v*` and
-`desktop-v*` tags and can also be started manually from the Actions tab. Tag
+`Desktop Release Artifacts`. The workflow runs automatically for `v*`
+tags and can also be started manually from the Actions tab. Tag
 builds require the `DESKTOP_WEB_URL` repository variable so release artifacts do
 not accidentally point at localhost. Manual runs can override that value with
 the `desktop_web_url` input.

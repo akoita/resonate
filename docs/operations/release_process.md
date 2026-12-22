@@ -357,6 +357,21 @@ include the GitHub Actions app; without it, the owner runs the same
 
 Never use `v*` for a sprint report.
 
+## Publish A Desktop Preview
+
+Testers get desktop installers from a GitHub pre-release, separate from the
+software release train:
+
+1. Run **Desktop Release Artifacts** on `main` with `platform` set to `all`,
+   the `desktop_web_url` to open, and `publish_release` off.
+2. Check the notes in `desktop/PREVIEW_NOTES.md`.
+3. Run **Desktop Preview** (`.github/workflows/desktop-preview.yml`) on `main`
+   with that run's id and the next preview number.
+
+It publishes those exact files as `desktop-preview-<number>`, marked as a
+pre-release and never as the latest release. It builds and deploys nothing.
+Publish only when the owner asks. Never use `v*` for a preview.
+
 ## Hotfix
 
 1. Triage severity and identify the currently supported source and
