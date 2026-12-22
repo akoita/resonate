@@ -5000,6 +5000,7 @@ export type AdminAuditAction =
   | "remix_watermark.evidence_attached"
   | "support.requests_viewed"
   | "support.request_status_changed"
+  | "support.screenshot_viewed"
   | "preview_measures.viewed"
   | "composition.usage_exported"
   | "composition.support_viewed";
