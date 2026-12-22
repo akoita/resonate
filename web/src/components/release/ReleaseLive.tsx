@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { getTrackLoudness, type Release } from "../../lib/api";
+import { getReleaseArtworkUrl, getTrackLoudness, type Release } from "../../lib/api";
 import { isNewlyLive, offerFeedbackMoment } from "../../lib/feedback";
 import { listeningShareMessage, listeningShareUrl, type ShareableTrack } from "../../lib/listeningShare";
 import type { TrackLoudness } from "../../lib/loudness";
@@ -23,7 +23,7 @@ const LOUDNESS_TRIES = 12;
  * cover, its shape, its link and pictures to post. Opens by itself once per
  * release; after that the page is just the page. Render it only for the artist.
  */
-export function ReleaseLive({ release, share, cover }: { release: Release; share: ShareableTrack; cover: string | null }) {
+export function ReleaseLive({ release, share }: { release: Release; share: ShareableTrack }) {
   const [open, setOpen] = useState(false);
   const shown = useRef(false);
   useEffect(() => {
@@ -42,7 +42,6 @@ export function ReleaseLive({ release, share, cover }: { release: Release; share
     <LiveDialog
       release={release}
       share={share}
-      cover={cover}
       onClose={() => {
         setOpen(false);
         // How it went is asked once the moment itself is over (#3034).
@@ -52,10 +51,11 @@ export function ReleaseLive({ release, share, cover }: { release: Release; share
   );
 }
 
-function LiveDialog({ release, share, cover, onClose }: { release: Release; share: ShareableTrack; cover: string | null; onClose: () => void }) {
+function LiveDialog({ release, share, onClose }: { release: Release; share: ShareableTrack; onClose: () => void }) {
   const t = useTranslations("ReleaseLive");
   const dialog = useRef<HTMLDialogElement>(null);
   const { title, artist } = releaseShareNames(release);
+  const cover = release.artworkMimeType ? getReleaseArtworkUrl(release.id, { artworkRevision: release.artworkRevision }) : null;
   const link = listeningShareUrl(window.location.origin, share, "copy") ?? "";
   const loudness = useOpeningLoudness(release.tracks?.[0]?.id);
   const picture = useShareFile(releaseImagePath(release, "square"));

@@ -4752,7 +4752,7 @@ function ReleaseDetailsContent() {
       message={errorDetails?.message ?? ""}
       onClose={() => setErrorDetails(null)}
     />
-      {isOwner ? <ReleaseLive release={release} share={releaseShare} cover={getCatalogReleaseArtworkUrl(release) ?? null} /> : null}
+      {isOwner ? <ReleaseLive release={release} share={releaseShare} /> : null}
     </>
   );
 }
