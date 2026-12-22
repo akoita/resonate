@@ -7,6 +7,7 @@ import { useTranslations, type Messages } from "next-intl";
 import ConnectButton from "../auth/ConnectButton";
 import { FeedbackButton } from "../feedback/FeedbackButton";
 import NotificationBell from "../notifications/NotificationBell";
+import { HistoryButtons } from "./HistoryButtons";
 import TopbarSearch from "./TopbarSearch";
 import { useUIStore } from "../../lib/uiStore";
 import "../../styles/topbar-search.css";
@@ -95,6 +96,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
+        <HistoryButtons />
         <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname)}`)}</div>
       </div>
       <TopbarSearch />

@@ -9,6 +9,8 @@ files:
   - package.json
 asar: true
 compression: normal
+# No auto-update yet, so no update metadata; the workflow uploads the files.
+publish: null
 win:
   target:
     - nsis
@@ -26,6 +28,10 @@ mac:
     - dmg
     - zip
 linux:
+  # The package name (@resonate/desktop) is not a valid file name.
+  executableName: resonate
+  # Links the running window to its launcher, for the taskbar icon.
+  syncDesktopName: true
   category: Audio;Music
   maintainer: Resonate
   target:

@@ -1108,6 +1108,40 @@ html.is-resizing-sidebar .app-sidebar {
     align-items: center;
     gap: var(--space-2);
   }
+}
+
+/* Small windows (the desktop app goes down to 1024px): the bar's three groups
+ * tighten together, so the volume never ends past the edge of the screen. */
+@media (min-width: 768px) and (max-width: 1149px) {
+  .app-player {
+    padding-inline: 20px;
+  }
+
+  .app-player .player-buttons {
+    gap: 14px;
+  }
+
+  .app-player .player-end {
+    min-width: 0;
+  }
+
+  .app-player .player-track-info {
+    flex: 0 1 240px;
+    min-width: 0;
+  }
+
+  .app-player .player-details {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .app-player .player-volume .volume-slider {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
 
   .app-player .queue-indicator {
     position: static;

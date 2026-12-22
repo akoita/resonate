@@ -1679,6 +1679,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Your lock screen, notifications, headphone and car buttons, and keyboard media keys show the track and cover. They play, pause, skip and seek.",
+              "On a computer, in Chrome, Edge or the desktop app, Open the mini player keeps a small player on top of your other windows. See The Resonate desktop app.",
               "Added Resonate to your home screen? Opened without a connection, it shows a short You're offline page and reloads by itself once you're back online.",
             ],
           },
@@ -8010,11 +8011,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "desktop-app",
     title: "The Resonate desktop app",
     summary:
-      "Run Resonate as a native desktop app with the same experience as the web, plus native windowing and downloads.",
+      "Resonate in its own window on Windows, macOS and Linux, with a mini player that stays on top of your other apps.",
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     status: "partial",
-    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "electron"],
+    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate"],
     sections: [
       {
         id: "about",
@@ -8022,13 +8023,68 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The desktop app wraps the full Resonate experience in a native window, with proper handling of external links and downloads. It's a convenient way to keep Resonate open alongside your other tools.",
+            text: "Everything you do on the web, in a window of its own. Drag the top bar to move it. It opens again at the size and place you left it.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/desktop-app.png`,
+              alt: "The Resonate desktop app: Back and Forward beside the page's name, the window buttons in the top bar, and the mini player over the bottom right corner with a cover, a title and play controls.",
+              caption: "The desktop app, with the mini player open.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
           },
           {
             kind: "callout",
             tone: "note",
             title: "Still maturing",
-            text: "Installable builds are available. Code signing, notarization, and auto-update are still being finished, so follow the project's release notes for the latest packaged version.",
+            text: "The app isn't signed yet, so your computer may warn you when you install it, and it doesn't update itself. Follow the project's release notes for the latest version.",
+          },
+        ],
+      },
+      {
+        id: "mini-player",
+        heading: "Use the mini player",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Choose Open the mini player beside the volume. A small window with the cover and controls stays on top while you work in other apps. On the web, Chrome and Edge on a computer have it too.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play, previous, next and the bar", description: "The same as in the player. Drag the bar to move through the track." },
+              { term: "Show Resonate", description: "Brings the main window to the front (desktop app)." },
+              { term: "Close the mini player", description: "Closes the small window. The music keeps playing." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "shortcuts",
+        heading: "Keyboard shortcuts",
+        blocks: [
+          {
+            kind: "table",
+            caption: "Desktop app shortcuts",
+            columns: ["To", "Windows and Linux", "macOS"],
+            rows: [
+              ["Open or close the mini player", "Ctrl + Shift + M", "Cmd + Shift + M"],
+              ["Go back or forward", "Alt + Left or Right", "Cmd + [ or ]"],
+              ["Reload", "Ctrl + R", "Cmd + R"],
+            ],
+          },
+        ],
+      },
+      {
+        id: "cant-reach",
+        heading: "If it says it can't reach Resonate",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Check your internet connection. The app keeps trying and opens by itself when Resonate answers. Choose Try again to check right away.",
           },
         ],
       },
