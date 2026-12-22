@@ -1306,7 +1306,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "A featured Shows campaign, or an invitation to start one when none is open for pledges.",
+              "Play: one tap starts a short set from the artists on Resonate, with or without an account. The covers are the songs it plays, and the set changes a little every day.",
+              "When a show is open for pledges, it leads, with Play beside it.",
               "The Tuner: genre and mood chips with a small energy meter.",
               "Your personalized feed: shelves such as Because you save a lot of Afrobeat, New from artists you play and Trending in your genre.",
             ],

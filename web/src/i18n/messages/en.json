@@ -402,5 +402,19 @@
     "contact": "Contact",
     "contactSupport": "Contact support",
     "report": "Report content"
+  },
+  "HomePlayHero": {
+    "title": "Press play. Hear who’s here.",
+    "body": "{count, plural, one {One song} other {# songs}} from the artists on Resonate.",
+    "bodyGuest": "{count, plural, one {One song} other {# songs}} from the artists on Resonate. No account needed.",
+    "play": "Play",
+    "setName": "a first set",
+    "dj": "Meet the AI DJ",
+    "startsWith": "Starts with {title} by {artist}",
+    "startsWithTitle": "Starts with {title}",
+    "emptyTitle": "The first song is still to come.",
+    "emptyBody": "There is nothing to play in the catalog yet. If you make music, yours can be the first.",
+    "emptyUpload": "Upload a song",
+    "emptyShows": "See shows"
   }
 }
