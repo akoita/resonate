@@ -42,6 +42,8 @@ const REVIEWED: Record<string, string> = {
     "The signed-in manager's own managed artist profiles.",
   "src/app/artist/management/page.tsx|`/artist/${encodeURIComponent(artist.id)}":
     "The manager's own managed artist profiles.",
+  "src/app/artist/onboarding/page.tsx|`/artist/${encodeURIComponent(artist.id)}":
+    "The profile the signed-in artist just created.",
   "src/app/artist/[id]/page.tsx|artistProfileHref(artist.id)":
     "The artist page linking to itself.",
   "src/lib/shows.ts|artistProfileHref(campaign.artistId)":

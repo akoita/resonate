@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ArtistEnrichmentField, ArtistProfile } from "../../lib/api";
-import { updateArtistProfile } from "../../lib/api";
+import { updateArtistProfile, uploadArtistImage } from "../../lib/api";
 import {
   ARTIST_SOCIAL_LINK_FIELDS,
   ARTIST_SOCIAL_LINK_LABELS,
@@ -15,6 +15,7 @@ import { useToast } from "../ui/Toast";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { ArtistEnrichmentPanel } from "./ArtistEnrichmentPanel";
+import { ArtistPicturePicker } from "./ArtistPicturePicker";
 
 type EditableField = keyof ArtistProfileFormState;
 
@@ -36,6 +37,11 @@ function FieldLabel({ htmlFor, label, suggested }: { htmlFor: string; label: str
   );
 }
 
+/** #3031: whether the saved picture is a file this artist uploaded, not a link they typed. */
+export function isUploadedPicture(artist: Pick<ArtistProfile, "id" | "imageUrl">): boolean {
+  return Boolean(artist.imageUrl?.includes(`/artists/${artist.id}/image?`));
+}
+
 type ArtistProfileEditorProps = {
   artist: ArtistProfile;
   isOwner: boolean;
@@ -51,6 +57,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
   const { addToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [picture, setPicture] = useState<File | null>(null);
   const [form, setForm] = useState<ArtistProfileFormState>(() =>
     artistProfileFormStateFromProfile(artist),
   );
@@ -62,6 +69,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
   const startEditing = () => {
     setForm(artistProfileFormStateFromProfile(artist));
+    setPicture(null);
     setSuggested(new Set());
     setIsEditing(true);
   };
@@ -105,7 +113,9 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
     setSaving(true);
     try {
-      const updated = await updateArtistProfile(token, artist.id, payload.body);
+      let updated = await updateArtistProfile(token, artist.id, payload.body);
+      if (picture) updated = await uploadArtistImage(token, artist.id, picture);
+      setPicture(null);
       onSaved(updated);
       setSuggested(new Set());
       setIsEditing(false);
@@ -155,12 +165,22 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
         />
       )}
 
+      <ArtistPicturePicker
+        name={artist.displayName}
+        currentUrl={form.imageUrl.trim() || null}
+        file={picture}
+        onChange={setPicture}
+        onRemoveCurrent={() => updateField("imageUrl", "")}
+        disabled={saving}
+      />
+
       <div className={fieldClass("imageUrl")}>
-        <FieldLabel htmlFor="artist-edit-imageUrl" label="Image URL" suggested={suggested.has("imageUrl")} />
+        <FieldLabel htmlFor="artist-edit-imageUrl" label="Or use a picture link" suggested={suggested.has("imageUrl")} />
         <Input
           id="artist-edit-imageUrl"
           aria-describedby={describedBy("imageUrl", "artist-edit-imageUrl")}
-          value={form.imageUrl}
+          // An uploaded picture has an address too, but it means nothing to the artist.
+          value={isUploadedPicture({ id: artist.id, imageUrl: form.imageUrl }) ? "" : form.imageUrl}
           onChange={(e) => updateField("imageUrl", e.target.value)}
           placeholder="https://..."
           maxLength={2048}

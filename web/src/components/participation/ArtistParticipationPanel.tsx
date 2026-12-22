@@ -20,6 +20,7 @@ import {
   changedChoices,
   choiceIsOn,
   describeChange,
+  groupStateLine,
   withChoice,
 } from "../../lib/participationChoices";
 import { AgreementText } from "../legal/AgreementText";
@@ -127,9 +128,9 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
     }
   };
 
-  const choiceGroup = (group: ChoiceGroup) => (
+  const choiceGroup = (group: ChoiceGroup, folded = false) => (
     <fieldset key={group} className={styles.choices} disabled={busy || (needsAcceptance && unavailable)}>
-      <legend className={styles.legend}>{CHOICE_GROUP_LEGENDS[group]}</legend>
+      <legend className={folded ? styles.hiddenLegend : styles.legend}>{CHOICE_GROUP_LEGENDS[group]}</legend>
       {PARTICIPATION_CHOICES.filter((choice) => choice.group === group).map((choice) => (
         <label key={choice.setting} className={styles.choice}>
           <input
@@ -143,7 +144,7 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
           </span>
         </label>
       ))}
-      {group === "music" && choiceIsOn(draft, "aiRemixApproval") ? (
+      {mode === "settings" && group === "music" && choiceIsOn(draft, "aiRemixApproval") ? (
         <p className={styles.notice}>
           <Link href="/artist/remix-approvals">See remixes waiting for your approval</Link>
         </p>
@@ -159,7 +160,18 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
   const choiceList = (
     <>
       {choiceGroup("music")}
-      {choiceGroup("agents")}
+      {mode === "onboarding" ? (
+        // #3031: folded during setup. The summary keeps each default in sight.
+        <details className={styles.fold}>
+          <summary>
+            <strong>{CHOICE_GROUP_LEGENDS.agents}</strong>
+            <small>{groupStateLine(draft, "agents")}</small>
+          </summary>
+          {choiceGroup("agents", true)}
+        </details>
+      ) : (
+        choiceGroup("agents")
+      )}
     </>
   );
 

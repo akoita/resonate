@@ -5742,13 +5742,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Before your first upload, Resonate shows the artist participation agreement and four choices about how your music may be used. Read it, set your choices, tick that you accept and select Accept and continue. Resonate keeps the version you accepted and the date.",
+            text: "Setting up an artist profile takes two short steps. The first is your artist name, with a picture, one line about you and a link if you like.",
+          },
+          {
+            kind: "paragraph",
+            text: "The second is the artist participation agreement and four choices about how your music may be used. Read it, set your choices, tick that you accept and select Accept and continue. Resonate keeps the version you accepted and the date.",
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/artist-agreement.png`,
-              alt: "Step 2 of artist onboarding: the participation agreement in a scrolling box, four choices with tick boxes (remixing, stems as collectibles, asking before AI-assisted remixes are shared, AI use of your music), an I accept box and an Accept and continue button.",
+              alt: "Step 2 of artist setup: the participation agreement in a scrolling box, four choices with tick boxes (remixing, stems as collectibles, asking before AI-assisted remixes are shared, AI use of your music), a folded Agents and my music section that says what is on and off, an I accept box and an Accept and continue button.",
               caption: "Step 2 of setting up your artist profile.",
               width: 1440,
               height: 1400,
@@ -5800,7 +5804,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "AI agents, such as a listener's assistant or an agent helping someone make a video, can find music on Resonate. These choices decide what they may do with yours.",
+            text: "AI agents, such as a listener's assistant or an agent helping someone make a video, can find music on Resonate. These choices decide what they may do with yours. During setup they are folded, with what is on and off in view; open the section to change them.",
           },
           {
             kind: "definitions",
@@ -5856,7 +5860,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Open your artist page and, when you have access, you'll see an \"Edit profile\" button. Use it to set your profile image, a short bio, your website, and links to your social accounts (X, Instagram, TikTok, YouTube, SoundCloud). Other visitors see the page read-only.",
+            text: "Open your artist page and, when you have access, you'll see an \"Edit profile\" button. Use it to upload a picture (it is cropped to a square), or paste a picture link, and to set a short bio, your website, and links to your social accounts (X, Instagram, TikTok, YouTube, SoundCloud). Other visitors see the page read-only.",
           },
           {
             kind: "callout",
@@ -6960,7 +6964,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "Where to verify",
-            text: "Run the human-verification check on your artist profile (artist onboarding). If you open a campaign before you're eligible, the form shows exactly what's missing and the single step that unblocks it — so a submit never fails silently.",
+            text: "Run the human-verification check in Settings, Get paid, under Your artist payouts. If you open a campaign before you're eligible, the form shows exactly what's missing and the single step that unblocks it — so a submit never fails silently.",
           },
         ],
       },

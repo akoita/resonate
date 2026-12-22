@@ -1155,10 +1155,11 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     reason:
       "`Artist.userId` is nullable by design: the legacy owner link is cleared while the profile and "
       + "catalogue survive for the people who bought them.",
-    scrub: ["payoutAddress"],
+    scrub: ["payoutAddress", "imageStorageUri", "imageMimeType"],
     matchOn: "userId",
     note:
-      "`displayName`, `summary` and `website` are deliberately kept — the released catalogue is "
+      "A picture the person uploaded (#3031) is likely a photo of them: its file is deleted and `imageUrl` "
+      + "cleared with it, while a web link stays. `displayName`, `summary` and `website` are deliberately kept — the released catalogue is "
       + "published under them. The enrichment reference ids (`musicbrainzArtistId`, `wikidataQid`, "
       + "`externalIdMatchConfidence`, `externalIdMatchedAt`, #2258) are public reference metadata about "
       + "the catalogue's artist, kept for the same reason and the catalog attestation report. `payoutAddress` goes so no later payout routes to the erased person's wallet. "

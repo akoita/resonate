@@ -21,6 +21,8 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
   on: string;
   off: string;
   label: string;
+  /** Names the choice in one line with its on or off state. */
+  shortLabel?: string;
   help: string;
 }> = [
   {
@@ -61,6 +63,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
     on: "allowed",
     off: "disabled",
     label: "Allow my music in assistant focus sessions",
+    shortLabel: "Assistant focus sessions",
     help: "A listener's AI assistant can include your tracks in a set they play on Resonate while they work. Plays count like any other once the listener confirms.",
   },
   {
@@ -69,6 +72,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
     on: "ask",
     off: "disabled",
     label: "Let creator agents find my music for licensing",
+    shortLabel: "Licensing requests",
     help: "Agents helping with videos or podcasts can find your music and send you a licensing request. Nothing is licensed until you accept.",
   },
   {
@@ -77,6 +81,7 @@ export const PARTICIPATION_CHOICES: ReadonlyArray<{
     on: "ask",
     off: "never",
     label: "Let agents ask to use my music with AI or for training",
+    shortLabel: "AI and training requests",
     help: "Off means never: no agent may use your music with AI tools or to train a model. On, they can only ask you first.",
   },
 ];
@@ -94,6 +99,16 @@ export function withChoice(
   const entry = PARTICIPATION_CHOICES.find((c) => c.setting === setting);
   if (!entry) return choices;
   return { ...choices, [setting]: on ? entry.on : entry.off } as ParticipationConsentChoices;
+}
+
+/**
+ * What a folded group is set to, choice by choice, so nothing that is on by
+ * default is hidden behind the fold (#3031).
+ */
+export function groupStateLine(choices: ParticipationConsentChoices, group: ChoiceGroup): string {
+  return PARTICIPATION_CHOICES.filter((choice) => choice.group === group)
+    .map((choice) => `${choice.shortLabel ?? choice.label}: ${choiceIsOn(choices, choice.setting) ? "on" : "off"}`)
+    .join(" · ");
 }
 
 /** Only the settings whose value differs, for a PATCH. */

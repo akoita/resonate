@@ -1166,6 +1166,10 @@ model Artist {
   profileType               String                        @default("manager")
   claimStatus               String                        @default("claimed")
   imageUrl                  String?
+  /// #3031: set when the picture was uploaded to Resonate; `imageUrl` is then
+  /// the path that serves it. Null when the picture is a web link.
+  imageStorageUri           String?
+  imageMimeType             String?                       @db.VarChar(32)
   summary                   String?                       @db.Text
   socialLinks               Json?
   website                   String?

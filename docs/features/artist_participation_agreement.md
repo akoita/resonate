@@ -14,7 +14,9 @@ change of a choice are recorded with a date, so the platform can show what
 each use of an artist's work was allowed under.
 
 - **Step 2 of artist onboarding** (`/artist/onboarding`) shows the agreement
-  and the choices. An artist who already has a profile but has not accepted
+  and the choices. "Agents and my music" is folded there, and its summary
+  names each of its choices with its current state, so no default is hidden
+  (#3031). The defaults and what is stored are the same. An artist who already has a profile but has not accepted
   the current version sees the same step when they open the upload page.
 - **Settings → Artist → Agreement and consent** shows the version accepted
   and its date, the text, the choices (editable at any time) and the change

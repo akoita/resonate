@@ -39,7 +39,6 @@ const ALLOWED_PAINT_ANIMATIONS = new Set<string>([
   // Active-state or one-off surfaces, not on the idle Home/player path.
   "agent-pulse",
   "ai-glow",
-  "avatarPulse",
   "bg-shine",
   "commLivePulse",
   "immersive-bloom",
