@@ -18,37 +18,17 @@ test.describe("Error Handling & Form Validation", () => {
         await authenticatedPage.goto("/artist/upload");
 
         // Should NOT show auth gate
-        await expect(authenticatedPage.getByText("Sign in to upload releases.")).not.toBeVisible();
+        await expect(authenticatedPage.getByText("Sign in to upload your music.")).not.toBeVisible();
 
         // Should show upload form
-        await expect(authenticatedPage.getByText("Upload your track")).toBeVisible();
+        await expect(authenticatedPage.getByRole("heading", { name: "Upload your music" })).toBeVisible();
     });
 
-    test("ERR-02: Publish button exists in form", async ({ authenticatedPage }) => {
-        await authenticatedPage.goto("/artist/upload");
-        await authenticatedPage.waitForLoadState("networkidle");
-
-        // Publish button should exist
-        const publishBtn = authenticatedPage.getByRole("button", { name: /Publish release/i });
-        await expect(publishBtn).toBeVisible();
-    });
-
-    test("ERR-03: Form has required input fields", async ({ authenticatedPage }) => {
-        await authenticatedPage.goto("/artist/upload");
-        await authenticatedPage.waitForLoadState("networkidle");
-
-        // Check that multiple input fields exist
-        const inputs = authenticatedPage.locator(".ui-input");
-        await expect(inputs.first()).toBeVisible();
-        const count = await inputs.count();
-        expect(count).toBeGreaterThan(0);
-    });
-
-    test("ERR-04: File drop zone has instructions", async ({ authenticatedPage }) => {
+    test("ERR-02: File drop zone has instructions", async ({ authenticatedPage }) => {
         await authenticatedPage.goto("/artist/upload");
         await authenticatedPage.waitForLoadState("networkidle");
 
         // Drop zone should show supported formats
-        await expect(authenticatedPage.getByText(/Supports MP3, WAV, FLAC, AIFF/i)).toBeVisible();
+        await expect(authenticatedPage.getByText(/MP3, WAV, FLAC, AIFF, M4A or OGG/)).toBeVisible();
     });
 });

@@ -1954,94 +1954,7 @@ button.user-profile {
   border: none;
 }
 
-.upload-grid {
-  display: grid;
-  grid-template-columns: 1fr 500px;
-  gap: var(--space-10);
-  height: calc(100vh - 100px);
-  align-items: stretch;
-}
-
-.upload-grid > .ui-card {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.upload-grid > .ui-card > .ui-card-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.upload-drop {
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--color-muted);
-}
-
-.upload-section-title {
-  font-weight: 600;
-  margin-bottom: var(--space-3);
-}
-
-.upload-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.upload-panel > .settings-group {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: var(--space-2);
-}
-
 /* Slim scrollbar for settings panel */
-.upload-panel > .settings-group::-webkit-scrollbar {
-  width: 4px;
-}
-.upload-panel > .settings-group::-webkit-scrollbar-track {
-  background: transparent;
-}
-.upload-panel > .settings-group::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-}
-.upload-panel > .settings-group::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-/* The left pane is height-locked with the rest of `.upload-grid`, so the stem
- * list scrolls inside it instead of being clipped away (#1741). */
-.upload-list {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  align-content: start;
-}
-
-.upload-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
 
 .app-player {
   position: absolute;
@@ -2442,92 +2355,9 @@ button.user-profile {
   justify-content: flex-end;
 }
 
-.upload-item-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.upload-item-name {
-  font-weight: 500;
-  font-size: 14px;
-}
-
-.upload-item.active {
-  background: rgba(124, 92, 255, 0.05);
-  border-color: rgba(124, 92, 255, 0.3);
-}
-
-.upload-item-global {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-bottom: var(--space-4);
-}
-
-.upload-item-global:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.upload-item-artwork {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.03);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.upload-item-artwork img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .artwork-placeholder {
   font-size: 20px;
   opacity: 0.5;
-}
-
-.upload-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  transition: all 0.2s;
-}
-
-.upload-item:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.upload-item-global.active {
-  background: rgba(124, 92, 255, 0.05);
-  border-color: rgba(124, 92, 255, 0.3);
-}
-
-.upload-item-icon {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  font-size: 20px;
 }
 
 /* Tabs */
@@ -2562,17 +2392,6 @@ button.user-profile {
   background: rgba(124, 92, 255, 0.1);
 }
 
-.settings-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  animation: upload-settings-fade-in 0.3s ease;
-}
-
-.track-selection-mini {
-  margin-bottom: 1rem;
-}
-
 .track-select-dropdown {
   width: 100%;
   padding: 0.75rem;
@@ -2605,71 +2424,6 @@ button.user-profile {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.upload-item-remove {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  border: none;
-  color: var(--color-muted);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: all 0.2s ease;
-}
-
-.upload-item-remove:hover {
-  background: rgba(255, 100, 100, 0.1);
-  color: #ff7070;
-}
-
-.upload-status {
-  color: var(--color-muted);
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.upload-status-uploading {
-  color: var(--color-accent);
-}
-
-.upload-status-processing {
-  color: var(--color-accent-2);
-}
-
-.upload-status-ready {
-  color: #4ade80;
-}
-
-.upload-status-error {
-  color: #ff7070;
-}
-
-.upload-drop-active {
-  border-color: var(--color-accent);
-  color: var(--color-text);
-  background: rgba(124, 92, 255, 0.08);
-}
-
-.upload-progress {
-  height: 6px;
-  width: 100%;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  margin-top: var(--space-2);
-}
-
-.upload-progress-bar {
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--color-accent),
-    var(--color-accent-2)
-  );
-  transition: width 0.3s ease;
 }
 
 /* File Drop Zone Component */
@@ -15444,40 +15198,11 @@ tr[draggable="true"]:hover {
  *   so the page can scroll, tightens FileDropZone, and compacts the
  *   upload item rows.
  * ------------------------------------------------------------------ */
-@media (max-width: 1279px) {
-  .upload-grid {
-    grid-template-columns: 1fr 420px;
-    gap: var(--space-6);
-  }
-}
 
 @media (max-width: 767px) {
-  .upload-grid {
-    grid-template-columns: 1fr;
-    height: auto;
-    gap: var(--space-4);
-  }
 
   /* Let each Card render its own natural height instead of flex-capping
    * to the grid row — allows the page to scroll the settings panel. */
-  .upload-grid > .ui-card {
-    overflow: visible;
-    height: auto;
-  }
-
-  .upload-grid > .ui-card > .ui-card-body {
-    overflow: visible;
-  }
-
-  .upload-panel {
-    overflow: visible;
-    min-height: 0;
-  }
-
-  .upload-panel > .settings-group {
-    overflow-y: visible;
-    padding-right: 0;
-  }
 
   .file-drop-zone {
     padding: var(--space-4);
@@ -15490,25 +15215,8 @@ tr[draggable="true"]:hover {
     height: 44px;
   }
 
-  .upload-item {
-    gap: var(--space-2);
-    padding: var(--space-3);
-    flex-wrap: wrap;
-  }
-
   /* Put the remove / action buttons on their own row beneath the title
    * + progress so the wrap layout doesn't squeeze the filename. */
-  .upload-item-header {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  .upload-item-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 /* ------------------------------------------------------------------
@@ -15634,8 +15342,7 @@ tr[draggable="true"]:hover {
   }
 }
 /* Upload form helper copy for managed artist profile vs public credits. */
-.studio-field-help,
-.studio-field-warning {
+.studio-field-help {
   display: block;
   margin-top: 6px;
   font-size: 12px;
@@ -15644,10 +15351,6 @@ tr[draggable="true"]:hover {
 
 .studio-field-help {
   color: var(--color-muted);
-}
-
-.studio-field-warning {
-  color: var(--color-warning, #eab308);
 }
 
 /* ==================================================================

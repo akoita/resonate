@@ -28,14 +28,14 @@ This prevents the picker from silently choosing one artist by name.
 
 ### As an end user (artist)
 
-- **Primary artist** (Release Settings) and **Track artist** (Track Details):
+- **Artist** (beside the cover) and **Track artist, if different** (Track details):
   start typing; matching existing artists appear in a dropdown with avatar and a
   `Unclaimed` badge where relevant. Pick one to reuse it — an inline
   `✓ Linked to existing artist` confirmation appears. To create a new artist,
   keep typing the full name and choose the explicit **“Add new artist …”** row
   (or press Enter when no unique exact match exists). Same-name matches show
   separate rows with profile type and an ID fragment.
-- **Featured artists** (Track Details): a chip field. Search and pick existing
+- **Featured artists** (Track details): a chip field. Search and pick existing
   artists, or type a new name and press Enter / comma to add it. Each name
   becomes a removable chip. Backspace on the empty field removes the last chip.
   Pasting `A, B, C` adds three chips at once.
@@ -61,7 +61,7 @@ degrade to ordinary text inputs.
 
 | Kind | Surface |
 | --- | --- |
-| UI route | `/artist/upload` (Release Settings → Primary artist; Track Details → Track artist, Featured artists) |
+| UI route | `/artist/upload` (Artist; Track details → Track artist, Featured artists) |
 | API | `GET /artists/search?q=&limit=` (JWT) |
 | Backend | `ArtistService.searchByName`, `ArtistController.search` |
 | Frontend | `searchArtists`, `ArtistAutocomplete`, `ArtistTagInput` |

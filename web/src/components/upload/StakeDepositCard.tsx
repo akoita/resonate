@@ -130,6 +130,7 @@ export default function StakeDepositCard({
       {/* Acknowledge button for non-waived stakes */}
       {!isWaived && !acknowledged && onStakeAcknowledged && (
         <button
+          type="button"
           onClick={() => {
             setAcknowledged(true);
             onStakeAcknowledged();

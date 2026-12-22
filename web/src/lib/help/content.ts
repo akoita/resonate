@@ -5394,21 +5394,33 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open Upload and connect your account.",
-              "Add your audio file and cover art.",
-              "Resonate processes the track and separates it into stems (vocals, drums, bass, and more) automatically.",
+              "Open Upload and drop your song, or several for an EP or album. Resonate reads the title, artist, genre and cover saved in the file.",
+              "Check them, and tap the cover to change it.",
+              "Say whether AI helped make each track.",
+              "Choose Publish and confirm with your passkey. Keep the tab open until your files are sent.",
             ],
+          },
+          {
+            kind: "paragraph",
+            text: "You can then leave the page. Resonate separates each track into stems such as vocals, drums and bass, and a notification tells you when your release is live.",
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/upload.png`,
-              alt: "The Upload page with a 'Drop audio files here or browse' drop zone supporting MP3/WAV/FLAC/AIFF, and a Release Settings panel with release type, artwork, release title, primary artist, and genre fields plus a Publish release button.",
-              caption: "The upload studio: drop your audio on the left, fill in release details on the right.",
+              alt: "The Upload page after a song was dropped: the cover with a Change cover button beside the release title, artist and genre; below, the track with the question 'Did AI help make this track?' and Human-made chosen; then Track details, Add another track, More details and Publish.",
+              caption: "Drop a song, check what was read from it, answer the AI question and publish.",
               width: 1440,
-              height: 900,
+              height: 1160,
               source: LOCAL,
             },
+          },
+          {
+            kind: "list",
+            items: [
+              "More details holds the release type, date, label and moods.",
+              "Track details holds featured artists, ISRC, the explicit flag, and writers and publisher.",
+            ],
           },
         ],
       },
@@ -5418,7 +5430,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Before publishing a new upload, choose Human-made, AI-assisted, or Fully AI-generated for every track. For a multi-track release, you can apply one choice to all tracks and then adjust individual tracks.",
+            text: "Before publishing a new upload, choose Human-made, AI-assisted, or Fully AI-generated for every track. For a multi-track release, you can give the same answer for every track and then adjust individual tracks.",
           },
           {
             kind: "definitions",
@@ -5574,12 +5586,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Deposits and upload limits",
-            text: "When publishing takes no Content Protection deposit, the Upload page's Content Protection card says No deposit, and your release is still attested.",
+            text: "When publishing takes no Content Protection deposit, the Upload page shows no deposit step, and your release is still attested.",
           },
           {
             kind: "list",
             items: [
-              "Accounts not yet verified can then publish a limited number of releases and tracks per day and in total. The Upload page shows what's left and holds Publish if an upload would go over.",
+              "Accounts not yet verified can then publish a limited number of releases and tracks per day and in total. The Upload page tells you when you get close, and holds Publish if an upload would go over.",
               "Verified artists have no limits. Bringing a large catalog? Ask us to lift them for your account.",
             ],
           },

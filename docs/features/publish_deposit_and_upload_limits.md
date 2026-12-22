@@ -18,7 +18,8 @@ changes no fee or split.
 ## Who it is for
 
 - **Artists** publish with a passkey attestation only; accounts that are not
-  yet verified see what they may still upload.
+  yet verified see what they may still upload once a limit is close (a fifth
+  or less left after this upload) or reached.
 - **Admins** lift the limits for one account (a known artist with a large
   catalog) or restore them, from the user's record in the admin area.
 
@@ -37,8 +38,9 @@ Any other value, or none, keeps the deposit (`required`).
   caps prices only for releases with an active stake, so without a deposit the
   cap is applied by the app, not the chain.
 - Stakes already deposited are untouched and stay claimable from My Stakes.
-- The Content Protection card on the upload page says "No deposit" and
-  explains that the release is still attested.
+- The upload page then shows no deposit step, only that a passkey confirmation
+  comes first (#3032). Where selling is on, the Content Protection card under
+  **Selling** says "No deposit" and explains the price cap.
 - On a release page, the Content Protection card shows "Deposit: None needed"
   for an unstaked release (the status endpoint returns `depositWaived`), with
   no stake, escrow or "Not staked" status. The stake-backed "Report stolen
