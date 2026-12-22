@@ -1078,8 +1078,9 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     model: "SupportRequest",
     disposition: "delete",
     reason:
-      "Messages the person sent to support while signed in (#2667). They exist to answer the person and have no "
-      + "retention basis once the account is erased.",
+      "Messages the person sent to support while signed in (#2667), and their feedback with any picture they added "
+      + "(#3034). They exist to answer the person or improve the page, and have no retention basis once the account "
+      + "is erased. The stored picture is deleted after the commit.",
   },
   {
     model: "Invitation",

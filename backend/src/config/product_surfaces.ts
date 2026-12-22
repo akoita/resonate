@@ -67,6 +67,11 @@ export const PRODUCT_SURFACES = {
     env: "DESKTOP_APP_ENABLED",
     label: "Desktop app link",
   },
+  // #3034: "Tell us" on every page, for testers.
+  feedback: {
+    env: "FEEDBACK_ENABLED",
+    label: "Feedback",
+  },
 } as const;
 
 export type ProductSurface = keyof typeof PRODUCT_SURFACES;

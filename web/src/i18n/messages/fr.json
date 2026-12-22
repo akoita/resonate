@@ -682,5 +682,38 @@
     "playTrack": "Écouter {title}",
     "releases": "Sorties",
     "from": "Extrait de {release}"
+  },
+  "Feedback": {
+    "open": "Donnez votre avis",
+    "title": "Que pensez-vous de cette page ?",
+    "message": "Quelque chose à ajouter ? (facultatif)",
+    "addPicture": "Ajouter une image (facultatif)",
+    "preparing": "Préparation de l’image…",
+    "pictureAlt": "L’image que vous envoyez",
+    "removePicture": "Retirer l’image",
+    "tapToSend": "Touchez une réponse pour l’envoyer",
+    "feelings": {
+      "love": "J’adore",
+      "confusing": "Pas clair",
+      "broken": "Ça bugue"
+    },
+    "sending": "Envoi…",
+    "sentTitle": "Merci",
+    "sentBody": "L’équipe Resonate lit tous les messages.",
+    "problems": {
+      "picture": "Impossible de lire cette image. Essayez un PNG ou un JPEG de moins de 40 Mo.",
+      "tooMany": "Cela fait beaucoup d’avis pour une journée, merci. Revenez demain.",
+      "failed": "L’envoi a échoué. Réessayez."
+    },
+    "context": "Envoyé avec votre compte, le type de page (<code>{page}</code>) et la version de l’application (<code>{version}</code>). Jamais ce que vous écoutez.",
+    "moments": {
+      "dj_session": "Comment s’est passée votre session AI DJ ?",
+      "release_live": "Votre musique est en ligne. Comment ça s’est passé ?"
+    },
+    "notNow": "Plus tard",
+    "dontAsk": "Ne plus demander",
+    "settingTitle": "Me demander mon avis",
+    "settingBody": "Une courte question après votre première session AI DJ ou votre première sortie, une fois par semaine au plus. Ce navigateur retient votre choix.",
+    "addMore": "Ajouter quelques mots ou une image"
   }
 }

@@ -681,7 +681,9 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     keys: [{ kind: "userId", column: "userId" }],
     note:
       "Added by #2667. Messages this person sent to support while signed in: topic, message, the reply address "
-      + "they gave, status and dates. Requests sent signed out are not linked to an account.",
+      + "they gave, status and dates. Requests sent signed out are not linked to an account. #3034: also their "
+      + "feedback: the feeling, the kind of page, the app version and whether they added a picture (its storage "
+      + "location is redacted).",
   },
   {
     model: "Invitation",
@@ -1091,6 +1093,10 @@ export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, st
   PlayRecord: {
     token:
       "The one-time value that finishes an open play (#3012); while the play is open, whoever holds it could finish it for the listener.",
+  },
+  SupportRequest: {
+    screenshotUri: "Where the picture added to feedback is stored (#3034): a location inside our storage, not a fact about the person.",
+    statusChangedBy: "The operator who last changed the status: another person's id.",
   },
   ResonanceShare: {
     token:

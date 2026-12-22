@@ -4534,11 +4534,25 @@ model SupportRequest {
   statusChangedAt DateTime?
   /// The operator who last changed the status.
   statusChangedBy String?
+  /// request (Contact support) | feedback ("Tell us", #3034)
+  kind            String    @default("request") @db.VarChar(16)
+  /// Feedback only: love | confusing | broken
+  feeling         String?   @db.VarChar(16)
+  /// Feedback only: the kind of page, never which release or person: /release/[id]
+  page            String?   @db.VarChar(200)
+  /// Feedback only: the web build the person was using.
+  appVersion      String?   @db.VarChar(64)
+  /// Feedback only: the question it answered: dj_session | release_live
+  moment          String?   @db.VarChar(32)
+  /// Feedback only: a picture the person chose to add. Deleted with the account.
+  screenshotUri      String?
+  screenshotMimeType String?   @db.VarChar(32)
   user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
   @@index([userId])
   @@index([email, createdAt])
+  @@index([kind, page, createdAt])
 }
 
 /// #2666: an artist's acceptance of one version of the participation

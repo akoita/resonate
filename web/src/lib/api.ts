@@ -41,7 +41,7 @@ import type {
   AdminAuditEventsQuery,
   AdminStepUpChallenge,
   AdminStepUpProof,
-  AdminSupportRequest,
+  AdminSupportList,
   AdminTakedownNotice,
   AdminUserDetail,
   AdminUsersOverview,
@@ -213,6 +213,8 @@ import type {
   SuggestedMomentRange,
   SupportRequestInput,
   SupportRequestReceipt,
+  FeedbackInput,
+  SupportKind,
   SupportRequestStatus,
   TakedownNoticeInput,
   TakedownNoticeReceipt,
@@ -4383,13 +4385,43 @@ export function sendSupportRequest(input: SupportRequestInput, token?: string | 
   );
 }
 
-export function listAdminSupportRequests(token: string, status?: SupportRequestStatus) {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  return apiRequest<{ requests: AdminSupportRequest[]; counts: Record<SupportRequestStatus, number> }>(
-    `/admin/support/requests${query}`,
+/** "Tell us" (#3034): how a page feels, with words and a picture when the person adds them. */
+export function sendFeedback(token: string, input: FeedbackInput) {
+  const body = new FormData();
+  body.append("feeling", input.feeling);
+  body.append("page", input.page);
+  body.append("appVersion", input.appVersion);
+  if (input.message) body.append("message", input.message);
+  if (input.moment) body.append("moment", input.moment);
+  if (input.screenshot) body.append("screenshot", input.screenshot);
+  return apiRequest<{ id: string; createdAt: string }>(
+    "/support/feedback",
+    { method: "POST", body, silentErrorCodes: [400, 429] },
+    token,
+  );
+}
+
+export function listAdminSupportRequests(
+  token: string,
+  filter: { status?: SupportRequestStatus; kind?: SupportKind; page?: string } = {},
+) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filter)) if (value) query.set(name, value);
+  return apiRequest<AdminSupportList>(
+    `/admin/support/requests${query.size ? `?${query}` : ""}`,
     { cache: "no-store" },
     token,
   );
+}
+
+/** The picture someone added to their feedback. Opening it is recorded. */
+export async function getFeedbackScreenshot(token: string, id: string): Promise<Blob> {
+  const response = await fetch(`${API_BASE}/admin/support/requests/${encodeURIComponent(id)}/screenshot`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("The picture could not be loaded.");
+  return response.blob();
 }
 
 export function setSupportRequestStatus(token: string, id: string, status: SupportRequestStatus) {
