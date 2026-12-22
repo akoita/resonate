@@ -19,7 +19,7 @@ enough to post.
 
 `web/src/components/release/ReleaseLive.tsx` opens on the release page for the
 artist, once per release and per browser (`lib/releaseLive.ts`), when the
-release went live in the last week and the public can open it. It shows the
+release was uploaded in the last 14 days and the public can open it. It shows the
 cover, the song's measured waveform, the link with Copy, sharing (the device's
 own share sheet carries the square picture too, where it accepts files), and
 the pictures to save. The pictures stay under **Share** afterwards. The feedback
