@@ -244,12 +244,13 @@ async function seedDjQueue(page) {
 }
 
 const AUTH_TARGETS = [
-  ["/artist/analytics", "analytics-consent-banner.png", {
-    mockSceneScout: true,
+  ["/about", "analytics-consent-banner.png", {
     mockAnalyticsConsent: true,
-    selectors: [".analytics-consent-banner"],
     screenshotSelector: ".analytics-consent-banner",
     prepare: async (page) => {
+      // The question waits for the second page someone opens (#3027).
+      await page.locator('.app-content a[href="/report"]').first().click();
+      await page.locator(".analytics-consent-banner").waitFor({ state: "visible", timeout: 15000 });
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
     },
   }],

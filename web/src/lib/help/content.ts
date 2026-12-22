@@ -3014,7 +3014,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "Your history, your choice",
-            text: "The page is built from the plays you let Resonate remember. If usage measurement is off, new plays are not remembered and the page says so. Resetting your taste memory also starts this page fresh. See Settings & privacy controls.",
+            text: "The page is built from the plays you let Resonate remember. If usage measurement is off, new plays are not remembered, and the empty page says so and lets you turn it on there. Resetting your taste memory also starts this page fresh. See Settings & privacy controls.",
           },
         ],
       },
@@ -7383,7 +7383,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The first time you sign in, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
+            text: "After you have looked around or listened for a little, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
           },
           {
             kind: "list",
@@ -7396,10 +7396,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/analytics-consent-banner.png`,
-              alt: "The Resonate analytics consent banner explains optional usage measurement and gives equally prominent No, do not measure and Yes, measure my use buttons.",
-              caption: "The choice explains optional usage measurement and city demand. Saying no and saying yes have equal weight.",
-              width: 544,
-              height: 411,
+              alt: "The question May we measure how you use Resonate?, one sentence about what is recorded, a What this covers link, and two equal buttons: No, do not measure and Yes, measure my use.",
+              caption: "What this covers opens the full text. Saying no and saying yes have equal weight.",
+              width: 1064,
+              height: 153,
               source: LOCAL,
             },
           },
@@ -7425,7 +7425,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "No answer means no",
-            text: "Until you answer, nothing is recorded. The question waits at the bottom of the screen and does not get in your way — you can keep listening and browsing while you think about it — but it stays until you pick one, because permission only starts when you actively give it.",
+            text: "Until you answer, nothing is recorded. The question sits in a strip under the top bar and never covers the page, so you can keep listening and browsing. It stays until you pick an answer, because permission only starts when you actively give it.",
           },
         ],
       },
