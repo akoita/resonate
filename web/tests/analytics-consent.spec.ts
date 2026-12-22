@@ -40,8 +40,9 @@ for (const width of [360, 390, 1366]) {
     const strip = (await question.boundingBox())!;
     const content = (await page.locator("#main-content").boundingBox())!;
     expect(strip.y + strip.height).toBeLessThanOrEqual(content.y + 1);
-    // The page keeps most of the screen, even on a small phone.
-    expect(strip.height).toBeLessThan(width < 500 ? 240 : 140);
+    // The page keeps most of the screen, even on a small phone. The bound leaves
+    // room for one more line of text when the brand font is not there yet.
+    expect(strip.height).toBeLessThan(width < 500 ? 240 : 180);
 
     const no = question.getByRole("button", { name: "No, do not measure" });
     const yes = question.getByRole("button", { name: "Yes, measure my use" });
