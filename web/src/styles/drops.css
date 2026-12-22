@@ -75,22 +75,22 @@
   justify-content: center;
   gap: 8px;
   padding: 0 16px;
-  border: 1px solid color-mix(in srgb, var(--ds-primary) 55%, transparent);
+  border: 1px solid color-mix(in srgb, rgb(var(--color-accent-rgb)) 55%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ds-primary) 16%, transparent);
+  background: color-mix(in srgb, rgb(var(--color-accent-rgb)) 16%, transparent);
   color: #fff;
   font: 700 14px var(--ds-font-body);
   cursor: pointer;
 }
 
-.drops-card-preview__button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ds-primary) 28%, transparent);
+.drops-card-preview__button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: color-mix(in srgb, rgb(var(--color-accent-rgb)) 28%, transparent);
 }
 
 .drops-card-preview__button[aria-pressed="true"] {
   border-color: var(--ds-primary);
-  background: var(--ds-primary);
-  color: #100f14;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .drops-card-preview__button:disabled {
@@ -108,7 +108,7 @@
   right: 24px;
   padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(12, 11, 16, 0.88);
+  background: rgba(12, 12, 12, 0.88);
   color: #fff;
   font-size: 11px;
   font-weight: 800;

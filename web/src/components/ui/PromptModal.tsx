@@ -106,7 +106,7 @@ export function PromptModal({
                         className="flex-1"
                         style={{
                             background: "var(--color-accent)",
-                            color: "white",
+                            color: "var(--r-on-primary)",
                             border: "none"
                         }}
                     >

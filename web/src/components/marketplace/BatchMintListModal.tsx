@@ -507,8 +507,8 @@ export function BatchMintListModal({
         }
 
         .batch-status-processing {
-          border-color: #8b5cf6;
-          background: rgba(139, 92, 246, 0.08);
+          border-color: rgba(255, 255, 255, 0.55);
+          background: rgba(255, 255, 255, 0.04);
           animation: pulse 1.5s ease infinite;
         }
 
@@ -547,7 +547,7 @@ export function BatchMintListModal({
         .batch-stem-price {
           font-size: 13px;
           font-weight: 600;
-          color: #8b5cf6;
+          color: var(--r-primary-soft);
           flex-shrink: 0;
         }
 
@@ -580,7 +580,7 @@ export function BatchMintListModal({
 
         .batch-progress-bar {
           height: 100%;
-          background: linear-gradient(90deg, #8b5cf6, #10b981);
+          background: #10b981;
           border-radius: 3px;
           transition: width 0.4s ease;
         }
@@ -639,10 +639,10 @@ export function BatchMintListModal({
 
         .batch-btn-confirm {
           padding: 10px 28px;
-          background: #8b5cf6;
+          background: var(--r-primary);
           border: none;
           border-radius: 10px;
-          color: #fff;
+          color: var(--r-on-primary);
           font-size: 14px;
           font-weight: 700;
           cursor: pointer;
@@ -650,7 +650,7 @@ export function BatchMintListModal({
         }
 
         .batch-btn-confirm:hover:not(:disabled) {
-          background: #7c3aed;
+          background: #FFFFFF;
         }
 
         .batch-btn-confirm:disabled {

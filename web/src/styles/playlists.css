@@ -1,7 +1,7 @@
 /*
  * Public playlists (#1216) — share control, visibility badges, saved playlists,
  * and the public playlist viewer. Uses the same tokens as the rest of the app
- * (accent #7c5cff, glass panels, 20px radii).
+ * (accent var(--r-primary), glass panels, 20px radii).
  */
 
 /* Switch primitive */
@@ -25,7 +25,7 @@
   align-items: center;
   padding: 2px;
 }
-.ui-switch.is-on .ui-switch-track { background: var(--color-accent); border-color: var(--color-accent); }
+.ui-switch.is-on .ui-switch-track { background: var(--r-primary); border-color: var(--color-accent); }
 .ui-switch-thumb {
   width: 18px;
   height: 18px;
@@ -50,8 +50,8 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--color-accent);
-  background: rgba(124, 92, 255, 0.14);
-  border: 1px solid rgba(124, 92, 255, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   vertical-align: middle;
 }
@@ -70,14 +70,14 @@
   border-radius: 999px;
   z-index: 2;
 }
-.pl-card-badge.is-public { color: var(--color-accent); background: rgba(124, 92, 255, 0.16); border-color: rgba(124, 92, 255, 0.4); }
+.pl-card-badge.is-public { color: var(--color-accent); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
 /* Inset on the cover art: always inside the image, legible over any artwork. */
 .pl-card-badge--on-cover {
   top: 0.5rem;
   left: 0.5rem;
   backdrop-filter: blur(6px);
 }
-.pl-card-badge--on-cover.is-public { color: #ede9fe; background: rgba(14, 10, 28, 0.78); border-color: rgba(124, 92, 255, 0.55); }
+.pl-card-badge--on-cover.is-public { color: #F5F5F5; background: rgba(13, 13, 13, 0.78); border-color: rgba(255, 255, 255, 0.28); }
 /* A year saved from Resonance: bottom corner, so it never covers "Public". */
 .pl-card-badge--resonance { top: auto; bottom: 0.5rem; color: #ffe1d9; background: rgba(28, 12, 10, 0.78); border-color: rgba(255, 107, 74, 0.55); }
 .pl-resonance-badge { color: #ffb199; background: rgba(255, 107, 74, 0.14); border-color: rgba(255, 107, 74, 0.4); }
@@ -85,7 +85,7 @@
 /* Share control (owner) */
 .pl-share { position: relative; display: inline-block; }
 .pl-share-trigger { display: inline-flex; align-items: center; gap: 0.45rem; }
-.pl-share-trigger.is-public { color: var(--color-accent); border-color: rgba(124, 92, 255, 0.4); }
+.pl-share-trigger.is-public { color: var(--color-accent); border-color: rgba(255, 255, 255, 0.2); }
 .pl-share-popover {
   position: absolute;
   top: calc(100% + 0.6rem);
@@ -134,7 +134,7 @@
   margin: 1.75rem 0 0.85rem;
 }
 .playlist-saved-section .playlist-subsection-title { margin-top: 0.5rem; }
-.playlist-saved-card { border-bottom: 4px solid rgba(124, 92, 255, 0.55); }
+.playlist-saved-card { border-bottom: 4px solid rgba(255, 255, 255, 0.28); }
 .playlist-saved-card.is-unavailable { opacity: 0.55; cursor: not-allowed; border-bottom-color: rgba(255, 255, 255, 0.15); }
 
 /* Public playlist viewer */
@@ -165,7 +165,7 @@
   height: 200px;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 60px rgba(124, 92, 255, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
 .pl-hero-art img { width: 100%; height: 100%; object-fit: cover; }
 .pl-hero-art-fallback {
@@ -175,7 +175,7 @@
   align-items: center;
   justify-content: center;
   font-size: 5rem;
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.25), rgba(124, 92, 255, 0.05));
+  background: rgba(255, 255, 255, 0.09);
 }
 .pl-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .pl-hero-label { display: flex; align-items: center; gap: 0.5rem; }

@@ -95,8 +95,6 @@ function LiveDialog({ release, share, onClose }: { release: Release; share: Shar
   return (
     <dialog ref={dialog} className={styles.live} aria-labelledby="release-live-title" onClose={onClose} data-testid="release-live">
       <div className={styles.liveInner}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- the release's own cover, as a backdrop */}
-        {cover ? <img className={styles.liveBackdrop} src={cover} alt="" /> : null}
         <div className={styles.liveBody}>
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- the release's own cover

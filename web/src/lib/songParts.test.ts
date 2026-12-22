@@ -67,7 +67,7 @@ describe("cover colours", () => {
     const [r, g, b] = rgb(accentOf(fill([192, 32, 32]), 3));
     expect(r).toBeGreaterThan(g + 40);
     expect(Math.abs(g - b)).toBeLessThan(3);
-    expect(accentOf(fill([90, 90, 90]), 3)).toBe("#DAD7E6");
+    expect(accentOf(fill([90, 90, 90]), 3)).toBe("#DADADA");
   });
 
   it("finds each strong colour, then adds neighbours, all different", () => {

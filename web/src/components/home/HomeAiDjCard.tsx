@@ -29,7 +29,7 @@ export default function HomeAiDjCard() {
             key={preset.intent}
             href={aiDjStarterHref(preset.intent)}
             className="ng-aidj-card__starter"
-            style={{ "--starter-gradient": preset.gradient } as CSSProperties}
+            style={{ "--starter-tone": preset.tone } as CSSProperties}
           >
             <span className="ng-aidj-card__swatch" aria-hidden="true" />
             <span>{preset.name}</span>

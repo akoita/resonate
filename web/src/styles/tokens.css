@@ -1,17 +1,14 @@
 :root {
   /* ══════════════════════════════════════════════════════════════
    * Brand (Resonate brand book, 2026-11)
-   * The four core colors from the brand book. Every other color token
-   * derives from or sits alongside these. Guide: docs/brand/README.md.
+   * The four core colors from the brand book. The UI uses neutral greys
+   * plus Tomato (see "Quiet dark" below); the logo keeps all four. Guide: docs/brand/README.md.
    * Code that needs the hex values reads src/lib/brand.ts; keep in sync.
    * ══════════════════════════════════════════════════════════════ */
   --brand-jet-black: #08080F;
   --brand-pure-white: #FFFFFF;
-  --brand-hyacinth-blue: #7C5CFF;   /* platform: nav, structure, actions, AI */
+  --brand-hyacinth-blue: #7C5CFF;   /* logo and brand material only, not the UI */
   --brand-tomato-red: #FF6B4A;      /* sound: playback, now playing, energy */
-  /* Accessible companion the brand book lacks: Hyacinth as *text* is only
-   * 3.9:1 on raised surfaces, so text and icons use this tint (>= 4.8:1). */
-  --brand-hyacinth-text: #9880FF;
   --brand-font: var(--font-ds-body), "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   /* One brand typeface: the display slot points at the body face. */
   --font-ds-display: var(--font-ds-body);
@@ -30,13 +27,10 @@
   --color-text: var(--ds-on-surface);
   --color-muted: var(--ds-on-surface-variant);
   --color-accent: var(--ds-primary-container);
-  /* Accent RGB must match --color-accent (Hyacinth violet). It was left at
-   * the legacy coral value, which made every `rgba(var(--color-accent-rgb))`
-   * border/glow/badge clash with the violet `var(--color-accent)` fills.
-   * Aligning it harmonizes license badges/terms, buy modal, release detail,
-   * and assorted accent surfaces app-wide. Coral now lives only in the
-   * dedicated --r-play* / --r-grad-energy playback tokens. */
-  --color-accent-rgb: 124, 92, 255;
+  /* Mid grey, so the many `rgba(var(--color-accent-rgb), a)` tints and
+   * borders stay as quiet as they were tuned to be. Not the same colour as
+   * --color-accent, which is a full-strength light fill. */
+  --color-accent-rgb: 150, 150, 150;
   --color-accent-2: var(--ds-tertiary);
   --color-border: rgba(255, 255, 255, 0.08);
 
@@ -84,41 +78,43 @@
    * ══════════════════════════════════════════════════════════════ */
 
   /* Canvas & Surfaces */
-  --r-canvas: var(--brand-jet-black);
-  --r-canvas-warm: #0A0912;
-  --r-surface-lowest: #0B0B13;
-  --r-surface-low: #11101E;
-  --r-surface-mid: #161427;
-  --r-surface-high: #1D1B32;
-  --r-surface-highest: #282542;
+  --r-canvas: #0A0A0A;
+  --r-canvas-warm: #0A0A0A;
+  --r-surface-lowest: #0D0D0D;
+  --r-surface-low: #121212;
+  --r-surface-mid: #181818;
+  --r-surface-high: #222222;
+  --r-surface-highest: #2E2E2E;
 
   /* Text & Content */
-  --r-on-surface: var(--brand-pure-white);
-  --r-on-surface-variant: #C4B5FD;
-  /* Was #797295 (4.4:1 on canvas, 3.7:1 on cards): below WCAG AA. */
-  --r-on-surface-muted: #958DB5;
+  --r-on-surface: #F5F5F5;
+  --r-on-surface-variant: #C8C8C8;
+  /* 5.4:1 on the lightest surface, 7.8:1 on canvas. */
+  --r-on-surface-muted: #A3A3A3;
 
   /* Outlines */
-  --r-outline: #2C293F;
-  --r-outline-variant: #1D1B2D;
+  --r-outline: #2C2C2C;
+  --r-outline-variant: #1E1E1E;
 
-  /* Primary: Hyacinth Blue */
-  --r-primary: var(--brand-hyacinth-blue);
-  --r-primary-soft: var(--brand-hyacinth-text);
-  --r-primary-glow: rgba(124, 92, 255, 0.35);
-  --r-on-primary: #FFFFFF;
-  --r-primary-container: #6242E6;
+  /* Primary: a light fill with dark text. Always pair --r-primary as a
+   * background with --r-on-primary, never with white text. */
+  --r-primary: #F5F5F5;
+  --r-primary-soft: #D4D4D4;
+  --r-primary-glow: transparent;
+  --r-on-primary: #0A0A0A;
+  --r-primary-container: #E5E5E5;
+  --r-focus: #F5F5F5;
 
-  /* Secondary: Lavender Blue */
-  --r-secondary: #C4B5FD;
-  --r-secondary-soft: #DCD3FF;
-  --r-secondary-glow: rgba(196, 181, 253, 0.30);
-  --r-on-secondary: #08080F;
+  /* Secondary */
+  --r-secondary: #C8C8C8;
+  --r-secondary-soft: #E0E0E0;
+  --r-secondary-glow: transparent;
+  --r-on-secondary: #0A0A0A;
 
-  /* Tertiary: Silver Lavender */
-  --r-tertiary: #E2DCFF;
-  --r-tertiary-soft: #F0EDFF;
-  --r-on-tertiary: #08080F;
+  /* Tertiary */
+  --r-tertiary: #E5E5E5;
+  --r-tertiary-soft: #F0F0F0;
+  --r-on-tertiary: #0A0A0A;
 
   /* Semantic */
   --r-error: #FF6B6B;
@@ -153,10 +149,13 @@
   --r-radius-full: 9999px;
 
   /* ══════════════════════════════════════════════════════════════
-   * Resonance Duotone — intent layer (2026-06)
-   * The platform speaks in two frequencies on obsidian:
-   *   • Violet  (--r-primary)  = PLATFORM  → nav, structure, progress, AI/agent
-   *   • Coral   (--r-play/...) = SOUND     → playback, now-playing, live energy
+   * Quiet dark: intent layer (2026-12)
+   * One accent on neutral greys, so album covers carry the colour:
+   *   • Tomato  (--r-play/...) = SOUND    → play, now playing, progress
+   *   • Light   (--r-primary)  = ACTION   → the other primary actions
+   *   • Greys                  = PLATFORM → everything else, AI included
+   * No decorative gradients, coloured glows or gradient text.
+   * src/styles/quietDark.test.ts keeps violet from coming back.
    * These are *semantic intents* layered on top of the raw palette so
    * components can say "this is a play surface" rather than hardcoding hex.
    * ══════════════════════════════════════════════════════════════ */
@@ -165,23 +164,22 @@
   --r-play: var(--brand-tomato-red);
   --r-play-soft: #FF8F6B;
   --r-play-warm: #FFB782;
-  --r-play-glow: rgba(255, 107, 74, 0.45);
+  --r-play-glow: transparent;
   --r-on-play: #1A0800;
 
-  /* Agent / autonomous (electric violet) — the AI DJ's living presence.
-   * A more saturated sibling of platform Hyacinth, reserved for agent
-   * context per the design doc ("Electric Violet = agent-only"). */
-  --r-agent: #8B5CF6;
-  --r-agent-soft: #A78BFA;
-  --r-agent-glow: rgba(139, 92, 246, 0.45);
-  --r-grad-agent: radial-gradient(circle at 34% 32%, #C4B5FD 0%, #8B5CF6 55%, #5B3DC4 100%);
+  /* Agent / AI DJ: no colour of its own since the quiet dark theme. */
+  --r-agent: var(--r-primary);
+  --r-agent-soft: var(--r-primary-soft);
+  --r-agent-glow: transparent;
+  --r-grad-agent: linear-gradient(var(--r-primary), var(--r-primary));
 
-  /* Signature gradients */
-  --r-grad-brand: linear-gradient(135deg, #7C5CFF 0%, #9880FF 100%);
-  --r-grad-brand-bright: linear-gradient(135deg, #7C5CFF 0%, #A085FF 60%, #C4B5FD 100%);
-  --r-grad-energy: linear-gradient(135deg, #FF6B4A 0%, #FF8F6B 55%, #FFB782 100%);
-  --r-grad-text: linear-gradient(180deg, #FFFFFF 22%, #C4B5FD 100%);
-  --r-grad-text-energy: linear-gradient(120deg, #FFFFFF 0%, #FFD9C7 50%, #FF8F6B 100%);
+  /* Former gradients, now flat. Kept as images because call sites use them
+   * where only an image is valid (background-image, clipped text). */
+  --r-grad-brand: linear-gradient(var(--r-primary), var(--r-primary));
+  --r-grad-brand-bright: linear-gradient(var(--r-primary), var(--r-primary));
+  --r-grad-energy: linear-gradient(var(--r-play), var(--r-play));
+  --r-grad-text: linear-gradient(var(--r-on-surface), var(--r-on-surface));
+  --r-grad-text-energy: linear-gradient(var(--r-on-surface), var(--r-on-surface));
 
   /* Layered elevation — soft, cinematic, never harsh */
   --r-elev-1: 0 1px 2px rgba(0, 0, 0, 0.40), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
@@ -189,8 +187,8 @@
   --r-elev-3: 0 10px 30px -8px rgba(0, 0, 0, 0.55), 0 30px 70px -18px rgba(0, 0, 0, 0.65);
 
   /* Focused glows for the two frequencies */
-  --r-glow-violet: 0 0 0 1px rgba(124, 92, 255, 0.20), 0 0 28px -2px rgba(124, 92, 255, 0.45);
-  --r-glow-coral: 0 0 0 1px rgba(255, 107, 74, 0.22), 0 0 30px -2px rgba(255, 107, 74, 0.50);
+  --r-glow-violet: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --r-glow-coral: 0 0 0 1px rgba(255, 107, 74, 0.35);
 
   /* Hairline border highlight (top-edge sheen on glass) */
   --r-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 28%);
@@ -219,30 +217,30 @@
    * Existing `--color-*` tokens remain so the rest of the app
    * doesn't break until it's migrated intentionally.
    */
-  --ds-surface: var(--r-canvas);           /* was #15121c */
-  --ds-surface-dim: var(--r-canvas);        /* was #15121c */
-  --ds-surface-bright: #3c3743;
-  --ds-surface-lowest: var(--r-surface-lowest);  /* was #100c16 */
-  --ds-surface-low: var(--r-surface-low);   /* was #1e1a24 */
-  --ds-surface-mid: var(--r-surface-mid);   /* was #221e28 */
-  --ds-surface-high: var(--r-surface-high); /* was #2c2833 */
-  --ds-surface-highest: var(--r-surface-highest); /* was #37333e */
-  --ds-on-surface: var(--r-on-surface);     /* was #e8dfef */
-  --ds-on-surface-variant: var(--r-on-surface-variant); /* was #cdc2d8 */
-  --ds-outline: #968da1;
-  --ds-outline-variant: #4b4455;
-  --ds-primary: var(--r-primary-soft);      /* was #d4bbff — now coral soft */
-  --ds-on-primary: var(--r-on-primary);     /* was #41008b */
-  --ds-primary-container: var(--r-primary); /* was #8a3ffc — now coral */
-  --ds-on-primary-container: #faf1ff;
-  --ds-secondary: #d4bbff;
-  --ds-secondary-container: #55348c;
-  --ds-tertiary: var(--r-tertiary);         /* was #ffb782 — kept */
+  --ds-surface: var(--r-canvas);
+  --ds-surface-dim: var(--r-canvas);
+  --ds-surface-bright: #3A3A3A;
+  --ds-surface-lowest: var(--r-surface-lowest);
+  --ds-surface-low: var(--r-surface-low);
+  --ds-surface-mid: var(--r-surface-mid);
+  --ds-surface-high: var(--r-surface-high);
+  --ds-surface-highest: var(--r-surface-highest);
+  --ds-on-surface: var(--r-on-surface);
+  --ds-on-surface-variant: var(--r-on-surface-variant);
+  --ds-outline: #8C8C8C;
+  --ds-outline-variant: #444444;
+  --ds-primary: var(--r-primary-soft);
+  --ds-on-primary: var(--r-on-primary);
+  --ds-primary-container: var(--r-primary);
+  --ds-on-primary-container: var(--r-on-primary);
+  --ds-secondary: var(--r-secondary);
+  --ds-secondary-container: var(--r-surface-highest);
+  --ds-tertiary: var(--r-tertiary);
   --ds-on-tertiary: #4f2500;
   --ds-tertiary-container: #ad5900;
   --ds-tertiary-fixed: #ffdcc5;
   --ds-tertiary-fixed-dim: #ffb782;
-  --ds-error: var(--r-error);               /* was #ffb4ab */
+  --ds-error: var(--r-error);
 
   --ds-font-display: var(--font-ds-display), "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   --ds-font-body: var(--font-ds-body), "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
@@ -263,21 +261,21 @@
  * it's clear which side of the migration a class comes from.
  */
 @theme {
-  --color-ds-surface: #08080F;
-  --color-ds-surface-low: #11101E;
-  --color-ds-surface-mid: #161427;
-  --color-ds-surface-high: #1D1B32;
-  --color-ds-on-surface: #FFFFFF;
-  --color-ds-on-surface-variant: #C4B5FD;
-  --color-ds-outline: #2C293F;
-  --color-ds-primary: #9880FF;
-  --color-ds-on-primary: #FFFFFF;
-  --color-ds-primary-container: #7C5CFF;
-  --color-ds-secondary: #C4B5FD;
-  --color-ds-tertiary: #E2DCFF;
-  --color-ds-on-tertiary: #08080F;
-  --color-ds-tertiary-fixed: #F0EDFF;
-  --color-ds-tertiary-fixed-dim: #E2DCFF;
+  --color-ds-surface: #0A0A0A;
+  --color-ds-surface-low: #121212;
+  --color-ds-surface-mid: #181818;
+  --color-ds-surface-high: #222222;
+  --color-ds-on-surface: #F5F5F5;
+  --color-ds-on-surface-variant: #C8C8C8;
+  --color-ds-outline: #2C2C2C;
+  --color-ds-primary: #D4D4D4;
+  --color-ds-on-primary: #0A0A0A;
+  --color-ds-primary-container: #F5F5F5;
+  --color-ds-secondary: #C8C8C8;
+  --color-ds-tertiary: #E5E5E5;
+  --color-ds-on-tertiary: #0A0A0A;
+  --color-ds-tertiary-fixed: #F0F0F0;
+  --color-ds-tertiary-fixed-dim: #E5E5E5;
   --font-ds-display: "Be Vietnam Pro", system-ui, sans-serif;
   --font-ds-body: "Be Vietnam Pro", system-ui, sans-serif;
   /* Tailwind's preflight emits its own --font-sans on :root after this file,

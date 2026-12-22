@@ -190,7 +190,7 @@ export function RemixLyria4PilotPanel({
     <section
       aria-labelledby={headingId}
       onKeyDown={handleRegionKeyDown}
-      className="mt-5 rounded-lg border border-purple-500/30 bg-zinc-950/90 p-4 text-zinc-100 remix-lyria4-pilot-panel"
+      className="mt-5 rounded-lg border border-white/15 bg-zinc-950/90 p-4 text-zinc-100 remix-lyria4-pilot-panel"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -202,7 +202,7 @@ export function RemixLyria4PilotPanel({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full border border-purple-400/40 bg-purple-500/15 px-2 py-0.5 text-[11px] font-medium text-purple-200 remix-lyria4-badge-ai">
+          <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-neutral-200 remix-lyria4-badge-ai">
             AI-generated material
           </span>
           <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-200 remix-lyria4-badge-private">
@@ -229,7 +229,7 @@ export function RemixLyria4PilotPanel({
             onChange={(event) =>
               model.onSelectSection(Number.parseInt(event.target.value, 10) || 0)
             }
-            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-section-select"
+            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-section-select"
           >
             {model.sections.length > 0 ? (
               model.sections.map((section) => (
@@ -258,7 +258,7 @@ export function RemixLyria4PilotPanel({
             onChange={(event) =>
               model.onBarsChange(Number.parseInt(event.target.value, 10) || 8)
             }
-            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-bars-select"
+            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-bars-select"
           >
             <option value={4}>4 bars</option>
             <option value={8}>8 bars</option>
@@ -278,7 +278,7 @@ export function RemixLyria4PilotPanel({
             disabled={locked}
             value={model.role}
             onChange={(event) => model.onRoleChange(event.target.value)}
-            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-role-select"
+            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-role-select"
           >
             {LYRIA4_PILOT_ROLES.map((role) => (
               <option key={role} value={role}>
@@ -303,7 +303,7 @@ export function RemixLyria4PilotPanel({
             value={model.prompt}
             onChange={(event) => model.onPromptChange(event.target.value)}
             placeholder="Crisp brushed jazz percussion locking to the piano pocket"
-            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-prompt-input"
+            className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-prompt-input"
           />
         </div>
       </fieldset>
@@ -326,7 +326,7 @@ export function RemixLyria4PilotPanel({
           disabled={quoteDisabled}
           aria-disabled={quoteDisabled || undefined}
           onClick={() => model.onRequestQuote()}
-          className="min-h-8 rounded-md border border-purple-400/50 bg-purple-600/25 px-3 py-1.5 text-xs font-medium text-purple-100 transition-colors hover:bg-purple-600/40 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-quote-btn"
+          className="min-h-8 rounded-md border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-quote-btn"
         >
           {model.quoting ? "Getting quote…" : "Review quote"}
         </button>
@@ -394,7 +394,7 @@ export function RemixLyria4PilotPanel({
               type="button"
               disabled={model.submitting}
               onClick={() => model.onCancelQuote()}
-              className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-cancel-quote-btn"
+              className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-cancel-quote-btn"
             >
               Cancel quote
             </button>
@@ -416,7 +416,7 @@ export function RemixLyria4PilotPanel({
               id={takeSelectId}
               value={selectedJob?.id ?? ""}
               onChange={(event) => model.onSelectJob(event.target.value)}
-              className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-takes-select"
+              className="mt-1 min-h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-takes-select"
             >
               {model.jobs.map((job, idx) => (
                 <option key={job.id} value={job.id}>
@@ -432,7 +432,7 @@ export function RemixLyria4PilotPanel({
               type="button"
               disabled={locked || model.busyAction}
               onClick={() => model.onUndoDecision()}
-              className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 transition-colors hover:border-zinc-400 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-undo-btn"
+              className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 transition-colors hover:border-zinc-400 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-undo-btn"
             >
               Undo decision (0¢)
             </button>
@@ -510,9 +510,9 @@ export function RemixLyria4PilotPanel({
                       aria-pressed={active}
                       aria-label={meta.name}
                       onClick={() => model.onSelectAuditionMode(mode)}
-                      className={`min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-mode-${mode} ${
+                      className={`min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-mode-${mode} ${
                         active
-                          ? "border-purple-400 bg-purple-500/35 text-white"
+                          ? "border-neutral-300 bg-white/20 text-white"
                           : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-white"
                       }`}
                     >
@@ -532,7 +532,7 @@ export function RemixLyria4PilotPanel({
                   type="button"
                   aria-pressed={model.levelMatchEnabled}
                   onClick={() => model.onToggleLevelMatch()}
-                  className={`min-h-8 rounded-md border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-level-match-btn ${
+                  className={`min-h-8 rounded-md border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-level-match-btn ${
                     model.levelMatchEnabled
                       ? "border-sky-400/60 bg-sky-500/20 text-sky-100"
                       : "border-zinc-700 bg-zinc-900 text-zinc-400"
@@ -548,7 +548,7 @@ export function RemixLyria4PilotPanel({
                     type="button"
                     disabled={model.verifyingPreservation}
                     onClick={() => model.onVerifyPreservation(selectedJob.id)}
-                    className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 transition-colors hover:border-zinc-400 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-verify-btn"
+                    className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 transition-colors hover:border-zinc-400 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-verify-btn"
                   >
                     {model.verifyingPreservation
                       ? "Verifying samples…"
@@ -600,7 +600,7 @@ export function RemixLyria4PilotPanel({
                       selectedJob.decisionState === "discarded"
                     }
                     onClick={() => model.onDecideJob(selectedJob.id, "discarded")}
-                    className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-3 py-1 text-xs text-zinc-200 transition-colors hover:border-red-400/60 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-lyria4-discard-btn"
+                    className="min-h-8 rounded-md border border-zinc-600 bg-zinc-900 px-3 py-1 text-xs text-zinc-200 transition-colors hover:border-red-400/60 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-lyria4-discard-btn"
                   >
                     {selectedJob.decisionState === "discarded"
                       ? "Discarded"

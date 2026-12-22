@@ -6,7 +6,7 @@
  * player-console.css — keep their current look. Loaded after
  * identity-refresh.css so it wins over the globals.css library rules.
  *
- * Colour intent follows home-v3.css: violet (--r-primary) = platform and
+ * Colour intent follows home-v3.css: grey (--r-primary) = platform and
  * structure (tabs, selection, focus), coral (--r-play*) = sound.
  */
 
@@ -138,8 +138,8 @@
 
 .library-v3 .library-search-input:focus {
   background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(124, 92, 255, 0.55);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
   transform: none;
 }
 
@@ -252,10 +252,10 @@
 /* Hover must not wash out the selected chip's fill. */
 .library-v3 .library-tab.active,
 .library-v3 .library-tab.active:hover {
-  background: linear-gradient(135deg, #7C5CFF, #A085FF);
-  border-color: #7C5CFF;
-  color: #fff;
-  box-shadow: 0 6px 18px -8px var(--r-primary-glow);
+  background: var(--r-primary);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: var(--r-on-primary);
+  box-shadow: none;
 }
 
 .library-v3 .library-tab__count {
@@ -273,8 +273,8 @@
 }
 
 .library-v3 .library-tab.active .library-tab__count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  background: rgba(10, 10, 10, 0.12);
+  color: var(--r-on-primary);
 }
 
 /* ---------- "Show Stems" switch (a real checkbox, styled) -------------- */
@@ -326,8 +326,9 @@
 }
 
 .library-v3 .library-switch__input:checked {
-  background: linear-gradient(135deg, #7C5CFF, #A085FF);
-  border-color: #7C5CFF;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 .library-v3 .library-switch__input:checked::before {
@@ -379,9 +380,9 @@
 }
 
 .library-v3 .library-license-badge--remix {
-  border-color: rgba(168, 85, 247, 0.4);
-  background: rgba(168, 85, 247, 0.14);
-  color: #d8b4fe;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--r-on-surface-variant);
 }
 
 .library-v3 .library-license-badge--commercial {
@@ -405,8 +406,8 @@
   gap: 8px 16px;
   padding: 10px 14px;
   border-radius: 10px;
-  border: 1px solid rgba(168, 85, 247, 0.28);
-  background: rgba(168, 85, 247, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .library-v3 .library-remix-group__text {
@@ -430,7 +431,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent, #a085ff);
+  color: var(--color-accent, var(--r-primary-soft));
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -454,8 +455,8 @@
 
 .library-v3 .library-item.selected,
 .library-v3 .library-item.selected:hover {
-  background: rgba(124, 92, 255, 0.12);
-  border-color: rgba(124, 92, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .library-v3 .library-item-artwork {
@@ -489,7 +490,7 @@
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 0;
-  background: rgba(8, 8, 15, 0.82);
+  background: rgba(9, 9, 9, 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -574,7 +575,6 @@
   place-items: center;
   color: rgba(255, 255, 255, 0.55);
   background:
-    radial-gradient(120% 120% at 0% 0%, rgba(124, 92, 255, 0.28), transparent 60%),
     linear-gradient(145deg, var(--r-surface-high), var(--r-surface-low));
 }
 
@@ -625,7 +625,6 @@
 /* AI creations: the prompt reads as the tile title (one line). */
 .library-v3 .ai-creation-icon {
   background:
-    radial-gradient(120% 120% at 100% 0%, rgba(160, 133, 255, 0.34), transparent 62%),
     linear-gradient(145deg, var(--r-surface-high), var(--r-surface-low));
   color: var(--r-primary-soft);
 }
@@ -648,9 +647,7 @@
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.07);
   background:
-    var(--r-sheen),
-    radial-gradient(90% 140% at 0% 0%, rgba(124, 92, 255, 0.24), transparent 60%),
-    rgba(255, 255, 255, 0.035);
+    var(--r-sheen), rgba(255, 255, 255, 0.035);
   box-shadow: var(--r-elev-1);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
@@ -781,9 +778,9 @@
 
 .other-device-files__add {
   padding: 6px 12px;
-  border: 1px solid rgba(124, 92, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 999px;
-  background: rgba(124, 92, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -791,7 +788,7 @@
 }
 
 .other-device-files__add:hover:not(:disabled) {
-  background: rgba(124, 92, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .other-device-files__add:disabled {

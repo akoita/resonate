@@ -19,7 +19,7 @@ export const TIER_LABELS: Record<string, string> = {
 export const TIER_COLORS: Record<string, string> = {
   new: "#f59e0b",
   established: "#3b82f6",
-  trusted: "#8b5cf6",
+  trusted: "#D4D4D4",
   verified: "#10b981",
 };
 

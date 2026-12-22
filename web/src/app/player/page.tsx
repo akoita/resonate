@@ -553,15 +553,6 @@ function PlayerContent() {
       data-console-dock={consoleLayout.dock}
       data-console-minimized={consoleLayout.minimized ? "true" : undefined}
     >
-      {/* Mesh Backdrop Layer */}
-      {stageArtworkUrl && (
-        <div
-          className="player-mesh-bg"
-          style={{ backgroundImage: `url(${stageArtworkUrl})` }}
-        />
-      )}
-      <div className="player-mesh-overlay" />
-
       {/* Immersive keeps a hairline of progress on the bottom edge, so the
         * console can recede without taking the playhead with it. */}
       {immersive.active && (

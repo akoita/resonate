@@ -128,13 +128,14 @@
 
 .crates-btn--primary {
   /* --r-primary with white text is 4.34:1; the container shade clears 4.5:1. */
-  background: var(--r-primary-container);
+  background: var(--r-primary);
   border-color: var(--r-primary-container);
   color: var(--r-on-primary);
 }
 
 .crates-btn--primary:hover:not(:disabled) {
-  background: var(--r-primary-container);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   filter: brightness(0.9);
 }
 
@@ -771,7 +772,7 @@
 
 .crates-tab[aria-selected="true"] {
   background: var(--r-surface-highest);
-  box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.28), 0 0 18px -4px rgba(124, 92, 255, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 
@@ -801,11 +802,7 @@
   flex-direction: column;
   gap: var(--r-xs);
   padding: var(--r-lg);
-  background:
-    var(--r-sheen),
-    radial-gradient(120% 140% at 0% 0%, rgba(124, 92, 255, 0.28), transparent 60%),
-    radial-gradient(90% 120% at 100% 100%, rgba(255, 107, 74, 0.14), transparent 60%),
-    var(--r-surface-low);
+  background: var(--r-sheen), var(--r-surface-low);
   border: 1px solid var(--r-outline);
   border-radius: var(--r-radius-lg);
 }
@@ -821,8 +818,7 @@
   transform: translateY(-50%);
   border-radius: 50%;
   background:
-    radial-gradient(circle, var(--r-play) 0 9%, #14141f 9% 11%, transparent 11%),
-    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 7px);
+    radial-gradient(circle, var(--r-play) 0 9%, #151515 9% 11%, transparent 11%), repeating-radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 7px);
   opacity: 0.16;
   pointer-events: none;
 }
@@ -836,11 +832,7 @@
 .crates-hero h1 {
   font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.4rem);
   line-height: 1.15;
-  color: #fff;
-  background: var(--r-grad-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--r-on-surface);
 }
 
 .crates-eyebrow {
@@ -856,7 +848,6 @@
   gap: var(--r-md);
   padding: var(--r-lg);
   background:
-    radial-gradient(100% 120% at 0% 0%, rgba(124, 92, 255, 0.14), transparent 55%),
     var(--r-surface-low);
   border-radius: var(--r-radius-lg);
   transition: box-shadow 0.2s var(--r-ease-out), border-color 0.2s var(--r-ease-out);
@@ -864,7 +855,7 @@
 
 .crates-composer:focus-within {
   border-color: var(--r-primary-soft);
-  box-shadow: var(--r-glow-violet);
+  box-shadow: none;
 }
 
 .crates-composer .crates-field:first-child label {
@@ -928,7 +919,7 @@
 }
 
 .crates-example:hover:not(:disabled) {
-  background: rgba(124, 92, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
   border-color: var(--r-primary-soft);
   color: #fff;
 }
@@ -944,7 +935,8 @@
 }
 
 .crates-btn--glow {
-  background: linear-gradient(135deg, var(--r-primary-container) 0%, #5b3dc4 100%);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   border-color: transparent;
   border-radius: var(--r-radius-full);
   font-weight: 600;
@@ -954,8 +946,9 @@
 }
 
 .crates-btn--glow:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--r-primary-container) 0%, #5b3dc4 100%);
-  box-shadow: var(--r-glow-violet);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  box-shadow: none;
   filter: none;
   transform: translateY(-1px);
 }
@@ -1082,20 +1075,17 @@
   height: 48px;
   border-radius: var(--r-radius-sm);
   background:
-    radial-gradient(circle at 50% 50%, #e8e8f0 0 6%, #14141f 6% 62%, transparent 63%),
-    var(--r-grad-brand);
+    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #151515 6% 62%, transparent 63%), var(--r-primary);
 }
 
 .crates-card-art--1 {
   background:
-    radial-gradient(circle at 50% 50%, #e8e8f0 0 6%, #14141f 6% 62%, transparent 63%),
-    var(--r-grad-energy);
+    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #151515 6% 62%, transparent 63%), var(--r-grad-energy);
 }
 
 .crates-card-art--2 {
   background:
-    radial-gradient(circle at 50% 50%, #e8e8f0 0 6%, #14141f 6% 62%, transparent 63%),
-    var(--r-grad-agent);
+    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #151515 6% 62%, transparent 63%), var(--r-primary);
 }
 
 .crates-card-body {

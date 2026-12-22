@@ -194,8 +194,8 @@ export default function ReleaseRightsUpgradeModal({
       <div className="rights-modal" style={modalStyle} onClick={(event) => event.stopPropagation()}>
         <style>{`
           .rights-modal input:focus, .rights-modal select:focus, .rights-modal textarea:focus {
-            border-color: rgba(124,92,255,0.5) !important;
-            box-shadow: 0 0 0 3px rgba(124,92,255,0.12) !important;
+            border-color: rgba(255, 255, 255, 0.25) !important;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12) !important;
           }
           .rights-modal button:not(:disabled):hover {
             filter: brightness(1.1);
@@ -382,8 +382,8 @@ export default function ReleaseRightsUpgradeModal({
               <span style={{
                 padding: "1px 7px",
                 borderRadius: "999px",
-                background: "rgba(124,92,255,0.15)",
-                color: "#a78bfa",
+                background: "rgba(255, 255, 255, 0.08)",
+                color: "var(--r-primary-soft)",
                 fontSize: "10px",
                 fontWeight: 700,
               }}>
@@ -521,7 +521,7 @@ const modalStyle: React.CSSProperties = {
   width: "min(760px, 100%)",
   maxHeight: "90vh",
   overflowY: "auto",
-  background: "linear-gradient(180deg, rgba(20,20,28,0.98), rgba(14,14,22,0.98))",
+  background: "linear-gradient(180deg, rgba(21, 21, 21, 0.98), rgba(15, 15, 15, 0.98))",
   border: "1px solid rgba(255,255,255,0.08)",
   borderRadius: "24px",
   padding: "24px",
@@ -726,8 +726,8 @@ const secondaryButtonStyle: React.CSSProperties = {
 const primaryButtonStyle: React.CSSProperties = {
   borderRadius: "12px",
   border: "none",
-  background: "linear-gradient(135deg, #7c5cff, #a855f7)",
-  color: "white",
+  background: "var(--r-primary)",
+  color: "var(--r-on-primary)",
   padding: "12px 18px",
   fontWeight: 700,
   transition: "opacity 0.15s, transform 0.1s",

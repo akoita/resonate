@@ -1747,6 +1747,10 @@ async function main() {
         viewport: { width: 1440, height: 900 },
         deviceScaleFactor: 1,
       });
+      // A tip bubble would cover what the picture is meant to show.
+      await publicCtx.addInitScript(() => {
+        localStorage.setItem("resonate.featureTips", JSON.stringify({ off: true, seen: [], lastShownAt: null }));
+      });
       await capture(await publicCtx.newPage(), PUBLIC_TARGETS, "public");
       await publicCtx.close();
     }

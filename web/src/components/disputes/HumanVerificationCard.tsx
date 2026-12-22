@@ -286,13 +286,13 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
                   disabled={!isAvailable}
                   style={{
                     ...providerCardStyle,
-                    borderColor: isSelected ? "rgba(124,92,255,0.4)" : "rgba(255,255,255,0.08)",
-                    background: isSelected ? "rgba(124,92,255,0.08)" : "rgba(255,255,255,0.02)",
+                    borderColor: isSelected ? "rgba(255, 255, 255, 0.2)" : "rgba(255,255,255,0.08)",
+                    background: isSelected ? "rgba(255, 255, 255, 0.04)" : "rgba(255,255,255,0.02)",
                     opacity: isAvailable ? 1 : 0.45,
                     cursor: isAvailable ? "pointer" : "not-allowed",
                   }}
                 >
-                  <div style={{ color: isSelected ? "#a78bfa" : "rgba(255,255,255,0.3)", marginBottom: "6px" }}>
+                  <div style={{ color: isSelected ? "var(--r-primary-soft)" : "rgba(255,255,255,0.3)", marginBottom: "6px" }}>
                     <Icon />
                   </div>
                   <div style={{
@@ -435,7 +435,7 @@ const textareaStyle: React.CSSProperties = {
   width: "100%",
   minHeight: "120px",
   borderRadius: "12px",
-  background: "rgba(8,12,24,0.72)",
+  background: "rgba(12, 12, 12, 0.72)",
   color: "white",
   border: "1px solid rgba(255,255,255,0.08)",
   padding: "12px 14px",

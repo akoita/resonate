@@ -331,7 +331,7 @@ export default function NotificationBell() {
                       display: "block",
                       color: "inherit",
                       textDecoration: "none",
-                      background: "rgba(99, 102, 241, 0.06)",
+                      background: "rgba(255, 255, 255, 0.03)",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -357,7 +357,7 @@ export default function NotificationBell() {
                   onClick={() => { void handleNotificationClick(n); }}
                   style={{
                     ...itemStyle,
-                    background: n.read ? "transparent" : "rgba(99, 102, 241, 0.06)",
+                    background: n.read ? "transparent" : "rgba(255, 255, 255, 0.03)",
                     cursor: "pointer",
                   }}
                 >
@@ -420,7 +420,7 @@ const dropdownStyle: React.CSSProperties = {
   top: "100%",
   right: 0,
   width: "340px",
-  background: "rgba(20, 20, 30, 0.98)",
+  background: "rgba(21, 21, 21, 0.98)",
   border: "1px solid rgba(255,255,255,0.1)",
   borderRadius: "12px",
   boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
@@ -457,7 +457,7 @@ const markAllBtnStyle: React.CSSProperties = {
 };
 
 const openCenterLinkStyle: React.CSSProperties = {
-  color: "#a78bfa",
+  color: "var(--r-primary-soft)",
   fontSize: "11px",
   fontWeight: 600,
   textDecoration: "none",
@@ -488,7 +488,7 @@ const messageStyle: React.CSSProperties = {
 
 const notificationActionHintStyle: React.CSSProperties = {
   fontSize: "10px",
-  color: "#a78bfa",
+  color: "var(--r-primary-soft)",
   marginTop: "6px",
   fontWeight: 600,
 };
@@ -501,5 +501,5 @@ const unreadDotStyle: React.CSSProperties = {
   width: "6px",
   height: "6px",
   borderRadius: "50%",
-  background: "#6366f1",
+  background: "var(--r-primary)",
 };

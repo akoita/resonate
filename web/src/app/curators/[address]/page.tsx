@@ -173,7 +173,7 @@ const panelStyle: CSSProperties = {
   borderRadius: "22px",
   padding: "22px",
   border: "1px solid rgba(255,255,255,0.08)",
-  background: "rgba(8,12,24,0.68)",
+  background: "rgba(12, 12, 12, 0.68)",
 };
 
 const sectionTitleStyle: CSSProperties = {

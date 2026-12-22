@@ -23,15 +23,15 @@ function BannerRings() {
     <svg className="rzb-rings" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="rzb-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9880FF" />
+          <stop offset="0" stopColor="#8C8C8C" />
           <stop offset="1" stopColor="#FF6B4A" />
         </linearGradient>
       </defs>
-      <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(152,128,255,0.35)" strokeDasharray="1 3" />
+      <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(245, 245, 245, 0.2)" strokeDasharray="1 3" />
       <circle cx="50" cy="50" r="38" fill="none" stroke="url(#rzb-ring)" strokeWidth="2.4" />
       <circle cx="49" cy="51" r="27" fill="none" stroke="url(#rzb-ring)" strokeWidth="1.6" opacity="0.8" />
       <circle cx="51" cy="50" r="16" fill="none" stroke="#FF6B4A" strokeWidth="1.2" opacity="0.7" />
-      <circle cx="50" cy="50" r="3" fill="#F4F2FF" />
+      <circle cx="50" cy="50" r="3" fill="#F5F5F5" />
     </svg>
   );
 }

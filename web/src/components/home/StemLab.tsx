@@ -30,12 +30,12 @@ export type StemLabEntry = {
 };
 
 const STEM_ACCENTS: Record<MixerStemType, string> = {
-  vocals: "#C4B5FD",
+  vocals: "#F5F5F5",
   drums: "#FF8F6B",
-  bass: "#7C5CFF",
-  piano: "#E2DCFF",
-  guitar: "#FFB782",
-  other: "#9880FF",
+  bass: "#7FB0C9",
+  piano: "#C8C8C8",
+  guitar: "#E8C27A",
+  other: "#8C8C8C",
 };
 
 function isMixerStemType(type: string): type is MixerStemType {

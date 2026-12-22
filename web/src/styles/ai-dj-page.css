@@ -37,7 +37,7 @@
   max-width: 62ch;
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
+  color: var(--r-on-surface-variant, #F5F5F5);
 }
 
 /* "How your DJ picks" (#2775): the rules, one tap from the page head. */
@@ -85,7 +85,7 @@
 }
 
 .dj-pick-rules-summary:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 2px;
   border-radius: var(--radius-md);
 }
@@ -101,7 +101,7 @@
 .dj-pick-rules-intro,
 .dj-pick-rules-more {
   margin: 0;
-  color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
+  color: var(--r-on-surface-variant, #F5F5F5);
 }
 
 .dj-pick-rules-list {
@@ -117,11 +117,11 @@
 
 .dj-pick-rules-item dd {
   margin: 2px 0 0;
-  color: var(--r-on-surface-variant, rgba(240, 234, 255, 0.78));
+  color: var(--r-on-surface-variant, #F5F5F5);
 }
 
 .dj-pick-rules-more a {
-  color: var(--brand-hyacinth-text);
+  color: var(--r-primary-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -156,7 +156,7 @@
 
 .dj-first__lede {
   margin: 0;
-  color: rgba(240, 234, 255, 0.78);
+  color: #F5F5F5;
 }
 
 .dj-first__moments {
@@ -181,8 +181,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
-  /* The dark wash keeps white text readable on the light gradients. */
-  background: linear-gradient(180deg, rgba(8, 8, 15, 0.28), rgba(8, 8, 15, 0.72)), var(--moment);
+  background: var(--moment);
   color: #fff;
   font: inherit;
   text-align: left;
@@ -238,12 +237,12 @@
   padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  background: rgba(8, 8, 15, 0.6);
-  color: #f0eaff;
+  background: rgba(9, 9, 9, 0.6);
+  color: #F5F5F5;
   font: inherit;
 }
 
-.dj-first__ask input::placeholder { color: rgba(240, 234, 255, 0.6); }
+.dj-first__ask input::placeholder { color: #F5F5F5; }
 
 .dj-first__ask button,
 .dj-meanwhile__play {
@@ -260,7 +259,7 @@
 
 .dj-first__ask button:disabled {
   background: rgba(255, 255, 255, 0.1);
-  color: rgba(240, 234, 255, 0.6);
+  color: #F5F5F5;
   cursor: default;
 }
 
@@ -281,9 +280,9 @@
   gap: 8px 16px;
   margin-top: 12px;
   padding: 12px 16px;
-  border: 1px solid rgba(139, 92, 246, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 12px;
-  background: rgba(139, 92, 246, 0.12);
+  background: rgba(255, 255, 255, 0.06);
   font-size: 0.9rem;
 }
 
@@ -318,14 +317,14 @@
   margin-left: -20px;
   overflow: hidden;
   border-radius: 12px;
-  background: linear-gradient(135deg, #2a2352, #14121f);
+  background: linear-gradient(135deg, #2A2A2A, #141414);
   box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.8);
 }
 
 .dj-meanwhile__cover img { object-fit: cover; }
 .dj-meanwhile__copy { flex: 1 1 240px; }
 .dj-meanwhile__copy h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
-.dj-meanwhile__copy p { margin: 4px 0 0; color: rgba(240, 234, 255, 0.78); }
+.dj-meanwhile__copy p { margin: 4px 0 0; color: #F5F5F5; }
 .dj-meanwhile__play { display: inline-flex; align-items: center; gap: 8px; }
 
 @media (max-width: 767px) {

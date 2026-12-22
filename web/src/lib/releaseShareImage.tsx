@@ -28,8 +28,8 @@ export interface ReleaseImageModel {
   bars: number[];
 }
 
-const TEXT = "#F4F2FF";
-const INK = "#08080F";
+const TEXT = "#F5F5F5";
+const INK = "#0A0A0A";
 const MARK =
   "data:image/svg+xml;base64," +
   btoa(
@@ -90,7 +90,7 @@ function Cover({ model, size }: { model: ReleaseImageModel; size: number }) {
         width: size,
         height: size,
         borderRadius: radius,
-        background: "linear-gradient(135deg, #7C5CFF, #FF6B4A)",
+        background: "#2E2E2E",
         boxShadow: shadow,
       }}
     >
@@ -146,7 +146,7 @@ export function ReleaseImage({ model, format }: { model: ReleaseImageModel; form
         // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- Satori draws images from <img>
         <img src={model.backdrop} width={width} height={height} style={{ position: "absolute", top: 0, left: 0 }} />
       ) : null}
-      <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width, height, background: "linear-gradient(180deg, rgba(8,8,15,0.5), rgba(8,8,15,0.82))" }} />
+      <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width, height, background: "linear-gradient(180deg, rgba(10, 10, 10,0.5), rgba(10, 10, 10,0.82))" }} />
       {wide ? (
         <div style={{ display: "flex", width, height, padding: pad, gap: 56, alignItems: "center" }}>
           <Cover model={model} size={510} />

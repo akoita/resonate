@@ -203,7 +203,7 @@ export function RemixCuesPanel({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-md border border-purple-400/60 bg-purple-600/70 px-3 py-1 text-xs font-semibold text-white hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-md border border-white/30 bg-white/35 px-3 py-1 text-xs font-semibold text-white hover:bg-white/45 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={locked || !changed || problems.length > 0}
           onClick={() => onSave(cuesPayload(draft))}
         >

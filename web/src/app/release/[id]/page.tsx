@@ -403,7 +403,7 @@ const getRightsTone = (route?: string | null) => {
     case "LIMITED_MONITORING":
       return {
         border: "rgba(96, 165, 250, 0.35)",
-        background: "rgba(30, 64, 175, 0.18)",
+        background: "rgba(75, 75, 75, 0.18)",
         color: "#93c5fd",
         badgeBg: "rgba(96, 165, 250, 0.12)",
         icon: "eye" as const,
@@ -2177,8 +2177,8 @@ function ReleaseDetailsContent() {
                 marginTop: 12,
                 padding: "10px 14px",
                 borderRadius: 10,
-                border: "1px solid rgba(139, 92, 246, 0.25)",
-                background: "rgba(139, 92, 246, 0.08)",
+                border: "1px solid rgba(255, 255, 255, 0.13)",
+                background: "rgba(255, 255, 255, 0.04)",
                 maxWidth: 560,
               }}
             >
@@ -2196,7 +2196,7 @@ function ReleaseDetailsContent() {
                         <Link
                           href={`/release/${source.releaseId}`}
                           className="release-remix-source-link"
-                          style={{ color: "#c4b5fd", textDecoration: "underline" }}
+                          style={{ color: "var(--r-on-surface-variant)", textDecoration: "underline" }}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {`View “${source.trackTitle ?? (source.role === "lead" ? "track A" : "track B")}”`}
@@ -2210,7 +2210,7 @@ function ReleaseDetailsContent() {
                     <Link
                       href={`/release/${release.remix.sourceReleaseId}`}
                       className="release-remix-source-link"
-                      style={{ color: "#c4b5fd", textDecoration: "underline" }}
+                      style={{ color: "var(--r-on-surface-variant)", textDecoration: "underline" }}
                       onClick={(e) => e.stopPropagation()}
                     >
                       View source release
@@ -3602,7 +3602,7 @@ function ReleaseDetailsContent() {
           flex-shrink: 0;
           border-radius: 20px;
           overflow: hidden;
-          box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
           border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
@@ -3645,7 +3645,7 @@ function ReleaseDetailsContent() {
           width: 28px;
           height: 28px;
           background: var(--color-accent);
-          color: #fff;
+          color: var(--r-on-primary);
           border-radius: 50%;
           display: flex;
           align-items: center;
@@ -3689,8 +3689,6 @@ function ReleaseDetailsContent() {
              long words wrap instead of forcing the artwork to shrink. */
           font-size: clamp(36px, 4.6cqi, 68px);
           font-weight: 900;
-          /* Room under the baseline: the gradient is clipped to this box, and
-             a tighter one cut the tail off a g or a y. */
           line-height: 1.1;
           padding-bottom: 0.08em;
           margin-bottom: 20px;
@@ -3711,7 +3709,7 @@ function ReleaseDetailsContent() {
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          background: linear-gradient(135deg, var(--color-accent), #fff);
+          background: var(--r-surface-highest);
         }
 
         /* The linked credit renders through <Link>, which styled-jsx does not
@@ -3803,7 +3801,7 @@ function ReleaseDetailsContent() {
         .btn-mixer:hover,
         .btn-mixer.active {
           background: var(--color-accent) !important;
-          color: #fff !important;
+          color: var(--r-on-primary) !important;
         }
 
         .tracklist-section {
@@ -3970,8 +3968,7 @@ function ReleaseDetailsContent() {
         .stem-btn.active {
           background: var(--color-accent);
           border-color: var(--color-accent);
-          color: #fff;
-          box-shadow: 0 0 10px rgba(var(--color-accent-rgb), 0.4);
+          color: var(--r-on-primary);
         }
 
         .track-artist, .track-genre {
@@ -4272,17 +4269,17 @@ function ReleaseDetailsContent() {
         .nft-stem-checkbox {
           width: 16px;
           height: 16px;
-          accent-color: #8b5cf6;
+          accent-color: var(--r-primary);
           cursor: pointer;
           flex-shrink: 0;
         }
 
         .nft-batch-btn {
           padding: 6px 16px;
-          background: #8b5cf6;
+          background: var(--r-primary);
           border: none;
           border-radius: 8px;
-          color: #fff;
+          color: var(--r-on-primary);
           font-size: 13px;
           font-weight: 700;
           cursor: pointer;
@@ -4291,7 +4288,7 @@ function ReleaseDetailsContent() {
         }
 
         .nft-batch-btn:hover {
-          background: #7c3aed;
+          background: #FFFFFF;
           transform: translateY(-1px);
         }
 
@@ -4328,8 +4325,8 @@ function ReleaseDetailsContent() {
         }
 
         .nft-stem-selected {
-          border-color: #8b5cf6 !important;
-          background: rgba(139, 92, 246, 0.1) !important;
+          border-color: rgba(255, 255, 255, 0.55) !important;
+          background: rgba(255, 255, 255, 0.05) !important;
         }
 
         .nft-stems-grid {

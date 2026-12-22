@@ -171,7 +171,6 @@ export default function ConnectButton() {
           onClick={login}
           disabled={status === "loading"}
         >
-          <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -187,7 +186,6 @@ export default function ConnectButton() {
           onClick={startCreate}
           disabled={status === "loading"}
         >
-          <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />

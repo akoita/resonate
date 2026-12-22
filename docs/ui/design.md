@@ -116,6 +116,10 @@ spacing:
 > tone now follow the [Resonate brand guide](../brand/README.md). In particular,
 > Space Grotesk is retired: Be Vietnam Pro is used for headings and body text.
 > The rest of this document is kept for its component history.
+>
+> **Colours superseded (2026-12).** The violet and coral duotone, gradients and
+> glows below are replaced by the quiet dark theme: see the
+> [design system](../features/obsidian_frequency_design_system.md).
 
 
 # Resonate — Design System v2: Obsidian Frequency

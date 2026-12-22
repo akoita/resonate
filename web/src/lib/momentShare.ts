@@ -234,11 +234,11 @@ export function buildOgIngredients(
   edition?: { editionNumber: number } | null,
 ): OgIngredients {
   if (!share) {
-    const hue = 262;
+    const hue = 14;
     return {
       hue,
-      gradientFrom: `hsl(${hue}, 72%, 46%)`,
-      gradientTo: `hsl(302, 64%, 22%)`,
+      gradientFrom: `hsl(${hue}, 60%, 34%)`,
+      gradientTo: `hsl(${hue}, 30%, 12%)`,
       lyric: "A collectible vocal moment",
       lyricFontPx: 76,
       serialLabel: OG_WORDMARK,
