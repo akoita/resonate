@@ -189,6 +189,12 @@ interface PlayerContextType {
     toggleMixerMode: () => void;
     setMixerVolumes: (volumes: Record<string, number>) => void;
     mixerVolumes: Record<string, number>;
+    /** Hear only these stems, in sync with the song (#3035). Null brings back what played before. */
+    soloStems: (types: string[] | null) => void;
+    /** True while `soloStems` is holding the song back. */
+    soloing: boolean;
+    /** Where the song is right now, in seconds: finer than `currentTime`, for drawing. */
+    getPlaybackTime: () => number;
     /** The artist intro playing before the current track in an AI DJ session (#2796), or null. */
     djIntro: { trackId: string; label: string } | null;
     /** End the intro now and start the track. */
@@ -1822,6 +1828,43 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
     }, [volume]);
 
+    const beforeSoloRef = useRef<{ mode: boolean; volumes: Record<string, number> } | null>(null);
+    const [soloing, setSoloing] = useState(false);
+    const switchMixer = useCallback((on: boolean) => {
+        mixerModeRef.current = on;
+        // The full mix stays audible until a stem really plays, so there is no gap.
+        mixerAudioActiveRef.current = false;
+        setMixerAudioActive(false);
+        setMixerMode(on);
+        if (audioRef.current) audioRef.current.volume = volume;
+    }, [volume]);
+    const soloStems = useCallback((types: string[] | null) => {
+        if (types) {
+            beforeSoloRef.current ??= { mode: mixerModeRef.current, volumes: mixerVolumesRef.current };
+            const stems = currentTrack?.stems?.map(stem => stem.type.toLowerCase()) ?? [];
+            // Stems at 0 are not downloaded, so a solo costs one part, not all of them.
+            setMixerVolumes(Object.fromEntries(stems.map(type => [type, types.includes(type) ? 1 : 0])));
+            if (!mixerModeRef.current) switchMixer(true);
+            setSoloing(true);
+            return;
+        }
+        const before = beforeSoloRef.current;
+        if (!before) return;
+        beforeSoloRef.current = null;
+        if (!before.mode) switchMixer(false);
+        setMixerVolumes(before.volumes);
+        setSoloing(false);
+    }, [currentTrack?.stems, setMixerVolumes, switchMixer]);
+    const getPlaybackTime = useCallback(() => audioRef.current?.currentTime ?? 0, []);
+
+    // iPhones ignore a page's volume, so the silenced full mix would still be heard: mute it there.
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        const silenced = mixerMode && mixerAudioActive;
+        audio.muted = silenced && audio.volume > MIXER_MASTER_SILENT_VOLUME * 2;
+    }, [mixerMode, mixerAudioActive]);
+
     // Lock screen, notification, headset and media-key controls.
     const mediaSessionHandlers = React.useMemo<MediaSessionHandlers>(() => ({
         play: () => { if (!isPlaying) togglePlay(); },
@@ -1888,6 +1931,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setRepeatMode: setRepeatModeTo,
         mixerMode,
         toggleMixerMode,
+        soloStems,
+        soloing,
+        getPlaybackTime,
         mixerVolumes,
         setMixerVolumes,
         djIntro,
@@ -1900,7 +1946,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
         moveInQueue, insertTracksAt, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
-        setMixerVolumes, djIntro, skipDjIntro,
+        setMixerVolumes, soloStems, soloing, getPlaybackTime, djIntro, skipDjIntro,
     ]);
 
     return (

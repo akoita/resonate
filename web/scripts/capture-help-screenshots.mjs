@@ -83,6 +83,7 @@
  */
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import sharp from "sharp";
 import { chromium } from "@playwright/test";
 import { mockSceneScoutApi } from "../tests/fixtures/scene-scout-mock.mjs";
 import { PROJECT_ID as REMIX_PROJECT_ID, mockRemixApi } from "../tests/fixtures/remix-studio-mock.mjs";
@@ -246,7 +247,50 @@ async function seedDjQueue(page) {
 /** An invented cover for the live screen, drawn here so that no one's artwork is used. */
 const LIVE_COVER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#1c1266"/><stop offset=".7" stop-color="#b0504a"/></linearGradient></defs><rect width="600" height="600" fill="url(#s)"/><circle cx="310" cy="220" r="112" fill="#ffcf70"/><path d="M0 380q120-60 260-20t340-20v260H0z" fill="#7a2a78"/><path d="M0 450q160-50 300-10t300-30v190H0z" fill="#4d1c58"/><path d="M0 520q180-40 320-5t280-20v105H0z" fill="#25132f"/></svg>`;
 
+/** An invented song in four parts, for the full-screen player: 60 s at 20 steps a second. */
+const partCurve = (level) =>
+  Buffer.from(Array.from({ length: 1200 }, (_, i) => Math.max(0, Math.min(255, Math.round(level(i / 20)))))).toString("base64");
+const STAGE_PARTS = {
+  vocals: partCurve((t) => (t % 7 < 4.6 ? 214 + 24 * Math.sin((t % 7) * 1.9) * Math.sin(t * 5.3) - 60 * Math.max(0, (t % 7) - 3.9) : 0)),
+  drums: partCurve((t) => 236 - 170 * (t % 0.5) - (t % 1 >= 0.5 ? 14 : 0)),
+  bass: partCurve((t) => 214 + 20 * Math.sin(t * 1.3) - 12 * (t % 1)),
+  other: partCurve((t) => 196 + 30 * Math.sin(t * 0.8) + 10 * Math.sin(t * 6)),
+};
+
 const AUTH_TARGETS = [
+  ["/about", "song-stage.png", {
+    prepare: async (page) => {
+      const createdAt = "2026-12-01T00:00:00.000Z";
+      const track = {
+        id: "guide-stage-track", title: "Glass Rivers", position: 1, explicit: false, createdAt, processingStatus: "complete", aiDisclosure: { level: "none", facets: [] },
+        stems: Object.keys(STAGE_PARTS).concat("ORIGINAL").map((type) => ({ id: `guide-${type}`, type, uri: `/catalog/stems/guide-${type}/preview`, durationSeconds: 60 })),
+      };
+      const release = {
+        id: "guide-stage", artistId: "guide-artist", title: "Glass Rivers", primaryArtist: "Aya Lune", status: "ready", type: "single",
+        explicit: false, createdAt, rightsRoute: "STANDARD_ESCROW", artworkMimeType: "image/png",
+        artist: { id: "guide-artist", displayName: "Aya Lune", userId: "someone" }, tracks: [track],
+      };
+      const wav = Buffer.concat([Buffer.from("524946460000000057415645666d74201000000001000100401f0000401f0000010008006461746100000000", "hex"), Buffer.alloc(480000, 128)]);
+      wav.writeUInt32LE(480036, 4);
+      wav.writeUInt32LE(480000, 40);
+      // The colours are read from the cover's pixels, so it has to be a picture.
+      const cover = await sharp(Buffer.from(LIVE_COVER)).png().toBuffer();
+      const cors = { "access-control-allow-origin": "*" };
+      await page.route("**/releases/guide-stage", (route) => route.fulfill({ json: release }));
+      await page.route("**/releases/guide-stage/artwork**", (route) => route.fulfill({ contentType: "image/png", headers: cors, body: cover }));
+      await page.route("**/tracks/guide-stage-track", (route) => route.fulfill({ json: { ...track, releaseId: release.id } }));
+      await page.route("**/tracks/guide-stage-track/loudness", (route) => route.fulfill({ json: { hz: 20, parts: STAGE_PARTS } }));
+      await page.route(/stems\/guide-.*|guide-stage-track\/stream/, (route) => route.fulfill({ contentType: "audio/wav", body: wav }));
+      await page.goto(`${BASE_URL}/player?trackId=guide-stage-track`, { waitUntil: "domcontentloaded", timeout: 90000 });
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("button", { name: "Full screen", exact: true }).click();
+      await page.getByTestId("song-stage").waitFor({ state: "visible", timeout: 30000 });
+      // Far enough in for something to have been played, and long enough for the controls to step aside.
+      const play = page.getByRole("complementary", { name: "Player console" }).getByRole("button", { name: "Play", exact: true });
+      if (await play.isVisible()) await play.click();
+      await page.waitForTimeout(8500);
+    },
+  }],
   ["/about", "release-live.png", {
     prepare: async (page) => {
       const createdAt = new Date().toISOString();

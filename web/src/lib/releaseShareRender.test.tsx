@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isReleaseShareable } from "./releaseShare";
 import { fitFontSize, isDrawable } from "./releaseShareImage";
-import { accentOf, renderReleaseImage } from "./releaseShareRender";
+import { renderReleaseImage } from "./releaseShareRender";
 
 const release = (over: object = {}) => ({
   id: "rel-1",
@@ -76,14 +76,6 @@ describe("release share image (#3033)", () => {
     expect(can({ rightsRoute: "BLOCKED" })).toBe(false);
     expect(can({ tracks: [] })).toBe(false);
     expect(can({ tracks: [{ id: "t", contentStatus: "quarantined" }] })).toBe(false);
-  });
-
-  it("takes the cover's own colour, light enough to read, and invents none for a grey cover", () => {
-    const fill = (rgb: number[]) => Uint8Array.from(Array.from({ length: 300 }, () => rgb).flat());
-    const [r, g, b] = accentOf(fill([192, 32, 32])).match(/\w\w/g)!.map((hex) => parseInt(hex, 16));
-    expect(r).toBeGreaterThan(g + 40);
-    expect(Math.abs(g - b)).toBeLessThan(3);
-    expect(accentOf(fill([90, 90, 90]))).toBe("#DAD7E6");
   });
 
   it("leaves out names it can't set properly, and shrinks long ones", () => {

@@ -39,6 +39,10 @@
  *
  *   IDLE_ROUTES=/,/player IDLE_WINDOW_MS=20000 npm run perf:idle
  *
+ *   # The full-screen player while a song plays, drawn from its parts (#3035).
+ *   # Only with the mocked API; keep it last, because the song goes on playing:
+ *   IDLE_ROUTES=/player,/player#full npm run perf:idle
+ *
  * Environment:
  *   IDLE_BASE_URL     target origin (falls back to BASE_URL, then localhost:3001)
  *   IDLE_ROUTES       comma-separated routes (default "/,/player,/library,/shows")
@@ -110,8 +114,18 @@ function silentWav(seconds = 30, sampleRate = 8000) {
   return buffer;
 }
 
+const FULL_PLAYER = "/player#full";
+/** Four parts that are always moving: the most the full player ever has to draw. */
+const MOCK_PARTS = Object.fromEntries(
+  [["vocals", 37], ["drums", 5], ["bass", 11], ["other", 23]].map(([type, period]) => [
+    type,
+    Buffer.from(Array.from({ length: 240 * 20 }, (_, i) => 180 + Math.round(70 * Math.sin((i / period) * Math.PI * 2)))).toString("base64"),
+  ]),
+);
+
 async function mockApi(context) {
-  const wav = silentWav();
+  // Long enough to still be playing after every phase.
+  const wav = silentWav(ROUTES.includes(FULL_PLAYER) ? 240 : 30);
   const stemUri = `${API_ORIGIN}/__idle-probe/${MOCK_STEM_ID}.wav`;
   const release = {
     id: MOCK_RELEASE_ID,
@@ -125,7 +139,9 @@ async function mockApi(context) {
         id: MOCK_TRACK_ID,
         title: MOCK_TITLE,
         createdAt: "2026-10-01T00:00:00.000Z",
-        stems: [{ id: MOCK_STEM_ID, type: "ORIGINAL", uri: stemUri, durationSeconds: 30 }],
+        stems: ["ORIGINAL", ...Object.keys(MOCK_PARTS)].map((type, index) => ({
+          id: index ? `${MOCK_STEM_ID}-${type}` : MOCK_STEM_ID, type, uri: stemUri, durationSeconds: 30,
+        })),
       },
     ],
   };
@@ -139,6 +155,9 @@ async function mockApi(context) {
     }
     if (url.pathname === `/catalog/releases/${MOCK_RELEASE_ID}`) {
       return route.fulfill({ json: release });
+    }
+    if (url.pathname === `/catalog/tracks/${MOCK_TRACK_ID}/loudness`) {
+      return route.fulfill({ json: { hz: 20, parts: MOCK_PARTS } });
     }
     // Everything else fails like an unreachable API, so the app uses its
     // offline fallbacks (e.g. sample show campaigns) instead of hanging.
@@ -374,6 +393,14 @@ async function measureInUse(page, browser, browserCdp) {
 
 /** Client-side navigation keeps the player (and its paused track) mounted. */
 async function navigate(page, route) {
+  if (route === FULL_PLAYER) {
+    if (await page.locator(".is-immersive canvas").count()) return;
+    await navigate(page, "/player");
+    await page.locator(".app-player").getByRole("button", { name: /^play$/i }).first().click();
+    await page.getByRole("button", { name: "Open immersive player" }).click();
+    await page.locator(".is-immersive canvas").waitFor({ timeout: 15000 });
+    return;
+  }
   const current = new URL(page.url()).pathname;
   if (current === route) return;
   const link = page.locator(`a[href="${route}"]`).first();

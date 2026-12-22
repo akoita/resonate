@@ -731,5 +731,17 @@
       "story": "Story"
     },
     "close": "Voir la sortie"
+  },
+  "SongStage": {
+    "label": "Parties du morceau",
+    "hint": "Maintenez une partie pour l’entendre seule. Touchez-la pour la garder.",
+    "parts": {
+      "voice": "Voix",
+      "drums": "Batterie",
+      "bass": "Basse",
+      "rest": "Tout le reste",
+      "mix": "Tout le morceau"
+    },
+    "open": "Plein écran"
   }
 }

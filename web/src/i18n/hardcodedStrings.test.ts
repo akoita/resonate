@@ -32,6 +32,7 @@ const MIGRATED_FILES = [
   "src/components/release/ReleaseArtistNote.tsx",
   "src/components/release/ReleaseShareButton.tsx",
   "src/components/release/ReleaseLive.tsx",
+  "src/components/player/SongStage.tsx",
   "src/components/release/ReleaseImageLinks.tsx",
   "src/components/feedback/FeedbackButton.tsx",
   "src/components/feedback/FeedbackForm.tsx",
