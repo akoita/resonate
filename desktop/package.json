@@ -1,6 +1,7 @@
 {
   "name": "@resonate/desktop",
   "version": "0.1.0",
+  "desktopName": "resonate.desktop",
   "private": true,
   "author": "Resonate",
   "description": "Native desktop shell for the Resonate web experience.",
