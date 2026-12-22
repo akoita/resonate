@@ -716,7 +716,7 @@ const overlayStyle: React.CSSProperties = {
 
 const modalStyle: React.CSSProperties = {
   position: "relative",
-  background: "linear-gradient(170deg, rgba(30,30,40,0.98) 0%, rgba(18,18,24,0.99) 100%)",
+  background: "linear-gradient(170deg, rgba(31, 31, 31, 0.98) 0%, rgba(18, 18, 18, 0.99) 100%)",
   border: "1px solid rgba(239,68,68,0.12)",
   borderRadius: "20px",
   padding: "28px",

@@ -63,7 +63,7 @@
 .console-icon-btn:hover {
   color: var(--r-on-surface);
   background: var(--r-chrome-hover);
-  border-color: rgba(124, 92, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.18);
   transform: translateY(-1px);
 }
 
@@ -78,9 +78,9 @@
 
 .console-icon-btn[aria-pressed="true"] {
   color: var(--r-primary-soft);
-  border-color: rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.14);
-  box-shadow: var(--r-glow-violet);
+  border-color: rgba(255, 255, 255, 0.23);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
 }
 
 /* ---- Output gain ----------------------------------------------------- */
@@ -345,9 +345,7 @@
   width: auto;
   max-width: min(62vw, 100%);
   border-radius: var(--r-radius-hero);
-  box-shadow:
-    0 80px 160px rgba(0, 0, 0, 0.95),
-    0 0 120px rgba(124, 92, 255, 0.22);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   transition: max-width 0.9s var(--r-ease-out), box-shadow 0.9s ease;
   animation: immersive-float 16s ease-in-out infinite;
 }
@@ -364,21 +362,6 @@
   color: var(--r-secondary);
 }
 
-/* The blurred artwork behind the stage becomes the room's light source. */
-.player-master-stage.is-immersive .player-mesh-bg {
-  filter: blur(140px) saturate(210%) brightness(0.52);
-  opacity: 0.95;
-  animation: immersive-bloom 34s ease-in-out infinite;
-}
-
-.player-master-stage.is-immersive .player-mesh-overlay {
-  background: radial-gradient(
-    ellipse at 50% 45%,
-    transparent 0%,
-    rgba(5, 5, 8, 0.35) 45%,
-    rgba(5, 5, 8, 0.88) 100%
-  );
-}
 
 /* ---- Settled: nothing but the record ---------------------------------
  * After a few idle seconds the console drifts out and the artwork slides
@@ -426,8 +409,7 @@
   display: block;
   height: 100%;
   transform-origin: left center;
-  background: var(--r-grad-brand-bright);
-  box-shadow: 0 0 12px rgba(124, 92, 255, 0.55);
+  background: var(--r-play);
 }
 
 .hero-full-screen {
@@ -512,16 +494,11 @@
 .player-master-stage.is-immersive.has-parts .player-floating-console {
   z-index: 4;
   /* No blur here: the picture behind changes every frame, and so would the blur. */
-  background: rgb(15 10 22 / 0.94);
+  background: var(--r-surface-low);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-/* The shapes move here; the room behind them holds still, so no blur is
- * worked out again for every frame. */
-.player-master-stage.is-immersive.has-parts .player-mesh-bg {
-  animation: none;
-}
 
 /* Phone: title, picture and console stacked, each at full width. */
 .player-master-stage.is-immersive[data-console-dock="stacked"] {
@@ -568,24 +545,11 @@
   }
 }
 
-@keyframes immersive-bloom {
-  0%,
-  100% {
-    transform: scale(1.1) translate3d(0, 0, 0);
-    filter: blur(140px) saturate(210%) brightness(0.52);
-  }
-
-  50% {
-    transform: scale(1.22) translate3d(2%, -2%, 0);
-    filter: blur(160px) saturate(240%) brightness(0.62);
-  }
-}
 
 /* Motion here is ambience, never information — drop it on request, but keep
  * the extra room, which is the point of immersive mode. */
 @media (prefers-reduced-motion: reduce) {
-  .player-master-stage.is-immersive .player-art-master,
-  .player-master-stage.is-immersive .player-mesh-bg {
+  .player-master-stage.is-immersive .player-art-master {
     animation: none;
   }
 
@@ -695,7 +659,7 @@
 .player-master-stage[data-console-dock="floating"] .player-floating-console {
   right: auto;
   bottom: auto;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(124, 92, 255, 0.08);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 .player-master-stage[data-console-dock="floating"] .player-hero-stage,
@@ -761,8 +725,8 @@
   width: clamp(320px, 30vw, 500px);
   z-index: 999;
   border-radius: 32px;
-  border: 2px dashed rgba(124, 92, 255, 0.6);
-  background: rgba(124, 92, 255, 0.1);
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.05);
   pointer-events: none;
 }
 
@@ -819,19 +783,21 @@
 
 .split-button--primary {
   border-color: transparent;
-  background: var(--r-grad-brand);
-  box-shadow: 0 10px 24px rgba(124, 92, 255, 0.22);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  box-shadow: none;
 }
 
 .split-button:hover:not(.is-disabled),
 .split-button.is-open {
-  border-color: rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.23);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .split-button--primary:hover:not(.is-disabled),
 .split-button--primary.is-open {
-  background: var(--r-grad-brand-bright);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .split-button.is-disabled {
@@ -907,7 +873,7 @@
   padding: 6px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(22, 22, 30, 0.95);
+  background: rgba(23, 23, 23, 0.95);
   backdrop-filter: blur(24px);
   box-shadow: 0 4px 32px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.03) inset;
@@ -933,12 +899,12 @@
 
 .split-button__menu-item:hover:not(:disabled),
 .split-button__menu-item:focus-visible {
-  background: rgba(124, 92, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
   outline: none;
 }
 
 .split-button__menu-item:focus-visible {
-  box-shadow: inset 0 0 0 1px rgba(124, 92, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
 .split-button__menu-item:disabled {
@@ -1154,7 +1120,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, var(--r-secondary-soft), var(--r-secondary) 60%, var(--r-primary));
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   box-shadow: 0 0 12px var(--r-secondary-glow);
 }
 
@@ -1261,13 +1228,13 @@
  * distinct from the playing row (accent wash) and from hover. */
 .queue-item.is-selected,
 .queue-item.is-selected:hover {
-  background: rgba(196, 181, 253, 0.16);
-  border-color: rgba(196, 181, 253, 0.45);
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.36);
   box-shadow: inset 3px 0 0 var(--r-primary);
 }
 
 .queue-item.queue-item-active.is-selected {
-  background: rgba(124, 92, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 /* The keyboard row: only drawn while the list itself has keyboard focus. */
@@ -1281,8 +1248,8 @@
 
 .library-list .library-item.playlist-track-item.selected,
 .library-list .library-item.playlist-track-item.selected:hover {
-  background: rgba(196, 181, 253, 0.16);
-  border-color: rgba(196, 181, 253, 0.45);
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.36);
   box-shadow: inset 3px 0 0 var(--r-primary);
 }
 
@@ -1294,8 +1261,8 @@
   margin: 0 0 8px;
   padding: 6px 8px 6px 12px;
   color: #fff;
-  background: rgba(139, 92, 246, 0.14);
-  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 10px;
 }
 
@@ -1335,7 +1302,7 @@
 }
 
 .track-selection-bar__action:hover:not(:disabled) {
-  background: rgba(196, 181, 253, 0.2);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .track-selection-bar__action:focus-visible {

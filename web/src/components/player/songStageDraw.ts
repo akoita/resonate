@@ -113,33 +113,20 @@ export function drawStage(context: CanvasRenderingContext2D, frame: StageFrame):
 
 function drawPart(
   context: CanvasRenderingContext2D,
-  { width, time, song, colours, solo, still }: StageFrame,
+  { width, song, colours, solo, still }: StageFrame,
   part: SongPart,
   index: number,
   { left, perSecond, half }: { left: number; perSecond: number; half: number },
 ) {
   const colour = colours[index % colours.length];
   const quiet = solo !== null && solo !== index;
-  const now = levelAt(part.levels, song.hz, time);
-  if (!still && !quiet) {
-    // The light under the playhead is this part's loudness right now.
-    const radius = half * (0.8 + now);
-    const light = context.createRadialGradient(width * PLAYHEAD, 0, 0, width * PLAYHEAD, 0, radius);
-    light.addColorStop(0, `${colour}${Math.round(now * 150).toString(16).padStart(2, "0")}`);
-    light.addColorStop(1, `${colour}00`);
-    context.fillStyle = light;
-    context.fillRect(width * PLAYHEAD - radius, -radius, radius * 2, radius * 2);
-  }
-  // Played, playing, to come.
+  // Flat colour with a clean cut at the playhead: played in full, to come held back.
   const fade = context.createLinearGradient(0, 0, width, 0);
-  if (still) {
-    fade.addColorStop(0, colour);
-  } else {
-    fade.addColorStop(0, `${colour}10`);
-    fade.addColorStop(PLAYHEAD - 0.02, `${colour}90`);
+  fade.addColorStop(0, colour);
+  if (!still) {
     fade.addColorStop(PLAYHEAD, colour);
-    fade.addColorStop(PLAYHEAD + 0.05, `${colour}e0`);
-    fade.addColorStop(1, `${colour}70`);
+    fade.addColorStop(PLAYHEAD, `${colour}8c`);
+    fade.addColorStop(1, `${colour}8c`);
   }
   context.fillStyle = fade;
   context.globalAlpha = quiet ? 0.14 : 1;

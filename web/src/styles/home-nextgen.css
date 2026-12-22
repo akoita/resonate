@@ -102,20 +102,15 @@
   align-items: center;
   padding: 48px;
   background:
-    radial-gradient(at 18% 18%, rgba(124, 92, 255, 0.45), transparent 52%),
-    radial-gradient(at 82% 78%, rgba(196, 181, 253, 0.15), transparent 58%),
-    radial-gradient(at 60% 110%, rgba(240, 237, 255, 0.08), transparent 60%),
-    linear-gradient(135deg, #08080f 0%, #11101e 58%, #161427 100%);
+    linear-gradient(135deg, #090909 0%, #121212 58%, #161616 100%);
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow:
-    0 30px 80px -30px rgba(124, 92, 255, 0.25),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .home-ng .ng-hero--campaign-image {
   background:
-    radial-gradient(at 18% 18%, rgba(124, 92, 255, 0.32), transparent 52%),
-    linear-gradient(135deg, #08080f 0%, #11101e 58%, #161427 100%);
+    linear-gradient(135deg, #090909 0%, #121212 58%, #161616 100%);
 }
 
 .home-ng .ng-home-campaign-visual {
@@ -137,14 +132,12 @@
   z-index: 1;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(8, 8, 15, 0.98) 0%, rgba(8, 8, 15, 0.72) 48%, rgba(8, 8, 15, 0.18) 100%),
-    radial-gradient(at 18% 18%, rgba(124, 92, 255, 0.32), transparent 52%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, transparent 24%, rgba(8, 8, 15, 0.32) 100%);
+    linear-gradient(90deg, rgba(9, 9, 9, 0.98) 0%, rgba(9, 9, 9, 0.72) 48%, rgba(9, 9, 9, 0.18) 100%), linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, transparent 24%, rgba(9, 9, 9, 0.32) 100%);
   pointer-events: none;
 }
 
 .home-ng .ng-hero--campaign-image .ng-hero__card {
-  background: linear-gradient(160deg, rgba(8, 8, 15, 0.82) 0%, rgba(18, 15, 42, 0.58) 100%);
+  background: linear-gradient(160deg, rgba(9, 9, 9, 0.82) 0%, rgba(19, 19, 19, 0.58) 100%);
   border-color: rgba(255, 255, 255, 0.18);
 }
 
@@ -175,7 +168,7 @@
   width: 620px;
   height: 620px;
   transform: translateY(-50%);
-  color: rgba(196, 181, 253, 0.55);
+  color: rgba(255, 255, 255, 0.47);
   z-index: 2;
   opacity: 0.7;
   pointer-events: none;
@@ -206,7 +199,7 @@
 }
 
 .home-ng .ng-hero__motif-rings {
-  filter: drop-shadow(0 0 24px rgba(124, 92, 255, 0.25));
+  filter: none;
 }
 
 .home-ng .ng-hero__motif-ping {
@@ -233,7 +226,7 @@
   display: flex;
   flex-direction: column;
   background:
-    linear-gradient(160deg, rgba(28, 25, 56, 0.55) 0%, rgba(8, 8, 15, 0.65) 100%);
+    linear-gradient(160deg, rgba(29, 29, 29, 0.55) 0%, rgba(9, 9, 9, 0.65) 100%);
   border: 1px solid rgba(255, 255, 255, 0.10);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
@@ -250,13 +243,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(
-    140deg,
-    rgba(196, 181, 253, 0.55) 0%,
-    rgba(196, 181, 253, 0) 38%,
-    rgba(255, 255, 255, 0) 70%,
-    rgba(124, 92, 255, 0.35) 100%
-  );
+  background: rgba(255, 255, 255, 0.1);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -285,7 +272,7 @@
 }
 
 .home-ng .ng-hero__card .ng-kicker--primary::before {
-  background: var(--ds-primary);
+  background: var(--r-primary);
 }
 
 .home-ng .ng-hero__card .ng-kicker--primary::after {
@@ -293,7 +280,7 @@
   top: 50%;
   left: 0;
   margin-top: -3px;
-  background: color-mix(in srgb, var(--ds-primary) 60%, transparent);
+  background: color-mix(in srgb, rgb(var(--color-accent-rgb)) 60%, transparent);
   opacity: 0;
   pointer-events: none;
   animation: ngHeroDotPulse 2.2s ease-out infinite;
@@ -315,12 +302,8 @@
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0;
-  color: #fff;
   margin: 16px 0 16px;
-  background: linear-gradient(180deg, #ffffff 30%, #C4B5FD 100%);
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--r-on-surface);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -367,7 +350,7 @@
   padding: 12px 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  background: rgba(8, 8, 15, 0.72);
+  background: rgba(9, 9, 9, 0.72);
   color: #fff;
   cursor: pointer;
   text-align: left;
@@ -384,7 +367,7 @@
   z-index: 1;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(8, 8, 15, 0.86), rgba(8, 8, 15, 0.58));
+  background: linear-gradient(90deg, rgba(9, 9, 9, 0.86), rgba(9, 9, 9, 0.58));
   pointer-events: none;
 }
 
@@ -394,7 +377,7 @@
 
 .home-ng .ng-hero__campaign-tab:hover,
 .home-ng .ng-hero__campaign-tab--active {
-  border-color: rgba(167, 139, 250, 0.58);
+  border-color: rgba(255, 255, 255, 0.29);
   transform: translateY(-1px);
 }
 
@@ -434,7 +417,7 @@
 }
 
 .home-ng .ng-hero__campaign-copy span {
-  color: rgba(221, 214, 254, 0.78);
+  color: #F5F5F5;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.03em;
@@ -461,17 +444,15 @@
 .home-ng .ng-btn:active { transform: scale(0.98); }
 
 .home-ng .ng-btn--primary {
-  background: linear-gradient(135deg, #7C5CFF, #A085FF);
-  color: #FFFFFF;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   box-shadow:
-    0 8px 24px -8px rgba(124, 92, 255, 0.50),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .home-ng .ng-btn--primary:hover {
   filter: brightness(1.08);
   box-shadow:
-    0 12px 32px -8px rgba(124, 92, 255, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
@@ -485,15 +466,15 @@
 .home-ng .ng-btn--glass:hover { background: rgba(255, 255, 255, 0.12); }
 
 .home-ng .ng-btn--secondary {
-  background: rgba(124, 92, 255, 0.12);
-  border: 1px solid rgba(196, 181, 253, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .home-ng .ng-btn--secondary:hover {
-  background: rgba(124, 92, 255, 0.24);
-  border-color: rgba(196, 181, 253, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .home-ng .ng-btn--secondary .ms-icon {
@@ -530,9 +511,9 @@
 }
 
 .home-ng .ng-chip--active {
-  background: linear-gradient(135deg, #7C5CFF, #A085FF);
-  color: #FFFFFF;
-  border-color: #7C5CFF;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 /* ---------- Catalog browser / upload operations ---------------- */
@@ -631,8 +612,8 @@
 }
 
 .home-ng .ng-segmented__item.active {
-  color: #FFFFFF;
-  background: linear-gradient(135deg, #7C5CFF, #A085FF);
+  color: var(--r-on-surface);
+  background: var(--r-surface-highest);
 }
 
 .home-ng .ng-catalog-footer {
@@ -668,7 +649,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0d0c1b 0%, #08080f 100%);
+  background: linear-gradient(135deg, #0E0E0E 0%, #090909 100%);
   color: #fff;
   font-family: var(--ds-font-display);
   font-size: 26px;
@@ -705,7 +686,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--r-grad-brand);
+  background: var(--r-primary);
 }
 
 .ng-playlist-thumb__single,
@@ -733,7 +714,7 @@
   background-image: var(--cover);
   background-size: cover;
   background-position: center;
-  background-color: #08080f;
+  background-color: #090909;
 }
 
 .ng-playlist-thumb__monogram {
@@ -742,9 +723,7 @@
   justify-content: center;
   /* Same quiet fallback as `.ng-cat-monogram` for releases and artists. */
   background:
-    radial-gradient(circle at 28% 22%, rgba(var(--color-accent-rgb), 0.32), transparent 62%),
-    linear-gradient(150deg, rgba(var(--color-accent-rgb), 0.16), rgba(0, 0, 0, 0.55)),
-    var(--r-surface-low);
+    linear-gradient(150deg, rgba(var(--color-accent-rgb), 0.16), rgba(0, 0, 0, 0.55)), var(--r-surface-low);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   color: var(--r-secondary);
   font-family: var(--ds-font-display);
@@ -762,7 +741,7 @@
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: rgba(8, 8, 15, 0.72);
+  background: rgba(9, 9, 9, 0.72);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(4px);
@@ -846,8 +825,8 @@
   justify-content: center;
   flex: 0 0 auto;
   color: #fff;
-  background: rgba(124, 92, 255, 0.18);
-  border: 1px solid rgba(196, 181, 253, 0.18);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .home-ng .ng-uploader-row__avatar {
@@ -889,14 +868,14 @@
 
 .home-ng .ng-icon-link:hover {
   transform: translateY(-1px);
-  background: rgba(124, 92, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .home-ng .ng-status-pill {
   justify-self: end;
   color: #FFFFFF;
-  background: rgba(124, 92, 255, 0.34);
-  border-color: rgba(196, 181, 253, 0.18);
+  background: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .home-ng .ng-status-pill.published,
@@ -994,8 +973,8 @@
 .home-ng .ng-catalog-search__clear .ms-icon { font-size: 16px; }
 
 .home-ng .ng-catalog-search:focus-within {
-  border-color: rgba(196, 181, 253, 0.5);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
 }
 
 /* Sticky toolbar keeps the view tabs reachable while scrolling. */
@@ -1006,7 +985,7 @@
   padding: 10px;
   margin: 0 -10px 18px;
   border-radius: 14px;
-  background: rgba(13, 12, 27, 0.72);
+  background: rgba(14, 14, 14, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -1025,7 +1004,7 @@
 }
 
 .home-ng .ng-segmented__item:focus-visible {
-  outline: 2px solid rgba(196, 181, 253, 0.6);
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 
@@ -1058,8 +1037,8 @@
   margin-top: 4px;
   padding: 9px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(196, 181, 253, 0.3);
-  background: rgba(124, 92, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.07);
   color: #fff;
   font-family: var(--ds-font-display);
   font-size: 11px;
@@ -1071,8 +1050,8 @@
 }
 
 .home-ng .ng-empty-state__action:hover {
-  background: rgba(124, 92, 255, 0.26);
-  border-color: rgba(196, 181, 253, 0.5);
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 /* ---------- Resume Playing / Release card row ----------------- */
@@ -1151,7 +1130,7 @@
   border-radius: 14px;
   overflow: hidden;
   margin-bottom: 14px;
-  background: linear-gradient(135deg, #2a1208 0%, #0a0714 100%);
+  background: linear-gradient(135deg, #2a1208 0%, #090909 100%);
 }
 
 .home-ng .ng-play-card__art img {
@@ -1325,11 +1304,10 @@
   .home-ng .ng-hero .ng-hero__card::before { display: none; }
   .home-ng .ng-hero.ng-hero--campaign-image::after {
     background:
-      linear-gradient(180deg, rgba(8, 8, 15, 0.62) 0%, rgba(8, 8, 15, 0.84) 40%, rgba(8, 8, 15, 0.96) 100%),
-      radial-gradient(at 18% 18%, rgba(124, 92, 255, 0.28), transparent 55%);
+      linear-gradient(180deg, rgba(9, 9, 9, 0.62) 0%, rgba(9, 9, 9, 0.84) 40%, rgba(9, 9, 9, 0.96) 100%);
   }
   .home-ng .ng-hero__title { font-size: 28px; }
-  .home-ng .ng-hero .ng-hero__body { font-size: 15px; margin-bottom: 20px; -webkit-line-clamp: 4; color: rgba(240, 237, 255, 0.86); }
+  .home-ng .ng-hero .ng-hero__body { font-size: 15px; margin-bottom: 20px; -webkit-line-clamp: 4; color: #F5F5F5; }
   .home-ng .ng-hero__campaign-rail { grid-template-columns: 1fr; }
   .home-ng .ng-hero__campaign-tab { min-height: 64px; }
   .home-ng .ng-btn { padding: 12px 18px; font-size: 13px; }
@@ -1342,7 +1320,7 @@
  * Shared by /catalog and the home "Recently Added" snapshot:
  * CatalogReleaseCard, CatalogPlaylistCard, CatalogArtistCard,
  * CatalogStemTrackRow, plus genre chips, result summary and skeletons.
- * Violet = platform structure; coral (--r-play) = listening only.
+ * Grey = platform structure; coral (--r-play) = listening only.
  * ==================================================================== */
 
 .home-ng .ng-cat-grid {
@@ -1371,9 +1349,8 @@
   width: 100%;
   height: 100%;
   /* Quiet fallback: a wall of missing covers must not read as a wall of
-     saturated violet next to real artwork. */
+     saturated grey next to real artwork. */
   background:
-    radial-gradient(circle at 28% 22%, rgba(var(--color-accent-rgb), 0.32), transparent 62%),
     linear-gradient(150deg, rgba(var(--color-accent-rgb), 0.16), rgba(0, 0, 0, 0.55));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   color: var(--r-secondary);
@@ -1463,7 +1440,7 @@
 
 .home-ng .ng-cat-card__play:hover,
 .home-ng .ng-cat-card__play:focus-visible {
-  box-shadow: var(--r-glow-coral);
+  box-shadow: none;
 }
 
 .home-ng .ng-cat-card__play:focus-visible,
@@ -2013,15 +1990,12 @@
 }
 
 /* ---- The catalog, right after the hero (owner, 2026-11-27) -----------------
- * The main way into music on Home: a front door, not a footnote. A violet
- * edge and a larger title set it apart from the shelves below; the search
+ * The main way into music on Home: a front door, not a footnote. A larger
+ * title sets it apart from the shelves below; the search
  * sends Enter to the full catalog. */
 .home-ng .ng-catalog-home .ng-catalog-shell {
   position: relative;
-  border-color: color-mix(in srgb, var(--r-primary, #7c5cff) 34%, transparent);
-  background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--r-primary, #7c5cff) 16%, transparent), transparent 55%),
-    rgba(16, 14, 28, 0.72);
+  background: var(--r-surface-low);
 }
 
 .home-ng .ng-catalog-home .ng-section-title {
@@ -2085,7 +2059,6 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   background:
-    radial-gradient(90% 140% at 0% 0%, rgba(124, 92, 255, 0.22) 0%, transparent 60%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
 }
 
@@ -2102,7 +2075,7 @@
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
-  color: rgba(240, 234, 255, 0.82);
+  color: #F5F5F5;
 }
 
 .home-ng .ng-aidj-card__starters {
@@ -2121,7 +2094,7 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 8, 15, 0.55);
+  background: rgba(9, 9, 9, 0.55);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
@@ -2130,13 +2103,13 @@
 }
 
 .home-ng .ng-aidj-card__starter:hover {
-  background: rgba(124, 92, 255, 0.18);
-  border-color: rgba(196, 181, 253, 0.45);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .home-ng .ng-aidj-card__starter:focus-visible,
 .home-ng .ng-aidj-card__open:focus-visible {
-  outline: 2px solid #C4B5FD;
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 
@@ -2144,7 +2117,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--starter-gradient);
+  background: var(--starter-tone);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 

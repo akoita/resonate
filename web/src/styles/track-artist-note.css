@@ -149,8 +149,8 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px dashed rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.08);
+  border: 1px dashed rgba(255, 255, 255, 0.23);
+  background: rgba(255, 255, 255, 0.04);
   font-size: 12px;
   line-height: 1.45;
 }

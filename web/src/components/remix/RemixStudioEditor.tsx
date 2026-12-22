@@ -1996,7 +1996,7 @@ export function ProModeSwitch({
       <span
         aria-hidden="true"
         className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
-          on ? "border-purple-400/70 bg-purple-500/60" : "border-zinc-600 bg-zinc-800"
+          on ? "border-white/35 bg-white/30" : "border-zinc-600 bg-zinc-800"
         }`}
       >
         <span
@@ -4597,7 +4597,7 @@ export function RemixStudioEditor({
 
   return (
     <div className="min-h-screen bg-black">
-      <div className="bg-gradient-to-b from-purple-900/20 to-transparent">
+      <div className="bg-gradient-to-b from-neutral-900/20 to-transparent">
         <div className="max-w-6xl mx-auto px-4 py-8">
           <div className="text-sm text-zinc-400 mb-2">Remix Studio</div>
           <div className="flex items-center gap-3 flex-wrap">
@@ -4619,7 +4619,7 @@ export function RemixStudioEditor({
               className={`px-2 py-0.5 rounded-full text-xs font-medium border ${
                 published
                   ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                  : "bg-purple-500/20 text-purple-300 border-purple-500/30"
+                  : "bg-white/10 text-neutral-300 border-white/15"
               }`}
             >
               {project.status}
@@ -4691,7 +4691,7 @@ export function RemixStudioEditor({
             {" "}from{" "}
             <Link
               href={`/release/${project.source.releaseId}`}
-              className="text-purple-300 hover:text-purple-200 underline-offset-2 hover:underline"
+              className="text-neutral-300 hover:text-neutral-200 underline-offset-2 hover:underline"
             >
               {project.source.releaseTitle}
             </Link>
@@ -4821,7 +4821,7 @@ export function RemixStudioEditor({
                   {soloStemId && (
                     <button
                       type="button"
-                      className="bg-transparent text-xs text-purple-300 hover:text-purple-200"
+                      className="bg-transparent text-xs text-neutral-300 hover:text-neutral-200"
                       onClick={() => setSoloStemId(null)}
                     >
                       Clear solo

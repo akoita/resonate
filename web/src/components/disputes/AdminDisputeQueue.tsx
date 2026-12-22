@@ -121,7 +121,7 @@ function PriorityBadge({ createdAt }: { createdAt: string }) {
 const statusColorMap: Record<string, string> = {
   filed: "#f59e0b",
   evidence: "#3b82f6",
-  review: "#8b5cf6",
+  review: "#D4D4D4",
   appealed: "#f97316",
 };
 
@@ -426,7 +426,7 @@ export default function AdminDisputeQueue() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "#7c5cff" }}><IconTool /></div>
+            <div style={{ color: "var(--r-primary-soft)" }}><IconTool /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Admin Dispute Queue
             </h1>
@@ -597,7 +597,7 @@ export default function AdminDisputeQueue() {
                         className="adq-action-btn"
                         onClick={() => reviewTrustedSourceRequest(request.id, "under_review", "Trusted-source proof is under operator review.")}
                         disabled={actionLoading === request.id}
-                        style={{ ...actionBtnStyle, borderColor: "rgba(139,92,246,0.3)", color: "#8b5cf6", background: "rgba(139,92,246,0.06)" }}
+                        style={{ ...actionBtnStyle, borderColor: "rgba(255, 255, 255, 0.15)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}
                       >
                         {actionLoading === request.id ? "..." : "Under Review"}
                       </button>
@@ -654,21 +654,21 @@ export default function AdminDisputeQueue() {
                 Creator submissions requesting marketplace access for restricted releases.
               </p>
             </div>
-            <span style={{ ...pendingBadgeStyle, background: "rgba(124,92,255,0.12)", color: "#a78bfa" }}>
+            <span style={{ ...pendingBadgeStyle, background: "rgba(255, 255, 255, 0.06)", color: "var(--r-primary-soft)" }}>
               {rightsRequests.length} requests
             </span>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
             {rightsRequests.map((request) => (
-              <div key={request.id} className="adq-card" style={{ ...cardStyle, borderLeftColor: "#a78bfa" }}>
+              <div key={request.id} className="adq-card" style={{ ...cardStyle, borderLeftColor: "rgba(255, 255, 255, 0.55)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
                       <span style={{ fontWeight: 700, fontSize: "14px" }}>
                         {request.release?.title || request.releaseId}
                       </span>
-                      <span style={{ ...badgeStyle, borderColor: "#a78bfa", color: "#a78bfa" }}>
+                      <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.55)", color: "var(--r-primary-soft)" }}>
                         {formatRightsUpgradeStatusLabel(request.status)}
                       </span>
                     </div>
@@ -677,7 +677,7 @@ export default function AdminDisputeQueue() {
                         {request.currentRouteAtSubmission?.replaceAll("_", " ") || "unknown"}
                       </span>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
-                      <span style={{ ...routeChipStyle, borderColor: "rgba(124,92,255,0.25)", color: "#a78bfa" }}>
+                      <span style={{ ...routeChipStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)" }}>
                         {request.requestedRoute.replaceAll("_", " ")}
                       </span>
                       {shouldShowDerivedRightsState(request.derivedRightsReviewState || request.derivedRightsVerificationStatus) && (() => {
@@ -734,7 +734,7 @@ export default function AdminDisputeQueue() {
                       <div key={bundle.id} style={evidenceBundleStyle}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span style={{ ...badgeStyle, borderColor: "rgba(167,139,250,0.25)", color: "#a78bfa", background: "rgba(167,139,250,0.06)" }}>
+                            <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}>
                               {bundle.purpose.replaceAll("_", " ")}
                             </span>
                             <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.42)" }}>
@@ -764,7 +764,7 @@ export default function AdminDisputeQueue() {
                               >
                                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                                    <span style={{ ...badgeStyle, borderColor: "rgba(167,139,250,0.25)", color: "#a78bfa", background: "rgba(167,139,250,0.06)" }}>
+                                    <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}>
                                       {formatRightsEvidenceKindLabel(evidence.kind)}
                                     </span>
                                     <span style={{ ...badgeStyle, ...verificationTone }}>
@@ -881,7 +881,7 @@ export default function AdminDisputeQueue() {
                         className="adq-action-btn"
                         onClick={() => reviewRightsRequest(request.id, "under_review")}
                         disabled={actionLoading === request.id}
-                        style={{ ...actionBtnStyle, borderColor: "rgba(139,92,246,0.3)", color: "#8b5cf6", background: "rgba(139,92,246,0.06)" }}
+                        style={{ ...actionBtnStyle, borderColor: "rgba(255, 255, 255, 0.15)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}
                       >
                         {actionLoading === request.id ? "..." : "Under Review"}
                       </button>
@@ -1094,7 +1094,7 @@ export default function AdminDisputeQueue() {
                         className="adq-action-btn"
                         onClick={() => markUnderReview(d.id)}
                         disabled={actionLoading === d.id}
-                        style={{ ...actionBtnStyle, borderColor: "rgba(139,92,246,0.3)", color: "#8b5cf6", background: "rgba(139,92,246,0.06)" }}
+                        style={{ ...actionBtnStyle, borderColor: "rgba(255, 255, 255, 0.15)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}
                       >
                         {actionLoading === d.id ? "..." : "Mark Under Review"}
                       </button>

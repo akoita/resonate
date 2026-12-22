@@ -9,7 +9,7 @@ import { ReleaseImage, RELEASE_IMAGE_SIZES, type ReleaseImageFormat, type Releas
 import { isReleaseShareable, releaseShareNames } from "./releaseShare";
 import { brandFonts } from "./resonanceStoryRender";
 
-const BRAND_ACCENT = "#B7A6FF";
+const BRAND_ACCENT = "#C8C8C8";
 const BAR_COUNT = 56;
 const FETCH_TIMEOUT_MS = 6000;
 const COVER_MAX_BYTES = 12 * 1024 * 1024;
@@ -24,7 +24,7 @@ function read(path: string): Promise<Response | null> {
 /** The cover ready to draw: any format the catalog holds, resized, with its blurred backdrop and accent. */
 async function coverParts(bytes: Buffer, format: ReleaseImageFormat): Promise<Pick<ReleaseImageModel, "cover" | "backdrop" | "accent">> {
   const { width, height } = RELEASE_IMAGE_SIZES[format];
-  const source = sharp(bytes, { limitInputPixels: 64_000_000 }).rotate().flatten({ background: "#08080F" });
+  const source = sharp(bytes, { limitInputPixels: 64_000_000 }).rotate().flatten({ background: "#0A0A0A" });
   const square = await source.resize(900, 900, { fit: "cover" }).jpeg({ quality: 88 }).toBuffer();
   const [backdrop, pixels] = await Promise.all([
     // Blurred small and enlarged: the same look for a fraction of the work.

@@ -154,7 +154,7 @@ export function TrackRepeatsDialog({ tracks: input, onClose }: { tracks: LocalTr
             {anySet
               ? <Button type="button" variant="ghost" onClick={() => apply(0)} className="flex-1">Cancel repeats</Button>
               : <Button type="button" variant="ghost" onClick={onClose} className="flex-1">Close</Button>}
-            <Button type="submit" className="flex-1" style={{ background: "var(--color-accent)", color: "white", border: "none" }}>
+            <Button type="submit" className="flex-1" style={{ background: "var(--color-accent)", color: "var(--r-on-primary)", border: "none" }}>
               {anySet ? "Update" : "Set repeats"}
             </Button>
           </div>

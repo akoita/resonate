@@ -25,15 +25,15 @@
 }
 
 .license-badge--remix {
-  background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
-  border: 1px solid rgba(168, 85, 247, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--r-primary-soft);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .license-badge--personal {
-  background: rgba(139, 92, 246, 0.13);
-  color: #d8b4fe;
-  border: 1px solid rgba(139, 92, 246, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--r-on-surface-variant);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .license-badge--commercial {
@@ -128,7 +128,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--r-primary);
 }
 
 .license-option__content {
@@ -262,7 +262,7 @@
 
 /* Remix tier accent */
 .licensing-tier--remix .licensing-tier__name {
-  color: #a855f7;
+  color: var(--r-primary-soft);
 }
 
 /* Commercial tier accent */
@@ -301,7 +301,7 @@
 }
 
 .licensing-info__track-group.expanded {
-  border-color: rgba(139, 92, 246, 0.2);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .licensing-info__track-header {

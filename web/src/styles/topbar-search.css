@@ -79,7 +79,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
-  background: #12121a;
+  background: #131313;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-md);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
@@ -207,7 +207,7 @@
   .topbar-search.is-expanded .topbar-search-field {
     display: flex;
     height: 44px;
-    background: #12121a;
+    background: #131313;
   }
 
   .topbar-search.is-expanded .topbar-search-hint {

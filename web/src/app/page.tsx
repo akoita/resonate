@@ -960,7 +960,7 @@ export default function Home() {
                 ) : null}
               </div>
               <div className="ng-catalog-actions">
-                <Link href="/catalog" className="ng-btn ng-btn--primary ng-catalog-open">
+                <Link href="/catalog" className="ng-btn ng-btn--glass ng-catalog-open">
                   Open the catalog
                   <span className="ms-icon" aria-hidden>arrow_forward</span>
                 </Link>

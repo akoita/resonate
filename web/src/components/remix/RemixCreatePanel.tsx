@@ -366,14 +366,14 @@ function StructureShapeSection({
             title={option.reason ?? undefined}
             className={`text-left rounded-md border px-3 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-structure-shape-btn remix-structure-shape-${option.id} ${
               option.pressed
-                ? "border-purple-500/60 bg-purple-500/15"
-                : "border-zinc-700 bg-zinc-950 hover:border-purple-500/60 hover:bg-purple-500/10"
+                ? "border-white/30 bg-white/10"
+                : "border-zinc-700 bg-zinc-950 hover:border-white/30 hover:bg-white/5"
             }`}
             onClick={() => onApply(option.id)}
           >
             <span className="flex items-baseline justify-between gap-2">
               <span
-                className={`text-sm ${option.pressed ? "text-purple-200" : "text-zinc-200"}`}
+                className={`text-sm ${option.pressed ? "text-neutral-200" : "text-zinc-200"}`}
               >
                 {option.label}
               </span>
@@ -478,7 +478,7 @@ export function BeatMakerView({
                     disabled={locked}
                     className={`px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-beat-kit remix-beat-kit-${kit} ${
                       active
-                        ? "bg-purple-500/25 text-purple-200"
+                        ? "bg-white/15 text-neutral-200"
                         : "bg-zinc-950 text-zinc-400 hover:text-zinc-200"
                     }`}
                     onClick={() => {
@@ -513,8 +513,8 @@ export function BeatMakerView({
                     title={preset.description}
                     className={`rounded-md border px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-beat-preset remix-beat-preset-${preset.id} ${
                       active
-                        ? "border-purple-500/60 bg-purple-500/15 text-purple-200"
-                        : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-purple-500/60 hover:bg-purple-500/10"
+                        ? "border-white/30 bg-white/10 text-neutral-200"
+                        : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-white/30 hover:bg-white/5"
                     }`}
                     onClick={() => choosePreset(preset.id)}
                   >
@@ -545,7 +545,7 @@ export function BeatMakerView({
                   value={beat.swing}
                   disabled={locked}
                   aria-valuetext={formatBeatGroove(beat.swing)}
-                  className="mt-1 h-1 w-full cursor-pointer accent-purple-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-1 h-1 w-full cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                   onChange={(event) => {
                     if (!locked) {
                       onChange({ ...beat, swing: parseFloat(event.target.value) });
@@ -620,7 +620,7 @@ export function BeatStepGrid({
                         disabled={locked}
                         className={`h-5 min-w-[0.75rem] flex-1 rounded-sm border transition-colors disabled:cursor-not-allowed disabled:opacity-50 remix-beat-step ${
                           on
-                            ? "border-purple-400/70 bg-purple-500/60 hover:bg-purple-500/70"
+                            ? "border-white/35 bg-white/30 hover:bg-white/35"
                             : quarter % 2 === 0
                               ? "border-zinc-700 bg-zinc-800 hover:bg-zinc-700"
                               : "border-zinc-700 bg-zinc-900 hover:bg-zinc-700"
@@ -732,7 +732,7 @@ export function DescribeRemixView({
           autoComplete="off"
           enterKeyHint="go"
           aria-describedby={privacyId}
-          className="min-w-[12rem] flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-purple-500/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 remix-describe-input"
+          className="min-w-[12rem] flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 remix-describe-input"
           onChange={(event) =>
             onTextChange(event.target.value.slice(0, REMIX_DESCRIBE_MAX_LENGTH))
           }
@@ -740,7 +740,7 @@ export function DescribeRemixView({
         <button
           type="submit"
           disabled={!canSubmit}
-          className="shrink-0 rounded-md border border-purple-400 bg-purple-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-submit"
+          className="shrink-0 rounded-md border border-neutral-300 bg-neutral-100 px-3 py-1.5 text-sm font-medium text-neutral-950 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 remix-describe-submit"
         >
           Try it
         </button>
@@ -766,13 +766,13 @@ export function DescribeRemixView({
               {liveChanges.map((change, index) => (
                 <li
                   key={`${change.label}-${index}`}
-                  className="flex items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/10 py-0.5 pl-2.5 pr-1 text-xs remix-describe-change"
+                  className="flex items-center gap-1 rounded-full border border-white/20 bg-white/5 py-0.5 pl-2.5 pr-1 text-xs remix-describe-change"
                 >
                   <span className="text-zinc-200">{change.label}</span>
                   <span className="tabular-nums text-zinc-400">
                     {change.from} <span aria-hidden="true">→</span>
                     <span className="sr-only">to</span>{" "}
-                    <span className="text-purple-200">{change.to}</span>
+                    <span className="text-neutral-200">{change.to}</span>
                   </span>
                   <button
                     type="button"
@@ -998,7 +998,7 @@ export function TempoKeyView({
   const atLowest = semitones <= min;
   const atHighest = semitones >= max;
   const stepButton =
-    "flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-sm text-zinc-200 transition-colors hover:border-purple-500/60 hover:bg-purple-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:bg-zinc-950";
+    "flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-sm text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:bg-zinc-950";
   return (
     <div className="mt-2 space-y-2 rounded-md border border-zinc-800 bg-zinc-950/60 p-2 remix-tempo-key">
       <div>
@@ -1015,7 +1015,7 @@ export function TempoKeyView({
             disabled={locked}
             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 remix-keep-pitch ${
               keepPitch
-                ? "border-purple-400/70 bg-purple-500/60"
+                ? "border-white/35 bg-white/30"
                 : "border-zinc-600 bg-zinc-800"
             }`}
             onClick={() => onPitchChange({ keepPitch: !keepPitch })}
@@ -1198,7 +1198,7 @@ export function CreateCardHeader({
         type="button"
         aria-expanded={open}
         aria-controls={controls}
-        className="flex w-full items-center justify-between gap-3 rounded-md border-0 bg-transparent px-3 py-2.5 text-left transition-colors hover:bg-zinc-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-create-card-toggle"
+        className="flex w-full items-center justify-between gap-3 rounded-md border-0 bg-transparent px-3 py-2.5 text-left transition-colors hover:bg-zinc-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-create-card-toggle"
         onClick={onToggle}
       >
         <span className="flex min-w-0 flex-col">
@@ -1206,7 +1206,7 @@ export function CreateCardHeader({
           <span
             aria-live="polite"
             className={`truncate text-xs remix-create-card-summary ${
-              summary === CARD_UNCHANGED ? "text-zinc-500" : "text-purple-200"
+              summary === CARD_UNCHANGED ? "text-zinc-500" : "text-neutral-200"
             }`}
           >
             {summary}
@@ -1261,7 +1261,7 @@ function MasterSlider({
         value={value}
         disabled={locked}
         aria-valuetext={control.format(value)}
-        className="mt-1 h-1 w-full cursor-pointer accent-purple-400 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-1 h-1 w-full cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
         onChange={(event) => onMasterFxChange(control.key, parseFloat(event.target.value))}
       />
       <div aria-hidden="true" className="mt-0.5 grid grid-cols-3 text-[10px] text-zinc-500">
@@ -1405,7 +1405,7 @@ function CreateCards(props: CreateCardsProps) {
                   key={recipe.id}
                   type="button"
                   disabled={locked}
-                  className="text-left rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 transition-colors hover:border-purple-500/60 hover:bg-purple-500/10 disabled:cursor-not-allowed disabled:opacity-60 remix-recipe-btn"
+                  className="text-left rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 transition-colors hover:border-white/30 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60 remix-recipe-btn"
                   onClick={() => onApplyRecipe(recipe.id)}
                 >
                   <span className="block text-sm text-zinc-200">{recipe.label}</span>
@@ -1428,7 +1428,7 @@ function CreateCards(props: CreateCardsProps) {
           <div
             key={card.id}
             className={`rounded-lg border transition-colors remix-create-card remix-create-card-${card.id} ${
-              open ? "border-purple-500/40 bg-zinc-950/70" : "border-zinc-800 bg-zinc-950/30"
+              open ? "border-white/20 bg-zinc-950/70" : "border-zinc-800 bg-zinc-950/30"
             }`}
           >
             <CreateCardHeader
@@ -1470,8 +1470,8 @@ function VibeStarters({
               title={vibe.description}
               className={`rounded-md border px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-vibe-btn remix-vibe-${vibe.id} ${
                 active
-                  ? "border-purple-500/60 bg-purple-500/15 text-purple-200"
-                  : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-purple-500/60 hover:bg-purple-500/10"
+                  ? "border-white/30 bg-white/10 text-neutral-200"
+                  : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-white/30 hover:bg-white/5"
               }`}
               onClick={() => onApplyVibe(vibe.id)}
             >
@@ -1579,7 +1579,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
               disabled={locked}
               className={`${SWITCH_BUTTON} remix-create-switch-${option.side} ${
                 active
-                  ? "bg-purple-500/25 text-purple-200"
+                  ? "bg-white/15 text-neutral-200"
                   : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"
               }`}
               onClick={() =>
@@ -1632,7 +1632,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                 type="button"
                 aria-expanded={experimentalOpen}
                 aria-controls={experimentalId}
-                className="flex w-full items-center justify-between gap-2 rounded border-0 bg-transparent px-0 py-1 text-left text-xs font-medium text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 remix-experimental-toggle"
+                className="flex w-full items-center justify-between gap-2 rounded border-0 bg-transparent px-0 py-1 text-left text-xs font-medium text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 remix-experimental-toggle"
                 onClick={() => setExperimentalOpen((open) => !open)}
               >
                 <span>{EXPERIMENTAL_AI_LABEL}</span>
@@ -1665,11 +1665,11 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                   return (
                     <label
                       key={entry.intent}
-                      className={`flex min-h-9 items-center rounded-md border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-300 remix-intent remix-intent-${entry.intent} ${
+                      className={`flex min-h-9 items-center rounded-md border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-300 remix-intent remix-intent-${entry.intent} ${
                         locked ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                       } ${
                         active
-                          ? "border-purple-500/60 bg-purple-500/15 text-purple-200"
+                          ? "border-white/30 bg-white/10 text-neutral-200"
                           : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-zinc-500"
                       }`}
                     >
@@ -1741,7 +1741,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                           title={preset.prompt}
                           className={`px-3 py-1 rounded-full text-xs border transition-colors disabled:cursor-not-allowed remix-prompt-preset ${
                             active
-                              ? "border-purple-500/60 bg-purple-500/15 text-purple-200"
+                              ? "border-white/30 bg-white/10 text-neutral-200"
                               : "border-zinc-700 bg-zinc-950 text-zinc-400 hover:text-zinc-200 hover:border-zinc-500"
                           }`}
                           onClick={() => onPromptChange(preset.prompt)}

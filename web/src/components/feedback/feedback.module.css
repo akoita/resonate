@@ -10,9 +10,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 16px;
-  border: 1px solid var(--r-outline, #2c293f);
+  border: 1px solid var(--r-outline, #2C2C2C);
   border-radius: 16px;
-  background: var(--r-surface-high, #1d1b32);
+  background: var(--r-surface-high, #1E1E1E);
   color: var(--color-text, #fff);
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
 }
@@ -87,7 +87,7 @@
 .feeling:focus-visible,
 .quiet:focus-visible,
 .addPicture:focus-within {
-  outline: 2px solid var(--r-primary-soft, #9880ff);
+  outline: 2px solid var(--r-primary-soft, var(--r-focus));
   outline-offset: 2px;
 }
 
@@ -100,7 +100,7 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--r-on-surface-variant, #c4b5fd);
+  color: var(--r-on-surface-variant, var(--r-on-surface-variant));
   font: inherit;
   font-size: 14px;
   font-weight: 600;

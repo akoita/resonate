@@ -61,7 +61,6 @@
   padding: 32px 20px;
   border-radius: 24px;
   background:
-    radial-gradient(90% 80% at 50% 0%, rgba(var(--color-accent-rgb), 0.24), transparent 100%),
     var(--color-surface);
   text-align: center;
 }
@@ -127,7 +126,6 @@
   border: 1px solid var(--color-border);
   border-radius: 24px;
   background:
-    radial-gradient(80% 260px at 20% 0%, rgba(var(--color-accent-rgb), 0.2), transparent 100%),
     var(--color-surface);
 }
 
@@ -163,8 +161,8 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 16px;
-  color: #fff;
-  background: linear-gradient(145deg, #7c5cff 0%, #4b2fbf 55%, #ff6b4a 130%);
+  color: var(--r-on-primary);
+  background: var(--r-primary);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 24px 48px -24px rgba(0, 0, 0, 0.9);
   cursor: pointer;
 }
@@ -186,13 +184,13 @@
   left: 10px;
   padding: 9px 10px;
   border-radius: 10px;
-  background: rgba(8, 8, 15, 0.78);
+  background: rgba(9, 9, 9, 0.78);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .cover:hover .coverAction {
-  background: rgba(8, 8, 15, 0.92);
+  background: rgba(9, 9, 9, 0.92);
 }
 
 .fileInput:focus-visible + .cover {
@@ -319,7 +317,8 @@
 
 .play:hover,
 .play[aria-pressed="true"] {
-  background: var(--color-accent);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .remove {
@@ -608,7 +607,6 @@
   border: 1px solid var(--color-border);
   border-radius: 24px;
   background:
-    radial-gradient(120% 240px at 50% 0%, rgba(var(--color-accent-rgb), 0.24), transparent 100%),
     var(--color-surface);
 }
 
@@ -653,7 +651,7 @@
 
 .steps li[data-state="done"]::before {
   border-color: var(--color-accent);
-  background: var(--color-accent);
+  background: var(--r-primary);
 }
 
 .steps li[data-state="done"]::after {
@@ -690,12 +688,12 @@
 
 .bar::-webkit-progress-value {
   border-radius: 4px;
-  background: var(--color-accent);
+  background: var(--r-primary);
 }
 
 .bar::-moz-progress-bar {
   border-radius: 4px;
-  background: var(--color-accent);
+  background: var(--r-primary);
 }
 
 .doneCover {
@@ -704,7 +702,7 @@
   aspect-ratio: 1;
   border-radius: 18px;
   object-fit: cover;
-  box-shadow: 0 24px 60px -20px rgba(var(--color-accent-rgb), 0.8);
+  box-shadow: none;
 }
 
 .panel:has(.doneCover) .header {

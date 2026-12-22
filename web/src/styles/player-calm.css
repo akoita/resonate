@@ -151,7 +151,7 @@ aside.player-floating-console .queue-list {
 }
 
 .player-share-disclosure__summary:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 2px;
   border-radius: var(--radius-md);
 }

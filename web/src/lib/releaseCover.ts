@@ -44,7 +44,7 @@ export async function prepareReleaseCover(source: Blob): Promise<Blob> {
     canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) throw new CoverError("coverUnreadable");
-    context.fillStyle = "#08080F";
+    context.fillStyle = "#090909";
     context.fillRect(0, 0, width, height);
     context.drawImage(bitmap, 0, 0, width, height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));

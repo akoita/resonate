@@ -8,7 +8,7 @@ import { createPlaybackClock, type SongParts } from "../../lib/songParts";
 import { drawStage } from "./songStageDraw";
 import styles from "./SongStage.module.css";
 
-const BRAND_COLOURS = ["#B7A6FF", "#FF9E80", "#7FD8FF", "#FFD080"];
+const BRAND_COLOURS = ["#F2E9DC", "#FF9E80", "#7FD8FF", "#FFD080"];
 /** Shapes that glide don't gain from more, and a laptop's battery does. */
 const FRAME_MS = 1000 / 30;
 const MAX_DENSITY = 1.5;

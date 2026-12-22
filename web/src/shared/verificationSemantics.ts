@@ -127,7 +127,7 @@ export const RIGHTS_UPLOADER_CLASSIFICATION_COPY: Record<
   trusted_creator: {
     label: "Trusted Creator",
     description: "The creator has stronger platform trust and still uses auditable release rights review.",
-    color: "#8b5cf6",
+    color: "#D4D4D4",
   },
   trusted_source_account: {
     label: "Trusted Source Account",

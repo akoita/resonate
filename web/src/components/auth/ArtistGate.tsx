@@ -147,9 +147,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     </div>
                 </div>
 
-                <div className="gate-blob-1"></div>
-                <div className="gate-blob-2"></div>
-
                 <style jsx>{`
                     .gate-container {
                         position: relative;
@@ -167,7 +164,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         z-index: 10;
                         width: 100%;
                         max-width: 480px;
-                        background: rgba(13, 17, 23, 0.6);
+                        background: rgba(16, 16, 16, 0.6);
                         backdrop-filter: blur(20px);
                         border: 1px solid rgba(255, 255, 255, 0.08);
                         border-radius: 24px;
@@ -182,11 +179,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     .gate-icon-wrapper {
                         display: inline-flex;
                         padding: 1rem;
-                        background: rgba(124, 92, 255, 0.1);
+                        background: rgba(255, 255, 255, 0.05);
                         border-radius: 20px;
                         margin-bottom: 2rem;
-                        border: 1px solid rgba(124, 92, 255, 0.2);
-                        color: #7c5cff;
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        color: var(--r-primary-soft);
                     }
 
                     .gate-title {
@@ -233,36 +230,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         gap: 0.75rem;
                     }
 
-                    .gate-blob-1, .gate-blob-2 {
-                        position: absolute;
-                        width: 300px;
-                        height: 300px;
-                        border-radius: 50%;
-                        filter: blur(80px);
-                        z-index: 1;
-                        opacity: 0.1;
-                        pointer-events: none;
-                    }
-
-                    .gate-blob-1 {
-                        top: -50px;
-                        left: -50px;
-                        background: #7c5cff;
-                        animation: float 15s infinite alternate;
-                    }
-
-                    .gate-blob-2 {
-                        bottom: -50px;
-                        right: -50px;
-                        background: #a855f7;
-                        animation: float 18s infinite alternate-reverse;
-                    }
-
-                    @keyframes float {
-                        0% { transform: translate(0, 0) scale(1); }
-                        100% { transform: translate(40px, 40px) scale(1.1); }
-                    }
-
                     @keyframes scaleUp {
                         from { opacity: 0; transform: scale(0.95); }
                         to { opacity: 1; transform: scale(1); }
@@ -307,8 +274,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                 </div>
 
                 {/* Decorative background elements */}
-                <div className="gate-blob-1"></div>
-                <div className="gate-blob-2"></div>
 
                 <style jsx>{`
                     .gate-container {
@@ -327,7 +292,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         z-index: 10;
                         width: 100%;
                         max-width: 480px;
-                        background: rgba(13, 17, 23, 0.6);
+                        background: rgba(16, 16, 16, 0.6);
                         backdrop-filter: blur(20px);
                         border: 1px solid rgba(255, 255, 255, 0.08);
                         border-radius: 24px;
@@ -342,11 +307,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     .gate-icon-wrapper {
                         display: inline-flex;
                         padding: 1rem;
-                        background: rgba(124, 92, 255, 0.1);
+                        background: rgba(255, 255, 255, 0.05);
                         border-radius: 20px;
                         margin-bottom: 2rem;
-                        border: 1px solid rgba(124, 92, 255, 0.2);
-                        color: #7c5cff;
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        color: var(--r-primary-soft);
                     }
 
                     .gate-title {
@@ -372,16 +337,15 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         font-weight: 700 !important;
                         letter-spacing: 0.01em;
                         transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
-                        background: linear-gradient(135deg, #7c5cff 0%, #a855f7 100%) !important;
+                        background: var(--r-primary) !important;
+                        color: var(--r-on-primary) !important;
                         border: 1px solid rgba(255, 255, 255, 0.1) !important;
-                        box-shadow: 
-                            0 8px 16px -4px rgba(124, 92, 255, 0.4),
-                            0 0 20px rgba(124, 92, 255, 0.1) !important;
+                        box-shadow: none !important;
                     }
 
                     .gate-submit-btn:hover {
                         transform: translateY(-2px);
-                        box-shadow: 0 12px 24px -4px rgba(124, 92, 255, 0.5) !important;
+                        background: #FFFFFF !important;
                     }
 
                     .btn-content {
@@ -389,36 +353,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         align-items: center;
                         justify-content: center;
                         gap: 0.75rem;
-                    }
-
-                    .gate-blob-1, .gate-blob-2 {
-                        position: absolute;
-                        width: 300px;
-                        height: 300px;
-                        border-radius: 50%;
-                        filter: blur(80px);
-                        z-index: 1;
-                        opacity: 0.1;
-                        pointer-events: none;
-                    }
-
-                    .gate-blob-1 {
-                        top: -50px;
-                        left: -50px;
-                        background: #7c5cff;
-                        animation: float 15s infinite alternate;
-                    }
-
-                    .gate-blob-2 {
-                        bottom: -50px;
-                        right: -50px;
-                        background: #a855f7;
-                        animation: float 18s infinite alternate-reverse;
-                    }
-
-                    @keyframes float {
-                        0% { transform: translate(0, 0) scale(1); }
-                        100% { transform: translate(40px, 40px) scale(1.1); }
                     }
 
                     @keyframes scaleUp {

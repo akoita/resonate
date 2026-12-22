@@ -244,7 +244,7 @@ export default function AssistantsView(props: AssistantsViewProps) {
               <input
                 type="checkbox"
                 checked={showIdle}
-                style={{ width: "18px", height: "18px", accentColor: "var(--r-primary, #7C5CFF)" }}
+                style={{ width: "18px", height: "18px", accentColor: "var(--r-primary)" }}
                 onChange={(event) => props.onShowIdleChange(event.target.checked)}
               />
               Show unused registrations

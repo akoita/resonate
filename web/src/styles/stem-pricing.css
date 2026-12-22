@@ -6,7 +6,7 @@
   margin-top: var(--space-5, 2rem);
   padding: var(--space-5, 2rem);
   border-radius: 20px;
-  background: linear-gradient(145deg, rgba(15, 13, 20, 0.9), rgba(21, 19, 32, 0.85));
+  background: linear-gradient(145deg, rgba(14, 14, 14, 0.9), rgba(21, 21, 21, 0.85));
   border: 1px solid var(--r-chrome-border);
   backdrop-filter: blur(20px);
   box-shadow:
@@ -33,7 +33,7 @@
   left: 0;
   width: 120px;
   height: 2px;
-  background: linear-gradient(90deg, var(--r-primary), var(--r-tertiary));
+  background: var(--r-primary);
   border-radius: 2px;
 }
 
@@ -93,19 +93,18 @@
 }
 
 .pricing-template-card:hover::before {
-  background: linear-gradient(90deg, var(--r-primary), var(--r-tertiary));
+  background: var(--r-primary);
 }
 
 .pricing-template-card.active {
   border-color: rgba(255, 107, 74, 0.45);
   background: rgba(255, 107, 74, 0.08);
   box-shadow:
-    0 0 0 1px rgba(255, 107, 74, 0.25),
-    0 8px 24px rgba(255, 107, 74, 0.12);
+    0 0 0 1px rgba(255, 107, 74, 0.25);
 }
 
 .pricing-template-card.active::before {
-  background: linear-gradient(90deg, var(--r-primary), var(--r-tertiary));
+  background: var(--r-primary);
 }
 
 .pricing-template-card .template-name {
@@ -127,10 +126,7 @@
   font-size: 1.3rem;
   font-weight: 800;
   font-family: var(--font-mono);
-  background: linear-gradient(135deg, var(--r-primary-soft), var(--r-tertiary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--r-on-surface);
 }
 
 /* ==========================================
@@ -275,7 +271,7 @@
   bottom: 16px;
   width: 3px;
   border-radius: 3px;
-  background: var(--stem-accent, #8b5cf6);
+  background: var(--stem-accent, var(--r-primary));
   opacity: 0.5;
   transition: opacity 0.25s;
 }
@@ -293,7 +289,7 @@
 .stem-pricing-row:nth-child(1) { --stem-accent: #f472b6; }   /* Vocals — pink */
 .stem-pricing-row:nth-child(2) { --stem-accent: #f59e0b; }   /* Drums — amber */
 .stem-pricing-row:nth-child(3) { --stem-accent: #10b981; }   /* Bass — emerald */
-.stem-pricing-row:nth-child(4) { --stem-accent: #6366f1; }   /* Other — indigo */
+.stem-pricing-row:nth-child(4) { --stem-accent: var(--r-primary-soft); }   /* Other — indigo */
 .stem-pricing-row:nth-child(5) { --stem-accent: #f43f5e; }   /* Piano — rose */
 .stem-pricing-row:nth-child(6) { --stem-accent: #06b6d4; }   /* Guitar — cyan */
 
@@ -379,26 +375,26 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--r-primary-soft), var(--r-primary));
+  background: var(--r-primary);
   cursor: pointer;
-  border: 3px solid rgba(10, 10, 15, 0.9);
-  box-shadow: 0 2px 8px rgba(255, 107, 74, 0.4);
+  border: 3px solid rgba(11, 11, 11, 0.9);
+  box-shadow: none;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pricing-control input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.2);
-  box-shadow: 0 2px 16px rgba(255, 107, 74, 0.6);
+  box-shadow: none;
 }
 
 .pricing-control input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--r-primary-soft), var(--r-primary));
+  background: var(--r-primary);
   cursor: pointer;
-  border: 3px solid rgba(10, 10, 15, 0.9);
-  box-shadow: 0 2px 8px rgba(255, 107, 74, 0.4);
+  border: 3px solid rgba(11, 11, 11, 0.9);
+  box-shadow: none;
 }
 
 /* ---- Select Dropdowns ---- */
@@ -556,7 +552,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--r-primary, #ff6b4a);
+  background: var(--r-primary);
 }
 
 .payout-split-note {
@@ -599,7 +595,7 @@
 
 .pricing-save-bar .btn-save-pricing {
   position: relative;
-  background: linear-gradient(135deg, var(--r-primary), var(--r-primary-soft));
+  background: var(--r-primary);
   color: var(--r-on-primary);
   border: none;
   padding: 12px 36px;
@@ -609,7 +605,7 @@
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   letter-spacing: -0.01em;
-  box-shadow: 0 4px 16px rgba(255, 107, 74, 0.25);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -624,7 +620,7 @@
 
 .pricing-save-bar .btn-save-pricing:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(255, 107, 74, 0.4);
+  box-shadow: none;
 }
 
 .pricing-save-bar .btn-save-pricing:hover::before {
@@ -688,7 +684,7 @@
   margin: var(--space-5, 2rem) 0;
   padding: var(--space-5, 2rem);
   border-radius: 20px;
-  background: linear-gradient(145deg, rgba(15, 13, 20, 0.9), rgba(21, 19, 32, 0.85));
+  background: linear-gradient(145deg, rgba(14, 14, 14, 0.9), rgba(21, 21, 21, 0.85));
   border: 1px solid var(--r-chrome-border);
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
@@ -733,7 +729,7 @@
 .official-stems-row__size { flex: none; color: var(--text-secondary, #94a3b8); }
 .official-stems-row__actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .official-stems-row__pick { position: relative; overflow: hidden; }
-.official-stems-row__pick:focus-within { outline: 2px solid rgba(167, 139, 250, 0.6); outline-offset: 2px; }
+.official-stems-row__pick:focus-within { outline: 2px solid var(--r-focus); outline-offset: 2px; }
 .official-stems-row__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .official-stems-row__input:disabled { cursor: not-allowed; }
 .official-stems-row__remove {
@@ -741,7 +737,7 @@
   background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer;
 }
 .official-stems-row__remove:hover:not(:disabled) { background: rgba(252, 165, 165, 0.2); border-color: rgba(252, 165, 165, 0.5); }
-.official-stems-row__remove:focus-visible { outline: 2px solid rgba(167, 139, 250, 0.6); outline-offset: 2px; }
+.official-stems-row__remove:focus-visible { outline: 2px solid var(--r-focus); outline-offset: 2px; }
 .official-stems-row__issue { grid-column: 1 / -1; margin: 4px 0 0; font-size: 0.8rem; line-height: 1.45; color: #fca5a5; }
 @media (max-width: 600px) {
   .official-stems-panel { padding: var(--space-3, 1rem); border-radius: 14px; }

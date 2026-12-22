@@ -70,7 +70,7 @@ button.lane:focus-visible {
 .name {
   padding: 3px 10px;
   border-radius: 99px;
-  background: rgb(5 5 10 / 0.62);
+  background: rgb(6 6 6 / 0.62);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -79,7 +79,7 @@ button.lane:focus-visible {
 
 button.lane[aria-pressed="true"] .name {
   background: #fff;
-  color: #0a0912;
+  color: #0A0A0A;
 }
 
 .hint {

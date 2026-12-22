@@ -46,7 +46,7 @@ export async function prepareArtistPicture(file: File): Promise<File> {
     const context = canvas.getContext("2d");
     if (!context || size === 0) throw new ArtistPictureError("unreadable");
     // JPEG has no transparency: a cut-out logo sits on the app's own background, not on black.
-    context.fillStyle = "#08080F";
+    context.fillStyle = "#090909";
     context.fillRect(0, 0, size, size);
     context.drawImage(bitmap, x, y, side, side, 0, 0, size, size);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));

@@ -1,7 +1,7 @@
 /** Colours taken from a cover (#3033, #3035), light enough to read on a dark ground. */
 
 /** For a black and white cover: a plain light accent, not an invented colour. */
-const GREY_ACCENT = "#DAD7E6";
+const GREY_ACCENT = "#DADADA";
 const HUES = 24;
 
 interface CoverHue {
@@ -47,6 +47,9 @@ function hues(pixels: ArrayLike<number>, stride: number): CoverHue[] {
     }));
 }
 
+/** For large flat shapes: nearer the cover's own strength, still 4.5:1 or more on black. */
+const ink = ({ hue, saturation }: Pick<CoverHue, "hue" | "saturation">) => hslToHex((hue + 1) % 1, Math.min(0.85, 0.2 + saturation * 0.6), 0.68);
+
 const light = ({ hue, saturation }: Pick<CoverHue, "hue" | "saturation">) => hslToHex((hue + 1) % 1, Math.min(0.95, 0.45 + saturation * 0.5), 0.76);
 
 /** The cover's most present strong colour. */
@@ -74,7 +77,7 @@ export function coverPalette(pixels: ArrayLike<number>, count: number, stride = 
     const offset = (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 0.09;
     add({ hue: (best.hue + offset + 1) % 1, saturation: best.saturation }, 0.07);
   }
-  return chosen.map(light);
+  return chosen.map(ink);
 }
 
 /** The palette of the cover at `url`, or null when its pixels can't be read. */

@@ -33,7 +33,7 @@
 }
 
 .ask-dj__input:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 1px;
 }
 
@@ -51,8 +51,8 @@
 }
 
 .ask-dj__send {
-  background: var(--brand-hyacinth-blue);
-  color: var(--brand-pure-white);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .ask-dj__secondary {
@@ -91,7 +91,7 @@
 
 .ask-dj__mic:focus-visible,
 .ask-dj__send:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 2px;
 }
 
@@ -141,7 +141,7 @@
 }
 
 .ask-dj__note a {
-  color: var(--brand-hyacinth-text);
+  color: var(--r-primary-soft);
 }
 
 .ask-dj__confirm,
@@ -198,7 +198,7 @@
 }
 
 .ask-dj__summary:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 2px;
   border-radius: var(--radius-md);
 }

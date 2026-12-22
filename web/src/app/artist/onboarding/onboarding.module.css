@@ -22,7 +22,6 @@
   border: 1px solid var(--color-border);
   border-radius: 24px;
   background:
-    radial-gradient(120% 220px at 50% 0%, rgba(var(--color-accent-rgb), 0.2), transparent 100%),
     var(--color-surface);
 }
 
@@ -48,7 +47,7 @@
 }
 
 .dot[data-on] {
-  background: var(--color-accent);
+  background: var(--r-primary);
 }
 
 .dot + .dot {
@@ -153,8 +152,8 @@
   width: 168px;
   aspect-ratio: 1;
   border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(145deg, #7c5cff 0%, #4b2fbf 55%, #ff6b4a 130%);
+  color: var(--r-on-primary);
+  background: var(--r-primary);
   box-shadow: 0 0 0 6px rgba(var(--color-accent-rgb), 0.18), 0 0 0 14px rgba(var(--color-accent-rgb), 0.08);
   font-size: 3.4rem;
   font-weight: 700;

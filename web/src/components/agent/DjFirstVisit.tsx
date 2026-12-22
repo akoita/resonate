@@ -18,7 +18,7 @@ const MOMENT_KEYS = {
     Warm: "warm",
 } as const satisfies Record<Moment, string>;
 
-const DISCOVER_GRADIENT = "linear-gradient(135deg, #7c5cff 0%, #db2777 100%)";
+const DISCOVER_TONE = "#4A2A38";
 
 type DjFirstVisitProps = {
     /** What was tapped and is starting now; null while the choice is open. */
@@ -66,7 +66,7 @@ export default function DjFirstVisit({
                             <button
                                 type="button"
                                 className="dj-first__moment"
-                                style={{ "--moment": preset?.gradient ?? DISCOVER_GRADIENT } as CSSProperties}
+                                style={{ "--moment": preset?.tone ?? DISCOVER_TONE } as CSSProperties}
                                 disabled={busy}
                                 aria-busy={starting === moment}
                                 onClick={() => (preset ? onSelectPreset(preset) : onDiscover())}

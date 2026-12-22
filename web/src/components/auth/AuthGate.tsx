@@ -42,7 +42,6 @@ export default function AuthGate({
         <div className="wallet-connect">
           <div className="wallet-connect-label">{t("gateLabel")}</div>
           <button className="wallet-connect-btn" disabled>
-            <span className="wallet-connect-btn-glow" />
             <span className="wallet-connect-btn-content">
               {icon}
               {t("signingIn")}
@@ -66,7 +65,6 @@ export default function AuthGate({
           className="wallet-connect-btn"
           onClick={connectPrivy}
         >
-          <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             {icon}
             {t("signIn")}

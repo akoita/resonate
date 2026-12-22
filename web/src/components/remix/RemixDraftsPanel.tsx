@@ -229,7 +229,7 @@ function ProvenanceChip({
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium remix-provenance-chip remix-provenance-chip--${chip.tone} ${
         chip.tone === "stems"
           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-          : "border-purple-500/40 bg-purple-500/10 text-purple-200"
+          : "border-white/20 bg-white/5 text-neutral-200"
       }`}
     >
       {chip.label}
@@ -248,7 +248,7 @@ function MiniWaveform({ peaks, className }: { peaks: number[] | null; className:
       aria-hidden="true"
       className={`block w-full ${className}`}
     >
-      <path d={path} className="fill-purple-300/60" />
+      <path d={path} className="fill-neutral-300/60" />
     </svg>
   );
 }
@@ -289,7 +289,7 @@ function CurrentDraftCard({
 
           {draft.status === "queued" && (
             <p role="status" className="mt-2 text-sm text-zinc-300 remix-draft-queued">
-              <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-purple-400 align-middle" />
+              <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-neutral-300 align-middle" />
               In progress — your draft appears here when it&apos;s ready.
             </p>
           )}

@@ -42,7 +42,7 @@
 }
 
 .track-about__summary:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 2px;
   border-radius: var(--radius-md);
 }
@@ -81,7 +81,7 @@
 .track-about__credits a,
 .track-about__fact a,
 .track-about__show {
-  color: var(--brand-hyacinth-text);
+  color: var(--r-primary-soft);
   text-decoration: none;
 }
 
@@ -172,7 +172,7 @@
   background: none;
   border: 0;
   padding: 0;
-  color: var(--brand-hyacinth-text);
+  color: var(--r-primary-soft);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

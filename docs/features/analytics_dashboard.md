@@ -13,7 +13,7 @@ Provide high-fidelity visual dashboards for Resonate artists and operators to
 track catalog performance, settlement earnings, content-protection history, and
 AI DJ recommendation quality.
 
-The dashboard follows the **Obsidian Frequency (v2)** design system guidelines, reserving **Electric Violet** for AI-agent autonomous context and leveraging **Hyacinth Blue** for standard human-initiated metrics.
+The dashboard follows the **Obsidian Frequency (v2)** design system guidelines: neutral greys, with colour kept for status and data.
 
 ---
 
@@ -404,7 +404,6 @@ see the section.
 ### Styling Tokens Applied
 - Background surface low: `var(--r-surface-low)` (#11101E)
 - Canvas background: `var(--r-canvas)` (#08080F)
-- Glowing overlays: `.premium-kpi-card:hover` utilizing `var(--r-primary-glow)` and `var(--r-secondary-glow)`
 - Monospace tabular font: `var(--font-mono)` (JetBrains Mono)
 - Date pill toggle controllers: `.date-selector-pill-row`
 
