@@ -9,7 +9,11 @@ import {
     Post,
     Query,
     Request,
+    Res,
+    StreamableFile,
+    UploadedFile,
     UseGuards,
+    UseInterceptors,
     Param,
     Logger,
     NotFoundException,
@@ -17,9 +21,12 @@ import {
     ServiceUnavailableException,
 } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Response } from "express";
 import { Throttle } from "@nestjs/throttler";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
+import { getArtworkMaxBytes } from "../shared/artwork-validation";
 import { hours, trackByUser } from "../shared/rate_limits";
 import { ArtistService } from "./artist.service";
 import { ArtistEnrichmentService } from "./artist-enrichment.service";
@@ -34,6 +41,21 @@ const ARTIST_ENRICHMENT_THROTTLE = {
     },
 } as const;
 
+const ARTIST_IMAGE_THROTTLE = {
+    default: {
+        limit: 30,
+        ttl: hours(1),
+        getTracker: trackByUser,
+    },
+} as const;
+
+/** The profile as its owner sees it, without where the picture file is stored. */
+function ownerView<T extends object | null | undefined>(artist: T) {
+    if (!artist) return artist;
+    const { imageStorageUri: _uri, imageMimeType: _mime, ...view } = artist as Record<string, unknown>;
+    return view;
+}
+
 @Controller("artists")
 export class ArtistController {
     private readonly logger = new Logger(ArtistController.name);
@@ -46,8 +68,8 @@ export class ArtistController {
 
     @UseGuards(AuthGuard("jwt"))
     @Get("me")
-    getMe(@Request() req: any) {
-        return this.artistService.getProfile(req.user.userId);
+    async getMe(@Request() req: any) {
+        return ownerView(await this.artistService.getProfile(req.user.userId));
     }
 
     // Declared before `@Get(":id")` so "search" is matched as a literal route
@@ -86,7 +108,7 @@ export class ArtistController {
 
     @UseGuards(AuthGuard("jwt"))
     @Patch(":id")
-    updateProfile(
+    async updateProfile(
         @Request() req: any,
         @Param("id") id: string,
         @Body()
@@ -97,7 +119,30 @@ export class ArtistController {
             website?: unknown;
         },
     ) {
-        return this.artistService.updateProfile(req.user.userId, id, body);
+        return ownerView(await this.artistService.updateProfile(req.user.userId, id, body));
+    }
+
+    /** #3031: the artist's own picture, as a file instead of a web address. */
+    @Throttle(ARTIST_IMAGE_THROTTLE)
+    @UseGuards(AuthGuard("jwt"))
+    @HttpCode(HttpStatus.OK)
+    @Post(":id/image")
+    @UseInterceptors(FileInterceptor("image", { limits: { fileSize: getArtworkMaxBytes(), files: 1 } }))
+    async uploadImage(
+        @Request() req: any,
+        @Param("id") id: string,
+        @UploadedFile() image?: Express.Multer.File,
+    ) {
+        return ownerView(await this.artistService.uploadImage(req.user.userId, id, image));
+    }
+
+    @Get(":id/image")
+    async getImage(@Param("id") id: string, @Res({ passthrough: true }) res: Response) {
+        const image = await this.artistService.getImage(id);
+        if (!image) throw new NotFoundException("Artist picture not found");
+        // The address changes with every upload, so a short public cache is safe.
+        res.set({ "Content-Type": image.mimeType, "Cache-Control": "public, max-age=3600" });
+        return new StreamableFile(image.data);
     }
 
     @Throttle(ARTIST_ENRICHMENT_THROTTLE)
@@ -216,6 +261,6 @@ export class ArtistController {
     ) {
         // #2662: in invitation mode only a founding artist may set up a profile.
         await this.invitations?.assertMayBecomeArtist(req.user.userId, req.user.role);
-        return this.artistService.createProfile(req.user.userId, body);
+        return ownerView(await this.artistService.createProfile(req.user.userId, body));
     }
 }

@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
  * once it is migrated. The list may only grow.
  */
 const MIGRATED_FILES = [
+  "src/app/artist/onboarding/page.tsx",
+  "src/components/artist/ArtistPicturePicker.tsx",
   "src/components/auth/AuthGate.tsx",
   "src/components/auth/ConnectButton.tsx",
   "src/components/auth/SignedInChip.tsx",

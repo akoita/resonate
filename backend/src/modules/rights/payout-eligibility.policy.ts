@@ -96,7 +96,7 @@ export function evaluatePayoutEligibility(
       message:
         "This account is not human-verified, so it cannot receive payouts yet.",
       resolution:
-        "Complete the human-verification (personhood) check on your artist profile before opening a paid campaign or listing.",
+        "Complete the human-verification (personhood) check in Settings, Get paid, before opening a paid campaign or listing.",
     });
   }
 

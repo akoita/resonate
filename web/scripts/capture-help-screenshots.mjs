@@ -288,7 +288,7 @@ const AUTH_TARGETS = [
     mockParticipation: true,
     viewportHeight: 1400,
     selectors: ["input[type='checkbox']"],
-    text: ["Your participation agreement"],
+    text: ["Your agreement, your choices"],
     prepare: async (page) => {
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
       await page.evaluate(() => document.activeElement?.blur());
@@ -531,7 +531,7 @@ async function capture(page, targets, passName) {
     if (process.env.CAPTURE_ONLY && file !== process.env.CAPTURE_ONLY) continue;
     if (ready?.mockSceneScout) await mockSceneScoutApi(page, typeof ready.mockSceneScout === "string" ? ready.mockSceneScout : "city");
     if (ready?.mockParticipation) {
-      const choices = { remixConsent: "allowed", aiRemixApproval: "required", aiSourceUse: "disabled", stemListing: "disabled" };
+      const choices = { remixConsent: "allowed", aiRemixApproval: "required", aiSourceUse: "disabled", stemListing: "disabled", assistantFocusUse: "allowed", agentLicensing: "ask", agentAiUse: "never" };
       const hash = "0".repeat(64);
       await page.route("**/artists/me", (request) => request.fulfill({ json: {
         id: "guide-artist", userId: "test-user", displayName: "Guide Artist", profileType: "artist",

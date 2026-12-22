@@ -19,6 +19,7 @@ import EmailPromptCard from "../../components/email/EmailPromptCard";
 import FeatureTipsSettingsPanel from "../../components/settings/FeatureTipsSettingsPanel";
 import TasteMemorySettingsPanel from "../../components/settings/TasteMemorySettingsPanel";
 import UsageBillingPanel from "../../components/settings/UsageBillingPanel";
+import ArtistPayoutPanel from "../../components/settings/ArtistPayoutPanel";
 import GetPaidPanel from "../../components/settings/GetPaidPanel";
 import { useToast } from "../../components/ui/Toast";
 import { SessionResetDialog } from "../../components/system/SessionResetDialog";
@@ -668,6 +669,7 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                                 <GetPaidPanel token={token} />
+                                <ArtistPayoutPanel token={token} />
                             </div>
                         ) : null}
 

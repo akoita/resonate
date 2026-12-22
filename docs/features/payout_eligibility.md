@@ -94,9 +94,11 @@ states it evaluated. A user with no artist profile gets a 200 with
 - `web/src/components/payments/PayoutEligibilityNotice.tsx` — shared, honest
   notice: eligible → subtle confirmation; ineligible → each reason's message and
   resolution, with the human-verification reason wired to an action.
-- Artist onboarding (`web/src/app/artist/onboarding/page.tsx`) — banner under
-  the payout field; the human-verification reason scrolls to the existing
-  `HumanVerificationCard`.
+- Settings → Get paid (`web/src/components/settings/ArtistPayoutPanel.tsx`) —
+  the artist's payout address (read-only), the notice and the
+  `HumanVerificationCard`. It shows only for an artist, and only while a money
+  surface is switched on (#2658). Artist onboarding no longer asks for any of
+  this (#3031).
 - Shows draft form (`web/src/components/shows/CampaignDraftForm.tsx`) — the same
   notice near the beneficiary field for self-serve artists, shown before the
   server gate rejects.

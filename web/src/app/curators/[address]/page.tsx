@@ -147,7 +147,6 @@ function CuratorProfilePageContent() {
             <h2 style={sectionTitleStyle}>Related</h2>
             <div style={{ display: "grid", gap: "10px" }}>
               <Link href="/disputes" style={linkStyle}>Open dispute dashboard</Link>
-              {isOwner && <Link href="/artist/onboarding" style={linkStyle}>Return to onboarding</Link>}
             </div>
           </section>
         </div>

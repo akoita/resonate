@@ -36,6 +36,26 @@ themselves, and fans can reach the profile in one click.
 
 ## How to use
 
+### Artist (set up)
+
+`/artist/onboarding` takes two steps (#3031): name and picture, with an
+optional line about the artist and one link, then the
+[participation agreement](artist_participation_agreement.md). It ends on
+**Upload your first track**. A link to a known network fills that network's
+field; any other link becomes the website. The account's own wallet is still
+saved as the payout address without being shown; Settings → Get paid shows it
+when a money surface is on.
+
+### Artist picture
+
+The browser crops a chosen photo to a centred square of at most 1024 pixels
+and re-encodes it, which also removes camera data such as the location.
+`POST /artists/:id/image` (field `image`, same limits as release artwork)
+checks and stores it, sets `Artist.imageUrl` to `/artists/:id/image?v=…` and
+deletes the file it replaces. `GET /artists/:id/image` serves it. Clients turn
+that path into a full address with `resolveApiAssetUrl`. Saving a web link, or
+an empty value, removes the uploaded file.
+
 ### Artist (edit)
 
 Open your artist page (`/artist/[id]`) while signed in with profile access →

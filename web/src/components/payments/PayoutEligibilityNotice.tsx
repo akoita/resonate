@@ -8,7 +8,8 @@ import type { PayoutEligibility } from "../../lib/api";
  *  - eligible → a subtle confirmation;
  *  - ineligible → each reason's plain-language message and the exact
  *    resolution step, with the human-verification reason wired to an action
- *    (e.g. scroll to the Human Verification card) when a handler is provided.
+ *    (e.g. scroll to the Human Verification card) when a handler is provided,
+ *    and to Settings, Get paid, where that card lives, otherwise.
  *
  * The server gate stays authoritative — this only tells the artist what will
  * happen before they hit a paid action, so a submit never fails silently.
@@ -37,7 +38,7 @@ export function PayoutEligibilityNotice({
           borderRadius: 12,
           padding: "0.75rem 1rem",
           fontSize: "0.85rem",
-          color: "#065f46",
+          color: "#a7f3d0",
         }}
       >
         <strong>Payouts enabled.</strong> This account meets every payout
@@ -57,7 +58,7 @@ export function PayoutEligibilityNotice({
         borderRadius: 12,
         padding: "0.85rem 1rem",
         fontSize: "0.85rem",
-        color: "#92400e",
+        color: "#fcd9a0",
       }}
     >
       <strong>Before you can receive payouts</strong>
@@ -74,7 +75,7 @@ export function PayoutEligibilityNotice({
                   background: "none",
                   border: "none",
                   padding: 0,
-                  color: "#b45309",
+                  color: "#ffc266",
                   textDecoration: "underline",
                   cursor: "pointer",
                   font: "inherit",
@@ -82,11 +83,11 @@ export function PayoutEligibilityNotice({
               >
                 {reason.resolution}
               </button>
-            ) : reason.code === "identity_verification_required" ? (
+            ) : reason.code === "identity_verification_required" || reason.code === "human_verification_required" ? (
               <Link
                 href="/settings?section=get-paid"
                 data-testid="payout-eligibility-get-paid"
-                style={{ color: "#b45309", textDecoration: "underline" }}
+                style={{ color: "#ffc266", textDecoration: "underline" }}
               >
                 {reason.resolution}
               </Link>

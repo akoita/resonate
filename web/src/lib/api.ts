@@ -549,6 +549,11 @@ export function getTrackAudioFileValidationError(file: Pick<File, "name" | "size
   return null;
 }
 
+/** An uploaded artist picture comes back as a path on the API (#3031). */
+function withArtistImage<T extends { imageUrl?: string | null }>(artist: T): T {
+  return artist.imageUrl ? { ...artist, imageUrl: resolveApiAssetUrl(artist.imageUrl) } : artist;
+}
+
 export async function getArtistMe(token: string) {
   const isMockAuth = (typeof window !== "undefined" && localStorage.getItem("resonate.mock_auth") === "true") || process.env.NEXT_PUBLIC_MOCK_AUTH === "true";
 
@@ -561,7 +566,8 @@ export async function getArtistMe(token: string) {
       remixConsent: "allowed" as const,
     };
   }
-  return apiRequest<ArtistProfile | null>("/artists/me", { silentErrorCodes: [401] }, token);
+  const artist = await apiRequest<ArtistProfile | null>("/artists/me", { silentErrorCodes: [401] }, token);
+  return artist ? withArtistImage(artist) : artist;
 }
 
 /**
@@ -585,7 +591,7 @@ export async function searchArtists(
       { silentErrorCodes: [400, 401, 403] },
       token,
     );
-    return Array.isArray(results) ? results : [];
+    return Array.isArray(results) ? results.map(withArtistImage) : [];
   } catch {
     return [];
   }
@@ -595,7 +601,7 @@ export async function searchArtists(
 export async function searchArtistsForClaim(token: string, query: string, limit = 10): Promise<ArtistSearchResult[]> {
   const params = new URLSearchParams({ q: query.trim(), limit: String(limit) });
   const results = await apiRequest<ArtistSearchResult[]>(`/artists/search?${params}`, { cache: "no-store" }, token);
-  return Array.isArray(results) ? results : [];
+  return Array.isArray(results) ? results.map(withArtistImage) : [];
 }
 
 export async function getArtistSettings(token: string, artistId: string) {
@@ -1332,7 +1338,7 @@ export const { getArtistFollowStatus, followArtist, unfollowArtist } = sharedApi
 
 export async function createArtist(
   token: string,
-  input: { displayName: string; payoutAddress: string }
+  input: { displayName: string; payoutAddress?: string }
 ) {
   return apiRequest<ArtistProfile>(
     "/artists",
@@ -1352,11 +1358,22 @@ export async function updateArtistProfile(
     socialLinks?: ArtistSocialLinks;
   }
 ) {
-  return apiRequest<ArtistProfile>(
+  return withArtistImage(await apiRequest<ArtistProfile>(
     `/artists/${artistId}`,
     { method: "PATCH", body: JSON.stringify(input) },
     token
-  );
+  ));
+}
+
+/** #3031: upload the artist's own picture. The answer is the updated profile. */
+export async function uploadArtistImage(token: string, artistId: string, image: File) {
+  const body = new FormData();
+  body.append("image", image);
+  return withArtistImage(await apiRequest<ArtistProfile>(
+    `/artists/${encodeURIComponent(artistId)}/image`,
+    { method: "POST", body },
+    token
+  ));
 }
 
 export function getArtistEnrichmentCandidates(token: string, artistId: string) {
