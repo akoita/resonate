@@ -68,6 +68,8 @@
     }
   },
   "Topbar": {
+    "back": "Back",
+    "forward": "Forward",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
     "openPlaylistPanel": "Open playlist panel",
@@ -211,6 +213,10 @@
     "skip": "Skip for now"
   },
   "Player": {
+    "miniPlayer": "Mini player",
+    "openMiniPlayer": "Open the mini player",
+    "closeMiniPlayer": "Close the mini player",
+    "showResonate": "Show Resonate",
     "region": "Now playing",
     "openPlayer": "Double-click to open player",
     "passageLoop": "Active passage loop",

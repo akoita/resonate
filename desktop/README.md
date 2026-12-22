@@ -99,5 +99,16 @@ duplicate those values.
 - Downloads prompt for a save location before writing to disk.
 - External links open in the system browser unless their origin is explicitly
   allowed.
-- `window.resonateDesktop` exposes a tiny runtime bridge for future adapters:
-  `getRuntime()` and `selectAudioFiles()`.
+- The window has no system title bar: the web app's top bar takes its place.
+- `src/start/` is the shell's own screen while the web app loads or can't be
+  reached.
+- `window.resonateDesktop` is the bridge to the web app: `platform`,
+  `features`, `getRuntime()`, `selectAudioFiles()`, `showMainWindow()` and
+  `onCommand()`. See `docs/architecture/desktop_app.md`.
+
+## Tests
+
+```bash
+npm test             # policies, connection and menus, without a window
+npm run test:smoke   # the real app against a small local server
+```

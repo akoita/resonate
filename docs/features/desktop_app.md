@@ -21,6 +21,17 @@ product screens.
 - environment-driven shell URL configuration
 - generated packaged runtime config for double-click QA builds
 - tag-triggered and manually-triggered GitHub Actions release artifacts
+- one surface: no system title bar or menu strip. The web app's top bar moves
+  the window, holds Back and Forward, and leaves room for the system's own
+  window buttons
+- a start screen (English and French) that explains when Resonate can't be
+  reached, retries by itself and offers Try again
+- a mini player: a small window that stays on top of other apps, with the
+  cover, play or pause, previous, next and seek
+- window size and position are remembered; opening the app twice shows the
+  window that is already open
+- menu and keyboard: Back, Forward, Reload, zoom, full screen, and Mini Player
+  (Ctrl/Cmd+Shift+M); playback also in the macOS Dock menu
 - external navigation opens in the system browser
 - downloads prompt for a save location
 - narrow preload bridge for runtime detection and future native file picker
@@ -75,11 +86,25 @@ Packaging scripts write the desktop variables into ignored
 `desktop/generated/runtime-config.json` before electron-builder runs. Runtime
 environment variables still override the bundled config.
 
+## The mini player in a browser
+
+The web app offers the same mini player in browsers that have Document
+Picture-in-Picture (Chrome and Edge on a computer). Elsewhere the button is not
+shown. The page keeps the playback; the small window only draws the controls.
+
+## Remaining
+
+- hands-on QA on Windows and macOS (CI runs the smoke test on all three)
+- code signing, notarization and auto-update
+- passkey sign-in checks per system; email sign-in does not depend on them
+
 ## Verification
 
 ```bash
 cd desktop
 npm run lint
+npm test
+npm run test:smoke   # opens real windows; Linux without a screen: xvfb-run -a
 npm run package:dir
 ```
 
@@ -91,3 +116,4 @@ Use the manual checklist in `docs/qa/desktop_app_checklist.md` for OS QA.
 - [Desktop app QA checklist](../qa/desktop_app_checklist.md)
 - [Environment variables](../deployment/environment.md)
 - [Issue #781](https://github.com/akoita/resonate/issues/781)
+- [Issue #3046](https://github.com/akoita/resonate/issues/3046): one surface, start screen, mini player

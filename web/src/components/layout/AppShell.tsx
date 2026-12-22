@@ -16,6 +16,7 @@ import AccountClosureNotice from "../settings/AccountClosureNotice";
 import PlatformNoticeBanner from "../notifications/PlatformNoticeBanner";
 import AccountStatusBanner from "../account/AccountStatusBanner";
 import { TrackRepeatsDialog } from "../player/TrackRepeatsDialog";
+import { MiniPlayerHost } from "../player/MiniPlayer";
 import PlaybackIntentBridge from "../player/PlaybackIntentBridge";
 import FocusSessionBanner from "../player/FocusSessionBanner";
 import { LegalFooter } from "../legal/LegalFooter";
@@ -104,6 +105,7 @@ export default function AppShell({
         />
       </div>
       <PlaybackIntentBridge />
+      <MiniPlayerHost />
       {/* Keeps a live AI DJ set going on every page, not just while Home is open. */}
       <AgentDjContinuation />
     </PlayerProvider>
