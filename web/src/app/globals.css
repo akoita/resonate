@@ -7809,6 +7809,7 @@ a.listener-cohort-detail__action:focus-visible {
   min-height: 84px;
   padding: var(--space-3);
   text-align: left;
+  font-family: inherit;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;

@@ -19,12 +19,15 @@ if (window.location.protocol === "file:") {
     platform: process.platform,
     // What this shell can do, so the deployed web app and an older or newer
     // installed shell can meet.
-    features: ["title-bar", "mini-player", "commands", "updates"],
+    features: ["title-bar", "mini-player", "commands", "updates", "now-playing"],
     getRuntime: () => ipcRenderer.invoke("resonate-desktop:get-runtime"),
     selectAudioFiles: () =>
       ipcRenderer.invoke("resonate-desktop:select-audio-files"),
     showMainWindow: () => ipcRenderer.invoke("resonate-desktop:show-main-window"),
     onCommand: (listener) => subscribe("resonate-desktop:command", listener),
+    setNowPlaying: (state) => ipcRenderer.invoke("resonate-desktop:now-playing", state),
+    setRecent: (items) => ipcRenderer.invoke("resonate-desktop:recent", items),
+    onOpen: (listener) => subscribe("resonate-desktop:open", listener),
     getUpdate: () => ipcRenderer.invoke("resonate-desktop:update-state"),
     onUpdate: (listener) => subscribe("resonate-desktop:update", listener),
     installUpdate: () => ipcRenderer.invoke("resonate-desktop:install-update"),

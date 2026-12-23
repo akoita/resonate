@@ -412,6 +412,13 @@
     "sectionDescription": "La langue utilisée par Resonate ici.",
     "intro": "Choisissez la langue de Resonate dans ce navigateur. Sans choix, Resonate suit la langue de votre navigateur."
   },
+  "DesktopSettings": {
+    "sectionLabel": "Application de bureau",
+    "sectionEyebrow": "Cet ordinateur",
+    "sectionDescription": "Le comportement de l’application sur cet ordinateur.",
+    "miniOnMinimizeTitle": "Ouvrir le mini-lecteur quand je réduis la fenêtre",
+    "miniOnMinimizeBody": "Pendant la lecture, un petit lecteur reste au-dessus de vos autres applications. Il se ferme à votre retour."
+  },
   "Footer": {
     "label": "Mentions légales et contact",
     "links": "Liens légaux",

@@ -104,7 +104,8 @@ duplicate those values.
   reached.
 - `window.resonateDesktop` is the bridge to the web app: `platform`,
   `features`, `getRuntime()`, `selectAudioFiles()`, `showMainWindow()` and
-  `onCommand()`, `getUpdate()`, `onUpdate()` and `installUpdate()`. See `docs/architecture/desktop_app.md`.
+  `onCommand()`, `setNowPlaying()`, `setRecent()`, `onOpen()`, `getUpdate()`,
+  `onUpdate()` and `installUpdate()`. See `docs/architecture/desktop_app.md`.
 
 ## Tests
 

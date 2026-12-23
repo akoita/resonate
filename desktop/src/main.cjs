@@ -1,9 +1,11 @@
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, nativeTheme, screen, session, shell } = require("electron");
 const { Connection } = require("./connection.cjs");
-const { buildMenuTemplate, playbackItems } = require("./menu.cjs");
+const { createIcon } = require("./icons.cjs");
+const { buildMenuTemplate } = require("./menu.cjs");
 const { isAllowedNavigation, loadDesktopConfig } = require("./runtime-config.cjs");
+const { NOTHING_PLAYING, SystemControls, parseLaunch, parseNowPlaying, parseRecent } = require("./system-controls.cjs");
 const { Updates, updateMethod } = require("./updates.cjs");
 const {
   MINI_PLAYER_FRAME,
@@ -39,6 +41,11 @@ let mainWindow = null;
 let connection = null;
 let miniPlayer = null;
 let updates = null;
+let controls = null;
+/** The page has reported what is playing, so it also listens to commands. */
+let pageReady = false;
+/** What a shortcut asked for while the app was still starting. */
+let pendingLaunch = null;
 
 function openExternalSafely(targetUrl) {
   if (isOpenableExternally(targetUrl)) shell.openExternal(targetUrl);
@@ -93,6 +100,8 @@ function miniPlayerOptions() {
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
+    // Opened by minimising: it must not take the keyboard from the next app.
+    show: !mainWindow?.isMinimized(),
   };
 }
 
@@ -116,6 +125,7 @@ app.on("web-contents-created", (_created, contents) => {
   contents.on("did-create-window", (win, { frameName }) => {
     if (frameName !== MINI_PLAYER_FRAME) return;
     miniPlayer = win;
+    if (mainWindow?.isMinimized()) win.showInactive();
     // The page that draws the mini player is gone after a reload.
     const closeWithPage = () => win.destroy();
     contents.once("did-navigate", closeWithPage);
@@ -143,6 +153,35 @@ function sendToApp(channel, value) {
 
 function sendCommand(command) {
   sendToApp("resonate-desktop:command", command);
+}
+
+function openInApp(path) {
+  showMainWindow();
+  sendToApp("resonate-desktop:open", path);
+}
+
+/** Does what a shortcut asked for, once the page can. */
+function runLaunch(launch) {
+  if (!pageReady) {
+    pendingLaunch = launch;
+    if (!mainWindow) createMainWindow();
+  } else if (launch.open) {
+    openInApp(launch.open);
+  } else {
+    sendCommand(launch.command);
+  }
+}
+
+function setNowPlaying(state) {
+  pageReady = true;
+  controls?.setNowPlaying(state);
+  if (!pendingLaunch) return;
+  // The page restores the last track a moment after it starts.
+  if (pendingLaunch.command && pendingLaunch.command !== "mini-player" && !state.title) return;
+  const launch = pendingLaunch;
+  pendingLaunch = null;
+  if (launch.command === "toggle-play" && state.playing) return;
+  runLaunch(launch);
 }
 
 /** Only an installed app updates itself, not one started from source. */
@@ -183,6 +222,7 @@ function createMainWindow() {
     show: false,
   });
   mainWindow = win;
+  controls?.attach(win);
   const { webContents } = win;
   let onStartScreen = true;
 
@@ -212,6 +252,8 @@ function createMainWindow() {
     if (isMainFrame && code !== ERR_ABORTED && isAllowedNavigation(url, config)) void link.lost(url);
   });
   webContents.on("did-navigate", (_event, url, status) => {
+    pageReady = false;
+    controls?.setNowPlaying(NOTHING_PLAYING);
     if (!isAllowedNavigation(url, config)) return;
     if (isReachableStatus(status)) {
       // Back must not lead to the start screen.
@@ -223,12 +265,21 @@ function createMainWindow() {
     }
   });
 
+  win.on("minimize", () => sendCommand("minimized"));
+  // A window minimised while maximised comes back without "restore" everywhere.
+  for (const event of ["restore", "maximize", "show", "focus"]) {
+    win.on(event, () => {
+      if (!win.isMinimized()) sendCommand("restored");
+    });
+  }
+
   win.on("closed", () => {
     link.stop();
     miniPlayer?.destroy();
     if (mainWindow === win) {
       mainWindow = null;
       connection = null;
+      pageReady = false;
     }
   });
 
@@ -271,6 +322,14 @@ function registerIpc() {
   });
 
   handleFrom(fromApp, "resonate-desktop:show-main-window", () => showMainWindow());
+  // Another Resonate window has a player of its own; the system shows the main one.
+  const fromMainWindow = (event) => event.sender === mainWindow?.webContents;
+  handleFrom(fromApp, "resonate-desktop:now-playing", (event, value) => {
+    if (fromMainWindow(event)) setNowPlaying(parseNowPlaying(value));
+  });
+  handleFrom(fromApp, "resonate-desktop:recent", (event, value) => {
+    if (fromMainWindow(event)) controls?.setRecent(parseRecent(value, config.webOrigin));
+  });
   handleFrom(fromApp, "resonate-desktop:update-state", () => updates?.state ?? null);
   handleFrom(fromApp, "resonate-desktop:install-update", () => updates?.install());
   handleFrom(fromStart, "resonate-desktop:connection-state", () => connection?.state ?? "connecting");
@@ -307,7 +366,11 @@ if (process.platform === "win32") app.setAppUserModelId("app.resonate.desktop");
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", showMainWindow);
+  app.on("second-instance", (_event, argv) => {
+    const launch = parseLaunch(argv, config.webOrigin);
+    if (launch) runLaunch(launch);
+    else showMainWindow();
+  });
 
   app.whenReady().then(() => {
     configureSession(session.defaultSession);
@@ -326,7 +389,20 @@ if (!app.requestSingleInstanceLock()) {
         }),
       ),
     );
-    if (isMac) app.dock?.setMenu(Menu.buildFromTemplate(playbackItems(sendCommand)));
+    controls = new SystemControls({
+      platform: process.platform,
+      app,
+      Menu,
+      nativeTheme,
+      icon: (shape, colors) => createIcon(nativeImage, shape, colors),
+      // The portable .exe runs from a temporary copy of itself.
+      program: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
+      programArguments: app.isPackaged ? [] : [`"${app.getAppPath()}"`],
+      send: sendCommand,
+      open: openInApp,
+    });
+    controls.showDockMenu();
+    pendingLaunch = parseLaunch(process.argv, config.webOrigin);
 
     createMainWindow();
     startUpdates();

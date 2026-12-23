@@ -18,5 +18,6 @@ An early version of the Resonate desktop app, for testers.
 
 - Resonate in a window of its own, with Back and Forward in the top bar.
 - A mini player that stays on top of your other apps: Ctrl + Shift + M, or Cmd + Shift + M on a Mac.
+- On Windows, controls under the taskbar preview, and shortcuts with your recent music when you right-click the icon. On a Mac, they are in the Dock menu.
 
 Something wrong? Choose Tell us what you think in Resonate, or [open an issue](https://github.com/akoita/resonate/issues).

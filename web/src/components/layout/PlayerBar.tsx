@@ -114,7 +114,7 @@ export default function PlayerBar() {
 
       </div>
 
-      <div className="player-track-info">
+      <div className="player-track-info" data-taskbar-preview="track">
         {currentTrack ? (
           <>
             {artworkUrl ? (
