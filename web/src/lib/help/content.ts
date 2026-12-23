@@ -1387,8 +1387,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Plays come from the same history as Your listening, so they appear only if you let Resonate remember your plays. Files from your own device never show.",
-              "Pages you open are remembered in this browser only, never sent to Resonate.",
-              "Clear empties the row on this device. To forget your plays everywhere, reset Taste Memory in Settings.",
+              "The row is the same on every device you sign in to, usually within half a minute. If you don't let Resonate remember your plays, the pages you open stay in this browser.",
+              "Clear empties the row on all your devices. To forget your plays too, reset Taste Memory in Settings.",
               "With nothing played or opened yet, the row stays hidden.",
             ],
           },

@@ -58,6 +58,7 @@ model User {
   punchlineUnlockGrants       PunchlineUnlockGrant[]
   recommendationProfile       RecommendationProfile?
   tasteMemorySettings         ListenerTasteMemorySettings?
+  recentPages                 ListenerRecentPages?
   tasteSignalControls         ListenerTasteSignalControl[]
   crates                      Crate[]
   crateItems                  CrateItem[]
@@ -2534,6 +2535,18 @@ model ListenerTasteMemorySettings {
   user                                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, resetAt])
+}
+
+/// Home's "Jump back in" on every device of one account: the pages the listener
+/// opened lately (at most 30, 180 days), and when they last pressed Clear.
+/// `pages` is empty while Resonate may not remember their listening.
+model ListenerRecentPages {
+  userId    String    @id
+  pages     Json      @default("[]")
+  clearedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ListenerTasteSignalControl {

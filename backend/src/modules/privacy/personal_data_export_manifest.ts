@@ -423,6 +423,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     keys: [{ kind: "userId", column: "userId" }],
   },
   {
+    model: "ListenerRecentPages",
+    primaryKey: "userId",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "The pages the person opened lately, shown in Home's Jump back in on their devices, and when they last cleared it.",
+  },
+  {
     model: "ListenerTasteSignalControl",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],

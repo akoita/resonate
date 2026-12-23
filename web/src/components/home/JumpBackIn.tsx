@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { getRecentListening, type RecentPlayItem } from "../../lib/api";
+import type { RecentPlayItem } from "../../lib/api";
 import {
   formatRecentAge,
-  JUMP_BACK_IN_LIMIT,
   mergeJumpBackIn,
   type JumpBackInIcon,
   type JumpBackInItem,
@@ -14,12 +13,13 @@ import {
 import { resolveJumpBackInPlay } from "./jumpBackInPlay";
 import { usePlayer } from "../../lib/playerContext";
 import {
-  clearRecent,
   readRecentClearedAt,
   readRecentViews,
   RECENT_VIEWS_CHANGED_EVENT,
   type RecentView,
 } from "../../lib/recentViews";
+import { clearRecentEverywhere, syncRecent } from "../../lib/recentViewsSync";
+import { registerVisibleInterval } from "../../lib/visibleInterval";
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
@@ -31,11 +31,14 @@ import { HomeShelf } from "./HomeShelf";
  *
  * Compact two-row tray (cover, title, type, when) so the catalog stays close
  * to the top of Home. Plays come from the listener's own consented play
- * history; opened pages from this browser only (`recentViews`). The row is
+ * history; opened pages from this browser and the account (`recentViewsSync`).
+ * While Home stays open the row follows the listener's other devices. It is
  * absent for signed-out visitors and for listeners with no history yet.
  */
 
 const JUMP_ITEM_WIDTH = 280;
+/** How often an open Home looks for what other devices added; also on return to the tab. */
+const REFRESH_MS = 30_000;
 
 type PlaysState = { status: "loading" } | { status: "ready"; items: RecentPlayItem[] } | { status: "error" };
 
@@ -178,22 +181,6 @@ export function JumpBackIn() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  useEffect(() => {
-    if (!sessionChecked || !signedIn || !token) return;
-    let cancelled = false;
-    getRecentListening(token, { limit: JUMP_BACK_IN_LIMIT })
-      .then((recent) => {
-        if (!cancelled) setPlays({ status: "ready", items: recent.items });
-      })
-      .catch(() => {
-        // Views alone still fill the row; a failed read is not worth an error card on Home.
-        if (!cancelled) setPlays({ status: "error" });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionChecked, signedIn, token]);
-
   const refreshLocal = useCallback(() => {
     setViews(readRecentViews(userId));
     setClearedAt(readRecentClearedAt(userId));
@@ -213,6 +200,29 @@ export function JumpBackIn() {
       window.removeEventListener("storage", onStorage);
     };
   }, [signedIn, refreshLocal]);
+
+  useEffect(() => {
+    if (!sessionChecked || !signedIn || !token || !userId) return;
+    let cancelled = false;
+    const refresh = () => {
+      syncRecent(token, userId)
+        .then((items) => {
+          if (cancelled) return;
+          setPlays({ status: "ready", items });
+          refreshLocal();
+        })
+        .catch(() => {
+          // Views alone still fill the row; a failed read is not worth an error card on Home.
+          if (!cancelled) setPlays((current) => (current.status === "ready" ? current : { status: "error" }));
+        });
+    };
+    refresh();
+    const stop = registerVisibleInterval(refresh, REFRESH_MS);
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [sessionChecked, signedIn, token, userId, refreshLocal]);
 
   const handlePlay = useCallback(
     async (item: JumpBackInItem) => {
@@ -277,11 +287,20 @@ export function JumpBackIn() {
       <ConfirmDialog
         isOpen={confirmClear}
         title="Clear Jump back in?"
-        message="This empties the row on this device. Your play history and Your listening stay as they are; to forget plays everywhere, reset taste memory in Settings."
+        message="This empties the row on all your devices. Your play history and Your listening stay as they are; to forget plays everywhere, reset taste memory in Settings."
         confirmLabel="Clear"
         onConfirm={async () => {
-          clearRecent(userId);
           setConfirmClear(false);
+          if (!token || !userId) return;
+          try {
+            await clearRecentEverywhere(token, userId);
+          } catch {
+            addToast({
+              type: "error",
+              title: "Cleared on this device only",
+              message: "We couldn't reach your other devices. Try again in a moment.",
+            });
+          }
         }}
         onCancel={() => setConfirmClear(false)}
       />
