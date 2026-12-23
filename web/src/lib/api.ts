@@ -5119,6 +5119,15 @@ export function resolveTakedownNotice(
   );
 }
 
+/** Votes on a dispute as the signed-in juror. */
+export function castDisputeJuryVote(token: string, id: string, input: { jurorAddr: string; vote: "reporter" | "creator" }) {
+  return apiRequest<unknown>(
+    `/metadata/disputes/${encodeURIComponent(id)}/jury-vote`,
+    { method: "PATCH", body: JSON.stringify(input) },
+    token,
+  );
+}
+
 /** Admin: open disputes, oldest first. */
 export function listPendingDisputes<T>(token: string, limit = 50) {
   return apiRequest<T[]>(`/metadata/disputes/pending?limit=${limit}`, {}, token);

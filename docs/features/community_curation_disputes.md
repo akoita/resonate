@@ -110,12 +110,12 @@ Base path: `/api/metadata/`
 | GET    | `disputes/token/:tokenId` | Disputes by token                                  |
 | GET    | `disputes/reporter/:addr` | Disputes filed by reporter                         |
 | GET    | `disputes/creator/:addr`  | Disputes against creator                           |
-| POST   | `disputes`                | File new dispute                                   |
-| POST   | `disputes/:id/evidence`   | Submit evidence                                    |
+| POST   | `disputes`                | File new dispute (signed in, as yourself)          |
+| POST   | `disputes/:id/evidence`   | Submit evidence (signed in, the dispute's reporter or creator) |
 | PATCH  | `disputes/:id/resolve`    | Admin resolve (`upheld`/`rejected`/`inconclusive`) |
 | GET    | `disputes/juror/:addr`    | Disputes assigned to juror                         |
 | PATCH  | `disputes/:id/escalate-jury` | Escalate dispute to DAO jury arbitration (admin) |
-| PATCH  | `disputes/:id/jury-vote`  | Cast jury vote (`reporter`/`creator`)              |
+| PATCH  | `disputes/:id/jury-vote`  | Cast jury vote (`reporter`/`creator`), signed in as the juror |
 | PATCH  | `disputes/:id/finalize-jury` | Finalize jury decision (admin)                  |
 | GET    | `curators/:address`       | Get curator reputation                             |
 | GET    | `curators/:address/reporting-policy` | Get reporting gate + stake tier policy |
