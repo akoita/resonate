@@ -1005,6 +1005,8 @@ export class PersonalDataErasureService {
         confirmationSendCount: 0,
         confirmationWindowStartedAt: null,
         lastConfirmationSentAt: null,
+        // #3000: so is the 18+ confirmation.
+        adultConfirmedAt: null,
       },
     });
 

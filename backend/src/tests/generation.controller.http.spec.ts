@@ -11,6 +11,7 @@ import request from 'supertest';
 import { type INestApplication } from '@nestjs/common';
 import { GenerationController } from '../modules/generation/generation.controller';
 import { GenerationService } from '../modules/generation/generation.service';
+import { AdultConfirmationController, AdultConfirmationService } from '../modules/generation/adult-confirmation';
 import { createControllerTestApp, authToken } from './e2e-helpers';
 
 const mockGenerationService = {
@@ -37,12 +38,19 @@ const mockGenerationService = {
   generateArtwork: jest.fn().mockResolvedValue({ image: 'base64data' }),
 };
 
+const mockAdultConfirmation = {
+  confirmedAt: jest.fn(),
+  confirm: jest.fn(),
+};
+const CONFIRMED_AT = new Date('2026-12-23T18:00:00.000Z');
+
 describe('GenerationController (e2e)', () => {
   let app: INestApplication;
   const token = authToken('user-1');
 
   beforeAll(async () => {
-    app = await createControllerTestApp(GenerationController, [
+    app = await createControllerTestApp([AdultConfirmationController, GenerationController], [
+      { provide: AdultConfirmationService, useValue: mockAdultConfirmation },
       { provide: GenerationService, useValue: mockGenerationService },
     ]);
   });
@@ -51,7 +59,48 @@ describe('GenerationController (e2e)', () => {
     await app.close();
   });
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAdultConfirmation.confirmedAt.mockResolvedValue(CONFIRMED_AT);
+    mockAdultConfirmation.confirm.mockResolvedValue(CONFIRMED_AT);
+  });
+
+  // ----- One-time 18+ confirmation (#3000) -----
+
+  it.each([
+    ['quote', { durationSeconds: 60 }],
+    ['create', { prompt: 'lo-fi beat' }],
+    ['complementary', { trackId: 'track-1', stemType: 'bass' }],
+    ['artwork', { prompt: 'abstract album art' }],
+  ])('POST /generation/%s → 403 until the account confirms being 18 or older', async (route, body) => {
+    mockAdultConfirmation.confirmedAt.mockResolvedValue(null);
+    const res = await request(app.getHttpServer())
+      .post(`/generation/${route}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body)
+      .expect(403);
+
+    expect(res.body.code).toBe('adult_confirmation_required');
+    for (const method of ['quoteGenerationForCaller', 'createGenerationForCaller', 'generateComplementaryStem', 'generateArtwork'] as const) {
+      expect(mockGenerationService[method]).not.toHaveBeenCalled();
+    }
+  });
+
+  it('records only an explicit yes, for the signed-in account', async () => {
+    const post = (body: object) => request(app.getHttpServer())
+      .post('/generation/adult-confirmation')
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+
+    await request(app.getHttpServer()).post('/generation/adult-confirmation').send({ confirmed: true }).expect(401);
+    await post({}).expect(400);
+    await post({ confirmed: false }).expect(400);
+    expect(mockAdultConfirmation.confirm).not.toHaveBeenCalled();
+
+    const res = await post({ confirmed: true }).expect(200);
+    expect(res.body.confirmedAt).toBe(CONFIRMED_AT.toISOString());
+    expect(mockAdultConfirmation.confirm).toHaveBeenCalledWith('user-1');
+  });
 
   // ----- Guard enforcement -----
 

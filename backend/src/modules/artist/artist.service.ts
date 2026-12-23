@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "./creator-profile";
 import {
     BadRequestException,
     ConflictException,
@@ -253,9 +254,10 @@ export class ArtistService {
         @Optional() private readonly storageProvider?: StorageProvider,
     ) {}
 
+    /** The profile that makes this account an artist. A listener's creator profile is not one (#3000). */
     async getProfile(userId: string) {
-        return prisma.artist.findUnique({
-            where: { userId },
+        return prisma.artist.findFirst({
+            where: { userId, ...ARTIST_ACCOUNT_WHERE },
         });
     }
 
@@ -651,13 +653,17 @@ export class ArtistService {
             },
         });
 
-        return prisma.artist.create({
-            data: {
-                userId,
-                displayName: data.displayName,
-                payoutAddress: data.payoutAddress?.trim() || null,
-                uploadsFor: data.uploadsFor ?? null,
-            },
+        const profile = {
+            displayName: data.displayName,
+            payoutAddress: data.payoutAddress?.trim() || null,
+            uploadsFor: data.uploadsFor ?? null,
+        };
+        // A listener who already made music with AI keeps the same row, so
+        // their tracks stay theirs (#3000).
+        return prisma.artist.upsert({
+            where: { userId },
+            update: { ...profile, profileType: "manager" },
+            create: { userId, ...profile },
         });
     }
 

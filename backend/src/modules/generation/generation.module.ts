@@ -5,6 +5,7 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { CreditsModule } from '../credits/credits.module';
 import { GenerationController } from './generation.controller';
 import { GenerationService } from './generation.service';
+import { AdultConfirmationController, AdultConfirmationService } from './adult-confirmation';
 import { GenerationProcessor } from './generation.processor';
 import { LyriaClient } from './lyria.client';
 import { LyriaRealtimeService } from './lyria_realtime.service';
@@ -23,8 +24,8 @@ import { SynthIdController } from './synthid.controller';
     CatalogModule,
     CreditsModule,
   ],
-  controllers: [GenerationController, SynthIdController],
-  providers: [GenerationService, ...backgroundLoopProviders('generationQueueProcessor', [GenerationProcessor]), LyriaClient, LyriaRealtimeService, SynthIdService],
+  controllers: [AdultConfirmationController, GenerationController, SynthIdController],
+  providers: [GenerationService, AdultConfirmationService, ...backgroundLoopProviders('generationQueueProcessor', [GenerationProcessor]), LyriaClient, LyriaRealtimeService, SynthIdService],
   exports: [GenerationService, LyriaClient, LyriaRealtimeService, SynthIdService],
 })
 export class GenerationModule {}

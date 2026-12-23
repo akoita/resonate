@@ -118,8 +118,8 @@ export function useGeneration(token: string | null, artistId: string | null) {
         targetSection?: string;
       },
     ) => {
-      if (!token || !artistId) {
-        setError("Please sign in and set up an artist profile first.");
+      if (!token) {
+        setError("Please sign in first.");
         setState("failed");
         return;
       }
@@ -131,7 +131,7 @@ export function useGeneration(token: string | null, artistId: string | null) {
       try {
         const res = await createGeneration(token, {
           prompt,
-          artistId,
+          ...(artistId ? { artistId } : {}),
           negativePrompt: options?.negativePrompt,
           seed: options?.seed,
           durationSeconds: options?.durationSeconds,

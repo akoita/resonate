@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { AdultConfirmation } from "../../components/create/AdultConfirmation";
 import { SurfaceGate } from "../../components/system/SurfaceGate";
 
 // Dynamically import the create page content with ssr: false to prevent
@@ -29,7 +30,9 @@ function CreateUnavailable() {
 export default function CreatePage() {
   return (
     <SurfaceGate surface="aiGeneration" fallback={<CreateUnavailable />}>
-      <CreatePageContent />
+      <AdultConfirmation title="Sign in to create with AI.">
+        <CreatePageContent />
+      </AdultConfirmation>
     </SurfaceGate>
   );
 }

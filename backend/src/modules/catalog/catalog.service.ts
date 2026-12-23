@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, type OnModuleInit, NotFoundException } from "@nestjs/common";
 import { mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
@@ -1714,8 +1715,8 @@ export class CatalogService implements OnModuleInit {
       aiDisclosure: AiDisclosureInput;
     }>;
   }) {
-    const artist = await prisma.artist.findUnique({
-      where: { userId: input.userId },
+    const artist = await prisma.artist.findFirst({
+      where: { userId: input.userId, ...ARTIST_ACCOUNT_WHERE },
     });
 
     if (!artist) {

@@ -865,5 +865,18 @@
     "unavailable": "The desktop app isn't available here yet.",
     "pictureAlt": "The Resonate desktop app playing a song, with the mini player in the corner.",
     "guide": "Read the desktop app guide"
+  },
+  "AdultConfirmation": {
+    "checking": "Checking your account…",
+    "unavailable": "We couldn't check your account. Nothing was changed.",
+    "retry": "Try again",
+    "title": "Before you create with AI",
+    "lede": "Describe a song and AI makes it. It's yours to keep, play and share, but it can't be sold.",
+    "why": "Creating music with AI is for adults only, so we ask everyone once.",
+    "choice": "I am 18 or older",
+    "continue": "Continue",
+    "saving": "Saving…",
+    "failed": "That wasn't saved. Try again.",
+    "note": "We keep the date you confirmed on your account. We don't ask for your date of birth."
   }
 }

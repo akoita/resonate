@@ -86,7 +86,7 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       "The account row: email, signup date, since #2147 the operator account state "
       + "(status, reason category, end date, change date) and, since #2166, the last sign-in and last activity "
       + "timestamps kept for account administration, and since #2169 the confirmation-email limiter "
-      + "(send count and timestamps). The acting operator's id is redacted.",
+      + "(send count and timestamps), and since #3000 the date the person confirmed they are 18 or older. The acting operator's id is redacted.",
   },
   {
     model: "AccountClosureRequest",
