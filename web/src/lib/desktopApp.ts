@@ -38,6 +38,7 @@ export interface DesktopNowPlaying {
 export interface DesktopBridge {
   platform: string;
   features?: readonly string[];
+  getRuntime?: () => Promise<{ version: string }>;
   showMainWindow?: () => Promise<void>;
   onCommand?: (listener: (command: string) => void) => () => void;
   setNowPlaying?: (state: DesktopNowPlaying) => Promise<void>;

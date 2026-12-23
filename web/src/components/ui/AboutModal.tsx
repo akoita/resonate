@@ -15,6 +15,7 @@ import {
   isProduction,
 } from "../../lib/buildInfo";
 import { fetchAppEnvironment } from "../../lib/appEnvironment";
+import { desktopBridge } from "../../lib/desktopApp";
 import { BrandLogo } from "../brand/BrandLogo";
 
 type BuildStamp = NonNullable<ReturnType<typeof describeBuildStamp>>;
@@ -46,6 +47,16 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
   // something looks stale. Non-production only: production does not publish
   // exact build provenance in the UI.
   const [serverVersion, setServerVersion] = useState<string | null>(null);
+  // The installed desktop app updates apart from the web app it shows.
+  const [desktopVersion, setDesktopVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    void desktopBridge()
+      ?.getRuntime?.()
+      .then((runtime) => setDesktopVersion(runtime.version))
+      .catch(() => {});
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || isProduction()) return;
@@ -247,9 +258,15 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
           </p>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
+            {desktopVersion ? (
+              <div className="about-row">
+                <span className="about-label">{t("desktopApp")}</span>
+                <span className="about-build" data-testid="about-desktop-version">v{desktopVersion}</span>
+              </div>
+            ) : null}
             {appVersion || appBuild ? (
               <div className="about-row">
-                <span className="about-label">{t("version")}</span>
+                <span className="about-label">{desktopVersion ? t("webApp") : t("version")}</span>
                 <span className="about-build" data-testid="about-app-version">
                   {appVersion ? `v${appVersion}` : null}
                   {appVersion && appBuild ? " · " : null}

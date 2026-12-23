@@ -4696,6 +4696,7 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
 }
 
 .library-search-input {
+  font-family: inherit;
   width: 100%;
   padding: var(--space-3) var(--space-10) var(--space-3)
     calc(var(--space-12) + 4px);
@@ -10196,6 +10197,7 @@ a.listener-cohort-detail__action:focus-visible {
 }
 
 .gpp-create-btn {
+  font-family: inherit;
   margin-top: 1rem;
   background: var(--r-primary);
   color: var(--r-on-primary);

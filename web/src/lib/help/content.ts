@@ -8077,7 +8077,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "When a new version is ready, the app says so at the bottom of the window. Choose Update: the app downloads it, closes and opens again as the new version. On a Mac the button downloads the new version, and you install it over the old one.",
+            text: "When a new version is ready, the app says so at the bottom of the window. Choose Update: the app downloads it, closes and opens again as the new version. On a Mac the button downloads the new version, and you install it over the old one. About Resonate shows the version you have.",
           },
         ],
       },
