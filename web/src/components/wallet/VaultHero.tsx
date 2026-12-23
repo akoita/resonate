@@ -15,10 +15,12 @@ import {
     isTestMoneyChain,
     welcomeMoneyMessage,
 } from "../../lib/walletPlainWords";
+import { feesAreCovered } from "../../lib/feeMoney";
 import { useOnChainBalance } from "../../hooks/useOnChainBalance";
 import { usePaymentAssetBalances, usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import { useToast } from "../ui/Toast";
+import { FeeMoneyHelp } from "./FeeMoneyHelp";
 
 type VaultHeroProps = {
     wallet: WalletRecord | null;
@@ -38,7 +40,7 @@ type VaultHeroProps = {
 export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultHeroProps) {
     const { addToast } = useToast();
     const { chainId } = useZeroDev();
-    const { balance, balanceEth, loading: ethLoading } = useOnChainBalance(address);
+    const { balance, balanceEth, loading: ethLoading } = useOnChainBalance(address, refreshKey);
     const { assets } = usePaymentAssets(chainId);
     const stablecoins = assets.filter((asset) => asset.kind === "stablecoin" && asset.enabled);
     const { balances, loading: dollarsLoading } = usePaymentAssetBalances({
@@ -99,6 +101,7 @@ export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultH
                         )}
                     </div>
                     {fees ? <div className="vault-balance-usd">{fees}</div> : null}
+                    {balance === 0n && !feesAreCovered(chainId) ? <FeeMoneyHelp onWallet onReady={onRefresh} /> : null}
                     {testMoney ? (
                         <p className="vault-hero-note">
                             This is test money on a practice network. It has no real value, so try anything:

@@ -41,6 +41,7 @@ const mockAuthService = {
   issueToken: jest.fn().mockReturnValue({ accessToken: 'tok' }),
   issueTokenForAddress: jest.fn().mockReturnValue({ accessToken: 'tok-addr' }),
   upsertWalletIdentity: jest.fn().mockResolvedValue({ id: 'wallet-1' }),
+  accountExists: jest.fn().mockResolvedValue(true),
 };
 
 const mockNonceService = {
@@ -87,6 +88,7 @@ beforeEach(() => {
   mockAuthService.issueToken.mockReturnValue({ accessToken: 'tok' });
   mockAuthService.issueTokenForAddress.mockReturnValue({ accessToken: 'tok-addr' });
   mockAuthService.upsertWalletIdentity.mockResolvedValue({ id: 'wallet-1' });
+  mockAuthService.accountExists.mockResolvedValue(true);
   mockNonceService.issue.mockResolvedValue('nonce-123');
   mockNonceService.consume.mockResolvedValue(true);
   mockSignupFaucet.maybeFundOnSignup.mockResolvedValue({ status: 'skipped', reason: 'disabled' });
@@ -291,6 +293,19 @@ describe('AuthController', () => {
       expect(mockProvenKernelPasskey).not.toHaveBeenCalled();
     });
 
+    // An email or Google sign-up arrives as a plain sign-in: only the server
+    // knows the account is new.
+    it.each([[true, false], [false, true]])('tells the faucet whether the sign-in created the account (existed: %s)', async (existed, newAccount) => {
+      mockPublicClient.getChainId.mockResolvedValue(84532);
+      mockAuthService.accountExists.mockResolvedValue(existed);
+
+      await makeController().verify(body({ authMode: 'login', chainId: 84532 }));
+
+      expect(mockSignupFaucet.maybeFundOnSignup).toHaveBeenCalledWith(
+        expect.objectContaining({ authMode: 'login', newAccount }),
+      );
+    });
+
     it('signup on the active chain invokes the signup faucet after successful auth', async () => {
       mockPublicClient.getChainId.mockResolvedValue(11155111);
       mockSignupFaucet.maybeFundOnSignup.mockResolvedValueOnce({
@@ -308,6 +323,7 @@ describe('AuthController', () => {
 
       expect(mockSignupFaucet.maybeFundOnSignup).toHaveBeenCalledWith({
         authMode: 'register',
+        newAccount: false,
         requestedChainId: 11155111,
         verifiedChainId: 11155111,
         userId: '0xsmartaccount',
@@ -518,6 +534,6 @@ describe('verify() in invitation mode', () => {
     invitations.mode.mockReturnValue('open');
     const result = await makeGatedController().verify(body());
     expect(result).toEqual({ accessToken: 'tok-addr' });
-    expect(accountExists).not.toHaveBeenCalled();
+    expect(invitations.reserve).not.toHaveBeenCalled();
   });
 });

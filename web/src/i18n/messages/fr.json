@@ -690,6 +690,7 @@
     "stepRecord": "Enregistrement de votre sortie",
     "stepConfirmHelp": "Cela enregistre que cet envoi vient de vous.",
     "stepDeposit": "Cela enregistre que cet envoi vient de vous et place votre dépôt.",
+    "stepFeeMoney": "Nous ajoutons d’abord un peu d’argent de test gratuit à votre compte. Cela prend quelques secondes.",
     "stepSend": "Envoi de vos fichiers",
     "stepSent": "{sent} sur {total}",
     "stepReceive": "Resonate les reçoit",
@@ -707,6 +708,7 @@
       "tooLarge": "Les fichiers sont trop lourds pour un seul envoi. Utilisez du FLAC ou du MP3, ou envoyez moins de titres.",
       "network": "Nous n’arrivons pas à joindre Resonate. Vérifiez votre connexion et réessayez.",
       "funding": "Le solde de votre compte ne suffit pas pour le dépôt. Voyez les options ci-dessous, puis publiez à nouveau.",
+      "feeMoney": "Votre compte n’a pas encore d’argent pour les petits frais de réseau. Voyez ci-dessous comment en obtenir, puis publiez à nouveau.",
       "alreadyAttested": "Cette sortie est déjà enregistrée.",
       "alreadyStaked": "Le dépôt pour cette sortie est déjà placé.",
       "wrongWallet": "Un autre compte a déjà enregistré cette sortie.",
@@ -878,5 +880,27 @@
     "saving": "Enregistrement…",
     "failed": "La confirmation n’a pas été enregistrée. Réessayez.",
     "note": "Nous gardons la date de votre confirmation sur votre compte. Nous ne demandons pas votre date de naissance."
+  },
+  "FeeMoney": {
+    "title": "Votre compte a besoin d’un peu d’argent pour les frais de réseau",
+    "titleTest": "Votre compte a besoin d’un peu d’argent de test",
+    "real": "Chaque enregistrement sur le réseau coûte de petits frais. Envoyez un peu d’ETH sur votre compte, puis réessayez.",
+    "gap": {
+      "dailyLimit": "L’argent de test gratuit du jour a été entièrement distribué. Réessayez demain, ou procurez-vous-en dès maintenant.",
+      "notSent": "Nous n’avons pas pu envoyer votre argent de test gratuit. Réessayez dans quelques minutes, ou procurez-vous-en vous-même.",
+      "used": "L’argent de test offert à ce compte est épuisé. Vous pouvez en obtenir d’autre, toujours gratuitement.",
+      "late": "Votre argent de test gratuit est en route mais n’est pas encore arrivé. Attendez une minute, puis réessayez.",
+      "missing": "Chaque enregistrement sur le réseau coûte de petits frais. Ici, c’est de l’argent de test : cela ne vous coûte rien."
+    },
+    "get": "Obtenir mon argent de test",
+    "getting": "En cours…",
+    "ready": "Votre argent de test est arrivé. Vous pouvez continuer.",
+    "yourself": "En obtenir vous-même, gratuitement",
+    "stepCopy": "Copiez l’adresse de votre compte.",
+    "copy": "Copier l’adresse",
+    "copied": "Copiée",
+    "stepOpen": "Ouvrez la <link>liste des distributeurs gratuits</link> et choisissez-en un qui donne de l’ETH sur {network}. Certains demandent de se connecter.",
+    "stepPaste": "Collez-y votre adresse et demandez l’ETH de test.",
+    "stepBack": "Revenez ici une minute plus tard et réessayez."
   }
 }

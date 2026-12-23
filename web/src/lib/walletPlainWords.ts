@@ -58,6 +58,6 @@ export function welcomeMoneyMessage(input: { amountUsdc?: string | null; amountE
 export function feesLine(input: { sponsored: boolean; ethBalance: number | null }) {
   if (input.sponsored) return "Fees are on us.";
   if (input.ethBalance == null) return null;
-  if (input.ethBalance <= 0) return "No fee money yet. Your welcome money covers it.";
+  if (input.ethBalance <= 0) return "No money for network fees yet.";
   return "Fee money is ready for your next actions.";
 }

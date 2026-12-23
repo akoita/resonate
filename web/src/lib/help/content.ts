@@ -1213,7 +1213,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "No welcome money yet?",
-            text: "Press Get my test money on the Wallet page. If the day's welcome money has all been handed out, try again the next day.",
+            text: "Press Get my test money on the Wallet page. If you publish first, Resonate gets it for you before it records your release. If the day's welcome money has all been handed out, try again the next day or follow the steps on the page to get some yourself, for free.",
           },
           {
             kind: "paragraph",
@@ -1232,8 +1232,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Network fees are usually covered",
-            text: "Resonate sponsors the small network fee ('gas') for most actions, so you can transact without holding a separate fee token.",
+            title: "Network fees",
+            text: "Some actions, such as publishing a release, cost a small network fee. On the preview, your free test money covers it. If your account runs out, the page tells you and shows how to get more.",
           },
         ],
       },

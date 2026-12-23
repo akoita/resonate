@@ -204,6 +204,22 @@ describe("SignupFaucetService", () => {
     expect(sender.calls).toHaveLength(0);
   });
 
+  it("funds a new account whose sign-in was not marked as a registration (email, Google)", async () => {
+    const { service, sender } = makeService();
+
+    const result = await service.maybeFundOnSignup({
+      authMode: "login",
+      newAccount: true,
+      requestedChainId: 11155111,
+      verifiedChainId: 11155111,
+      userId: WALLET,
+      walletAddress: WALLET,
+    });
+
+    expect(result).toMatchObject({ status: "sent" });
+    expect(sender.calls).toHaveLength(1);
+  });
+
   it("skips when the feature flag is disabled", async () => {
     const { service, sender } = makeService(config({ SIGNUP_FAUCET_ENABLED: "false" }));
 

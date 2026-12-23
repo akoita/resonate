@@ -7,6 +7,7 @@ import type { Address } from "viem";
 import ArtistGate from "../../../components/auth/ArtistGate";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
+import { useZeroDev } from "../../../components/auth/ZeroDevProviderClient";
 import EmailPromptCard from "../../../components/email/EmailPromptCard";
 import { ArtistAutocomplete } from "../../../components/ui/ArtistAutocomplete";
 import { Button } from "../../../components/ui/Button";
@@ -23,6 +24,7 @@ import UploadLimitsNotice, { describeUploadAllowance } from "../../../components
 import { UploadDone, UploadProgress, type UploadStage } from "../../../components/upload/UploadProgress";
 import { UploadTrackCard } from "../../../components/upload/UploadTrackCard";
 import styles from "../../../components/upload/upload.module.css";
+import { FeeMoneyHelp } from "../../../components/wallet/FeeMoneyHelp";
 import { useAttestAndStake } from "../../../hooks/useContracts";
 import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { usePublishDeposit } from "../../../hooks/usePublishDeposit";
@@ -40,6 +42,8 @@ import {
 import { suggestedCredit } from "../../../lib/artistCredit";
 import { CATALOG_GENRE_OPTIONS, MOOD_TAG_OPTIONS } from "../../../lib/catalogVocabulary";
 import { hasCompositionErrors, validateCompositionDraft } from "../../../lib/composition";
+import { ensureFeeMoney } from "../../../lib/feeMoney";
+import { FeeMoneyMissingError, type FeeMoneyGap } from "../../../lib/feeMoneyError";
 import { signedInWithEmail } from "../../../lib/hostedKernelAccount";
 import { extractMetadata } from "../../../lib/metadataExtractor";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../../lib/productAnalytics";
@@ -112,7 +116,8 @@ function UploadStudio() {
   const t = useTranslations("Upload");
   const format = useFormatter();
   const router = useRouter();
-  const { token, address, openAccount } = useAuth();
+  const { token, address, smartAccountAddress, openAccount } = useAuth();
+  const { publicClient, chainId } = useZeroDev();
   const byEmail = useSyncExternalStore(subscribeNothing, () => signedInWithEmail(), () => false);
   const { addToast } = useToast();
   const { surfaces } = useProductSurfaces();
@@ -130,7 +135,7 @@ function UploadStudio() {
   const [coverProblem, setCoverProblem] = useState<CoverProblem | null>(null);
   const [checked, setChecked] = useState(false);
   const [stage, setStage] = useState<UploadStage | null>(null);
-  const [failure, setFailure] = useState<{ text: string; funding?: string } | null>(null);
+  const [failure, setFailure] = useState<{ text: string; funding?: string; feeMoney?: FeeMoneyGap } | null>(null);
   const [done, setDone] = useState<{ releaseId: string; title: string } | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -446,6 +451,17 @@ function UploadStudio() {
         totalBytes: tracks.reduce((sum, track) => sum + track.file.size, 0),
       });
 
+      // Recording the release costs a small network fee. An account with nothing
+      // gets its free test money now, before it is asked to confirm anything.
+      await ensureFeeMoney({
+        client: publicClient,
+        chainId,
+        address: (smartAccountAddress ?? address) as Address,
+        token,
+        onGetting: () => setStage({ step: "confirm", gettingFeeMoney: true }),
+      });
+      setStage({ step: "confirm" });
+
       // 1. Always attest on-chain; add a deposit only when the current trust tier requires it.
       const contentHash = await hashTrackFiles(tracks.map((track) => track.file));
       const accountOverride = (await openAccount())?.account;
@@ -500,10 +516,12 @@ function UploadStudio() {
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       const problem = publishProblem(message);
-      const text = error instanceof ConfirmationClosedError ? t("failed.notConfirmed")
+      const feeMoney = error instanceof FeeMoneyMissingError ? error.gap : undefined;
+      const text = feeMoney ? t("failed.feeMoney")
+        : error instanceof ConfirmationClosedError ? t("failed.notConfirmed")
         : passkeyPromptClosed(error) ? t("passkeyCancelled")
         : problem === "other" ? readableUploadError(message) || t("failed.other") : t(`failed.${problem}`);
-      if (mounted.current) setFailure({ text, funding: problem === "funding" ? message : undefined });
+      if (mounted.current) setFailure({ text, funding: problem === "funding" ? message : undefined, feeMoney });
       else addToast({ type: "error", title: t("failedTitle"), message: text, duration: 10000 });
     } finally {
       window.removeEventListener("beforeunload", leaving);
@@ -811,6 +829,7 @@ function UploadStudio() {
               <p>{t("failedKept")}</p>
             </div>
           ) : null}
+          {failure?.feeMoney ? <FeeMoneyHelp gap={failure.feeMoney} /> : null}
           {failure?.funding ? <StakeFundingPanel notice={failure.funding} chainId={deposit.chainId} /> : null}
           {totalTooBig ? (
             <p className={styles.error} role="alert">
