@@ -114,9 +114,9 @@ Base path: `/api/metadata/`
 | POST   | `disputes/:id/evidence`   | Submit evidence                                    |
 | PATCH  | `disputes/:id/resolve`    | Admin resolve (`upheld`/`rejected`/`inconclusive`) |
 | GET    | `disputes/juror/:addr`    | Disputes assigned to juror                         |
-| PATCH  | `disputes/:id/escalate-jury` | Escalate dispute to DAO jury arbitration        |
+| PATCH  | `disputes/:id/escalate-jury` | Escalate dispute to DAO jury arbitration (admin) |
 | PATCH  | `disputes/:id/jury-vote`  | Cast jury vote (`reporter`/`creator`)              |
-| PATCH  | `disputes/:id/finalize-jury` | Finalize jury decision                          |
+| PATCH  | `disputes/:id/finalize-jury` | Finalize jury decision (admin)                  |
 | GET    | `curators/:address`       | Get curator reputation                             |
 | GET    | `curators/:address/reporting-policy` | Get reporting gate + stake tier policy |
 | GET    | `curators/:address/verification` | Get proof-of-humanity status |

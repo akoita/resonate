@@ -67,6 +67,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { AccountStatusInterceptor } from "./accounts/account_status.interceptor";
 import { UserActivityInterceptor } from "./accounts/user_activity.interceptor";
 import { UserActivityModule } from "./accounts/user_activity.module";
+import { AdminAccessModule } from "./admin_access/admin_access.module";
 import { AdminUsersModule } from "./admin_users/admin_users.module";
 import { AdminAgentSessionsModule } from "./admin_agent_sessions/admin_agent_sessions.module";
 import { AdminAuditModule } from "./admin_audit/admin_audit.module";
@@ -148,6 +149,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     CratesModule,
     AccountsModule,
     UserActivityModule,
+    AdminAccessModule,
     AdminUsersModule,
     AdminAgentSessionsModule,
     AdminAuditModule,

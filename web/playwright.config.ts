@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { STAFF_USERS } from "./tests/staffUsers";
 
 export default defineConfig({
   testDir: "./tests",
@@ -48,6 +49,9 @@ export default defineConfig({
         // #2666: the participation agreement gate has its own backend tests;
         // E2E artists (mock auth) never accept it, so upload flows run ungated.
         PARTICIPATION_AGREEMENT_REQUIRED: "false",
+        // Staff roles are granted from these lists only; see tests/staffUsers.ts.
+        ADMIN_ADDRESSES: STAFF_USERS.admin,
+        OPERATOR_ADDRESSES: STAFF_USERS.operator,
       },
     },
     {

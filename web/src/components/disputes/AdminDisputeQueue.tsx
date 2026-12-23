@@ -7,6 +7,9 @@ import { formatStakeAmount } from "../../lib/stakeConstants";
 import { useAuth } from "../auth/AuthProvider";
 import { useWebSockets, type ReleaseRightsRequestUpdate } from "../../hooks/useWebSockets";
 import {
+  listPendingDisputes,
+  markDisputeUnderReview,
+  resolveDispute,
   listPendingTrustedSourceLinkRequests,
   listPendingReleaseRightsUpgradeRequests,
   reviewTrustedSourceLinkRequest,
@@ -16,6 +19,7 @@ import {
   type TrustedSourceLinkRequestRecord,
   type TrustedSourceTrustLevel,
 } from "../../lib/api";
+import { AdminStepUpCancelledError, withAdminStepUp } from "../../lib/adminStepUp";
 import {
   RIGHTS_VERIFICATION_COPY,
   normalizeRightsVerificationState,
@@ -207,12 +211,13 @@ function compactUrlLabel(value?: string | null) {
 }
 
 export default function AdminDisputeQueue() {
-  const { token } = useAuth();
+  const { token, role, signMessage } = useAuth();
   const { addToast } = useToast();
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [rightsRequests, setRightsRequests] = useState<ReleaseRightsUpgradeRequestRecord[]>([]);
   const [trustedSourceRequests, setTrustedSourceRequests] = useState<TrustedSourceLinkRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [expandedEvidence, setExpandedEvidence] = useState<Set<string>>(new Set());
   const [confirmAction, setConfirmAction] = useState<{ id: string; outcome: string } | null>(null);
@@ -222,15 +227,18 @@ export default function AdminDisputeQueue() {
       setLoading(true);
     }
     try {
-      const [disputeRes, pendingRights, pendingTrustedSources] = await Promise.all([
-        fetch("/api/metadata/disputes/pending?limit=50"),
+      const [pendingDisputes, pendingRights, pendingTrustedSources] = await Promise.all([
+        token ? listPendingDisputes<Dispute>(token) : [],
         token ? listPendingReleaseRightsUpgradeRequests(token, 50) : Promise.resolve([]),
         token ? listPendingTrustedSourceLinkRequests(token, 50) : Promise.resolve([]),
       ]);
 
-      if (disputeRes.ok) setDisputes(await disputeRes.json());
+      setDisputes(pendingDisputes);
       setRightsRequests(pendingRights);
       setTrustedSourceRequests(pendingTrustedSources);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       if (!options?.silent) {
         setLoading(false);
@@ -334,29 +342,31 @@ export default function AdminDisputeQueue() {
     }
   };
 
-  const markUnderReview = async (id: string) => {
+  const updateDispute = async (id: string, update: (token: string) => Promise<unknown>) => {
+    if (!token) return;
     setActionLoading(id);
     try {
-      await fetch(`/api/metadata/disputes/${id}/review`, { method: "PATCH" });
-      await fetchPending();
-    } finally {
+      await update(token);
+    } catch (error) {
       setActionLoading(null);
+      if (error instanceof AdminStepUpCancelledError) return;
+      addToast({
+        type: "error",
+        title: "Nothing changed",
+        message: error instanceof Error ? error.message : "The dispute could not be updated. Please try again.",
+      });
+      return;
     }
+    // A failed refresh shows its own message; the update itself is saved.
+    await fetchPending({ silent: true });
+    setActionLoading(null);
   };
 
-  const resolve = async (id: string, outcome: string) => {
-    setActionLoading(id);
-    try {
-      await fetch(`/api/metadata/disputes/${id}/resolve`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ outcome }),
-      });
-      await fetchPending();
-    } finally {
-      setActionLoading(null);
-    }
-  };
+  const markUnderReview = (id: string) => updateDispute(id, (session) => markDisputeUnderReview(session, id));
+  const resolve = (id: string, outcome: string) =>
+    updateDispute(id, (session) =>
+      withAdminStepUp({ token: session, signMessage }, (proof) => resolveDispute(session, id, outcome, proof)),
+    );
 
   const handleConfirm = async () => {
     if (!confirmAction) return;
@@ -374,6 +384,15 @@ export default function AdminDisputeQueue() {
       return next;
     });
   };
+
+  // Operators reach the address, but everything here answers admins only.
+  if (role && role !== "admin") {
+    return (
+      <div style={containerStyle}>
+        <p>This page is for admins.</p>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -439,6 +458,15 @@ export default function AdminDisputeQueue() {
           </p>
         </div>
       </div>
+
+      {loadFailed && (
+        <p role="alert" style={{ margin: "0 0 20px", color: "var(--r-on-surface)" }}>
+          The queue could not be loaded, so it may be out of date.{" "}
+          <button type="button" className="adq-action-btn" style={actionBtnStyle} onClick={() => void fetchPending()}>
+            Try again
+          </button>
+        </p>
+      )}
 
       {trustedSourceRequests.length > 0 && (
         <section style={{ marginBottom: "26px" }}>

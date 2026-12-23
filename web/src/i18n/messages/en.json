@@ -924,5 +924,14 @@
     "stepOpen": "Open the <link>list of free faucets</link> and pick one that gives ETH on {network}. Some ask you to sign in.",
     "stepPaste": "Paste your address there and ask for the test ETH.",
     "stepBack": "Come back here a minute later and try again."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "lead": "This address doesn’t lead to a page. It may have moved, or the link may have a typo.",
+    "home": "Go to Home",
+    "opening": "Loading…",
+    "unavailableTitle": "We couldn’t check your access",
+    "unavailableLead": "The server didn’t answer. Try again in a moment.",
+    "retry": "Try again"
   }
 }

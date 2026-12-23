@@ -17,7 +17,8 @@
  * ```
  */
 
-import { test as base, Page } from "@playwright/test";
+import { expect, test as base, Page } from "@playwright/test";
+import { STAFF_USERS } from "./staffUsers";
 
 // Mock credentials for test user
 export const MOCK_AUTH = {
@@ -48,6 +49,26 @@ export async function injectMockAuth(page: Page): Promise<void> {
 export async function createAuthenticatedPage(page: Page): Promise<Page> {
     await injectMockAuth(page);
     return page;
+}
+
+/**
+ * Signs in as an admin or operator with a token the test backend really issued:
+ * staff pages answer 404 to a session the API does not accept.
+ */
+export async function signInAsStaff(page: Page, role: keyof typeof STAFF_USERS): Promise<void> {
+    const backend = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+    const login = await page.request.post(`${backend}/auth/login`, { data: { userId: STAFF_USERS[role], role } });
+    expect(login.ok()).toBe(true);
+    const { accessToken } = await login.json();
+    expect(JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString()).role).toBe(role);
+    await page.addInitScript(
+        ({ token, address }) => {
+            localStorage.setItem("resonate.token", token);
+            localStorage.setItem("resonate.address", address);
+            localStorage.setItem("resonate.mock_auth", "true");
+        },
+        { token: accessToken as string, address: STAFF_USERS[role] },
+    );
 }
 
 // Extended test fixture with authenticated page
