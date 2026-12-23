@@ -69,6 +69,18 @@ export const AI_PROMOTIONAL_ELIGIBILITY_WHERE = {
   aiDisclosureLevel: { not: "ALL" },
 } satisfies Prisma.TrackWhereInput;
 
+/**
+ * Releases to browse by default: everything except a release whose tracks are
+ * all fully AI-generated. A release with at least one other track stays, and so
+ * does one whose tracks are not listed yet.
+ */
+export const AI_BROWSE_DEFAULT_WHERE = {
+  OR: [
+    { tracks: { some: AI_PROMOTIONAL_ELIGIBILITY_WHERE } },
+    { tracks: { none: {} } },
+  ],
+} satisfies Prisma.ReleaseWhereInput;
+
 export function toDdexContainsAi(
   level: AiDisclosureLevel,
 ): DdexContainsAi | null {

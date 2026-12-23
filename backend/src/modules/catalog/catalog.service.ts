@@ -57,6 +57,7 @@ import {
 } from "./catalog_values";
 import {
   AI_DISCLOSURE_VERSION,
+  AI_BROWSE_DEFAULT_WHERE,
   AiDisclosureValidationError,
   deriveReleaseAiDisclosureSummary,
   normalizeAiDisclosureInput,
@@ -92,7 +93,7 @@ const RELEASE_HAS_PUBLISHED_REMIXES = {
   message: "Published remixes are built on this release, so it can't be deleted.",
 } as const;
 import { lossyPreviewFor } from "../shared/stem-preview";
-import { catalogScopeCacheTag } from "../../db/catalog_scope";
+import { catalogScopeCacheTag, currentCatalogScope } from "../../db/catalog_scope";
 
 export const PUBLIC_RELEASE_ROUTES: UploadRightsRoute[] = [
   "LIMITED_MONITORING",
@@ -1552,7 +1553,24 @@ export class CatalogService implements OnModuleInit {
     });
   }
 
+  /** Whether the signed-in caller chose to see fully AI-generated music while browsing; never for a visitor. */
+  private async viewerShowsAiGeneratedMusic(): Promise<boolean> {
+    const viewerUserId = currentCatalogScope()?.viewerUserId;
+    if (!viewerUserId) return false;
+    const settings = await prisma.listenerTasteMemorySettings.findUnique({
+      where: { userId: viewerUserId },
+      select: { showAiGeneratedMusic: true },
+    });
+    return settings?.showAiGeneratedMusic ?? false;
+  }
+
+  /**
+   * The newest public releases (Home, the catalog). Fully AI-generated releases
+   * are left out unless the caller opted in; one artist's releases
+   * (`primaryArtist`) are always complete, because the listener went to them.
+   */
   async listPublished(limit = 20, primaryArtist?: string): Promise<any[]> {
+    const hideAiGenerated = !primaryArtist && !(await this.viewerShowsAiGeneratedMusic());
     const releases = await prisma.release.findMany({
       where: {
         status: { in: ['ready', 'published'] },
@@ -1563,6 +1581,7 @@ export class CatalogService implements OnModuleInit {
               { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } },
             ],
           },
+          ...(hideAiGenerated ? [AI_BROWSE_DEFAULT_WHERE] : []),
           ...(primaryArtist
             ? [{
                 OR: [
