@@ -36,10 +36,10 @@ function Find-Icon($name) {
 function Hover($r) { $x=[int]($r.X+$r.Width/2); $y=[int]($r.Y+$r.Height/2); [M]::SetCursorPos($x-3,$y-300)|Out-Null; Start-Sleep 1; for($k=-3;$k -le 0;$k++){[M]::SetCursorPos($x+$k,$y)|Out-Null; [M]::mouse_event(1,1,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 120}; Start-Sleep 3 }
 $c1 = Find-Icon 'WPF|PowerShell'
 if ($c1) { Hover $c1; Shot "0b-wpf" }
-$r = Find-Icon 'Taama|Electron|Resonate'
+$r = New-Object System.Windows.Rect 664,728,48,40
 if ($r) { Hover $r; Shot "0c-both" }
 New-Item look\plain | Out-Null; Start-Sleep 2
-$r = Find-Icon 'Taama|Electron|Resonate'
+$r = New-Object System.Windows.Rect 664,728,48,40
 if ($r) {
   Hover $r; Shot "1-hover"
   New-Item look\clip | Out-Null; Start-Sleep 1; Hover $r; Shot "1b-clip-again"
