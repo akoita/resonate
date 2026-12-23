@@ -712,6 +712,7 @@
     "stepRecord": "Record your release",
     "stepConfirmHelp": "This records that the upload is yours.",
     "stepDeposit": "This records that the upload is yours and places your deposit.",
+    "stepFeeMoney": "First we’re adding a little free test money to your account. This takes a few seconds.",
     "stepSend": "Send your files",
     "stepSent": "{sent} of {total}",
     "stepReceive": "Resonate receives them",
@@ -729,6 +730,7 @@
       "tooLarge": "The files are too large for one upload. Use FLAC or MP3, or upload fewer tracks.",
       "network": "We couldn’t reach Resonate. Check your connection and try again.",
       "funding": "Your account needs more balance for the deposit. See the options below, then publish again.",
+      "feeMoney": "Your account has no money for the small network fee yet. See below how to get some, then publish again.",
       "alreadyAttested": "This release is already recorded.",
       "alreadyStaked": "The deposit for this release was already placed.",
       "wrongWallet": "Another account already recorded this release.",
@@ -900,5 +902,27 @@
     "saving": "Saving…",
     "failed": "That wasn't saved. Try again.",
     "note": "We keep the date you confirmed on your account. We don't ask for your date of birth."
+  },
+  "FeeMoney": {
+    "title": "Your account needs a little money for the network fee",
+    "titleTest": "Your account needs a little test money",
+    "real": "Recording things on the network costs a small fee. Send a little ETH to your account, then try again.",
+    "gap": {
+      "dailyLimit": "Today’s free test money has all been handed out. Try again tomorrow, or get some yourself now.",
+      "notSent": "We couldn’t send your free test money this time. Try again in a few minutes, or get some yourself.",
+      "used": "The free test money we gave this account is used up. You can get more, also for free.",
+      "late": "Your free test money is on its way but hasn’t arrived yet. Wait a minute, then try again.",
+      "missing": "Recording things on the network costs a small fee. It’s test money here, so it costs you nothing."
+    },
+    "get": "Get my test money",
+    "getting": "Getting it…",
+    "ready": "Your test money is here. You can go on.",
+    "yourself": "Get some yourself, free",
+    "stepCopy": "Copy your account address.",
+    "copy": "Copy address",
+    "copied": "Copied",
+    "stepOpen": "Open the <link>list of free faucets</link> and pick one that gives ETH on {network}. Some ask you to sign in.",
+    "stepPaste": "Paste your address there and ask for the test ETH.",
+    "stepBack": "Come back here a minute later and try again."
   }
 }

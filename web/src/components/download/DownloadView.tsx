@@ -78,8 +78,8 @@ export function DownloadView() {
         className="download-page__picture"
         src="/help/screenshots/desktop-app.png"
         alt={t("pictureAlt")}
-        width={1440}
-        height={900}
+        width={1920}
+        height={1200}
         sizes="(max-width: 960px) 100vw, 920px"
         priority
       />

@@ -7,7 +7,7 @@ import { Button } from "../ui/Button";
 import { formatFileSize } from "../../lib/releaseUpload";
 import styles from "./upload.module.css";
 
-export type UploadStage = { step: "confirm" } | { step: "send"; sent: number } | { step: "receive" };
+export type UploadStage = { step: "confirm"; gettingFeeMoney?: boolean } | { step: "send"; sent: number } | { step: "receive" };
 const ORDER = ["confirm", "send", "receive"] as const;
 
 /** The title of a step that replaced the form: focused, so everyone notices the change. */
@@ -41,7 +41,7 @@ export function UploadProgress({ title, stage, totalBytes, deposit, byEmail = fa
           return (
             <li key={step} data-state={state} aria-current={state === "current" ? "step" : undefined}>
               <strong>{t(step === "confirm" ? (byEmail ? "stepRecord" : "stepConfirm") : step === "send" ? "stepSend" : "stepReceive")}</strong>
-              {step === "confirm" && state === "current" ? <small>{t(deposit ? "stepDeposit" : "stepConfirmHelp")}</small> : null}
+              {step === "confirm" && state === "current" ? <small role="status">{t(stage.step === "confirm" && stage.gettingFeeMoney ? "stepFeeMoney" : deposit ? "stepDeposit" : "stepConfirmHelp")}</small> : null}
               {step === "send" && state === "current" ? (
                 <>
                   <progress className={styles.bar} max={1} value={sent} aria-label={t("stepSend")} />

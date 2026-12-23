@@ -5,6 +5,7 @@
  * tested without React, viem clients, or smart-account dependencies.
  */
 
+import { FeeMoneyMissingError, saysFeeMoneyMissing } from "./feeMoneyError";
 import { decodeAbiParameters, decodeErrorResult, type Hex } from "viem";
 
 // ─── ABI fragments used only for error decoding ──────────────────────
@@ -201,14 +202,17 @@ function decodeErrorString(data: Hex): string | null {
  */
 export function normalizeContractWriteError(error: unknown): Error {
   const baseError = toError(error);
+  if (baseError instanceof FeeMoneyMissingError) return baseError;
   const trimmedMessage = baseError.message
     .replace(/\s+Request Arguments:[\s\S]*$/i, "")
     .trim();
+  if (saysFeeMoneyMissing(trimmedMessage)) return new FeeMoneyMissingError();
   const revertData = extractRevertData(trimmedMessage);
 
   if (revertData) {
     const decodedReason = decodeErrorString(revertData);
     if (decodedReason) {
+      if (saysFeeMoneyMissing(decodedReason)) return new FeeMoneyMissingError();
       return new Error(decodedReason);
     }
 

@@ -1,0 +1,45 @@
+.help {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  line-height: 1.5;
+  text-align: left;
+}
+
+.help p {
+  margin: 0;
+}
+
+.help summary {
+  cursor: pointer;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+
+.address {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.steps .row {
+  margin-top: 6px;
+}
+
+.steps a {
+  text-decoration: underline;
+}

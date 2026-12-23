@@ -54,7 +54,7 @@ describe("wallet plain words", () => {
 
   it("explains fees in plain words", () => {
     expect(feesLine({ sponsored: true, ethBalance: 0 })).toBe("Fees are on us.");
-    expect(feesLine({ sponsored: false, ethBalance: 0 })).toMatch(/No fee money yet/);
+    expect(feesLine({ sponsored: false, ethBalance: 0 })).toMatch(/No money for network fees yet/);
     expect(feesLine({ sponsored: false, ethBalance: 0.004 })).toMatch(/ready/);
     expect(feesLine({ sponsored: false, ethBalance: null })).toBeNull();
   });
