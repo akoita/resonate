@@ -498,17 +498,11 @@
     "unreadable": "Impossible d’ouvrir cette photo. Essayez un fichier JPEG, PNG ou WebP."
   },
   "ArtistSetup": {
-    "signIn": "Connectez-vous pour créer votre profil d’artiste.",
+    "signIn": "Connectez-vous pour créer votre profil.",
     "loading": "Un instant…",
     "step": "Étape {step} sur 2",
-    "profileTitle": "Créez votre profil d’artiste",
-    "profileLede": "C’est ce que le public voit à côté de votre musique.",
-    "name": "Nom d’artiste",
-    "namePlaceholder": "Le nom sur vos sorties",
-    "nameHint": "Le public voit ce nom sur chaque titre.",
-    "nameMissing": "Ajoutez votre nom d’artiste pour continuer.",
-    "bio": "Vous en une phrase",
-    "bioPlaceholder": "Soul nocturne de Marseille",
+    "profileTitle": "Créez votre profil",
+    "profileLede": "Il vous en faut un pour publier de la musique sur Resonate.",
     "link": "Un lien",
     "linkPlaceholder": "instagram.com/votrenom",
     "linkWrong": "Ce n’est pas une adresse web. Essayez par exemple instagram.com/votrenom.",
@@ -521,12 +515,10 @@
     "acceptedTitle": "Accord accepté",
     "acceptedText": "Vous pouvez changer vos choix à tout moment dans les Paramètres.",
     "doneTitle": "C’est prêt, {name}",
-    "doneUpload": "Un titre suffit pour commencer. Votre page se remplit au fil de vos ajouts.",
-    "doneContinue": "Votre profil d’artiste est prêt.",
+    "doneContinue": "Votre profil est prêt.",
     "uploadFirst": "Mettre en ligne votre premier titre",
-    "seePage": "Voir votre page d’artiste",
     "extrasFailedTitle": "Une partie de votre profil n’a pas été enregistrée",
-    "extrasFailedText": "Votre nom d’artiste est enregistré. Ajoutez le reste depuis votre page d’artiste.",
+    "extrasFailedText": "Votre nom est enregistré. Ajoutez le reste depuis votre page de profil.",
     "failedTitle": "Votre profil n’a pas été créé",
     "tryAgain": "Une erreur est survenue. Veuillez réessayer.",
     "inviteTitle": "Les profils d’artiste sont sur invitation",
@@ -536,7 +528,42 @@
     "inviteChecking": "Vérification…",
     "inviteAcceptedTitle": "Invitation acceptée",
     "inviteAcceptedText": "Bienvenue parmi les artistes fondateurs. Créez votre profil ci-dessous.",
-    "inviteIsListener": "C’est une invitation d’auditeur. Un profil d’artiste demande une invitation d’artiste fondateur."
+    "inviteIsListener": "C’est une invitation d’auditeur. Un profil d’artiste demande une invitation d’artiste fondateur.",
+    "own": {
+      "name": "Nom d’artiste",
+      "namePlaceholder": "Le nom sur vos sorties",
+      "nameHint": "Le public voit ce nom, sauf si une sortie indique un autre artiste.",
+      "nameMissing": "Ajoutez votre nom d’artiste pour continuer.",
+      "bio": "Vous en une phrase",
+      "bioPlaceholder": "Soul nocturne de Marseille",
+      "doneUpload": "Un titre suffit pour commencer."
+    },
+    "managed": {
+      "name": "Nom du manager ou du label",
+      "namePlaceholder": "Vous ou votre label",
+      "nameHint": "C’est le nom de votre compte. Le public voit l’artiste que vous choisissez pour chaque sortie.",
+      "nameMissing": "Ajoutez votre nom de manager ou de label pour continuer.",
+      "bio": "Votre activité en une phrase",
+      "bioPlaceholder": "Label soul indépendant de Marseille",
+      "doneUpload": "Un titre suffit pour commencer. Vous choisissez son artiste avant de publier."
+    },
+    "seePage": "Voir votre profil"
+  },
+  "UploadsFor": {
+    "question": "De qui allez-vous publier la musique ?",
+    "own": {
+      "label": "Ma propre musique",
+      "help": "Vous êtes l’artiste, en solo ou en groupe."
+    },
+    "managed": {
+      "label": "Des artistes que je gère",
+      "help": "Vous êtes manager ou label."
+    },
+    "settingsTitle": "La musique que vous publiez",
+    "settingsLede": "Pour votre propre musique, {name} est proposé quand un fichier n’indique pas d’artiste. Pour des artistes que vous gérez, vous choisissez l’artiste de chaque sortie. La musique déjà en ligne ne change pas.",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré.",
+    "failed": "La modification n’a pas été enregistrée. Veuillez réessayer."
   },
   "ConfirmAccount": {
     "title": "Confirmez que c’est vous",
@@ -577,7 +604,7 @@
     "releaseTitle": "Titre de la sortie",
     "releaseTitlePlaceholder": "Night Drive",
     "releaseTitleMissing": "Donnez un titre à votre sortie.",
-    "primaryArtist": "Artiste",
+    "primaryArtist": "Artiste de cette sortie",
     "primaryArtistPlaceholder": "Le nom affiché avec cette musique",
     "primaryArtistMissing": "Indiquez de qui est cette musique.",
     "useName": "Utiliser {name}",

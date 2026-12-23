@@ -70,6 +70,26 @@ describe('ArtistService.updateProfile (integration)', () => {
     });
   });
 
+  it('keeps whose music the account uploads, and lets only the owner change it', async () => {
+    const owner = `${TEST_PREFIX}label`;
+    await prisma.user.create({ data: { id: owner, email: `${owner}@test.resonate` } });
+    const artist = await service.createProfile(owner, { displayName: 'Label', uploadsFor: 'managed' });
+    expect(artist).toMatchObject({ uploadsFor: 'managed', profileType: 'manager' });
+
+    const settings = await service.updateSettings(owner, artist.id, { uploadsFor: 'own' });
+    expect(settings).toMatchObject({ uploadsFor: 'own', remixConsent: 'allowed' });
+    // Not a consent choice, so it leaves no consent history.
+    expect(await prisma.artistConsentChange.count({ where: { artistId: artist.id } })).toBe(0);
+    // A consent change leaves the answer alone.
+    expect(await service.updateSettings(owner, artist.id, { remixConsent: 'disabled' }))
+      .toMatchObject({ uploadsFor: 'own', remixConsent: 'disabled' });
+
+    await expect(service.updateSettings(owner, artist.id, { uploadsFor: 'everyone' }))
+      .rejects.toMatchObject({ status: 400 });
+    await expect(service.updateSettings(`${TEST_PREFIX}owner`, artist.id, { uploadsFor: 'managed' }))
+      .rejects.toMatchObject({ status: 403 });
+  });
+
   it('rejects a non-owner with 403 (ForbiddenException) and leaves the profile untouched', async () => {
     const ownedArtist = (await service.getProfile(`${TEST_PREFIX}owner`))!;
     // The intruder must own a *different* artist profile — requireOwnedArtist

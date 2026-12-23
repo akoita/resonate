@@ -21,6 +21,7 @@ import {
     WIKIDATA_QID_PATTERN,
     externalIdMatchConfidence,
 } from "./artist-external-ids";
+import { ARTIST_UPLOADS_FOR, type ArtistUploadsFor } from "./artist.dto";
 
 export const ARTIST_REMIX_CONSENTS = ["allowed", "disabled"] as const;
 export type ArtistRemixConsent = (typeof ARTIST_REMIX_CONSENTS)[number];
@@ -60,6 +61,13 @@ function normalizeRemixConsent(input: unknown): ArtistRemixConsent {
         throw new BadRequestException("remixConsent must be allowed or disabled");
     }
     return normalized as ArtistRemixConsent;
+}
+
+function normalizeUploadsFor(input: unknown): ArtistUploadsFor {
+    if (!ARTIST_UPLOADS_FOR.includes(input as ArtistUploadsFor)) {
+        throw new BadRequestException("uploadsFor must be own or managed");
+    }
+    return input as ArtistUploadsFor;
 }
 
 // Canonical shape for `Artist.socialLinks` — each key is a full URL. Keys are
@@ -626,7 +634,7 @@ export class ArtistService {
             .slice(0, take);
     }
 
-    async createProfile(rawUserId: string, data: { displayName: string; payoutAddress?: string }) {
+    async createProfile(rawUserId: string, data: { displayName: string; payoutAddress?: string; uploadsFor?: ArtistUploadsFor }) {
         const userId = normalizeUserId(rawUserId);
         const existing = await this.getProfile(userId);
         if (existing) {
@@ -648,6 +656,7 @@ export class ArtistService {
                 userId,
                 displayName: data.displayName,
                 payoutAddress: data.payoutAddress?.trim() || null,
+                uploadsFor: data.uploadsFor ?? null,
             },
         });
     }
@@ -657,23 +666,25 @@ export class ArtistService {
         return artistSettingsDto(artist);
     }
 
-    async updateSettings(userId: string, artistId: string, input: { remixConsent?: unknown }) {
+    async updateSettings(userId: string, artistId: string, input: { remixConsent?: unknown; uploadsFor?: unknown }) {
         const artist = await this.requireOwnedArtist(userId, artistId);
-        if (input.remixConsent === undefined) {
-            return artistSettingsDto(artist);
-        }
         const previous = normalizeRemixConsent(artist.remixConsent);
-        const next = normalizeRemixConsent(input.remixConsent);
-        if (previous === next) {
+        const next = input.remixConsent === undefined ? previous : normalizeRemixConsent(input.remixConsent);
+        const uploadsFor = input.uploadsFor === undefined ? artist.uploadsFor : normalizeUploadsFor(input.uploadsFor);
+        if (previous === next && uploadsFor === artist.uploadsFor) {
             return artistSettingsDto(artist);
         }
         // #2666: every consent change keeps a dated history row.
         const [updated] = await prisma.$transaction([
             prisma.artist.update({
                 where: { id: artist.id },
-                data: { remixConsent: next },
+                // Write only what was sent: the consent panel may be changing the rest.
+                data: {
+                    ...(previous === next ? {} : { remixConsent: next }),
+                    ...(input.uploadsFor === undefined ? {} : { uploadsFor }),
+                },
             }),
-            prisma.artistConsentChange.create({
+            ...(previous === next ? [] : [prisma.artistConsentChange.create({
                 data: {
                     artistId: artist.id,
                     userId,
@@ -682,8 +693,9 @@ export class ArtistService {
                     value: next,
                     source: "settings",
                 },
-            }),
+            })]),
         ]);
+        if (previous === next) return artistSettingsDto(updated);
         this.eventBus.publish({
             eventName: "artist.remix_consent_updated",
             eventVersion: 1,
@@ -860,11 +872,12 @@ function isOwnUploadedImage(
         && input.trim().endsWith(artist.imageUrl!);
 }
 
-function artistSettingsDto(artist: { id: string; remixConsent: string; updatedAt: Date }) {
+function artistSettingsDto(artist: { id: string; remixConsent: string; uploadsFor: string | null; updatedAt: Date }) {
     return {
         schemaVersion: "artist-settings/v1",
         artistId: artist.id,
         remixConsent: normalizeRemixConsent(artist.remixConsent),
+        uploadsFor: artist.uploadsFor,
         updatedAt: artist.updatedAt.toISOString(),
     };
 }
