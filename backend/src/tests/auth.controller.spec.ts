@@ -87,8 +87,8 @@ beforeEach(() => {
   mockAuthService.issueToken.mockReturnValue({ accessToken: 'tok' });
   mockAuthService.issueTokenForAddress.mockReturnValue({ accessToken: 'tok-addr' });
   mockAuthService.upsertWalletIdentity.mockResolvedValue({ id: 'wallet-1' });
-  mockNonceService.issue.mockReturnValue('nonce-123');
-  mockNonceService.consume.mockReturnValue(true);
+  mockNonceService.issue.mockResolvedValue('nonce-123');
+  mockNonceService.consume.mockResolvedValue(true);
   mockSignupFaucet.maybeFundOnSignup.mockResolvedValue({ status: 'skipped', reason: 'disabled' });
   mockAccountClosure.cancel.mockResolvedValue(null);
   // The account's own check (ERC-6492/ERC-1271) says yes unless a test says otherwise.
@@ -137,9 +137,9 @@ describe('AuthController', () => {
 
   // ----- nonce() -----
   describe('nonce()', () => {
-    it('wraps nonceService.issue in { nonce } object', () => {
+    it('wraps nonceService.issue in { nonce } object', async () => {
       const ctrl = makeController();
-      const result = ctrl.nonce({ address: '0xABC' });
+      const result = await ctrl.nonce({ address: '0xABC' });
       expect(result).toEqual({ nonce: 'nonce-123' });
       expect(mockNonceService.issue).toHaveBeenCalledWith('0xABC');
     });
@@ -181,7 +181,7 @@ describe('AuthController', () => {
     it('local dev EOA: returns invalid_nonce when nonce does not match', async () => {
       mockPublicClient.getChainId.mockResolvedValue(31337);
       mockPublicClient.verifyMessage.mockResolvedValue(true);
-      mockNonceService.consume.mockReturnValue(false);
+      mockNonceService.consume.mockResolvedValue(false);
       const ctrl = makeController();
 
       const result = await ctrl.verify(body({ signerAddress: '0xEOA' }));
@@ -373,7 +373,7 @@ describe('AuthController', () => {
 
     it('returns invalid_nonce on mismatch, before checking the signature', async () => {
       mockPublicClient.getChainId.mockResolvedValue(1);
-      mockNonceService.consume.mockReturnValue(false);
+      mockNonceService.consume.mockResolvedValue(false);
       const ctrl = makeController();
 
       const result = await ctrl.verify(body());

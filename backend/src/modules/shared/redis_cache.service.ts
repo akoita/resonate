@@ -10,6 +10,9 @@ import { createClient, type RedisClientType } from "redis";
  * which keeps the deterministic-fallback acceptance criterion honest
  * (discovery must work with Redis unavailable).
  *
+ * The exception is `setShared`/`getShared`/`takeShared`: short-lived values no
+ * table holds, such as sign-in nonces. Their callers handle a missing Redis.
+ *
  * Connection is lazy (first use) over the same REDIS_HOST/REDIS_PORT the rest
  * of the platform uses (BullMQ, Socket.IO adapter — Memorystore in prod).
  */
@@ -82,6 +85,48 @@ export class RedisCacheService implements OnModuleDestroy {
       await client.set(key, JSON.stringify(value), { EX: ttlSeconds });
     } catch {
       /* fail open */
+    }
+  }
+
+  /**
+   * Store a short-lived value that every instance must see. Unlike `setJson`,
+   * it says whether Redis took it, so the caller can choose what to do instead.
+   */
+  async setShared(key: string, value: string, ttlSeconds: number): Promise<boolean> {
+    try {
+      const client = await this.getClient();
+      if (!client) return false;
+      return (await client.set(key, value, { EX: ttlSeconds })) === "OK";
+    } catch {
+      return false;
+    }
+  }
+
+  /** Read a value stored with `setShared`; null on miss or without Redis. */
+  async getShared(key: string): Promise<string | null> {
+    try {
+      const client = await this.getClient();
+      return client ? await client.get(key) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Delete a key only if it still holds `expected`, in one step, so two
+   * instances can never both succeed for one value. False without Redis.
+   */
+  async takeShared(key: string, expected: string): Promise<boolean> {
+    try {
+      const client = await this.getClient();
+      if (!client) return false;
+      const removed = await client.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0",
+        { keys: [key], arguments: [expected] },
+      );
+      return removed === 1;
+    } catch {
+      return false;
     }
   }
 

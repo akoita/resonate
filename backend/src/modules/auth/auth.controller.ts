@@ -65,8 +65,8 @@ export class AuthController {
 
   @Post("nonce")
   @Throttle({ default: { limit: 20, ttl: seconds(60) } })
-  nonce(@Body() body: AuthNonceDto) {
-    return { nonce: this.nonceService.issue(body.address) };
+  async nonce(@Body() body: AuthNonceDto) {
+    return { nonce: await this.nonceService.issue(body.address) };
   }
 
   @Post("verify")
@@ -91,7 +91,7 @@ export class AuthController {
           return { status: "invalid_signature" };
         }
         const nonceMatch = nonceFromMessage(body.message);
-        if (!this.nonceService.consume(body.address, nonceMatch)) {
+        if (!(await this.nonceService.consume(body.address, nonceMatch))) {
           console.warn(`[Auth] Nonce mismatch for ${body.address}`);
           return { status: "invalid_nonce" };
         }
@@ -111,7 +111,7 @@ export class AuthController {
       // Spend the nonce before the answer is known, so one challenge can be
       // tried exactly once.
       const nonceMatch = nonceFromMessage(body.message);
-      if (!this.nonceService.consume(body.address, nonceMatch)) {
+      if (!(await this.nonceService.consume(body.address, nonceMatch))) {
         console.warn(`[Auth] Nonce mismatch for ${body.address}`);
         return { status: "invalid_nonce" };
       }
