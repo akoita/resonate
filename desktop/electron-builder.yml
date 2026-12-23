@@ -22,9 +22,11 @@ portable:
   artifactName: "Resonate-${version}-win-${arch}-portable.${ext}"
 nsis:
   artifactName: "Resonate-${version}-win-${arch}-setup.${ext}"
+  # Always for the current user, in their own folder (build/installer.nsh):
+  # updates then never need an administrator's permission.
   oneClick: false
   perMachine: false
-  allowToChangeInstallationDirectory: true
+  allowToChangeInstallationDirectory: false
 mac:
   category: public.app-category.music
   # No Apple certificate yet. Without any signature, macOS calls a downloaded
