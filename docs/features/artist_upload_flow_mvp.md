@@ -81,7 +81,8 @@ See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup 
    details", "Track details" and, only while a selling surface is on, "Selling"
    are folded behind one line that says what they hold. A deposit and the upload
    limits appear only when they apply.
-3. **Progress.** Passkey confirmation, files sent (the real share, from
+3. **Progress.** Passkey confirmation (an email or Google account signs with its
+   own session, see [email sign-in](email_sign_in.md)), files sent (the real share, from
    `lib/uploadWithProgress.ts`), files received. The browser warns before the
    tab is closed while files are on their way. Then the page says what happens
    next.

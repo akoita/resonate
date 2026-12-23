@@ -111,4 +111,29 @@ test.describe("Authenticated upload", () => {
     await expect(page.getByLabel("Release title")).toHaveValue("Other");
     await expect(page.locator('label[for="release-cover"] img')).toHaveCount(0);
   });
+
+  // The page used to open the sign-in window to "confirm", which gives nothing
+  // back to someone who is signed in, so nobody could publish.
+  test("publishing uses the signed-in email account and never asks for a passkey", async ({ authenticatedPage: page }) => {
+    await page.evaluate(() => {
+      localStorage.setItem("resonate.preview.emailSignIn", "1");
+      localStorage.setItem("resonate.signInMethod", "email");
+      localStorage.setItem("resonate.signIn.last", JSON.stringify({ kind: "email", email: "aya@example.org" }));
+    });
+    await page.reload();
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("radio", { name: /Human-made/ }).check();
+    await expect(page.getByText("We record that the upload is yours, then send your files.")).toBeVisible();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+
+    // The test browser holds no provider session, so the person proves the email
+    // again, over the page. Closing that keeps what they filled in.
+    const confirm = page.getByRole("dialog", { name: "Confirm it’s you" });
+    await expect(confirm.getByLabel("Email address")).toHaveValue("aya@example.org");
+    await expect(page.getByText(/passkey/i)).toHaveCount(0);
+    await confirm.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("You closed the confirmation. Choose Publish to try again.")).toBeVisible();
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+  });
 });

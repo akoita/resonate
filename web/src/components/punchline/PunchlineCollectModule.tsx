@@ -88,6 +88,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
   const {
     token,
     login,
+    openAccount,
     webAuthnKey,
     status: authStatus,
     userId,
@@ -309,7 +310,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       let key = webAuthnKey;
       let session = { token, userId, addresses: [userId, authAddress, smartAccountAddress] };
       if (!key || authStatus !== "authenticated" || !token || !userId) {
-        const result = await login();
+        const result = await openAccount();
         key = result?.webAuthnKey;
         session = {
           token: result?.token ?? null,
@@ -345,7 +346,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         onStatus: (phase) => setPaidPhase(phase),
       });
     },
-    [webAuthnKey, authStatus, login, token, userId, authAddress, smartAccountAddress],
+    [webAuthnKey, authStatus, openAccount, token, userId, authAddress, smartAccountAddress],
   );
 
   const collect = useCallback(

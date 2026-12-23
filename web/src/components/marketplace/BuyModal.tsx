@@ -229,7 +229,7 @@ export function BuyModal({
   const {
     status: authStatus,
     webAuthnKey,
-    login,
+    openAccount,
     token,
     userId,
     address: authAddress,
@@ -542,7 +542,7 @@ export function BuyModal({
       let key = webAuthnKey;
       let session = { token, userId, addresses: [userId, authAddress, smartAccountAddress] };
       if (!key || authStatus !== "authenticated" || !token || !userId) {
-        const result = await login();
+        const result = await openAccount();
         key = result?.webAuthnKey;
         session = {
           token: result?.token ?? null,
