@@ -2,6 +2,7 @@
 
 import { markSignupEmailPrompt } from "../../lib/signupEmailPrompt";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { LocalAccount } from "viem";
 import { rememberSignIn } from "../../lib/rememberedAccount";
 import { fetchNonce, fetchWallet, lookupEmailSigner, lookupPasskeySigner, saveSignInEmailAsContact, verifySignature, type WalletRecord } from "../../lib/api";
 import { clearEmbeddedAccount } from "../../lib/embedded_wallet";
@@ -52,6 +53,8 @@ import {
   rememberedPasskeyKey,
   skipPasskeyHintOnce,
 } from "../../lib/passkeyDevice";
+import { ConfirmationClosedError, OtherAccountError, signedInAccount } from "../../lib/signedInAccount";
+import ConfirmAccountDialog from "./ConfirmAccountDialog";
 
 /** #2876: how an email sign-in attempt ended. `errorCode` starts with `invite_` when a new account needs an invitation code. */
 export type EmailSignInResult =
@@ -97,7 +100,15 @@ type AuthState = {
   // Returns the freshly-built kernel account and the webAuthnKey for callers
   // that need to operate on a different chain (e.g. x402 builds a parallel
   // Base Sepolia account from the same passkey). The return is null on error.
+  // While email sign-in is on it only opens the sign-in window and returns null:
+  // a signed-in person's action needs `openAccount` instead.
   login: () => Promise<LoginResult | null>;
+  /**
+   * The signed-in person's own account, ready to sign: from memory, from the
+   * email session, or from their passkey. Never opens the sign-in window for
+   * someone who is signed in; for anyone else it does, and returns null.
+   */
+  openAccount: () => Promise<LoginResult | null>;
   /** Sign in with a passkey, whatever this browser remembers. Opens the device's passkey prompt. */
   loginWithPasskey: () => Promise<LoginResult | null>;
   /** Create an account. In invitation mode a new account needs `inviteCode` (#2662). */
@@ -448,6 +459,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     }
 
     setActiveAccount(result.account);
+    setStoredWebAuthnKey(result.webAuthnKey);
     return result;
 
   }, [projectId, publicClient, chainId, activeAccount]);
@@ -725,6 +737,74 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     return loginWithPasskey();
   }, [loginWithPasskey, clearSignInError]);
 
+  // Someone signed in with email or Google proves it again in a window over the
+  // page. `endConfirmation` ends the wait of the action that asked.
+  const [confirming, setConfirming] = useState(false);
+  const confirmation = useRef<{ promise: Promise<unknown>; resolve: (account: unknown) => void; reject: (error: Error) => void } | null>(null);
+  const endConfirmation = useCallback((account?: unknown) => {
+    const waiting = confirmation.current;
+    confirmation.current = null;
+    setConfirming(false);
+    if (account) waiting?.resolve(account);
+    else waiting?.reject(new ConfirmationClosedError());
+  }, []);
+  const askToConfirm = useCallback((): Promise<unknown> => {
+    if (!confirmation.current) {
+      let resolve!: (account: unknown) => void;
+      let reject!: (error: Error) => void;
+      const promise = new Promise<unknown>((yes, no) => { resolve = yes; reject = no; });
+      confirmation.current = { promise, resolve, reject };
+      setConfirming(true);
+    }
+    return confirmation.current.promise;
+  }, []);
+  const confirmProved = useCallback(async (signer: LocalAccount) => {
+    let account: unknown;
+    try {
+      // The account this signer opens, not the one remembered on this browser:
+      // that one has the signed-in address whoever just proved their email.
+      const target = parseEmailSignerTarget(await lookupEmailSigner(signer.address));
+      account = await buildHostedKernelAccount(publicClient, chainId, signer, target);
+      signedInAccount(account, smartAccountAddress);
+    } catch (error) {
+      // Never leave this browser able to sign for an account it is not signed in to.
+      await signOutHostedWallet();
+      throw error;
+    }
+    endConfirmation(account);
+  }, [publicClient, chainId, smartAccountAddress, endConfirmation]);
+  // Signed out meanwhile, in this tab or by the server: nothing left to confirm.
+  useEffect(() => {
+    if (confirming && status !== "authenticated") endConfirmation();
+  }, [confirming, status, endConfirmation]);
+
+  const openAccount = useCallback(async (): Promise<LoginResult | null> => {
+    if (status !== "authenticated" || !token) return login();
+    const session = { token, userId, smartAccountAddress };
+    try {
+      if (signedInWithEmail()) {
+        // Not the account in memory: its provider session may have ended since.
+        const held = (await restoreHostedKernelAccount(publicClient, chainId)) as { address: string } | null;
+        const isMine = held && (!smartAccountAddress || held.address.toLowerCase() === smartAccountAddress.toLowerCase());
+        const opened = signedInAccount(isMine ? held : await askToConfirm(), smartAccountAddress);
+        setActiveAccount(opened.account);
+        return { ...opened, ...session };
+      }
+      const { WebAuthnMode } = await import("@zerodev/passkey-validator");
+      const connected = await getOrConnectAccount(WebAuthnMode.Login);
+      return { ...signedInAccount(connected, smartAccountAddress, storedWebAuthnKey), ...session };
+    } catch (error) {
+      if (error instanceof OtherAccountError) {
+        // Never keep another account for the next action, and let the person
+        // pick from all their passkeys when they try again.
+        setActiveAccount(null);
+        setStoredWebAuthnKey(null);
+        skipPasskeyHintOnce();
+      }
+      throw error;
+    }
+  }, [status, token, userId, smartAccountAddress, storedWebAuthnKey, publicClient, chainId, getOrConnectAccount, askToConfirm, login]);
+
   const signup = useCallback(async (inviteCode?: string) => {
     const { WebAuthnMode } = await import("@zerodev/passkey-validator");
     if (getRecoverableSmartAccountAddress()) {
@@ -778,6 +858,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       smartAccountAddress,
       connect,
       login,
+      openAccount,
       loginWithPasskey,
       signup,
       connectPrivy,
@@ -790,11 +871,16 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       emailFinish,
       googleSignIn,
     }),
-    [loginWithPasskey, emailSendCode, emailVerify, emailFinish, googleSignIn, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
+    [loginWithPasskey, emailSendCode, emailVerify, emailFinish, googleSignIn, status, sessionChecked, address, token, role, userId, wallet, error, errorCode, activeAccount, storedWebAuthnKey, knownAddresses, smartAccountAddress, connect, login, openAccount, signup, connectPrivy, connectEmbedded, disconnect, refreshWallet, signMessage]
   );
 
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {confirming ? <ConfirmAccountDialog onProved={confirmProved} onClose={() => endConfirmation()} /> : null}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

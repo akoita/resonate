@@ -5447,7 +5447,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Open Upload and drop your song, or several for an EP or album. Resonate reads the title, artist, genre and cover saved in the file.",
               "Check them, and tap the cover to change it.",
               "Say whether AI helped make each track.",
-              "Choose Publish and confirm with your passkey. Keep the tab open until your files are sent.",
+              "Choose Publish. A passkey account confirms with its passkey; an email account may be asked for a new code. Keep the tab open until your files are sent.",
             ],
           },
           {

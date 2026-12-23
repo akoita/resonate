@@ -39,7 +39,8 @@ Any other value, or none, keeps the deposit (`required`).
   cap is applied by the app, not the chain.
 - Stakes already deposited are untouched and stay claimable from My Stakes.
 - The upload page then shows no deposit step, only that a passkey confirmation
-  comes first (#3032). Where selling is on, the Content Protection card under
+  comes first (#3032), or, for an email or Google account, that the release is
+  recorded first. Where selling is on, the Content Protection card under
   **Selling** says "No deposit" and explains the price cap.
 - On a release page, the Content Protection card shows "Deposit: None needed"
   for an unstaked release (the status endpoint returns `depositWaived`), with

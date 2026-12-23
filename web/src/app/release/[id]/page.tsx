@@ -69,6 +69,8 @@ import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { useRecordRecentView } from "../../../components/home/RecordRecentView";
 import { isCatalogReleaseFullySaved, releaseActionNoun } from "../../../lib/libraryNavigation";
 import { buildTrackStreamUrl } from "../../../lib/urlUtils";
+import { signedInWithEmail } from "../../../lib/hostedKernelAccount";
+import { passkeyPromptClosed } from "../../../lib/signedInAccount";
 import { MintStemButton } from "../../../components/marketplace/MintStemButton";
 import { BatchMintListModal } from "../../../components/marketplace/BatchMintListModal";
 import { useAttestAndStake, type BatchStemItem } from "../../../hooks/useContracts";
@@ -442,7 +444,7 @@ function ReleaseDetailsContent() {
   } = usePlayer();
   const queueActions = useQueueActions();
   const { addToast } = useToast();
-  const { token, userId, login, role } = useAuth();
+  const { token, userId, openAccount, role } = useAuth();
   const t = useTranslations("Release");
   const locale = useLocale();
   const { surfaces } = useProductSurfaces();
@@ -1541,17 +1543,19 @@ function ReleaseDetailsContent() {
 
     setAttestationFlowPending(true);
     try {
-      addToast({
-        title: "Confirm passkey",
-        message: "Approve the passkey prompt so Resonate can protect this release before minting.",
-        type: "info",
-        duration: 10000,
-      });
+      if (!signedInWithEmail()) {
+        addToast({
+          title: "Confirm passkey",
+          message: "Approve the passkey prompt so Resonate can protect this release before minting.",
+          type: "info",
+          duration: 10000,
+        });
+      }
 
-      const loginResult = await login();
+      const loginResult = await openAccount();
       const accountOverride = loginResult?.account;
       if (!accountOverride) {
-        throw new Error("Passkey confirmation did not complete. Try again and approve the Resonate prompt.");
+        throw new Error("Sign in, then try again.");
       }
 
       const orderedTrackIds = [...release.tracks]
@@ -1619,7 +1623,9 @@ function ReleaseDetailsContent() {
       console.error("Failed to complete release attestation", error);
       addToast({
         title: "Attestation failed",
-        message: error instanceof Error ? error.message : "Failed to complete the on-chain attestation.",
+        message: passkeyPromptClosed(error)
+          ? "Passkey confirmation did not complete. Try again and approve the Resonate prompt."
+          : error instanceof Error ? error.message : "Failed to complete the on-chain attestation.",
         type: "error",
       });
       return { ready: false };
@@ -1630,7 +1636,7 @@ function ReleaseDetailsContent() {
     addToast,
     attestAndStake,
     canCompleteAttestation,
-    login,
+    openAccount,
     release,
     token,
   ]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import type { Address } from "viem";
@@ -39,6 +39,7 @@ import {
 } from "../../../lib/api";
 import { CATALOG_GENRE_OPTIONS, MOOD_TAG_OPTIONS } from "../../../lib/catalogVocabulary";
 import { hasCompositionErrors, validateCompositionDraft } from "../../../lib/composition";
+import { signedInWithEmail } from "../../../lib/hostedKernelAccount";
 import { extractMetadata } from "../../../lib/metadataExtractor";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../../lib/productAnalytics";
 import { CoverError, prepareReleaseCover, type CoverProblem } from "../../../lib/releaseCover";
@@ -60,6 +61,7 @@ import {
   type UploadGap,
   type UploadTrack,
 } from "../../../lib/releaseUpload";
+import { ConfirmationClosedError, passkeyPromptClosed } from "../../../lib/signedInAccount";
 import {
   EMPTY_UPLOAD_RIGHTS_EVIDENCE,
   hasUploadRightsEvidence,
@@ -67,6 +69,7 @@ import {
   uploadRightsEvidenceRequest,
 } from "../../../lib/uploadRightsEvidence";
 
+const subscribeNothing = () => () => {};
 const RELEASE_TYPES = ["single", "ep", "album", "mixtape", "compilation", "remix", "live"] as const;
 
 /** The field that answers a gap. */
@@ -108,7 +111,8 @@ function UploadStudio() {
   const t = useTranslations("Upload");
   const format = useFormatter();
   const router = useRouter();
-  const { token, address, login } = useAuth();
+  const { token, address, openAccount } = useAuth();
+  const byEmail = useSyncExternalStore(subscribeNothing, () => signedInWithEmail(), () => false);
   const { addToast } = useToast();
   const { surfaces } = useProductSurfaces();
   const { attestAndStake } = useAttestAndStake();
@@ -444,8 +448,8 @@ function UploadStudio() {
 
       // 1. Always attest on-chain; add a deposit only when the current trust tier requires it.
       const contentHash = await hashTrackFiles(tracks.map((track) => track.file));
-      const accountOverride = (await login())?.account;
-      if (!accountOverride) throw new Error(t("passkeyCancelled"));
+      const accountOverride = (await openAccount())?.account;
+      if (!accountOverride) throw new Error(t("failed.signIn"));
       await attestAndStake({
         contentHash,
         // The real fingerprint is computed by the server.
@@ -496,7 +500,9 @@ function UploadStudio() {
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       const problem = publishProblem(message);
-      const text = problem === "other" ? readableUploadError(message) || t("failed.other") : t(`failed.${problem}`);
+      const text = error instanceof ConfirmationClosedError ? t("failed.notConfirmed")
+        : passkeyPromptClosed(error) ? t("passkeyCancelled")
+        : problem === "other" ? readableUploadError(message) || t("failed.other") : t(`failed.${problem}`);
       if (mounted.current) setFailure({ text, funding: problem === "funding" ? message : undefined });
       else addToast({ type: "error", title: t("failedTitle"), message: text, duration: 10000 });
     } finally {
@@ -516,7 +522,7 @@ function UploadStudio() {
   if (stage) {
     return (
       <div className={styles.page}>
-        <UploadProgress title={release.releaseTitle.trim()} stage={stage} totalBytes={totalBytes} deposit={deposit.stakeRequired} />
+        <UploadProgress title={release.releaseTitle.trim()} stage={stage} totalBytes={totalBytes} deposit={deposit.stakeRequired} byEmail={byEmail} />
       </div>
     );
   }
@@ -819,7 +825,7 @@ function UploadStudio() {
           >
             {t("publish")}
           </Button>
-          <p className={styles.hint}>{t(deposit.ready ? "publishNote" : "depositFirst")}</p>
+          <p className={styles.hint}>{t(!deposit.ready ? "depositFirst" : byEmail ? "publishNoteEmail" : "publishNote")}</p>
         </footer>
       </section>
     </div>

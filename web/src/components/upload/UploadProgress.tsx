@@ -21,11 +21,13 @@ function StepTitle({ children }: { children: string }) {
 }
 
 /** What is happening while a release is published: real steps, and the real share sent (#3032). */
-export function UploadProgress({ title, stage, totalBytes, deposit }: {
+export function UploadProgress({ title, stage, totalBytes, deposit, byEmail = false }: {
   title: string;
   stage: UploadStage;
   totalBytes: number;
   deposit: boolean;
+  /** Signed in with email or Google: there is no passkey to ask for. */
+  byEmail?: boolean;
 }) {
   const t = useTranslations("Upload");
   const current = ORDER.indexOf(stage.step);
@@ -38,7 +40,7 @@ export function UploadProgress({ title, stage, totalBytes, deposit }: {
           const state = index < current ? "done" : index === current ? "current" : "next";
           return (
             <li key={step} data-state={state} aria-current={state === "current" ? "step" : undefined}>
-              <strong>{t(step === "confirm" ? "stepConfirm" : step === "send" ? "stepSend" : "stepReceive")}</strong>
+              <strong>{t(step === "confirm" ? (byEmail ? "stepRecord" : "stepConfirm") : step === "send" ? "stepSend" : "stepReceive")}</strong>
               {step === "confirm" && state === "current" ? <small>{t(deposit ? "stepDeposit" : "stepConfirmHelp")}</small> : null}
               {step === "send" && state === "current" ? (
                 <>
