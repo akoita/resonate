@@ -39,7 +39,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Without BuildKit, like the release's Cloud Build step: every stage runs,
+      # so a stage that only builds for the `aot` target fails here too.
       - name: Build backend image
+        env:
+          DOCKER_BUILDKIT: "0"
         run: docker build --tag backend-smoke:${{ github.run_id }} backend
 
       - name: Round-trip a mark inside the image
