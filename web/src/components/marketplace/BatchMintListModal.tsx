@@ -481,8 +481,6 @@ export function BatchMintListModal({
           margin-bottom: 20px;
           max-height: 320px;
           overflow-y: auto;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
         }
 
         .batch-stem-row {

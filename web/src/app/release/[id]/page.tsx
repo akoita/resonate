@@ -3818,8 +3818,6 @@ function ReleaseDetailsContent() {
         .tracklist-scroll-container {
           max-height: 600px;
           overflow-y: auto;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
         }
 
         .tracklist-scroll-container::-webkit-scrollbar {
@@ -4172,8 +4170,6 @@ function ReleaseDetailsContent() {
         .nft-tracks-scroll-container {
           max-height: 500px;
           overflow-y: auto;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
         }
 
         .nft-tracks-scroll-container::-webkit-scrollbar {
