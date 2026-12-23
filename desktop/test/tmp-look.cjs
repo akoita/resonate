@@ -20,19 +20,24 @@ server.listen(0, "127.0.0.1", () => {
     await state(true);
     const { nativeImage } = require("electron");
     const png = nativeImage.createFromPath("src/start/icon.png").resize({ width: 16, height: 16 });
-    const one = (icon, flags) => [{ icon, tooltip: "x", ...(flags ? { flags } : {}), click() {} }];
-    for (const [name, options] of [["framed", {}], ["hidden-bar", { titleBarStyle: "hidden" }], ["overlay", { titleBarStyle: "hidden", titleBarOverlay: true }]]) {
-      const w = new BrowserWindow({ width: 500, height: 400, title: `Plain ${name}`, ...options });
-      await new Promise((r) => setTimeout(r, 2500));
-      console.log("CALL", name, "png", w.setThumbarButtons(one(png)), "again", w.setThumbarButtons(one(png, ["enabled"])), "clip", w.setThumbnailClip({ x: 0, y: 0, width: 100, height: 100 }));
-      if (name !== "framed") w.destroy();
+    const b = (flags, icon = png) => ({ icon, tooltip: "x", ...(flags ? { flags } : {}), click() {} });
+    const cases = {
+      "no flags, twice": [[b()], [b()]],
+      "enabled first": [[b(["enabled"])], [b()]],
+      "disabled first": [[b(["disabled"])], [b(["disabled"])]],
+      "no flags then three": [[b()], [b(), b(), b()]],
+      "three then three": [[b(), b(), b()], [b(), b(), b()]],
+      "nobackground": [[b(["nobackground"])]],
+      "empty flags": [[b([])], [b([])]],
+      "enabled then disabled": [[b(["enabled"]), b(["disabled"])]],
+    };
+    for (const [name, calls] of Object.entries(cases)) {
+      const w = new BrowserWindow({ width: 500, height: 400, title: name });
+      await new Promise((r) => setTimeout(r, 2000));
+      const out = [];
+      for (const call of calls) { out.push(w.setThumbarButtons(call)); await new Promise((r) => setTimeout(r, 300)); }
+      console.log("CALL", name, JSON.stringify(out)); w.destroy();
     }
-    const { createIcon } = require("../src/icons.cjs");
-    const drawn = createIcon(nativeImage, "play", { color: [0, 0, 0] });
-    console.log("CALL drawn sizes", JSON.stringify(drawn.getScaleFactors()), drawn.isEmpty());
-    const w2 = new BrowserWindow({ width: 500, height: 400, title: "Plain drawn" });
-    await new Promise((r) => setTimeout(r, 2500));
-    console.log("CALL drawn", w2.setThumbarButtons(one(drawn))); w2.destroy();
     console.log("bounds", JSON.stringify(win.getBounds()), win.getTitle());
     fs.writeFileSync("look/ready", "1");
     const on = (name, run) => { if (fs.existsSync(`look/${name}`)) { fs.unlinkSync(`look/${name}`); run(); } };
