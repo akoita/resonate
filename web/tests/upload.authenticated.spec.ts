@@ -184,7 +184,8 @@ test.describe("Authenticated upload", () => {
     await page.getByLabel("Release title").fill("Left in a hurry");
     await page.locator('a[href="/wallet"], a[href="/help"], a[href="/"]').first().click();
     await expect(page).not.toHaveURL(/artist\/upload/);
-    await page.goto("/artist/upload");
+    // Back through the app: a full load here would race the save it is checking.
+    await page.goBack();
     await expect(page.getByRole("region", { name: "Unfinished releases" })).toContainText("Left in a hurry");
   });
 
