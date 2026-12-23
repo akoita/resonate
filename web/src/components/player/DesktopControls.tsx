@@ -4,13 +4,14 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "../auth/AuthProvider";
 import { resolveJumpBackInPlay } from "../home/jumpBackInPlay";
-import { getRecentListening, type RecentPlayItem } from "../../lib/api";
+import type { RecentPlayItem } from "../../lib/api";
 import { desktopBridge, desktopHas } from "../../lib/desktopApp";
 import { getMiniPlayerOnMinimize, isSamePage, PREVIEW_ATTRIBUTE, previewArea } from "../../lib/desktopControls";
-import { JUMP_BACK_IN_LIMIT, mergeJumpBackIn, type JumpBackInItem } from "../../lib/jumpBackIn";
+import { mergeJumpBackIn, type JumpBackInItem } from "../../lib/jumpBackIn";
 import { closeMiniPlayer, getMiniPlayerWindow, openMiniPlayer, toggleMiniPlayer } from "../../lib/miniPlayer";
 import { usePlayer } from "../../lib/playerContext";
 import { readRecentClearedAt, readRecentViews, RECENT_VIEWS_CHANGED_EVENT } from "../../lib/recentViews";
+import { syncRecent } from "../../lib/recentViewsSync";
 import { useSkipAvailability } from "./useSkipAvailability";
 
 /*
@@ -89,7 +90,7 @@ function DesktopRecent() {
   useEffect(() => {
     if (!sessionChecked) return;
     const bridge = desktopBridge();
-    if (!signedIn || !token) {
+    if (!signedIn || !token || !userId) {
       items.current = null;
       void bridge?.setRecent?.([]);
       return;
@@ -106,7 +107,7 @@ function DesktopRecent() {
       if (Date.now() - refreshedAt < RECENT_REFRESH_MS) return;
       refreshedAt = Date.now();
       try {
-        plays = (await getRecentListening(token, { limit: JUMP_BACK_IN_LIMIT })).items;
+        plays = await syncRecent(token, userId);
       } catch {
         // Opened pages still fill the list.
       }

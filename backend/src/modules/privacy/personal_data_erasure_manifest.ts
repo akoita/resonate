@@ -928,6 +928,11 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     reason: "Consent-shaped switches for taste memory; with the account closed there is nothing left to switch.",
   },
   {
+    model: "ListenerRecentPages",
+    disposition: "delete",
+    reason: "The pages the person opened lately, kept only to fill Home's Jump back in on their own devices.",
+  },
+  {
     model: "ListenerTasteSignalControl",
     disposition: "delete",
     reason: "Individual like/ban taste controls the person set; they describe the person and nothing else reads them.",

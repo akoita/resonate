@@ -5223,10 +5223,20 @@ export function recentArtworkUrl(art: RecentArtwork): string | null {
   return art.hasUploadedArtwork ? getReleaseArtworkUrl(art.releaseId, { artworkRevision: art.artworkRevision }) : null;
 }
 
-/** The releases and playlists the signed-in listener played most recently (newest first). */
+/** What the signed-in listener played and opened most recently, on any device (newest first). */
 export async function getRecentListening(token: string, options: { limit?: number } = {}): Promise<ListeningRecent> {
   const query = options.limit ? `?limit=${options.limit}` : "";
   return apiRequest<ListeningRecent>(`/listening/recent${query}`, { cache: "no-store" }, token);
+}
+
+/** Adds opened pages to the account's "Jump back in". `saved` is false when plays are not remembered. */
+export async function saveRecentPages(token: string, pages: readonly object[]): Promise<{ saved: boolean }> {
+  return apiRequest<{ saved: boolean }>("/listening/recent/pages", { method: "PUT", body: JSON.stringify({ pages }) }, token);
+}
+
+/** Empties "Jump back in" on every device. Play history is not touched. */
+export async function clearRecentListening(token: string): Promise<{ clearedAt: string }> {
+  return apiRequest<{ clearedAt: string }>("/listening/recent", { method: "DELETE" }, token);
 }
 
 // ---------------------------------------------------------------------------

@@ -5755,6 +5755,11 @@ export type ListeningRecent = {
   schemaVersion: string;
   recording: boolean;
   items: RecentPlayItem[];
+  /** Pages opened on any device (`RecentView` entries). Absent from an older backend. */
+  pages?: unknown[];
+  /** Last Clear or taste reset; hides everything up to it, plays included. */
+  clearedAt?: string | null;
+  serverTime?: string;
 };
 
 export type TrustTier = {
