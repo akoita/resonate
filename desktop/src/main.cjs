@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell } = re
 const { Connection } = require("./connection.cjs");
 const { buildMenuTemplate, playbackItems } = require("./menu.cjs");
 const { isAllowedNavigation, loadDesktopConfig } = require("./runtime-config.cjs");
+const { Updates, updateMethod } = require("./updates.cjs");
 const {
   MINI_PLAYER_FRAME,
   MINI_PLAYER_SIZE,
@@ -12,6 +13,7 @@ const {
   isPermissionAllowed,
   isReachableStatus,
   miniPlayerPosition,
+  windowSize,
 } = require("./window-policy.cjs");
 
 const config = loadDesktopConfig();
@@ -36,6 +38,7 @@ const ERR_ABORTED = -3;
 let mainWindow = null;
 let connection = null;
 let miniPlayer = null;
+let updates = null;
 
 function openExternalSafely(targetUrl) {
   if (isOpenableExternally(targetUrl)) shell.openExternal(targetUrl);
@@ -54,8 +57,7 @@ function titleBarOptions() {
 
 function baseWindowOptions() {
   return {
-    width: 1440,
-    height: 960,
+    ...windowSize(screen.getPrimaryDisplay().workArea),
     minWidth: 1024,
     minHeight: 640,
     title: "Resonate",
@@ -133,10 +135,27 @@ app.on("web-contents-created", (_created, contents) => {
   contents.on("will-redirect", keepInApp);
 });
 
-function sendCommand(command) {
+function sendToApp(channel, value) {
   if (!mainWindow) return;
   if (!isAllowedNavigation(mainWindow.webContents.getURL(), config)) return;
-  mainWindow.webContents.send("resonate-desktop:command", command);
+  mainWindow.webContents.send(channel, value);
+}
+
+function sendCommand(command) {
+  sendToApp("resonate-desktop:command", command);
+}
+
+/** Only an installed app updates itself, not one started from source. */
+function startUpdates() {
+  if (!app.isPackaged) return;
+  const { autoUpdater } = require("electron-updater");
+  updates = new Updates({
+    updater: autoUpdater,
+    method: updateMethod({ platform: process.platform, env: process.env }),
+    openExternal: openExternalSafely,
+    onState: (state) => sendToApp("resonate-desktop:update", state),
+  });
+  updates.start();
 }
 
 /** The window a menu item acts on: the mini player has no page of its own. */
@@ -158,7 +177,8 @@ function showMainWindow() {
 function createMainWindow() {
   const win = new BrowserWindow({
     ...baseWindowOptions(),
-    name: "main",
+    // The saved size and position. "main" holds the small first size of 0.1.0 previews.
+    name: "main-window",
     windowStatePersistence: true,
     show: false,
   });
@@ -251,6 +271,8 @@ function registerIpc() {
   });
 
   handleFrom(fromApp, "resonate-desktop:show-main-window", () => showMainWindow());
+  handleFrom(fromApp, "resonate-desktop:update-state", () => updates?.state ?? null);
+  handleFrom(fromApp, "resonate-desktop:install-update", () => updates?.install());
   handleFrom(fromStart, "resonate-desktop:connection-state", () => connection?.state ?? "connecting");
   handleFrom(fromStart, "resonate-desktop:retry", () => connection?.retryNow());
 }
@@ -307,6 +329,7 @@ if (!app.requestSingleInstanceLock()) {
     if (isMac) app.dock?.setMenu(Menu.buildFromTemplate(playbackItems(sendCommand)));
 
     createMainWindow();
+    startUpdates();
     app.on("activate", showMainWindow);
   });
 }

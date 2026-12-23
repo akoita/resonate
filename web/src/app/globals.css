@@ -833,10 +833,11 @@ button.user-profile {
   min-width: 0;
 }
 
-/* Library page: fill content area, minimal outer gap */
+/* Library page: fill content area, minimal outer gap. The bottom keeps the
+ * shared space, so the footer clears the player bar. */
 .app-content:has(.library-page-main) {
-  padding: var(--space-4);
-  padding-bottom: 24px;
+  padding-top: var(--space-4);
+  padding-inline: var(--space-4);
 }
 
 .app-content::-webkit-scrollbar {
@@ -16392,13 +16393,14 @@ tr[draggable="true"]:hover {
 }
 .update-prompt__title { font-size: 0.875rem; font-weight: 600; }
 .update-prompt__hint { font-size: 0.78rem; color: var(--color-text-muted); }
+.update-prompt__hint a { color: var(--color-text); text-decoration: underline; }
 .update-prompt__refresh {
   flex: 0 0 auto;
   padding: 0.45rem 0.95rem;
   border: none;
   border-radius: var(--r-radius-full);
   background: var(--r-primary, var(--color-accent));
-  color: #fff;
+  color: var(--r-on-primary);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;

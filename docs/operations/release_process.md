@@ -369,7 +369,14 @@ software release train:
    with that run's id and the next preview number.
 
 It publishes those exact files as `desktop-preview-<number>`, marked as a
-pre-release and never as the latest release. It builds and deploys nothing.
+pre-release and never as the latest release. Then it copies them to
+`desktop-latest` under fixed names, for the web app's Download page, and
+replaces the update feed there (`latest*.yml`). **From that moment every
+installed app offers this version.** A build's version is the package's
+`major.minor` with the build run's number, so a newer build always wins.
+
+Don't delete `desktop-latest`. To withdraw a bad preview, publish a fixed one:
+apps never go back to a lower version. It builds and deploys nothing.
 Publish only when the owner asks. Never use `v*` for a preview.
 
 ## Hotfix

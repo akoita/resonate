@@ -21,6 +21,14 @@ product screens.
 - environment-driven shell URL configuration
 - generated packaged runtime config for double-click QA builds
 - tag-triggered and manually-triggered GitHub Actions release artifacts
+- a Download page (`/download`, linked in the footer): one button for the
+  visitor's own computer, the others one tap away, and what to do the first time
+  the app opens. Files come straight from the newest preview; hidden with the
+  `desktopApp` surface and inside the desktop app
+- updates: the app looks for a newer version when it starts and every four hours,
+  and offers **Update**. It then downloads it, installs it and restarts
+  (Windows installer, Linux AppImage). A Mac app, a portable `.exe` and a `.deb`
+  can't replace themselves, so there the button downloads the new file
 - one surface: no system title bar or menu strip. The web app's top bar moves
   the window, holds Back and Forward, and leaves room for the system's own
   window buttons
@@ -28,7 +36,8 @@ product screens.
   reached, retries by itself and offers Try again
 - a mini player: a small window that stays on top of other apps, with the
   cover, play or pause, previous, next and seek
-- window size and position are remembered; opening the app twice shows the
+- opens at a size that fits the screen (up to 1920 x 1200), then remembers the
+  size and position the person chose; opening the app twice shows the
   window that is already open
 - menu and keyboard: Back, Forward, Reload, zoom, full screen, and Mini Player
   (Ctrl/Cmd+Shift+M); playback also in the macOS Dock menu
@@ -99,7 +108,8 @@ shown. The page keeps the playback; the small window only draws the controls.
 ## Remaining
 
 - hands-on QA on Windows and macOS (CI runs the smoke test on all three)
-- code signing, notarization and auto-update
+- code signing and notarization. Until then an update is only checked against
+  the feed's SHA-512, and macOS can't update by itself
 - passkey sign-in checks per system; email sign-in does not depend on them
 
 ## Verification
@@ -109,6 +119,7 @@ cd desktop
 npm run lint
 npm test
 npm run test:smoke   # opens real windows; Linux without a screen: xvfb-run -a
+npm run test:update  # updates a packaged app for real; Windows (CI) and Linux
 npm run package:dir
 ```
 
@@ -120,4 +131,5 @@ Use the manual checklist in `docs/qa/desktop_app_checklist.md` for OS QA.
 - [Desktop app QA checklist](../qa/desktop_app_checklist.md)
 - [Environment variables](../deployment/environment.md)
 - [Issue #781](https://github.com/akoita/resonate/issues/781)
+- `web/src/lib/desktopDownloads.ts`: the files the Download page offers
 - [Issue #3046](https://github.com/akoita/resonate/issues/3046): one surface, start screen, mini player

@@ -8017,7 +8017,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     status: "partial",
-    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate"],
+    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version"],
     sections: [
       {
         id: "about",
@@ -8042,7 +8042,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Still maturing",
-            text: "The app isn't signed yet, so your computer may warn you when you install it, and it doesn't update itself. Follow the project's release notes for the latest version.",
+            text: "This is an early version. If an update doesn't work, install the latest one from the download page.",
+          },
+        ],
+      },
+      {
+        id: "install",
+        heading: "Install it",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Open the download page on your computer and choose Download. It picks the file for Windows, Mac or Linux.",
+              "Open the file. The download page shows the steps for your computer.",
+              "Your computer may warn you, because the app isn't signed yet. Only continue with a file from that page.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "update",
+        heading: "Update it",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "When a new version is ready, the app says so at the bottom of the window. Choose Update: the app downloads it, closes and opens again as the new version. On a Mac the button downloads the new version, and you install it over the old one.",
           },
         ],
       },
@@ -8091,6 +8115,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
     ],
+    appLinks: [{ label: "Download the desktop app", href: "/download", description: "For Windows, Mac and Linux." }],
     related: ["getting-started"],
   },
   {

@@ -123,7 +123,8 @@
       "imprint": "Mentions légales et contact",
       "contactSupport": "Contacter l’assistance",
       "reportRespond": "Avis concernant vos titres",
-      "report": "Signaler un contenu"
+      "report": "Signaler un contenu",
+      "download": "Application de bureau"
     }
   },
   "Common": {
@@ -138,6 +139,20 @@
     "hint": "Actualisez pour profiter des dernières améliorations.",
     "refresh": "Actualiser",
     "dismiss": "Ignorer la notification de mise à jour"
+  },
+  "DesktopUpdate": {
+    "title": "Une nouvelle version de l’application est prête",
+    "restartsAlone": "Resonate se ferme et se rouvre tout seul.",
+    "installOver": "Téléchargez-la, puis installez-la par-dessus celle-ci.",
+    "update": "Mettre à jour",
+    "download": "Télécharger",
+    "downloading": "Téléchargement de la mise à jour",
+    "restarting": "Installation de la mise à jour",
+    "failed": "La mise à jour n’a pas fonctionné",
+    "failedHint": "Vérifiez votre connexion internet, puis réessayez.",
+    "downloadInstead": "Ou téléchargez-la.",
+    "tryAgain": "Réessayer",
+    "dismiss": "Masquer cette mise à jour"
   },
   "AppShell": {
     "skipToContent": "Aller au contenu principal"
@@ -402,6 +417,7 @@
     "links": "Liens légaux",
     "aboutResonate": "À propos de Resonate",
     "whatsNew": "Nouveautés",
+    "desktopApp": "Application de bureau",
     "terms": "Conditions",
     "privacy": "Confidentialité",
     "refunds": "Remboursements",
@@ -749,5 +765,48 @@
       "mix": "Tout le morceau"
     },
     "open": "Plein écran"
+  },
+  "Download": {
+    "title": "Resonate sur votre ordinateur",
+    "lead": "Sa propre fenêtre, et un mini-lecteur qui reste au-dessus de vos autres applications pendant que vous travaillez.",
+    "button": {
+      "windows": "Télécharger pour Windows",
+      "mac": "Télécharger pour Mac",
+      "linux": "Télécharger pour Linux"
+    },
+    "systems": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux"
+    },
+    "needs": {
+      "windows": "Version préliminaire, pour Windows 10 ou 11.",
+      "mac": "Version préliminaire, pour les Mac avec une puce Apple (M1 ou plus récente).",
+      "linux": "Version préliminaire, au format AppImage pour les ordinateurs 64 bits."
+    },
+    "deb": "Debian ou Ubuntu : télécharger le .deb",
+    "others": "Autres ordinateurs :",
+    "choose": "Choisissez le vôtre :",
+    "onComputer": "L’application de bureau est faite pour les ordinateurs. Ouvrez cette page sur le vôtre pour l’installer.",
+    "stepsTitle": "La première ouverture",
+    "steps": {
+      "windows": {
+        "open": "Ouvrez le fichier téléchargé.",
+        "allow": "Si Windows indique avoir protégé votre ordinateur, choisissez Informations complémentaires, puis Exécuter quand même."
+      },
+      "mac": {
+        "open": "Ouvrez le fichier téléchargé et faites glisser Resonate dans Applications.",
+        "allow": "Ouvrez Resonate. Si votre Mac le bloque, allez dans Réglages Système → Confidentialité et sécurité et choisissez Ouvrir quand même."
+      },
+      "linux": {
+        "open": "Dans les propriétés du fichier, autorisez son exécution comme programme.",
+        "allow": "Ouvrez le fichier. Rien n’est installé."
+      },
+      "start": "Connectez-vous et lancez la musique."
+    },
+    "whyWarning": "Votre ordinateur peut afficher un avertissement, car cette version préliminaire n’est pas encore signée. Installez-la uniquement depuis cette page.",
+    "unavailable": "L’application de bureau n’est pas encore disponible ici.",
+    "pictureAlt": "L’application de bureau Resonate joue un titre, avec le mini-lecteur dans un coin.",
+    "guide": "Lire le guide de l’application de bureau"
   }
 }

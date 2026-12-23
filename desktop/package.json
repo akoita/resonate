@@ -18,12 +18,13 @@
     "lint": "node scripts/validate-config.mjs",
     "test": "node --test test/*.test.cjs",
     "test:smoke": "electron --no-sandbox test/smoke.cjs",
+    "test:update": "node test/update.mjs",
     "prepare:runtime-config": "node scripts/write-runtime-config.mjs",
-    "package:dir": "npm run prepare:runtime-config && electron-builder --dir --config electron-builder.yml",
-    "dist": "npm run prepare:runtime-config && electron-builder --config electron-builder.yml",
-    "dist:win": "npm run prepare:runtime-config && electron-builder --win nsis portable --config electron-builder.yml",
-    "dist:mac": "npm run prepare:runtime-config && electron-builder --mac dmg zip --config electron-builder.yml",
-    "dist:linux": "npm run prepare:runtime-config && electron-builder --linux AppImage deb --config electron-builder.yml"
+    "package:dir": "npm run prepare:runtime-config && electron-builder --publish never --dir --config electron-builder.yml",
+    "dist": "npm run prepare:runtime-config && electron-builder --publish never --config electron-builder.yml",
+    "dist:win": "npm run prepare:runtime-config && electron-builder --publish never --win nsis portable --config electron-builder.yml",
+    "dist:mac": "npm run prepare:runtime-config && electron-builder --publish never --mac dmg zip --config electron-builder.yml",
+    "dist:linux": "npm run prepare:runtime-config && electron-builder --publish never --linux AppImage deb --config electron-builder.yml"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -31,6 +32,12 @@
   },
   "overrides": {
     "minimatch@>=7.0.0 <11.0.1": "^11.0.4",
-    "glob@>=9.0.0 <=14.0.1": "^14.0.3"
+    "glob@>=9.0.0 <=14.0.1": "^14.0.3",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
   }
 }

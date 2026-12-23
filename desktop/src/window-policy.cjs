@@ -55,6 +55,15 @@ function miniPlayerPosition(workArea) {
   };
 }
 
+/**
+ * The size of a new window: most of the screen's free area, so a large screen
+ * shows more, and never more than the screen holds.
+ */
+function windowSize(workArea) {
+  const fit = (free, min, max) => Math.min(free, max, Math.max(min, Math.round(free * 0.92)));
+  return { width: fit(workArea.width, 1024, 1920), height: fit(workArea.height, 640, 1200) };
+}
+
 module.exports = {
   COMMANDS,
   MINI_PLAYER_FRAME,
@@ -65,4 +74,5 @@ module.exports = {
   isReachableStatus,
   miniPlayerPosition,
   retryDelay,
+  windowSize,
 };

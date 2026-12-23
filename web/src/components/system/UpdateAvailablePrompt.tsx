@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useUpdateAvailable } from "../../hooks/useUpdateAvailable";
+import { DesktopUpdatePrompt } from "./DesktopUpdatePrompt";
 
 /**
  * Non-intrusive, persistent prompt inviting the user to refresh once a newer
@@ -18,7 +19,8 @@ export default function UpdateAvailablePrompt() {
   // any effect/derived-state syncing.
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const visible = updateAvailable && deployedVersion !== dismissedVersion;
-  if (!visible) return null;
+  // One prompt at a time: a new version of the desktop app waits for this one.
+  if (!visible) return <DesktopUpdatePrompt />;
 
   return (
     <div className="update-prompt" role="status" aria-live="polite">

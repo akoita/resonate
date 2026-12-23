@@ -4,14 +4,26 @@
  * in a normal browser.
  */
 
-export type DesktopFeature = "title-bar" | "mini-player" | "commands";
+export type DesktopFeature = "title-bar" | "mini-player" | "commands" | "updates";
 export type DesktopCommand = "toggle-play" | "next" | "previous" | "mini-player";
+
+/** The shell's own update (desktop/src/updates.cjs), not a new web build. */
+export interface DesktopUpdate {
+  status: "none" | "available" | "downloading" | "restarting" | "failed";
+  version: string | null;
+  /** "download" where the installed app can't replace itself. */
+  method: "install" | "download";
+  percent: number;
+}
 
 export interface DesktopBridge {
   platform: string;
   features?: readonly string[];
   showMainWindow?: () => Promise<void>;
   onCommand?: (listener: (command: string) => void) => () => void;
+  getUpdate?: () => Promise<DesktopUpdate | null>;
+  onUpdate?: (listener: (update: DesktopUpdate) => void) => () => void;
+  installUpdate?: () => Promise<void>;
 }
 
 declare global {

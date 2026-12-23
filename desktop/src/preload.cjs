@@ -19,11 +19,14 @@ if (window.location.protocol === "file:") {
     platform: process.platform,
     // What this shell can do, so the deployed web app and an older or newer
     // installed shell can meet.
-    features: ["title-bar", "mini-player", "commands"],
+    features: ["title-bar", "mini-player", "commands", "updates"],
     getRuntime: () => ipcRenderer.invoke("resonate-desktop:get-runtime"),
     selectAudioFiles: () =>
       ipcRenderer.invoke("resonate-desktop:select-audio-files"),
     showMainWindow: () => ipcRenderer.invoke("resonate-desktop:show-main-window"),
     onCommand: (listener) => subscribe("resonate-desktop:command", listener),
+    getUpdate: () => ipcRenderer.invoke("resonate-desktop:update-state"),
+    onUpdate: (listener) => subscribe("resonate-desktop:update", listener),
+    installUpdate: () => ipcRenderer.invoke("resonate-desktop:install-update"),
   });
 }

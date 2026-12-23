@@ -630,6 +630,20 @@ jobs:
         run: npm run package:dir
         working-directory: desktop
 
+      # From one packaged version to the next. macOS can't update an unsigned app.
+      - name: Update an installed app
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a npm run test:update
+          else
+            npm run test:update
+          fi
+          rm -rf dist/update-test
+        working-directory: desktop
+        timeout-minutes: 15
+
       - name: Check the Mac app's signature
         if: runner.os == 'macOS'
         run: |

@@ -12,7 +12,7 @@ An early version of the Resonate desktop app, for testers.
 
 - **The app isn't signed yet, so your computer may warn you.** On Windows, choose More info, then Run anyway. On a Mac, open it once, then allow it in System Settings → Privacy & Security. Only do this for a file from this page; `SHA256SUMS` lists each file's checksum.
 - **It opens Resonate's test site.** When that can't be reached, the app says so, keeps trying, and opens by itself.
-- **It doesn't update itself.** Come back here for the next preview.
+- **It updates itself on Windows and with the Linux AppImage**: choose Update when it offers a new version. On a Mac, with the portable `.exe` or the `.deb`, Update downloads the new file and you install it.
 
 ## What it does
 
