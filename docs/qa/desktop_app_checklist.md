@@ -52,7 +52,10 @@ Confirm `desktop/dist/` contains a runnable unpacked app.
 ## Windows
 
 - `npm run dist:win` produces NSIS and portable artifacts.
-- Installer launches, installs for the current user, and can uninstall cleanly.
+- Installer launches, installs for the current user without a question or an
+  administrator prompt, and can uninstall cleanly.
+- An update installs without an administrator prompt, and the reopened app's
+  taskbar icon isn't red.
 - Portable artifact launches without installation.
 - Taskbar, in the light and the dark Windows theme, open and minimised: the
   preview shows the song's name and three working buttons, and on Windows 10
