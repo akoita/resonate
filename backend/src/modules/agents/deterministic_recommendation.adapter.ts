@@ -144,7 +144,7 @@ export function buildSemanticSessionQuery(
  */
 export function deterministicSelectorInput(
   input: Pick<AgentRecommendationInput, "userId" | "recentTrackIds" | "preferences" | "limit" | "myMixPlan"> &
-    Partial<Pick<AgentRecommendationInput, "sessionId">>,
+    Partial<Pick<AgentRecommendationInput, "sessionId" | "skipFirstListener">>,
 ): AgentSelectorInput {
   const queries = buildAgentRecommendationQueries(input.preferences, input.myMixPlan);
   const requestScope = input.myMixPlan ? undefined : requestScopeFor(input.preferences);
@@ -163,6 +163,7 @@ export function deterministicSelectorInput(
     allowExplicit: input.preferences.allowExplicit,
     useEmbeddings: queries.length > 0,
     limit: input.limit,
+    ...(input.skipFirstListener ? { skipFirstListener: true } : {}),
     energy: input.preferences.energy,
     learnedGenreWeights: input.preferences.learnedGenreWeights,
     // Session intent is ranking context for this request (WS-9), not taste.

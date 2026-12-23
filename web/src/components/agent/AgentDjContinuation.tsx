@@ -46,8 +46,10 @@ export function pickNewIds(ids: Array<string | null | undefined>, queue: readonl
     return fresh;
 }
 
-/** Wait before each retry of a refill that failed. After the last one, the next track change tries again. */
+/** Wait before each retry of a refill that failed; the last wait repeats. */
 export const REFILL_RETRY_DELAYS_MS = [5_000, 15_000, 45_000, 120_000] as const;
+/** About an hour of retries. After that, the next track or a restored connection tries again. */
+export const REFILL_MAX_RETRIES = 32;
 
 const RETRYING_NOTICE = "Couldn't reach the DJ just now. Trying again, and your queue keeps playing.";
 const UNREACHABLE_NOTICE = "Couldn't reach the DJ, so nothing new is queued. Check your connection.";
@@ -83,8 +85,18 @@ export default function AgentDjContinuation() {
 
     const currentTrackId = currentTrack?.catalogTrackId || currentTrack?.id;
 
-    useEffect(() => () => {
-        if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    useEffect(() => {
+        // Back online: do not wait for the timer.
+        const retryNow = () => {
+            if (failuresRef.current === 0) return;
+            requestedRef.current = null;
+            retry();
+        };
+        window.addEventListener("online", retryNow);
+        return () => {
+            window.removeEventListener("online", retryNow);
+            if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+        };
     }, []);
 
     useEffect(() => {
@@ -100,7 +112,14 @@ export default function AgentDjContinuation() {
         if (exhaustedKeyRef.current === asked) return;
         const requestId = `${asked}:${queue.length}:${currentTrackId ?? ""}`;
         if (inFlightRef.current || requestedRef.current === requestId) return;
-        if (!shouldRefill({ set, hasToken: true, currentTrackId, currentIndex, queueLength: queue.length })) return;
+        if (!shouldRefill({ set, hasToken: true, currentTrackId, currentIndex, queueLength: queue.length })) {
+            // Something else filled the queue (More like this, the listener): the trouble is over.
+            if (failuresRef.current > 0) {
+                failuresRef.current = 0;
+                setDjRefillNotice(null);
+            }
+            return;
+        }
 
         if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
         retryTimerRef.current = null;
@@ -119,15 +138,16 @@ export default function AgentDjContinuation() {
         };
         const failed = (error: unknown) => {
             console.warn("AI DJ could not fetch more picks", error);
-            const delay = REFILL_RETRY_DELAYS_MS[failuresRef.current];
+            const steps = REFILL_RETRY_DELAYS_MS.length;
+            const delay = REFILL_RETRY_DELAYS_MS[Math.min(failuresRef.current, steps - 1)];
             failuresRef.current += 1;
-            if (delay === undefined) {
-                // One toast, when the retries first run out; later tries only update the card.
-                const first = failuresRef.current === REFILL_RETRY_DELAYS_MS.length + 1;
-                say(UNREACHABLE_NOTICE, first ? "Your AI DJ can't be reached" : undefined);
-                return;
+            if (failuresRef.current <= steps) {
+                say(RETRYING_NOTICE);
+            } else {
+                // One toast, once it has been unreachable for a few minutes; later tries stay quiet.
+                say(UNREACHABLE_NOTICE, failuresRef.current === steps + 1 ? "Your AI DJ can't be reached" : undefined);
             }
-            say(RETRYING_NOTICE);
+            if (failuresRef.current > REFILL_MAX_RETRIES) return;
             retryTimerRef.current = setTimeout(() => {
                 retryTimerRef.current = null;
                 requestedRef.current = null;

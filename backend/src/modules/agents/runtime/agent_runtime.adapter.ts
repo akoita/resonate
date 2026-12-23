@@ -13,7 +13,10 @@ export interface AgentRuntimeInput {
    * not priced or budget-limited (ADR-TE-1); it must not reduce the picks.
    */
   budgetRemainingUsd: number;
-  /** How many of the picks the caller serves; absent means all. Selection itself is unchanged. */
+  /**
+   * How many picks to serve; absent means a full batch. A swap ("Not this") asks
+   * for one: the rules choose it, and it reports no batch coverage.
+   */
   serveCount?: number;
   preferences: {
     mood?: string;

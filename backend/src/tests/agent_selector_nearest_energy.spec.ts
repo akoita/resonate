@@ -32,7 +32,7 @@ const LOUD_CATALOG: GoldenTrack[] = [
 async function select(
   catalog: GoldenTrack[],
   preferences: Record<string, unknown>,
-  options: { recentTrackIds?: string[]; retrievalVariant?: string; fallback?: boolean } = {},
+  options: { recentTrackIds?: string[]; retrievalVariant?: string; fallback?: boolean; limit?: number } = {},
 ) {
   const tools = new InMemoryGoldenTools(catalog);
   const selector = buildGoldenSelector(tools, new FixtureAudioFeatureService(tools.tracksById), {
@@ -44,7 +44,7 @@ async function select(
       userId: "listener",
       recentTrackIds: options.recentTrackIds ?? [],
       preferences: { allowExplicit: false, licenseType: "personal", ...preferences },
-      limit: 12,
+      limit: options.limit ?? 12,
     } as Parameters<typeof deterministicSelectorInput>[0]),
     ...(options.retrievalVariant ? { retrievalVariant: options.retrievalVariant } : {}),
     ...(options.fallback === undefined ? {} : { fallback: options.fallback }),
@@ -79,6 +79,12 @@ describe.each([[undefined], [HYBRID_RETRIEVAL_VARIANT]])("nearest energy, varian
 
     const next = await select(catalog, starter("Focus", "low"), { retrievalVariant, recentTrackIds: ["quiet"] });
     expect(next.selected.map((track) => track.id)).toEqual(["calmest", "middle"]);
+  });
+
+  it("still reports the gap when stand-ins fill the whole batch", async () => {
+    const result = await select(LOUD_CATALOG, starter("Focus", "low"), { retrievalVariant, limit: 2 });
+    expect(result.selected).toHaveLength(2);
+    expect(result.shortfallReason).toBe("catalog_short");
   });
 
   it("never stands in for a requested tempo", async () => {

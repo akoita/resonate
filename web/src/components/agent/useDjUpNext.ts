@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { getDjSet, replaceDjSetTracks, setDjSet, useDjSet } from "../../lib/agentDjSet";
-import { useDjRefillNotice } from "../../lib/agentDjRefill";
+import { setDjRefillNotice, useDjRefillNotice } from "../../lib/agentDjRefill";
 import { humanPickReason, noMorePicksReason } from "../../lib/agentPickReason";
 import { buildUpNext, pickNotesFromResponse, type UpNextItem } from "../../lib/agentUpNext";
 import { trackIdsAt, upcomingDjIndices } from "../../lib/agentSessionRequest";
@@ -43,7 +43,6 @@ const STEER_NOTHING_FITS = "Nothing in the catalog fits that yet, so Up next sta
 export type UpNextBusy = { action: UpNextAction; id: string } | null;
 
 const RATE_LIMITED_NOTICE = "The DJ needs a moment. Your queue keeps playing.";
-const NO_REPLACEMENT_NOTICE = "Removed. Nothing left in the catalog fits this session.";
 const FAILED_NOTICE = "Couldn't reach the DJ just now. Your queue keeps playing.";
 
 /** The preferences with `steer` replaced (null removes it). */
@@ -68,7 +67,7 @@ type Options = {
     intent?: string;
     intentName?: string;
     /** The DJ asked for new picks: let the host refresh coverage and history. */
-    onPicks?: (result: AgentNextPickResponse) => void;
+    onPicks?: (result: AgentNextPickResponse, info: { swap: boolean }) => void;
     /** #2772: the steer in force (held by the host so every pick carries it). */
     steer?: AgentSessionSteer | null;
     /** #2772: the host stores the new steer; null removes it. */
@@ -145,15 +144,16 @@ export function useDjUpNext({
                 preferences: { ...preferences, ...(seedTrackId ? { seedTrackId } : {}) },
                 ...(count ? { count } : {}),
             });
-            onPicks?.(result);
-            if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>> };
+            // A swap brings one track, so it says nothing about how well the batch matched.
+            onPicks?.(result, { swap: count !== undefined });
+            if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>>, unloaded: false };
             const ids = pickNewIds(
                 [result.track?.id, ...(result.tracks ?? []).map((pick) => pick.trackId)],
                 playerRef.current.queue,
             ).filter((id) => !rejectedRef.current.has(id));
             const tracks = ids.length > 0 ? await resolveDjQueue(ids, token) : [];
             if (tracks.length > 0) await saveTracksMetadata(tracks, "remote");
-            return { result, tracks };
+            return { result, tracks, unloaded: ids.length > 0 && tracks.length === 0 };
         },
         [token, sessionId, buildPreferences, onPicks],
     );
@@ -165,6 +165,8 @@ export function useDjUpNext({
      */
     const recordNextPick = useCallback(
         (result: AgentNextPickResponse) => {
+            // New picks arrived, so an earlier refill problem is over.
+            setDjRefillNotice(null);
             void recordProductAnalytics(token, "agent.next_pick_requested", {
                 source: "agent_next_pick_card",
                 subjectType: "agent_session",
@@ -265,9 +267,10 @@ export function useDjUpNext({
                     const added = (batch?.added ?? replacement).map((track) => track.catalogTrackId || track.id);
                     replaceDjSetTracks([], added, pickNotesFromResponse(picked.result));
                     recordNextPick(picked.result);
-                } else if (picked?.result.status === "ok") {
-                    setNotice(NO_REPLACEMENT_NOTICE);
-                } else if (picked && picked.result.status !== "session_inactive") {
+                } else if (picked?.unloaded) {
+                    // The DJ had a pick, but it could not be loaded.
+                    setNotice(FAILED_NOTICE);
+                } else if (picked && picked.result.status !== "ok" && picked.result.status !== "session_inactive") {
                     setNotice(noMorePicksReason(picked.result.status, picked.result.reason));
                 }
                 if (signalError) setNotice(failureNotice(signalError));

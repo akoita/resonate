@@ -88,6 +88,8 @@ export interface AgentSelectorInput {
   limit?: number;
   /** Let a caller reserve only the fresh placement it actually returns. */
   reserveFirstListenerPlacements?: boolean;
+  /** Leave out tracks that need a reserved placement. */
+  skipFirstListener?: boolean;
   energy?: "low" | "medium" | "high";
   /**
    * Learned genre weights from the caller. The selector prefers the shared
@@ -520,7 +522,7 @@ export class AgentSelectorService {
     const trendingFamilyById = gathered.trendingFamilyById;
     const sessionMatchesUsed = (gathered.excludedMatches ?? 0) > 0;
 
-    const firstListenerCandidates = input.userId && this.firstListenerDiscovery
+    const firstListenerCandidates = input.userId && this.firstListenerDiscovery && !input.skipFirstListener
       ? await this.firstListenerDiscovery
           .getFreshCandidates({
             userId: input.userId,
@@ -612,6 +614,8 @@ export class AgentSelectorService {
     }
 
     const similarityScores = new Map<string, number>();
+    /** Tracks whose score is only a place in the ranking; it says nothing about how close they are. */
+    const rankOnlySimilarity = new Set<string>();
     // Optionally rank by embedding similarity to the combined query (or, when
     // the session is described in words, to that description).
     if (
@@ -626,6 +630,7 @@ export class AgentSelectorService {
       });
       const rankedIds = (ranked.ranked as { trackId: string }[]) ?? [];
       rankedIds.forEach((entry, index) => {
+        rankOnlySimilarity.add(entry.trackId);
         similarityScores.set(entry.trackId, Math.max(0, 1 - index / Math.max(1, rankedIds.length)));
       });
 
@@ -648,6 +653,7 @@ export class AgentSelectorService {
     // over the rank-derived position score for the tracks it returned.
     for (const [trackId, score] of semanticScores) {
       similarityScores.set(trackId, Math.max(0, Math.min(1, score)));
+      rankOnlySimilarity.delete(trackId);
     }
 
     const canUseWarehouseTaste = input.userId
@@ -741,6 +747,7 @@ export class AgentSelectorService {
         expandedQueries: queries,
         learnedGenreWeights,
         similarityScores,
+        rankOnlySimilarity,
         similarityBasis: scope || semanticQuery ? ("request" as const) : ("taste" as const),
         bigQueryTasteScores,
         cohortContext,
@@ -758,19 +765,27 @@ export class AgentSelectorService {
         audioFeaturesByTrack,
       };
     let ranked = await this.rankingService.rank(rankingCandidates, rankingContext);
-    // With no taste to go on, many tracks tie, and ties used to play in upload
-    // order in every session. Break exact ties by the session instead.
-    if (input.sessionId && !input.myMixPlan) {
-      const seed = input.sessionId;
-      const weightOf = (entry: (typeof ranked)[number]) => learnedGenreWeights?.[entry.release?.genre ?? ""] ?? 0;
-      ranked = [...ranked].sort(
+    // Many tracks can tie, and ties used to play in upload order in every session.
+    // Break exact ties by the session, but only when nothing ranked them: an
+    // embedding or fused order is a relevance order and stands.
+    const unrankedTies =
+      Boolean(input.sessionId) &&
+      !input.myMixPlan &&
+      similarityScores.size === 0 &&
+      (!retrieval || (queries.length === 0 && !semanticQuery));
+    const breakTies = <T extends (typeof ranked)[number]>(list: readonly T[]): T[] => {
+      if (!unrankedTies) return [...list];
+      const seed = input.sessionId as string;
+      const weightOf = (entry: T) => learnedGenreWeights?.[entry.release?.genre ?? ""] ?? 0;
+      return [...list].sort(
         (a, b) =>
           b.score - a.score ||
           weightOf(b) - weightOf(a) ||
           (b.matchedQueries?.length ?? 0) - (a.matchedQueries?.length ?? 0) ||
           tieBreakRank(seed, a.id) - tieBreakRank(seed, b.id),
       );
-    }
+    };
+    ranked = breakTies(ranked);
 
     // Request-first selection (#2316): one shared predicate tiers every
     // candidate, and selection order is tier first, then score. A tier never
@@ -787,6 +802,16 @@ export class AgentSelectorService {
             a.index - b.index,
         )
         .map(({ entry }) => entry);
+    /** Nearest-energy pass: matches, then the stand-ins from the closest energy on; nothing else. */
+    const nearestFirst = <T extends { id: string }>(list: readonly T[]): T[] =>
+      pass !== "nearest_energy"
+        ? [...list]
+        : [
+            ...list.filter((entry) => tierById.get(entry.id) !== "C"),
+            ...list
+              .filter((entry) => standInDistance.has(entry.id))
+              .sort((a, b) => (standInDistance.get(a.id) ?? 0) - (standInDistance.get(b.id) ?? 0)),
+          ];
     if (scope) {
       const factsById = new Map(
         rankingCandidates.map((candidate) => {
@@ -817,12 +842,7 @@ export class AgentSelectorService {
           );
           if (distance !== undefined) standInDistance.set(entry.id, distance);
         }
-        ranked = [
-          ...ranked.filter((entry) => tierById.get(entry.id) !== "C"),
-          ...ranked
-            .filter((entry) => standInDistance.has(entry.id))
-            .sort((a, b) => (standInDistance.get(a.id) ?? 0) - (standInDistance.get(b.id) ?? 0)),
-        ];
+        ranked = nearestFirst(ranked);
       }
     }
     const laneCandidateOrderByLaneId = new Map<string, string[]>();
@@ -999,7 +1019,7 @@ export class AgentSelectorService {
       const sentences = await this.steeringSentences({
         candidates: rankingCandidates,
         context: rankingContext,
-        tierOrdered,
+        arrange: (list) => nearestFirst(tierOrdered(breakTies(list))),
         sessionTrackIds,
         policyInput,
         policyOptions,
@@ -1014,7 +1034,8 @@ export class AgentSelectorService {
     // The batch is shorter than the limit and the listener did not allow similar
     // sounds: say why, never pad silently.
     const shortfallReason: AgentRequestShortfallReason | undefined =
-      constrainsCatalog(scope) && !scope?.fillSimilar && selected.length < limit ? "catalog_short" : undefined;
+      constrainsCatalog(scope) && !scope?.fillSimilar &&
+      selected.filter((track) => track.requestTier !== "C").length < limit ? "catalog_short" : undefined;
     // Why nothing came back, told apart for a request that gates the catalog:
     // no track matches it at all (unmet demand), or every match is already this
     // session's or held back.
@@ -1171,7 +1192,7 @@ export class AgentSelectorService {
     const audioRequest = audioRangeRequestFor(input);
     const audioRequests =
       pass === "nearest_energy" && audioRequest.energy
-        ? neighbouringEnergies(audioRequest.energy).map((energy) => ({ energy }))
+        ? neighbouringEnergies(audioRequest.energy).map((energy) => ({ energy, nearestTo: audioRequest.energy }))
         : input.requestScope?.softGated && hasAudioRangeRequest(audioRequest)
           ? [audioRequest]
           : [];
@@ -1739,7 +1760,8 @@ export class AgentSelectorService {
   private async steeringSentences(args: {
     candidates: Parameters<DiscoveryRankingService["rank"]>[0];
     context: Parameters<DiscoveryRankingService["rank"]>[1];
-    tierOrdered: <T extends { id: string }>(list: readonly T[]) => T[];
+    /** The ordering the served batch went through after ranking, so only steering can differ. */
+    arrange: (list: Awaited<ReturnType<DiscoveryRankingService["rank"]>>) => Awaited<ReturnType<DiscoveryRankingService["rank"]>>;
     sessionTrackIds: ReadonlySet<string>;
     policyInput: ReadonlyArray<{ id: string }>;
     policyOptions: Parameters<typeof applyDiscoveryPolicy>[1];
@@ -1750,7 +1772,7 @@ export class AgentSelectorService {
       const unsteered = await this.rankingService.rank(args.candidates, { ...args.context, sessionSteering: undefined });
       const inPolicyInput = new Set(args.policyInput.map((entry) => entry.id));
       const baseline = applyDiscoveryPolicy(
-        args.tierOrdered(unsteered).filter(
+        args.arrange(unsteered).filter(
           (entry) => !args.sessionTrackIds.has(entry.id) && inPolicyInput.has(entry.id),
         ),
         args.policyOptions,

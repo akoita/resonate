@@ -340,6 +340,22 @@ describe("Scene Scout unmet demand (integration)", () => {
     expect(JSON.stringify(observation)).not.toContain("requesting Jazz music");
   });
 
+  it("counts marked stand-ins as played, not as found (ADR-TE-4)", async () => {
+    const shortfall = (sessionId: string, offRequestTrackIds: string[]) =>
+      unmetDemand.recordSessionShortfall({
+        userId: SESSION_USER,
+        sessionId: `${PREFIX}${sessionId}`,
+        resultStatus: "approved",
+        observedAt: new Date(),
+        request: { genres: [], moods: ["Focus"], energy: null, bpm: null },
+        requestedCount: 1,
+        foundTrackIds: [TRACK],
+        offRequestTrackIds,
+      });
+    expect(await shortfall("matched_session", [])).toBe(0);
+    expect(await shortfall("stand_in_session", [TRACK])).toBeGreaterThan(0);
+  });
+
   it("rejects future, processing, and withdrawn catalog tracks as approved runtime evidence", async () => {
     const request: AgentSessionRequest = { genres: [], moods: ["Focus"], energy: null, bpm: null };
     const before = await prisma.demandObservation.count({ where: { userId: SESSION_USER, sourceType: "session" } });

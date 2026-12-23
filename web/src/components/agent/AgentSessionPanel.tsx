@@ -375,9 +375,11 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         surface: ANALYTICS_SURFACE,
         intent: activePreset?.intent,
         intentName: activePreset?.name,
-        onPicks: (result) => {
-            setPickCoverage({ coverage: result.requestCoverage ?? null, at: Date.now() });
-            if (myMixPreferences) setMyMixCoverage(result.mixCoverage ?? null);
+        onPicks: (result, { swap }) => {
+            if (!swap) {
+                setPickCoverage({ coverage: result.requestCoverage ?? null, at: Date.now() });
+                if (myMixPreferences) setMyMixCoverage(result.mixCoverage ?? null);
+            }
             void refetchHistory();
         },
         steer: steerState && steerState.sessionId === openSessionId ? steerState.steer : null,

@@ -147,6 +147,8 @@ export interface DiscoveryRankingContext {
   learnedGenreWeights?: Record<string, number>;
   /** 0..1 embedding-similarity per track id, when the caller computed one. */
   similarityScores?: Map<string, number>;
+  /** Tracks whose `similarityScores` entry is a rank position, not a similarity: no reason may claim closeness from it. */
+  rankOnlySimilarity?: ReadonlySet<string>;
   /** What `similarityScores` compared the track with. Defaults to the listener's taste. */
   similarityBasis?: "taste" | "request";
   /** Warehouse taste scores per track id, when available + consented. */
@@ -396,7 +398,7 @@ export class DiscoveryRankingService {
         reason: "ranked by text embedding similarity",
       });
       // A weak similarity still tilts the score, but is not worth claiming.
-      if (similarity >= SIMILARITY_CLAIM_MIN) {
+      if (similarity >= SIMILARITY_CLAIM_MIN && !context.rankOnlySimilarity?.has(candidate.id)) {
         explanation.push(
           context.similarityBasis === "request"
             ? DISCOVERY_EXPLANATION_VARIANTS.similar_to_request

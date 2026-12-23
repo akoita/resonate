@@ -69,7 +69,7 @@ const addToast = vi.fn();
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast }) }));
 
 import { getDjRefillNotice, setDjRefillNotice } from "../../lib/agentDjRefill";
-import AgentDjContinuation, { pickNewIds, REFILL_RETRY_DELAYS_MS, shouldRefill } from "./AgentDjContinuation";
+import AgentDjContinuation, { pickNewIds, REFILL_MAX_RETRIES, REFILL_RETRY_DELAYS_MS, shouldRefill } from "./AgentDjContinuation";
 
 function track(id: string): LocalTrack {
   return { id, catalogTrackId: id, title: id, remoteUrl: `https://cdn.test/${id}.mp3` } as unknown as LocalTrack;
@@ -84,6 +84,7 @@ function setPlayer(ids: string[], currentIndex: number) {
 }
 
 let lastAsking = "";
+let mounted = false;
 async function renderAndRun() {
   effects.length = 0;
   slotIndex = 0;
@@ -91,10 +92,12 @@ async function renderAndRun() {
   // The reset of the notice runs only when what is asked for changes.
   const asking = JSON.stringify([currentSet?.sessionId, currentSet?.trackIds[0], currentSet?.preferences]);
   effects.forEach((run, index) => {
+    if (index === 0 && mounted) return; // the mount-only effect
     if (index === effects.length - 1 && asking === lastAsking) return;
     run();
   });
   lastAsking = asking;
+  mounted = true;
   // Let the async refill settle.
   for (let i = 0; i < 30; i++) await Promise.resolve();
 }
@@ -130,9 +133,13 @@ describe("pickNewIds", () => {
 });
 
 describe("AgentDjContinuation", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
     vi.clearAllMocks();
     slots.length = 0;
+    mounted = false;
+    vi.stubGlobal("window", new EventTarget());
     setDjRefillNotice(null);
     authState.token = "tok";
     currentSet = { sessionId: "s-1", preferences: PREFERENCES, trackIds: ["a", "b", "c"] };
@@ -279,26 +286,40 @@ describe("AgentDjContinuation", () => {
       expect(getDjRefillNotice()).toBeNull();
     });
 
-    it("stops after the last retry, says so once, and tries again on the next track", async () => {
-      setPlayer(["a", "b", "c"], 1);
+    it("says once that it can't be reached, and keeps trying at the longest wait", async () => {
+      const steps = REFILL_RETRY_DELAYS_MS.length;
       await renderAndRun();
-      for (const delay of REFILL_RETRY_DELAYS_MS) {
-        vi.advanceTimersByTime(delay);
+      for (let attempt = 0; attempt < steps + 3; attempt++) {
+        vi.advanceTimersByTime(REFILL_RETRY_DELAYS_MS[Math.min(attempt, steps - 1)]);
         await renderAndRun();
       }
-      const attempts = REFILL_RETRY_DELAYS_MS.length + 1;
-      expect(getAgentNextPick).toHaveBeenCalledTimes(attempts);
+      expect(getAgentNextPick).toHaveBeenCalledTimes(steps + 4);
       expect(addToast).toHaveBeenCalledTimes(1);
       expect(getDjRefillNotice()?.message).toContain("nothing new is queued");
+    });
 
-      vi.advanceTimersByTime(600_000);
+    it("stops after its last retry, then tries again when the connection is back", async () => {
       await renderAndRun();
-      expect(getAgentNextPick).toHaveBeenCalledTimes(attempts);
+      for (let attempt = 0; attempt < REFILL_MAX_RETRIES + 5; attempt++) {
+        vi.advanceTimersByTime(120_000);
+        await renderAndRun();
+      }
+      expect(getAgentNextPick).toHaveBeenCalledTimes(REFILL_MAX_RETRIES + 1);
 
-      setPlayer(["a", "b", "c"], 2);
+      getAgentNextPick.mockResolvedValue({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
+      window.dispatchEvent(new Event("online"));
       await renderAndRun();
-      expect(getAgentNextPick).toHaveBeenCalledTimes(attempts + 1);
-      expect(addToast).toHaveBeenCalledTimes(1);
+      expect(addDjSetTracks).toHaveBeenCalledWith(["d"]);
+    });
+
+    it("drops the notice when something else has filled the queue", async () => {
+      await renderAndRun();
+      expect(getDjRefillNotice()).not.toBeNull();
+      setPlayer(["a", "b", "c", "m1", "m2", "m3"], 2);
+      currentSet = { ...currentSet!, trackIds: ["a", "b", "c", "m1", "m2", "m3"] };
+      await renderAndRun();
+      expect(getDjRefillNotice()).toBeNull();
+      expect(getAgentNextPick).toHaveBeenCalledTimes(1);
     });
 
     it("treats picks that cannot be loaded as a failure, not as the end", async () => {

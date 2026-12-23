@@ -751,7 +751,7 @@ export function requiresSeedEvidence(scope: AgentRequestScope | undefined | null
 }
 
 /** The 0..1 energy each requested band aims at when nothing in the catalog has it. */
-const ENERGY_TARGET: Record<AgentSessionEnergy, number> = { low: 0, medium: 0.5, high: 1 };
+export const ENERGY_TARGET: Record<AgentSessionEnergy, number> = { low: 0, medium: 0.5, high: 1 };
 
 /** The bands one step from the requested energy; never the opposite one. */
 export function neighbouringEnergies(energy: AgentSessionEnergy): AgentSessionEnergy[] {

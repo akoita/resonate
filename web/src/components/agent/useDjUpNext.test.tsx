@@ -79,6 +79,7 @@ vi.mock("./AgentDjContinuation", () => ({
   },
 }));
 
+import { getDjRefillNotice, setDjRefillNotice } from "../../lib/agentDjRefill";
 import { useDjUpNext } from "./useDjUpNext";
 
 type Hook = ReturnType<typeof useDjUpNext>;
@@ -206,6 +207,23 @@ describe("useDjUpNext (#2243)", () => {
       },
     });
     expect(nextPickEvents()).toHaveLength(1);
+  });
+
+  it("Not this reports a swap, so the match line keeps describing the batch", async () => {
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[0]);
+    expect(onPicks).toHaveBeenLastCalledWith(expect.objectContaining({ status: "ok" }), { swap: true });
+    await hook.moreLikeThis(hook.view.upNext[1]);
+    expect(onPicks).toHaveBeenLastCalledWith(expect.anything(), { swap: false });
+  });
+
+  it("new picks clear an earlier refill notice", async () => {
+    setDjRefillNotice({ sessionId: "s-1", message: "Trying again" });
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[0]);
+    expect(getDjRefillNotice()).toBeNull();
   });
 
   it("Not this keeps the queue the same length, tap after tap", async () => {
