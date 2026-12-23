@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useGeneration } from "../../hooks/useGeneration";
@@ -67,7 +66,8 @@ export default function CreatePageContent() {
   const router = useRouter();
   const { addToast } = useToast();
   const [artistId, setArtistId] = useState<string | null>(null);
-  const [artistDisplayName, setArtistDisplayName] = useState<string>("");
+  /** Published as a credit, so only ever the artist name: a listener's own name may be private. */
+  const [artistDisplayName, setArtistDisplayName] = useState("");
   const [prompt, setPrompt] = useState("");
   const [durationSeconds, setDurationSeconds] = useState<SupportedGenerationDuration>(30);
   const [activeStyles, setActiveStyles] = useState<Set<string>>(new Set());
@@ -156,7 +156,7 @@ export default function CreatePageContent() {
     }
   }, [state, result, prompt, durationSeconds, hasPublished, activeTrackId]);
 
-  // Fetch artist profile on mount
+  // An artist's tracks go to their profile; a listener has none and needs none (#3000).
   useEffect(() => {
     if (token && status === "authenticated") {
       getArtistMe(token).then((artist) => {
@@ -640,21 +640,11 @@ export default function CreatePageContent() {
           {/* Generate Button */}
           <button
             className="generate-btn"
-            disabled={!prompt.trim() || isGenerating || !artistId}
+            disabled={!prompt.trim() || isGenerating}
             type="submit"
           >
             {isGenerating ? "Generating..." : "✨ Generate Track"}
           </button>
-
-          {/* No Artist Profile Warning */}
-          {!artistId && status === "authenticated" && (
-            <div className="error-section" style={{ marginTop: "var(--space-4)" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <span>Set up an <Link href="/artist/onboarding?returnUrl=/create" style={{ color: "inherit", textDecoration: "underline" }}>artist profile</Link> to start generating.</span>
-            </div>
-          )}
         </form>
 
         {/* Progress */}
@@ -864,7 +854,7 @@ export default function CreatePageContent() {
                 <button
                   type="submit"
                   className="result-action-btn primary"
-                  disabled={!editInstruction.trim() || isGenerating || !artistId}
+                  disabled={!editInstruction.trim() || isGenerating}
                 >
                   Apply Edit (New Version)
                 </button>

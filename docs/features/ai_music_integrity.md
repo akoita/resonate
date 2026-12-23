@@ -297,8 +297,10 @@ craft:
   `properties.ai_disclosure_level`); the Library hides Resell Stem. The helper
   is `web/src/lib/fullyAiNotForSale.ts`.
 
-Not yet done (tracked in #2884): opening generation tools to listeners
-without an artist profile, the creator tier price for AI tools, cancelling
+Generation tools are open to listeners without an artist profile (#3000); see
+[AI Music Generation](ai_music_generation.md#who-can-use-it).
+
+Not yet done (tracked in #2884): the creator tier price for AI tools, cancelling
 on-chain listings minted before this rule (they are hidden, not cancelled),
 Listener Pro allocation, and a declaration dispute path for a track wrongly
 declared as human-made.
@@ -388,7 +390,7 @@ Tracked by the [AI Music Integrity epic
   artist identity, project files/stems, session evidence, or third-party
   verification), planned separately under the epic;
 - general-purpose DDEX XML import/export;
-- listener access to generation tools, the creator-tier price, and removal of
+- the creator-tier price, and removal of
   marketplace listings minted before the 2026-12-05 never-paid rule.
 
 ## References

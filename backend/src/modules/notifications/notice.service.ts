@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import {
   BadRequestException,
   Injectable,
@@ -318,7 +319,7 @@ export class NoticeService implements OnModuleInit, OnModuleDestroy {
    */
   private async visibleTo(userId: string, role: string | undefined): Promise<Prisma.NoticeWhereInput> {
     const audiences = new Set<string>(["all", `role:${role || "listener"}`]);
-    const artist = await prisma.artist.findFirst({ where: { userId }, select: { id: true } });
+    const artist = await prisma.artist.findFirst({ where: { userId, ...ARTIST_ACCOUNT_WHERE }, select: { id: true } });
     if (artist) audiences.add("role:artist");
     return {
       OR: [

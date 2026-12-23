@@ -139,11 +139,22 @@ const PRIMARY_ITEMS = [
       </svg>
     )
   },
-
+  {
+    // #3000: open to listeners and artists alike, so not in the artist group.
+    // Last on purpose: AI generation never comes before listening.
+    labelKey: "createWithAi" as const,
+    href: "/create",
+    surface: "aiGeneration" as ProductSurface,
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v18" /><path d="M18.5 8.5L6 17" /><path d="M6 8.5l12.5 8.5" />
+      </svg>
+    )
+  },
 ];
 
 
-/** #2663: shown to accounts with an artist profile. AI generation comes last. */
+/** #2663: shown to accounts with an artist profile. */
 const ARTIST_ITEMS = [
   {
     labelKey: "upload" as const,
@@ -194,16 +205,6 @@ const ARTIST_ITEMS = [
         <path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7l8-4Z" />
         <path d="M9 12h6" />
         <path d="M12 9v6" />
-      </svg>
-    )
-  },
-  {
-    labelKey: "createWithAi" as const,
-    href: "/create",
-    surface: "aiGeneration" as ProductSurface,
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3v18" /><path d="M18.5 8.5L6 17" /><path d="M6 8.5l12.5 8.5" />
       </svg>
     )
   },
@@ -271,8 +272,8 @@ type NavItem = { labelKey: NavLabelKey; href: string; surface?: ProductSurface; 
  * The destinations the sidebar offers (#2663): the listening ones and the
  * account ones for everybody, the artist group only to accounts with an
  * artist profile, and nothing whose surface is switched off. A listener sees
- * ten with Community on, eleven once Sonic Radar has discoveries. Operator links
- * are added separately.
+ * twelve with Community and AI generation on, one more once Sonic Radar has
+ * discoveries. Operator links are added separately.
  */
 export function sidebarDestinations(
   input: {

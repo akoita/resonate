@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { createHash, randomUUID } from "crypto";
 import { createPublicClient, http, parseAbi, type Address } from "viem";
@@ -3496,7 +3497,7 @@ export class ShowsService {
   }
 
   private async resolveActorArtistProfile(actor: Actor) {
-    const artist = await prisma.artist.findUnique({ where: { userId: actor.userId } });
+    const artist = await prisma.artist.findFirst({ where: { userId: actor.userId, ...ARTIST_ACCOUNT_WHERE } });
     if (!artist) {
       throw new ForbiddenException("Artist profile or operator role is required");
     }

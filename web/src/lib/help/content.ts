@@ -145,8 +145,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Group", "Items"],
             rows: [
-              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems and Community. In December and January, Resonance joins after Library."],
-              ["For artists", "Upload, My catalog (your own releases), Listings and Analytics, with creating music with AI last."],
+              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems, Community and, last, Create with AI. In December and January, Resonance joins after Library."],
+              ["For artists", "Upload, My catalog (your own releases), Listings and Analytics."],
               ["At the bottom", "Settings and this User Guide."],
             ],
           },
@@ -3991,10 +3991,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     surfaces: ["aiGeneration"],
     title: "Create music with AI",
     summary:
-      "Generate original tracks from a text prompt and publish them to your catalog, with AI provenance recorded automatically.",
+      "Generate original tracks from a text prompt to keep, play and share. Open to listeners and artists, with every track labelled AI-generated.",
     category: "create",
-    audiences: ["artist"],
-    keywords: ["create", "generate", "ai music", "lyria", "live session", "live music", "realtime", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated"],
+    audiences: ["listener", "artist"],
+    keywords: ["create", "generate", "ai music", "lyria", "live session", "live music", "realtime", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated", "listener", "18", "adult", "age"],
     sections: [
       {
         id: "generate",
@@ -4003,7 +4003,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open Create with AI (in the artist tools of the sidebar) and sign in if needed.",
+              "Open Create with AI in the sidebar and sign in if needed. You don't need an artist profile.",
+              "The first time, confirm that you are 18 or older. You are asked once.",
               "Describe the music you want — genre, mood, instruments, tempo — and check the live credit quote.",
               "Pick a duration (30s up to 5 min) and any optional style presets.",
               "Generate, inspect the timestamped song plan, pick a section to refine if needed, or replay saved versions in Version History at $0.00.",

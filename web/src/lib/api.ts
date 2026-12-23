@@ -3457,11 +3457,25 @@ export async function quoteGeneration(
   );
 }
 
+/** When this account confirmed being 18 or older, or null (#3000). */
+export async function getAdultConfirmation(token: string) {
+  return apiRequest<{ confirmedAt: string | null }>("/generation/adult-confirmation", { cache: "no-store" }, token);
+}
+
+export async function confirmAdult(token: string) {
+  return apiRequest<{ confirmedAt: string | null }>(
+    "/generation/adult-confirmation",
+    { method: "POST", body: JSON.stringify({ confirmed: true }) },
+    token
+  );
+}
+
 export async function createGeneration(
   token: string,
   input: {
     prompt: string;
-    artistId: string;
+    /** Left out for a listener: the server keeps the track on their account. */
+    artistId?: string;
     negativePrompt?: string;
     seed?: number;
     durationSeconds?: SupportedGenerationDuration;

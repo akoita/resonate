@@ -259,7 +259,8 @@ export function AICreationPublishModal({
       await onPublish({
         title,
         artist,
-        remixedBy,
+        // "You" is only for this screen, never a published credit.
+        remixedBy: userDisplayName ?? "",
         genre,
         label,
         releaseDate,

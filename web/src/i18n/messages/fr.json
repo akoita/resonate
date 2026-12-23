@@ -865,5 +865,18 @@
     "unavailable": "L’application de bureau n’est pas encore disponible ici.",
     "pictureAlt": "L’application de bureau Resonate joue un titre, avec le mini-lecteur dans un coin.",
     "guide": "Lire le guide de l’application de bureau"
+  },
+  "AdultConfirmation": {
+    "checking": "Vérification de votre compte…",
+    "unavailable": "Impossible de vérifier votre compte. Rien n’a été modifié.",
+    "retry": "Réessayer",
+    "title": "Avant de créer avec l’IA",
+    "lede": "Décrivez un morceau et l’IA le crée. Vous pouvez le garder, l’écouter et le partager, mais pas le vendre.",
+    "why": "La création de musique avec l’IA est réservée aux adultes. Nous posons donc la question une fois à tout le monde.",
+    "choice": "J’ai 18 ans ou plus",
+    "continue": "Continuer",
+    "saving": "Enregistrement…",
+    "failed": "La confirmation n’a pas été enregistrée. Réessayez.",
+    "note": "Nous gardons la date de votre confirmation sur votre compte. Nous ne demandons pas votre date de naissance."
   }
 }

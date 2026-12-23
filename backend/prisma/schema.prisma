@@ -37,6 +37,9 @@ model User {
   accountStatusUntil          DateTime?
   accountStatusChangedAt      DateTime?
   accountStatusChangedBy      String?
+  /// #3000: when the person confirmed they are 18 or older, asked once before
+  /// the first AI generation. Null until they do.
+  adultConfirmedAt            DateTime?
   artist                      Artist?
   catalogAccess               CatalogAccess?
   artistClaimsSubmitted       ArtistClaimRequest[]           @relation("ArtistClaimRequestClaimant")
@@ -1164,6 +1167,9 @@ model Artist {
   managementOwnerUserId     String?
   displayName               String
   payoutAddress             String?
+  /// "manager" (an account that uploads), "public_artist" (a credited artist),
+  /// or "creator" (#3000): only holds what a listener made with AI, and does
+  /// not make its account an artist (see artist/creator-profile.ts).
   profileType               String                        @default("manager")
   claimStatus               String                        @default("claimed")
   imageUrl                  String?

@@ -120,13 +120,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     reason:
       "The account row is kept so its foreign-key references and retained financial history stay valid; "
       + "`id` is rotated to a fresh UUID because for wallet accounts it is the person's wallet address.",
-    scrub: ["email", "lastSignInAt", "lastActiveAt", "confirmationSendCount", "confirmationWindowStartedAt", "lastConfirmationSentAt"],
+    scrub: ["email", "lastSignInAt", "lastActiveAt", "confirmationSendCount", "confirmationWindowStartedAt", "lastConfirmationSentAt", "adultConfirmedAt"],
     matchOn: "id",
     note:
       "`email` is @unique, so the placeholder must be derived from the new UUID — see "
       + "`erasedEmailFor`. `lastSignInAt` and `lastActiveAt` (#2166, operational activity timestamps) are set to "
       + "null by the same update that rotates the id, as are the #2169 confirmation-email limiter columns "
-      + "(`confirmationSendCount` back to 0, the two timestamps to null). `closedAt` and `erasedAt` are set by the engine, not scrubbed. The operator account "
+      + "(`confirmationSendCount` back to 0, the two timestamps to null) and the #3000 18+ confirmation date (`adultConfirmedAt`). `closedAt` and `erasedAt` are set by the engine, not scrubbed. The operator account "
       + "state (#2147: `accountStatus`, `accountStatusReason` category, `accountStatusUntil`, `accountStatusChangedAt`) "
       + "is retained on the anonymized row as the record that the platform restricted or closed the account; it "
       + "holds no free text. `accountStatusChangedBy` names an operator and is in `DANGLING_PERSON_COLUMNS`.",

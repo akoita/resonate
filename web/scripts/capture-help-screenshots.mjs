@@ -408,7 +408,13 @@ const AUTH_TARGETS = [
       await page.mouse.move(0, 0);
     },
   }],
-  ["/create", "create.png"],
+  ["/create", "create.png", {
+    // #3000: this account has already confirmed being 18 or older.
+    beforeGoto: async (page) => {
+      await page.route("**/generation/adult-confirmation", (request) =>
+        request.fulfill({ json: { confirmedAt: "2026-12-23T18:00:00.000Z" } }));
+    },
+  }],
   ["/settings?section=assistants", "connect-chatgpt.png", {
     // Try Resonate in Claude or ChatGPT: the connect steps with ChatGPT
     // picked. The connections list is mocked empty so no backend is needed.
