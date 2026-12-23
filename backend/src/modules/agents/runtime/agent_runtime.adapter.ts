@@ -13,6 +13,8 @@ export interface AgentRuntimeInput {
    * not priced or budget-limited (ADR-TE-1); it must not reduce the picks.
    */
   budgetRemainingUsd: number;
+  /** How many of the picks the caller serves; absent means all. Selection itself is unchanged. */
+  serveCount?: number;
   preferences: {
     mood?: string;
     energy?: "low" | "medium" | "high";

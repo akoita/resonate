@@ -183,7 +183,8 @@ export class AgentRuntimeService {
     assignment: ReturnType<typeof habitMixAssignment>) {
     if (!this.eventBus || !input.userId) return;
     try {
-      const tracks = normalizeAgentRuntimeResult(result).tracks;
+      // Only the picks the listener gets are impressions.
+      const tracks = normalizeAgentRuntimeResult(result).tracks.slice(0, input.serveCount);
       for (const track of tracks) {
         this.eventBus.publish({
           eventName: "recommendation.generated",

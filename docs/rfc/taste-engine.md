@@ -228,7 +228,7 @@ A bounded vocabulary, shared by all surfaces and localized in the web app:
 - "Because you saved {n} {genre} tracks this month"
 - "New from an artist you follow"
 - "Fits your {intent} session: {bpm} BPM, {energy} energy"
-- "Discovery pick: new verified artist close to your taste"
+- "Discovery pick: new verified artist close to your taste" (only with a signal from the listener's own taste; otherwise "verified artist you haven't played yet")
 - "Popular with listeners in {city}" (only above the audience threshold)
 - "Matches your crate: {key}, {bpm} BPM, acapella available"
 

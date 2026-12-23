@@ -384,7 +384,7 @@ export class SessionsService {
     };
   }
 
-  async agentNext(input: { sessionId: string; userId: string; preferences?: AgentPreferences }) {
+  async agentNext(input: { sessionId: string; userId: string; preferences?: AgentPreferences; count?: number }) {
     const session = await prisma.session.findUnique({ where: { id: input.sessionId } });
     if (!session || session.userId !== input.userId) {
       throw new NotFoundException("Session not found");
@@ -473,6 +473,7 @@ export class SessionsService {
       userId: session.userId,
       recentTrackIds,
       budgetRemainingUsd,
+      ...(input.count ? { serveCount: input.count } : {}),
       preferences: {
         ...withoutSessionSeed(preferences),
         // The session's seed (#2244) stays in force for every pick of the live session.
@@ -534,7 +535,11 @@ export class SessionsService {
       }
     }
 
-    return this.toAgentNextResponse(input.sessionId, session.userId, result);
+    // Trimmed after the demand records above, which describe what the catalog holds.
+    return this.toAgentNextResponse(input.sessionId, session.userId, {
+      ...result,
+      tracks: result.tracks.slice(0, input.count),
+    });
   }
 
   /**

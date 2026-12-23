@@ -136,6 +136,32 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > "You've heard everything that fits this session" or "Nothing in the catalog
 > matches this session's filters yet".
 
+> **The nearest energy when none fits.** Vision-neutral quality: no money,
+> payout or fee changes. The mood starters ask for an energy and no genre. On a
+> catalog of loud masters no track measures as low energy, so Focus, Late
+> night, Chill and Warm played nothing. When the strict and relaxed passes find
+> nothing and the request sets an energy without a genre, seed or tempo, the
+> selector now adds a pass between (1) and (2) above
+> (`fallback: "nearest_energy"`): tracks whose MEASURED energy is one band
+> away, closest first, never the opposite band. They are stand-ins, not
+> matches. They stay tier C, so they are marked "Outside your request", their
+> reason says "Among the calmest tracks in the catalog", and `catalog_short`
+> and the unmet demand are still recorded (ADR-TE-4).
+>
+> **Play order.** `agent_set_order.ts` orders each batch after selection; it
+> never adds, drops or re-scores a track. The first track stays first, the same
+> artist does not play twice in a row when the batch allows it, and matches
+> stay ahead of marked tracks. A rules batch also takes the smoothest step in
+> energy and measured tempo among the next five; an LLM batch keeps the
+> model's order apart from artist spacing. My Mix keeps its own ordering.
+> Exact score ties are broken per session instead of by upload order. This is
+> order only: mixing stays with #1971.
+>
+> **Reasons say only what is known.** "Close to your taste" needs a signal from
+> the listener's own taste; without one a discovery pick reads "verified artist
+> you haven't played yet", and similarity to a request reads "Close to what you
+> asked for". An energy reason needs a measured energy or a matching descriptor.
+
 > **Everyday genre quick starts (#2052).** Vision-neutral UX quality: no money,
 > payout or fee changes. The quick starts come in two labelled rows. **Genres**
 > holds seven everyday presets (Hip-Hop & Rap, R&B & Soul, Pop Hits, Afrobeats &
@@ -161,6 +187,10 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > session is live. Every next-pick track is recorded on the session like the
 > start picks, so session history counts the whole set and refills never
 > repeat a track.
+> A refill that fails is tried again after 5, 15, 45 and 120 seconds, then on
+> the next track. When the DJ has run out, or cannot be reached after those
+> tries, a toast and the Now & Up next card say so (`agentDjRefill.ts`). New
+> filters, a steer or a new set ask again.
 
 ## Status
 
@@ -3122,8 +3152,11 @@ Vision-neutral quality (ADR-BM-6): no money, payout or fee change. Phase 2
   (`POST /agents/config/signals`, `recordAgentSignal`; the server enforces the
   playback-training consent), removes the track from the player queue and the
   DJ set (on the playing track it advances the player instead, so that track
-  also gets the player's own skip), and requests a refill with the set's
-  filters. Every pick is already logged on the session and sent back as
+  also gets the player's own skip), and asks for one track (`count: 1`) with
+  the set's filters. The replacement takes the rejected track's place, so the
+  queue keeps its length; for the playing track it joins the end. The server
+  records only the picks it serves, so the rest of the batch can still play
+  later. Every pick is already logged on the session and sent back as
   `recentTrackIds`, so the DJ never offers the track again in that session
   (`agent_up_next_seed.integration.spec.ts`); the web additionally filters
   rejected ids out of its refill.

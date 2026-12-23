@@ -13,6 +13,8 @@ import {
   requestCoverageFor,
   requestCoverageForScope,
   effectiveEnergyBand,
+  REQUEST_TIER_ORDER,
+  type RequestTier,
   requestMatchesFor,
   requestScopeFor,
   tierMatchesRequest,
@@ -22,6 +24,8 @@ import {
   type AgentSessionRequest,
   type AgentSessionTempoRange,
 } from "./agent_session_request";
+import { orderSet, type SetOrderFacts } from "./agent_set_order";
+import { selectorTrackArtistKey } from "./agent_track_artist";
 
 export interface AgentOrchestratorInput {
   sessionId: string;
@@ -176,10 +180,12 @@ export class AgentOrchestratorService {
     }
 
     // Reorder the policy-approved batch before planning each transition.
-    // Future tempo/Camelot sequencing (#1971) can refine tracks within lane runs.
+    // Without lanes, space the artists and smooth the energy; mixing stays with #1971.
     const ordered = input.myMixPlan && input.myMixPlan.orderingVariant !== "neutral" && this.habitOrdering
       ? await this.habitOrdering.orderMyMix(input.userId, input.sessionId, selection.selected, input.myMixPlan)
-      : selection.selected;
+      : input.myMixPlan
+        ? selection.selected
+        : orderSet<OrderedTrack>(selection.selected, (track) => setOrderFactsOf(track), { flow: true });
 
     if (selectedCount > 0) {
       this.eventBus.publish({
@@ -329,6 +335,18 @@ function coverageFactsOf(track: CoverageSource): AgentRequestCoveragePick {
     energyBand: effectiveEnergyBand(features, track.descriptor?.energyBand),
     tempoBpm: features?.tempoBpm,
     tempoMeasured: features?.featureSources?.tempo === "measured",
+  };
+}
+
+type OrderedTrack = CoverageSource & { id: string; requestTier?: RequestTier; [key: string]: any };
+
+function setOrderFactsOf(track: OrderedTrack): SetOrderFacts {
+  const facts = coverageFactsOf(track);
+  return {
+    artistKey: selectorTrackArtistKey(track, true),
+    group: track.requestTier ? REQUEST_TIER_ORDER[track.requestTier] : 0,
+    energyBand: facts.energyBand,
+    tempoBpm: facts.tempoMeasured ? facts.tempoBpm : null,
   };
 }
 

@@ -58,6 +58,14 @@ export const DISCOVERY_EXPLANATION_VARIANTS = {
   learned_taste_light: "Lightly boosted by learned taste",
   /** A genre or mood the listener asked for more of in a confirmed taste edit. */
   declared_taste: "You asked for more of this",
+  /** `similar_sound` when the track was compared with this session's request, not with the listener's taste. */
+  similar_to_request: "Close to what you asked for",
+  /** `discovery_pick` when nothing about the listener's own taste backs the pick. */
+  discovery_pick_unplayed: "Discovery pick: verified artist you haven't played yet",
+  /** Stand-ins for a requested energy the catalog has no track of; the pick stays marked as outside the request. */
+  nearest_low_energy: "Among the calmest tracks in the catalog",
+  nearest_medium_energy: "Closest in energy to what you asked for",
+  nearest_high_energy: "Among the most energetic tracks in the catalog",
   /**
    * In-session steering (#2247): shown only on a pick that the session's own
    * skips ("Not this" included) or saves and finishes changed. Not a reason

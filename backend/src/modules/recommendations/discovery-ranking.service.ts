@@ -147,6 +147,8 @@ export interface DiscoveryRankingContext {
   learnedGenreWeights?: Record<string, number>;
   /** 0..1 embedding-similarity per track id, when the caller computed one. */
   similarityScores?: Map<string, number>;
+  /** What `similarityScores` compared the track with. Defaults to the listener's taste. */
+  similarityBasis?: "taste" | "request";
   /** Warehouse taste scores per track id, when available + consented. */
   bigQueryTasteScores?: Map<string, AgentTasteScore>;
   cohortContext?: CommunityCohortDiscoveryContext[];
@@ -219,6 +221,9 @@ export const EMBEDDING_SIMILARITY_WEIGHT = 8;
  * duplicate penalty of -100.
  */
 export const PLAYED_TRACK_DEMOTION = 10;
+
+/** Least 0..1 similarity at which a reason may say the track is close to something. */
+export const SIMILARITY_CLAIM_MIN = 0.5;
 
 /** Weight of the session-intent signal: a tilt, below any taste match. */
 export const SESSION_INTENT_FIT_WEIGHT = 12;
@@ -390,7 +395,14 @@ export class DiscoveryRankingService {
         weight: Math.round(similarity * 12),
         reason: "ranked by text embedding similarity",
       });
-      explanation.push(DISCOVERY_EXPLANATIONS.similar_sound);
+      // A weak similarity still tilts the score, but is not worth claiming.
+      if (similarity >= SIMILARITY_CLAIM_MIN) {
+        explanation.push(
+          context.similarityBasis === "request"
+            ? DISCOVERY_EXPLANATION_VARIANTS.similar_to_request
+            : DISCOVERY_EXPLANATIONS.similar_sound,
+        );
+      }
     }
 
     const tasteScore = context.bigQueryTasteScores?.get(candidate.id);
@@ -444,7 +456,10 @@ export class DiscoveryRankingService {
             weight: 10,
             reason: `matches requested ${context.energy} energy`,
           });
-          explanation.push(energyMatchExplanation(context.energy));
+          // Said only when the energy is known, not guessed from the genre.
+          if (audioFeatures.featureSources?.energy === "measured" || candidate.descriptorEnergyBand === context.energy) {
+            explanation.push(energyMatchExplanation(context.energy));
+          }
         }
         const tempoMatch = measuredTempoMatch(audioFeatures, context.tempoBpm);
         if (tempoMatch) {

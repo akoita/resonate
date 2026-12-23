@@ -1,5 +1,6 @@
 import { isPromotionEligible } from "../catalog/ai-disclosure.policy";
 import {
+  DISCOVERY_EXPLANATION_VARIANTS,
   DISCOVERY_EXPLANATIONS,
   type DiscoveryReasonCode,
   primaryReasonFor,
@@ -460,7 +461,7 @@ export function applyDiscoveryPolicy<T extends RankedDiscoveryCandidate>(
     .filter((candidate) => chosen.has(candidate))
     .map((candidate) =>
       explorationPicks.has(candidate)
-        ? asDiscoveryPick(candidate)
+        ? asDiscoveryPick(candidate, Boolean(requestFirst ?? options.explorationAllowedIds))
         : withGuaranteedReason(candidate),
     );
 
@@ -553,8 +554,28 @@ export function isHiddenByListener(
   );
 }
 
-function asDiscoveryPick<T extends RankedDiscoveryCandidate>(candidate: T): T {
-  const sentence = DISCOVERY_EXPLANATIONS.discovery_pick;
+/** Signals that come from the listener's own taste, whatever the session asked for. */
+const OWN_TASTE_SIGNALS = new Set([
+  "learned_preference",
+  "declared_preference",
+  "embedding_similarity",
+  "declared_note_match",
+  "bigquery_taste_score",
+]);
+
+/** Taste signals too when the queries are the listener's saved vibes, i.e. the session has no request. */
+const QUERY_SIGNALS = new Set(["taste_match", "expanded_taste_match", "semantic_similarity"]);
+
+/** "Close to your taste" is said only when the listener's own taste backs the pick. */
+function asDiscoveryPick<T extends RankedDiscoveryCandidate>(candidate: T, hasRequest: boolean): T {
+  const fromTaste = (candidate.signals ?? []).some(
+    (signal) =>
+      signal.weight > 0 &&
+      (OWN_TASTE_SIGNALS.has(signal.label) || (!hasRequest && QUERY_SIGNALS.has(signal.label))),
+  );
+  const sentence = fromTaste
+    ? DISCOVERY_EXPLANATIONS.discovery_pick
+    : DISCOVERY_EXPLANATION_VARIANTS.discovery_pick_unplayed;
   const rest = (candidate.explanation ?? []).filter(
     (line) => line && line !== sentence,
   );
