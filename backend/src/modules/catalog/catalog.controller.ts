@@ -387,11 +387,14 @@ export class CatalogController {
   listPublished(
     @Query("limit") limit?: string,
     @Query("primaryArtist") primaryArtist?: string,
+    @Query("includeAiGenerated") includeAiGenerated?: string,
   ) {
     console.log(`[Catalog] Fetching published releases (limit: ${limit}, artist: ${primaryArtist})`);
     const parsedLimit = limit ? Number(limit) : 20;
     return this.catalogService
-      .listPublished(Number.isNaN(parsedLimit) ? 20 : parsedLimit, primaryArtist)
+      .listPublished(Number.isNaN(parsedLimit) ? 20 : parsedLimit, primaryArtist, {
+        includeAiGenerated: includeAiGenerated === "true",
+      })
       .then(withPublicStemUris);
   }
 

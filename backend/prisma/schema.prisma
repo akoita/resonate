@@ -2520,6 +2520,8 @@ model ListenerTasteMemorySettings {
   socialMatchingEnabled               Boolean   @default(false)
   citySceneDiscoveryEnabled           Boolean   @default(false)
   agentPlaybackTrainingEnabled        Boolean   @default(true)
+  /// Home and the catalog list fully AI-generated releases for this listener.
+  showAiGeneratedMusic                Boolean   @default(false)
   recommendationExplanationPreference String    @default("balanced")
   resetAt                             DateTime?
   createdAt                           DateTime  @default(now())
