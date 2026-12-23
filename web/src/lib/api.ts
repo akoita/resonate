@@ -3310,7 +3310,8 @@ export async function steerAgentSession(
 
 export async function getAgentNextPick(
   token: string,
-  input: { sessionId: string; preferences?: AgentNextPreferences },
+  /** `count`: how many picks to serve; a full batch when absent. */
+  input: { sessionId: string; preferences?: AgentNextPreferences; count?: number },
 ): Promise<AgentNextPickResponse> {
   const request = input.preferences
     ? { ...input, preferences: withCurrentMyMixContext(input.preferences) }
