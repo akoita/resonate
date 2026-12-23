@@ -8095,7 +8095,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "definitions",
             items: [
-              { term: "Point at the taskbar icon (Windows)", description: "Shows the cover and the song's name, with previous, play or pause, and next. The icon's badge tells you if music is playing." },
+              { term: "Point at the taskbar icon (Windows)", description: "Shows the song's name, with previous, play or pause, and next. The icon's badge tells you if music is playing." },
               { term: "Right-click the icon (Windows taskbar, Mac Dock)", description: "Play or pause, skip, open the mini player, or go back to something you played lately. On Windows this also works when Resonate is closed." },
               { term: "Open the mini player when I minimize", description: "Off at first. Turn it on in Settings, under Desktop app: the mini player opens when you minimize during a song and closes when you come back." },
             ],

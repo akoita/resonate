@@ -38,9 +38,9 @@ product screens.
   cover, play or pause, previous, next and seek
 - outside the window (`desktop/src/system-controls.cjs`):
   - every system: the window's title is the song and its artist
-  - Windows: previous, play or pause and next under the taskbar preview, which
-    zooms in on the cover (or on the player bar's track on other pages); a play
-    or pause badge on the icon; a right-click list with Play or pause, Next
+  - Windows: previous, play or pause and next under the taskbar preview; on
+    Windows 10 it also zooms in on the cover (or on the player bar's track on
+    other pages); a play or pause badge on the icon; a right-click list with Play or pause, Next
     track, Mini player and "Jump back in", which opens and plays recent music.
     The list also works while the app is closed
   - macOS: the same in the Dock menu
@@ -125,8 +125,11 @@ shown. The page keeps the playback; the small window only draws the controls.
 
 ## Known limits
 
+- Windows 11 ignores the zoom, for every app (`ITaskbarList3::SetThumbnailClip`),
+  and shows the whole window. Showing only the cover there needs native code
+  (`DwmSetIconicThumbnail`), which Electron doesn't offer.
 - Windows keeps a minimised window's last picture. When the track changes
-  meanwhile, the preview goes back to that whole picture instead of zooming in
+  meanwhile, the Windows 10 preview goes back to that whole picture instead of zooming in
   on an old cover; the title, badge and buttons are always current.
 - Shortcuts, tooltips and menus outside the page are in English.
 
