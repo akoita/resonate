@@ -56,7 +56,7 @@
 .admin-form-input:hover { border-color: var(--r-surface-highest); }
 .admin-form-input:focus-visible {
   outline: none;
-  border-color: var(--r-primary);
+  border-color: var(--r-primary-soft);
   box-shadow: 0 0 0 3px var(--r-primary-glow);
 }
 .admin-form-input[aria-invalid="true"] { border-color: var(--r-error); }
@@ -113,8 +113,8 @@ input.admin-form-input[type="date"] { max-width: 240px; }
 .admin-form-choice__title { font-size: 15px; font-weight: 600; color: var(--r-on-surface); }
 .admin-form-choice__text { font-size: 13px; line-height: 1.45; color: var(--r-on-surface-muted); }
 .admin-form-choice > input:checked + .admin-form-choice__body {
-  border-color: var(--r-primary);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--r-primary-soft);
+  background: var(--r-selected);
 }
 .admin-form-choice > input:checked + .admin-form-choice__body::before {
   border-color: var(--r-primary-soft);

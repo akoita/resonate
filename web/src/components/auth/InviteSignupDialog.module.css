@@ -230,7 +230,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent);
+  color: var(--r-primary-soft);
   font: inherit;
   font-size: 13px;
   text-decoration: underline;

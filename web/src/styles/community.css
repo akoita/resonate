@@ -83,8 +83,8 @@
 }
 
 .cohort-filter[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.55);
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
   color: #fff;
 }
 
@@ -105,7 +105,7 @@
 }
 
 .cohort-filter[aria-pressed="true"] .cohort-filter__count {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--r-selected);
   color: #fff;
 }
 
@@ -252,7 +252,7 @@
 }
 
 .cohort-tile.is-selected .cohort-tile__art {
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: var(--r-selected-border);
   box-shadow: var(--r-elev-2);
 }
 
@@ -286,7 +286,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(11, 11, 11, 0.6);
+  background: rgba(24, 24, 24, 0.6);
   color: #fff;
   font-family: var(--font-display);
   font-size: 11px;
@@ -533,7 +533,7 @@
   padding: 0;
   border: 0;
   border-left: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0E0E0E;
+  background: #1A1A1A;
   color: var(--color-text);
   box-shadow: -24px 0 80px rgba(0, 0, 0, 0.5);
   overflow-y: auto;
@@ -549,7 +549,7 @@
 }
 
 .cohort-sheet::backdrop {
-  background: rgba(9, 9, 9, 0.62);
+  background: rgba(22, 22, 22, 0.62);
   overflow: hidden;
   overscroll-behavior: contain;
 }

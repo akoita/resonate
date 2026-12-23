@@ -505,7 +505,7 @@ export default function DisputeDashboard() {
             }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
               <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.75)", fontWeight: 500 }}>{event.label}</span>
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", whiteSpace: "nowrap" }}>
                 {new Date(event.date).toLocaleString()}
               </span>
             </div>
@@ -673,12 +673,12 @@ export default function DisputeDashboard() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "var(--r-primary-soft)" }}><IconScale /></div>
+            <div style={{ color: "var(--r-on-surface-variant)" }}><IconScale /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Dispute Center
             </h1>
           </div>
-          <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.4)" }}>
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
             Manage disputes, review evidence, serve on juries
           </p>
         </div>
@@ -687,7 +687,7 @@ export default function DisputeDashboard() {
           <div style={repBadgeStyle}>
             <ScoreRing score={reputation.effectiveScore} />
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
                 Reputation
               </span>
               <div style={{ display: "flex", gap: "8px" }}>

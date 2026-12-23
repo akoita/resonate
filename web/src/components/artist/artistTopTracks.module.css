@@ -47,7 +47,7 @@
   height: 48px;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--r-surface-high, #1E1E1E);
+  background: var(--r-surface-high, #262626);
 }
 
 .cover img {

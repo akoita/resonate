@@ -9,8 +9,8 @@
   border-radius: 20px;
   background: linear-gradient(
     145deg,
-    rgba(14, 14, 14, 0.9),
-    rgba(21, 21, 21, 0.85)
+    rgba(26, 26, 26, 0.9),
+    rgba(31, 31, 31, 0.85)
   );
   border: 1px solid var(--r-chrome-border);
   backdrop-filter: blur(20px);
@@ -147,7 +147,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--r-primary, var(--r-primary-soft));
+  color: var(--r-primary, var(--r-on-surface-variant));
   background: rgba(255, 255, 255, 0.06);
   border-radius: var(--r-radius-xs, 6px);
   padding: 2px 8px;
@@ -379,7 +379,7 @@
 
 .punchline-suggestion-chip.is-active {
   border-color: var(--r-accent, rgba(255, 255, 255, 0.55));
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--r-selected);
 }
 
 .punchline-suggestion-reason {
@@ -758,8 +758,8 @@
   overflow: hidden;
   background: linear-gradient(
     160deg,
-    rgba(29, 29, 29, 0.95),
-    rgba(18, 18, 18, 0.98)
+    rgba(37, 37, 37, 0.95),
+    rgba(29, 29, 29, 0.98)
   );
   border: 1px solid var(--r-chrome-border);
   transition:
@@ -814,7 +814,7 @@
       120% 100% at 85% 100%,
       color-mix(in srgb, var(--card-accent) 18%, transparent),
       transparent 60%
-    ), linear-gradient(160deg, #171717, #0A0A0A);
+    ), linear-gradient(160deg, #212121, #171717);
 }
 
 /* Vinyl grooves — subtle concentric rings behind the lyric. */
@@ -954,7 +954,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--r-primary, var(--r-primary-soft));
+  color: var(--r-primary, var(--r-on-surface-variant));
   background: rgba(255, 255, 255, 0.06);
   border-radius: var(--r-radius-xs, 6px);
   padding: 2px 8px;
@@ -990,7 +990,7 @@
   flex-direction: column;
   border-radius: 20px;
   overflow: hidden;
-  background: rgba(19, 19, 19, 0.96);
+  background: rgba(30, 30, 30, 0.96);
   backdrop-filter: blur(64px) saturate(140%);
   -webkit-backdrop-filter: blur(64px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.13);
@@ -1168,7 +1168,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--r-accent, var(--r-primary-soft));
+  color: var(--r-accent, var(--r-on-surface-variant));
   margin-bottom: 0.35rem;
 }
 
@@ -1205,7 +1205,7 @@
   content: "";
   width: 42px;
   height: 1px;
-  background: var(--r-primary);
+  background: var(--r-on-surface-variant);
 }
 
 .punchline-collect-header h3 {
@@ -1271,7 +1271,7 @@
 }
 
 .punchline-collect-progress.is-complete {
-  color: var(--r-accent, var(--r-primary-soft));
+  color: var(--r-accent, var(--r-on-surface-variant));
   border-color: currentColor;
 }
 
@@ -1334,7 +1334,7 @@
   height: 28px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
-  color: var(--r-primary, var(--r-primary-soft));
+  color: var(--r-primary, var(--r-on-surface-variant));
   font-size: 0.72rem;
   line-height: 1;
 }
@@ -1350,8 +1350,8 @@
 }
 
 .punchline-permalink-preview.is-playing .punchline-permalink-preview__icon {
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-play);
+  color: var(--r-on-play);
   animation: punchline-preview-pulse 1.6s ease-in-out infinite;
 }
 
@@ -1393,7 +1393,7 @@
 .punchline-scarcity-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--r-primary);
+  background: var(--r-on-surface-variant);
   transition: width 0.4s ease;
 }
 
@@ -1448,7 +1448,7 @@
 .punchline-collect-owned {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--r-accent, var(--r-primary-soft));
+  color: var(--r-accent, var(--r-on-surface-variant));
   white-space: nowrap;
 }
 
@@ -1626,7 +1626,7 @@
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
   border: 1px dashed var(--r-accent, rgba(255, 255, 255, 0.55));
-  color: var(--r-accent, var(--r-primary-soft));
+  color: var(--r-accent, var(--r-on-surface-variant));
   white-space: nowrap;
 }
 
@@ -1869,7 +1869,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--r-accent, rgba(255, 255, 255, 0.55)) 45%, transparent);
-  color: var(--r-accent, var(--r-primary-soft));
+  color: var(--r-accent, var(--r-on-surface-variant));
   background: color-mix(in srgb, var(--r-accent, var(--r-primary)) 10%, transparent);
   margin-right: 0.4rem;
 }
@@ -1923,7 +1923,7 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--card-accent, var(--r-primary-soft));
+  color: var(--card-accent, var(--r-on-surface-variant));
   margin-bottom: 4px;
 }
 
@@ -1933,5 +1933,5 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--r-primary, var(--r-primary-soft));
+  color: var(--r-primary, var(--r-on-surface-variant));
 }

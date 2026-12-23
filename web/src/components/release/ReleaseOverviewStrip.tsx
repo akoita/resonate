@@ -102,7 +102,7 @@ export function ReleaseOverviewStrip({ items }: ReleaseOverviewStripProps) {
         }
 
         .release-overview-strip__item--accent .release-overview-strip__value {
-          color: var(--color-accent);
+          color: var(--r-on-surface-variant);
         }
 
         @media (max-width: 900px) {

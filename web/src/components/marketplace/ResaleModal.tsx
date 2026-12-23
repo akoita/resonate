@@ -115,7 +115,7 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
                 onClick={(e) => e.stopPropagation()}
                 style={{
                     boxShadow: "0 40px 100px rgba(0, 0, 0, 0.8)",
-                    background: "#0f0f14",
+                    background: "#1D1D1D",
                     border: "1px solid rgba(255, 255, 255, 0.08)",
                     borderRadius: "28px",
                     padding: "32px",

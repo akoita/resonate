@@ -99,6 +99,8 @@ html.is-resizing-sidebar .app-sidebar {
   }
 
   html[data-sidebar="rail"] .app-sidebar {
+    /* A bar would take a good part of the rail. It still scrolls. */
+    scrollbar-width: none;
     width: 72px;
     flex: 0 0 72px;
   }
@@ -157,7 +159,7 @@ html.is-resizing-sidebar .app-sidebar {
     padding: 0;
     margin: 0;
     border-radius: 50%;
-    border: 2px solid var(--studio-surface, #0E0E0E);
+    border: 2px solid var(--studio-surface, #1A1A1A);
     background: var(--ds-tertiary, #ffb782);
     font-size: 0;
     line-height: 0;
@@ -202,7 +204,7 @@ html.is-resizing-sidebar .app-sidebar {
     padding: 0;
     margin: 0;
     border-radius: 50%;
-    border: 2px solid var(--studio-surface, #0E0E0E);
+    border: 2px solid var(--studio-surface, #1A1A1A);
     background: var(--ds-tertiary, #ffb782);
     font-size: 0;
     line-height: 0;
@@ -240,7 +242,7 @@ html.is-resizing-sidebar .app-sidebar {
   /* One surface under the page and the dock: pages that paint the canvas
      colour themselves (Shows) no longer leave lighter bands in the gutters
      beside them, right of the sidebar or around the dock. */
-  background: var(--r-canvas, #090909);
+  background: var(--r-canvas, #161616);
 }
 
 .app-stage > .app-content {
@@ -575,7 +577,7 @@ html.is-resizing-sidebar .app-sidebar {
 }
 
 .session-queue__row.is-current .session-queue__title {
-  color: var(--r-primary-soft);
+  color: var(--r-play);
 }
 
 .session-queue__artist {
@@ -721,7 +723,7 @@ html.is-resizing-sidebar .app-sidebar {
 }
 
 .session-sheet::backdrop {
-  background: rgba(9, 9, 9, 0.6);
+  background: rgba(22, 22, 22, 0.6);
 }
 
 .session-sheet__panel {
@@ -864,7 +866,7 @@ html.is-resizing-sidebar .app-sidebar {
 }
 
 .session-dock__tab[aria-selected="true"] {
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--r-selected);
   color: var(--r-on-surface);
 }
 
@@ -1025,7 +1027,7 @@ html.is-resizing-sidebar .app-sidebar {
     right: 0;
     bottom: 0;
     height: 112px;
-    background: linear-gradient(180deg, transparent, var(--r-canvas, #090909) 55%);
+    background: linear-gradient(180deg, transparent, var(--r-canvas, #161616) 55%);
     pointer-events: none;
     z-index: 999;
   }
@@ -1233,7 +1235,7 @@ html.is-resizing-sidebar .app-sidebar {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--r-primary);
+    background: var(--r-play);
   }
 
   /* Clears the bar's top edge by the same gap the dock keeps above it. */
@@ -1247,7 +1249,7 @@ html.is-resizing-sidebar .app-sidebar {
     padding: 14px 16px 4px;
     border-radius: var(--r-radius-md);
     border: 1px solid var(--r-chrome-border);
-    background: rgba(12, 12, 12, 0.98);
+    background: rgba(25, 25, 25, 0.98);
     box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.85);
     cursor: auto;
   }

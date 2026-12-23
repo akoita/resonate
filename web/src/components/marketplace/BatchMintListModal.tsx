@@ -409,7 +409,7 @@ export function BatchMintListModal({
           left: 50%;
           transform: translate(-50%, -50%);
           z-index: 1001;
-          background: #18181b;
+          background: #232323;
           border: 1px solid #3f3f46;
           border-radius: 20px;
           width: 90%;
@@ -463,7 +463,7 @@ export function BatchMintListModal({
         }
 
         .batch-modal-close:hover {
-          background: #27272a;
+          background: #2C2C2C;
           color: #fff;
         }
 
@@ -490,7 +490,7 @@ export function BatchMintListModal({
           align-items: center;
           gap: 12px;
           padding: 10px 14px;
-          background: #27272a;
+          background: #2C2C2C;
           border-radius: 10px;
           border: 1px solid #3f3f46;
           transition: all 0.2s;
@@ -547,7 +547,7 @@ export function BatchMintListModal({
         .batch-stem-price {
           font-size: 13px;
           font-weight: 600;
-          color: var(--r-primary-soft);
+          color: var(--r-on-surface-variant);
           flex-shrink: 0;
         }
 
@@ -572,7 +572,7 @@ export function BatchMintListModal({
         .batch-progress-bar-container {
           width: 100%;
           height: 6px;
-          background: #27272a;
+          background: #2C2C2C;
           border-radius: 3px;
           margin-bottom: 12px;
           overflow: hidden;
@@ -633,7 +633,7 @@ export function BatchMintListModal({
         }
 
         .batch-btn-cancel:hover {
-          background: #27272a;
+          background: #2C2C2C;
           color: #fff;
         }
 
@@ -676,7 +676,7 @@ export function BatchMintListModal({
 
         .batch-btn-close {
           padding: 10px 28px;
-          background: #27272a;
+          background: #2C2C2C;
           border: 1px solid #3f3f46;
           border-radius: 10px;
           color: #fff;

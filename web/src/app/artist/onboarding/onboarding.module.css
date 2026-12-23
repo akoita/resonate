@@ -152,9 +152,9 @@
   width: 168px;
   aspect-ratio: 1;
   border-radius: 50%;
-  color: var(--r-on-primary);
-  background: var(--r-primary);
-  box-shadow: 0 0 0 6px rgba(var(--color-accent-rgb), 0.18), 0 0 0 14px rgba(var(--color-accent-rgb), 0.08);
+  color: var(--r-on-surface);
+  background: var(--r-surface-highest);
+  box-shadow: 0 0 0 6px rgba(var(--r-neutral-rgb), 0.18), 0 0 0 14px rgba(var(--r-neutral-rgb), 0.08);
   font-size: 3.4rem;
   font-weight: 700;
 }

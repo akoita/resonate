@@ -78,8 +78,8 @@
 
 .console-icon-btn[aria-pressed="true"] {
   color: var(--r-primary-soft);
-  border-color: rgba(255, 255, 255, 0.23);
-  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--r-selected-border);
+  background: var(--r-selected);
   box-shadow: none;
 }
 
@@ -350,6 +350,11 @@
   animation: immersive-float 16s ease-in-out infinite;
 }
 
+/* The AI disclosure label, between the title and the artist. */
+.player-hero-stage > .hero-title + span {
+  margin-block: var(--r-xs) var(--r-sm);
+}
+
 .player-master-stage.is-immersive .hero-title {
   font-size: clamp(2.6rem, 1.4rem + 3vw, 4.25rem);
   letter-spacing: -0.055em;
@@ -359,7 +364,7 @@
 
 .player-master-stage.is-immersive .hero-artist {
   font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.5rem);
-  color: var(--r-secondary);
+  color: var(--r-on-surface-variant);
 }
 
 
@@ -479,6 +484,7 @@
 }
 
 .player-master-stage.is-immersive.has-parts .player-hero-stage > span {
+  margin: 0;
   grid-column: 2;
   grid-row: 3;
   justify-self: start;
@@ -796,7 +802,7 @@
 
 .split-button--primary:hover:not(.is-disabled),
 .split-button--primary.is-open {
-  background: var(--r-primary);
+  background: var(--r-primary-hover);
   color: var(--r-on-primary);
 }
 
@@ -873,7 +879,7 @@
   padding: 6px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(23, 23, 23, 0.95);
+  background: rgba(33, 33, 33, 0.95);
   backdrop-filter: blur(24px);
   box-shadow: 0 4px 32px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.03) inset;
@@ -1037,7 +1043,7 @@
 }
 
 .library-artist-track.playing .library-item-title {
-  color: var(--color-accent);
+  color: var(--r-play);
 }
 
 .library-artist-track:focus-visible {
@@ -1120,8 +1126,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   box-shadow: 0 0 12px var(--r-secondary-glow);
 }
 
@@ -1156,7 +1162,7 @@
   font-weight: 800;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--r-secondary);
+  color: var(--r-on-surface-variant);
 }
 
 .queue-dj-header-summary {
@@ -1182,7 +1188,7 @@
 .queue-dj-steer:hover,
 .queue-dj-steer:focus-visible {
   color: var(--r-on-surface);
-  border-color: var(--r-secondary);
+  border-color: var(--r-primary-soft);
   background: var(--r-secondary-glow);
 }
 
@@ -1195,7 +1201,7 @@
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  color: var(--r-secondary);
+  color: var(--r-on-surface-variant);
   cursor: help;
   border-radius: var(--r-radius-full);
 }
@@ -1228,13 +1234,13 @@
  * distinct from the playing row (accent wash) and from hover. */
 .queue-item.is-selected,
 .queue-item.is-selected:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.36);
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
   box-shadow: inset 3px 0 0 var(--r-primary);
 }
 
 .queue-item.queue-item-active.is-selected {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--r-selected);
 }
 
 /* The keyboard row: only drawn while the list itself has keyboard focus. */
@@ -1248,8 +1254,8 @@
 
 .library-list .library-item.playlist-track-item.selected,
 .library-list .library-item.playlist-track-item.selected:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.36);
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
   box-shadow: inset 3px 0 0 var(--r-primary);
 }
 

@@ -3644,7 +3644,7 @@ function ReleaseDetailsContent() {
           right: 12px;
           width: 28px;
           height: 28px;
-          background: var(--color-accent);
+          background: var(--r-primary);
           color: var(--r-on-primary);
           border-radius: 50%;
           display: flex;
@@ -3724,7 +3724,7 @@ function ReleaseDetailsContent() {
           cursor: pointer;
         }
         .release-artist-row :global(a.artist-name:hover) {
-          color: var(--color-accent);
+          color: var(--r-primary-soft);
           text-decoration: underline;
         }
 
@@ -3792,15 +3792,15 @@ function ReleaseDetailsContent() {
           border-radius: 50px !important;
           padding: 0 24px !important;
           height: 56px !important;
-          border-color: var(--color-accent) !important;
-          color: var(--color-accent) !important;
+          border-color: var(--r-primary-soft) !important;
+          color: var(--r-primary-soft) !important;
           font-weight: 700 !important;
           transition: all 0.2s ease !important;
         }
 
         .btn-mixer:hover,
         .btn-mixer.active {
-          background: var(--color-accent) !important;
+          background: var(--r-primary) !important;
           color: var(--r-on-primary) !important;
         }
 
@@ -3966,8 +3966,8 @@ function ReleaseDetailsContent() {
         }
 
         .stem-btn.active {
-          background: var(--color-accent);
-          border-color: var(--color-accent);
+          background: var(--r-primary);
+          border-color: var(--r-primary-soft);
           color: var(--r-on-primary);
         }
 
@@ -4188,9 +4188,9 @@ function ReleaseDetailsContent() {
         }
 
         .nft-track-group {
-          background: #18181b;
+          background: #232323;
           border-radius: 12px;
-          border: 1px solid #27272a;
+          border: 1px solid #2C2C2C;
           overflow: hidden;
           transition: border-color 0.2s;
         }
@@ -4236,7 +4236,7 @@ function ReleaseDetailsContent() {
         .nft-stem-count {
           font-size: 12px;
           color: #71717a;
-          background: #27272a;
+          background: #2C2C2C;
           padding: 4px 10px;
           border-radius: 12px;
         }
@@ -4246,7 +4246,7 @@ function ReleaseDetailsContent() {
           align-items: center;
           justify-content: space-between;
           padding: 10px 20px;
-          border-bottom: 1px solid #27272a;
+          border-bottom: 1px solid #2C2C2C;
           animation: fadeSlideIn 0.2s ease;
         }
 
@@ -4352,7 +4352,7 @@ function ReleaseDetailsContent() {
           display: flex;
           align-items: center;
           gap: 8px;
-          background: #27272a;
+          background: #2C2C2C;
           padding: 8px 12px;
           border-radius: 10px;
           border: 1px solid #3f3f46;
@@ -4391,7 +4391,7 @@ function ReleaseDetailsContent() {
         .nft-royalties-banner {
           margin-top: 24px;
           padding: 16px;
-          background: #27272a;
+          background: #2C2C2C;
           border-radius: 12px;
           display: flex;
           align-items: center;
@@ -4608,7 +4608,7 @@ function ReleaseDetailsContent() {
           .track-title-cell .stem-btn.active {
             background: rgba(var(--color-accent-rgb), 0.12) !important;
             border-color: rgba(var(--color-accent-rgb), 0.45) !important;
-            color: var(--color-accent) !important;
+            color: var(--r-primary-soft) !important;
             box-shadow: none !important;
           }
 

@@ -357,12 +357,12 @@ details.listening-controls[open] .lc-caret {
 .lc-chip--arm {
   border-color: rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.06);
-  color: var(--r-secondary-soft);
+  color: var(--r-on-surface-variant);
 }
 
 /* On, matching the pressed state of the console icon buttons. */
 .lc-chip--armed {
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   border-color: rgba(255, 255, 255, 0.23);
   background: rgba(255, 255, 255, 0.07);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09);
@@ -507,7 +507,7 @@ details.listening-controls[open] .lc-caret {
 
 .listening-dialog input:focus,
 .listening-dialog select:focus {
-  border-color: var(--r-primary);
+  border-color: var(--r-primary-soft);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09);
   outline: none;
 }
@@ -577,7 +577,7 @@ details.listening-controls[open] .lc-caret {
 }
 
 .lc-btn--primary:hover:not(:disabled) {
-  background: var(--r-primary);
+  background: var(--r-primary-hover);
   color: var(--r-on-primary);
   border-color: transparent;
 }
@@ -601,7 +601,7 @@ details.listening-controls[open] .lc-caret {
   border-radius: var(--r-radius-md);
   border: 1px solid var(--r-chrome-border);
   /* Near-opaque: page text behind the menu was legible through it at 0.92. */
-  background: rgba(12, 12, 12, 0.98);
+  background: rgba(25, 25, 25, 0.98);
   backdrop-filter: blur(18px);
   box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.85);
 }

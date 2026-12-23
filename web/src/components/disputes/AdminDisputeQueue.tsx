@@ -426,7 +426,7 @@ export default function AdminDisputeQueue() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "var(--r-primary-soft)" }}><IconTool /></div>
+            <div style={{ color: "var(--r-on-surface-variant)" }}><IconTool /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Admin Dispute Queue
             </h1>

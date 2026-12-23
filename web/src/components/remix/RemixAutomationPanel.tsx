@@ -137,7 +137,7 @@ function LaneCurve({
       }}
     >
       {Array.from({ length: Math.floor(span / 4) + 1 }, (_, i) => i * 4).map((bar) => (
-        <line key={bar} x1={x(bar)} x2={x(bar)} y1={pad} y2={h - pad} stroke="#27272a" strokeWidth={1} pointerEvents="none" />
+        <line key={bar} x1={x(bar)} x2={x(bar)} y1={pad} y2={h - pad} stroke="#2C2C2C" strokeWidth={1} pointerEvents="none" />
       ))}
       <line x1={pad} x2={w - pad} y1={neutralY} y2={neutralY} stroke="#3f3f46" strokeDasharray="4 4" strokeWidth={1} pointerEvents="none" />
       {playheadBar !== null && (

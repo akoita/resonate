@@ -168,7 +168,7 @@ export function MonthDial({
             </text>
           );
         })}
-        <circle cx="200" cy="200" r="66" fill="#161616" stroke={GREY} strokeWidth="2" />
+        <circle cx="200" cy="200" r="66" fill="#1D1D1D" stroke={GREY} strokeWidth="2" />
       </svg>
       <span className="rz-dial-centre">
         <span className="rz-dial-year">{year}</span>
@@ -419,7 +419,7 @@ export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["
             </text>
           );
         })}
-        <circle cx="200" cy="200" r="64" fill="#161616" stroke={GREY} strokeWidth="2" />
+        <circle cx="200" cy="200" r="64" fill="#1D1D1D" stroke={GREY} strokeWidth="2" />
       </svg>
       {top && (
         <span className="rz-dial-centre">
@@ -475,11 +475,11 @@ export function Patchbay({ started, published }: { started: number; published: n
                 strokeDasharray={isDraft ? "5 6" : undefined}
                 strokeOpacity={isDraft ? 0.55 : 0.95}
               />
-              <circle cx="42" cy={y} r="9" fill="#161616" stroke={index % 2 ? GREY_SOFT : GREY} strokeWidth="2.5" />
+              <circle cx="42" cy={y} r="9" fill="#1D1D1D" stroke={index % 2 ? GREY_SOFT : GREY} strokeWidth="2.5" />
             </g>
           );
         })}
-        <circle cx="340" cy="110" r="40" fill="#161616" stroke={CORAL} strokeWidth="2.5" />
+        <circle cx="340" cy="110" r="40" fill="#1D1D1D" stroke={CORAL} strokeWidth="2.5" />
         <circle cx="340" cy="110" r="50" fill="none" stroke={CORAL} strokeOpacity="0.35" />
       </svg>
       <span className="rz-patch-out">

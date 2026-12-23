@@ -25,7 +25,7 @@
   align-items: center;
   padding: 2px;
 }
-.ui-switch.is-on .ui-switch-track { background: var(--r-primary); border-color: var(--color-accent); }
+.ui-switch.is-on .ui-switch-track { background: var(--r-primary); border-color: var(--r-primary-soft); }
 .ui-switch-thumb {
   width: 18px;
   height: 18px;
@@ -49,7 +49,7 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--r-on-surface-variant);
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
@@ -70,14 +70,14 @@
   border-radius: 999px;
   z-index: 2;
 }
-.pl-card-badge.is-public { color: var(--color-accent); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
+.pl-card-badge.is-public { color: var(--r-on-surface-variant); background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
 /* Inset on the cover art: always inside the image, legible over any artwork. */
 .pl-card-badge--on-cover {
   top: 0.5rem;
   left: 0.5rem;
   backdrop-filter: blur(6px);
 }
-.pl-card-badge--on-cover.is-public { color: #F5F5F5; background: rgba(13, 13, 13, 0.78); border-color: rgba(255, 255, 255, 0.28); }
+.pl-card-badge--on-cover.is-public { color: #F5F5F5; background: rgba(25, 25, 25, 0.78); border-color: rgba(255, 255, 255, 0.28); }
 /* A year saved from Resonance: bottom corner, so it never covers "Public". */
 .pl-card-badge--resonance { top: auto; bottom: 0.5rem; color: #ffe1d9; background: rgba(28, 12, 10, 0.78); border-color: rgba(255, 107, 74, 0.55); }
 .pl-resonance-badge { color: #ffb199; background: rgba(255, 107, 74, 0.14); border-color: rgba(255, 107, 74, 0.4); }
@@ -85,7 +85,7 @@
 /* Share control (owner) */
 .pl-share { position: relative; display: inline-block; }
 .pl-share-trigger { display: inline-flex; align-items: center; gap: 0.45rem; }
-.pl-share-trigger.is-public { color: var(--color-accent); border-color: rgba(255, 255, 255, 0.2); }
+.pl-share-trigger.is-public { color: var(--r-on-surface-variant); border-color: rgba(255, 255, 255, 0.2); }
 .pl-share-popover {
   position: absolute;
   top: calc(100% + 0.6rem);
@@ -119,7 +119,7 @@
   color: rgba(255, 255, 255, 0.85);
   font-size: 0.8rem;
 }
-.pl-share-link-input:focus { outline: none; border-color: var(--color-accent); }
+.pl-share-link-input:focus { outline: none; border-color: var(--r-primary-soft); }
 .pl-share-copy { flex-shrink: 0; }
 .pl-share-hint { display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); line-height: 1.35; }
 .pl-share-hint svg { flex-shrink: 0; margin-top: 1px; }
@@ -232,7 +232,7 @@
   cursor: text;
   border-radius: 6px;
 }
-.pl-hero-rename:hover { color: var(--color-accent); }
+.pl-hero-rename:hover { color: var(--r-primary-soft); }
 .pl-hero-rename:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .pl-hero-actions .ui-btn svg { margin-right: 0.35rem; vertical-align: -2px; }
 .pl-owner .pl-hero,
@@ -261,7 +261,7 @@
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.4);
 }
-.pl-track.playing .pl-track-number { color: var(--color-accent); font-weight: 700; }
+.pl-track.playing .pl-track-number { color: var(--r-play); font-weight: 700; }
 .pl-track-grip { display: none; color: rgba(255, 255, 255, 0.55); cursor: grab; }
 .pl-track.is-reorderable:hover .pl-track-number { display: none; }
 .pl-track.is-reorderable:hover .pl-track-grip { display: flex; }
@@ -289,7 +289,7 @@
 .pl-track-menu-btn.is-open,
 .pl-track-menu-btn:focus-visible { opacity: 1; }
 .pl-track-menu-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.pl-track-menu-btn.is-open { background: rgba(255, 255, 255, 0.12); color: var(--color-accent); }
+.pl-track-menu-btn.is-open { background: var(--r-selected); color: var(--r-primary-soft); }
 .pl-track-menu-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 @media (hover: none) {
   .pl-track-menu-btn { opacity: 1; }

@@ -3,13 +3,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Quiet dark theme (#3048): neutral greys, one accent (Tomato, for sound), and
- * covers that carry the colour. This keeps decorative violet from creeping
- * back in, and keeps the text greys readable on every surface.
+ * Quiet dark theme (#3048, #3057): soft dark greys, flat violet for what can be
+ * pressed or is selected, Tomato for sound, and covers that carry the rest of
+ * the colour. This keeps violet in its tokens, so it can't creep back as
+ * decoration, and keeps text and labels readable.
  */
 const SRC = path.join(__dirname, "..");
 
-/** Violet is the logo's own colour, or names a kind of song section. */
+/** Where the violet tokens and the logo live, or where violet names a kind of song section. */
 const ALLOWED = new Set([
   "app/icon.svg",
   "lib/brand.ts",
@@ -76,7 +77,7 @@ describe("quiet dark theme", () => {
     expect(violets("#FF6B4A #F5F5F5 rgba(255, 255, 255, 0.1) #60A5FA")).toEqual([]);
   });
 
-  it("has no decorative violet", () => {
+  it("has no violet outside the tokens", () => {
     const found = sources(SRC)
       .map((file) => [path.relative(SRC, file), violets(fs.readFileSync(file, "utf8"))] as const)
       .filter(([file, hits]) => hits.length > 0 && !ALLOWED.has(file))
@@ -93,8 +94,14 @@ describe("quiet dark theme", () => {
     },
   );
 
-  it("keeps labels readable on the two button fills", () => {
+  it("keeps the violet button fill out of text, where it is too dim", () => {
+    const dim = /(?:^|[^-\w])(?:color|fill)\s*:\s*["']?var\(--r-(?:primary|agent)\)/m;
+    expect(sources(SRC).filter((file) => dim.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(SRC, file)), "use --r-primary-soft").toEqual([]);
+  });
+
+  it("keeps labels readable on the button fills", () => {
     expect(contrast("--r-on-primary", "--r-primary")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("--r-on-primary", "--r-primary-hover")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("--r-on-play", "--r-play")).toBeGreaterThanOrEqual(4.5);
   });
 });

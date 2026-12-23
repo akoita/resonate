@@ -150,7 +150,7 @@ export default function SocialShare({ track, pending = false, source = "player" 
         </button>
       </div>
       {status ? (
-        <div style={{ fontSize: "10px", color: "var(--color-accent)", marginTop: "8px", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>
+        <div style={{ fontSize: "10px", color: "var(--r-on-surface-variant)", marginTop: "8px", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>
           {status}
         </div>
       ) : null}

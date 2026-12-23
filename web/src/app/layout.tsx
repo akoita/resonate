@@ -50,7 +50,7 @@ import {
   publicMetadata,
   socialImageUrl,
 } from "../lib/seo";
-import { BRAND_COLORS } from "../lib/brand";
+import { APP_CANVAS } from "../lib/brand";
 import { DESKTOP_FIRST_PAINT_SCRIPT } from "../lib/desktopApp";
 import { SIDEBAR_FIRST_PAINT_SCRIPT } from "../lib/sidebarLayout";
 
@@ -117,7 +117,7 @@ export const metadata: Metadata = {
 
 // Browser chrome (mobile address bar, installed-app title bar) in Jet Black.
 export const viewport: Viewport = {
-  themeColor: BRAND_COLORS.jetBlack,
+  themeColor: APP_CANVAS,
 };
 
 export default async function RootLayout({

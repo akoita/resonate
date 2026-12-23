@@ -10,9 +10,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 16px;
-  border: 1px solid var(--r-outline, #2C2C2C);
+  border: 1px solid var(--r-outline, #313131);
   border-radius: 16px;
-  background: var(--r-surface-high, #1E1E1E);
+  background: var(--r-surface-high, #262626);
   color: var(--color-text, #fff);
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
 }

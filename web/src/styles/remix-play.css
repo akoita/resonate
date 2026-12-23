@@ -73,7 +73,7 @@
 /* The played copy is scaled with its box, so it is drawn at full width and
    masked by the box's scale: keep it a plain fill. */
 .remix-play-wave-played {
-  fill: var(--r-primary-soft);
+  fill: var(--r-play);
 }
 
 .remix-play-wave.is-playing .remix-play-wave-played {
@@ -100,8 +100,8 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 999px;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-play);
+  color: var(--r-on-play);
   font-size: 1.1rem;
   transition: transform 120ms ease;
 }
@@ -297,8 +297,8 @@
 }
 
 .remix-play-vibe.is-active {
-  border-color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--r-selected-border);
+  background: var(--r-selected);
 }
 
 .remix-play-vibe.is-auditioning {

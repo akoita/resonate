@@ -560,13 +560,13 @@ export default function ArtistManagementPage() {
           .artist-management-actions { display: flex; gap: 8px; }
           .artist-management-form { display: grid; gap: 16px; max-width: 560px; margin: 18px 0; }
           .artist-management-field { display: grid; gap: 8px; max-width: 560px; }
-          .artist-management-field input, .artist-management-field select, .artist-management-field textarea { width: 100%; min-height: 44px; border-radius: 10px; padding: 10px; color: var(--r-on-surface); background: var(--r-surface-container, #252525); border: 1px solid rgba(255,255,255,.2); font: inherit; }
+          .artist-management-field input, .artist-management-field select, .artist-management-field textarea { width: 100%; min-height: 44px; border-radius: 10px; padding: 10px; color: var(--r-on-surface); background: var(--r-surface-container, #2B2B2B); border: 1px solid rgba(255,255,255,.2); font: inherit; }
           .artist-management-form fieldset { display: grid; gap: 3px; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px 14px 12px; margin: 0; }
           .artist-management-form legend { color: var(--r-on-surface); padding: 0 5px; font-weight: 600; }
           .artist-management-checkbox { display: flex; align-items: center; gap: 10px; min-height: 42px; }
           .artist-management-checkbox input { width: 18px; height: 18px; }
           .artist-management-transfer, .artist-management-grants { border-top: 1px solid rgba(255,255,255,.1); margin-top: 24px; padding-top: 18px; }
-          button { min-height: 44px; padding: 9px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); color: var(--r-on-surface); background: var(--r-surface-container, #252525); cursor: pointer; }
+          button { min-height: 44px; padding: 9px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); color: var(--r-on-surface); background: var(--r-surface-container, #2B2B2B); cursor: pointer; }
           button:disabled { opacity: .5; cursor: not-allowed; }
           @media (max-width: 640px) { .artist-management-row { align-items: stretch; flex-direction: column; } .artist-management-actions { flex-wrap: wrap; } }
         `}</style>

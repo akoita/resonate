@@ -69,7 +69,7 @@
   gap: 20px;
   background: rgba(255,255,255,0.04);
   border: 1px solid rgba(255,255,255,0.08);
-  border-left: 3px solid var(--r-secondary);
+  border-left: 3px solid var(--ds-outline-variant);
   border-radius: 20px;
   padding: 18px 22px;
   backdrop-filter: blur(12px);
@@ -181,13 +181,13 @@
   letter-spacing: 0.08em;
   padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(26, 26, 26, 0.9);
+  background: rgba(35, 35, 35, 0.9);
   border: 1px solid rgba(255,255,255,0.15);
   color: #F5F5F5;
 }
 .aid-orb-badge.active {
   background: var(--r-secondary);
-  border-color: var(--r-secondary-soft);
+  border-color: var(--r-primary-soft);
   color: #fff;
   animation: aid-live-pulse 1.8s ease-in-out infinite;
 }
@@ -263,8 +263,8 @@
 }
 .aid-mode-btn:hover { color: #F5F5F5; background: rgba(255,255,255,0.06); }
 .aid-mode-btn.active {
-  background: rgba(255, 255, 255, 0.13);
-  color: var(--r-secondary-soft);
+  background: var(--r-selected);
+  color: var(--r-primary-soft);
   font-weight: 600;
 }
 
@@ -329,8 +329,8 @@
 .aid-card-title     { font-size: 0.85rem; font-weight: 700; color: #F5F5F5; letter-spacing: 0.02em; text-transform: uppercase; }
 
 /* card variants */
-.aid-card--status   { border-top: 2px solid var(--r-secondary); }
-.aid-card--up-next{ border-top: 2px solid var(--r-secondary-soft); }
+.aid-card--status   { border-top: 2px solid var(--ds-outline-variant); }
+.aid-card--up-next{ border-top: 2px solid var(--ds-outline-variant); }
 .aid-card--finance  { border-top: 2px solid rgba(52,211,153,0.4); }
 .aid-card--taste    { border-top: 2px solid rgba(251,146,60,0.4); }
 .aid-card--history  { border-top: 2px solid rgba(148,163,184,0.3); }
@@ -399,11 +399,11 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
-  color: var(--r-secondary-soft);
+  color: var(--r-on-surface-variant);
 }
 
 /* ── Now & Up next card (#2243) ─────────────────────────── */
-.aid-un-source { margin: 0; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--r-secondary-soft); }
+.aid-un-source { margin: 0; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--r-on-surface-variant); }
 .aid-un-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .aid-un-row {
   display: grid;
@@ -426,7 +426,7 @@
 }
 .aid-un-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .aid-un-info p { margin: 0; }
-.aid-un-kicker { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--r-secondary-soft); }
+.aid-un-kicker { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--r-on-surface-variant); }
 .aid-un-title { font-size: 0.85rem; font-weight: 500; color: #F5F5F5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The artist leads each row (#2750): a link to their page and Follow. */
 .aid-un-artist-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -451,7 +451,7 @@ a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outl
   transition: background 0.18s, border-color 0.18s;
 }
 .aid-un-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.28); }
-.aid-un-btn--more { border-color: rgba(255, 255, 255, 0.2); color: var(--r-secondary-soft); }
+.aid-un-btn--more { border-color: rgba(255, 255, 255, 0.2); color: var(--r-primary-soft); }
 .aid-un-btn:focus-visible { outline: 2px solid var(--r-secondary-soft); outline-offset: 2px; }
 .aid-un-btn:disabled { cursor: progress; opacity: 0.55; }
 .aid-un-empty, .aid-un-notice { margin: 0; font-size: 0.8rem; color: #F5F5F5; }
@@ -462,13 +462,13 @@ a.aid-un-artist:focus-visible { outline: 2px solid var(--r-secondary-soft); outl
   padding: 2px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
-  color: var(--r-secondary-soft);
+  color: var(--r-on-surface-variant);
   border: 1px solid rgba(255, 255, 255, 0.13);
 }
 /* Steer the DJ (#2772): one sentence, a removable chip, Undo. */
 .aid-un-steer { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); min-width: 0; }
 .aid-un-steer-form { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 0; }
-.aid-un-steer-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--r-secondary-soft); }
+.aid-un-steer-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--r-on-surface-variant); }
 .aid-un-steer-row { display: flex; gap: 8px; min-width: 0; }
 .aid-un-steer-input {
   flex: 1 1 auto;

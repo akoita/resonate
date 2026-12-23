@@ -41,8 +41,8 @@
 .marketplace-count {
   font-size: 14px;
   font-weight: 600;
-  background: rgba(var(--color-accent-rgb), 0.15);
-  color: var(--color-accent);
+  background: rgba(var(--r-neutral-rgb), 0.15);
+  color: var(--r-on-surface-variant);
   padding: 4px 12px;
   border-radius: 20px;
   -webkit-text-fill-color: var(--color-accent);
@@ -80,7 +80,7 @@
 
 .marketplace-manage-link {
   min-height: 31px;
-  color: var(--color-accent);
+  color: var(--r-primary-soft);
   padding: 6px 12px;
 }
 
@@ -89,7 +89,7 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(11, 11, 11, 0.85);
+  background: rgba(24, 24, 24, 0.85);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   margin: 0 calc(var(--space-10) * -1);
@@ -177,7 +177,7 @@
 
 .stem-pill--active {
   background: rgba(var(--color-accent-rgb), 0.15);
-  color: var(--color-accent);
+  color: var(--r-primary-soft);
   border-color: rgba(var(--color-accent-rgb), 0.3);
 }
 
@@ -209,7 +209,7 @@
 }
 
 .marketplace-select option {
-  background: #161616;
+  background: #202020;
   color: var(--color-text);
 }
 
@@ -300,7 +300,7 @@
 }
 
 .marketplace-manager-kicker {
-  color: var(--color-accent);
+  color: var(--r-on-surface-variant);
   display: block;
   font-size: 11px;
   font-weight: 900;
@@ -379,7 +379,7 @@
 }
 
 .marketplace-manager-search span {
-  color: var(--color-accent);
+  color: var(--r-on-surface-variant);
   font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
@@ -486,7 +486,7 @@
 }
 
 .marketplace-manager-row:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.22);
+  border-color: rgba(var(--r-neutral-rgb), 0.22);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.028));
   transform: translateY(-1px);
 }
@@ -497,8 +497,8 @@
 }
 
 .marketplace-manager-row--highlighted {
-  border-color: rgba(var(--color-accent-rgb), 0.45);
-  box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.08);
+  border-color: rgba(var(--r-neutral-rgb), 0.45);
+  box-shadow: 0 0 0 3px rgba(var(--r-neutral-rgb), 0.08);
 }
 
 .marketplace-manager-row__select {
@@ -550,7 +550,7 @@
 }
 
 .marketplace-manager-row__art-fallback span {
-  color: var(--color-accent);
+  color: var(--r-on-surface-variant);
   font-size: 34px;
   font-weight: 900;
   line-height: 1;
@@ -700,7 +700,7 @@
 
 .marketplace-manager-modal__panel {
   width: min(100%, 460px);
-  background: #111111;
+  background: #1C1C1C;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -787,9 +787,9 @@
 }
 
 .marketplace-manager-modal__progress {
-  border: 1px solid rgba(var(--color-accent-rgb), 0.22);
+  border: 1px solid rgba(var(--r-neutral-rgb), 0.22);
   border-radius: var(--radius-md);
-  background: rgba(var(--color-accent-rgb), 0.08);
+  background: rgba(var(--r-neutral-rgb), 0.08);
   color: var(--color-text);
   font-size: 12px;
   font-weight: 800;
@@ -869,9 +869,9 @@
 
 .stem-card:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(var(--color-accent-rgb), 0.25);
+  border-color: rgba(var(--r-neutral-rgb), 0.25);
   transform: translateY(-4px);
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(var(--color-accent-rgb), 0.1);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(var(--r-neutral-rgb), 0.1);
 }
 
 /* Artwork */
@@ -954,8 +954,8 @@
 }
 
 .stem-type-badge--vocals {
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
 }
 
 .stem-type-badge--drums {
@@ -979,8 +979,8 @@
 }
 
 .stem-type-badge--ai {
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   box-shadow: none;
 }
 
@@ -1494,7 +1494,7 @@
 /* Count chip: was coral background + grey text (a mismatch). Unify grey. */
 .marketplace-count {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   -webkit-text-fill-color: var(--r-primary-soft);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
@@ -1568,7 +1568,7 @@
 .marketplace-manager-summary > div:nth-child(2) strong { color: #6ee7b7; }
 .marketplace-manager-summary > div:nth-child(3)::before { background: linear-gradient(90deg, #fcd34d, #f59e0b); }
 .marketplace-manager-summary > div:nth-child(3) strong { color: #fcd34d; }
-.marketplace-manager-summary > div:nth-child(4)::before { background: var(--r-primary); }
+.marketplace-manager-summary > div:nth-child(4)::before { background: var(--r-on-surface-variant); }
 .marketplace-manager-summary > div:nth-child(4) strong { color: var(--r-primary-soft); }
 .marketplace-manager-summary > div:nth-child(4) {
   border-color: rgba(255, 255, 255, 0.11);
@@ -1732,9 +1732,9 @@
 }
 
 .stem-card--ghost:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.45);
+  border-color: rgba(var(--r-neutral-rgb), 0.45);
   color: rgba(255, 255, 255, 0.8);
-  background: rgba(var(--color-accent-rgb), 0.05);
+  background: rgba(var(--r-neutral-rgb), 0.05);
   transform: translateY(-4px);
 }
 
@@ -1747,7 +1747,7 @@
   justify-content: center;
   font-size: 22px;
   border: 1px dashed rgba(255, 255, 255, 0.18);
-  color: rgba(var(--color-accent-rgb), 0.9);
+  color: rgba(var(--r-neutral-rgb), 0.9);
 }
 
 /* ============================================================
@@ -1782,7 +1782,7 @@
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(var(--color-accent-rgb), 0.85);
+  color: rgba(var(--r-neutral-rgb), 0.85);
   margin-bottom: 10px;
 }
 
@@ -1894,7 +1894,7 @@
 }
 
 .stem-card:has(.stem-card__title-link:hover) {
-  border-color: rgba(var(--color-accent-rgb), 0.45);
+  border-color: rgba(var(--r-neutral-rgb), 0.45);
 }
 
 .stem-card__play-overlay,
@@ -1933,8 +1933,8 @@
 
 .stem-card__add-to-crate:hover,
 .stem-card__add-to-crate[aria-expanded="true"] {
-  border-color: rgba(var(--color-accent-rgb), 0.6);
-  background: rgba(var(--color-accent-rgb), 0.12);
+  border-color: rgba(var(--r-neutral-rgb), 0.6);
+  background: rgba(var(--r-neutral-rgb), 0.12);
 }
 
 .stem-card__add-to-crate:focus-visible,
@@ -1954,7 +1954,7 @@
   padding: 10px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #161616;
+  background: #202020;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   color: #fff;
 }

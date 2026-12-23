@@ -6,7 +6,7 @@
   margin-top: var(--space-5, 2rem);
   padding: var(--space-5, 2rem);
   border-radius: 20px;
-  background: linear-gradient(145deg, rgba(14, 14, 14, 0.9), rgba(21, 21, 21, 0.85));
+  background: linear-gradient(145deg, rgba(26, 26, 26, 0.9), rgba(31, 31, 31, 0.85));
   border: 1px solid var(--r-chrome-border);
   backdrop-filter: blur(20px);
   box-shadow:
@@ -33,7 +33,7 @@
   left: 0;
   width: 120px;
   height: 2px;
-  background: var(--r-primary);
+  background: var(--r-on-surface-variant);
   border-radius: 2px;
 }
 
@@ -93,12 +93,12 @@
 }
 
 .pricing-template-card:hover::before {
-  background: var(--r-primary);
+  background: var(--r-on-surface-variant);
 }
 
 .pricing-template-card.active {
-  border-color: rgba(255, 107, 74, 0.45);
-  background: rgba(255, 107, 74, 0.08);
+  border-color: var(--r-selected-border);
+  background: var(--r-selected);
   box-shadow:
     0 0 0 1px rgba(255, 107, 74, 0.25);
 }
@@ -377,7 +377,7 @@
   border-radius: 50%;
   background: var(--r-primary);
   cursor: pointer;
-  border: 3px solid rgba(11, 11, 11, 0.9);
+  border: 3px solid rgba(24, 24, 24, 0.9);
   box-shadow: none;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -393,7 +393,7 @@
   border-radius: 50%;
   background: var(--r-primary);
   cursor: pointer;
-  border: 3px solid rgba(11, 11, 11, 0.9);
+  border: 3px solid rgba(24, 24, 24, 0.9);
   box-shadow: none;
 }
 
@@ -496,7 +496,7 @@
   height: 44px;
   border-radius: 12px;
   background: rgba(255, 107, 74, 0.12);
-  color: var(--r-primary);
+  color: var(--r-on-surface-variant);
   flex-shrink: 0;
 }
 
@@ -552,7 +552,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--r-primary);
+  background: var(--r-on-surface-variant);
 }
 
 .payout-split-note {
@@ -684,7 +684,7 @@
   margin: var(--space-5, 2rem) 0;
   padding: var(--space-5, 2rem);
   border-radius: 20px;
-  background: linear-gradient(145deg, rgba(14, 14, 14, 0.9), rgba(21, 21, 21, 0.85));
+  background: linear-gradient(145deg, rgba(26, 26, 26, 0.9), rgba(31, 31, 31, 0.85));
   border: 1px solid var(--r-chrome-border);
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }

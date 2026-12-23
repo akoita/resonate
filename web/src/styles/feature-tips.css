@@ -11,7 +11,7 @@
   padding: 12px 14px 12px;
   border-radius: 14px;
   background:
-    var(--r-surface-high, #1E1E1E);
+    var(--r-surface-high, #262626);
   border: 1px solid rgba(255, 255, 255, 0.23);
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.45),
@@ -40,7 +40,7 @@
   width: 12px;
   height: 12px;
   margin-left: -6px;
-  background: var(--r-surface-high, #1E1E1E);
+  background: var(--r-surface-high, #262626);
   border: 1px solid rgba(255, 255, 255, 0.23);
   transform: rotate(45deg);
 }
@@ -55,7 +55,7 @@
   top: -7px;
   border-bottom: none;
   border-right: none;
-  background: #2A2A2A;
+  background: #2F2F2F;
 }
 
 .feature-tip__head {

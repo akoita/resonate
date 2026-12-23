@@ -19,7 +19,7 @@
 .notice {
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--ds-outline-variant);
   border-radius: 10px;
   color: var(--color-text);
   font-size: 0.875rem;

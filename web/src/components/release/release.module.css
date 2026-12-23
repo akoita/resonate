@@ -11,7 +11,7 @@
   margin: 0;
   max-width: 68ch;
   padding-left: 18px;
-  border-left: 3px solid var(--color-accent);
+  border-left: 3px solid var(--ds-outline-variant);
 }
 
 .note blockquote {
@@ -109,9 +109,9 @@
 .sharePopover {
   max-width: min(320px, calc(100vw - 32px));
   padding: 16px;
-  border: 1px solid var(--r-outline, #2C2C2C);
+  border: 1px solid var(--r-outline, #313131);
   border-radius: 16px;
-  background: var(--r-surface-high, #1E1E1E);
+  background: var(--r-surface-high, #262626);
   color: var(--color-text, #fff);
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
 }
@@ -159,7 +159,7 @@
   margin-bottom: 6px;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--r-surface-high, #1E1E1E);
+  background: var(--r-surface-high, #262626);
   font-size: 40px;
   font-weight: 800;
   color: var(--color-muted);
@@ -220,7 +220,7 @@
   overscroll-behavior: contain;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 28px;
-  background: #0D0D0D;
+  background: #191919;
   color: #F5F5F5;
 }
 
@@ -247,8 +247,8 @@
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 20px;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
 }
 
