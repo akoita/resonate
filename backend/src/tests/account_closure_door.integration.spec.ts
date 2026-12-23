@@ -195,7 +195,7 @@ describe("Account closure door (integration)", () => {
   describe("signing in", () => {
     /** A sign-in exactly as `/auth/verify` receives one. */
     async function signIn() {
-      const nonce = nonceService.issue(SIGN_IN_USER);
+      const nonce = await nonceService.issue(SIGN_IN_USER);
       const message = `Sign in to Resonate\nNonce: ${nonce}`;
       const signature = await signInKey.signMessage({ message });
       return authController.verify({ address: SIGN_IN_USER, message, signature });

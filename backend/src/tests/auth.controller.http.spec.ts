@@ -63,8 +63,8 @@ describe('AuthController (e2e)', () => {
     mockAuthService.issueToken.mockReturnValue({ accessToken: 'test-token' });
     mockAuthService.issueTokenForAddress.mockReturnValue({ accessToken: 'test-token-addr' });
     mockAuthService.upsertWalletIdentity.mockResolvedValue({ id: 'wallet-1' });
-    mockNonceService.issue.mockReturnValue('nonce-abc');
-    mockNonceService.consume.mockReturnValue(true);
+    mockNonceService.issue.mockResolvedValue('nonce-abc');
+    mockNonceService.consume.mockResolvedValue(true);
     mockPublicClient.getChainId.mockResolvedValue(1);
     mockPublicClient.verifyMessage.mockResolvedValue(true);
     mockPublicClient.getCode.mockResolvedValue('0x6080604052');
