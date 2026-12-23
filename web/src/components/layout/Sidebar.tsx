@@ -150,7 +150,7 @@ const ARTIST_ITEMS = [
     href: "/artist/upload",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
       </svg>
     )
   },
@@ -319,6 +319,15 @@ function isPrimaryItemActive(pathname: string, href: string): boolean {
   return pathname === href;
 }
 
+/**
+ * Artist and account entries own their sub-pages (an upload's steps, a
+ * release under My catalog, a Settings section), so they stay highlighted
+ * there. Exported for tests.
+ */
+export function isSecondaryItemActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function Sidebar() {
   const pathname = usePathname();
   const t = useTranslations("Navigation");
@@ -395,7 +404,7 @@ export default function Sidebar() {
   });
 
   const renderLink = (item: NavItem) => {
-    const isActive = pathname === item.href;
+    const isActive = isSecondaryItemActive(pathname, item.href);
     return (
       <Link
         key={item.href}
