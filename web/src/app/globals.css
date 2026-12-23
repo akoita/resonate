@@ -152,7 +152,7 @@ video {
   --studio-surface: var(--r-chrome-glass);
   --studio-surface-raised: var(--r-chrome-hover);
   --studio-border: var(--r-chrome-border);
-  --studio-border-glow: rgba(255, 255, 255, 0.22);  /* was coral, now Hyacinth Blue */
+  --studio-border-glow: rgba(255, 255, 255, 0.22);
 
   --accent-glow: radial-gradient(
     circle at center,

@@ -7,7 +7,7 @@ Developers building or extending the Resonate frontend, UX/product collaborators
 
 ## What It Is
 
-The **Obsidian Frequency (v2)** design system is Resonate's canonical visual language for the web frontend. Since December 2026 it is **quiet dark** ([#3048](https://github.com/akoita/resonate/issues/3048)): true neutral greys, flat fills and one accent, so album covers are the most colourful thing on every screen.
+The **Obsidian Frequency (v2)** design system is Resonate's canonical visual language for the web frontend. Since December 2026 it is **quiet dark** ([#3048](https://github.com/akoita/resonate/issues/3048)): soft dark greys, flat fills and two accents, violet for actions and Tomato for sound ([#3057](https://github.com/akoita/resonate/issues/3057)), so album covers are the most colourful thing on every screen.
 
 The system is fully token-driven using the `--r-*` CSS custom property namespace in `web/src/styles/tokens.css`, aliased back to the older `--ds-*` and `--color-*` names. Page refinements live in `web/src/styles/identity-refresh.css` (loaded last in `web/src/app/layout.tsx`).
 
@@ -15,24 +15,25 @@ The system is fully token-driven using the `--r-*` CSS custom property namespace
 
 ## Design Language
 
-### Three roles
+### Roles
 
 | Role | Token | Value | Meaning: where it appears |
 |---|---|---|---|
 | **Sound** | `--r-play` with `--r-on-play` | `#FF6B4A` Tomato | The act of listening: Play, now playing, playback progress, plus live-event energy (the Shows pledge button and funding meter). |
-| **Action** | `--r-primary` with `--r-on-primary` | `#F5F5F5` on dark text | The other main actions, selected filters, focus rings. |
-| **Platform** | `--r-surface-*`, `--r-outline*`, `--r-on-surface*` | Greys from `#0A0A0A` to `#F5F5F5` | Everything else: navigation, cards, tabs, secondary buttons, the AI DJ. |
+| **Action** | `--r-primary` with `--r-on-primary` | `#7352FA` violet, white text; hover `--r-primary-hover` `#6442EC` | The other main buttons and selected filters. |
+| **Action, as text** | `--r-primary-soft`, `--r-selected` | `#A896FF`; selected background at 16% violet | Links, selected navigation and tabs, focus rings. |
+| **Platform** | `--r-surface-*`, `--r-outline*`, `--r-on-surface*` | Greys from `#131313` to `#F5F5F5`, canvas `#171717` | Everything else: headings, labels, icons, cards, secondary buttons, the AI DJ. |
 
 Semantic colours (`--r-success`, `--r-warning`, `--r-error`, `--r-info`) and colours that carry data (song parts, section kinds, stem types) stay. `--r-agent*`, `--r-grad-*` and `--r-glow-*` remain as names for older call sites, but resolve to the flat values above.
 
-> `--color-accent-rgb` is a mid grey (`150, 150, 150`) for tints and borders such as `rgba(var(--color-accent-rgb), 0.2)`. It is not the same colour as `--color-accent`, which is the light action fill.
+> `--color-accent-rgb` is violet, for tints and borders on things you press or select. `--r-neutral-rgb` (`150, 150, 150`) does the same job everywhere else. Tailwind's `*-zinc-*` classes resolve to the same greys.
 
 ### Brand layer
 
 The four brand-book colours sit at the top of `tokens.css` as `--brand-*`
 tokens (`--brand-jet-black`, `--brand-pure-white`, `--brand-hyacinth-blue`,
-`--brand-tomato-red`). Only `--r-play` points at one of them; Hyacinth is for
-the logo and brand material, not the interface. Logo, colour roles,
+`--brand-tomato-red`). Only `--r-play` points at one of them; the
+interface violet is tuned from Hyacinth so white text on it is readable. Logo, colour roles,
 type and voice are defined in the [brand guide](../brand/README.md).
 
 ### Typography
@@ -43,9 +44,9 @@ type and voice are defined in the [brand guide](../brand/README.md).
 ### Key Principles
 
 1. **Covers carry the colour.** The interface around them is grey. The full-screen player draws the song's parts in colours taken from the cover, flat on the canvas.
-2. **Tomato is for sound.** Buy, list, follow and publish use the light action fill or a grey button. One Tomato button per view.
+2. **Tomato is for sound.** Buy, list, follow and publish use the violet fill or a grey button. One Tomato button per view.
 3. **Flat.** No decorative gradients, coloured glows or gradient text. A gradient is fine as a scrim that keeps text readable over a photo.
-4. **Light fill, dark text.** `--r-primary` as a background always goes with `--r-on-primary`.
+4. **Violet means you can press it, or it is selected.** `--r-primary` is a background and always goes with `--r-on-primary`; for text use `--r-primary-soft`. Headings, labels and icons stay grey.
 5. **No hardcoded colors** — all values should reference `--r-*` tokens (or their `--ds-*` aliases). Hardcoded hex outside `tokens.css` / `identity-refresh.css` is discouraged.
 
 ---
@@ -71,7 +72,7 @@ type and voice are defined in the [brand guide](../brand/README.md).
 | File | Role |
 |---|---|
 | `web/src/styles/tokens.css` | All `--r-*` and `--ds-*` design tokens (incl. `--r-play*`, `--r-agent*`, elevation) |
-| `web/src/styles/quietDark.test.ts` | Guard: no decorative violet, readable text greys |
+| `web/src/styles/quietDark.test.ts` | Guard: violet only through its tokens, readable text and labels |
 | `web/src/styles/identity-refresh.css` | Polish layer — chrome, per-page refinements; loaded last in `layout.tsx` |
 | `web/src/components/shows/CampaignGallery.tsx` | Immersive gallery lightbox (slideshow + filmstrip) |
 | `web/src/app/globals.css` | Base styles: sidebar, buttons, app shell |
@@ -98,7 +99,7 @@ Use `.ui-btn-primary` for the main action, `.ui-btn-ghost` for secondary, and `C
 ```
 
 ### Checking a change
-`web/src/styles/quietDark.test.ts` fails when violet comes back outside the logo, or when a text grey drops below 4.5:1 on a surface.
+`web/src/styles/quietDark.test.ts` fails when a violet value is written outside the tokens, when the button violet is used as text, or when text drops below 4.5:1 on a surface.
 
 ### Tabular data (prices, durations, addresses)
 ```css

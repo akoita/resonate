@@ -236,7 +236,7 @@ describe("RemixSessionLanes", () => {
   it("uses a neutral gain slider with a dB readout", () => {
     const html = render({ stems: [stem({ gainDb: 2.5 })] });
     expect(html).toContain('aria-label="Drums gain in decibels"');
-    expect(html).toContain("accent-neutral-100");
+    expect(html).toContain("accent-ds-primary");
     expect(html).toContain("+2.5 dB");
   });
 

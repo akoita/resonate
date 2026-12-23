@@ -2648,9 +2648,10 @@
 }
 
 .show-detail__tier--selected {
-  border-color: color-mix(in srgb, var(--color-signal) 70%, #ffffff 10%);
+  border-color: var(--r-primary-soft);
+  background: var(--r-selected);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-signal) 55%, transparent), 0 14px 36px rgba(0, 0, 0, 0.45);
+    0 0 0 1px var(--r-primary-soft), 0 14px 36px rgba(0, 0, 0, 0.45);
 }
 
 .show-detail__tier small {

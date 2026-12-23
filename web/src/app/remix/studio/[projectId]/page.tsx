@@ -63,7 +63,7 @@ export default function RemixStudioPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-ds-surface flex items-center justify-center">
         <div className="text-center max-w-md px-4">
           <h1 className="text-2xl font-bold text-white mb-2">
             Sign in to open this remix project
@@ -85,7 +85,7 @@ export default function RemixStudioPage() {
 
   if (state.kind === "loading") {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-ds-surface flex items-center justify-center">
         <div className="animate-pulse space-y-4 text-center" aria-busy="true">
           <div className="w-16 h-16 rounded-full bg-zinc-800 mx-auto" />
           <div className="h-4 bg-zinc-800 rounded w-40 mx-auto" />
@@ -111,7 +111,7 @@ export default function RemixStudioPage() {
               body: "Something went wrong. Please try again.",
             };
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-ds-surface flex items-center justify-center">
         <div className="text-center max-w-md px-4">
           <h1 className="text-2xl font-bold text-white mb-2">{copy.title}</h1>
           <p className="text-zinc-400 mb-4">{copy.body}</p>

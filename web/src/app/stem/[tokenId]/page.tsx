@@ -406,7 +406,7 @@ export default function StemDetailPage() {
 
     if (!tokenIdValid) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center">
+            <div className="min-h-screen bg-ds-surface flex items-center justify-center">
                 <div className="text-center">
                     <h1 className="text-2xl font-bold text-white mb-2">Stem Not Found</h1>
                     <p className="text-zinc-400 mb-4">This link does not point to a stem.</p>
@@ -424,7 +424,7 @@ export default function StemDetailPage() {
     // Loading state
     if (tokenId === undefined || stemLoading || uriLoading || lineageLoading) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center">
+            <div className="min-h-screen bg-ds-surface flex items-center justify-center">
                 <div className="animate-pulse space-y-4 text-center" aria-busy="true">
                     <div className="w-16 h-16 rounded-full bg-zinc-800 mx-auto" />
                     <div className="h-4 bg-zinc-800 rounded w-32 mx-auto" />
@@ -436,7 +436,7 @@ export default function StemDetailPage() {
     // Error state
     if (stemError || !stemData?.exists) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center">
+            <div className="min-h-screen bg-ds-surface flex items-center justify-center">
                 <div className="text-center">
                     <h1 className="text-2xl font-bold text-white mb-2">Stem Not Found</h1>
                     <p className="text-zinc-400 mb-4">
@@ -460,7 +460,7 @@ export default function StemDetailPage() {
     const creatorExplorerUrl = getChainExplorerAddressUrl(chainId, stemData.creator);
 
     return (
-        <div className="min-h-screen bg-black">
+        <div className="min-h-screen bg-ds-surface">
             <StemHero
                 identity={{
                     tokenId: tokenId.toString(),

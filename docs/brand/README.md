@@ -105,23 +105,24 @@ No component hardcodes the logo: the sidebar reads `BRAND_MARK_SRC` from
 
 ## 4. Colour
 
-Four brand colours, each with one job. Since version 1.2 the **app interface**
-uses neutral greys and one accent, Tomato, so that album covers are the most
-colourful thing on every screen ("quiet dark"). Hyacinth stays in the logo and
-in brand material; it is not an interface colour.
+Four brand colours, each with one job. The **app interface** is "quiet dark":
+soft dark greys with two flat accents, violet for what you can press or have
+selected and Tomato for sound, so that album covers are the most colourful
+thing on every screen. No glows, decorative gradients or gradient text.
 
 | Name | Hex | Token | Job | Contrast |
 | --- | --- | --- | --- | --- |
-| Jet Black | `#08080F` | `--brand-jet-black` | Logo tile, cards, print. The app canvas is the neutral `#0A0A0A` (`--r-canvas`). | White text 20:1 |
+| Jet Black | `#08080F` | `--brand-jet-black` | Logo tile, cards, print. The app canvas is the softer grey `#171717` (`--r-canvas`). | White text 20:1 |
 | Pure White | `#FFFFFF` | `--brand-pure-white` | Text on dark. | 20:1 on black |
-| Hyacinth Blue | `#7C5CFF` | `--brand-hyacinth-blue` | The mark and brand material only. Not navigation, buttons, links or AI. | 4.6:1 on black, 4.4:1 on white |
+| Hyacinth Blue | `#7C5CFF` | `--brand-hyacinth-blue` | The mark and brand material. The app's violet is tuned from it: `#7352FA` (`--r-primary`) for button fills, `#A896FF` (`--r-primary-soft`) for links, selected text and focus. Not for headings, labels, cards or AI. | 4.6:1 on black, 4.4:1 on white |
 | Tomato Red | `#FF6B4A` | `--brand-tomato-red` | Sound: play, now playing, progress, live energy, the leg of the R. | 7.1:1 on black, 2.8:1 on white |
 
 **Text-safe rules (WCAG 2.1 AA):**
 
 - In the app, text is `#F5F5F5`, `#C8C8C8` or, at its quietest, `#A3A3A3`
-  (`--r-on-surface-muted`, at least 5.3:1 on every app surface).
-- A light button (`--r-primary`) always carries dark text (`--r-on-primary`).
+  (`--r-on-surface-muted`, at least 4.7:1 on every app surface).
+- A violet button (`--r-primary`) always carries white text (`--r-on-primary`,
+  4.9:1). That violet is too dim to be text on a dark surface.
 - Never set Tomato text on white.
 - On light surfaces, use Hyacinth for links and Jet Black for text.
 

@@ -266,6 +266,18 @@
  * it's clear which side of the migration a class comes from.
  */
 @theme {
+  /* Tailwind's zinc is near black with a blue cast. These put `*-zinc-*`
+   * classes on the same soft greys as the --r-* surfaces and text. */
+  --color-zinc-950: #131313;
+  --color-zinc-900: #1D1D1D;
+  --color-zinc-800: #2C2C2C;
+  --color-zinc-700: #434343;
+  --color-zinc-600: #5C5C5C;
+  --color-zinc-500: #969696;
+  --color-zinc-400: #A8A8A8;
+  --color-zinc-300: #C8C8C8;
+  --color-zinc-200: #E0E0E0;
+  --color-zinc-100: #F5F5F5;
   --color-ds-surface: #171717;
   --color-ds-surface-low: #1D1D1D;
   --color-ds-surface-mid: #232323;
@@ -276,6 +288,7 @@
   --color-ds-primary: #A896FF;
   --color-ds-on-primary: #FFFFFF;
   --color-ds-primary-container: #7352FA;
+  --color-ds-primary-hover: #6442EC;
   --color-ds-secondary: #C8C8C8;
   --color-ds-tertiary: #E5E5E5;
   --color-ds-on-tertiary: #0A0A0A;

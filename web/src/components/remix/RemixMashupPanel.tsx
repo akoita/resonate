@@ -30,7 +30,7 @@ import {
 const btn =
   "rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed";
 const primaryBtn =
-  "rounded-md border border-white/30 bg-white/35 px-3 py-1 text-xs font-semibold text-white hover:bg-white/45 disabled:opacity-50 disabled:cursor-not-allowed";
+  "rounded-md border border-ds-primary/60 bg-ds-primary-container px-3 py-1 text-xs font-semibold text-white hover:bg-ds-primary-hover disabled:opacity-50 disabled:cursor-not-allowed";
 const input =
   "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100";
 

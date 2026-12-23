@@ -49,9 +49,9 @@ export function RemixSnapshotControls({
                 saving
                   ? "border-dashed border-amber-400/70 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20"
                   : isActive
-                    ? "border-neutral-300 bg-white/20 text-white"
+                    ? "border-ds-primary bg-ds-primary-container/40 text-white"
                     : filled
-                      ? "border-white/25 bg-white/10 text-neutral-200 hover:bg-white/15"
+                      ? "border-ds-primary/50 bg-ds-primary-container/15 text-ds-primary hover:bg-ds-primary-container/25"
                       : "border-dashed border-zinc-600 bg-transparent text-zinc-500 hover:border-zinc-400 hover:text-zinc-200"
               }`}
               onClick={() => {

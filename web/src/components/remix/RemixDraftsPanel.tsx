@@ -229,7 +229,7 @@ function ProvenanceChip({
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium remix-provenance-chip remix-provenance-chip--${chip.tone} ${
         chip.tone === "stems"
           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-          : "border-white/20 bg-white/5 text-neutral-200"
+          : "border-ds-primary/40 bg-ds-primary-container/10 text-ds-primary"
       }`}
     >
       {chip.label}

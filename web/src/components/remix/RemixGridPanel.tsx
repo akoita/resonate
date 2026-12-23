@@ -145,7 +145,7 @@ export function RemixGridPanel({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-md border border-white/30 bg-white/35 px-3 py-1 text-xs font-semibold text-white hover:bg-white/45 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-md border border-ds-primary/60 bg-ds-primary-container px-3 py-1 text-xs font-semibold text-white hover:bg-ds-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={locked || !changed || !payload}
           onClick={() => payload && onApply(payload)}
         >
