@@ -1322,6 +1322,8 @@ export class ContractsService implements OnModuleInit {
           },
           update: {
             status: "FILED",
+            // ContentReported can arrive first, and it doesn't name the creator.
+            creatorAddr: event.creatorAddress?.toLowerCase(),
             counterStakeToken: counterStakePayment.paymentToken,
             counterStakeAssetId: counterStakePayment.paymentAssetId,
             counterStakeAssetSymbol: counterStakePayment.paymentAssetSymbol,
@@ -3208,6 +3210,40 @@ export class ContractsService implements OnModuleInit {
     return this.getDisputeById(dispute.id);
   }
 
+  /** Refuses unless `address` is the dispute's reporter or creator, whichever `party` names. */
+  private async assertDisputeParty(
+    dispute: { reporterAddr: string; creatorAddr: string; tokenId: string; chainId: number | null },
+    party: string,
+    address: string,
+  ) {
+    const caller = address.toLowerCase();
+    if (party === "reporter" && dispute.reporterAddr.toLowerCase() === caller) return;
+    if (party === "creator") {
+      if (dispute.creatorAddr.toLowerCase() === caller) return;
+      // Some records are saved before their creator is known: the attestation names them.
+      if (!dispute.creatorAddr) {
+        const attested = await prisma.contentAttestation.count({
+          where: {
+            tokenId: dispute.tokenId,
+            attesterAddress: { equals: caller, mode: "insensitive" },
+            ...(dispute.chainId === null ? {} : { chainId: dispute.chainId }),
+          },
+        });
+        if (attested > 0) return;
+      }
+    }
+    throw new ForbiddenException("Only the reporter or the creator can add evidence to this dispute");
+  }
+
+  /** The same rule for an evidence bundle attached to a dispute. */
+  async assertCanAttachDisputeEvidence(disputeId: string, party: string, address: string) {
+    const dispute = await prisma.dispute.findUnique({ where: { id: disputeId } });
+    if (!dispute) {
+      throw new NotFoundException("Dispute not found");
+    }
+    await this.assertDisputeParty(dispute, party, address);
+  }
+
   async submitDisputeEvidence(
     disputeId: string,
     data: {
@@ -3217,12 +3253,16 @@ export class ContractsService implements OnModuleInit {
       description?: string;
     },
   ) {
-    // Update dispute status to "evidence" if still "filed"
     const dispute = await prisma.dispute.findUnique({
       where: { id: disputeId },
     });
+    if (!dispute) {
+      throw new NotFoundException("Dispute not found");
+    }
+    await this.assertDisputeParty(dispute, data.party, data.submitter);
 
-    if (dispute && dispute.status === "filed") {
+    // Update dispute status to "evidence" if still "filed"
+    if (dispute.status === "filed") {
       await prisma.dispute.update({
         where: { id: disputeId },
         data: { status: "evidence" },
@@ -3402,20 +3442,17 @@ export class ContractsService implements OnModuleInit {
 
     const votedAt = new Date();
 
-    const [, updatedDispute] = await prismaDb.$transaction([
-      prismaDb.disputeJurorAssignment.update({
-        where: {
-          disputeId_jurorAddr: {
-            disputeId,
-            jurorAddr,
-          },
-        },
-        data: {
-          vote,
-          votedAt,
-        },
-      }),
-      prismaDb.dispute.update({
+    return prismaDb.$transaction(async (tx: any) => {
+      // Claiming the empty vote and counting it go together, so parallel
+      // requests from one juror still count once.
+      const claimed = await tx.disputeJurorAssignment.updateMany({
+        where: { disputeId, jurorAddr, vote: null },
+        data: { vote, votedAt },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException("Juror has already voted");
+      }
+      return tx.dispute.update({
         where: { id: disputeId },
         data: {
           status: "jury_voting",
@@ -3426,10 +3463,8 @@ export class ContractsService implements OnModuleInit {
           evidences: { orderBy: { createdAt: "asc" } },
           juryAssignments: { orderBy: { assignedAt: "asc" } },
         },
-      }),
-    ]);
-
-    return updatedDispute;
+      });
+    });
   }
 
   async finalizeJuryDecision(disputeId: string) {

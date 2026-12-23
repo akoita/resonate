@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/AuthProvider";
+import { castDisputeJuryVote } from "../../lib/api";
 import { useDisputeNotifications } from "../../hooks/useDisputeNotifications";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 
@@ -448,15 +449,10 @@ export default function DisputeDashboard() {
 
   const castJuryVote = useCallback(
     async (disputeId: string, vote: "reporter" | "creator") => {
-      if (!address) return;
+      if (!address || !token) return;
       setVotePendingId(disputeId);
       try {
-        const res = await fetch(`/api/metadata/disputes/${disputeId}/jury-vote`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jurorAddr: address, vote }),
-        });
-        if (!res.ok) throw new Error("Vote failed");
+        await castDisputeJuryVote(token, disputeId, { jurorAddr: address, vote });
         await fetchDisputes();
       } catch {
         window.alert("Unable to submit jury vote.");
@@ -464,7 +460,7 @@ export default function DisputeDashboard() {
         setVotePendingId(null);
       }
     },
-    [address, fetchDisputes],
+    [address, token, fetchDisputes],
   );
 
   /* ── Render helpers ──────────────────────────────────────────── */

@@ -638,6 +638,15 @@ export class MetadataController {
     throw new ForbiddenException(options.deniedMessage);
   }
 
+  /** Dispute actions are taken in the caller's own name, admins included. */
+  private assertActsAsSelf(req: any, address: string, paramName: string) {
+    return this.assertCallerOwnsAddress(req?.user, address, {
+      paramName,
+      allowSupportAccess: false,
+      deniedMessage: "You can only do this from your own account",
+    });
+  }
+
   /** A notification read: own addresses, or a support read that is recorded (#2380). */
   private async readNotificationsAccess(req: any, address: string) {
     const access = await this.assertCanAccessNotifications(req?.user, address, "read");
@@ -1217,8 +1226,10 @@ export class MetadataController {
    * File a new dispute
    * POST /api/metadata/disputes
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("disputes")
   async fileDispute(
+    @Request() req: any,
     @Body()
     body: {
       tokenId: string;
@@ -1236,6 +1247,7 @@ export class MetadataController {
     ) {
       throw new BadRequestException("Missing required fields");
     }
+    await this.assertActsAsSelf(req, body.reporterAddr, "reporterAddr");
     await this.curatorReputationService.assertCanFileDispute(body.reporterAddr.toLowerCase());
     return this.contractsService.createDispute(body);
   }
@@ -1271,6 +1283,10 @@ export class MetadataController {
     const submittedByAddress = (body.submittedByAddress || callerAddress).toLowerCase();
     if (!privilegedRoles.has(requestedRole) && submittedByAddress !== callerAddress) {
       throw new ForbiddenException("Evidence bundles can only be submitted for the authenticated wallet");
+    }
+
+    if (body.subjectType === "dispute" && !privilegedRoles.has(requestedRole)) {
+      await this.contractsService.assertCanAttachDisputeEvidence(body.subjectId, requestedRole, submittedByAddress);
     }
 
     const bundle = await this.contractsService.createEvidenceBundle({
@@ -1634,17 +1650,20 @@ export class MetadataController {
   }
 
   /**
-   * Submit evidence to a dispute
+   * Submit evidence to a dispute (its reporter or creator only)
    * POST /api/metadata/disputes/:id/evidence
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("disputes/:id/evidence")
   async submitEvidence(
+    @Request() req: any,
     @Param("id") id: string,
     @Body() body: SubmitDisputeEvidenceDto,
   ) {
     if (!body.submitter || !body.party || !body.evidenceURI) {
       throw new BadRequestException("Missing required fields");
     }
+    await this.assertActsAsSelf(req, body.submitter, "submitter");
     return this.contractsService.submitDisputeEvidence(id, body);
   }
 
@@ -1725,17 +1744,20 @@ export class MetadataController {
   }
 
   /**
-   * Cast a jury vote on a dispute
+   * Cast a jury vote on a dispute (as the signed-in juror)
    * PATCH /api/metadata/disputes/:id/jury-vote
    */
+  @UseGuards(AuthGuard("jwt"))
   @Patch("disputes/:id/jury-vote")
   async castJuryVote(
+    @Request() req: any,
     @Param("id") id: string,
     @Body() body: CastJuryVoteDto,
   ) {
     if (!body.jurorAddr || !["reporter", "creator"].includes(body.vote)) {
       throw new BadRequestException("Body must include jurorAddr and vote=reporter|creator");
     }
+    await this.assertActsAsSelf(req, body.jurorAddr, "jurorAddr");
     return this.contractsService.castJuryVote(id, body);
   }
 
