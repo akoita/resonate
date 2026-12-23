@@ -219,6 +219,8 @@ describe("controls outside the window", () => {
       open: (path) => sent.push(path),
     });
     controls.attach(win);
+    controls.setNowPlaying(parseNowPlaying(undefined));
+    win.emit("show");
     const last = (name) => log.findLast((entry) => entry[0] === name);
     return { controls, last, lists, log, nativeTheme, sent, win };
   }
@@ -250,6 +252,7 @@ describe("controls outside the window", () => {
 
   it("clears everything when nothing is loaded", () => {
     const { controls, last } = setup();
+    assert.equal(last("buttons"), undefined, "Windows loses buttons that come too early");
     controls.setNowPlaying(parseNowPlaying(song));
     controls.setNowPlaying(parseNowPlaying({ title: "" }));
     assert.equal(last("title")[1], "Home");

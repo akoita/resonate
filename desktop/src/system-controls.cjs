@@ -117,17 +117,24 @@ class SystemControls {
     this.state = NOTHING_PLAYING;
     this.recent = [];
     this.shown = {};
+    this.onTaskbar = false;
+    this.hasButtons = false;
     nativeTheme.on("updated", () => this.showButtons());
   }
 
   attach(win) {
     this.win = win;
     this.shown = {};
+    this.onTaskbar = false;
+    this.hasButtons = false;
     win.on("page-title-updated", (event) => {
       if (this.state.title) event.preventDefault();
     });
-    // Windows forgets the buttons when the taskbar button is made again.
-    win.on("show", () => this.showButtons());
+    // Buttons set before the window is on the taskbar are lost, and so are all later ones.
+    win.once("show", () => {
+      this.onTaskbar = true;
+      this.showButtons();
+    });
     win.on("closed", () => {
       if (this.win === win) this.win = null;
     });
@@ -183,12 +190,13 @@ class SystemControls {
   }
 
   showButtons() {
-    if (this.platform !== "win32" || !this.win || !this.shown.buttons) return;
+    if (this.platform !== "win32" || !this.win || !this.onTaskbar) return;
     const { title, playing, canPrevious, canNext } = this.state;
     if (!title) {
-      this.win.setThumbarButtons([]);
+      if (this.hasButtons) this.win.setThumbarButtons([]);
       return;
     }
+    this.hasButtons = true;
     const color = this.nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ? WHITE : BLACK;
     const button = (shape, tooltip, command, enabled = true) => ({
       icon: this.icon(shape, { color }),

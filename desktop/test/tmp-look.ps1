@@ -27,6 +27,7 @@ function Hover($r) { $x=[int]($r.X+$r.Width/2); $y=[int]($r.Y+$r.Height/2); [M]:
 $r = Find-Icon
 if ($r) {
   Hover $r; Shot "1-hover"
+  New-Item look\clip | Out-Null; Start-Sleep 1; Hover $r; Shot "1b-clip-again"
   New-Item look\minimize | Out-Null; Start-Sleep 2; Hover $r; Shot "2-hover-minimized"
   New-Item look\pause | Out-Null; Start-Sleep 1; Hover $r; Shot "3-paused"
   [M]::mouse_event(8,0,0,0,[UIntPtr]::Zero); [M]::mouse_event(16,0,0,0,[UIntPtr]::Zero); Start-Sleep 3; Shot "4-right-click"
