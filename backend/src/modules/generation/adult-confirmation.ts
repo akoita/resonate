@@ -1,8 +1,8 @@
 import {
   Body,
-  CanActivate,
+  type CanActivate,
   Controller,
-  ExecutionContext,
+  type ExecutionContext,
   ForbiddenException,
   Get,
   HttpCode,
