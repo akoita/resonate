@@ -1,11 +1,12 @@
 /**
- * MetadataController dispute actions — HTTP contract. Filing, adding evidence
- * and voting need a session, and act only for the caller's own addresses.
+ * MetadataController dispute actions — HTTP contract. Filing, adding evidence,
+ * voting and proving personhood need a session, and act only for the caller's own addresses.
  */
 import request from "supertest";
 import { type INestApplication } from "@nestjs/common";
 import { ContractsService } from "../modules/contracts/contracts.service";
 import { CuratorReputationService } from "../modules/contracts/curator-reputation.service";
+import { HumanVerificationService } from "../modules/contracts/human-verification.service";
 import { IndexerService } from "../modules/contracts/indexer.service";
 import { MetadataController } from "../modules/contracts/metadata.controller";
 import { NotificationService } from "../modules/notifications/notification.service";
@@ -23,6 +24,7 @@ const contracts = {
   createDispute: jest.fn(async () => ({ id: "d-1" })),
   submitDisputeEvidence: jest.fn(async () => ({ id: "e-1" })),
   castJuryVote: jest.fn(async () => ({ id: "d-1" })),
+  getCuratorReputation: jest.fn(async () => ({})),
 };
 
 const ACTIONS = [
@@ -39,6 +41,8 @@ describe("MetadataController dispute actions (HTTP)", () => {
 
   beforeAll(async () => {
     jest.spyOn(CuratorReputationService.prototype, "assertCanFileDispute").mockResolvedValue(undefined as never);
+    jest.spyOn(CuratorReputationService.prototype, "saveHumanVerificationStatus").mockResolvedValue(undefined as never);
+    jest.spyOn(HumanVerificationService.prototype, "verify").mockResolvedValue({ provider: "mock", status: "verified", verified: true });
     app = await createControllerTestApp(MetadataController, [
       { provide: ContractsService, useValue: contracts },
       { provide: IndexerService, useValue: {} },
@@ -80,5 +84,35 @@ describe("MetadataController dispute actions (HTTP)", () => {
       expect(response.status).toBeLessThan(300);
       expect(service).toHaveBeenCalledTimes(1);
     });
+  });
+
+  describe("prove personhood", () => {
+    const send = (address: string, role?: string) => {
+      const call = request(app.getHttpServer()).post(`/metadata/curators/${address}/verification`);
+      return (role ? call.set("Authorization", `Bearer ${authToken(SELF, role)}`) : call).send({ provider: "mock", proof: "p" });
+    };
+
+    it.each([
+      ["without a session", SELF, undefined, 401],
+      ["for someone else's address", OTHER, "listener", 403],
+      ["for someone else's address, as an admin", OTHER, "admin", 403],
+    ])("is refused %s", async (_name, address, role, status) => {
+      await send(address, role).expect(status);
+      expect(HumanVerificationService.prototype.verify).not.toHaveBeenCalled();
+    });
+
+    it("works for the caller's own address", async () => {
+      await send(LINKED, "listener").expect(201);
+      expect(CuratorReputationService.prototype.saveHumanVerificationStatus).toHaveBeenCalledWith(LINKED, expect.objectContaining({ verified: true }));
+    });
+  });
+
+  it.each(["1 or more", 0, -1, 1.5, 3_000_000_000])("400 when a dispute's chainId is %p", async (chainId) => {
+    await request(app.getHttpServer())
+      .post("/metadata/disputes")
+      .set("Authorization", `Bearer ${authToken(SELF, "listener")}`)
+      .send({ ...ACTIONS[0].body(SELF), chainId })
+      .expect(400);
+    expect(contracts.createDispute).not.toHaveBeenCalled();
   });
 });

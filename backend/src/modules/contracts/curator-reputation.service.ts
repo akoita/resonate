@@ -280,7 +280,7 @@ export class CuratorReputationService {
 
   async getProfile(walletAddress: string): Promise<CuratorProfile> {
     const normalized = walletAddress.toLowerCase();
-    const [record, activeReports] = await Promise.all([
+    const [record, activeReports, reports] = await Promise.all([
       prisma.curatorReputation.findUnique({
         where: { walletAddress: normalized },
       }),
@@ -292,12 +292,14 @@ export class CuratorReputationService {
           },
         },
       }),
+      prisma.dispute.count({ where: { reporterAddr: normalized } }),
     ]);
 
     const score = record?.score ?? 0;
     const successfulFlags = record?.successfulFlags ?? 0;
     const rejectedFlags = record?.rejectedFlags ?? 0;
-    const reportsFiled = record?.reportsFiled ?? successfulFlags + rejectedFlags + activeReports;
+    // The stored counter follows on-chain reports only; the disputes themselves include the rest.
+    const reportsFiled = Math.max(record?.reportsFiled ?? 0, reports);
     const totalBounties = record?.totalBounties ?? 0;
     const lastActiveAt = record?.lastActiveAt ?? record?.updatedAt ?? record?.createdAt ?? null;
 

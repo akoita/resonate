@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
@@ -3165,46 +3166,63 @@ export class ContractsService implements OnModuleInit {
 
   async createDispute(data: {
     tokenId: string;
+    /** Needed only when the token is attested on several chains; must match an attestation. */
+    chainId?: number | null;
     reporterAddr: string;
     evidenceURI?: string;
     counterStake: string;
     narrativeSummary?: string;
     primaryEvidence?: RightsEvidenceDraftInput;
   }) {
-    // Look up creator from attestation
-    const attestation = await prisma.contentAttestation.findFirst({
-      where: { tokenId: data.tokenId },
+    // The attestation names the creator. Token ids repeat across chains.
+    const attestations = await prisma.contentAttestation.findMany({
+      where: { tokenId: data.tokenId, ...(data.chainId == null ? {} : { chainId: data.chainId }) },
+      take: 2,
     });
+    if (attestations.length > 1) {
+      throw new BadRequestException("This token exists on several chains: send its chainId");
+    }
+    const attestation = attestations[0];
+    if (!attestation && data.chainId != null) {
+      throw new BadRequestException("This token isn't registered on that chain");
+    }
 
     const evidenceURI =
       data.primaryEvidence?.sourceUrl?.trim() ||
       data.evidenceURI?.trim() ||
       "";
 
+    // Checked before anything is saved, so a refused report leaves no trace.
+    const disputeId = randomUUID();
+    const bundle =
+      data.primaryEvidence && data.narrativeSummary
+        ? normalizeDisputeReportBundle(
+            {
+              tokenId: data.tokenId,
+              reporterAddr: data.reporterAddr,
+              counterStake: data.counterStake,
+              narrativeSummary: data.narrativeSummary,
+              primaryEvidence: data.primaryEvidence,
+            },
+            disputeId,
+          )
+        : null;
+
     const dispute = await prisma.dispute.create({
       data: {
+        id: disputeId,
         tokenId: data.tokenId,
         reporterAddr: data.reporterAddr.toLowerCase(),
         creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
+        chainId: attestation?.chainId ?? null,
         evidenceURI,
         counterStake: data.counterStake || "0",
         status: "filed",
       },
     });
 
-    if (data.primaryEvidence && data.narrativeSummary) {
-      await this.persistEvidenceBundle(
-        normalizeDisputeReportBundle(
-          {
-            tokenId: data.tokenId,
-            reporterAddr: data.reporterAddr,
-            counterStake: data.counterStake,
-            narrativeSummary: data.narrativeSummary,
-            primaryEvidence: data.primaryEvidence,
-          },
-          dispute.id,
-        ),
-      );
+    if (bundle) {
+      await this.persistEvidenceBundle(bundle);
     }
 
     return this.getDisputeById(dispute.id);

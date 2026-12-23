@@ -811,6 +811,8 @@ If a provider is shown as unavailable:
 - World ID requires both `WORLD_ID_APP_ID` and `WORLD_ID_ACTION`
 - `HUMAN_VERIFICATION_PROVIDER` only sets the preferred default; it does not
   force-enable an unconfigured provider
+- the mock provider is available only while `HUMAN_VERIFICATION_PROVIDER` is
+  `mock` or unset; any other value turns it off
 - restart the backend after changing env vars
 - if upstream requests hang, check `HUMAN_VERIFICATION_TIMEOUT_MS`
 

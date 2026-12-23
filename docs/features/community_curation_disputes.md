@@ -110,7 +110,7 @@ Base path: `/api/metadata/`
 | GET    | `disputes/token/:tokenId` | Disputes by token                                  |
 | GET    | `disputes/reporter/:addr` | Disputes filed by reporter                         |
 | GET    | `disputes/creator/:addr`  | Disputes against creator                           |
-| POST   | `disputes`                | File new dispute (signed in, as yourself)          |
+| POST   | `disputes`                | File new dispute (signed in, as yourself; counts toward the reporting limit; `chainId` needed when the token exists on several chains) |
 | POST   | `disputes/:id/evidence`   | Submit evidence (signed in, the dispute's reporter or creator) |
 | PATCH  | `disputes/:id/resolve`    | Admin resolve (`upheld`/`rejected`/`inconclusive`) |
 | GET    | `disputes/juror/:addr`    | Disputes assigned to juror                         |
@@ -120,7 +120,7 @@ Base path: `/api/metadata/`
 | GET    | `curators/:address`       | Get curator reputation                             |
 | GET    | `curators/:address/reporting-policy` | Get reporting gate + stake tier policy |
 | GET    | `curators/:address/verification` | Get proof-of-humanity status |
-| POST   | `curators/:address/verification` | Verify via Passport / World ID / mock |
+| POST   | `curators/:address/verification` | Verify your own signed-in account via Passport / World ID (mock only when it is the configured provider) |
 | GET    | `curators/leaderboard`    | Top curators by score                              |
 
 ### Data Models (Prisma)

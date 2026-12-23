@@ -1473,11 +1473,12 @@ export async function getReleaseContentProtectionStatus(releaseId: string) {
 export async function submitHumanVerification(
   address: string,
   input: { provider?: string; proof?: string },
+  token: string,
 ) {
   return apiRequest<CuratorProfile>(`/metadata/curators/${address.toLowerCase()}/verification`, {
     method: "POST",
     body: JSON.stringify(input),
-  });
+  }, token);
 }
 
 export async function submitRightsEvidenceBundle(

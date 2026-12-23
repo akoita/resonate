@@ -27,6 +27,16 @@ describe("HumanVerificationService", () => {
     expect(result.provider).toBe("mock");
   });
 
+  it.each(["passport", "worldcoin", "pasport"])("refuses the mock once %s is the provider", async (provider) => {
+    process.env = { ...originalEnv, HUMAN_VERIFICATION_PROVIDER: provider, HUMAN_VERIFICATION_MOCK_PROOF: "resonate-human" };
+    const service = new HumanVerificationService();
+
+    await expect(
+      service.verify({ walletAddress: "0xabc", provider: "mock", proof: "resonate-human" }),
+    ).rejects.toThrow("Mock verification is not enabled");
+    expect(service.getClientConfig().availableProviders).not.toContain("mock");
+  });
+
   it("verifies passport scores against the configured threshold", async () => {
     process.env = {
       ...originalEnv,
@@ -51,7 +61,7 @@ describe("HumanVerificationService", () => {
     expect(result.score).toBe(21.5);
   });
 
-  it("falls back to mock when the configured provider is unavailable", () => {
+  it("offers nothing, not the mock, when the configured provider lacks its credentials", () => {
     process.env = {
       ...originalEnv,
       HUMAN_VERIFICATION_PROVIDER: "passport",
@@ -60,8 +70,8 @@ describe("HumanVerificationService", () => {
     const service = new HumanVerificationService();
 
     expect(service.getClientConfig()).toEqual({
-      availableProviders: ["mock"],
-      defaultProvider: "mock",
+      availableProviders: [],
+      defaultProvider: "passport",
     });
   });
 
@@ -76,7 +86,7 @@ describe("HumanVerificationService", () => {
     const service = new HumanVerificationService();
 
     expect(service.getClientConfig()).toEqual({
-      availableProviders: ["passport", "mock"],
+      availableProviders: ["passport"],
       defaultProvider: "passport",
     });
   });
