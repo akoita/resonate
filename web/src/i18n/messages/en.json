@@ -412,6 +412,13 @@
     "sectionDescription": "The language Resonate uses here.",
     "intro": "Choose the language for Resonate in this browser. Without a choice, Resonate follows your browser’s language."
   },
+  "DesktopSettings": {
+    "sectionLabel": "Desktop app",
+    "sectionEyebrow": "This computer",
+    "sectionDescription": "How the app behaves on this computer.",
+    "miniOnMinimizeTitle": "Open the mini player when I minimize",
+    "miniOnMinimizeBody": "While music plays, a small player stays on top of your other apps. It closes when you come back."
+  },
   "Footer": {
     "label": "Legal and contact",
     "links": "Legal links",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { desktopBridge, desktopHas } from "../../lib/desktopApp";
@@ -15,6 +15,7 @@ import {
 } from "../../lib/miniPlayer";
 import { usePlayer } from "../../lib/playerContext";
 import { MINI_PLAYER_CSS, MINI_PLAYER_TOKENS } from "./miniPlayerStyles";
+import { useSkipAvailability } from "./useSkipAvailability";
 
 const never = () => () => {};
 
@@ -53,8 +54,9 @@ function MiniPlayer() {
   const t = useTranslations("Player");
   const {
     currentTrack, isPlaying, artworkUrl, togglePlay, nextTrack, prevTrack,
-    progress, seek, queue, currentIndex, shuffle, repeatMode,
+    progress, seek,
   } = usePlayer();
+  const { canPrevious, canNext } = useSkipAvailability();
   // A browser's own window already has a back button and a close button.
   const inDesktopApp = desktopHas("mini-player");
 
@@ -78,7 +80,7 @@ function MiniPlayer() {
           </p>
         </div>
         <div className="mini__controls">
-          <button type="button" onClick={prevTrack} disabled={currentIndex <= 0 && repeatMode !== "all"} aria-label={t("previousTrack")}>
+          <button type="button" onClick={prevTrack} disabled={!canPrevious} aria-label={t("previousTrack")}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
               <polygon points="19 20 9 12 19 4 19 20" /><line x1="5" y1="19" x2="5" y2="5" />
             </svg>
@@ -95,7 +97,7 @@ function MiniPlayer() {
           <button
             type="button"
             onClick={() => nextTrack()}
-            disabled={!shuffle && currentIndex >= queue.length - 1 && repeatMode !== "all"}
+            disabled={!canNext}
             aria-label={t("nextTrack")}
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
@@ -154,32 +156,8 @@ function MiniPlayerWindow({ target }: { target: Window }) {
   return createPortal(<MiniPlayer />, target.document.body);
 }
 
-/** Menu, dock and keyboard shortcuts of the desktop app act on this page's player. */
-function DesktopCommands() {
-  const player = usePlayer();
-  const latest = useRef(player);
-  useEffect(() => {
-    latest.current = player;
-  }, [player]);
-  useEffect(() => {
-    return desktopBridge()?.onCommand?.((command) => {
-      if (command === "toggle-play") latest.current.togglePlay();
-      else if (command === "next") latest.current.nextTrack();
-      else if (command === "previous") latest.current.prevTrack();
-      else if (command === "mini-player") toggleMiniPlayer();
-    });
-  }, []);
-  return null;
-}
-
 /** Mounted once in the app shell, inside the player. */
 export function MiniPlayerHost() {
   const target = useMiniPlayerWindow();
-  const commands = useSyncExternalStore(never, () => desktopHas("commands"), () => false);
-  return (
-    <>
-      {commands && <DesktopCommands />}
-      {target && <MiniPlayerWindow target={target} />}
-    </>
-  );
+  return target ? <MiniPlayerWindow target={target} /> : null;
 }

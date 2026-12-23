@@ -36,11 +36,22 @@ product screens.
   reached, retries by itself and offers Try again
 - a mini player: a small window that stays on top of other apps, with the
   cover, play or pause, previous, next and seek
+- outside the window (`desktop/src/system-controls.cjs`):
+  - every system: the window's title is the song and its artist
+  - Windows: previous, play or pause and next under the taskbar preview, which
+    zooms in on the cover (or on the player bar's track on other pages); a play
+    or pause badge on the icon; a right-click list with Play or pause, Next
+    track, Mini player and "Jump back in", which opens and plays recent music.
+    The list also works while the app is closed
+  - macOS: the same in the Dock menu
+  - Linux: the shortcuts, without recent music, on the `.deb`'s launcher
+- Settings › Desktop app: open the mini player when the window is minimised
+  during a song, and close it on return. Off by default
 - opens at a size that fits the screen (up to 1920 x 1200), then remembers the
   size and position the person chose; opening the app twice shows the
   window that is already open
 - menu and keyboard: Back, Forward, Reload, zoom, full screen, and Mini Player
-  (Ctrl/Cmd+Shift+M); playback also in the macOS Dock menu
+  (Ctrl/Cmd+Shift+M)
 - external navigation opens in the system browser
 - downloads prompt for a save location
 - narrow preload bridge for runtime detection and future native file picker
@@ -111,6 +122,13 @@ shown. The page keeps the playback; the small window only draws the controls.
 - code signing and notarization. Until then an update is only checked against
   the feed's SHA-512, and macOS can't update by itself
 - passkey sign-in checks per system; email sign-in does not depend on them
+
+## Known limits
+
+- Windows keeps a minimised window's last picture. When the track changes
+  meanwhile, the preview goes back to that whole picture instead of zooming in
+  on an old cover; the title, badge and buttons are always current.
+- Shortcuts, tooltips and menus outside the page are in English.
 
 ## Verification
 

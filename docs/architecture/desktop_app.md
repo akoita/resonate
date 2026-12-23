@@ -74,7 +74,8 @@ Shell responsibilities:
 
 They ship separately, so an installed shell can be older or newer than the
 deployed web app. The preload script exposes `window.resonateDesktop` with a
-`features` list (`title-bar`, `mini-player`, `commands`); the web app asks for
+`features` list (`title-bar`, `mini-player`, `commands`,
+`updates`, `now-playing`); the web app asks for
 each one through `web/src/lib/desktopApp.ts` and does nothing special without it.
 
 | Concern | Shell | Web app |
@@ -82,8 +83,16 @@ each one through `web/src/lib/desktopApp.ts` and does nothing special without it
 | Title bar | hidden, with the system's buttons drawn over the page | `<html data-desktop>` before first paint; `styles/desktop-app.css` uses `env(titlebar-area-*)` |
 | Start and errors | `src/connection.cjs` checks the server before each load; `src/start/` is the screen | nothing |
 | Mini player | recognises the window name `resonate-mini-player`, makes it frameless and always on top, closes it with its page | `lib/miniPlayer.ts` opens it; React renders into it, so there is one player |
-| Commands | menu, Dock | `DesktopCommands` in `components/player/MiniPlayer.tsx` |
+| Commands | menu, Dock, taskbar, shortcuts | `DesktopCommands` in `components/player/DesktopControls.tsx` |
+| Taskbar and Dock | `src/system-controls.cjs` shows what the page reports; `src/icons.cjs` draws the icons | `DesktopNowPlaying` reports the song and where its cover is; `DesktopRecent` sends "Jump back in" |
 | Updates | `src/updates.cjs`, `electron-updater` | `components/system/DesktopUpdatePrompt.tsx` |
+
+A shortcut outside the window starts the program again with
+`--resonate-command=<name>` or `--resonate-open=<path>`, and the running app
+receives it. Only the four playback commands and paths of the configured origin
+are accepted. After a cold start the shell waits for the page's first report
+before passing it on. Windows keeps the "Jump back in" titles while the app is
+closed; signing out or clearing the row removes them.
 
 An update starts only when the person asks. The page can ask the shell to
 install the update it found, never which one: the feed's address is baked into

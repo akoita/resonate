@@ -185,3 +185,132 @@ describe("Updates", () => {
     assert.deepEqual(log, []);
   });
 });
+
+describe("controls outside the window", () => {
+  const { EventEmitter } = require("node:events");
+  const { drawIcon } = require("../src/icons.cjs");
+  const { SystemControls, parseLaunch, parseNowPlaying, parseRecent } = require("../src/system-controls.cjs");
+  const song = { title: "Taama", artist: "Mawa", playing: true, canPrevious: false, canNext: true, cover: { x: 10, y: 20, width: 300, height: 300 } };
+
+  function setup({ platform = "win32", jumpList = () => "ok", removed = [] } = {}) {
+    const log = [];
+    const lists = [];
+    const nativeTheme = Object.assign(new EventEmitter(), { shouldUseDarkColorsForSystemIntegratedUI: false });
+    const win = Object.assign(new EventEmitter(), {
+      webContents: { getTitle: () => "Home", getZoomFactor: () => 1.5 },
+      setTitle: (title) => log.push(["title", title]),
+      setThumbnailClip: (area) => log.push(["clip", area]),
+      setOverlayIcon: (icon, text) => log.push(["badge", icon?.shape ?? null, text]),
+      setThumbarButtons: (buttons) => log.push(["buttons", buttons]),
+    });
+    const sent = [];
+    const controls = new SystemControls({
+      platform,
+      nativeTheme,
+      app: {
+        getJumpListSettings: () => ({ removedItems: removed }),
+        setJumpList: (list) => { lists.push(list); return jumpList(list); },
+        dock: { setMenu: (menu) => log.push(["dock", menu]) },
+      },
+      Menu: { buildFromTemplate: (template) => template },
+      icon: (shape, colors) => ({ shape, ...colors }),
+      program: "C:\\Resonate.exe",
+      send: (command) => sent.push(command),
+      open: (path) => sent.push(path),
+    });
+    controls.attach(win);
+    const last = (name) => log.findLast((entry) => entry[0] === name);
+    return { controls, last, lists, log, nativeTheme, sent, win };
+  }
+
+  it("shows the song, its cover, its state and its buttons on Windows", () => {
+    const { controls, last, log, nativeTheme, sent, win } = setup();
+    controls.setNowPlaying(parseNowPlaying(song));
+    assert.equal(last("title")[1], "Taama · Mawa");
+    assert.deepEqual(last("clip")[1], { x: 15, y: 30, width: 450, height: 450 });
+    assert.deepEqual(last("badge").slice(1), ["play", "Playing"]);
+    const buttons = last("buttons")[1];
+    assert.deepEqual(buttons.map((button) => [button.tooltip, button.flags[0]]), [["Previous", "disabled"], ["Pause", "enabled"], ["Next", "enabled"]]);
+    buttons.forEach((button) => button.click());
+    assert.deepEqual(sent, ["previous", "toggle-play", "next"]);
+
+    const calls = log.length;
+    controls.setNowPlaying(parseNowPlaying(song));
+    assert.equal(log.length, calls, "the same report changes nothing");
+
+    let prevented = false;
+    win.emit("page-title-updated", { preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, true, "a page's own title doesn't replace the song");
+
+    const light = buttons[1].icon.color;
+    nativeTheme.shouldUseDarkColorsForSystemIntegratedUI = true;
+    nativeTheme.emit("updated");
+    assert.notDeepEqual(last("buttons")[1][1].icon.color, light);
+  });
+
+  it("clears everything when nothing is loaded", () => {
+    const { controls, last } = setup();
+    controls.setNowPlaying(parseNowPlaying(song));
+    controls.setNowPlaying(parseNowPlaying({ title: "" }));
+    assert.equal(last("title")[1], "Home");
+    assert.deepEqual(last("clip")[1], { x: 0, y: 0, width: 0, height: 0 });
+    assert.deepEqual(last("badge").slice(1), [null, ""]);
+    assert.deepEqual(last("buttons")[1], []);
+  });
+
+  it("lists shortcuts and recent music, without what the person removed", () => {
+    const recent = parseRecent([{ title: "Album", path: "/release/a b" }, { title: "Gone", path: "/release/c" }], APP);
+    const { controls, lists } = setup({ removed: [{ args: "--resonate-open=/release/c" }] });
+    controls.setRecent(recent);
+    const [music, tasks] = lists[0];
+    assert.deepEqual(music.items.map((item) => [item.title, item.args]), [["Album", "--resonate-open=/release/a%20b"]]);
+    assert.deepEqual(tasks.items.map((item) => item.title), ["Play or pause", "Next track", "Mini player"]);
+    for (const item of tasks.items) assert.ok(policy.COMMANDS.includes(parseLaunch([item.args], APP).command));
+    assert.deepEqual(parseLaunch(["C:\\Resonate.exe", music.items[0].args], APP), { open: "/release/a%20b" });
+  });
+
+  it("keeps the shortcuts when Windows refuses recent items", () => {
+    const { controls, lists } = setup({ jumpList: (list) => (list.length > 1 ? "customCategoryAccessDeniedError" : "ok") });
+    controls.setRecent([{ title: "Album", path: "/release/a" }]);
+    assert.deepEqual(lists.at(-1).map((category) => category.type), ["tasks"]);
+  });
+
+  it("puts the song and recent music in the macOS Dock menu", () => {
+    const { controls, last, lists, sent } = setup({ platform: "darwin" });
+    controls.setNowPlaying(parseNowPlaying(song));
+    controls.setRecent([{ title: "Album", path: "/release/a" }]);
+    const menu = last("dock")[1];
+    assert.equal(menu[0].label, "Taama · Mawa");
+    menu.at(-1).click();
+    assert.deepEqual(sent, ["/release/a"]);
+    assert.deepEqual([last("buttons"), last("badge"), last("clip"), lists.length], [undefined, undefined, undefined, 0]);
+  });
+
+  it("accepts only pages of the app and known commands from outside", () => {
+    for (const path of ["https://evil.test/", "//evil.test/", "/\\evil.test/", "javascript:alert(1)", "", 4, null]) {
+      assert.deepEqual(parseRecent([{ title: "x", path }], APP), [], String(path));
+      assert.equal(parseLaunch([`--resonate-open=${path}`], APP), null, String(path));
+    }
+    assert.equal(parseLaunch(["--resonate-command=quit"], APP), null);
+    assert.equal(parseLaunch(["resonate", "--no-sandbox"], APP), null);
+    assert.equal(parseRecent([{ title: "x", path: '/a" --inspect="1' }], APP)[0].path.includes('"'), false);
+  });
+
+  it("reduces the page's report to what it can use", () => {
+    const state = parseNowPlaying({ title: ` a\n${"b".repeat(500)}`, artist: 3, playing: "yes", cover: { x: NaN, y: 0, width: 1, height: 1 } });
+    assert.equal(state.title.length, 200);
+    assert.equal(state.title.includes("\n"), false);
+    assert.deepEqual([state.artist, state.playing, state.cover], ["", false, null]);
+    assert.equal(parseNowPlaying(undefined).title, "");
+  });
+
+  it("draws icons in the asked colour, clear outside the shape", () => {
+    const size = 16;
+    const pixel = (icon, x, y) => [...icon.subarray((y * size + x) * 4, (y * size + x) * 4 + 4)];
+    const play = drawIcon("play", { size, color: [1, 2, 3] });
+    assert.deepEqual(pixel(play, 7, 8), [3, 2, 1, 255]);
+    assert.deepEqual(pixel(play, 0, 0), [0, 0, 0, 0]);
+    const badge = drawIcon("pause", { size, color: [255, 255, 255], disc: [9, 8, 7] });
+    assert.deepEqual(pixel(badge, 1, 8), [7, 8, 9, 255]);
+  });
+});

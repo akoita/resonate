@@ -4,8 +4,7 @@
  * in a normal browser.
  */
 
-export type DesktopFeature = "title-bar" | "mini-player" | "commands" | "updates";
-export type DesktopCommand = "toggle-play" | "next" | "previous" | "mini-player";
+export type DesktopFeature = "title-bar" | "mini-player" | "commands" | "updates" | "now-playing";
 
 /** The shell's own update (desktop/src/updates.cjs), not a new web build. */
 export interface DesktopUpdate {
@@ -16,11 +15,35 @@ export interface DesktopUpdate {
   percent: number;
 }
 
+/** A part of the page, in CSS pixels. */
+export interface DesktopArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** For the Windows taskbar and the macOS Dock (desktop/src/system-controls.cjs). */
+export interface DesktopNowPlaying {
+  /** Empty when nothing is loaded. */
+  title: string;
+  artist: string;
+  playing: boolean;
+  canPrevious: boolean;
+  canNext: boolean;
+  /** What the taskbar preview zooms in on; null shows the whole window. */
+  cover: DesktopArea | null;
+}
+
 export interface DesktopBridge {
   platform: string;
   features?: readonly string[];
   showMainWindow?: () => Promise<void>;
   onCommand?: (listener: (command: string) => void) => () => void;
+  setNowPlaying?: (state: DesktopNowPlaying) => Promise<void>;
+  setRecent?: (items: { title: string; path: string }[]) => Promise<void>;
+  /** A page chosen from the "Jump back in" list outside the window. */
+  onOpen?: (listener: (path: string) => void) => () => void;
   getUpdate?: () => Promise<DesktopUpdate | null>;
   onUpdate?: (listener: (update: DesktopUpdate) => void) => () => void;
   installUpdate?: () => Promise<void>;

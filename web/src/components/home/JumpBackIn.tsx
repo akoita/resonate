@@ -3,20 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { getPublicPlaylistAPI, getRecentListening, getRelease, type RecentPlayItem } from "../../lib/api";
-import { catalogArtistPlaybackTracks } from "../../lib/catalogArtistPlayback";
-import { resolveCardQueueTracks } from "../../lib/cardQueue";
+import { getRecentListening, type RecentPlayItem } from "../../lib/api";
 import {
   formatRecentAge,
   JUMP_BACK_IN_LIMIT,
   mergeJumpBackIn,
   type JumpBackInIcon,
   type JumpBackInItem,
-  type JumpBackInPlay,
 } from "../../lib/jumpBackIn";
-import type { LocalTrack } from "../../lib/localLibrary";
+import { resolveJumpBackInPlay } from "./jumpBackInPlay";
 import { usePlayer } from "../../lib/playerContext";
-import { publicPlaylistTrackToLocal } from "../../lib/publicPlaylistTracks";
 import {
   clearRecent,
   readRecentClearedAt,
@@ -24,7 +20,6 @@ import {
   RECENT_VIEWS_CHANGED_EVENT,
   type RecentView,
 } from "../../lib/recentViews";
-import { queueableTracks } from "../library/trackAvailability";
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
@@ -43,35 +38,6 @@ import { HomeShelf } from "./HomeShelf";
 const JUMP_ITEM_WIDTH = 280;
 
 type PlaysState = { status: "loading" } | { status: "ready"; items: RecentPlayItem[] } | { status: "error" };
-
-async function resolvePlay(play: JumpBackInPlay, token: string | null): Promise<{
-  tracks: LocalTrack[];
-  startIndex: number;
-  options?: { playlistId: string; publicPlaylist: boolean };
-}> {
-  const startAt = (tracks: LocalTrack[], trackId?: string) =>
-    Math.max(0, trackId ? tracks.findIndex((track) => track.id === trackId) : 0);
-  if (play.kind === "release") {
-    const tracks = catalogArtistPlaybackTracks([await getRelease(play.releaseId)]);
-    return { tracks, startIndex: startAt(tracks, play.resumeTrackId) };
-  }
-  if (play.kind === "playlist") {
-    const playlist = await getPublicPlaylistAPI(play.playlistId, token ?? undefined);
-    const tracks = queueableTracks(playlist?.tracks ?? []).map(publicPlaylistTrackToLocal);
-    return {
-      tracks,
-      startIndex: startAt(tracks, play.resumeTrackId),
-      options: { playlistId: play.playlistId, publicPlaylist: !play.isOwner },
-    };
-  }
-  const tracks = await resolveCardQueueTracks({
-    kind: "artistRef",
-    title: play.name,
-    artistId: play.artistId,
-    name: play.name,
-  });
-  return { tracks, startIndex: 0 };
-}
 
 export function JumpBackInSkeleton() {
   return (
@@ -253,7 +219,7 @@ export function JumpBackIn() {
       if (!item.play) return;
       setBusyKey(item.key);
       try {
-        const { tracks, startIndex, options } = await resolvePlay(item.play, token);
+        const { tracks, startIndex, options } = await resolveJumpBackInPlay(item.play, token);
         if (tracks.length === 0) {
           addToast({ type: "info", title: "Nothing to play", message: `${item.title} has no playable tracks right now.` });
           return;

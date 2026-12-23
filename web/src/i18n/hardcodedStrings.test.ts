@@ -30,6 +30,7 @@ const MIGRATED_FILES = [
   "src/components/layout/TopbarSearch.tsx",
   "src/components/legal/LegalFooter.tsx",
   "src/components/player/MiniPlayer.tsx",
+  "src/components/settings/DesktopSettingsPanel.tsx",
   "src/components/player/SessionDock.tsx",
   "src/components/release/MoreByArtist.tsx",
   "src/components/release/ReleaseAbout.tsx",
