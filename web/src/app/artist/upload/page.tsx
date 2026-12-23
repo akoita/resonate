@@ -18,6 +18,7 @@ import { CoverPicker } from "../../../components/upload/CoverPicker";
 import { RightsEvidenceFields } from "../../../components/upload/RightsEvidenceFields";
 import StakeDepositCard from "../../../components/upload/StakeDepositCard";
 import { StakeFundingPanel } from "../../../components/upload/StakeFundingPanel";
+import { DraftStatus, UploadDrafts } from "../../../components/upload/UploadDrafts";
 import { UploadFold } from "../../../components/upload/UploadFold";
 import UploadLimitsNotice, { describeUploadAllowance } from "../../../components/upload/UploadLimitsNotice";
 import { UploadDone, UploadProgress, type UploadStage } from "../../../components/upload/UploadProgress";
@@ -26,6 +27,7 @@ import styles from "../../../components/upload/upload.module.css";
 import { useAttestAndStake } from "../../../hooks/useContracts";
 import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { usePublishDeposit } from "../../../hooks/usePublishDeposit";
+import { useUploadDraft } from "../../../hooks/useUploadDraft";
 import {
   getArtistMe,
   getMyUploadLimits,
@@ -63,6 +65,7 @@ import {
   type UploadTrack,
 } from "../../../lib/releaseUpload";
 import { ConfirmationClosedError, passkeyPromptClosed } from "../../../lib/signedInAccount";
+import { markDraftPublishing, openUploadDraft } from "../../../lib/uploadDrafts";
 import {
   EMPTY_UPLOAD_RIGHTS_EVIDENCE,
   hasUploadRightsEvidence,
@@ -112,7 +115,7 @@ function UploadStudio() {
   const t = useTranslations("Upload");
   const format = useFormatter();
   const router = useRouter();
-  const { token, address, openAccount } = useAuth();
+  const { token, address, userId, openAccount } = useAuth();
   const byEmail = useSyncExternalStore(subscribeNothing, () => signedInWithEmail(), () => false);
   const { addToast } = useToast();
   const { surfaces } = useProductSurfaces();
@@ -138,6 +141,16 @@ function UploadStudio() {
   const mounted = useRef(true);
 
   const deposit = usePublishDeposit(tracks.length);
+
+  // Kept in this browser as it is filled in, until it is published. A file
+  // whose tags are still being read is saved once they are.
+  const unfinished = useMemo(
+    () => tracks.length === 0 || tracks.some((track) => track.status === "reading")
+      ? null
+      : { release: draft, typeChosen, primaryArtist: selectedPrimaryArtist, evidence, tracks },
+    [draft, typeChosen, selectedPrimaryArtist, evidence, tracks],
+  );
+  const saved = useUploadDraft(userId, unfinished);
 
   // #1492: the artist saved in the file comes first. The account's own name
   // fills in only when the file names nobody, and never for a manager or label.
@@ -326,7 +339,10 @@ function UploadStudio() {
 
   const removeTrack = (id: string) => {
     // Without a track there is no release: the next file starts from its own title and cover.
-    if (tracks.length === 1) return startAgain();
+    if (tracks.length === 1) {
+      void saved.discard(saved.id);
+      return startAgain();
+    }
     if (playingId === id) stopListening();
     setTracks((prev) => prev.filter((track) => track.id !== id));
   };
@@ -369,6 +385,27 @@ function UploadStudio() {
     setChecked(false);
     setFailure(null);
     setDone(null);
+    saved.switchTo();
+  };
+
+  const saveAndClose = async () => {
+    if (await saved.saveNow()) startAgain();
+  };
+
+  /** Opens an unfinished release where it was left. False when its files are gone. */
+  const openDraft = async (id: string): Promise<boolean> => {
+    const content = userId ? await openUploadDraft(id, userId) : null;
+    if (!content) return false;
+    startAgain();
+    saved.switchTo(id);
+    // A draft saved by an older version may lack newer fields.
+    setDraft({ ...emptyReleaseDraft(), ...content.release });
+    setTypeChosen(content.typeChosen);
+    setSelectedPrimaryArtist(content.primaryArtist);
+    setEvidence({ ...EMPTY_UPLOAD_RIGHTS_EVIDENCE, ...content.evidence });
+    setTracks(content.tracks);
+    window.scrollTo({ top: 0 });
+    return true;
   };
 
   const sendEvidence = async (releaseId: string) => {
@@ -418,6 +455,7 @@ function UploadStudio() {
     const leaving = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", leaving);
     setStage({ step: "confirm" });
+    markDraftPublishing(saved.id, true);
 
     try {
       if (!token || !address) throw new Error("Not authenticated");
@@ -484,6 +522,7 @@ function UploadStudio() {
         { subjectType: "release", subjectId: result.releaseId },
       );
       if (hasEvidence) void sendEvidence(result.releaseId);
+      void saved.discard(saved.id);
 
       if (mounted.current) {
         setDone({ releaseId: result.releaseId, title: release.releaseTitle.trim() });
@@ -507,6 +546,7 @@ function UploadStudio() {
       else addToast({ type: "error", title: t("failedTitle"), message: text, duration: 10000 });
     } finally {
       window.removeEventListener("beforeunload", leaving);
+      markDraftPublishing(saved.id, false);
       setStage(null);
     }
   };
@@ -557,6 +597,7 @@ function UploadStudio() {
             <h1 className={styles.title}>{t("title")}</h1>
             <p className={styles.lede}>{t("lede")}</p>
           </header>
+          {userId ? <UploadDrafts owner={userId} onOpen={openDraft} onDelete={saved.discard} /> : null}
           {dropZone(false)}
           {problems}
           {described?.close ? <UploadLimitsNotice allowance={allowance} trackCount={1} /> : null}
@@ -595,6 +636,7 @@ function UploadStudio() {
         <header className={styles.header}>
           <h1 className={styles.title}>{t("reviewTitle")}</h1>
           <p className={styles.lede}>{t("reviewLede")}</p>
+          <DraftStatus state={saved.state} disabled={reading} onClose={() => void saveAndClose()} />
         </header>
 
         <section className={styles.release}>

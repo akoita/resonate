@@ -727,3 +727,96 @@
   justify-content: center;
   min-height: 50px;
 }
+
+/* Unfinished releases, kept in this browser. */
+.drafts {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(14px, 3.5vw, 22px);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.drafts h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.drafts ul {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drafts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.drafts li:last-child {
+  padding-bottom: 0;
+}
+
+.drafts li > .error {
+  flex-basis: 100%;
+}
+
+.draftCover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--color-muted);
+  background: var(--r-surface-highest);
+}
+
+.draftCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.draftText {
+  display: grid;
+  flex: 1 1 180px;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.draftText small,
+.draftBusy {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.draftActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.draftStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.draftStatus .suggestion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
