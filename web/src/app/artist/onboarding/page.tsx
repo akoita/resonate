@@ -16,6 +16,7 @@ import {
   updateArtistProfile,
   uploadArtistImage,
   type ArtistProfile,
+  type ArtistUploadsFor,
 } from "../../../lib/api";
 import { INVITE_STATUS_MESSAGES } from "../../../lib/invitationCopy";
 import { singleProfileLink } from "../../../lib/artistProfileForm";
@@ -25,6 +26,7 @@ import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { useToast } from "../../../components/ui/Toast";
 import AuthGate from "../../../components/auth/AuthGate";
+import { UploadsForChoice } from "../../../components/artist/UploadsForChoice";
 import { ArtistPicturePicker } from "../../../components/artist/ArtistPicturePicker";
 import { recordProductAnalytics } from "../../../lib/productAnalytics";
 import { ArtistParticipationPanel } from "../../../components/participation/ArtistParticipationPanel";
@@ -74,6 +76,8 @@ function ArtistOnboardingPageContent() {
   const { addToast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Asked first: the words and the suggested credit depend on it. */
+  const [uploadsFor, setUploadsFor] = useState<ArtistUploadsFor | null>(null);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [link, setLink] = useState("");
@@ -216,7 +220,7 @@ function ArtistOnboardingPageContent() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!token || !uploadsFor) return;
 
     const profileLink = link.trim() ? singleProfileLink(link) : null;
     const badName = !name.trim();
@@ -244,6 +248,7 @@ function ArtistOnboardingPageContent() {
       // The account's own wallet stays the payout address; Settings, Get paid shows it.
       const created = await createArtist(token, {
         displayName: name.trim(),
+        uploadsFor,
         ...(address ? { payoutAddress: address } : {}),
       });
       setIsNewArtist(true);
@@ -289,7 +294,7 @@ function ArtistOnboardingPageContent() {
   if (step === "done" && artist) {
     const isUpload = nextPath === UPLOAD_PATH;
     content = (
-      <SetupCard title={t("doneTitle", { name: artist.displayName })} lede={isUpload ? t("doneUpload") : t("doneContinue")}>
+      <SetupCard title={t("doneTitle", { name: artist.displayName })} lede={isUpload ? t(`${artist.uploadsFor ?? "own"}.doneUpload`) : t("doneContinue")}>
         <div className={styles.donePicture}>
           {artist.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- the artist's own uploaded picture
@@ -353,15 +358,18 @@ function ArtistOnboardingPageContent() {
     content = (
       <SetupCard step={1} title={t("profileTitle")} lede={t("profileLede")}>
         <form onSubmit={handleSubmit} className={styles.form} noValidate>
+          <UploadsForChoice value={uploadsFor} onChange={setUploadsFor} disabled={isSubmitting} />
+          {uploadsFor ? (
+          <>
           <ArtistPicturePicker name={name} file={picture} onChange={setPicture} disabled={isSubmitting} />
 
           <div className={styles.field}>
-            <label htmlFor="artist-name">{t("name")}</label>
+            <label htmlFor="artist-name">{t(`${uploadsFor}.name`)}</label>
             <Input
               id="artist-name"
               name="artist-name"
               className={`ui-input ${styles.nameInput}`}
-              placeholder={t("namePlaceholder")}
+              placeholder={t(`${uploadsFor}.namePlaceholder`)}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -374,16 +382,16 @@ function ArtistOnboardingPageContent() {
               aria-describedby="artist-name-hint"
             />
             <p id="artist-name-hint" className={nameError ? styles.error : styles.hint} role="status">
-              {nameError ? t("nameMissing") : t("nameHint")}
+              {nameError ? t(`${uploadsFor}.nameMissing`) : t(`${uploadsFor}.nameHint`)}
             </p>
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="artist-bio">{t("bio")} <span className={styles.optional}>{t("optional")}</span></label>
+            <label htmlFor="artist-bio">{t(`${uploadsFor}.bio`)} <span className={styles.optional}>{t("optional")}</span></label>
             <Input
               id="artist-bio"
               name="artist-bio"
-              placeholder={t("bioPlaceholder")}
+              placeholder={t(`${uploadsFor}.bioPlaceholder`)}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               autoComplete="off"
@@ -419,6 +427,8 @@ function ArtistOnboardingPageContent() {
             {isSubmitting ? t("saving") : t("continue")}
           </Button>
           <p className={styles.later}>{t("later")}</p>
+          </>
+          ) : null}
         </form>
       </SetupCard>
     );

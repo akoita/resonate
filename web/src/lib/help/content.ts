@@ -5445,7 +5445,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open Upload and drop your song, or several for an EP or album. Resonate reads the title, artist, genre and cover saved in the file.",
-              "Check them, and tap the cover to change it.",
+              "Check them, and tap the cover to change it. Artist on this release is the name listeners will see.",
               "Say whether AI helped make each track.",
               "Choose Publish and confirm with your passkey. Keep the tab open until your files are sent.",
             ],
@@ -5820,7 +5820,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["agreement", "participation agreement", "terms", "accept", "consent", "choices", "remix consent", "collectibles", "stems for sale", "ai", "ai remix", "approval", "withdraw consent", "history", "agents", "ai agents", "focus session", "licensing", "ai training"],
+    keywords: ["agreement", "participation agreement", "terms", "accept", "consent", "choices", "remix consent", "collectibles", "stems for sale", "ai", "ai remix", "approval", "withdraw consent", "history", "agents", "ai agents", "focus session", "licensing", "ai training", "manager", "label", "artists I manage", "my own music"],
     sections: [
       {
         id: "accept",
@@ -5828,11 +5828,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Setting up an artist profile takes two short steps. The first is your artist name, with a picture, one line about you and a link if you like.",
+            text: "Setting up a profile takes two short steps. First say whose music you upload, then add your name, with a picture, one line about you and a link if you like.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "My own music", description: "You are the artist. An upload suggests your artist name when the file does not name one, and you can change it there." },
+              { term: "Artists I manage", description: "You are a manager or a label. Your name is for your account, and you choose the artist listeners see on each release." },
+            ],
           },
           {
             kind: "paragraph",
-            text: "The second is the artist participation agreement and four choices about how your music may be used. Read it, set your choices, tick that you accept and select Accept and continue. Resonate keeps the version you accepted and the date.",
+            text: "Switch between the two in Settings → Artist. Music already uploaded doesn't change.",
+          },
+          {
+            kind: "paragraph",
+            text: "The second step is the artist participation agreement and four choices about how your music may be used. Read it, set your choices, tick that you accept and select Accept and continue. Resonate keeps the version you accepted and the date.",
           },
           {
             kind: "figure",

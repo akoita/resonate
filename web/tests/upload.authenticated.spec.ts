@@ -57,7 +57,7 @@ test.describe("Authenticated upload", () => {
     await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
     await expect(page.getByLabel("Track title")).toHaveValue("Paper Moons");
     await expect(page.getByLabel("Genre")).toHaveValue("Electronic");
-    await expect(page.getByLabel("Artist", { exact: true })).not.toHaveValue("");
+    await expect(page.getByLabel("Artist on this release", { exact: true })).toHaveValue("Aya Lune");
     await expect(page.locator('label[for="release-cover"] img')).toBeVisible();
 
     await page.getByRole("button", { name: "Publish", exact: true }).click();

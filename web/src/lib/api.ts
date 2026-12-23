@@ -76,6 +76,7 @@ import type {
   ArtistParticipationStatus,
   ArtistProfile,
   ArtistRemixConsent,
+  ArtistUploadsFor,
   ArtistSearchResult,
   ArtistSettingsResponse,
   ArtistSocialLinks,
@@ -562,6 +563,8 @@ export async function getArtistMe(token: string) {
   const isMockAuth = (typeof window !== "undefined" && localStorage.getItem("resonate.mock_auth") === "true") || process.env.NEXT_PUBLIC_MOCK_AUTH === "true";
 
   if (isMockAuth) {
+    // Artist setup tests need an account that has no profile yet.
+    if (typeof window !== "undefined" && localStorage.getItem("resonate.mock_artist") === "none") return null;
     return {
       id: "test-artist-id",
       userId: "test-user",
@@ -619,13 +622,13 @@ export async function getArtistSettings(token: string, artistId: string) {
 export async function updateArtistSettings(
   token: string,
   artistId: string,
-  input: { remixConsent: ArtistRemixConsent },
+  input: { remixConsent?: ArtistRemixConsent; uploadsFor?: ArtistUploadsFor },
 ) {
   return apiRequest<ArtistSettingsResponse>(
     `/artists/${encodeURIComponent(artistId)}/settings`,
     {
       method: "PATCH",
-      body: JSON.stringify({ remixConsent: input.remixConsent }),
+      body: JSON.stringify(input),
       silentErrorCodes: [403, 404],
     },
     token,
@@ -1342,7 +1345,7 @@ export const { getArtistFollowStatus, followArtist, unfollowArtist } = sharedApi
 
 export async function createArtist(
   token: string,
-  input: { displayName: string; payoutAddress?: string }
+  input: { displayName: string; payoutAddress?: string; uploadsFor?: ArtistUploadsFor }
 ) {
   return apiRequest<ArtistProfile>(
     "/artists",

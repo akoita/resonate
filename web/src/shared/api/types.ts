@@ -418,7 +418,12 @@ export type ArtistProfile = {
   website?: string | null;
   socialLinks?: ArtistSocialLinks | null;
   remixConsent?: ArtistRemixConsent | null;
+  /** Whose music the account uploads. Only the owner's own view carries it; null when never answered. */
+  uploadsFor?: ArtistUploadsFor | null;
 };
+
+/** "own": the account is the artist. "managed": a manager or label credits each release's artist. */
+export type ArtistUploadsFor = "own" | "managed";
 
 export type ArtistRemixConsent = "allowed" | "disabled";
 
@@ -426,6 +431,7 @@ export type ArtistSettingsResponse = {
   schemaVersion: "artist-settings/v1";
   artistId: string;
   remixConsent: ArtistRemixConsent;
+  uploadsFor: ArtistUploadsFor | null;
   updatedAt: string;
 };
 

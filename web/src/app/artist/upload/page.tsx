@@ -37,6 +37,7 @@ import {
   type ArtistSearchResult,
   type UploadAllowance,
 } from "../../../lib/api";
+import { suggestedCredit } from "../../../lib/artistCredit";
 import { CATALOG_GENRE_OPTIONS, MOOD_TAG_OPTIONS } from "../../../lib/catalogVocabulary";
 import { hasCompositionErrors, validateCompositionDraft } from "../../../lib/composition";
 import { extractMetadata } from "../../../lib/metadataExtractor";
@@ -134,11 +135,10 @@ function UploadStudio() {
 
   const deposit = usePublishDeposit(tracks.length);
 
-  // #1492: only a self-managed (non-manager) profile's name may prefill the
-  // credited artist. A manager account's name is an account label, not the
-  // artist the music is by; it is offered as a button instead. When the profile
-  // carries no type we cannot tell, so we do not prefill either.
-  const creditPrefill = profile?.profileType && profile.profileType !== "manager" ? profile.displayName : "";
+  // #1492: the artist saved in the file comes first. The account's own name
+  // fills in only when the file names nobody, and never for a manager or label.
+  const nameSuggestion = useRef("");
+  const tagsRead = useRef(false);
 
   useEffect(() => {
     if (!token) return;
@@ -147,9 +147,9 @@ function UploadStudio() {
       .then((mine) => {
         if (cancelled) return;
         setProfile(mine);
-        if (mine?.profileType && mine.profileType !== "manager") {
-          setDraft((prev) => ({ ...prev, primaryArtist: prev.primaryArtist || mine.displayName }));
-        }
+        nameSuggestion.current = suggestedCredit(mine);
+        // A file read before the profile arrived is still waiting for a name.
+        if (tagsRead.current) setDraft((prev) => ({ ...prev, primaryArtist: prev.primaryArtist || nameSuggestion.current }));
       })
       .catch(() => {
         if (!cancelled) setProfile(null);
@@ -243,6 +243,7 @@ function UploadStudio() {
     // A cover the server would refuse is redrawn; one that cannot be opened is left out.
     const artworkBlob = meta.artworkBlob ? await prepareReleaseCover(meta.artworkBlob).catch(() => undefined) : undefined;
     const credited = meta.artist || meta.albumArtist || "";
+    tagsRead.current = true;
     setTracks((prev) => prev.map((entry) =>
       entry.id !== track.id
         ? entry
@@ -253,7 +254,7 @@ function UploadStudio() {
             metadata: {
               ...entry.metadata,
               title: entry.metadata.title === track.metadata.title ? meta.title || entry.metadata.title : entry.metadata.title,
-              artist: entry.metadata.artist || (!draft.primaryArtist && !creditPrefill ? credited : ""),
+              artist: entry.metadata.artist || (!draft.primaryArtist ? credited : ""),
               isrc: entry.metadata.isrc || meta.isrc || "",
             },
           },
@@ -262,9 +263,7 @@ function UploadStudio() {
       ...prev,
       // The album, or the song's own title when it is the only one.
       releaseTitle: prev.releaseTitle || meta.album || (only ? meta.title : "") || "",
-      // #1492: the file's embedded credit outranks any account label;
-      // only a self-managed profile name may prefill ahead of it.
-      primaryArtist: prev.primaryArtist || creditPrefill || credited,
+      primaryArtist: prev.primaryArtist || credited || nameSuggestion.current,
       genre: prev.genre || meta.genre || "",
       // No copyright field on a release: a ℗ line beats an empty label.
       label: prev.label || meta.label || meta.copyright || "",
@@ -356,7 +355,8 @@ function UploadStudio() {
   const startAgain = () => {
     stopListening();
     setTracks([]);
-    setDraft(emptyReleaseDraft(creditPrefill));
+    setDraft(emptyReleaseDraft());
+    tagsRead.current = false;
     setTypeChosen(false);
     setSelectedPrimaryArtist(null);
     setEvidence(EMPTY_UPLOAD_RIGHTS_EVIDENCE);
@@ -624,7 +624,7 @@ function UploadStudio() {
                 }}
               />
               {missing("primaryArtist") ? <p id="release-artist-error" className={styles.error}>{t("primaryArtistMissing")}</p> : null}
-              {!credited && ownName ? (
+              {!credited && ownName && profile?.uploadsFor !== "managed" ? (
                 <button
                   type="button"
                   className={styles.suggestion}

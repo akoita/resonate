@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getArtistMe, type ArtistProfile } from "../../lib/api";
+import { UploadsForSettings } from "./UploadsForSettings";
 import { ArtistParticipationPanel } from "../participation/ArtistParticipationPanel";
 
 type Props = {
@@ -11,7 +12,8 @@ type Props = {
 
 /**
  * Settings → Artist (#2666): the participation agreement the artist accepted
- * and their consent choices, which replace the single remix switch.
+ * and their consent choices, which replace the single remix switch. Above it,
+ * whose music the account uploads.
  */
 export default function ArtistParticipationSettingsPanel({ token }: Props) {
   const [artist, setArtist] = useState<ArtistProfile | null | undefined>(undefined);
@@ -32,6 +34,8 @@ export default function ArtistParticipationSettingsPanel({ token }: Props) {
   }, [token]);
 
   return (
+    <>
+    {artist && token ? <UploadsForSettings token={token} artist={artist} /> : null}
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
@@ -53,5 +57,6 @@ export default function ArtistParticipationSettingsPanel({ token }: Props) {
         <ArtistParticipationPanel token={token} artistId={artist.id} mode="settings" />
       )}
     </div>
+    </>
   );
 }

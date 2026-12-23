@@ -101,7 +101,7 @@ export class ArtistController {
     updateSettings(
         @Request() req: any,
         @Param("id") id: string,
-        @Body() body: { remixConsent?: unknown },
+        @Body() body: { remixConsent?: unknown; uploadsFor?: unknown },
     ) {
         return this.artistService.updateSettings(req.user.userId, id, body);
     }

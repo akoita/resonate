@@ -1821,7 +1821,7 @@ export class CatalogService implements OnModuleInit {
   ) {
     const managerArtist = await tx.artist.findUnique({
       where: { id: input.managerArtistId },
-      select: { id: true, displayName: true },
+      select: { id: true, displayName: true, uploadsFor: true },
     });
     if (!managerArtist) {
       throw new BadRequestException("Release manager artist profile was not found");
@@ -1865,6 +1865,7 @@ export class CatalogService implements OnModuleInit {
         const resolution = await this.findOrCreatePublicArtistProfile(
           tx,
           credit.displayName || managerArtist.displayName,
+          managerArtist.uploadsFor === "own" ? managerArtist.id : null,
         );
         artist = resolution.artist;
         identityStatus = resolution.identityStatus;
@@ -1889,6 +1890,8 @@ export class CatalogService implements OnModuleInit {
   private async findOrCreatePublicArtistProfile(
     tx: Prisma.TransactionClient,
     displayName: string,
+    /** The uploader's account profile when it is the artist: its name is no sign of a second artist. */
+    ownAccountArtistId: string | null,
   ) {
     const normalizedDisplayName = normalizeCreditName(displayName);
     if (!normalizedDisplayName) {
@@ -1896,7 +1899,10 @@ export class CatalogService implements OnModuleInit {
     }
 
     const matches = await tx.artist.findMany({
-      where: { displayName: { equals: normalizedDisplayName, mode: "insensitive" } },
+      where: {
+        displayName: { equals: normalizedDisplayName, mode: "insensitive" },
+        ...(ownAccountArtistId ? { id: { not: ownAccountArtistId } } : {}),
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     if (matches.length === 1 && matches[0].profileType === "public_artist" && matches[0].userId === null) {

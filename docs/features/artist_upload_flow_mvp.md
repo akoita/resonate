@@ -87,9 +87,9 @@ See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup 
    next.
 
 A cover within the server's limits is sent as chosen; a larger one is shrunk in
-the browser (`lib/releaseCover.ts`). An account that manages other artists is
-offered its own name as the credited artist with one tap, and it is never filled
-in silently (#1492). `lib/releaseUpload.ts` builds the request; its test pins
+the browser (`lib/releaseCover.ts`). The artist comes from the file. When the file
+names nobody, the account's name is filled in if it said it uploads its own music; a manager's or label's name never is
+(#1492, `lib/artistCredit.ts`, [Artist Profile](artist_profile.md)). `lib/releaseUpload.ts` builds the request; its test pins
 the payload. The rights evidence and deposit panels are still in English only.
 
 ## Deposit mode and upload limits (#2659)

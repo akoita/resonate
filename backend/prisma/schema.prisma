@@ -1173,6 +1173,11 @@ model Artist {
   summary                   String?                       @db.Text
   socialLinks               Json?
   website                   String?
+  /// Whose music the account uploads, as its owner answered: "own" (they are
+  /// the artist) or "managed" (a manager or label). Null when never answered.
+  /// It sets wording, the suggested credit, and whether this account's name
+  /// makes a same-name credit ambiguous. Rights and `profileType` never depend on it.
+  uploadsFor                String?                       @db.VarChar(16)
   remixConsent              String                        @default("allowed")
   /// #2666 consent choices, recorded at artist onboarding and changed in
   /// Settings; every change is kept in ArtistConsentChange. Defaults keep the

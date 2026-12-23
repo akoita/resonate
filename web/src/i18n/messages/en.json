@@ -498,17 +498,11 @@
     "unreadable": "We couldn’t open this picture. Try a JPEG, PNG or WebP file."
   },
   "ArtistSetup": {
-    "signIn": "Sign in to set up your artist profile.",
+    "signIn": "Sign in to set up your profile.",
     "loading": "Getting things ready…",
     "step": "Step {step} of 2",
-    "profileTitle": "Create your artist profile",
-    "profileLede": "This is what listeners see next to your music.",
-    "name": "Artist name",
-    "namePlaceholder": "The name on your releases",
-    "nameHint": "Listeners see this name on every track.",
-    "nameMissing": "Add your artist name to continue.",
-    "bio": "One line about you",
-    "bioPlaceholder": "Night-time soul from Marseille",
+    "profileTitle": "Create your profile",
+    "profileLede": "You need one to publish music on Resonate.",
     "link": "A link",
     "linkPlaceholder": "instagram.com/yourname",
     "linkWrong": "This doesn’t look like a web address. Try something like instagram.com/yourname.",
@@ -521,12 +515,10 @@
     "acceptedTitle": "Agreement accepted",
     "acceptedText": "You can change your choices at any time in Settings.",
     "doneTitle": "You’re all set, {name}",
-    "doneUpload": "One track is enough to start. Your page fills up as you add more.",
-    "doneContinue": "Your artist profile is ready.",
+    "doneContinue": "Your profile is ready.",
     "uploadFirst": "Upload your first track",
-    "seePage": "See your artist page",
     "extrasFailedTitle": "Part of your profile wasn’t saved",
-    "extrasFailedText": "Your artist name is saved. Add the rest from your artist page.",
+    "extrasFailedText": "Your name is saved. Add the rest from your profile page.",
     "failedTitle": "Your profile wasn’t created",
     "tryAgain": "Something went wrong. Please try again.",
     "inviteTitle": "Artist profiles are by invitation",
@@ -536,7 +528,42 @@
     "inviteChecking": "Checking…",
     "inviteAcceptedTitle": "Invitation accepted",
     "inviteAcceptedText": "Welcome, founding artist. Set up your profile below.",
-    "inviteIsListener": "That is a listener invitation. An artist profile needs a founding-artist invitation."
+    "inviteIsListener": "That is a listener invitation. An artist profile needs a founding-artist invitation.",
+    "own": {
+      "name": "Artist name",
+      "namePlaceholder": "The name on your releases",
+      "nameHint": "Listeners see this name, unless a release names another artist.",
+      "nameMissing": "Add your artist name to continue.",
+      "bio": "One line about you",
+      "bioPlaceholder": "Night-time soul from Marseille",
+      "doneUpload": "One track is enough to start."
+    },
+    "managed": {
+      "name": "Manager or label name",
+      "namePlaceholder": "You or your label",
+      "nameHint": "This names your account. Listeners see the artist you choose on each release.",
+      "nameMissing": "Add your manager or label name to continue.",
+      "bio": "One line about what you do",
+      "bioPlaceholder": "Independent soul label from Marseille",
+      "doneUpload": "One track is enough to start. You choose its artist before you publish."
+    },
+    "seePage": "See your profile"
+  },
+  "UploadsFor": {
+    "question": "Whose music will you upload?",
+    "own": {
+      "label": "My own music",
+      "help": "You’re the artist, solo or in a band."
+    },
+    "managed": {
+      "label": "Artists I manage",
+      "help": "You’re a manager or a label."
+    },
+    "settingsTitle": "Whose music you upload",
+    "settingsLede": "With your own music, {name} is suggested when a file doesn’t name its artist. With artists you manage, you choose the artist on each release. Music already uploaded doesn’t change.",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "failed": "This wasn’t saved. Please try again."
   },
   "Upload": {
     "signIn": "Sign in to upload your music.",
@@ -560,7 +587,7 @@
     "releaseTitle": "Release title",
     "releaseTitlePlaceholder": "Night Drive",
     "releaseTitleMissing": "Give your release a title.",
-    "primaryArtist": "Artist",
+    "primaryArtist": "Artist on this release",
     "primaryArtistPlaceholder": "The name shown with this music",
     "primaryArtistMissing": "Say who this music is by.",
     "useName": "Use {name}",
