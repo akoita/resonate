@@ -21,23 +21,6 @@ server.listen(0, "127.0.0.1", () => {
     const { nativeImage } = require("electron");
     const png = nativeImage.createFromPath("src/start/icon.png").resize({ width: 16, height: 16 });
     const b = (flags, icon = png) => ({ icon, tooltip: "x", ...(flags ? { flags } : {}), click() {} });
-    const cases = {
-      "no flags, twice": [[b()], [b()]],
-      "enabled first": [[b(["enabled"])], [b()]],
-      "disabled first": [[b(["disabled"])], [b(["disabled"])]],
-      "no flags then three": [[b()], [b(), b(), b()]],
-      "three then three": [[b(), b(), b()], [b(), b(), b()]],
-      "nobackground": [[b(["nobackground"])]],
-      "empty flags": [[b([])], [b([])]],
-      "enabled then disabled": [[b(["enabled"]), b(["disabled"])]],
-    };
-    for (const [name, calls] of Object.entries(cases)) {
-      const w = new BrowserWindow({ width: 500, height: 400, title: name });
-      await new Promise((r) => setTimeout(r, 2000));
-      const out = [];
-      for (const call of calls) { out.push(w.setThumbarButtons(call)); await new Promise((r) => setTimeout(r, 300)); }
-      console.log("CALL", name, JSON.stringify(out)); w.destroy();
-    }
     console.log("bounds", JSON.stringify(win.getBounds()), win.getTitle());
     fs.writeFileSync("look/ready", "1");
     const on = (name, run) => { if (fs.existsSync(`look/${name}`)) { fs.unlinkSync(`look/${name}`); run(); } };

@@ -201,7 +201,8 @@ class SystemControls {
     const button = (shape, tooltip, command, enabled = true) => ({
       icon: this.icon(shape, { color }),
       tooltip,
-      flags: [enabled ? "enabled" : "disabled"],
+      // Electron 45 refuses the whole row when a button has the documented "enabled" flag.
+      ...(enabled ? {} : { flags: ["disabled"] }),
       click: () => this.send(command),
     });
     this.win.setThumbarButtons([

@@ -232,7 +232,7 @@ describe("controls outside the window", () => {
     assert.deepEqual(last("clip")[1], { x: 15, y: 30, width: 450, height: 450 });
     assert.deepEqual(last("badge").slice(1), ["play", "Playing"]);
     const buttons = last("buttons")[1];
-    assert.deepEqual(buttons.map((button) => [button.tooltip, button.flags[0]]), [["Previous", "disabled"], ["Pause", "enabled"], ["Next", "enabled"]]);
+    assert.deepEqual(buttons.map((button) => [button.tooltip, button.flags]), [["Previous", ["disabled"]], ["Pause", undefined], ["Next", undefined]]);
     buttons.forEach((button) => button.click());
     assert.deepEqual(sent, ["previous", "toggle-play", "next"]);
 
