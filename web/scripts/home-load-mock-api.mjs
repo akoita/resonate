@@ -102,6 +102,7 @@ function buildReleases() {
         createdAt: iso(-index - 1),
         artworkMimeType: "image/jpeg",
         processingStatus: "complete",
+        aiDisclosure: { level: "none", facets: [] },
         stems: [
           { id: `${trackId}_master`, trackId, type: "master", uri: `/catalog/releases/${id}/tracks/${trackId}/stream`, durationSeconds: 204 },
           ...(index % 2 === 0
@@ -129,6 +130,7 @@ function buildReleases() {
       releaseDate: iso(-index - 1),
       explicit: false,
       createdAt: iso(-index - 1),
+      aiDisclosure: { level: "none", facets: [] },
       artworkMimeType: "image/jpeg",
       artworkRevision: 1,
       tracks,
@@ -236,6 +238,7 @@ const trending = () =>
       releaseTitle: release.title,
       genre: release.genre,
       artworkUrl: null,
+      aiDisclosure: { level: "none", facets: [] },
       artworkMimeType: "image/jpeg",
       artworkRevision: 1,
       score: 40 - index,
