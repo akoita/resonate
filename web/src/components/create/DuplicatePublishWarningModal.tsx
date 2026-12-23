@@ -83,7 +83,7 @@ const styles: Record<string, React.CSSProperties> = {
   card: {
     position: "relative",
     width: "min(420px, 90vw)",
-    background: "linear-gradient(165deg, #232323 0%, #232323 100%)",
+    background: "var(--r-surface-mid, #232323)",
     borderRadius: "16px",
     border: "1px solid rgba(245, 158, 11, 0.25)",
     boxShadow:
