@@ -134,11 +134,7 @@ export function RemixTransportBar({
               ? "Stop"
               : "Play"
         }
-        className={`remix-transport-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
-          active
-            ? "bg-neutral-100 text-neutral-950 hover:bg-white"
-            : "bg-white/45 text-white hover:bg-white/45"
-        }`}
+        className="remix-transport-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 bg-[var(--r-play)] text-[var(--r-on-play)] hover:bg-[var(--r-play-soft)]"
         onClick={onToggle}
       >
         {status === "loading" ? (
@@ -173,9 +169,9 @@ export function RemixTransportBar({
                 type="button"
                 aria-pressed={pressed}
                 title={option.title}
-                className={`px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-300 ${
+                className={`px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${
                   pressed
-                    ? "bg-white/15 text-neutral-200"
+                    ? "bg-ds-primary-container/25 text-ds-primary"
                     : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"
                 }`}
                 onClick={() => {
@@ -190,13 +186,13 @@ export function RemixTransportBar({
       )}
 
       {loopLabel && (
-        <span className="remix-transport-loop inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 py-0.5 pl-2.5 pr-1 text-xs text-neutral-200">
+        <span className="remix-transport-loop inline-flex items-center gap-1 rounded-full border border-ds-primary/50 bg-ds-primary-container/15 py-0.5 pl-2.5 pr-1 text-xs text-ds-primary">
           <span>{loopLabel}</span>
           <button
             type="button"
             aria-label="Clear loop"
             title="Clear loop"
-            className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-neutral-200 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+            className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-ds-primary hover:bg-ds-primary-container/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
             onClick={onClearLoop}
           >
             <span aria-hidden="true">×</span>
@@ -215,7 +211,7 @@ export function RemixTransportBar({
               type="button"
               aria-label="Stop auditioning"
               title="Back to your arrangement"
-              className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-sky-200 hover:bg-sky-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+              className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-sky-200 hover:bg-sky-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
               onClick={onStopAudition}
             >
               <span aria-hidden="true">×</span>
@@ -259,7 +255,7 @@ function TransportVolume({
         aria-label={value.muted ? "Unmute" : "Mute"}
         aria-pressed={value.muted}
         title={value.muted ? "Unmute" : "Mute"}
-        className="remix-transport-mute flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-transparent text-zinc-300 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+        className="remix-transport-mute flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-transparent text-zinc-300 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
         onClick={onToggleMute}
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4">
@@ -291,7 +287,7 @@ function TransportVolume({
         max={VOLUME_SLIDER_MAX}
         step={1}
         value={value.muted ? 0 : percent}
-        className="remix-transport-volume-slider h-1 w-20 cursor-pointer bg-transparent accent-neutral-100"
+        className="remix-transport-volume-slider h-1 w-20 cursor-pointer bg-transparent accent-ds-primary"
         onChange={(event) =>
           onLevelChange(Number(event.target.value) / VOLUME_SLIDER_MAX)
         }

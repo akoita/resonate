@@ -426,7 +426,7 @@ export default function AdminDisputeQueue() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "var(--r-primary-soft)" }}><IconTool /></div>
+            <div style={{ color: "var(--r-on-surface-variant)" }}><IconTool /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Admin Dispute Queue
             </h1>
@@ -434,7 +434,7 @@ export default function AdminDisputeQueue() {
               {disputes.length + rightsRequests.length + trustedSourceRequests.length} pending
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.4)" }}>
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
             Review pending content disputes, release-rights upgrades, and trusted-source links
           </p>
         </div>
@@ -445,7 +445,7 @@ export default function AdminDisputeQueue() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "12px" }}>
             <div>
               <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>Trusted Source Requests</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "rgba(255,255,255,0.42)" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--r-on-surface-muted)" }}>
                 Proof-of-control requests that can upgrade an artist into the trusted-source account path.
               </p>
             </div>
@@ -488,7 +488,7 @@ export default function AdminDisputeQueue() {
                     <span style={{ fontSize: "13px", fontWeight: 700, color: "rgba(255,255,255,0.84)" }}>
                       {request.sourceName}
                     </span>
-                    <span style={{ fontSize: "11px", fontFamily: "monospace", color: "rgba(255,255,255,0.42)" }}>
+                    <span style={{ fontSize: "11px", fontFamily: "monospace", color: "var(--r-on-surface-muted)" }}>
                       {request.sourceKey}
                     </span>
                     {request.trustedSource?.domain && (
@@ -520,7 +520,7 @@ export default function AdminDisputeQueue() {
                   <div style={{ marginTop: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
                     <div>
                       <div style={sectionLabelStyle}>Evidence packet</div>
-                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "rgba(255,255,255,0.45)" }}>
+                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "var(--r-on-surface-muted)" }}>
                         {SUBMITTED_RIGHTS_EVIDENCE_COPY}
                       </div>
                     </div>
@@ -531,11 +531,11 @@ export default function AdminDisputeQueue() {
                             <span style={{ ...badgeStyle, borderColor: "rgba(56,189,248,0.25)", color: "#38bdf8", background: "rgba(56,189,248,0.06)" }}>
                               {bundle.purpose.replaceAll("_", " ")}
                             </span>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.42)" }}>
+                            <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
                               Submitted by {bundle.submittedByRole}
                             </span>
                           </div>
-                          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.32)" }}>
+                          <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
                             {new Date(bundle.createdAt).toLocaleString()}
                           </span>
                         </div>
@@ -650,7 +650,7 @@ export default function AdminDisputeQueue() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
             <div>
               <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>Release Rights Requests</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "rgba(255,255,255,0.42)" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--r-on-surface-muted)" }}>
                 Creator submissions requesting marketplace access for restricted releases.
               </p>
             </div>
@@ -726,7 +726,7 @@ export default function AdminDisputeQueue() {
                   <div style={{ marginTop: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
                     <div>
                       <div style={sectionLabelStyle}>Evidence packet</div>
-                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "rgba(255,255,255,0.45)" }}>
+                      <div style={{ marginTop: "4px", fontSize: "12px", lineHeight: 1.45, color: "var(--r-on-surface-muted)" }}>
                         {SUBMITTED_RIGHTS_EVIDENCE_COPY}
                       </div>
                     </div>
@@ -737,12 +737,12 @@ export default function AdminDisputeQueue() {
                             <span style={{ ...badgeStyle, borderColor: "rgba(255, 255, 255, 0.13)", color: "var(--r-primary-soft)", background: "rgba(255, 255, 255, 0.03)" }}>
                               {bundle.purpose.replaceAll("_", " ")}
                             </span>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.42)" }}>
+                            <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
                               Submitted by {bundle.submittedByRole}
                               {bundle.submittedByAddress ? ` ${bundle.submittedByAddress.slice(0, 6)}...${bundle.submittedByAddress.slice(-4)}` : ""}
                             </span>
                           </div>
-                          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.32)" }}>
+                          <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
                             {new Date(bundle.createdAt).toLocaleString()}
                           </span>
                         </div>
@@ -973,8 +973,8 @@ export default function AdminDisputeQueue() {
           }}>
             <IconCheckCircle />
           </div>
-          <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>Queue cleared</div>
-          <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.3)" }}>No disputes or rights reviews require attention right now</div>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>Queue cleared</div>
+          <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>No disputes or rights reviews require attention right now</div>
         </div>
       ) : disputes.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -1189,7 +1189,7 @@ const sectionLabelStyle: React.CSSProperties = {
   fontSize: "11px",
   textTransform: "uppercase",
   letterSpacing: "0.08em",
-  color: "rgba(255,255,255,0.42)",
+  color: "var(--r-on-surface-muted)",
   fontWeight: 600,
 };
 
@@ -1248,7 +1248,7 @@ const evidenceMetaLabelStyle: React.CSSProperties = {
   fontSize: "10px",
   textTransform: "uppercase",
   letterSpacing: "0.06em",
-  color: "rgba(255,255,255,0.36)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const evidenceMetaValueStyle: React.CSSProperties = {
@@ -1296,7 +1296,7 @@ const expandBtnStyle: React.CSSProperties = {
   borderRadius: "6px",
   padding: "2px 10px",
   fontSize: "11px",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   cursor: "pointer",
   transition: "all 0.15s",
 };
@@ -1345,7 +1345,7 @@ const actionGroupLabelStyle: React.CSSProperties = {
   fontWeight: 700,
   textTransform: "uppercase",
   letterSpacing: "0.1em",
-  color: "rgba(255,255,255,0.28)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const actionBtnStyle: React.CSSProperties = {

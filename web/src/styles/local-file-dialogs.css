@@ -18,7 +18,7 @@
   padding: 24px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #161616;
+  background: #202020;
   color: #fff;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
 }
@@ -133,7 +133,7 @@
 }
 
 .local-file-dialog__btn--primary:hover:not(:disabled) {
-  background: var(--r-primary);
+  background: var(--r-primary-hover);
   color: var(--r-on-primary);
 }
 
@@ -214,7 +214,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .local-file-dialog__grid {
@@ -228,7 +228,7 @@
 }
 
 .local-file-dialog__field input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--r-on-surface-muted);
 }
 
 .local-file-dialog__field input:disabled {
@@ -240,7 +240,7 @@
   align-self: center;
   margin: 0;
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 /* "Look up details" in Edit album (#2538). */

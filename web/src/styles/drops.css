@@ -25,7 +25,7 @@
 .drops-hero a,
 .drops-state a,
 .drops-pagination a {
-  color: var(--ds-primary);
+  color: var(--r-primary-soft);
   font-weight: 700;
 }
 
@@ -88,9 +88,9 @@
 }
 
 .drops-card-preview__button[aria-pressed="true"] {
-  border-color: var(--ds-primary);
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  border-color: var(--r-play);
+  background: var(--r-play);
+  color: var(--r-on-play);
 }
 
 .drops-card-preview__button:disabled {
@@ -108,7 +108,7 @@
   right: 24px;
   padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(12, 12, 12, 0.88);
+  background: rgba(25, 25, 25, 0.88);
   color: #fff;
   font-size: 11px;
   font-weight: 800;

@@ -23,7 +23,7 @@ const isMac = process.platform === "darwin";
 const START_PAGE = path.join(__dirname, "start", "start.html");
 const START_URL = pathToFileURL(START_PAGE).href;
 /** --r-canvas in the web app (web/src/styles/tokens.css) and start.css. */
-const CANVAS = "#0A0A0A";
+const CANVAS = "#171717";
 const TITLE_BAR_HEIGHT = 44;
 /**
  * A thin strip that moves the window on pages without the app's top bar: the

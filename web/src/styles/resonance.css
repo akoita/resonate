@@ -9,14 +9,14 @@
  */
 
 .rz-page {
-  --rz-ink: #090909;
-  --rz-violet: var(--r-primary-soft);
+  --rz-ink: #161616;
+  --rz-violet: var(--r-on-surface-variant);
   --rz-coral: #ff6b4a;
   --rz-text: #F5F5F5;
   --rz-muted: #F5F5F5;
   --rz-line: rgba(255, 255, 255, 0.12);
-  --rz-surface: #121212;
-  --rz-surface-high: #1B1B1B;
+  --rz-surface: #1D1D1D;
+  --rz-surface-high: #242424;
   --rz-hairline: rgba(255, 255, 255, 0.09);
   --rz-serif: var(--font-rz-serif), Georgia, "Times New Roman", serif;
   --rz-mono: var(--font-mono), ui-monospace, monospace;
@@ -271,8 +271,8 @@ button.rz-inline-link:disabled {
   place-items: center;
   overflow: hidden;
   border-radius: var(--r-radius-sm);
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
 }
 
 .rz-cover img {
@@ -514,7 +514,7 @@ button.rz-inline-link:disabled {
   padding: 0 10px;
   border-radius: var(--r-radius-sm);
   border: 1px solid var(--rz-line);
-  background: rgba(9, 9, 9, 0.8);
+  background: rgba(22, 22, 22, 0.8);
   color: var(--rz-text);
   font: inherit;
 }
@@ -853,7 +853,7 @@ button.rz-inline-link:disabled {
   padding: 8px 12px;
   border-radius: 999px;
   border: 1px solid var(--rz-line);
-  background: rgba(9, 9, 9, 0.6);
+  background: rgba(22, 22, 22, 0.6);
   color: var(--rz-text);
   font: inherit;
   font-size: 0.85rem;
@@ -878,13 +878,13 @@ button.rz-inline-link {
   padding: 20px;
   border: 1px solid var(--rz-line);
   border-radius: 20px;
-  background: #131313;
+  background: #1E1E1E;
   color: var(--rz-text);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
 }
 
 .rz-story-share::backdrop {
-  background: rgba(9, 9, 9, 0.7);
+  background: rgba(22, 22, 22, 0.7);
 }
 
 .rz-story-share-head {
@@ -1036,7 +1036,7 @@ button.rz-inline-link {
   padding: 6px;
   border-radius: 999px;
   border: 1px solid var(--rz-hairline);
-  background: rgba(9, 9, 9, 0.5);
+  background: rgba(22, 22, 22, 0.5);
 }
 
 .rz-progress {
@@ -1188,7 +1188,7 @@ button.rz-inline-link {
   margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(9, 9, 9, 0.78);
+  background: rgba(22, 22, 22, 0.78);
   border: 1px solid var(--rz-hairline);
   font-size: 0.8rem;
   color: var(--rz-text);
@@ -1334,7 +1334,7 @@ button.rz-inline-link {
 }
 
 .rz-chip-month:hover {
-  background: #262626;
+  background: #2C2C2C;
 }
 
 .rz-chip-month.is-selected {
@@ -1372,7 +1372,7 @@ button.rz-inline-link {
   place-items: center;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 35% 30%, #2A2A2A 0%, #0B0B0B 70%);
+    radial-gradient(circle at 35% 30%, #2F2F2F 0%, #181818 70%);
   box-shadow: inset 0 0 0 1px var(--rz-hairline);
 }
 
@@ -1436,11 +1436,11 @@ button.rz-inline-link {
   width: 4%;
   height: 52%;
   border-radius: 999px;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   transform-origin: 50% 4%;
   transform: rotate(24deg);
-  box-shadow: 0 0 0 1px rgba(9, 9, 9, 0.6);
+  box-shadow: 0 0 0 1px rgba(22, 22, 22, 0.6);
 }
 
 .rz-tonearm::before {
@@ -1486,7 +1486,7 @@ button.rz-inline-link {
   border: 1.5px solid var(--rz-coral);
   background: var(--rz-surface-high);
   transform: rotate(-6deg);
-  box-shadow: 0 18px 40px rgba(9, 9, 9, 0.6);
+  box-shadow: 0 18px 40px rgba(22, 22, 22, 0.6);
 }
 
 .rz-cover-sleeve {
@@ -1564,7 +1564,7 @@ button.rz-inline-link {
   bottom: 6%;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(18, 18, 18, 0.88);
+  background: rgba(29, 29, 29, 0.88);
   border: 1px solid var(--rz-hairline);
 }
 
@@ -1668,7 +1668,7 @@ button.rz-inline-link {
   z-index: 1;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(9, 9, 9, 0.8);
+  background: rgba(22, 22, 22, 0.8);
   font-family: var(--rz-mono);
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
@@ -1750,7 +1750,7 @@ button.rz-inline-link {
     position: static;
     padding: 0;
     background: none;
-    color: var(--rz-violet-text, var(--r-primary-soft));
+    color: var(--rz-violet-text, var(--r-on-surface-variant));
   }
 
   .rz-crate li.is-first .rz-crate-rank {

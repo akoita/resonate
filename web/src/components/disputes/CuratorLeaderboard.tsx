@@ -116,13 +116,13 @@ export default function CuratorLeaderboard() {
                 background: "rgba(255,255,255,0.06)",
                 fontSize: "12px",
                 fontWeight: 600,
-                color: "rgba(255,255,255,0.5)",
+                color: "var(--r-on-surface-muted)",
               }}>
                 {curators.length} curators
               </span>
             )}
           </div>
-          <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.4)" }}>
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
             Top curators protecting the platform from stolen content
           </p>
         </div>
@@ -143,8 +143,8 @@ export default function CuratorLeaderboard() {
           }}>
             <IconTrophy size={36} />
           </div>
-          <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>No curators yet</div>
-          <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.3)" }}>Be the first to flag stolen content and earn your place here</div>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>No curators yet</div>
+          <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>Be the first to flag stolen content and earn your place here</div>
         </div>
       ) : (
         <>
@@ -318,7 +318,7 @@ const copyBtnStyle: React.CSSProperties = {
   border: "none",
   cursor: "pointer",
   padding: "2px",
-  color: "rgba(255,255,255,0.3)",
+  color: "var(--r-on-surface-muted)",
   display: "inline-flex",
   alignItems: "center",
   borderRadius: "4px",
@@ -340,5 +340,5 @@ const rankStyle: React.CSSProperties = {
   textAlign: "center",
   fontSize: "13px",
   fontWeight: 700,
-  color: "rgba(255,255,255,0.35)",
+  color: "var(--r-on-surface-muted)",
 };

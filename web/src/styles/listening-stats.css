@@ -75,7 +75,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
 }
 
 .ls-title {
@@ -91,7 +91,7 @@
   padding: 4px;
   gap: 2px;
   border-radius: var(--r-radius-full);
-  background: rgba(9, 9, 9, 0.55);
+  background: rgba(22, 22, 22, 0.55);
   border: 1px solid var(--r-chrome-border);
 }
 
@@ -206,7 +206,7 @@
 .ls-tile {
   padding: var(--r-md);
   border-radius: var(--r-radius-lg);
-  background: rgba(9, 9, 9, 0.45);
+  background: rgba(22, 22, 22, 0.45);
   border: 1px solid var(--r-chrome-border);
   min-width: 0;
 }
@@ -233,7 +233,7 @@
 .ls-tile-note {
   font-size: 0.78rem;
   font-weight: 500;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
 }
 
 /* ── Cards ────────────────────────────────────────────── */
@@ -401,13 +401,13 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--r-radius-sm);
-  background: linear-gradient(135deg, #3D3D3D 0%, #3B3B3B 55%, #FF6B4A 140%);
+  background: linear-gradient(135deg, #3D3D3D 0%, #3C3C3C 55%, #FF6B4A 140%);
 }
 
-.ls-cover.is-tint-1 { background: var(--r-primary); color: var(--r-on-primary); }
+.ls-cover.is-tint-1 { background: var(--r-surface-highest); color: var(--r-on-surface); }
 .ls-cover.is-tint-2 { background: linear-gradient(135deg, #7A2E3A 0%, #FF6B4A 100%); }
-.ls-cover.is-tint-3 { background: linear-gradient(135deg, #1E1E1E 0%, #3B3B3B 100%); }
-.ls-cover.is-tint-4 { background: var(--r-primary); color: var(--r-on-primary); }
+.ls-cover.is-tint-3 { background: linear-gradient(135deg, #262626 0%, #3C3C3C 100%); }
+.ls-cover.is-tint-4 { background: var(--r-surface-highest); color: var(--r-on-surface); }
 
 .ls-cover img {
   width: 100%;
@@ -454,7 +454,7 @@
   padding: var(--r-md);
   border-radius: var(--r-radius-lg);
   background:
-    rgba(9, 9, 9, 0.35);
+    rgba(22, 22, 22, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.13);
   color: inherit;
   text-decoration: none;
@@ -476,8 +476,8 @@ a.ls-top-artist:hover {
   width: fit-content;
   padding: 2px 8px;
   border-radius: var(--r-radius-full);
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -576,8 +576,8 @@ a.ls-track-title:hover {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-on-surface-variant);
+  color: var(--r-canvas);
 }
 
 .ls-meter.is-thick {
@@ -620,7 +620,7 @@ a.ls-track-title:hover {
   justify-content: center;
   border: 0;
   border-radius: var(--r-radius-sm);
-  background: rgba(9, 9, 9, 0.55);
+  background: rgba(22, 22, 22, 0.55);
   color: #fff;
   cursor: pointer;
   opacity: 0;
@@ -635,7 +635,7 @@ a.ls-track-title:hover {
 @media (hover: none) {
   .ls-track-play {
     opacity: 1;
-    background: rgba(9, 9, 9, 0.35);
+    background: rgba(22, 22, 22, 0.35);
   }
 }
 
@@ -758,8 +758,8 @@ a.ls-track-title:hover {
   display: block;
   width: 100%;
   border-radius: var(--r-radius-md) var(--r-radius-md) 0 0;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-on-surface-variant);
+  color: var(--r-canvas);
 }
 
 .ls-moment.is-best .ls-moment-column > span {
@@ -859,7 +859,7 @@ a.ls-track-title:hover {
 .ls-split-bar > span {
   display: block;
   height: 100%;
-  background: var(--r-primary);
+  background: var(--r-on-surface-variant);
   border-right: 2px solid var(--r-surface-low);
 }
 
@@ -918,8 +918,8 @@ a.ls-track-title:hover {
 .ls-empty-visual span {
   width: 10px;
   border-radius: 4px 4px 0 0;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
 }
 
 .ls-empty-actions {

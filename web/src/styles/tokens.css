@@ -1,13 +1,13 @@
 :root {
   /* ══════════════════════════════════════════════════════════════
    * Brand (Resonate brand book, 2026-11)
-   * The four core colors from the brand book. The UI uses neutral greys
-   * plus Tomato (see "Quiet dark" below); the logo keeps all four. Guide: docs/brand/README.md.
+   * The four core colors from the brand book. The UI uses soft dark
+   * greys, violet accents and Tomato (see "Quiet dark" below). Guide: docs/brand/README.md.
    * Code that needs the hex values reads src/lib/brand.ts; keep in sync.
    * ══════════════════════════════════════════════════════════════ */
   --brand-jet-black: #08080F;
   --brand-pure-white: #FFFFFF;
-  --brand-hyacinth-blue: #7C5CFF;   /* logo and brand material only, not the UI */
+  --brand-hyacinth-blue: #7C5CFF;   /* the logo; the UI accent is --r-primary, tuned from it */
   --brand-tomato-red: #FF6B4A;      /* sound: playback, now playing, energy */
   --brand-font: var(--font-ds-body), "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   /* One brand typeface: the display slot points at the body face. */
@@ -26,11 +26,12 @@
   --color-surface: var(--ds-surface-low);
   --color-text: var(--ds-on-surface);
   --color-muted: var(--ds-on-surface-variant);
-  --color-accent: var(--ds-primary-container);
-  /* Mid grey, so the many `rgba(var(--color-accent-rgb), a)` tints and
-   * borders stay as quiet as they were tuned to be. Not the same colour as
-   * --color-accent, which is a full-strength light fill. */
-  --color-accent-rgb: 150, 150, 150;
+  /* Violet for text, borders and focus. For a filled button use --r-primary. */
+  --color-accent: var(--r-primary-soft);
+  /* For `rgba(var(--color-accent-rgb), a)` on things you press or select. */
+  --color-accent-rgb: 124, 92, 255;
+  /* The same, for quiet tints and borders on everything else. */
+  --r-neutral-rgb: 150, 150, 150;
   --color-accent-2: var(--ds-tertiary);
   --color-border: rgba(255, 255, 255, 0.08);
 
@@ -78,32 +79,35 @@
    * ══════════════════════════════════════════════════════════════ */
 
   /* Canvas & Surfaces */
-  --r-canvas: #0A0A0A;
-  --r-canvas-warm: #0A0A0A;
-  --r-surface-lowest: #0D0D0D;
-  --r-surface-low: #121212;
-  --r-surface-mid: #181818;
-  --r-surface-high: #222222;
-  --r-surface-highest: #2E2E2E;
+  --r-canvas: #171717;
+  --r-canvas-warm: #171717;
+  --r-surface-lowest: #131313;
+  --r-surface-low: #1D1D1D;
+  --r-surface-mid: #232323;
+  --r-surface-high: #2C2C2C;
+  --r-surface-highest: #373737;
 
   /* Text & Content */
   --r-on-surface: #F5F5F5;
   --r-on-surface-variant: #C8C8C8;
-  /* 5.4:1 on the lightest surface, 7.8:1 on canvas. */
+  /* 4.7:1 on the lightest surface, 7.1:1 on canvas. */
   --r-on-surface-muted: #A3A3A3;
 
   /* Outlines */
-  --r-outline: #2C2C2C;
-  --r-outline-variant: #1E1E1E;
+  --r-outline: #3A3A3A;
+  --r-outline-variant: #2B2B2B;
 
-  /* Primary: a light fill with dark text. Always pair --r-primary as a
-   * background with --r-on-primary, never with white text. */
-  --r-primary: #F5F5F5;
-  --r-primary-soft: #D4D4D4;
+  /* Primary: a violet fill with white text (4.9:1). It is too dim to be text
+   * on a dark surface: links, selected text and focus use --r-primary-soft. */
+  --r-primary: #7352FA;
+  --r-primary-hover: #6442EC;
+  --r-primary-soft: #A896FF;
+  --r-selected: rgba(124, 92, 255, 0.16);
+  --r-selected-border: rgba(168, 150, 255, 0.5);
   --r-primary-glow: transparent;
-  --r-on-primary: #0A0A0A;
-  --r-primary-container: #E5E5E5;
-  --r-focus: #F5F5F5;
+  --r-on-primary: #FFFFFF;
+  --r-primary-container: var(--r-primary);
+  --r-focus: var(--r-primary-soft);
 
   /* Secondary */
   --r-secondary: #C8C8C8;
@@ -150,12 +154,13 @@
 
   /* ══════════════════════════════════════════════════════════════
    * Quiet dark: intent layer (2026-12)
-   * One accent on neutral greys, so album covers carry the colour:
+   * Two flat accents on soft dark greys, so album covers carry the colour:
    *   • Tomato  (--r-play/...) = SOUND    → play, now playing, progress
-   *   • Light   (--r-primary)  = ACTION   → the other primary actions
-   *   • Greys                  = PLATFORM → everything else, AI included
+   *   • Violet  (--r-primary)  = ACTION   → buttons, links, what is selected
+   *   • Greys                  = PLATFORM → everything else: headings, labels,
+   *                                         icons, cards, AI included
    * No decorative gradients, coloured glows or gradient text.
-   * src/styles/quietDark.test.ts keeps violet from coming back.
+   * src/styles/quietDark.test.ts keeps violet in these tokens only.
    * These are *semantic intents* layered on top of the raw palette so
    * components can say "this is a play surface" rather than hardcoding hex.
    * ══════════════════════════════════════════════════════════════ */
@@ -167,7 +172,7 @@
   --r-play-glow: transparent;
   --r-on-play: #1A0800;
 
-  /* Agent / AI DJ: no colour of its own since the quiet dark theme. */
+  /* Agent / AI DJ: no colour of its own. */
   --r-agent: var(--r-primary);
   --r-agent-soft: var(--r-primary-soft);
   --r-agent-glow: transparent;
@@ -219,7 +224,7 @@
    */
   --ds-surface: var(--r-canvas);
   --ds-surface-dim: var(--r-canvas);
-  --ds-surface-bright: #3A3A3A;
+  --ds-surface-bright: #434343;
   --ds-surface-lowest: var(--r-surface-lowest);
   --ds-surface-low: var(--r-surface-low);
   --ds-surface-mid: var(--r-surface-mid);
@@ -228,7 +233,7 @@
   --ds-on-surface: var(--r-on-surface);
   --ds-on-surface-variant: var(--r-on-surface-variant);
   --ds-outline: #8C8C8C;
-  --ds-outline-variant: #444444;
+  --ds-outline-variant: #4D4D4D;
   --ds-primary: var(--r-primary-soft);
   --ds-on-primary: var(--r-on-primary);
   --ds-primary-container: var(--r-primary);
@@ -261,16 +266,29 @@
  * it's clear which side of the migration a class comes from.
  */
 @theme {
-  --color-ds-surface: #0A0A0A;
-  --color-ds-surface-low: #121212;
-  --color-ds-surface-mid: #181818;
-  --color-ds-surface-high: #222222;
+  /* Tailwind's zinc is near black with a blue cast. These put `*-zinc-*`
+   * classes on the same soft greys as the --r-* surfaces and text. */
+  --color-zinc-950: #131313;
+  --color-zinc-900: #1D1D1D;
+  --color-zinc-800: #2C2C2C;
+  --color-zinc-700: #434343;
+  --color-zinc-600: #5C5C5C;
+  --color-zinc-500: #969696;
+  --color-zinc-400: #A8A8A8;
+  --color-zinc-300: #C8C8C8;
+  --color-zinc-200: #E0E0E0;
+  --color-zinc-100: #F5F5F5;
+  --color-ds-surface: #171717;
+  --color-ds-surface-low: #1D1D1D;
+  --color-ds-surface-mid: #232323;
+  --color-ds-surface-high: #2C2C2C;
   --color-ds-on-surface: #F5F5F5;
   --color-ds-on-surface-variant: #C8C8C8;
-  --color-ds-outline: #2C2C2C;
-  --color-ds-primary: #D4D4D4;
-  --color-ds-on-primary: #0A0A0A;
-  --color-ds-primary-container: #F5F5F5;
+  --color-ds-outline: #3A3A3A;
+  --color-ds-primary: #A896FF;
+  --color-ds-on-primary: #FFFFFF;
+  --color-ds-primary-container: #7352FA;
+  --color-ds-primary-hover: #6442EC;
   --color-ds-secondary: #C8C8C8;
   --color-ds-tertiary: #E5E5E5;
   --color-ds-on-tertiary: #0A0A0A;

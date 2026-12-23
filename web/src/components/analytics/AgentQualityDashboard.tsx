@@ -594,7 +594,7 @@ function ErrorDashboard({ message, onRetry }: { message: string; onRetry: () => 
 function ForbiddenDashboard() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
+      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
         Operator Access
       </p>
       <h2 style={{ fontSize: "20px", marginTop: "8px" }}>AI DJ quality metrics are restricted</h2>

@@ -437,7 +437,7 @@ function ArtworkThumbnail({ src, title, fallbackChar }: { src?: string | null; t
         alignItems: "center",
         justifyContent: "center",
         fontSize: "14px",
-        color: "rgba(255, 255, 255, 0.4)",
+        color: "var(--r-on-surface-muted)",
       }}
     >
       {fallbackChar}
@@ -595,7 +595,7 @@ function ErrorCatalog({ message }: { message: string }) {
 function NoArtistCatalog() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
+      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
         No Artist Profile
       </p>
       <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Create an artist profile to manage releases</h2>

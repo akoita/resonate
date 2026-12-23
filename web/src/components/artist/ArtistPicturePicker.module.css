@@ -28,8 +28,8 @@
   width: 128px;
   aspect-ratio: 1;
   border-radius: 50%;
-  color: var(--r-on-primary);
-  background: var(--r-primary);
+  color: var(--r-on-surface);
+  background: var(--r-surface-highest);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 

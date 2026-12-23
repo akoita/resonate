@@ -489,7 +489,7 @@ export default function ReportContentModal({
               </div>
             </div>
           </div>
-          <p style={{ margin: "0 0 10px", fontSize: "11px", lineHeight: 1.5, color: "rgba(255,255,255,0.45)" }}>
+          <p style={{ margin: "0 0 10px", fontSize: "11px", lineHeight: 1.5, color: "var(--r-on-surface-muted)" }}>
             Your counter-stake is held in the same currency the creator staked
             ({counterStakeSymbol}) and is returned if your report is upheld. It is forfeited if the
             report is rejected.
@@ -504,7 +504,7 @@ export default function ReportContentModal({
               background: "rgba(255,255,255,0.04)",
               border: "1px solid rgba(255,255,255,0.06)",
               fontSize: "11px",
-              color: "rgba(255,255,255,0.5)",
+              color: "var(--r-on-surface-muted)",
             }}>
               <span style={{ fontWeight: 600 }}>{reportingPolicy.stakeTier.label}</span>
               <span style={{ opacity: 0.6 }}>{reportingPolicy.message}</span>
@@ -659,7 +659,7 @@ export default function ReportContentModal({
               Reports need both a primary evidence record and a plain-language summary.
             </span>
             {narrativeSummary.length > 0 && (
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.3)", whiteSpace: "nowrap", flexShrink: 0 }}>
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", whiteSpace: "nowrap", flexShrink: 0 }}>
                 {narrativeSummary.length} chars
               </span>
             )}
@@ -744,7 +744,7 @@ const closeBtnStyle: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   cursor: "pointer",
   transition: "all 0.15s",
 };
@@ -774,7 +774,7 @@ const infoLabelStyle: React.CSSProperties = {
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.5px",
-  color: "rgba(255,255,255,0.35)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const copyBtnStyle: React.CSSProperties = {
@@ -782,7 +782,7 @@ const copyBtnStyle: React.CSSProperties = {
   border: "none",
   cursor: "pointer",
   padding: "2px",
-  color: "rgba(255,255,255,0.3)",
+  color: "var(--r-on-surface-muted)",
   display: "inline-flex",
   alignItems: "center",
   borderRadius: "4px",
@@ -811,7 +811,7 @@ const labelStyle: React.CSSProperties = {
   display: "block",
   fontSize: "11px",
   fontWeight: 600,
-  color: "rgba(255,255,255,0.4)",
+  color: "var(--r-on-surface-muted)",
   textTransform: "uppercase",
   letterSpacing: "0.5px",
   marginBottom: "6px",

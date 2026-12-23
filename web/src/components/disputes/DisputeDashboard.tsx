@@ -505,7 +505,7 @@ export default function DisputeDashboard() {
             }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
               <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.75)", fontWeight: 500 }}>{event.label}</span>
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", whiteSpace: "nowrap" }}>
                 {new Date(event.date).toLocaleString()}
               </span>
             </div>
@@ -527,7 +527,7 @@ export default function DisputeDashboard() {
       <div style={{ marginBottom: "12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginBottom: "4px" }}>
           <span style={{ color: "#10b981" }}>Reporter {forReporter}</span>
-          <span style={{ color: "rgba(255,255,255,0.35)" }}>{total - forReporter - forCreator} pending</span>
+          <span style={{ color: "var(--r-on-surface-muted)" }}>{total - forReporter - forCreator} pending</span>
           <span style={{ color: "#ef4444" }}>Creator {forCreator}</span>
         </div>
         <div style={{ display: "flex", height: "6px", borderRadius: "3px", overflow: "hidden", background: "rgba(255,255,255,0.06)" }}>
@@ -579,7 +579,7 @@ export default function DisputeDashboard() {
         }}>
           {config.icon}
         </div>
-        <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>{config.title}</div>
+        <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>{config.title}</div>
         <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>{config.description}</div>
       </div>
     );
@@ -673,12 +673,12 @@ export default function DisputeDashboard() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "var(--r-primary-soft)" }}><IconScale /></div>
+            <div style={{ color: "var(--r-on-surface-variant)" }}><IconScale /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Dispute Center
             </h1>
           </div>
-          <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.4)" }}>
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
             Manage disputes, review evidence, serve on juries
           </p>
         </div>
@@ -687,7 +687,7 @@ export default function DisputeDashboard() {
           <div style={repBadgeStyle}>
             <ScoreRing score={reputation.effectiveScore} />
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
                 Reputation
               </span>
               <div style={{ display: "flex", gap: "8px" }}>
@@ -1172,7 +1172,7 @@ const tabStyle: React.CSSProperties = {
   border: "none",
   borderRadius: "10px",
   padding: "12px 14px",
-  color: "rgba(255,255,255,0.45)",
+  color: "var(--r-on-surface-muted)",
   fontSize: "13px",
   fontWeight: 500,
   cursor: "pointer",
@@ -1288,7 +1288,7 @@ const expandBtnStyle: React.CSSProperties = {
   borderRadius: "6px",
   padding: "2px 10px",
   fontSize: "11px",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   cursor: "pointer",
   transition: "all 0.15s",
 };

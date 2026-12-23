@@ -527,8 +527,8 @@ export function AICreationPublishModal({
         <style jsx>{`
 
         .console-card {
-          background: #09090B;
-          border: 1px solid #27272A;
+          background: #131313;
+          border: 1px solid #2C2C2C;
           border-top: 1px solid #3F3F46;
           border-radius: 20px;
           padding: 0; 
@@ -559,7 +559,7 @@ export function AICreationPublishModal({
           align-items: center;
           padding: 24px 32px 20px;
           border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-          background: #09090B;
+          background: #131313;
           border-radius: 20px 20px 0 0;
           z-index: 10;
         }
@@ -585,7 +585,7 @@ export function AICreationPublishModal({
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #27272A;
+          background: #2C2C2C;
           box-shadow: inset 0 1px 2px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.1);
           z-index: 20;
         }
@@ -679,7 +679,7 @@ export function AICreationPublishModal({
           background: rgba(255, 255, 255, 0.015);
           color: #52525B;
           cursor: not-allowed;
-          border-color: #1C1C1E;
+          border-color: #232323;
           border-style: dashed;
         }
 
@@ -962,7 +962,7 @@ export function AICreationPublishModal({
           flex-shrink: 0;
           padding: 20px 32px;
           border-top: 1px solid rgba(255, 255, 255, 0.05);
-          background: #09090B;
+          background: #131313;
           border-radius: 0 0 20px 20px;
           display: flex;
           justify-content: flex-end;

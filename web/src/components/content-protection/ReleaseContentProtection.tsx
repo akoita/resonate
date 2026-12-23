@@ -266,7 +266,7 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
           borderRadius: "10px",
           fontSize: "12px",
           lineHeight: 1.55,
-          color: "rgba(255,255,255,0.48)",
+          color: "var(--r-on-surface-muted)",
         }}
       >
         {noDeposit

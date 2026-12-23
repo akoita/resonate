@@ -206,7 +206,7 @@ export default function ReleaseRightsUpgradeModal({
             <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
               {guidedContext ? "Guided Rights Evidence" : "Submit Rights Evidence"}
             </h3>
-            <p style={{ margin: "6px 0 0", color: "rgba(255,255,255,0.48)", fontSize: "13px", lineHeight: 1.5 }}>
+            <p style={{ margin: "6px 0 0", color: "var(--r-on-surface-muted)", fontSize: "13px", lineHeight: 1.5 }}>
               {guidedContext
                 ? (
                     <>
@@ -391,7 +391,7 @@ export default function ReleaseRightsUpgradeModal({
               </span>
             )}
           </div>
-          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.32)" }}>
+          <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
             ISRC, UPC, artist, publication date, docs
           </span>
         </button>
@@ -480,7 +480,7 @@ export default function ReleaseRightsUpgradeModal({
         </label>
 
         <div style={footerStyle}>
-          <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", lineHeight: 1.5 }}>
+          <div style={{ color: "var(--r-on-surface-muted)", fontSize: "12px", lineHeight: 1.5 }}>
             This packet is stored as submitted evidence. Only reviewer approval can move the release to Platform Reviewed or Rights Verified.
           </div>
           <div style={{ display: "flex", gap: 10 }}>
@@ -539,7 +539,7 @@ const headerStyle: React.CSSProperties = {
 const closeButtonStyle: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.08)",
   background: "rgba(255,255,255,0.04)",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   borderRadius: "10px",
   width: "36px",
   height: "36px",
@@ -651,7 +651,7 @@ const labelStyle: React.CSSProperties = {
 
 const hintStyle: React.CSSProperties = {
   fontSize: "12px",
-  color: "rgba(255,255,255,0.42)",
+  color: "var(--r-on-surface-muted)",
   lineHeight: 1.45,
 };
 
@@ -672,7 +672,7 @@ const sectionHeaderStyle: React.CSSProperties = {
   fontWeight: 700,
   textTransform: "uppercase",
   letterSpacing: "0.1em",
-  color: "rgba(255,255,255,0.35)",
+  color: "var(--r-on-surface-muted)",
   marginBottom: "12px",
   paddingBottom: "8px",
   borderBottom: "1px solid rgba(255,255,255,0.05)",

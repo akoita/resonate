@@ -911,7 +911,7 @@ async function capture(page, targets, passName) {
       await page.route("**/artists/claims/me", (request) => request.fulfill({ json: [] }));
       if (ready.mockClaim) {
         await page.route("**/artists/search?**", (request) => request.fulfill({ json: [
-          { id: "79b28c7b-79d3-4d83-9c76-8332a0316e0a", displayName: "Aya Lune", profileType: "public_artist", claimStatus: "unclaimed" },
+          { id: "79b28c7b-79d3-4d83-9c76-8332a0316e0a", displayName: "Aya Lune", profileType: "public_artist", claimStatus: "unclaimed", canRequestClaim: true },
         ] }));
         await page.route("**/catalog/artist/79b28c7b-79d3-4d83-9c76-8332a0316e0a", (request) => request.fulfill({ json: [
           { id: "guide-first-light", artistId: "79b28c7b-79d3-4d83-9c76-8332a0316e0a", title: "First Light", type: "EP", status: "ready", releaseDate: "2026-09-01T00:00:00.000Z", explicit: false, createdAt: "2026-09-01T00:00:00.000Z", tracks: [] },
@@ -1490,7 +1490,7 @@ const CRATE_TARGETS = [
       await panel.getByRole("heading", { name: "Your quote" }).waitFor({ timeout: 45000 });
       // A second stem on one line, so the picture shows more than the default.
       await panel.locator('.crates-quote-line[data-track-id="track-glass-harbour"]').getByLabel("Drums").click();
-      await panel.getByText("2.5 USDC (about $2.50)").waitFor({ timeout: 45000 });
+      await panel.getByText("$2.50", { exact: true }).first().waitFor({ timeout: 45000 });
       return { locator: panel };
     },
   },

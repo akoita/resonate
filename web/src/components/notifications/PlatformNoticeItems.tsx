@@ -93,7 +93,7 @@ const bodyStyle: React.CSSProperties = {
 
 const metaStyle: React.CSSProperties = { fontSize: "10px", opacity: 0.5, marginTop: "4px" };
 
-const hintStyle: React.CSSProperties = { fontSize: "10px", color: "var(--r-primary-soft)", marginTop: "6px", fontWeight: 600 };
+const hintStyle: React.CSSProperties = { fontSize: "10px", color: "var(--r-on-surface-variant)", marginTop: "6px", fontWeight: 600 };
 
 const unreadDotStyle: React.CSSProperties = {
   position: "absolute",

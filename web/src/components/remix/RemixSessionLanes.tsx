@@ -921,7 +921,7 @@ export function RemixSessionLanes({
             aria-disabled="true"
             aria-label={`${stem.name}: section ${index + 1} — ${note}`}
             title={note}
-            className="remix-lane-cell remix-lane-cell-inert absolute inset-y-1 cursor-not-allowed rounded-sm border border-dashed border-zinc-700 bg-zinc-950/60 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+            className="remix-lane-cell remix-lane-cell-inert absolute inset-y-1 cursor-not-allowed rounded-sm border border-dashed border-zinc-700 bg-zinc-950/60 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
             style={{
               left: `calc(${percent(column.outStartSec, totalSec)} + 1px)`,
               width: `calc(${fractionOf(column.outEndSec - column.outStartSec, totalSec) * 100}% - 2px)`,
@@ -937,7 +937,7 @@ export function RemixSessionLanes({
           aria-pressed={on}
           aria-label={`${stem.name}: section ${index + 1} ${on ? "on" : "off"}`}
           disabled={disabled}
-          className={`remix-lane-cell absolute inset-y-1 rounded-sm border focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed ${
+          className={`remix-lane-cell absolute inset-y-1 rounded-sm border focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed ${
             on
               ? `remix-lane-cell-on ${REMIX_SECTION_KIND_STYLES[columnKinds[index] ?? "section"].cell}`
               : "remix-lane-cell-off bg-zinc-950/85 border-zinc-700 hover:bg-zinc-900/80"
@@ -1009,9 +1009,9 @@ export function RemixSessionLanes({
                         aria-label={`Loop section ${index + 1} (starts ${start}${notes.map((note) => `, ${note}`).join("")})`}
                         title={`Section ${index + 1} · starts ${start}${notes.map((note) => ` · ${note.charAt(0).toUpperCase()}${note.slice(1)}`).join("")} · click to loop`}
                         data-section-kind={kind}
-                        className={`remix-lane-section-header relative min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis border-y-0 border-r-0 border-l px-1 pb-1 text-left text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-300 ${
+                        className={`remix-lane-section-header relative min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis border-y-0 border-r-0 border-l px-1 pb-1 text-left text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${
                           looped
-                            ? "bg-white/15 text-neutral-200 border-white/30"
+                            ? "bg-ds-primary-container/25 text-ds-primary border-ds-primary/60"
                             : "bg-transparent text-zinc-400 border-zinc-700 hover:bg-zinc-800 hover:text-zinc-100"
                         }`}
                         onClick={() => onLoopSection(looped ? null : index)}
@@ -1020,7 +1020,7 @@ export function RemixSessionLanes({
                           <span
                             aria-hidden="true"
                             title={`Repeat of ${place}`}
-                            className="mr-0.5 text-neutral-300 remix-lane-repeat-mark"
+                            className="mr-0.5 text-ds-primary remix-lane-repeat-mark"
                           >
                             ↺
                           </span>
@@ -1089,9 +1089,9 @@ export function RemixSessionLanes({
                               : "Repeat, remove, move or fade this section"
                           }
                           disabled={disabled}
-                          className={`shrink-0 border-0 px-0.5 text-[11px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-40 remix-lane-block-menu-trigger ${
+                          className={`shrink-0 border-0 px-0.5 text-[11px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-40 remix-lane-block-menu-trigger ${
                             menuOpen
-                              ? "bg-white/15 text-neutral-200"
+                              ? "bg-ds-primary-container/25 text-ds-primary"
                               : "bg-transparent text-zinc-500 hover:bg-zinc-800 hover:text-zinc-100"
                           }`}
                           onClick={(event) =>
@@ -1184,7 +1184,7 @@ export function RemixSessionLanes({
                         fxOpen || fxActive ? "" : "remix-lane-quiet"
                       } ${
                         fxOpen
-                          ? "bg-white/10 border-white/30 text-neutral-200"
+                          ? "bg-ds-primary-container/20 border-ds-primary/60 text-ds-primary"
                           : "bg-transparent border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-100"
                       }`}
                       onClick={() => toggleFx(stem.stemId)}
@@ -1194,7 +1194,7 @@ export function RemixSessionLanes({
                       {fxActive && (
                         <span
                           aria-hidden="true"
-                          className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-neutral-300 remix-lane-fx-dot"
+                          className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-ds-primary-container remix-lane-fx-dot"
                         />
                       )}
                     </button>
@@ -1264,7 +1264,7 @@ export function RemixSessionLanes({
                     }
                     className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold remix-lane-solo ${
                       stem.soloed
-                        ? "bg-white/15 text-neutral-200 border-white/30"
+                        ? "bg-ds-primary-container/30 text-ds-primary border-ds-primary/60"
                         : "bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-zinc-100"
                     }`}
                     onClick={() => onToggleSolo(stem.stemId)}
@@ -1279,7 +1279,7 @@ export function RemixSessionLanes({
                     value={gainDb}
                     disabled={disabled}
                     aria-label={`${stem.name} gain in decibels`}
-                    className="h-1 min-w-0 flex-1 cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
+                    className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
                     onChange={(event) =>
                       onGainChange(
                         stem.stemId,
@@ -1447,7 +1447,7 @@ export function RemixSessionLanes({
         >
           {loopColumn && totalSec !== null && (
             <div
-              className="remix-lane-loop-band absolute inset-y-0 border-x border-white/30 bg-white/5"
+              className="remix-lane-loop-band absolute inset-y-0 border-x border-ds-primary/60 bg-ds-primary-container/10"
               style={{
                 left: percent(loopColumn.outStartSec, totalSec),
                 width: `${fractionOf(loopColumn.outEndSec - loopColumn.outStartSec, totalSec) * 100}%`,
@@ -1577,7 +1577,7 @@ function BeatLaneRow({
             title={beat.soloed ? "Clear solo" : "Solo (preview only, not saved)"}
             className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold remix-lane-solo ${
               beat.soloed
-                ? "bg-white/15 text-neutral-200 border-white/30"
+                ? "bg-ds-primary-container/30 text-ds-primary border-ds-primary/60"
                 : "bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-zinc-100"
             }`}
             onClick={onToggleSolo}
@@ -1592,7 +1592,7 @@ function BeatLaneRow({
             value={beat.gainDb}
             disabled={disabled}
             aria-label={`${name} level in decibels`}
-            className="h-1 min-w-0 flex-1 cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
+            className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
             onChange={(event) =>
               onGainChange(clampGainDb(parseFloat(event.target.value)))
             }
@@ -1754,7 +1754,7 @@ export function PartLaneRow({
             title={part.soloed ? "Clear solo" : "Solo (preview only, not saved)"}
             className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold remix-lane-solo ${
               part.soloed
-                ? "bg-white/15 text-neutral-200 border-white/30"
+                ? "bg-ds-primary-container/30 text-ds-primary border-ds-primary/60"
                 : "bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-zinc-100"
             }`}
             onClick={onToggleSolo}
@@ -1769,7 +1769,7 @@ export function PartLaneRow({
             value={part.gainDb}
             disabled={disabled}
             aria-label={`${name} level in decibels`}
-            className="h-1 min-w-0 flex-1 cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
+            className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
             onChange={(event) =>
               onGainChange(clampGainDb(parseFloat(event.target.value)))
             }
@@ -1902,14 +1902,14 @@ export function LaneBlockMenu({
             title={entry.reason ?? undefined}
             className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs focus-visible:outline-none remix-lane-block-menu-item remix-lane-block-menu-${entry.action} ${
               entry.enabled
-                ? "bg-transparent text-zinc-200 hover:bg-white/10 focus:bg-white/10"
+                ? "bg-transparent text-zinc-200 hover:bg-ds-primary-container/15 focus:bg-ds-primary-container/15"
                 : "cursor-not-allowed bg-transparent text-zinc-500 focus:bg-zinc-800"
             }`}
             onClick={() => {
               if (entry.enabled) onSelect(entry.action);
             }}
           >
-            <span aria-hidden="true" className="w-3 shrink-0 text-neutral-300">
+            <span aria-hidden="true" className="w-3 shrink-0 text-ds-primary">
               {checkable && entry.checked ? "✓" : ""}
             </span>
             <span>{entry.label}</span>
@@ -1980,7 +1980,7 @@ export function LaneFxRow({
               disabled={disabled}
               aria-label={`${stem.name} ${control.label.toLowerCase()} (${control.low} to ${control.high})`}
               aria-valuetext={control.format(value)}
-              className="h-1 min-w-0 flex-1 cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50"
               onChange={(event) =>
                 onFxChange(stem.stemId, control.key, parseFloat(event.target.value))
               }
@@ -2035,9 +2035,9 @@ export function LaneProStrip({
     <div
       role="group"
       aria-label={`${stem.name} Pro channel strip`}
-      className="mt-1 flex flex-col gap-1 border-t border-white/15 pt-1 remix-lane-pro"
+      className="mt-1 flex flex-col gap-1 border-t border-ds-primary/30 pt-1 remix-lane-pro"
     >
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-300">
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-ds-primary">
         Pro
       </span>
       {(stem.pro?.punch ?? 0) > 0 && !punchPreviewSupported() && (
@@ -2066,7 +2066,7 @@ export function LaneProStrip({
               title="Double-click to reset"
               aria-label={`${stem.name} ${control.name}`}
               aria-valuetext={control.format(value)}
-              className="h-1 min-w-0 flex-1 cursor-pointer accent-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50"
               onChange={(event) =>
                 onProChange(stem.stemId, control.key, parseFloat(event.target.value))
               }

@@ -137,7 +137,7 @@ function LaneCurve({
       }}
     >
       {Array.from({ length: Math.floor(span / 4) + 1 }, (_, i) => i * 4).map((bar) => (
-        <line key={bar} x1={x(bar)} x2={x(bar)} y1={pad} y2={h - pad} stroke="#27272a" strokeWidth={1} pointerEvents="none" />
+        <line key={bar} x1={x(bar)} x2={x(bar)} y1={pad} y2={h - pad} stroke="#2C2C2C" strokeWidth={1} pointerEvents="none" />
       ))}
       <line x1={pad} x2={w - pad} y1={neutralY} y2={neutralY} stroke="#3f3f46" strokeDasharray="4 4" strokeWidth={1} pointerEvents="none" />
       {playheadBar !== null && (
@@ -313,7 +313,7 @@ export function RemixAutomationPanel({
               type="button"
               className={
                 lane === name
-                  ? "rounded-md border border-white/35 bg-white/25 px-2 py-1 text-xs font-semibold text-white"
+                  ? "rounded-md border border-ds-primary/70 bg-ds-primary-container/50 px-2 py-1 text-xs font-semibold text-white"
                   : btn
               }
               aria-pressed={lane === name}
@@ -407,7 +407,7 @@ export function RemixAutomationPanel({
                 value={point.value}
                 disabled={locked}
                 onChange={(e) => onChange(setAutomationPoint(draft, selected, lane, point.bar, Number(e.target.value)))}
-                className="w-40 accent-neutral-100"
+                className="w-40 accent-ds-primary"
                 aria-label={`${spec.label} at bar ${point.bar + 1}`}
               />
               <span className="min-w-[7rem] tabular-nums text-zinc-200">{automationValueLabel(lane, point.value)}</span>
@@ -434,7 +434,7 @@ export function RemixAutomationPanel({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-md border border-white/30 bg-white/35 px-3 py-1 text-xs font-semibold text-white hover:bg-white/45 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-md border border-ds-primary/60 bg-ds-primary-container px-3 py-1 text-xs font-semibold text-white hover:bg-ds-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={locked || !changed || problems.length > 0}
           onClick={() => onSave(payload)}
         >

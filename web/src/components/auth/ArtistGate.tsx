@@ -164,7 +164,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         z-index: 10;
                         width: 100%;
                         max-width: 480px;
-                        background: rgba(16, 16, 16, 0.6);
+                        background: rgba(28, 28, 28, 0.6);
                         backdrop-filter: blur(20px);
                         border: 1px solid rgba(255, 255, 255, 0.08);
                         border-radius: 24px;
@@ -183,7 +183,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         border-radius: 20px;
                         margin-bottom: 2rem;
                         border: 1px solid rgba(255, 255, 255, 0.1);
-                        color: var(--r-primary-soft);
+                        color: var(--r-on-surface-variant);
                     }
 
                     .gate-title {
@@ -292,7 +292,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         z-index: 10;
                         width: 100%;
                         max-width: 480px;
-                        background: rgba(16, 16, 16, 0.6);
+                        background: rgba(28, 28, 28, 0.6);
                         backdrop-filter: blur(20px);
                         border: 1px solid rgba(255, 255, 255, 0.08);
                         border-radius: 24px;
@@ -311,7 +311,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         border-radius: 20px;
                         margin-bottom: 2rem;
                         border: 1px solid rgba(255, 255, 255, 0.1);
-                        color: var(--r-primary-soft);
+                        color: var(--r-on-surface-variant);
                     }
 
                     .gate-title {

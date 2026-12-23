@@ -69,7 +69,7 @@
 .library-v3 .library-kicker {
   display: block;
   margin-bottom: 10px;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   font-family: var(--ds-font-display);
   font-size: 11px;
   font-weight: 700;
@@ -115,7 +115,7 @@
 .library-v3 .library-search-icon {
   left: 14px;
   font-size: 20px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .library-v3 .library-search-input {
@@ -133,7 +133,7 @@
 }
 
 .library-v3 .library-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 
 .library-v3 .library-search-input:focus {
@@ -273,7 +273,7 @@
 }
 
 .library-v3 .library-tab.active .library-tab__count {
-  background: rgba(10, 10, 10, 0.12);
+  background: rgba(0, 0, 0, 0.22);
   color: var(--r-on-primary);
 }
 
@@ -328,7 +328,7 @@
 .library-v3 .library-switch__input:checked {
   background: var(--r-primary);
   color: var(--r-on-primary);
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: var(--r-selected-border);
 }
 
 .library-v3 .library-switch__input:checked::before {
@@ -455,8 +455,8 @@
 
 .library-v3 .library-item.selected,
 .library-v3 .library-item.selected:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
 }
 
 .library-v3 .library-item-artwork {
@@ -490,7 +490,7 @@
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 0;
-  background: rgba(9, 9, 9, 0.82);
+  background: rgba(22, 22, 22, 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -498,7 +498,7 @@
 .library-v3 .library-item-header > div {
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--r-on-surface-muted);
 }
 
 /* Desktop/tablet columns. Phones keep the 3-column row from globals.css,
@@ -614,7 +614,7 @@
 
 .library-v3 .library-card-count {
   margin: 2px 2px 0;
-  color: rgba(255, 255, 255, 0.44);
+  color: var(--r-on-surface-muted);
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
@@ -626,7 +626,7 @@
 .library-v3 .ai-creation-icon {
   background:
     linear-gradient(145deg, var(--r-surface-high), var(--r-surface-low));
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
 }
 
 .library-v3 .ai-creation-prompt {

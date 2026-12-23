@@ -161,8 +161,8 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 16px;
-  color: var(--r-on-primary);
-  background: var(--r-primary);
+  color: var(--r-on-surface);
+  background: var(--r-surface-highest);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 24px 48px -24px rgba(0, 0, 0, 0.9);
   cursor: pointer;
 }
@@ -184,13 +184,13 @@
   left: 10px;
   padding: 9px 10px;
   border-radius: 10px;
-  background: rgba(9, 9, 9, 0.78);
+  background: rgba(22, 22, 22, 0.78);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .cover:hover .coverAction {
-  background: rgba(9, 9, 9, 0.92);
+  background: rgba(22, 22, 22, 0.92);
 }
 
 .fileInput:focus-visible + .cover {
@@ -263,10 +263,10 @@
   justify-self: start;
   min-height: 40px;
   padding: 8px 14px;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.6);
+  border: 1px solid rgba(var(--r-neutral-rgb), 0.6);
   border-radius: 999px;
   color: var(--color-text);
-  background: rgba(var(--color-accent-rgb), 0.16);
+  background: rgba(var(--r-neutral-rgb), 0.16);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -312,13 +312,13 @@
 .play {
   width: 48px;
   height: 48px;
-  background: rgba(var(--color-accent-rgb), 0.28);
+  background: rgba(var(--r-neutral-rgb), 0.28);
 }
 
 .play:hover,
 .play[aria-pressed="true"] {
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-play);
+  color: var(--r-on-play);
 }
 
 .remove {
@@ -370,7 +370,7 @@
 }
 
 .aiLevel:has(input:checked) {
-  border-color: var(--color-accent);
+  border-color: var(--r-primary-soft);
   background: rgba(var(--color-accent-rgb), 0.16);
 }
 
@@ -439,7 +439,7 @@
 .facets label:has(input:checked),
 .moods button[aria-pressed="true"],
 .same button[aria-pressed="true"] {
-  border-color: var(--color-accent);
+  border-color: var(--r-primary-soft);
   background: rgba(var(--color-accent-rgb), 0.24);
 }
 
@@ -646,11 +646,11 @@
 }
 
 .steps li[data-state="current"]::before {
-  border: 7px solid var(--color-accent);
+  border: 7px solid var(--r-primary-soft);
 }
 
 .steps li[data-state="done"]::before {
-  border-color: var(--color-accent);
+  border-color: var(--ds-outline-variant);
   background: var(--r-primary);
 }
 

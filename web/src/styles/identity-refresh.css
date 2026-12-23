@@ -92,7 +92,7 @@
 .sidebar-link:hover { transform: translateX(2px); }
 
 .sidebar-link.active {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--r-selected);
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow: none;
   color: #fff;
@@ -124,7 +124,7 @@
  * 3. Topbar — deeper glass + gradient hairline
  * -------------------------------------------------------------------- */
 .app-topbar {
-  background: linear-gradient(180deg, rgba(9, 9, 9, 0.72), rgba(9, 9, 9, 0.4));
+  background: linear-gradient(180deg, rgba(22, 22, 22, 0.72), rgba(22, 22, 22, 0.4));
   backdrop-filter: blur(40px) saturate(140%);
   -webkit-backdrop-filter: blur(40px) saturate(140%);
   border-bottom: 1px solid transparent;
@@ -140,7 +140,7 @@
  * 4. Player bar — the signature surface. Coral = sound.
  * -------------------------------------------------------------------- */
 .app-player {
-  background: linear-gradient(180deg, rgba(18, 18, 18, 0.78), rgba(9, 9, 9, 0.74));
+  background: linear-gradient(180deg, rgba(29, 29, 29, 0.78), rgba(22, 22, 22, 0.74));
   border: 1px solid var(--r-chrome-border);
   border-radius: var(--r-radius-lg);
   box-shadow:
@@ -150,7 +150,7 @@
 /* Calmer neutral lift on hover (was a heavy full-bar coral tint). */
 .app-player:hover {
   transform: translateY(-2px);
-  background: linear-gradient(180deg, rgba(22, 22, 22, 0.82), rgba(12, 12, 12, 0.78));
+  background: linear-gradient(180deg, rgba(32, 32, 32, 0.82), rgba(25, 25, 25, 0.78));
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow:
     0 16px 40px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -201,7 +201,7 @@
 /* Side controls when toggled stay grey (platform control). */
 .player-btn-side.active {
   color: var(--r-primary-soft);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--r-selected);
   box-shadow: none;
 }
 .player-btn-side.active:hover { background: rgba(255, 255, 255, 0.11); }
@@ -243,9 +243,9 @@
  * fades to transparent so the photo is revealed (streaming-hero pattern). */
 .home-ng .ng-hero--campaign-image .ng-hero__card {
   background: linear-gradient(100deg,
-    rgba(9, 9, 9, 0.72) 0%,
-    rgba(9, 9, 9, 0.42) 58%,
-    rgba(9, 9, 9, 0) 100%);
+    rgba(22, 22, 22, 0.72) 0%,
+    rgba(22, 22, 22, 0.42) 58%,
+    rgba(22, 22, 22, 0) 100%);
   border-color: transparent;
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
@@ -324,7 +324,7 @@
 .home-ng .ng-chip--active {
   background: var(--r-primary);
   color: var(--r-on-primary);
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: var(--r-selected-border);
   box-shadow: none;
 }
 
@@ -394,7 +394,7 @@ button:focus-visible,
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.1) 0%,
-    rgba(18, 18, 18, 0.88) 46%,
+    rgba(29, 29, 29, 0.88) 46%,
     rgba(255, 255, 255, 0.06) 100%
   );
   border-color: rgba(255, 255, 255, 0.09);
@@ -426,24 +426,24 @@ button:focus-visible,
 
 /* The orb: a glowing light AI presence, not washed lavender. */
 .aid-orb {
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   box-shadow:
     inset 0 0 12px rgba(255, 255, 255, 0.18);
 }
 .aid-orb-badge.active {
   background: var(--r-primary);
-  border-color: var(--r-agent-soft);
+  border-color: var(--r-primary-soft);
   color: var(--r-on-primary);
 }
 
 /* Agent accents — command rail, active mode, next-pick edge. */
-.aid-command { border-left-color: var(--r-agent); }
+.aid-command { border-left-color: var(--ds-outline-variant); }
 .aid-mode-btn.active {
-  background: rgba(255, 255, 255, 0.11);
-  color: var(--r-agent-soft);
+  background: var(--r-selected);
+  color: var(--r-primary-soft);
 }
-.aid-card--up-next { border-top-color: var(--r-agent); }
+.aid-card--up-next { border-top-color: var(--ds-outline-variant); }
 
 /* "Start session" commands the agent → consistent light
  * (was grey fill + mismatched coral shadow). */
@@ -475,12 +475,12 @@ button:focus-visible,
  * Drops the off-palette blue/pink mesh for a coherent duotone field.
  * -------------------------------------------------------------------- */
 .sonic-radar-hero-bg {
-  background: linear-gradient(135deg, rgba(16, 16, 16, 0.95) 0%, rgba(19, 19, 19, 0.92) 100%);
+  background: linear-gradient(135deg, rgba(28, 28, 28, 0.95) 0%, rgba(30, 30, 30, 0.92) 100%);
 }
 .sonic-radar-icon {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.14);
-  color: var(--r-agent-soft);
+  color: var(--r-on-surface-variant);
 }
 .sonic-radar-card-art,
 .sonic-radar-card-art-placeholder {
@@ -690,10 +690,10 @@ button:focus-visible,
   border-color: rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.12);
 }
-.player-action-lockchip__detail { color: var(--r-secondary); font-weight: 500; }
+.player-action-lockchip__detail { color: var(--r-on-surface-variant); font-weight: 500; }
 .player-action-lockchip:disabled { cursor: progress; }
 .player-action-lockchip:hover {
-  color: var(--r-secondary);
+  color: var(--r-primary-soft);
   border-color: rgba(255, 255, 255, 0.2);
 }
 /* "Coming soon" reads as a faint promise (lavender), "unavailable" stays grey. */
@@ -732,7 +732,7 @@ button:focus-visible,
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   background: none;
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
@@ -773,7 +773,7 @@ button:focus-visible,
   display: grid;
   place-items: center;
   border-radius: 24px;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   background: none;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: none;
@@ -815,8 +815,8 @@ button:focus-visible,
   color: var(--r-on-surface-muted);
 }
 /* Playing row uses the platform colour consistently. */
-.library-item.playing { border-left-color: var(--r-primary); }
-.library-item.playing .library-item-title { color: var(--r-primary-soft); }
+.library-item.playing { border-left-color: var(--r-play); }
+.library-item.playing .library-item-title { color: var(--r-play); }
 
 /* ----------------------------------------------------------------------
  * 16. Artist page (/artist/[id]) — surface the data it already has.
@@ -843,8 +843,8 @@ button:focus-visible,
 /* Avatar: show the real photo when present; keep the grey monogram otherwise. */
 .artist-avatar-lg {
   overflow: hidden;
-  background: var(--r-primary);
-  color: var(--r-on-primary);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
   border-color: rgba(255, 255, 255, 0.14);
 }
 .artist-avatar-img {
@@ -858,7 +858,7 @@ button:focus-visible,
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--r-agent-soft);
+  color: var(--r-on-surface-variant);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 6px;
@@ -877,7 +877,7 @@ button:focus-visible,
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--r-secondary);
+  color: var(--r-on-surface-variant);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
@@ -907,7 +907,7 @@ button:focus-visible,
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--r-secondary);
+  color: var(--r-primary-soft);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
@@ -987,7 +987,7 @@ button:focus-visible,
   font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--r-secondary-soft);
+  color: var(--r-on-surface-variant);
   background: rgba(255, 255, 255, 0.09);
   border: 1px solid rgba(255, 255, 255, 0.23);
 }
@@ -1024,7 +1024,7 @@ button:focus-visible,
   width: 36px;
   height: 36px;
   border-radius: var(--r-radius-sm);
-  color: var(--r-secondary-soft);
+  color: var(--r-on-surface-variant);
   background: rgba(255, 255, 255, 0.11);
 }
 .artist-enrichment-invite-text {
@@ -1074,7 +1074,7 @@ button:focus-visible,
   font-weight: 700;
   color: var(--r-on-surface);
 }
-.artist-enrichment-title .artist-enrichment-icon { color: var(--r-primary-soft); }
+.artist-enrichment-title .artist-enrichment-icon { color: var(--r-on-surface-variant); }
 .artist-enrichment-close {
   flex: 0 0 auto;
   display: inline-flex;
@@ -1131,7 +1131,7 @@ button:focus-visible,
 }
 .artist-enrichment-step.is-current { color: var(--r-on-surface); }
 .artist-enrichment-step.is-current .artist-enrichment-step-marker {
-  border-color: var(--r-primary);
+  border-color: var(--ds-outline-variant);
   background: var(--r-primary);
   color: var(--r-on-primary);
   box-shadow: 0 0 0 3px var(--r-primary-glow);
@@ -1139,7 +1139,7 @@ button:focus-visible,
 .artist-enrichment-step.is-done { color: var(--r-on-surface-variant); }
 .artist-enrichment-step.is-done .artist-enrichment-step-marker {
   border-color: rgba(255, 255, 255, 0.28);
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
 }
 
 .artist-enrichment-hint,
@@ -1303,7 +1303,7 @@ button:focus-visible,
   font-weight: 600;
   cursor: pointer;
 }
-.artist-enrichment-text-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--r-secondary-soft); }
+.artist-enrichment-text-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--r-primary-soft); }
 .artist-enrichment-close:focus-visible,
 .artist-enrichment-text-btn:focus-visible,
 .artist-enrichment-source:focus-visible {
@@ -1320,11 +1320,11 @@ button:focus-visible,
   max-width: 100%;
   font-size: 12px;
   font-weight: 600;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   border-radius: var(--r-radius-xs);
   overflow-wrap: anywhere;
 }
-.artist-enrichment-source:hover { color: var(--r-secondary-soft); text-decoration: underline; }
+.artist-enrichment-source:hover { color: var(--r-primary-soft); text-decoration: underline; }
 .artist-enrichment-external-icon { flex: 0 0 auto; }
 
 /* Pills. */
@@ -1343,7 +1343,7 @@ button:focus-visible,
 }
 .artist-enrichment-pill.is-match,
 .artist-enrichment-pill.is-ai {
-  color: var(--r-secondary-soft);
+  color: var(--r-on-surface-variant);
   border-color: rgba(255, 255, 255, 0.23);
   background: rgba(255, 255, 255, 0.08);
 }
@@ -1387,8 +1387,8 @@ button:focus-visible,
 .artist-enrichment-suggestion:hover { border-color: rgba(255, 255, 255, 0.24); }
 .artist-enrichment-candidate:has(input:checked),
 .artist-enrichment-suggestion.is-selected {
-  border-color: var(--r-primary);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--r-primary-soft);
+  background: var(--r-selected);
 }
 .artist-enrichment-candidate:has(input:focus-visible),
 .artist-enrichment-suggestion:has(.artist-enrichment-select input:focus-visible) {
@@ -1624,7 +1624,7 @@ button:focus-visible,
   border-radius: 10px;
   padding: 10px;
   color: var(--r-on-surface);
-  background: var(--r-surface-container, #252525);
+  background: var(--r-surface-container, #2B2B2B);
   border: 1px solid rgba(255, 255, 255, 0.2);
   font: inherit;
 }
@@ -1649,7 +1649,7 @@ button:focus-visible,
   text-align: left;
   border: 1px solid rgba(255, 255, 255, 0.17);
   border-radius: var(--r-radius-sm);
-  background: var(--r-surface-container, #252525);
+  background: var(--r-surface-container, #2B2B2B);
   color: var(--r-on-surface);
   cursor: pointer;
 }
@@ -1672,7 +1672,7 @@ button:focus-visible,
 .artist-claim-center__releases li {
   padding: 6px 10px;
   border-radius: 999px;
-  background: var(--r-surface-container, #252525);
+  background: var(--r-surface-container, #2B2B2B);
   color: var(--r-on-surface-variant);
   font-size: 12px;
 }
@@ -1774,7 +1774,7 @@ button:focus-visible,
   box-shadow: var(--r-elev-2);
 }
 .artist-community-room--active {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--r-selected);
   box-shadow: none;
 }
 
@@ -1825,7 +1825,7 @@ button:focus-visible,
   width: 64px;
   height: 64px;
   border-radius: 20px;
-  color: var(--r-primary-soft);
+  color: var(--r-on-surface-variant);
   background: none;
   border: 1px solid rgba(255, 255, 255, 0.1);
   margin-bottom: 4px;

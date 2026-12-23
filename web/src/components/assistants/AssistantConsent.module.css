@@ -21,7 +21,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent, var(--r-primary-soft));
+  color: var(--accent, var(--r-on-surface-variant));
 }
 
 .title {
@@ -31,7 +31,7 @@
 }
 
 .client {
-  color: var(--accent, var(--r-primary-soft));
+  color: var(--accent, var(--r-on-surface-variant));
   overflow-wrap: anywhere;
 }
 

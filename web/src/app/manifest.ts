@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { BRAND_APP_ICONS, BRAND_COLORS, BRAND_NAME } from "../lib/brand";
+import { APP_CANVAS, BRAND_APP_ICONS, BRAND_NAME } from "../lib/brand";
 import { SITE_TAGLINE } from "../lib/seo";
 
 /**
@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE_TAGLINE,
     start_url: "/",
     display: "standalone",
-    background_color: BRAND_COLORS.jetBlack,
-    theme_color: BRAND_COLORS.jetBlack,
+    background_color: APP_CANVAS,
+    theme_color: APP_CANVAS,
     icons: [
       { src: BRAND_APP_ICONS.icon192, sizes: "192x192", type: "image/png", purpose: "any" },
       { src: BRAND_APP_ICONS.icon512, sizes: "512x512", type: "image/png", purpose: "any" },

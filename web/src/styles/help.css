@@ -395,7 +395,7 @@
 
 .help-levels__tab.is-selected {
   border-color: var(--r-primary, rgba(255, 255, 255, 0.55));
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--r-selected);
   color: var(--r-on-surface, #fff);
   box-shadow: inset 0 -3px 0 var(--r-primary, rgba(255, 255, 255, 0.55));
 }
@@ -581,7 +581,7 @@
 }
 
 .help-list li::marker {
-  color: var(--r-primary-soft, var(--r-primary-soft));
+  color: var(--r-primary-soft, var(--r-on-surface-variant));
 }
 
 /* Definitions */
@@ -717,7 +717,7 @@
   height: auto;
   border: 1px solid var(--r-chrome-border, rgba(255, 255, 255, 0.1));
   border-radius: var(--r-radius-md, 14px);
-  background: var(--r-surface-lowest, #0C0C0C);
+  background: var(--r-surface-lowest, #191919);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
 }
 
@@ -739,7 +739,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--r-chrome-border, rgba(255, 255, 255, 0.1));
   border-radius: var(--r-radius-md, 14px);
-  background: var(--r-surface-lowest, #0C0C0C);
+  background: var(--r-surface-lowest, #191919);
 }
 
 .help-audio__caption {

@@ -56,24 +56,27 @@ function QuestionIcon() {
 
 const variantConfig = {
     danger: {
-        color: "#ef4444",
-        onColor: "#0A0A0A",
+        iconColor: "#ef4444",
+        buttonButton: "#ef4444",
+        onButton: "#0A0A0A",
         bgLight: "rgba(239, 68, 68, 0.08)",
         bgMedium: "rgba(239, 68, 68, 0.12)",
         borderColor: "rgba(239, 68, 68, 0.20)",
         Icon: TrashIcon,
     },
     warning: {
-        color: "#f59e0b",
-        onColor: "#0A0A0A",
+        iconColor: "#f59e0b",
+        buttonButton: "#f59e0b",
+        onButton: "#0A0A0A",
         bgLight: "rgba(245, 158, 11, 0.08)",
         bgMedium: "rgba(245, 158, 11, 0.12)",
         borderColor: "rgba(245, 158, 11, 0.20)",
         Icon: WarningIcon,
     },
     default: {
-        color: "var(--r-primary)",
-        onColor: "var(--r-on-primary)",
+        iconColor: "var(--r-on-surface)",
+        buttonButton: "var(--r-primary)",
+        onButton: "var(--r-on-primary)",
         bgLight: "rgba(255, 255, 255, 0.04)",
         bgMedium: "rgba(255, 255, 255, 0.06)",
         borderColor: "rgba(255, 255, 255, 0.1)",
@@ -262,7 +265,7 @@ export function ConfirmDialog({
                         justifyContent: "center",
                         background: v.bgLight,
                         border: `1px solid ${v.borderColor}`,
-                        color: v.color,
+                        color: v.iconColor,
                         animation: "confirm-icon-pulse 2s ease-in-out infinite",
                         boxShadow: `inset 0 1px 0 rgba(255,255,255,0.04)`,
                     }}>
@@ -285,7 +288,7 @@ export function ConfirmDialog({
                     <p id={messageId} style={{
                         fontSize: "13.5px",
                         lineHeight: 1.65,
-                        color: "rgba(255, 255, 255, 0.5)",
+                        color: "var(--r-on-surface-muted)",
                         margin: 0,
                         maxWidth: "320px",
                         // Honor paragraph breaks in multi-line messages
@@ -331,8 +334,8 @@ export function ConfirmDialog({
                         }}
                         disabled={loading}
                         style={{
-                            background: v.color,
-                            color: v.onColor,
+                            background: v.buttonButton,
+                            color: v.onButton,
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",

@@ -134,7 +134,7 @@
 }
 
 .crates-btn--primary:hover:not(:disabled) {
-  background: var(--r-primary);
+  background: var(--r-primary-hover);
   color: var(--r-on-primary);
   filter: brightness(0.9);
 }
@@ -144,8 +144,8 @@
 }
 
 .crates-btn[aria-pressed="true"] {
-  background: var(--r-chrome-active);
-  border-color: var(--r-primary-soft);
+  background: var(--r-selected);
+  border-color: var(--r-selected-border);
 }
 
 .crates-banner {
@@ -256,7 +256,7 @@
 }
 
 .crates-line--locked {
-  border-color: var(--r-primary-soft);
+  border-color: var(--ds-outline-variant);
 }
 
 .crates-line--unavailable {
@@ -538,7 +538,7 @@
 
 .crates-quote-confirm,
 .crates-quote-sent {
-  border: 1px solid var(--r-primary-soft);
+  border: 1px solid var(--ds-outline-variant);
   border-radius: var(--r-radius-sm);
   background: var(--r-surface-mid);
   padding: var(--r-sm) var(--r-md);
@@ -591,7 +591,7 @@
 }
 
 .crates-quote-receipt--settled {
-  border-left-color: var(--r-success, var(--r-primary-soft));
+  border-left-color: var(--r-success, var(--ds-outline-variant));
 }
 
 .crates-quote-receipt--failed {
@@ -771,9 +771,9 @@
 }
 
 .crates-tab[aria-selected="true"] {
-  background: var(--r-surface-highest);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: var(--r-selected);
+  box-shadow: 0 0 0 1px var(--r-selected-border);
+  color: var(--r-on-surface);
 }
 
 .crates-tab:focus-visible {
@@ -818,7 +818,7 @@
   transform: translateY(-50%);
   border-radius: 50%;
   background:
-    radial-gradient(circle, var(--r-play) 0 9%, #151515 9% 11%, transparent 11%), repeating-radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 7px);
+    radial-gradient(circle, var(--r-play) 0 9%, #1F1F1F 9% 11%, transparent 11%), repeating-radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 7px);
   opacity: 0.16;
   pointer-events: none;
 }
@@ -946,7 +946,7 @@
 }
 
 .crates-btn--glow:hover:not(:disabled) {
-  background: var(--r-primary);
+  background: var(--r-primary-hover);
   color: var(--r-on-primary);
   box-shadow: none;
   filter: none;
@@ -1015,7 +1015,7 @@
 
 .crates-card-item:hover .crates-card {
   background: var(--r-surface-high);
-  border-color: var(--r-primary-soft);
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
 }
 
@@ -1075,17 +1075,17 @@
   height: 48px;
   border-radius: var(--r-radius-sm);
   background:
-    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #151515 6% 62%, transparent 63%), var(--r-primary);
+    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #1F1F1F 6% 62%, transparent 63%), var(--r-surface-highest);
 }
 
 .crates-card-art--1 {
   background:
-    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #151515 6% 62%, transparent 63%), var(--r-grad-energy);
+    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #1F1F1F 6% 62%, transparent 63%), var(--r-grad-energy);
 }
 
 .crates-card-art--2 {
   background:
-    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #151515 6% 62%, transparent 63%), var(--r-primary);
+    radial-gradient(circle at 50% 50%, #8C8C8C 0 6%, #1F1F1F 6% 62%, transparent 63%), var(--r-surface-highest);
 }
 
 .crates-card-body {
