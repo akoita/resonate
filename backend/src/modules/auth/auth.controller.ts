@@ -235,14 +235,11 @@ export class AuthController {
     let reservation: InvitationReservation | undefined;
     // #2876: a new account opened through the sign-in provider whose address
     // already belongs to an account is refused before any invitation is spent.
-    const exists =
-      this.invitations?.mode() === "invite" || input.signInEmailProof
-        ? await this.authService.accountExists({
-            userId: input.userId,
-            pubKeyX: input.pubKeyX,
-            pubKeyY: input.pubKeyY,
-          })
-        : true;
+    const exists = await this.authService.accountExists({
+      userId: input.userId,
+      pubKeyX: input.pubKeyX,
+      pubKeyY: input.pubKeyY,
+    });
     if (!exists && (await signInEmailHasAccount(input.signInEmailProof))) {
       writeStructuredLog({
         level: "info",
@@ -311,6 +308,7 @@ export class AuthController {
       try {
         const faucetResult = await this.signupFaucetService.maybeFundOnSignup({
           authMode: input.authMode,
+          newAccount: !exists,
           requestedChainId: input.requestedChainId,
           verifiedChainId: input.verifiedChainId,
           userId: canonicalUserId,

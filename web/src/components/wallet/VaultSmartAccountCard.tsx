@@ -9,6 +9,7 @@ import {
 } from "../../lib/api";
 import { WalletRecord } from "../../lib/api";
 import { getKernelAccountConfig } from "../../lib/accountAbstraction";
+import { normalizeContractWriteError } from "../../lib/contractErrors";
 import { getExplorerAddressUrl, getExplorerTxUrl } from "../../lib/explorer";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import { useFundingOptions, usePaymentAssetBalances, usePaymentAssets } from "../../hooks/usePaymentAssets";
@@ -136,7 +137,7 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
             recheck(); // re-check on-chain deployment status
             setStatus("✓ Updated");
         } catch (err) {
-            setStatus((err as Error).message);
+            setStatus(normalizeContractWriteError(err).message);
         } finally {
             setPending(false);
         }

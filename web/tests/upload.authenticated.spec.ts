@@ -3,6 +3,7 @@
  * the file comes first, what it holds fills the form, and only what the artist
  * must say themselves is asked for.
  */
+import type { Page } from "@playwright/test";
 import { test, expect } from "./auth.setup";
 
 const PIXEL = Buffer.from(
@@ -32,6 +33,17 @@ function taggedMp3(): Buffer {
 }
 
 const song = { name: "01 paper moons.mp3", mimeType: "audio/mpeg", buffer: taggedMp3() };
+
+/** Answers the chain's balance reads: the network fee is checked before anything is confirmed. */
+async function answerFeeBalance(page: Page, balance: string) {
+  await page.route((url) => url.protocol === "https:", async (route) => {
+    const body = route.request().method() === "POST" ? route.request().postData() ?? "" : "";
+    if (!body.includes("eth_getBalance")) return route.fallback();
+    const calls = JSON.parse(body);
+    const answer = ({ id, method }: { id: number; method: string }) => ({ jsonrpc: "2.0", id, result: method === "eth_getBalance" ? balance : "0x" });
+    await route.fulfill({ json: Array.isArray(calls) ? calls.map(answer) : answer(calls) });
+  });
+}
 
 test.describe("Authenticated upload", () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
@@ -115,6 +127,7 @@ test.describe("Authenticated upload", () => {
   // The page used to open the sign-in window to "confirm", which gives nothing
   // back to someone who is signed in, so nobody could publish.
   test("publishing uses the signed-in email account and never asks for a passkey", async ({ authenticatedPage: page }) => {
+    await answerFeeBalance(page, "0x11c37937e08000");
     await page.evaluate(() => {
       localStorage.setItem("resonate.preview.emailSignIn", "1");
       localStorage.setItem("resonate.signInMethod", "email");
@@ -134,6 +147,29 @@ test.describe("Authenticated upload", () => {
     await expect(page.getByText(/passkey/i)).toHaveCount(0);
     await confirm.getByRole("button", { name: "Close" }).click();
     await expect(page.getByText("You closed the confirmation. Choose Publish to try again.")).toBeVisible();
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+  });
+
+  // The welcome-money API is answered here: a faucet sends real transfers.
+  test("an account that cannot pay the network fee gets help in place and keeps the form", async ({ authenticatedPage: page }) => {
+    await answerFeeBalance(page, "0x0");
+    const welcome = { available: true, chainId: 84532, amountEth: "0.005", amountUsdc: null, eth: null, usdc: null, canClaim: true };
+    await page.route((url) => url.port === "3000" && url.pathname === "/welcome-funds", (route) =>
+      route.fulfill({
+        json: route.request().method() === "POST"
+          ? { result: { status: "skipped", reason: "daily_limit" }, welcome }
+          : welcome,
+      }),
+    );
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("radio", { name: /Human-made/ }).check();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+
+    const help = page.getByTestId("fee-money-help");
+    await expect(help.getByText(/Today’s free test money has all been handed out/)).toBeVisible();
+    await expect(help.getByRole("button", { name: "Get my test money" })).toBeVisible();
+    await expect(help.getByRole("button", { name: "Copy address" })).toBeVisible();
     await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
   });
 });

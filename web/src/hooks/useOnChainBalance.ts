@@ -8,8 +8,9 @@ import { registerVisibleInterval } from "../lib/visibleInterval";
 /**
  * Live on-chain ETH balance for any address.
  * Uses the ZeroDev publicClient so it shares the same chain + transport.
+ * Raise `refreshKey` to read it again at once.
  */
-export function useOnChainBalance(address: string | null | undefined) {
+export function useOnChainBalance(address: string | null | undefined, refreshKey = 0) {
   const { publicClient } = useZeroDev();
   const [balance, setBalance] = useState<bigint | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,7 +49,7 @@ export function useOnChainBalance(address: string | null | undefined) {
       cancelled = true;
       stop();
     };
-  }, [address, publicClient]);
+  }, [address, publicClient, refreshKey]);
 
   return {
     balance,
