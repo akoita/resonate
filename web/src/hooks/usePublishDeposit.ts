@@ -32,10 +32,10 @@ function multiplyDecimalString(value: string | null | undefined, multiplier: num
 
 /**
  * The Content Protection deposit an upload of `trackCount` tracks takes: whether
- * there is one, in which asset, and how much. Moved out of the upload page
- * unchanged (#3032).
+ * there is one, in which asset, and how much (#3032). `uploadId` names the
+ * release: confirming the deposit of one never confirms another.
  */
-export function usePublishDeposit(trackCount: number) {
+export function usePublishDeposit(trackCount: number, uploadId: string) {
   const { chainId, publicClient } = useZeroDev();
   const { trustTier, loading: trustLoading } = useTrustTier();
   const [stableStakeAmountUnits, setStableStakeAmountUnits] = useState<bigint | null | undefined>(undefined);
@@ -90,8 +90,8 @@ export function usePublishDeposit(trackCount: number) {
       (stableStakeAmountUnits === undefined || stableStakeQuoteLoading)
   );
 
-  // Seeing the deposit is confirmed for one amount: a different amount asks again.
-  const amountKey = `${stakeAssetLabel ?? "native"}-${stakeTrackCount}-${stakeRequired}`;
+  // Seeing the deposit is confirmed for one release and amount: another asks again.
+  const amountKey = `${uploadId}-${stakeAssetLabel ?? "native"}-${stakeTrackCount}-${stakeRequired}`;
   const [acknowledgedKey, setAcknowledgedKey] = useState<string | null>(null);
 
   useEffect(() => {

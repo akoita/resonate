@@ -150,6 +150,89 @@ test.describe("Authenticated upload", () => {
     await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
   });
 
+  // Leaving the page used to lose everything that was filled in.
+  test("keeps an unfinished release and opens it again where it was left", async ({ authenticatedPage: page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles([song, { ...song, name: "02 second.mp3" }]);
+    await expect(page.getByLabel("Track 2")).toHaveValue("Paper Moons");
+    await page.getByLabel("Release title").fill("Night Tides");
+    await page.getByLabel("Track 2").fill("Low Water");
+    await page.getByRole("radio", { name: /Human-made/ }).first().check();
+    await page.locator("summary").filter({ hasText: "More details" }).click();
+    await page.getByRole("button", { name: "Chill", exact: true }).click();
+    await expect(page.getByText("Saved on this device. You can leave and finish later.")).toBeVisible();
+
+    await page.reload();
+    const list = page.getByRole("region", { name: "Unfinished releases" });
+    await expect(list).toContainText("Night Tides");
+    await expect(list).toContainText("Aya Lune · 2 tracks · saved");
+    await expect(list.locator("img")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    await list.getByRole("button", { name: "Continue Night Tides" }).click();
+    await expect(page.getByLabel("Release title")).toHaveValue("Night Tides");
+    await expect(page.getByLabel("Track 2")).toHaveValue("Low Water");
+    await expect(page.getByRole("radio", { name: /Human-made/, checked: true })).toHaveCount(1);
+    await expect(page.locator("summary").filter({ hasText: "More details" })).toContainText("EP · Chill");
+    await expect(page.locator('label[for="release-cover"] img')).toBeVisible();
+    await expect(page.getByText(/^02 second\.mp3 · /)).toBeVisible();
+
+    // A change made just before leaving is kept too, in the same draft.
+    await page.getByLabel("Release title").fill("Night Tides II");
+    await page.getByRole("button", { name: "Save and close" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list).toContainText("Night Tides II");
+
+    await list.getByRole("button", { name: "Delete Night Tides II" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(list).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Upload your music" })).toBeVisible();
+    await expect(list).toHaveCount(0);
+  });
+
+  test("saves at once when the artist goes to another page", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByLabel("Release title").fill("Left in a hurry");
+    await page.locator('a[href="/wallet"], a[href="/help"], a[href="/"]').first().click();
+    await expect(page).not.toHaveURL(/artist\/upload/);
+    // Back through the app: a full load here would race the save it is checking.
+    await page.goBack();
+    await expect(page.getByRole("region", { name: "Unfinished releases" })).toContainText("Left in a hurry");
+  });
+
+  test("a release being published in one tab cannot be opened in another", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("button", { name: "Save and close" }).click();
+    const list = page.getByRole("region", { name: "Unfinished releases" });
+    await expect(list.getByRole("button", { name: "Continue Paper Moons" })).toBeVisible();
+
+    const other = await page.context().newPage();
+    await other.goto("/help");
+    await other.evaluate(async () => {
+      const store = await new Promise<IDBDatabase>((resolve) => {
+        const request = indexedDB.open("resonate-uploads");
+        request.onsuccess = () => resolve(request.result);
+      });
+      const [id] = await new Promise<IDBValidKey[]>((resolve) => {
+        const request = store.transaction("drafts").objectStore("drafts").getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+      });
+      store.close();
+      await new Promise<void>((held) => {
+        void navigator.locks.request(`resonate-upload:${String(id)}`, () => {
+          held();
+          return new Promise(() => undefined);
+        });
+      });
+      new BroadcastChannel("resonate-uploads").postMessage("changed");
+    });
+    await expect(list.getByText("Publishing…")).toBeVisible();
+    await expect(list.getByRole("button")).toHaveCount(0);
+  });
+
   // The welcome-money API is answered here: a faucet sends real transfers.
   test("an account that cannot pay the network fee gets help in place and keeps the form", async ({ authenticatedPage: page }) => {
     await answerFeeBalance(page, "0x0");

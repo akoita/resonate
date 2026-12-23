@@ -93,6 +93,30 @@ names nobody, the account's name is filled in if it said it uploads its own musi
 (#1492, `lib/artistCredit.ts`, [Artist Profile](artist_profile.md)). `lib/releaseUpload.ts` builds the request; its test pins
 the payload. The rights evidence and deposit panels are still in English only.
 
+### Unfinished releases
+
+A release is saved as it is filled in, and at once when the artist leaves the
+page, so nothing has to be typed or chosen twice. The start of the Upload page
+lists them under "Unfinished releases" with Continue and Delete; "Save and
+close" goes back to that list.
+
+- **Where.** In this browser only (`lib/uploadDrafts.ts`, IndexedDB database
+  `resonate-uploads`). No unpublished audio or detail is sent to the server.
+  The details and the files are separate stores, so typing never rewrites audio.
+- **Whose.** Each draft carries the account that started it. Another account on
+  the same browser does not see it. This separates accounts in the interface;
+  it is not encryption.
+- **Until when.** Published or deleted by the artist, or the browser's data is
+  cleared. A browser short of space may refuse the save, and the page says so.
+  Closing the account does not clear drafts left in a browser.
+- **While publishing.** A draft on its way shows "Publishing…" and cannot be
+  opened or published from any tab (Web Locks), and a published one is
+  remembered, so no tab can publish it twice.
+- **Limits.** Drafts do not follow the account to another device. A draft open
+  in two tabs keeps the last change saved.
+
+Tests: `lib/uploadDrafts.test.ts`, `tests/upload.authenticated.spec.ts`.
+
 ## Deposit mode and upload limits (#2659)
 
 Publishing can run with no Content Protection deposit (`PUBLISH_DEPOSIT_MODE=none`); the release is still attested. Accounts that are not yet verified have daily and total upload limits, checked before any file is stored, which an admin can lift per account. Upload limits do not change a release's rights route. See [Publishing Without a Deposit, With Upload Limits](publish_deposit_and_upload_limits.md).

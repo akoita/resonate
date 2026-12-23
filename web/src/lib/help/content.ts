@@ -5438,7 +5438,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached"],
+    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached", "draft", "drafts", "unfinished release", "save and close", "continue later"],
     sections: [
       {
         id: "upload",
@@ -5473,6 +5473,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "More details holds the release type, date, label and moods.",
               "Track details holds featured artists, ISRC, the explicit flag, and writers and publisher.",
+            ],
+          },
+          { kind: "subheading", text: "Finish a release later" },
+          {
+            kind: "list",
+            items: [
+              "Your release is saved as you fill it in, with its songs and cover. Leave the page, or choose Save and close.",
+              "Open Upload again and choose Continue under Unfinished releases. Delete removes the saved copy, never your original files.",
+              "Unfinished releases stay on the device and browser where you started them, for your account only. Clearing the browser's data removes them.",
             ],
           },
         ],

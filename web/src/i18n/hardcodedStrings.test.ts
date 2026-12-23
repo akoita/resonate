@@ -53,6 +53,7 @@ const MIGRATED_FILES = [
   "src/components/ui/Toast.tsx",
   "src/components/upload/AiDeclaration.tsx",
   "src/components/upload/CoverPicker.tsx",
+  "src/components/upload/UploadDrafts.tsx",
   "src/components/upload/UploadFold.tsx",
   "src/components/upload/UploadProgress.tsx",
   "src/components/upload/UploadTrackCard.tsx",
