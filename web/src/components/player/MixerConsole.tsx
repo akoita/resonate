@@ -260,7 +260,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     display: flex;
                     flex-direction: column;
                     gap: var(--space-4);
-                    background: rgba(15, 15, 20, 0.98);
+                    background: rgba(16, 16, 16, 0.98);
                     border: 1px solid rgba(255, 255, 255, 0.1);
                     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
                     user-select: none;
@@ -486,7 +486,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     font-weight: 700;
                     font-family: monospace;
                     color: var(--color-accent);
-                    background: rgba(124, 92, 255, 0.1);
+                    background: rgba(255, 255, 255, 0.05);
                     padding: 2px 6px;
                     border-radius: 4px;
                     white-space: nowrap;
@@ -498,7 +498,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    background: rgba(15, 15, 20, 0.85);
+                    background: rgba(16, 16, 16, 0.85);
                     border-radius: 12px;
                     z-index: 10;
                     backdrop-filter: blur(4px);

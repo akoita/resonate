@@ -27,6 +27,8 @@ import "../styles/track-artist-note.css";
 import "../styles/ask-dj.css";
 // The calm /player console (Session dock as the reference); last so it wins.
 import "../styles/player-calm.css";
+// The desktop app's window; only matches inside it, except the mini player button.
+import "../styles/desktop-app.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { localeDirection } from "../i18n/config";
@@ -49,6 +51,7 @@ import {
   socialImageUrl,
 } from "../lib/seo";
 import { BRAND_COLORS } from "../lib/brand";
+import { DESKTOP_FIRST_PAINT_SCRIPT } from "../lib/desktopApp";
 import { SIDEBAR_FIRST_PAINT_SCRIPT } from "../lib/sidebarLayout";
 
 const geistSans = Geist({
@@ -145,13 +148,15 @@ export default async function RootLayout({
           * sets one attribute; it never exposes their values. The key names
           * mirror TOKEN_KEY / ADDRESS_KEY in lib/authSession.ts. It also
           * applies the sidebar width and fold this device chose
-          * (lib/sidebarLayout.ts), so a resized sidebar does not jump. */}
+          * (lib/sidebarLayout.ts), so a resized sidebar does not jump, and
+          * marks the desktop app's window (lib/desktopApp.ts). */}
         <script
           // eslint-disable-next-line react/no-danger -- a fixed inline script with no dynamic text
           dangerouslySetInnerHTML={{
             __html:
               'try{if(localStorage.getItem("resonate.token")&&localStorage.getItem("resonate.address"))document.documentElement.setAttribute("data-session","stored")}catch(e){}' +
-              SIDEBAR_FIRST_PAINT_SCRIPT,
+              SIDEBAR_FIRST_PAINT_SCRIPT +
+              DESKTOP_FIRST_PAINT_SCRIPT,
           }}
         />
         {/* Material Symbols icon font — used by the Stitch-designed home.

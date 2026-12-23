@@ -6,6 +6,7 @@ import {
     RULES_PICK_LABEL,
     UNNOTED_PICK_LABEL,
     buildUpNext,
+    openingLine,
     pickNotesFromLicenses,
     pickNotesFromResponse,
     reasonSentence,
@@ -75,6 +76,28 @@ describe("pickNotesFromResponse", () => {
         });
         expect(rules.a.source).toBe("rules");
         expect(fallback.a.source).toBe("rules");
+    });
+});
+
+describe("openingLine (#3028)", () => {
+    it("names the moment, else the filters, the opening track matched", () => {
+        expect(openingLine("Return", { matched: true, reason: "Nearby vibe match" }, { sessionIntentName: "Focus" }))
+            .toBe("Your DJ opened with \u201cReturn\u201d because it fits Focus.");
+        expect(openingLine("Return", { matched: true }, { request: { genres: ["House"], moods: ["Warm"], energy: null, bpm: null } }))
+            .toBe("Your DJ opened with \u201cReturn\u201d because it matches what you asked for: House, Warm mood.");
+    });
+
+    it("never claims a match the server did not report", () => {
+        expect(openingLine("Return", { matched: false, reason: "Sounds close to your taste" }, { sessionIntentName: "Focus" }))
+            .toBe("Your DJ opened with \u201cReturn\u201d: sounds close to your taste.");
+        expect(openingLine("Return", undefined, {})).toContain("as a first guess");
+    });
+
+    it("shows only while the set's first track plays", () => {
+        const queue = [{ id: "a", title: "A" }, { id: "b", title: "B" }] as LocalTrack[];
+        const set = { sessionId: "s", preferences: {}, trackIds: ["a", "b"] };
+        expect(buildUpNext(queue, 0, set).opening).toContain("\u201cA\u201d");
+        expect(buildUpNext(queue, 1, set)).not.toHaveProperty("opening");
     });
 });
 

@@ -492,6 +492,20 @@ export class PersonalDataErasureService {
     const introUris = introWhere
       ? (await prisma.trackArtistIntro.findMany({ where: introWhere, select: { uri: true } })).map((row) => row.uri)
       : [];
+    // Pictures added to feedback (#3034), likewise.
+    const feedbackUris = (
+      await prisma.supportRequest.findMany({
+        where: { userId, screenshotUri: { not: null } },
+        select: { screenshotUri: true },
+      })
+    ).flatMap((row) => (row.screenshotUri ? [row.screenshotUri] : []));
+    // The picture this person uploaded for their artist profile (#3031), likewise.
+    const pictureUris = (
+      await prisma.artist.findMany({
+        where: { userId, imageStorageUri: { not: null } },
+        select: { imageStorageUri: true },
+      })
+    ).flatMap((row) => (row.imageStorageUri ? [row.imageStorageUri] : []));
 
     // 3. Everything else, atomically.
     const transactionResult = await prisma.$transaction(
@@ -532,7 +546,7 @@ export class PersonalDataErasureService {
 
     // 3c. A recorded voice is personal data: its files go too. After the
     //     commit, and a failed delete is logged by count, never by path.
-    await this.deleteErasedIntroAudio(introUris);
+    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris]);
 
     const summary: AccountErasureSummary = {
       status: "erased",
@@ -566,7 +580,7 @@ export class PersonalDataErasureService {
     return summary;
   }
 
-  private async deleteErasedIntroAudio(uris: string[]): Promise<void> {
+  private async deleteErasedFiles(uris: string[]): Promise<void> {
     if (uris.length === 0 || !this.storage) return;
     let failed = 0;
     for (const uri of uris) {
@@ -580,7 +594,7 @@ export class PersonalDataErasureService {
       writeStructuredLog({
         level: "error",
         event: "privacy.account_erasure.intro_audio_delete_failed",
-        message: "Account erased, but some recorded intro files could not be deleted from storage",
+        message: "Account erased, but some of the files the person uploaded could not be deleted from storage",
         failedCount: failed,
         totalCount: uris.length,
       });
@@ -793,6 +807,11 @@ export class PersonalDataErasureService {
     // id. `Release` is the exception, because a withdrawn release is a status
     // change rather than a re-pointing.
     const artistRule = ruleFor("Artist");
+    // An uploaded picture's address points at the file that is about to go (#3031).
+    await tx.artist.updateMany({
+      where: { userId: oldUserId, imageStorageUri: { not: null } },
+      data: { imageUrl: null },
+    });
     const artistDetached = await delegateFor(tx, "Artist").updateMany({
       where: { userId: oldUserId },
       data: { userId: null, ...scrubPayloadFor(artistRule) },

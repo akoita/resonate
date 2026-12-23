@@ -19,7 +19,9 @@ jest.mock("../modules/admin_audit/admin_audit_event", () => ({
 }));
 const mockAudit = writeAdminAuditEvent as jest.Mock;
 
-const mockSupport = { create: jest.fn(), list: jest.fn(), setStatus: jest.fn() };
+const mockSupport = {
+  create: jest.fn(), list: jest.fn(), setStatus: jest.fn(), createFeedback: jest.fn(), getScreenshot: jest.fn(),
+};
 
 describe("SupportController (http)", () => {
   let app: INestApplication;
@@ -75,6 +77,58 @@ describe("SupportController (http)", () => {
     });
   });
 
+  describe("POST /support/feedback (#3034)", () => {
+    const send = (token?: string) => {
+      const call = request(app.getHttpServer()).post("/support/feedback");
+      return token ? call.set("Authorization", `Bearer ${token}`) : call;
+    };
+    beforeEach(() => mockSupport.createFeedback.mockResolvedValue({ id: "fb-1", createdAt: new Date().toISOString() }));
+    afterEach(() => {
+      delete process.env.FEEDBACK_ENABLED;
+    });
+
+    it("takes a feeling and a page route from a signed-in person, with or without a picture", async () => {
+      await send(listener).send({ feeling: "love", page: "/release/[id]", appVersion: "abc1234" }).expect(201);
+      expect(mockSupport.createFeedback).toHaveBeenLastCalledWith("listener-1", expect.objectContaining({ feeling: "love" }), undefined);
+      await send(listener).field("feeling", "broken").field("page", "/").attach("screenshot", Buffer.from("x"), "shot.png").expect(201);
+      expect(mockSupport.createFeedback).toHaveBeenLastCalledWith(
+        "listener-1", expect.objectContaining({ page: "/" }), expect.objectContaining({ originalname: "shot.png" }),
+      );
+    });
+
+    it("401 signed out", () => send().send({ feeling: "love", page: "/" }).expect(401));
+
+    it("403 while the switch is off, before anything is stored", async () => {
+      process.env.FEEDBACK_ENABLED = "false";
+      const res = await send(listener).send({ feeling: "love", page: "/" }).expect(403);
+      expect(res.body.code).toBe("surface_disabled");
+      expect(mockSupport.createFeedback).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["an unknown feeling", { feeling: "meh", page: "/" }],
+      ["no page", { feeling: "love" }],
+      ["a page with a release id", { feeling: "love", page: "/release/3f2a9c10-aaaa" }],
+      ["a page with a query", { feeling: "love", page: "/search?q=private" }],
+      ["an unknown moment", { feeling: "love", page: "/", moment: "track_played" }],
+    ])("400 for %s", (_label, body) => send(listener).send(body).expect(400));
+  });
+
+  describe("GET /admin/support/requests/:id/screenshot", () => {
+    const path = "/admin/support/requests/fb-1/screenshot";
+    it("is for operators, never cached, and recorded", async () => {
+      mockSupport.getScreenshot.mockResolvedValue({ data: Buffer.from("png"), mimeType: "image/png" });
+      await request(app.getHttpServer()).get(path).set("Authorization", `Bearer ${listener}`).expect(403);
+      const res = await request(app.getHttpServer()).get(path).set("Authorization", `Bearer ${operator}`).expect(200);
+      expect(res.headers["cache-control"]).toContain("no-store");
+      expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "support.screenshot_viewed" }));
+    });
+    it("404 without a picture", async () => {
+      mockSupport.getScreenshot.mockResolvedValue(null);
+      await request(app.getHttpServer()).get(path).set("Authorization", `Bearer ${operator}`).expect(404);
+    });
+  });
+
   describe("GET /admin/support/requests", () => {
     it("401 without a JWT", async () => {
       await request(app.getHttpServer()).get("/admin/support/requests").expect(401);
@@ -94,7 +148,7 @@ describe("SupportController (http)", () => {
         .get("/admin/support/requests?status=new")
         .set("Authorization", `Bearer ${operator}`)
         .expect(200);
-      expect(mockSupport.list).toHaveBeenCalledWith("new");
+      expect(mockSupport.list).toHaveBeenCalledWith({ status: "new", kind: undefined, page: undefined });
       expect(mockAudit).toHaveBeenCalledWith(
         expect.objectContaining({ actorUserId: "operator-1", action: "support.requests_viewed", detail: { status: "new" } }),
       );

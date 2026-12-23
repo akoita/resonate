@@ -126,8 +126,18 @@ export function createCatalogApi({ baseUrl, request }: ApiContext) {
       return withArtworkUrls(await request<Release[]>("/catalog/me", {}, token));
     },
 
-    async listPublishedReleases(limit = 20, primaryArtist?: string) {
+    /**
+     * The newest public releases. The server leaves out fully AI-generated ones
+     * unless the listener opted in or `includeAiGenerated` asks for them
+     * (management forms, not browsing).
+     */
+    async listPublishedReleases(
+      limit = 20,
+      primaryArtist?: string,
+      options: { includeAiGenerated?: boolean } = {},
+    ) {
       const params = new URLSearchParams({ limit: String(limit) });
+      if (options.includeAiGenerated) params.set("includeAiGenerated", "true");
       if (primaryArtist) params.set("primaryArtist", primaryArtist);
       return withArtworkUrls(await request<Release[]>(`/catalog/published?${params}`, {}));
     },

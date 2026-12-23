@@ -339,6 +339,8 @@ export type PublicPlaylistTrack = {
   catalogTrackId: string | null;
   releaseId: string | null;
   playable: boolean;
+  /** The track's AI declaration; null for local files, absent on older responses. */
+  aiDisclosure?: AiDisclosure | null;
   /**
    * Why the entry is (not) playable (#1793). Absent on older responses, in
    * which case `playable` alone decides.
@@ -2295,6 +2297,8 @@ export type TasteMemorySettings = {
   socialMatchingEnabled: boolean;
   citySceneDiscoveryEnabled: boolean;
   agentPlaybackTrainingEnabled: boolean;
+  /** Home and the catalog list fully AI-generated releases. Older servers omit it. */
+  showAiGeneratedMusic?: boolean;
   recommendationExplanationPreference: "compact" | "balanced" | "detailed";
   resetAt: string | null;
 };
@@ -4792,6 +4796,34 @@ export interface AdminSupportRequest {
   replyTo: string | null;
   createdAt: string;
   statusChangedAt: string | null;
+  kind: SupportKind;
+  feeling: FeedbackFeeling | null;
+  /** The page's route, such as `/release/[id]`: never which release. */
+  page: string | null;
+  appVersion: string | null;
+  moment: FeedbackMoment | null;
+  hasScreenshot: boolean;
+}
+
+/** "Tell us" feedback (#3034) shares the support queue as its own kind. */
+export type SupportKind = "request" | "feedback";
+export type FeedbackFeeling = "love" | "confusing" | "broken";
+export type FeedbackMoment = "dj_session" | "release_live";
+
+export interface FeedbackInput {
+  feeling: FeedbackFeeling;
+  message: string;
+  page: string;
+  appVersion: string;
+  moment?: FeedbackMoment;
+  screenshot: File | null;
+}
+
+export interface AdminSupportList {
+  requests: AdminSupportRequest[];
+  counts: Record<SupportRequestStatus, number>;
+  /** Feedback only: how many each page received. */
+  pages: Array<{ page: string; count: number }>;
 }
 
 // ============ Email notices (#2169) ============
@@ -4970,6 +5002,7 @@ export type AdminAuditAction =
   | "remix_watermark.evidence_attached"
   | "support.requests_viewed"
   | "support.request_status_changed"
+  | "support.screenshot_viewed"
   | "preview_measures.viewed"
   | "composition.usage_exported"
   | "composition.support_viewed";

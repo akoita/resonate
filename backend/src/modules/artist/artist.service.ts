@@ -3,13 +3,19 @@ import {
     ConflictException,
     ForbiddenException,
     Injectable,
+    Logger,
     NotFoundException,
+    Optional,
+    ServiceUnavailableException,
 } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { normalizeUserId } from "../identity/user_id";
 import { hasArtistManagementAccess } from "../management/management-access";
+import { validateArtworkUpload, type ArtworkUpload } from "../shared/artwork-validation";
 import { EventBus } from "../shared/event_bus";
+import { StorageProvider } from "../storage/storage_provider";
 import {
     MUSICBRAINZ_ID_PATTERN,
     WIKIDATA_QID_PATTERN,
@@ -232,7 +238,12 @@ export class ArtistService {
     // Required injection (#1170 review): a defaulted `new EventBus()` would
     // silently split the bus if module wiring ever regressed — consent events
     // would publish where no analytics bridge subscribes.
-    constructor(private readonly eventBus: EventBus) {}
+    private readonly logger = new Logger(ArtistService.name);
+
+    constructor(
+        private readonly eventBus: EventBus,
+        @Optional() private readonly storageProvider?: StorageProvider,
+    ) {}
 
     async getProfile(userId: string) {
         return prisma.artist.findUnique({
@@ -615,7 +626,7 @@ export class ArtistService {
             .slice(0, take);
     }
 
-    async createProfile(rawUserId: string, data: { displayName: string; payoutAddress: string }) {
+    async createProfile(rawUserId: string, data: { displayName: string; payoutAddress?: string }) {
         const userId = normalizeUserId(rawUserId);
         const existing = await this.getProfile(userId);
         if (existing) {
@@ -636,7 +647,7 @@ export class ArtistService {
             data: {
                 userId,
                 displayName: data.displayName,
-                payoutAddress: data.payoutAddress,
+                payoutAddress: data.payoutAddress?.trim() || null,
             },
         });
     }
@@ -693,13 +704,20 @@ export class ArtistService {
     async updateProfile(userId: string, artistId: string, input: UpdateArtistProfileInput) {
         const artist = await this.requireProfileEditor(userId, artistId);
 
-        const imageUrl = normalizeOptionalUrl(input.imageUrl, "imageUrl");
+        // An editor that sends the uploaded picture's own address back keeps it.
+        const imageUrl = isOwnUploadedImage(artist, input.imageUrl)
+            ? undefined
+            : normalizeOptionalUrl(input.imageUrl, "imageUrl");
         const summary = normalizeOptionalSummary(input.summary);
         const socialLinks = normalizeOptionalSocialLinks(input.socialLinks);
         const website = normalizeOptionalUrl(input.website, "website");
 
         const data: Record<string, unknown> = {};
-        if (imageUrl !== undefined) data.imageUrl = imageUrl;
+        if (imageUrl !== undefined) {
+            data.imageUrl = imageUrl;
+            data.imageStorageUri = null;
+            data.imageMimeType = null;
+        }
         if (summary !== undefined) data.summary = summary;
         if (socialLinks !== undefined) data.socialLinks = socialLinks === null ? Prisma.JsonNull : socialLinks;
         if (website !== undefined) data.website = website;
@@ -708,10 +726,65 @@ export class ArtistService {
             return artist;
         }
 
-        return prisma.artist.update({
+        const updated = await prisma.artist.update({
             where: { id: artist.id },
             data,
         });
+        if (imageUrl !== undefined) await this.deleteStoredImage(artist.imageStorageUri);
+        return updated;
+    }
+
+    /** #3031: store an uploaded artist picture and point `imageUrl` at the route that serves it. */
+    async uploadImage(userId: string, artistId: string, file: ArtworkUpload | undefined) {
+        const artist = await this.requireProfileEditor(userId, artistId);
+        if (!file) throw new BadRequestException("Artist picture is required");
+        const validated = validateArtworkUpload(file, { field: "Artist picture" });
+        if (!this.storageProvider) {
+            throw new ServiceUnavailableException("Artist picture storage is not configured");
+        }
+
+        const version = randomUUID();
+        const stored = await this.storageProvider.upload(
+            file.buffer,
+            `artist-image-${artist.id}-${version}.${validated.mimeType.split("/")[1]}`,
+            validated.mimeType,
+        );
+        let updated;
+        try {
+            updated = await prisma.artist.update({
+                where: { id: artist.id },
+                data: {
+                    imageUrl: `/artists/${artist.id}/image?v=${version.slice(0, 8)}`,
+                    imageStorageUri: stored.uri,
+                    imageMimeType: validated.mimeType,
+                },
+            });
+        } catch (error) {
+            await this.deleteStoredImage(stored.uri);
+            throw error;
+        }
+        await this.deleteStoredImage(artist.imageStorageUri);
+        return updated;
+    }
+
+    async getImage(artistId: string): Promise<{ data: Buffer; mimeType: string } | null> {
+        const artist = await prisma.artist.findUnique({
+            where: { id: artistId },
+            select: { imageStorageUri: true, imageMimeType: true },
+        });
+        if (!artist?.imageStorageUri || !artist.imageMimeType || !this.storageProvider) return null;
+        const data = await this.storageProvider.download(artist.imageStorageUri);
+        return data ? { data, mimeType: artist.imageMimeType } : null;
+    }
+
+    /** Best effort: the profile already points elsewhere, so a leftover file is not an error. */
+    private async deleteStoredImage(storageUri: string | null) {
+        if (!storageUri) return;
+        try {
+            await this.storageProvider?.delete(storageUri);
+        } catch (error) {
+            this.logger.warn(`Could not delete a replaced artist picture: ${error instanceof Error ? error.message : error}`);
+        }
     }
 
     /**
@@ -775,6 +848,16 @@ export class ArtistService {
         if (await hasArtistManagementAccess(userId, artistId, "profile_edit")) return artist;
         throw new ForbiddenException("You do not manage this artist profile");
     }
+}
+
+/** Whether `input` is the address of the picture this artist uploaded, with or without the API origin. */
+function isOwnUploadedImage(
+    artist: { imageUrl: string | null; imageStorageUri: string | null },
+    input: unknown,
+): boolean {
+    return Boolean(artist.imageStorageUri && artist.imageUrl)
+        && typeof input === "string"
+        && input.trim().endsWith(artist.imageUrl!);
 }
 
 function artistSettingsDto(artist: { id: string; remixConsent: string; updatedAt: Date }) {

@@ -58,9 +58,9 @@ function getPresentation(
             : disclosure.source === "remix_derived"
               ? "Resonate derived that this remix is fully AI-generated from its creation mode. It is free to play and share, and never sold or paid."
               : "The uploader declared that this music is fully AI-generated. It is free to play and share, and never sold or paid.",
-        color: "#ddd6fe",
-        background: "rgba(124, 58, 237, 0.14)",
-        border: "rgba(124, 58, 237, 0.34)",
+        color: "#F5F5F5",
+        background: "rgba(255, 255, 255, 0.07)",
+        border: "rgba(255, 255, 255, 0.17)",
       };
     case "undeclared":
     default:

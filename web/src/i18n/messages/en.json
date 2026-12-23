@@ -5,7 +5,6 @@
     "secondary": "Artist and account",
     "forArtists": "For artists",
     "newDot": "New",
-    "newPill": "NEW",
     "about": "About",
     "environment": {
       "title": "{environment} build — click for details",
@@ -69,6 +68,8 @@
     }
   },
   "Topbar": {
+    "back": "Back",
+    "forward": "Forward",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
     "openPlaylistPanel": "Open playlist panel",
@@ -122,7 +123,8 @@
       "imprint": "Imprint & Contact",
       "contactSupport": "Contact Support",
       "reportRespond": "Notices About Your Tracks",
-      "report": "Report Content"
+      "report": "Report Content",
+      "download": "Desktop App"
     }
   },
   "Common": {
@@ -137,6 +139,20 @@
     "hint": "Refresh to get the latest improvements.",
     "refresh": "Refresh",
     "dismiss": "Dismiss update notification"
+  },
+  "DesktopUpdate": {
+    "title": "A new version of the app is ready",
+    "restartsAlone": "Resonate closes and reopens by itself.",
+    "installOver": "Download it, then install it over this one.",
+    "update": "Update",
+    "download": "Download",
+    "downloading": "Downloading the update",
+    "restarting": "Installing the update",
+    "failed": "The update didn't work",
+    "failedHint": "Check your internet connection, then try again.",
+    "downloadInstead": "Or download it.",
+    "tryAgain": "Try again",
+    "dismiss": "Hide this update"
   },
   "AppShell": {
     "skipToContent": "Skip to main content"
@@ -212,6 +228,10 @@
     "skip": "Skip for now"
   },
   "Player": {
+    "miniPlayer": "Mini player",
+    "openMiniPlayer": "Open the mini player",
+    "closeMiniPlayer": "Close the mini player",
+    "showResonate": "Show Resonate",
     "region": "Now playing",
     "openPlayer": "Double-click to open player",
     "passageLoop": "Active passage loop",
@@ -397,11 +417,396 @@
     "links": "Legal links",
     "aboutResonate": "About Resonate",
     "whatsNew": "What's new",
+    "desktopApp": "Desktop app",
     "terms": "Terms",
     "privacy": "Privacy",
     "refunds": "Refunds",
     "contact": "Contact",
     "contactSupport": "Contact support",
     "report": "Report content"
+  },
+  "HomePlayHero": {
+    "title": "Press play. Hear who’s here.",
+    "body": "{count, plural, one {One song} other {# songs}} from the artists on Resonate.",
+    "bodyGuest": "{count, plural, one {One song} other {# songs}} from the artists on Resonate. No account needed.",
+    "play": "Play",
+    "setName": "a first set",
+    "dj": "Meet the AI DJ",
+    "startsWith": "Starts with {title} by {artist}",
+    "startsWithTitle": "Starts with {title}",
+    "emptyTitle": "The first song is still to come.",
+    "emptyBody": "There is nothing to play in the catalog yet. If you make music, yours can be the first.",
+    "emptyUpload": "Upload a song",
+    "emptyShows": "See shows"
+  },
+  "DjFirstVisit": {
+    "title": "What do you feel like?",
+    "lede": "Tap one and it plays. You can steer, skip or stop at any time.",
+    "starting": "Picking your first tracks…",
+    "discover": {
+      "name": "Discover something new",
+      "hint": "No filters, and more artists you haven’t played"
+    },
+    "focus": {
+      "name": "Focus",
+      "hint": "Calm, steady tracks"
+    },
+    "lateNight": {
+      "name": "Late night",
+      "hint": "Slow and hushed"
+    },
+    "chill": {
+      "name": "Chill",
+      "hint": "Easy and mellow"
+    },
+    "energy": {
+      "name": "High energy",
+      "hint": "Loud, fast, big moments"
+    },
+    "warm": {
+      "name": "Warm",
+      "hint": "Cosy and friendly"
+    },
+    "askLabel": "Or say it in your own words",
+    "askPlaceholder": "Warm soul for cooking",
+    "askPlay": "Play",
+    "offerTitle": "Want to make this DJ yours?",
+    "offerBody": "Give it a name and the vibes it should start from.",
+    "offerAction": "Name your DJ",
+    "meanwhileTitle": "Something to listen to meanwhile",
+    "meanwhileBody": "{count, plural, one {One song} other {# songs}} from the artists on Resonate. No account needed.",
+    "meanwhilePlay": "Play",
+    "meanwhileSet": "a first set",
+    "loadFailed": "Your DJ couldn’t load just now.",
+    "retry": "Try again"
+  },
+  "ArtistPicture": {
+    "add": "Add a picture",
+    "change": "Change picture",
+    "help": "JPEG, PNG or WebP. We crop it to a square.",
+    "preparing": "Getting your picture ready…",
+    "remove": "Remove picture",
+    "undo": "Keep the old picture",
+    "tooBig": "This picture is too big. Choose one under 40 MB.",
+    "unreadable": "We couldn’t open this picture. Try a JPEG, PNG or WebP file."
+  },
+  "ArtistSetup": {
+    "signIn": "Sign in to set up your artist profile.",
+    "loading": "Getting things ready…",
+    "step": "Step {step} of 2",
+    "profileTitle": "Create your artist profile",
+    "profileLede": "This is what listeners see next to your music.",
+    "name": "Artist name",
+    "namePlaceholder": "The name on your releases",
+    "nameHint": "Listeners see this name on every track.",
+    "nameMissing": "Add your artist name to continue.",
+    "bio": "One line about you",
+    "bioPlaceholder": "Night-time soul from Marseille",
+    "link": "A link",
+    "linkPlaceholder": "instagram.com/yourname",
+    "linkWrong": "This doesn’t look like a web address. Try something like instagram.com/yourname.",
+    "optional": "(optional)",
+    "continue": "Continue",
+    "saving": "Saving…",
+    "later": "You can change your picture, bio and links at any time.",
+    "agreementTitle": "Your agreement, your choices",
+    "agreementLede": "The terms you publish under, and how your music may be used.",
+    "acceptedTitle": "Agreement accepted",
+    "acceptedText": "You can change your choices at any time in Settings.",
+    "doneTitle": "You’re all set, {name}",
+    "doneUpload": "One track is enough to start. Your page fills up as you add more.",
+    "doneContinue": "Your artist profile is ready.",
+    "uploadFirst": "Upload your first track",
+    "seePage": "See your artist page",
+    "extrasFailedTitle": "Part of your profile wasn’t saved",
+    "extrasFailedText": "Your artist name is saved. Add the rest from your artist page.",
+    "failedTitle": "Your profile wasn’t created",
+    "tryAgain": "Something went wrong. Please try again.",
+    "inviteTitle": "Artist profiles are by invitation",
+    "inviteLede": "During the preview, a small group of founding artists is invited to publish. If you received a founding-artist invitation, enter the code to set up your profile.",
+    "inviteCode": "Invitation code",
+    "inviteUse": "Use invitation",
+    "inviteChecking": "Checking…",
+    "inviteAcceptedTitle": "Invitation accepted",
+    "inviteAcceptedText": "Welcome, founding artist. Set up your profile below.",
+    "inviteIsListener": "That is a listener invitation. An artist profile needs a founding-artist invitation."
+  },
+  "Upload": {
+    "signIn": "Sign in to upload your music.",
+    "title": "Upload your music",
+    "lede": "Drop a song. We read its title, artist and cover for you.",
+    "drop": "Drop your music here, or <link>choose files</link>",
+    "dropLabel": "Choose audio files",
+    "formats": "MP3, WAV, FLAC, AIFF, M4A or OGG, up to {max} MB each",
+    "addTracks": "Add another track",
+    "rejected": "{count, plural, one {{names} isn’t an audio file we can use.} other {These aren’t audio files we can use: {names}.}} Try MP3, WAV, FLAC, AIFF, M4A or OGG.",
+    "tooBig": "{name} is {size}. The most is {max} MB per file: a FLAC or MP3 version is smaller.",
+    "totalTooBig": "Your files come to {size}. The most is {max} MB in one go: use FLAC or MP3, or upload fewer tracks.",
+    "reviewTitle": "Check and publish",
+    "reviewLede": "Change anything that isn’t right.",
+    "reading": "Reading the file…",
+    "coverAdd": "Add a cover",
+    "coverChange": "Change cover",
+    "coverMissing": "No cover in this file. A square picture helps people find your music.",
+    "coverTooBig": "This picture is too big. Choose one under 60 MB.",
+    "coverUnreadable": "We couldn’t open this picture. Try a JPEG, PNG or WebP file.",
+    "releaseTitle": "Release title",
+    "releaseTitlePlaceholder": "Night Drive",
+    "releaseTitleMissing": "Give your release a title.",
+    "primaryArtist": "Artist",
+    "primaryArtistPlaceholder": "The name shown with this music",
+    "primaryArtistMissing": "Say who this music is by.",
+    "useName": "Use {name}",
+    "creditedTo": "Listeners will see {artist}. {manager} manages the release.",
+    "creditedToSelling": "Selling it may need proof that you control the rights.",
+    "genre": "Genre",
+    "genrePlaceholder": "Electronic",
+    "trackTitle": "Track title",
+    "trackNumber": "Track {position}",
+    "trackTitleMissing": "Give this track a title.",
+    "listen": "Listen to {name}",
+    "removeTrack": "Remove {name}",
+    "aiQuestion": "Did AI help make this track?",
+    "aiPublic": "Your answer is shown to listeners.",
+    "aiSame": "Same answer for every track:",
+    "aiMissing": "Choose one to publish.",
+    "aiFacetsMissing": "Say where AI helped.",
+    "aiWhere": "Where did AI help?",
+    "ai": {
+      "none": "Human-made",
+      "partly": "AI-assisted",
+      "all": "Fully AI-generated"
+    },
+    "aiHelp": {
+      "none": "No AI in the music or recording.",
+      "partly": "AI helped with some parts.",
+      "all": "Can be played and shared, but never sold, paid or promoted as an artist’s own work."
+    },
+    "aiFacet": {
+      "vocals": "Vocals",
+      "instruments": "Instruments",
+      "composition_lyrics": "Composition or lyrics",
+      "production": "Production",
+      "post_production": "Post-production"
+    },
+    "trackDetails": "Track details",
+    "detailsFeaturing": "With {names}",
+    "detailsWriters": "Writers added",
+    "detailsExplicit": "Explicit",
+    "detailsNotExplicit": "Not explicit",
+    "trackArtist": "Track artist, if different",
+    "featured": "Featured artists",
+    "featuredPlaceholder": "Search or add an artist",
+    "isrc": "ISRC (optional)",
+    "explicit": "Explicit content",
+    "composition": "Writers and publisher (optional)",
+    "compositionHelp": "They let usage be reported to collecting societies. You can add or change them later on the release page.",
+    "compositionCopy": "Copy to all tracks",
+    "compositionCopied": "Copied to the other tracks, without the work code",
+    "compositionProblem": "Fix the writers and publisher details of “{name}”, or clear them.",
+    "more": "More details",
+    "noMoods": "No moods",
+    "type": "Release type",
+    "types": {
+      "single": "Single",
+      "ep": "EP",
+      "album": "Album",
+      "mixtape": "Mixtape",
+      "compilation": "Compilation",
+      "remix": "Remix",
+      "live": "Live"
+    },
+    "moods": "Moods",
+    "moodsHelp": "They help the AI DJ and mood pages find your music.",
+    "label": "Label (optional)",
+    "labelPlaceholder": "Resonate Records",
+    "date": "Release date",
+    "selling": "Selling",
+    "sellingState": "Remix {remix} · Commercial {commercial} · {evidence}",
+    "evidenceNone": "No rights evidence",
+    "evidenceSome": "Rights evidence added",
+    "remixPrice": "Remix price (USDC)",
+    "commercialPrice": "Commercial price (USDC)",
+    "publish": "Publish",
+    "publishNote": "You’ll confirm with your passkey, then we send your files.",
+    "depositFirst": "Read the deposit above and confirm it to publish.",
+    "gaps": "{count, plural, one {One thing left before you can publish.} other {# things left before you can publish.}}",
+    "progressTitle": "Publishing {title}",
+    "stepConfirm": "Confirm with your passkey",
+    "stepConfirmHelp": "This records that the upload is yours.",
+    "stepDeposit": "This records that the upload is yours and places your deposit.",
+    "stepSend": "Send your files",
+    "stepSent": "{sent} of {total}",
+    "stepReceive": "Resonate receives them",
+    "keepOpen": "Keep this tab open until your files are sent.",
+    "doneTitle": "We have {title}",
+    "doneLede": "You can leave this page.",
+    "nextSeparate": "We split each track into its parts, such as vocals, drums and bass. This takes a few minutes.",
+    "nextNotice": "You get a notification when it’s live.",
+    "nextEdit": "You can add notes, credits and official stems on its page.",
+    "openRelease": "Open the release",
+    "another": "Upload another",
+    "failedTitle": "Your release wasn’t published",
+    "failedKept": "Everything you filled in is still here.",
+    "failed": {
+      "tooLarge": "The files are too large for one upload. Use FLAC or MP3, or upload fewer tracks.",
+      "network": "We couldn’t reach Resonate. Check your connection and try again.",
+      "funding": "Your account needs more balance for the deposit. See the options below, then publish again.",
+      "alreadyAttested": "This release is already recorded.",
+      "alreadyStaked": "The deposit for this release was already placed.",
+      "wrongWallet": "Another account already recorded this release.",
+      "blocked": "This account can’t publish. Contact support if you think this is a mistake.",
+      "other": "Something went wrong. Please try again."
+    },
+    "passkeyCancelled": "The passkey confirmation didn’t finish. Try again and approve it.",
+    "byte": "B"
+  },
+  "Release": {
+    "play": "Play",
+    "playAll": "Play all",
+    "meta": "{count, plural, one {# track} other {# tracks}}",
+    "save": "Save",
+    "saved": "In your library",
+    "addToPlaylist": "Add to playlist",
+    "share": "Share",
+    "shareTitle": "Share “{title}”",
+    "noteOnTrack": "{name}, about “{title}”",
+    "noteFromProfile": "From {name}’s profile",
+    "moreBy": "More by {artist}",
+    "aboutTitle": "About this release",
+    "details": "See every detail",
+    "detailsWithLicence": "See every detail and the licence terms",
+    "licenceTerms": "Licence terms",
+    "rightsUnavailable": "We couldn’t load the rights details. Open the page again in a moment.",
+    "credits": "Credits",
+    "label": "Label",
+    "independent": "Independent",
+    "released": "Released",
+    "unknown": "Unknown",
+    "featuring": "Featuring",
+    "rights": {
+      "not_reviewed": "Resonate hasn’t reviewed the rights to this release.",
+      "evidence_submitted": "The artist sent proof of their rights to this release. Resonate hasn’t reviewed it yet.",
+      "evidence_requested": "Resonate asked for more proof of the rights to this release.",
+      "under_review": "Resonate is reviewing the rights to this release.",
+      "approved_with_limits": "Resonate reviewed the proof sent for this release and approved it with limits. That isn’t proof of ownership.",
+      "rights_verified": "Resonate reviewed the proof sent for this release, and it supports the artist’s rights to this music.",
+      "denied": "Resonate didn’t accept the proof of rights sent for this release.",
+      "disputed": "The rights to this release are disputed.",
+      "ai_generated": "This release was made with Resonate’s AI tools. Resonate recorded how it was made."
+    },
+    "loading": "Loading the release…",
+    "report": "Report this release"
+  },
+  "ArtistPage": {
+    "popular": "Popular",
+    "tracks": "Tracks",
+    "playTrack": "Play {title}",
+    "releases": "Releases",
+    "from": "From {release}"
+  },
+  "Feedback": {
+    "open": "Tell us what you think",
+    "title": "How does this page feel?",
+    "message": "Anything to add? (optional)",
+    "addPicture": "Add a picture (optional)",
+    "preparing": "Getting the picture ready…",
+    "pictureAlt": "The picture you’re sending",
+    "removePicture": "Remove picture",
+    "tapToSend": "Tap one to send",
+    "feelings": {
+      "love": "Love it",
+      "confusing": "Confusing",
+      "broken": "Broken"
+    },
+    "sending": "Sending…",
+    "sentTitle": "Thank you",
+    "sentBody": "The Resonate team reads every message.",
+    "problems": {
+      "picture": "We couldn’t read that picture. Try a PNG or JPEG under 40 MB.",
+      "tooMany": "That’s a lot of feedback for one day, thank you. Please come back tomorrow.",
+      "failed": "It wasn’t sent. Please try again."
+    },
+    "context": "Sent with your account, the kind of page (<code>{page}</code>) and the app version (<code>{version}</code>). Never what you’re listening to.",
+    "moments": {
+      "dj_session": "How was your AI DJ session?",
+      "release_live": "Your music is live. How did it go?"
+    },
+    "notNow": "Not now",
+    "dontAsk": "Don’t ask again",
+    "settingTitle": "Ask me how it went",
+    "settingBody": "One short question after your first AI DJ session or release, at most one a week. This browser remembers your choice.",
+    "addMore": "Add a few words or a picture"
+  },
+  "ReleaseLive": {
+    "title": "Your music is live",
+    "lede": "Anyone with this link can listen right away, without an account.",
+    "link": "Link to your release",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "copiedStatus": "Link copied.",
+    "copyFailed": "The link couldn’t be copied. Select it and copy it yourself.",
+    "share": "Share",
+    "saveImage": "Save an image:",
+    "formats": {
+      "square": "Square",
+      "story": "Story"
+    },
+    "close": "Go to the release"
+  },
+  "SongStage": {
+    "label": "Parts of the song",
+    "hint": "Hold a part to hear it alone. Tap to keep it.",
+    "parts": {
+      "voice": "Voice",
+      "drums": "Drums",
+      "bass": "Bass",
+      "rest": "Everything else",
+      "mix": "Whole song"
+    },
+    "open": "Full screen"
+  },
+  "Download": {
+    "title": "Resonate on your computer",
+    "lead": "A window of its own, and a mini player that stays on top of your other apps while you work.",
+    "button": {
+      "windows": "Download for Windows",
+      "mac": "Download for Mac",
+      "linux": "Download for Linux"
+    },
+    "systems": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux"
+    },
+    "needs": {
+      "windows": "Early version, for Windows 10 or 11.",
+      "mac": "Early version, for Macs with an Apple chip (M1 or newer).",
+      "linux": "Early version, an AppImage for 64-bit computers."
+    },
+    "deb": "Debian or Ubuntu: download the .deb",
+    "others": "Other computers:",
+    "choose": "Choose yours:",
+    "onComputer": "The desktop app is for computers. Open this page on yours to install it.",
+    "stepsTitle": "Open it the first time",
+    "steps": {
+      "windows": {
+        "open": "Open the file you downloaded.",
+        "allow": "If Windows says it protected your PC, choose More info, then Run anyway."
+      },
+      "mac": {
+        "open": "Open the file you downloaded and drag Resonate into Applications.",
+        "allow": "Open Resonate. If your Mac blocks it, go to System Settings → Privacy & Security and choose Open Anyway."
+      },
+      "linux": {
+        "open": "In the file's properties, allow it to run as a program.",
+        "allow": "Open the file. Nothing gets installed."
+      },
+      "start": "Sign in and press play."
+    },
+    "whyWarning": "Your computer may warn you because this early version isn't signed yet. Only install it from this page.",
+    "unavailable": "The desktop app isn't available here yet.",
+    "pictureAlt": "The Resonate desktop app playing a song, with the mini player in the corner.",
+    "guide": "Read the desktop app guide"
   }
 }

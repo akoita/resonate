@@ -160,6 +160,8 @@ type ArtistSuggestInputProps = {
   allowCreateRow?: boolean;
   /** Fired on Backspace when the input is empty (chip removal for the tag input). */
   onBackspaceEmpty?: () => void;
+  /** id of the message that says what is wrong with this field. */
+  errorId?: string;
 };
 
 /**
@@ -179,6 +181,7 @@ function ArtistSuggestInput({
   excludeNames,
   allowCreateRow = true,
   onBackspaceEmpty,
+  errorId,
 }: ArtistSuggestInputProps) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
@@ -267,6 +270,8 @@ function ArtistSuggestInput({
         id={id}
         name={name}
         aria-label={ariaLabel}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         role="combobox"
         aria-expanded={dropdownOpen}
         aria-controls={listId}
@@ -389,6 +394,10 @@ type ArtistAutocompleteProps = {
    * which of several same-name artists they chose.
    */
   linksProfile?: boolean;
+  /** Leave out the advice shown while no profile is picked. */
+  hideAdvice?: boolean;
+  /** id of the message that says what is wrong with this field. */
+  errorId?: string;
 };
 
 /** Single-artist field with reuse-vs-create guidance. */
@@ -401,6 +410,8 @@ export function ArtistAutocomplete({
   name,
   ariaLabel,
   linksProfile = false,
+  hideAdvice = false,
+  errorId,
 }: ArtistAutocompleteProps) {
   const [picked, setPicked] = useState<ArtistSearchResult | null>(null);
   const matchesPicked =
@@ -422,6 +433,7 @@ export function ArtistAutocomplete({
           id={id}
           name={name}
           ariaLabel={ariaLabel}
+          errorId={errorId}
         />
       </div>
       {value.trim().length > 0 &&
@@ -443,7 +455,7 @@ export function ArtistAutocomplete({
               ✓ Linked to existing artist “{effectivePicked.displayName}”
             </span>
           )
-        ) : (
+        ) : hideAdvice ? null : (
           <span className="artist-suggest__hint">
             {linksProfile
               ? "Pick a profile from the list to credit it exactly, or keep typing to add a new artist."

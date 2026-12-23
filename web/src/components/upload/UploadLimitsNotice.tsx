@@ -31,7 +31,9 @@ export function describeUploadAllowance(allowance: UploadAllowance | null, track
     tracksTotal: Math.max(1, trackCount),
   };
   const blocking = rows.find((row) => row.remaining < needed[row.key]) ?? null;
-  return { rows, blocking };
+  // Worth a word once this upload leaves a fifth of a limit or less (#3032).
+  const close = rows.some((row) => row.remaining - needed[row.key] <= Math.ceil(row.limit * 0.2));
+  return { rows, blocking, close };
 }
 
 export default function UploadLimitsNotice({

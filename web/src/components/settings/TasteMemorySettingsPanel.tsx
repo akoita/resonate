@@ -490,6 +490,13 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
           disabled={!memory || savingKey === "agentPlaybackTrainingEnabled"}
           onChange={(checked) => updateSetting("agentPlaybackTrainingEnabled", checked)}
         />
+        <TasteToggle
+          label="Show AI-generated music"
+          description="Include fully AI-generated releases in Home and the catalog. The AI DJ, recommendations and charts never pick them."
+          checked={memory?.settings.showAiGeneratedMusic ?? false}
+          disabled={!memory || savingKey === "showAiGeneratedMusic"}
+          onChange={(checked) => updateSetting("showAiGeneratedMusic", checked)}
+        />
       </div>
 
       <div className="taste-memory-row">

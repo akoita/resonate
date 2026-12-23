@@ -25,7 +25,10 @@ import { AiDisclosureBadge } from "../../components/content/AiDisclosureBadge";
 import { TrackCredits } from "../../components/content/TrackCredits";
 import { playerArtistHref, playerReleaseHref } from "../../lib/artistRoutes";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../../components/auth/AuthProvider";
+import { SongStage } from "../../components/player/SongStage";
+import { useSongParts } from "../../components/player/useSongParts";
 import { useImmersiveMode } from "../../lib/useImmersiveMode";
 import { VolumeIcon } from "../../components/player/VolumeIcon";
 import { useQueueActions } from "../../lib/useQueueActions";
@@ -62,6 +65,7 @@ function PlayerContent() {
   const { token } = useAuth();
   const playerStageRef = useRef<HTMLDivElement>(null);
   const immersive = useImmersiveMode(playerStageRef);
+  const stageText = useTranslations("SongStage");
   // In immersive mode the console steps aside once the listener settles.
   const immersiveIdle = useIdleReveal(immersive.active);
   // Dock left/right, float, move, resize and minimize, remembered per device (#2569).
@@ -101,6 +105,7 @@ function PlayerContent() {
     removeQueueTracks,
     setRepeatMode,
     mixerMode,
+    soloing,
     toggleMixerMode,
     trackRepeatsFor,
   } = usePlayer();
@@ -185,6 +190,8 @@ function PlayerContent() {
   }, [recommendationReasonParam]);
 
   const actionTrackId = currentTrack?.catalogTrackId || null;
+  // Full screen shows the song as its parts once it has been measured (#3035).
+  const songParts = useSongParts(immersive.active ? actionTrackId : null, currentTrack?.stems, token);
   // Folded, the actions are one row of icons and About / Ask the DJ step
   // aside, so the queue gets the room (remembered on this device).
   const [actionsCollapsed, toggleActionsCollapsed] = usePlayerActionsCollapsed();
@@ -542,19 +549,10 @@ function PlayerContent() {
   return (
     <div
       ref={playerStageRef}
-      className={`player-master-stage ${immersive.active ? "is-immersive" : ""} ${immersive.fallback ? "is-immersive-fallback" : ""} ${immersiveIdle ? "is-settled" : ""}`}
+      className={`player-master-stage ${immersive.active ? "is-immersive" : ""} ${immersive.fallback ? "is-immersive-fallback" : ""} ${immersiveIdle ? "is-settled" : ""} ${songParts ? "has-parts" : ""}`}
       data-console-dock={consoleLayout.dock}
       data-console-minimized={consoleLayout.minimized ? "true" : undefined}
     >
-      {/* Mesh Backdrop Layer */}
-      {stageArtworkUrl && (
-        <div
-          className="player-mesh-bg"
-          style={{ backgroundImage: `url(${stageArtworkUrl})` }}
-        />
-      )}
-      <div className="player-mesh-overlay" />
-
       {/* Immersive keeps a hairline of progress on the bottom edge, so the
         * console can recede without taking the playhead with it. */}
       {immersive.active && (
@@ -562,6 +560,8 @@ function PlayerContent() {
           <span style={{ transform: `scaleX(${Math.max(0, Math.min(100, progress || 0)) / 100})` }} />
         </div>
       )}
+
+      {songParts ? <SongStage key={actionTrackId} song={songParts} artworkUrl={stageArtworkUrl} /> : null}
 
       {/* THE HERO STAGE */}
       <section className="player-hero-stage">
@@ -613,10 +613,15 @@ function PlayerContent() {
           artistHref={heroArtistHref}
           albumHref={heroReleaseHref}
         />
+        {currentTrack && !immersive.active ? (
+          <button type="button" className="ui-btn ui-btn-ghost hero-full-screen" onClick={() => void immersive.enter()}>
+            {stageText("open")}
+          </button>
+        ) : null}
       </section>
 
       {/* Mixer Panel - shows when active */}
-      {mixerMode && currentTrack && (
+      {mixerMode && !soloing && currentTrack && (
         <div className="player-mixer-panel">
           <MixerConsole onClose={toggleMixerMode} />
         </div>

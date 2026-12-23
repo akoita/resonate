@@ -94,7 +94,7 @@ export function AppStateGuard() {
     return (
       <div
         role="status"
-        className="fixed inset-x-0 top-0 z-[900] flex items-center justify-center gap-3 bg-purple-600/95 px-4 py-2 text-sm text-white shadow-md"
+        className="fixed inset-x-0 top-0 z-[900] flex items-center justify-center gap-3 bg-neutral-100 px-4 py-2 text-sm text-neutral-950 shadow-md"
       >
         <span>A new version of Resonate is available.</span>
         <button

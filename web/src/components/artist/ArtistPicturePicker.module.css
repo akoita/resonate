@@ -1,0 +1,113 @@
+.picker {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+/* Visually hidden, still focusable: the label below is what people see and tap. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.target {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--r-on-primary);
+  background: var(--r-primary);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar[data-busy] img,
+.avatar[data-busy] .initials {
+  opacity: 0.5;
+}
+
+.initials {
+  font-size: 2.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--color-bg);
+  border-radius: 50%;
+  color: var(--brand-jet-black);
+  background: #fff;
+}
+
+.action {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.target:hover .action {
+  text-decoration: underline;
+}
+
+.input:focus-visible + .target .avatar {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.input:disabled + .target {
+  cursor: default;
+}
+
+.help,
+.problem {
+  max-width: 38ch;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.problem {
+  color: var(--color-text);
+}
+
+.remove {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  color: var(--color-muted);
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--color-text);
+}

@@ -102,7 +102,9 @@ RUN mkdir -p dist-aot && if [ "${BUILD_AOT}" = "true" ]; then \
       && bun --version \
       && npm run build:aot; \
     else \
-      : > dist-aot/resonate-backend; \
+      printf '#!/bin/sh\necho "This image was built without BUILD_AOT=true, so it has no compiled backend." >&2\nexit 1\n' \
+        > dist-aot/resonate-backend \
+      && chmod 0755 dist-aot/resonate-backend; \
     fi
 
 # ---- Stage 6: Runtime base (shared by both images) ----
@@ -159,7 +161,10 @@ USER node
 #   docker build --target aot --build-arg BUILD_AOT=true backend
 # The runtime image plus the compiled executable. Node, node_modules and dist/
 # stay for `prisma migrate deploy` and the one-off `node dist/scripts/...`
-# jobs; only the server process changes. Fails without BUILD_AOT=true.
+# jobs; only the server process changes. Without BUILD_AOT=true the executable
+# is a placeholder that prints why and exits 1. This stage must still build
+# then: a builder without BuildKit (the release's Cloud Build) runs it on the
+# way to the default image below, so a failing check here breaks every release.
 FROM runtime AS aot
 COPY --from=aot-build /app/dist-aot/resonate-backend /app/resonate-backend
 RUN test -s /app/resonate-backend && test -x /app/resonate-backend

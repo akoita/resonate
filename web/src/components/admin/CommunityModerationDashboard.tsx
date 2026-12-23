@@ -49,7 +49,7 @@ export default function CommunityModerationDashboard(props: DashboardState) {
       <header className="analytics-header-section">
         <div className="analytics-title-row">
           <div>
-            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
+            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
               Community Operations
             </p>
             <h1 style={{ margin: 0 }}>Moderation Queue</h1>
@@ -257,9 +257,9 @@ function ModerationAssistPanel({ report }: { report: CommunityModerationReport }
       style={{
         marginTop: "12px",
         padding: "12px",
-        border: "1px solid rgba(139, 92, 246, 0.35)",
+        border: "1px solid rgba(255, 255, 255, 0.18)",
         borderRadius: "var(--radius-md)",
-        background: "rgba(139, 92, 246, 0.08)",
+        background: "rgba(255, 255, 255, 0.04)",
       }}
     >
       <div className="analytics-title-row" style={{ alignItems: "flex-start", gap: "12px" }}>

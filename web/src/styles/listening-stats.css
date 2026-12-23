@@ -1,5 +1,5 @@
 /*
- * Your listening (/listening). Violet carries structure, Tomato carries sound:
+ * Your listening (/listening). Grey carries structure, Tomato carries sound:
  * listening time, the trend bars and the moods are sound; ranks and genres are
  * structure. Layout steps by the page column (container: page), not the window.
  */
@@ -43,10 +43,7 @@
   padding: var(--r-xl);
   border-radius: var(--r-radius-hero);
   border: 1px solid var(--r-chrome-border);
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgba(124, 92, 255, 0.28) 0%, transparent 55%),
-    radial-gradient(90% 120% at 100% 100%, rgba(255, 107, 74, 0.20) 0%, transparent 60%),
-    var(--r-surface-low);
+  background: var(--r-surface-low);
   box-shadow: var(--r-elev-2);
   display: flex;
   flex-direction: column;
@@ -59,7 +56,7 @@
   width: 60%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 107, 74, 0.18) 0%, transparent 65%);
+  background: none;
   z-index: -1;
   pointer-events: none;
 }
@@ -94,7 +91,7 @@
   padding: 4px;
   gap: 2px;
   border-radius: var(--r-radius-full);
-  background: rgba(8, 8, 15, 0.55);
+  background: rgba(9, 9, 9, 0.55);
   border: 1px solid var(--r-chrome-border);
 }
 
@@ -121,7 +118,7 @@
 .ls-window-option[aria-pressed="true"] {
   background: var(--r-primary);
   color: var(--r-on-primary);
-  box-shadow: 0 4px 14px -6px var(--r-primary-glow);
+  box-shadow: none;
 }
 
 .ls-window-option:focus-visible,
@@ -152,10 +149,7 @@
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  background: var(--r-grad-text-energy);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--r-on-surface);
 }
 
 .ls-hero-unit {
@@ -212,7 +206,7 @@
 .ls-tile {
   padding: var(--r-md);
   border-radius: var(--r-radius-lg);
-  background: rgba(8, 8, 15, 0.45);
+  background: rgba(9, 9, 9, 0.45);
   border: 1px solid var(--r-chrome-border);
   min-width: 0;
 }
@@ -342,7 +336,7 @@
 
 .ls-bar.is-peak {
   background: var(--r-grad-energy);
-  box-shadow: 0 0 18px -4px var(--r-play-glow);
+  box-shadow: none;
 }
 
 .ls-bar-slot:hover .ls-bar,
@@ -407,13 +401,13 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--r-radius-sm);
-  background: linear-gradient(135deg, #3A2C8F 0%, #6242E6 55%, #FF6B4A 140%);
+  background: linear-gradient(135deg, #3D3D3D 0%, #3B3B3B 55%, #FF6B4A 140%);
 }
 
-.ls-cover.is-tint-1 { background: linear-gradient(135deg, #5B3DC4 0%, #9880FF 100%); }
+.ls-cover.is-tint-1 { background: var(--r-primary); color: var(--r-on-primary); }
 .ls-cover.is-tint-2 { background: linear-gradient(135deg, #7A2E3A 0%, #FF6B4A 100%); }
-.ls-cover.is-tint-3 { background: linear-gradient(135deg, #1D1B32 0%, #6242E6 100%); }
-.ls-cover.is-tint-4 { background: linear-gradient(135deg, #6242E6 0%, #FF8F6B 100%); }
+.ls-cover.is-tint-3 { background: linear-gradient(135deg, #1E1E1E 0%, #3B3B3B 100%); }
+.ls-cover.is-tint-4 { background: var(--r-primary); color: var(--r-on-primary); }
 
 .ls-cover img {
   width: 100%;
@@ -460,16 +454,15 @@
   padding: var(--r-md);
   border-radius: var(--r-radius-lg);
   background:
-    radial-gradient(120% 160% at 0% 50%, rgba(124, 92, 255, 0.22) 0%, transparent 60%),
-    rgba(8, 8, 15, 0.35);
-  border: 1px solid rgba(124, 92, 255, 0.25);
+    rgba(9, 9, 9, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   color: inherit;
   text-decoration: none;
   min-width: 0;
 }
 
 a.ls-top-artist:hover {
-  border-color: rgba(124, 92, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .ls-top-artist-text {
@@ -583,7 +576,8 @@ a.ls-track-title:hover {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: var(--r-grad-brand-bright);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .ls-meter.is-thick {
@@ -606,7 +600,7 @@ a.ls-track-title:hover {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 18px -8px var(--r-play-glow);
+  box-shadow: none;
 }
 
 .ls-play-all:hover {
@@ -626,7 +620,7 @@ a.ls-track-title:hover {
   justify-content: center;
   border: 0;
   border-radius: var(--r-radius-sm);
-  background: rgba(8, 8, 15, 0.55);
+  background: rgba(9, 9, 9, 0.55);
   color: #fff;
   cursor: pointer;
   opacity: 0;
@@ -641,7 +635,7 @@ a.ls-track-title:hover {
 @media (hover: none) {
   .ls-track-play {
     opacity: 1;
-    background: rgba(8, 8, 15, 0.35);
+    background: rgba(9, 9, 9, 0.35);
   }
 }
 
@@ -764,7 +758,8 @@ a.ls-track-title:hover {
   display: block;
   width: 100%;
   border-radius: var(--r-radius-md) var(--r-radius-md) 0 0;
-  background: linear-gradient(180deg, rgba(160, 133, 255, 0.9) 0%, rgba(98, 66, 230, 0.75) 100%);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .ls-moment.is-best .ls-moment-column > span {
@@ -901,6 +896,18 @@ a.ls-track-title:hover {
   color: var(--r-on-surface-variant);
 }
 
+.ls-consent {
+  width: min(100%, 520px);
+  padding: var(--r-md);
+  border: 1px solid var(--r-outline-variant);
+  border-radius: var(--r-radius-lg);
+  text-align: left;
+}
+
+.ls-consent .analytics-consent-body p {
+  max-width: none;
+}
+
 .ls-empty-visual {
   display: flex;
   align-items: flex-end;
@@ -911,7 +918,8 @@ a.ls-track-title:hover {
 .ls-empty-visual span {
   width: 10px;
   border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, rgba(255, 143, 107, 0.6) 0%, rgba(124, 92, 255, 0.5) 100%);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .ls-empty-actions {

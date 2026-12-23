@@ -1,3 +1,4 @@
+import type { TrackLoudness } from "./loudness";
 import {
   ApiRequestError,
   createApiRequest,
@@ -7,6 +8,7 @@ import {
 import { createResonateApi } from "../shared/api/client";
 import { isClientTelemetryRefused } from "../shared/api/playback";
 import { invalidateStoredAuthSession, TOKEN_KEY } from "./authSession";
+import { postFormWithProgress } from "./uploadWithProgress";
 import { rememberDjAttribution } from "./discoveryAttribution";
 import { withCurrentMyMixContext } from "./agentMyMix";
 import type { BillingCurrency } from "./billingCurrency";
@@ -40,7 +42,7 @@ import type {
   AdminAuditEventsQuery,
   AdminStepUpChallenge,
   AdminStepUpProof,
-  AdminSupportRequest,
+  AdminSupportList,
   AdminTakedownNotice,
   AdminUserDetail,
   AdminUsersOverview,
@@ -212,6 +214,8 @@ import type {
   SuggestedMomentRange,
   SupportRequestInput,
   SupportRequestReceipt,
+  FeedbackInput,
+  SupportKind,
   SupportRequestStatus,
   TakedownNoticeInput,
   TakedownNoticeReceipt,
@@ -549,6 +553,11 @@ export function getTrackAudioFileValidationError(file: Pick<File, "name" | "size
   return null;
 }
 
+/** An uploaded artist picture comes back as a path on the API (#3031). */
+function withArtistImage<T extends { imageUrl?: string | null }>(artist: T): T {
+  return artist.imageUrl ? { ...artist, imageUrl: resolveApiAssetUrl(artist.imageUrl) } : artist;
+}
+
 export async function getArtistMe(token: string) {
   const isMockAuth = (typeof window !== "undefined" && localStorage.getItem("resonate.mock_auth") === "true") || process.env.NEXT_PUBLIC_MOCK_AUTH === "true";
 
@@ -561,7 +570,8 @@ export async function getArtistMe(token: string) {
       remixConsent: "allowed" as const,
     };
   }
-  return apiRequest<ArtistProfile | null>("/artists/me", { silentErrorCodes: [401] }, token);
+  const artist = await apiRequest<ArtistProfile | null>("/artists/me", { silentErrorCodes: [401] }, token);
+  return artist ? withArtistImage(artist) : artist;
 }
 
 /**
@@ -585,7 +595,7 @@ export async function searchArtists(
       { silentErrorCodes: [400, 401, 403] },
       token,
     );
-    return Array.isArray(results) ? results : [];
+    return Array.isArray(results) ? results.map(withArtistImage) : [];
   } catch {
     return [];
   }
@@ -595,7 +605,7 @@ export async function searchArtists(
 export async function searchArtistsForClaim(token: string, query: string, limit = 10): Promise<ArtistSearchResult[]> {
   const params = new URLSearchParams({ q: query.trim(), limit: String(limit) });
   const results = await apiRequest<ArtistSearchResult[]>(`/artists/search?${params}`, { cache: "no-store" }, token);
-  return Array.isArray(results) ? results : [];
+  return Array.isArray(results) ? results.map(withArtistImage) : [];
 }
 
 export async function getArtistSettings(token: string, artistId: string) {
@@ -1332,7 +1342,7 @@ export const { getArtistFollowStatus, followArtist, unfollowArtist } = sharedApi
 
 export async function createArtist(
   token: string,
-  input: { displayName: string; payoutAddress: string }
+  input: { displayName: string; payoutAddress?: string }
 ) {
   return apiRequest<ArtistProfile>(
     "/artists",
@@ -1352,11 +1362,22 @@ export async function updateArtistProfile(
     socialLinks?: ArtistSocialLinks;
   }
 ) {
-  return apiRequest<ArtistProfile>(
+  return withArtistImage(await apiRequest<ArtistProfile>(
     `/artists/${artistId}`,
     { method: "PATCH", body: JSON.stringify(input) },
     token
-  );
+  ));
+}
+
+/** #3031: upload the artist's own picture. The answer is the updated profile. */
+export async function uploadArtistImage(token: string, artistId: string, image: File) {
+  const body = new FormData();
+  body.append("image", image);
+  return withArtistImage(await apiRequest<ArtistProfile>(
+    `/artists/${encodeURIComponent(artistId)}/image`,
+    { method: "POST", body },
+    token
+  ));
 }
 
 export function getArtistEnrichmentCandidates(token: string, artistId: string) {
@@ -2020,6 +2041,16 @@ export async function getRelease(releaseId: string, token?: string | null) {
   return release;
 }
 
+/** #3033: how loud a track is over time, or null while it isn't measured or can't be streamed. */
+export async function getTrackLoudness(trackId: string, token?: string | null): Promise<TrackLoudness | null> {
+  try {
+    return await apiRequest<TrackLoudness>(`/catalog/tracks/${encodeURIComponent(trackId)}/loudness`, { silentErrorCodes: [404] }, token);
+  } catch (error) {
+    if (isApiStatusError(error, [404])) return null;
+    throw error;
+  }
+}
+
 export async function waitForReleaseAvailability(
   releaseId: string,
   options: {
@@ -2512,15 +2543,16 @@ export async function moderateCommunityRoomMember(
   );
 }
 
-export async function uploadStems(
+export function uploadStems(
   token: string,
-  formData: FormData
+  formData: FormData,
+  onProgress?: (sent: number) => void,
 ) {
-  return apiRequest<{ releaseId: string; status: string }>(
-    "/ingestion/upload",
-    { method: "POST", body: formData },
-    token
-  );
+  return postFormWithProgress<{ releaseId: string; status: string }>(`${API_BASE}/ingestion/upload`, formData, {
+    token,
+    onProgress,
+    onUnauthorized: () => invalidateStoredAuthSession(),
+  });
 }
 
 export async function replaceTrackAudio(
@@ -4364,13 +4396,43 @@ export function sendSupportRequest(input: SupportRequestInput, token?: string | 
   );
 }
 
-export function listAdminSupportRequests(token: string, status?: SupportRequestStatus) {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  return apiRequest<{ requests: AdminSupportRequest[]; counts: Record<SupportRequestStatus, number> }>(
-    `/admin/support/requests${query}`,
+/** "Tell us" (#3034): how a page feels, with words and a picture when the person adds them. */
+export function sendFeedback(token: string, input: FeedbackInput) {
+  const body = new FormData();
+  body.append("feeling", input.feeling);
+  body.append("page", input.page);
+  body.append("appVersion", input.appVersion);
+  if (input.message) body.append("message", input.message);
+  if (input.moment) body.append("moment", input.moment);
+  if (input.screenshot) body.append("screenshot", input.screenshot);
+  return apiRequest<{ id: string; createdAt: string }>(
+    "/support/feedback",
+    { method: "POST", body, silentErrorCodes: [400, 429] },
+    token,
+  );
+}
+
+export function listAdminSupportRequests(
+  token: string,
+  filter: { status?: SupportRequestStatus; kind?: SupportKind; page?: string } = {},
+) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filter)) if (value) query.set(name, value);
+  return apiRequest<AdminSupportList>(
+    `/admin/support/requests${query.size ? `?${query}` : ""}`,
     { cache: "no-store" },
     token,
   );
+}
+
+/** The picture someone added to their feedback. Opening it is recorded. */
+export async function getFeedbackScreenshot(token: string, id: string): Promise<Blob> {
+  const response = await fetch(`${API_BASE}/admin/support/requests/${encodeURIComponent(id)}/screenshot`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("The picture could not be loaded.");
+  return response.blob();
 }
 
 export function setSupportRequestStatus(token: string, id: string, status: SupportRequestStatus) {

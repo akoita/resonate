@@ -73,10 +73,15 @@ Reads live on-chain data via `useStakeInfo` + `useAttestationInfo`. Fetches trus
 
 ### 3. Release Protection Section (`components/content-protection/ReleaseContentProtection.tsx`)
 
-Renders on **release detail pages** (`/release/[id]`) — visible to all users.
+Renders on **release detail pages** (`/release/[id]`). People who manage the
+release, and operators, admins and curators, see the full panel in place.
+Listeners see one plain sentence about the rights (`ReleaseAbout.tsx`,
+`lib/releaseRights.ts`) and open the same panel with **See every detail**
+(#3029). When no deposit is asked for and none was made, the panel mentions no
+deposit, stake or escrow.
 
 - Fetches from backend indexer (`/api/content-protection/release/{id}`)
-- When indexer unavailable, shows the program policy without asserting an amount (the amount depends on the creator's tier and stake currency)
+- When indexer unavailable, says the details couldn't be loaded and claims nothing about the release
 - When data available, shows live status pill, stake amount in the stake's own asset (`stakeAssetSymbol` / `stakeAssetDecimals`, e.g. `5 USDC`; ETH stakes append the USD value when known, e.g. `0.002 ETH (≈ $5)`; before anything is staked the USD requirement is shown, e.g. `$5 required`), economic tier, escrow countdown, provenance status, and rights-review status
 
 ### 4. My Stakes Dashboard (`components/wallet/MyStakesCard.tsx`)
@@ -149,7 +154,7 @@ Fetches from backend (`/api/metadata/stakes/analytics/{address}`).
 | Page                | Component                           | Data Source                | Visible To          |
 | ------------------- | ----------------------------------- | -------------------------- | ------------------- |
 | `/stem/[tokenId]`   | `ContentProtectionBadge` (expanded) | On-chain via hooks         | All users           |
-| `/release/[id]`     | `ReleaseContentProtection`          | Backend indexer / defaults | All users           |
+| `/release/[id]`     | `ReleaseContentProtection`          | Backend indexer            | All users; one tap away for listeners |
 | `/wallet`           | `MyStakesCard`                      | Backend indexer            | Authenticated owner |
 | `/artist/analytics` | `StakingOverview`                   | Backend indexer            | Authenticated owner |
 
@@ -157,7 +162,7 @@ Fetches from backend (`/api/metadata/stakes/analytics/{address}`).
 
 | Endpoint                                        | Status      | Fallback                |
 | ----------------------------------------------- | ----------- | ----------------------- |
-| `GET /metadata/content-protection/release/{id}` | Implemented | Shows program defaults  |
+| `GET /metadata/content-protection/release/{id}` | Implemented | Says it couldn't load   |
 | `GET /metadata/stakes/{address}`                | Implemented | Shows "No stakes found" |
 | `GET /metadata/stakes/analytics/{address}`      | Implemented | Shows empty dashboard   |
 

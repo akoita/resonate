@@ -1,6 +1,6 @@
 # Resonate brand guide
 
-**Status:** `implemented` · Version 1.1 · December 2026
+**Status:** `implemented` · Version 1.2 · December 2026
 
 This is the working copy of the Resonate brand book for people and agents who
 build Resonate surfaces. The full designed book is
@@ -40,7 +40,9 @@ app.
 
 **Aesthetic:** Cybernetic Futurism, Nocturnal Mystique, Audiophile Precision,
 Stage-Front Energy, Synthetic Abstraction. In practice: dark canvases, precise
-thin lines, light that glows rather than shouts, and one warm spark of energy.
+thin lines, flat colour, and one warm spark of energy. In the app itself the
+covers bring the colour: no decorative gradients, coloured glows or gradient
+text.
 
 **Tone of voice:** Transparent, Empowering, Tech-forward, Direct.
 
@@ -103,28 +105,27 @@ No component hardcodes the logo: the sidebar reads `BRAND_MARK_SRC` from
 
 ## 4. Colour
 
-Four colours, each with one job. Proportion is about **70 / 18 / 9 / 3**
-(Jet Black / White / Hyacinth / Tomato). Tomato is a spark, never a fill.
+Four brand colours, each with one job. Since version 1.2 the **app interface**
+uses neutral greys and one accent, Tomato, so that album covers are the most
+colourful thing on every screen ("quiet dark"). Hyacinth stays in the logo and
+in brand material; it is not an interface colour.
 
 | Name | Hex | Token | Job | Contrast |
 | --- | --- | --- | --- | --- |
-| Jet Black | `#08080F` | `--brand-jet-black` | Canvas. Every surface starts here. | White text 20:1 |
+| Jet Black | `#08080F` | `--brand-jet-black` | Logo tile, cards, print. The app canvas is the neutral `#0A0A0A` (`--r-canvas`). | White text 20:1 |
 | Pure White | `#FFFFFF` | `--brand-pure-white` | Text on dark. | 20:1 on black |
-| Hyacinth Blue | `#7C5CFF` | `--brand-hyacinth-blue` | Platform: navigation, links, focus, selection, primary actions, the mark. | 4.6:1 on black, 4.4:1 on white |
-| Tomato Red | `#FF6B4A` | `--brand-tomato-red` | Sound and momentum: play, now playing, live energy, the leg of the R. | 7.1:1 on black, 2.8:1 on white |
+| Hyacinth Blue | `#7C5CFF` | `--brand-hyacinth-blue` | The mark and brand material only. Not navigation, buttons, links or AI. | 4.6:1 on black, 4.4:1 on white |
+| Tomato Red | `#FF6B4A` | `--brand-tomato-red` | Sound: play, now playing, progress, live energy, the leg of the R. | 7.1:1 on black, 2.8:1 on white |
 
 **Text-safe rules (WCAG 2.1 AA):**
 
-- Hyacinth text on raised cards drops below 4.5:1, so small Hyacinth text and
-  icons use **Hyacinth Light `#9880FF`** (`--brand-hyacinth-text`, 6.5:1 on
-  black, at least 4.8:1 on every app surface).
+- In the app, text is `#F5F5F5`, `#C8C8C8` or, at its quietest, `#A3A3A3`
+  (`--r-on-surface-muted`, at least 5.3:1 on every app surface).
+- A light button (`--r-primary`) always carries dark text (`--r-on-primary`).
 - Never set Tomato text on white.
 - On light surfaces, use Hyacinth for links and Jet Black for text.
-- Muted text is `#958DB5` (`--r-on-surface-muted`, at least 4.7:1 on every
-  app surface). The previous `#797295` failed AA.
 
-The rest of the app palette (surfaces, the AI-agent violet, success, warning,
-error) extends these four in the
+The app palette (surfaces, text greys, success, warning, error) is in the
 [Obsidian Frequency design system](../features/obsidian_frequency_design_system.md).
 
 **Light mode:** the product is dark-first and has no light theme. Light

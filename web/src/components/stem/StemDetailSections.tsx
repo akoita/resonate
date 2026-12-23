@@ -86,7 +86,7 @@ export function StemHero({
         <div
           className="absolute inset-0"
           style={{
-            background: `radial-gradient(ellipse 70% 90% at 28% 0%, rgba(${theme.accentRgb}, 0.22) 0%, transparent 55%), linear-gradient(180deg, rgba(${theme.accentRgb}, 0.10) 0%, rgba(0,0,0,0.85) 60%, #000 100%)`,
+            background: "var(--r-surface-low)",
           }}
         />
       </div>
@@ -104,7 +104,7 @@ export function StemHero({
           <div
             className="relative w-60 h-60 rounded-2xl overflow-hidden shrink-0 bg-zinc-900 group"
             style={{
-              boxShadow: `0 0 0 2px rgba(${theme.accentRgb}, 0.55), 0 18px 80px rgba(${theme.accentRgb}, 0.28)`,
+              boxShadow: `0 0 0 2px rgba(${theme.accentRgb}, 0.55)`,
             }}
           >
             {artworkSrc ? (
@@ -119,7 +119,7 @@ export function StemHero({
               <div
                 className="w-full h-full flex items-center justify-center text-7xl"
                 style={{
-                  background: `radial-gradient(circle at 50% 42%, rgba(${theme.accentRgb}, 0.28) 0%, rgba(24,24,27,1) 72%)`,
+                  background: "var(--r-surface-high)",
                 }}
               >
                 {theme.emoji}
@@ -162,7 +162,7 @@ export function StemHero({
               {identity.remixable === true && (
                 <span
                   className="stem-type-badge"
-                  style={{ background: "rgba(168, 85, 247, 0.25)", color: "#d8b4fe" }}
+                  style={{ background: "rgba(255, 255, 255, 0.13)", color: "var(--r-on-surface-variant)" }}
                 >
                   Remixable
                 </span>

@@ -16,16 +16,16 @@ export const SHARE_FORMATS: Record<ShareFormat, { width: number; height: number;
   wide: { width: 1200, height: 630, label: "Wide", hint: "For messages and link posts" },
 };
 
-const INK = "#08080F";
-const SURFACE = "#12111A";
-const SURFACE_HIGH = "#1B1A26";
-const HAIRLINE = "rgba(244, 242, 255, 0.12)";
-const VIOLET = "#7C5CFF";
-const VIOLET_TEXT = "#B7A6FF";
+const INK = "#0A0A0A";
+const SURFACE = "#121212";
+const SURFACE_HIGH = "#1C1C1C";
+const HAIRLINE = "rgba(245, 245, 245, 0.12)";
+const GREY = "#8C8C8C";
+const GREY_SOFT = "#C8C8C8";
 const CORAL = "#FF6B4A";
 const CORAL_INK = "#1A0700";
-const TEXT = "#F4F2FF";
-const MUTED = "rgba(244, 242, 255, 0.7)";
+const TEXT = "#F5F5F5";
+const MUTED = "rgba(245, 245, 245, 0.7)";
 
 export interface ShareCardLine {
   label: string;
@@ -69,21 +69,13 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
   ctx.closePath();
 }
 
-/** The flat stage the story plays on: ink edge, surface card, one soft violet glow. */
+/** The flat stage the story plays on: ink edge and surface card. */
 export function drawStage(ctx: CanvasRenderingContext2D, width: number, height: number, inset: number, radius: number) {
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, width, height);
   roundRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radius);
   ctx.fillStyle = SURFACE;
   ctx.fill();
-  ctx.save();
-  ctx.clip();
-  const glow = ctx.createRadialGradient(width / 2, height * 0.46, 0, width / 2, height * 0.46, Math.max(width, height) * 0.55);
-  glow.addColorStop(0, "rgba(124, 92, 255, 0.16)");
-  glow.addColorStop(1, "rgba(124, 92, 255, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
-  ctx.restore();
   roundRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radius);
   ctx.strokeStyle = HAIRLINE;
   ctx.lineWidth = 2;
@@ -98,7 +90,7 @@ export function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, si
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.lineWidth = 7;
-  ctx.strokeStyle = VIOLET;
+  ctx.strokeStyle = GREY;
   ctx.stroke(new Path2D("M17 10V54"));
   ctx.stroke(new Path2D("M17 10H24A14 14 0 0 1 24 38H17"));
   ctx.lineWidth = 4;
@@ -136,7 +128,7 @@ export function drawTag(ctx: CanvasRenderingContext2D, text: string, x: number, 
 function drawSignature(ctx: CanvasRenderingContext2D, recap: YearRecap, seed: string, x: number, y: number, size: number) {
   // Framed like the closing card's signature.
   roundRect(ctx, x, y, size, size, size * 0.06);
-  ctx.fillStyle = "#0B0A12";
+  ctx.fillStyle = "#0D0D0D";
   ctx.fill();
   ctx.strokeStyle = HAIRLINE;
   ctx.lineWidth = 2;
@@ -148,7 +140,7 @@ function drawSignature(ctx: CanvasRenderingContext2D, recap: YearRecap, seed: st
   ctx.translate(x + pad, y + pad);
   ctx.scale(inner / 400, inner / 400);
   const gradient = ctx.createLinearGradient(0, 0, 400, 400);
-  gradient.addColorStop(0, VIOLET);
+  gradient.addColorStop(0, GREY);
   gradient.addColorStop(1, CORAL);
   ctx.strokeStyle = gradient;
   ctx.lineJoin = "round";
@@ -332,7 +324,7 @@ export function drawShareCard(
   ctx.font = `500 ${story ? 26 : 18}px ${sans}`;
   ctx.fillText("A music streaming app in development", headX, footY + (story ? 38 : 26));
   ctx.textAlign = "right";
-  ctx.fillStyle = VIOLET_TEXT;
+  ctx.fillStyle = GREY_SOFT;
   ctx.font = `500 ${story ? 24 : 18}px ${mono}`;
   ctx.fillText(fitText(ctx, options.host, width / 2), width - headX, footY + (story ? 38 : 26));
 }

@@ -7,11 +7,10 @@
   gap: var(--r-lg);
   padding: var(--r-lg) var(--r-xl);
   border-radius: 20px;
-  border: 1px solid rgba(244, 242, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   background:
-    radial-gradient(60% 160% at 0% 50%, rgba(124, 92, 255, 0.2) 0%, transparent 60%),
-    #0d0c15;
-  color: #f4f2ff;
+    #0D0D0D;
+  color: #F5F5F5;
 }
 
 .rzb-rings {
@@ -30,7 +29,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #b7a6ff;
+  color: var(--r-on-surface-variant);
 }
 
 .rzb-year {
@@ -50,7 +49,7 @@
 .rzb-body {
   margin: 6px 0 0;
   max-width: 60ch;
-  color: rgba(244, 242, 255, 0.72);
+  color: #F5F5F5;
   line-height: 1.5;
 }
 
@@ -77,22 +76,22 @@
 .rzb-hide {
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid rgba(244, 242, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 9999px;
-  background: rgba(244, 242, 255, 0.06);
-  color: #f4f2ff;
+  background: rgba(255, 255, 255, 0.05);
+  color: #F5F5F5;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .rzb-hide:hover {
-  background: rgba(244, 242, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .rzb-cta:focus-visible,
 .rzb-hide:focus-visible {
-  outline: 2px solid #c4b5fd;
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 

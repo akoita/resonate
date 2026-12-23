@@ -82,7 +82,7 @@ export interface PunchlinePublishReviewDialogProps {
   onCancel: () => void;
 }
 
-const ACCENT = "#a78bfa";
+const ACCENT = "var(--r-primary-soft)";
 
 export function PunchlinePublishReviewDialog({
   isOpen,

@@ -23,6 +23,7 @@ or AI-generation action, and turn any of them back on without new code.
 | Stem and licence buying | `STEM_PURCHASES_ENABLED` | Buy buttons and licence chips in the marketplace and on a stem page; the crate quote panel |
 | Wallet | `WALLET_ENABLED` | The Wallet page; the account chip opens Settings instead (the sidebar has no Wallet item since #2663) |
 | Agent payments | `AGENT_PAYMENTS_ENABLED` | None today (the web app no longer offers agent purchases); backend refusal only |
+| Tell us feedback (#3034) | `FEEDBACK_ENABLED` | The Tell us button in the top bar, the question after an AI DJ session or a new release, and its setting |
 | AI generation | `AI_GENERATION_ENABLED` | The Create with AI item (last in the artist group) and page; prompted remix drafts answer "not enabled" in Remix Studio |
 
 ### Navigation switches (#2663)

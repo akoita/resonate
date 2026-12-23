@@ -6,9 +6,9 @@
   gap: 12px 20px;
   margin: 0 0 16px;
   padding: 14px 18px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border: 1px solid color-mix(in srgb, rgb(var(--color-accent-rgb)) 45%, transparent);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  background: color-mix(in srgb, rgb(var(--color-accent-rgb)) 10%, var(--color-surface));
   color: var(--color-text);
 }
 

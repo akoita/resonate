@@ -99,7 +99,7 @@ import {
 } from "../../lib/artistRoutes";
 import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../components/player/CollectionPlayButton";
-import { isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
+import { FULLY_AI_GENERATED, isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
 
 type ViewTab = "tracks" | "artists" | "albums" | "playlists" | "stems" | "ai_creations" | "moments";
 
@@ -1598,6 +1598,7 @@ function LibraryPageContent() {
                                                                                 genre: "AI Generated",
                                                                                 duration: gen.durationSeconds,
                                                                                 createdAt: gen.generatedAt,
+                                                                                aiDisclosure: FULLY_AI_GENERATED,
                                                                                 source: "remote",
                                                                                 remoteUrl: gen.audioUri ? (gen.audioUri.startsWith('http') ? gen.audioUri : `${API_BASE}/${gen.audioUri.replace(/^\//, '')}`) : undefined,
                                                                             };
@@ -1669,6 +1670,7 @@ function LibraryPageContent() {
                                                                         genre: "AI Generated",
                                                                         duration: selectedGeneration.durationSeconds,
                                                                         createdAt: selectedGeneration.generatedAt,
+                                                                        aiDisclosure: FULLY_AI_GENERATED,
                                                                         source: "remote",
                                                                         remoteUrl: selectedGeneration.audioUri ? (selectedGeneration.audioUri.startsWith('http') ? selectedGeneration.audioUri : `${API_BASE}/${selectedGeneration.audioUri.replace(/^\//, '')}`) : undefined,
                                                                     };

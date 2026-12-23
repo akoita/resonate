@@ -1166,6 +1166,10 @@ model Artist {
   profileType               String                        @default("manager")
   claimStatus               String                        @default("claimed")
   imageUrl                  String?
+  /// #3031: set when the picture was uploaded to Resonate; `imageUrl` is then
+  /// the path that serves it. Null when the picture is a web link.
+  imageStorageUri           String?
+  imageMimeType             String?                       @db.VarChar(32)
   summary                   String?                       @db.Text
   socialLinks               Json?
   website                   String?
@@ -1665,6 +1669,19 @@ model TrackDescriptor {
   @@index([families], type: Gin)
 }
 
+/// How loud a stem is over time (#3033, #3035): one byte per step, 0 for
+/// silence and 255 for full scale, on a decibel scale. Measured once from the
+/// audio, so drawing a song never downloads it. No curve means not measured.
+model StemLoudness {
+  stemId       String   @id
+  /// Steps per second.
+  hz           Int
+  curve        Bytes?
+  failureCount Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  stem         Stem     @relation(fields: [stemId], references: [id], onDelete: Cascade)
+}
+
 model Stem {
   id                 String              @id @default(uuid())
   trackId            String
@@ -1710,6 +1727,7 @@ model Stem {
   listings           StemListing[]
   nftMint            StemNftMint?
   pricing            StemPricing?
+  loudness           StemLoudness?
   qualityRatings     StemQualityRating[]
   remixProjectStems  RemixProjectStem[]
   x402Settlements    X402Settlement[]
@@ -2502,6 +2520,8 @@ model ListenerTasteMemorySettings {
   socialMatchingEnabled               Boolean   @default(false)
   citySceneDiscoveryEnabled           Boolean   @default(false)
   agentPlaybackTrainingEnabled        Boolean   @default(true)
+  /// Home and the catalog list fully AI-generated releases for this listener.
+  showAiGeneratedMusic                Boolean   @default(false)
   recommendationExplanationPreference String    @default("balanced")
   resetAt                             DateTime?
   createdAt                           DateTime  @default(now())
@@ -4530,11 +4550,25 @@ model SupportRequest {
   statusChangedAt DateTime?
   /// The operator who last changed the status.
   statusChangedBy String?
+  /// request (Contact support) | feedback ("Tell us", #3034)
+  kind            String    @default("request") @db.VarChar(16)
+  /// Feedback only: love | confusing | broken
+  feeling         String?   @db.VarChar(16)
+  /// Feedback only: the kind of page, never which release or person: /release/[id]
+  page            String?   @db.VarChar(200)
+  /// Feedback only: the web build the person was using.
+  appVersion      String?   @db.VarChar(64)
+  /// Feedback only: the question it answered: dj_session | release_live
+  moment          String?   @db.VarChar(32)
+  /// Feedback only: a picture the person chose to add. Deleted with the account.
+  screenshotUri      String?
+  screenshotMimeType String?   @db.VarChar(32)
   user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
   @@index([userId])
   @@index([email, createdAt])
+  @@index([kind, page, createdAt])
 }
 
 /// #2666: an artist's acceptance of one version of the participation

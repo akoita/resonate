@@ -9,13 +9,14 @@ import { GlobalPlaylistPanel } from "./GlobalPlaylistPanel";
 import { useUIStore } from "../../lib/uiStore";
 import { AddToPlaylistModal } from "../library/AddToPlaylistModal";
 import { ResaleModal } from "../marketplace/ResaleModal";
-import AgentOnboardingGate from "../agent/AgentOnboardingGate";
 import AgentDjContinuation from "../agent/AgentDjContinuation";
 import AnalyticsConsentPrompt from "../analytics/AnalyticsConsentPrompt";
+import FeedbackPrompt from "../feedback/FeedbackPrompt";
 import AccountClosureNotice from "../settings/AccountClosureNotice";
 import PlatformNoticeBanner from "../notifications/PlatformNoticeBanner";
 import AccountStatusBanner from "../account/AccountStatusBanner";
 import { TrackRepeatsDialog } from "../player/TrackRepeatsDialog";
+import { MiniPlayerHost } from "../player/MiniPlayer";
 import PlaybackIntentBridge from "../player/PlaybackIntentBridge";
 import FocusSessionBanner from "../player/FocusSessionBanner";
 import { LegalFooter } from "../legal/LegalFooter";
@@ -56,15 +57,20 @@ export default function AppShell({
           <Topbar />
           {/* #1771: a pending account deletion is announced here, in flow under
             * the topbar, so nobody has to open Settings to learn their account
-            * is going away. It deliberately stays out of the fixed bottom stack
-            * where the consent banner (9999) outranks the update pill (9998),
-            * rather than adding a third undismissable thing to that corner. */}
+            * is going away, rather than in the fixed bottom corner. */}
           <AccountClosureNotice />
           {/* #2146: an unread policy/terms/incident broadcast, dismissible,
             * in the same in-flow slot for the same reasons. */}
           <PlatformNoticeBanner />
           {/* #2147: a suspended or closed account says so here, persistently. */}
           <AccountStatusBanner />
+          {/* #1772: asked from the shell, because the answer gates collection on
+            * every screen — and a later policy change must be able to re-ask
+            * everyone rather than wait for them to find a settings panel. In
+            * flow like the notices above, so it never covers a page (#3027). */}
+          <AnalyticsConsentPrompt />
+          {/* #3034: one question after a first DJ session or release, never beside the one above. */}
+          <FeedbackPrompt />
           <div ref={stageRef} className="app-stage">
           <main id="main-content" className="app-content" tabIndex={-1}>
             <div className="app-page">
@@ -98,12 +104,8 @@ export default function AppShell({
           onClose={() => setResaleModal(null)}
         />
       </div>
-      <AgentOnboardingGate />
-      {/* #1772: asked from the shell, because the answer gates collection on
-        * every screen — and a later policy change must be able to re-ask
-        * everyone rather than wait for them to find a settings panel. */}
-      <AnalyticsConsentPrompt />
       <PlaybackIntentBridge />
+      <MiniPlayerHost />
       {/* Keeps a live AI DJ set going on every page, not just while Home is open. */}
       <AgentDjContinuation />
     </PlayerProvider>

@@ -144,6 +144,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   /** #2667: the support queue (ids and status codes; never the message or an address). */
   "support.requests_viewed",
   "support.request_status_changed",
+  "support.screenshot_viewed",
   "preview_measures.viewed",
   "composition.usage_exported",
   "composition.support_viewed",

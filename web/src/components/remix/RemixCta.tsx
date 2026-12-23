@@ -373,9 +373,9 @@ export function RemixCta({
     state.kind === "remix"
       ? {
           ...CHIP_BASE_STYLE,
-          background: "#a855f720",
-          color: "#c084fc",
-          border: "1px solid rgba(168, 85, 247, 0.35)",
+          background: "rgba(255, 255, 255, 0.06)",
+          color: "var(--r-primary-soft)",
+          border: "1px solid rgba(255, 255, 255, 0.18)",
           cursor: "pointer",
         }
       : state.kind === "license_required"

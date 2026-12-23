@@ -7,9 +7,9 @@
  * the visual language.
  *
  * Identity rule — "Resonance Duotone":
- *   VIOLET (#7C5CFF)  = the PLATFORM   → nav, structure, progress, AI/agent
+ *   GREY  = the PLATFORM   → nav, structure, progress, AI/agent
  *   CORAL  (#FF6B4A)  = the SOUND      → playback, now-playing, live energy
- * Resolves the prior coral/violet conflict in the chrome by giving each
+ * Resolves the prior coral/grey conflict in the chrome by giving each
  * colour a single, consistent meaning.
  * ══════════════════════════════════════════════════════════════════════ */
 
@@ -41,11 +41,7 @@
    * layer; if texture is wanted, bake it into this background.
    * `animationBudget.test.ts` guards this
    * (docs/engineering/load-cost-harness.md). */
-  background:
-    radial-gradient(ellipse 60% 50% at 12% -8%, rgba(124, 92, 255, 0.10), transparent 60%),
-    radial-gradient(ellipse 50% 45% at 92% 8%, rgba(196, 181, 253, 0.06), transparent 58%),
-    radial-gradient(ellipse 70% 60% at 70% 112%, rgba(255, 107, 74, 0.045), transparent 60%),
-    var(--r-canvas);
+  background: var(--r-canvas);
   position: relative;
 }
 
@@ -55,7 +51,7 @@
 .app-main { z-index: 1; }
 
 /* ----------------------------------------------------------------------
- * 2. Sidebar — coherent violet active state + logo mark
+ * 2. Sidebar — coherent grey active state + logo mark
  * -------------------------------------------------------------------- */
 .app-sidebar {
   border-right: 1px solid var(--r-outline-variant);
@@ -63,11 +59,11 @@
 
 /* The brand glow is the platform colour, not coral. */
 .app-sidebar::before {
-  background: radial-gradient(circle at 0% 0%, rgba(124, 92, 255, 0.05) 0%, transparent 60%);
+  background: none;
 }
 .app-sidebar:hover {
   background: var(--studio-surface);
-  border-right-color: rgba(124, 92, 255, 0.18);
+  border-right-color: rgba(255, 255, 255, 0.09);
 }
 
 .sidebar-logo {
@@ -82,13 +78,13 @@
   right: var(--space-6);
   bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(124, 92, 255, 0.28), transparent);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 /* The logo itself (mark + wordmark) is styled in globals.css (.brand-logo):
  * the brand guide forbids glows, rotation and gradient text on the logo. */
 
-/* Active nav → fully violet (the platform colour), no more coral/violet clash. */
+/* Active nav → fully grey (the platform colour), no more coral/grey clash. */
 .sidebar-link {
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease,
     transform 0.2s var(--r-ease-out);
@@ -96,48 +92,43 @@
 .sidebar-link:hover { transform: translateX(2px); }
 
 .sidebar-link.active {
-  background: linear-gradient(100deg, rgba(124, 92, 255, 0.18), rgba(124, 92, 255, 0.06));
-  border: 1px solid rgba(124, 92, 255, 0.22);
-  box-shadow: inset 0 0 16px rgba(124, 92, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: none;
   color: #fff;
 }
 .sidebar-link.active .link-icon {
   color: var(--r-primary-soft);
   opacity: 1;
-  filter: drop-shadow(0 0 8px var(--r-primary-glow));
+  filter: none;
 }
 
 .active-pill {
   width: 3px;
   height: 22px;
-  background: var(--r-grad-brand);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   border-radius: 0 4px 4px 0;
-  box-shadow: 2px 0 12px rgba(124, 92, 255, 0.6);
+  box-shadow: none;
 }
 
-.sidebar-link__new {
-  background: rgba(255, 107, 74, 0.16);
-  color: var(--r-play-soft);
-  border: 1px solid rgba(255, 107, 74, 0.30);
-}
-
-/* User chip — violet avatar glow (account = platform identity). */
+/* User chip — grey avatar glow (account = platform identity). */
 .user-avatar {
-  background: var(--r-grad-brand);
-  box-shadow: 0 4px 14px rgba(124, 92, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: var(--r-surface-highest);
+  color: var(--r-on-surface);
 }
 .user-profile { border-radius: var(--r-radius-md); }
-.user-profile:hover { border-color: rgba(124, 92, 255, 0.22); }
+.user-profile:hover { border-color: rgba(255, 255, 255, 0.11); }
 
 /* ----------------------------------------------------------------------
  * 3. Topbar — deeper glass + gradient hairline
  * -------------------------------------------------------------------- */
 .app-topbar {
-  background: linear-gradient(180deg, rgba(8, 8, 15, 0.72), rgba(8, 8, 15, 0.40));
+  background: linear-gradient(180deg, rgba(9, 9, 9, 0.72), rgba(9, 9, 9, 0.4));
   backdrop-filter: blur(40px) saturate(140%);
   -webkit-backdrop-filter: blur(40px) saturate(140%);
   border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, transparent, rgba(124, 92, 255, 0.30), rgba(255, 107, 74, 0.16), transparent) 1;
+  border-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), rgba(255, 107, 74, 0.16), transparent) 1;
 }
 .topbar-title,
 .app-topbar h1 {
@@ -149,7 +140,7 @@
  * 4. Player bar — the signature surface. Coral = sound.
  * -------------------------------------------------------------------- */
 .app-player {
-  background: linear-gradient(180deg, rgba(17, 16, 30, 0.78), rgba(8, 8, 15, 0.74));
+  background: linear-gradient(180deg, rgba(18, 18, 18, 0.78), rgba(9, 9, 9, 0.74));
   border: 1px solid var(--r-chrome-border);
   border-radius: var(--r-radius-lg);
   box-shadow:
@@ -159,20 +150,17 @@
 /* Calmer neutral lift on hover (was a heavy full-bar coral tint). */
 .app-player:hover {
   transform: translateY(-2px);
-  background: linear-gradient(180deg, rgba(22, 20, 39, 0.82), rgba(11, 11, 19, 0.78));
+  background: linear-gradient(180deg, rgba(22, 22, 22, 0.82), rgba(12, 12, 12, 0.78));
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow:
-    0 16px 40px -8px rgba(0, 0, 0, 0.6),
-    0 32px 80px -20px rgba(124, 92, 255, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 16px 40px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Progress = platform colour, now a gradient with a head dot on hover. */
 .player-progress-bar {
   height: 3px;
   top: -1px;
-  background: linear-gradient(90deg, var(--r-primary), var(--r-secondary));
-  box-shadow: 0 0 14px var(--r-primary-glow);
+  background: var(--r-play);
 }
 .player-progress-bar::after {
   content: "";
@@ -183,7 +171,7 @@
   height: 10px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 10px var(--r-primary-glow);
+  box-shadow: none;
   transform: translateY(-50%) scale(0);
   transition: transform 0.18s var(--r-ease-out);
 }
@@ -197,9 +185,7 @@
   background: var(--r-grad-energy);
   color: var(--r-on-play);
   box-shadow:
-    0 6px 18px rgba(255, 107, 74, 0.42),
-    0 0 0 0 rgba(255, 107, 74, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    0 0 0 0 rgba(255, 107, 74, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   position: relative;
   transition: transform 0.22s var(--r-ease-spring), box-shadow 0.3s ease, filter 0.2s ease;
 }
@@ -208,19 +194,17 @@
   filter: brightness(1.06);
   background: var(--r-grad-energy);
   box-shadow:
-    0 10px 26px rgba(255, 107, 74, 0.60),
-    0 0 0 6px rgba(255, 107, 74, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    0 0 0 6px rgba(255, 107, 74, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .player-btn-play:active { transform: scale(0.96); }
 
-/* Side controls when toggled stay violet (platform control). */
+/* Side controls when toggled stay grey (platform control). */
 .player-btn-side.active {
   color: var(--r-primary-soft);
-  background: rgba(124, 92, 255, 0.16);
-  box-shadow: 0 0 16px rgba(124, 92, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
-.player-btn-side.active:hover { background: rgba(124, 92, 255, 0.22); }
+.player-btn-side.active:hover { background: rgba(255, 255, 255, 0.11); }
 
 .player-artwork,
 .player-artwork-placeholder {
@@ -240,12 +224,10 @@
   font-size: var(--r-text-hero);
   line-height: 1.12;
   -webkit-line-clamp: 4;
-  background: var(--r-grad-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color:
+    var(--r-on-surface);
   letter-spacing: -0.015em;
-  text-shadow: 0 0 60px rgba(124, 92, 255, 0.18);
+  text-shadow: none;
 }
 /* Hero body = short teaser (not a wall of text). Tighter clamp shrinks the
  * text panel's proportion and lets the artwork breathe; "View Campaign"
@@ -261,9 +243,9 @@
  * fades to transparent so the photo is revealed (streaming-hero pattern). */
 .home-ng .ng-hero--campaign-image .ng-hero__card {
   background: linear-gradient(100deg,
-    rgba(8, 8, 15, 0.72) 0%,
-    rgba(8, 8, 15, 0.42) 58%,
-    rgba(8, 8, 15, 0) 100%);
+    rgba(9, 9, 9, 0.72) 0%,
+    rgba(9, 9, 9, 0.42) 58%,
+    rgba(9, 9, 9, 0) 100%);
   border-color: transparent;
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
@@ -308,14 +290,13 @@
 
 /* Primary CTA: brighter brand gradient + crisper glow. */
 .home-ng .ng-btn--primary {
-  background: var(--r-grad-brand-bright);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   box-shadow:
-    0 10px 28px -8px rgba(124, 92, 255, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .home-ng .ng-btn--primary:hover {
   box-shadow:
-    0 14px 38px -8px rgba(124, 92, 255, 0.70),
     inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
@@ -325,12 +306,10 @@
   background: var(--r-grad-energy);
   color: var(--r-on-play);
   box-shadow:
-    0 10px 28px -8px rgba(255, 107, 74, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .home-ng .ng-hero__actions .ng-btn--primary:hover {
   box-shadow:
-    0 14px 38px -8px rgba(255, 107, 74, 0.72),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -343,41 +322,42 @@
 }
 .home-ng .ng-chip:hover { transform: translateY(-1px); }
 .home-ng .ng-chip--active {
-  background: var(--r-grad-brand);
-  border-color: rgba(124, 92, 255, 0.6);
-  box-shadow: 0 6px 18px -6px rgba(124, 92, 255, 0.6);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
 }
 
 /* Section titles: subtle weight + tracking refinement. */
 .home-ng .ng-section-title { letter-spacing: -0.015em; font-size: var(--r-text-h2); }
 
 /* AI DJ session-intent presets are agent context — give them a quiet
- * violet base accent and a confident hover lift. */
-.home-ng .ng-glass:hover { border-color: rgba(124, 92, 255, 0.22); }
+ * grey base accent and a confident hover lift. */
+.home-ng .ng-glass:hover { border-color: rgba(255, 255, 255, 0.11); }
 
 /* ----------------------------------------------------------------------
  * 6. Global niceties — focus, selection, scrollbar
  * -------------------------------------------------------------------- */
 ::selection {
-  background: rgba(124, 92, 255, 0.32);
+  background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
 
-/* Custom scrollbar (WebKit) — thin, violet on hover, on-brand. */
+/* Custom scrollbar (WebKit) — thin, grey on hover, on-brand. */
 .app-content::-webkit-scrollbar,
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 .app-content::-webkit-scrollbar-track,
 *::-webkit-scrollbar-track { background: transparent; }
 .app-content::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-thumb {
-  background: rgba(124, 92, 255, 0.20);
+  background: rgba(255, 255, 255, 0.1);
   border: 2px solid transparent;
   background-clip: content-box;
   border-radius: 999px;
 }
 .app-content::-webkit-scrollbar-thumb:hover,
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(124, 92, 255, 0.42);
+  background: rgba(255, 255, 255, 0.21);
   background-clip: content-box;
 }
 
@@ -385,7 +365,7 @@
 a:focus-visible,
 button:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2px solid rgba(124, 92, 255, 0.65);
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
   border-radius: var(--r-radius-xs);
 }
@@ -402,39 +382,37 @@ button:focus-visible,
 
 /* ══════════════════════════════════════════════════════════════════════
  * EXTENDED SURFACES — the same duotone, applied surface by surface.
- *   Wallet  → pure PLATFORM (on-chain) = violet
- *   AI DJ   → AGENT presence = electric violet, with playback = coral
+ *   Wallet  → pure PLATFORM (on-chain) = grey
+ *   AI DJ   → AGENT presence = light, with playback = coral
  * ════════════════════════════════════════════════════════════════════ */
 
 /* ----------------------------------------------------------------------
- * 7. Wallet / Vault — the on-chain platform surface. Violet throughout.
+ * 7. Wallet / Vault — the on-chain platform surface. Grey throughout.
  * Removes the stray off-palette pink, adds depth + a mono-tabular balance.
  * -------------------------------------------------------------------- */
 .vault-hero {
   background: linear-gradient(
     135deg,
-    rgba(124, 92, 255, 0.20) 0%,
-    rgba(17, 16, 30, 0.88) 46%,
-    rgba(196, 181, 253, 0.08) 100%
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(18, 18, 18, 0.88) 46%,
+    rgba(255, 255, 255, 0.06) 100%
   );
-  border-color: rgba(124, 92, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.09);
   box-shadow: var(--r-elev-2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .vault-hero::before {
-  background:
-    radial-gradient(circle at 15% 40%, rgba(124, 92, 255, 0.28), transparent 50%),
-    radial-gradient(circle at 85% 80%, rgba(196, 181, 253, 0.12), transparent 42%);
+  background: none;
 }
-/* Balance is a financial readout → mono + tabular, with a violet glow. */
+/* Balance is a financial readout → mono + tabular, with a grey glow. */
 .vault-balance {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  text-shadow: 0 0 40px rgba(124, 92, 255, 0.22);
+  text-shadow: none;
 }
 .vault-card:hover {
-  border-color: rgba(124, 92, 255, 0.24);
-  box-shadow: var(--r-elev-2), 0 0 0 1px rgba(124, 92, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--r-elev-2), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 .vault-address-pill,
 .vault-explorer-btn {
@@ -442,85 +420,77 @@ button:focus-visible,
 }
 
 /* ----------------------------------------------------------------------
- * 8. AI DJ — restore the agent's vivid electric-violet presence.
+ * 8. AI DJ — restore the agent's vivid light presence.
  * Playback actions inside it speak coral (the sound the agent chose).
  * -------------------------------------------------------------------- */
 
-/* The orb: a glowing electric-violet AI presence, not washed lavender. */
+/* The orb: a glowing light AI presence, not washed lavender. */
 .aid-orb {
-  background: var(--r-grad-agent);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   box-shadow:
-    0 0 22px var(--r-agent-glow),
-    0 0 46px rgba(139, 92, 246, 0.20),
     inset 0 0 12px rgba(255, 255, 255, 0.18);
 }
 .aid-orb-badge.active {
-  background: var(--r-agent);
+  background: var(--r-primary);
   border-color: var(--r-agent-soft);
-  color: #fff;
+  color: var(--r-on-primary);
 }
 
 /* Agent accents — command rail, active mode, next-pick edge. */
 .aid-command { border-left-color: var(--r-agent); }
 .aid-mode-btn.active {
-  background: rgba(139, 92, 246, 0.22);
+  background: rgba(255, 255, 255, 0.11);
   color: var(--r-agent-soft);
 }
 .aid-card--up-next { border-top-color: var(--r-agent); }
 
-/* "Start session" commands the agent → consistent electric-violet
- * (was violet fill + mismatched coral shadow). */
+/* "Start session" commands the agent → consistent light
+ * (was grey fill + mismatched coral shadow). */
 .aid-toggle-btn.start {
-  background: linear-gradient(135deg, var(--r-agent), var(--r-agent-soft));
-  color: #fff;
-  box-shadow: 0 4px 18px var(--r-agent-glow);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  box-shadow: none;
 }
-.aid-toggle-btn.start:hover { box-shadow: 0 6px 26px rgba(139, 92, 246, 0.5); }
+.aid-toggle-btn.start:hover { box-shadow: none; }
 
 .aid-primary-btn {
-  background: linear-gradient(135deg, var(--r-agent), var(--r-agent-soft));
-  color: #fff;
-  box-shadow: 0 3px 14px var(--r-agent-glow);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  box-shadow: none;
 }
 
 /* ----------------------------------------------------------------------
  * 9. Player stage (/player) — duotone art glow.
- * The hero artwork is the sound made visible → violet platform halo
+ * The hero artwork is the sound made visible → grey platform halo
  * with a warm coral underglow.
  * -------------------------------------------------------------------- */
 .player-art-master {
-  box-shadow:
-    0 60px 120px rgba(0, 0, 0, 0.9),
-    0 0 60px rgba(124, 92, 255, 0.18),
-    0 24px 80px -20px rgba(255, 107, 74, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 /* ----------------------------------------------------------------------
  * 10. Sonic Radar (/sonic-radar) — agent discovery feed.
- * Electric-violet presence (agent), coral on the play affordance (sound).
+ * Light presence (agent), coral on the play affordance (sound).
  * Drops the off-palette blue/pink mesh for a coherent duotone field.
  * -------------------------------------------------------------------- */
 .sonic-radar-hero-bg {
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 38%, rgba(139, 92, 246, 0.22) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 18% 82%, rgba(124, 92, 255, 0.14) 0%, transparent 62%),
-    radial-gradient(ellipse 50% 40% at 84% 18%, rgba(255, 107, 74, 0.10) 0%, transparent 60%),
-    linear-gradient(135deg, rgba(15, 15, 25, 0.95) 0%, rgba(20, 15, 40, 0.92) 100%);
+  background: linear-gradient(135deg, rgba(16, 16, 16, 0.95) 0%, rgba(19, 19, 19, 0.92) 100%);
 }
 .sonic-radar-icon {
-  background: rgba(139, 92, 246, 0.14);
-  border-color: rgba(139, 92, 246, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
   color: var(--r-agent-soft);
 }
 .sonic-radar-card-art,
 .sonic-radar-card-art-placeholder {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.10), rgba(196, 181, 253, 0.06));
+  background: rgba(255, 255, 255, 0.03);
 }
 /* The card's play affordance is the act of listening → coral. */
 .sonic-radar-play-icon {
   background: var(--r-grad-energy);
   color: var(--r-on-play);
-  box-shadow: 0 6px 18px rgba(255, 107, 74, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .sonic-radar-stat-value {
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -529,15 +499,15 @@ button:focus-visible,
 
 /* ----------------------------------------------------------------------
  * 11. Artist Catalog (/artist/catalog) — managed inventory.
- * Platform surface: violet accents, mono summary counts, card lift.
+ * Platform surface: grey accents, mono summary counts, card lift.
  * -------------------------------------------------------------------- */
 .artist-catalog-summary {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
 }
 .artist-catalog-search:focus-within {
-  border-color: rgba(124, 92, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.07);
 }
 
 /* ----------------------------------------------------------------------
@@ -545,20 +515,20 @@ button:focus-visible,
  * -------------------------------------------------------------------- */
 .settings-toggle input { accent-color: var(--r-primary); }
 .settings-scan-progress {
-  background: rgba(124, 92, 255, 0.10);
-  border: 1px solid rgba(124, 92, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 /* ----------------------------------------------------------------------
- * 13. Shared input polish — consistent violet focus across forms.
+ * 13. Shared input polish — consistent grey focus across forms.
  * Many pages render bare inputs/selects/textareas; give them one
  * coherent on-brand focus instead of the browser default.
  * -------------------------------------------------------------------- */
 .app-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
 .app-content textarea:focus-visible,
 .app-content select:focus-visible {
-  border-color: rgba(124, 92, 255, 0.5);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
   outline: none;
 }
 
@@ -665,9 +635,9 @@ button:focus-visible,
 }
 .player-action-chip--available:hover {
   transform: translateY(-1px);
-  border-color: rgba(124, 92, 255, 0.5);
-  background: rgba(124, 92, 255, 0.15);
-  box-shadow: 0 8px 20px -8px rgba(124, 92, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 .player-action-chip.is-saved {
   cursor: default;
@@ -711,25 +681,25 @@ button:focus-visible,
  * accent colour, and a pointer — it goes somewhere. */
 .player-action-lockchip--available {
   cursor: pointer;
-  color: #ede9fe;
-  border-color: rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.14);
+  color: #F5F5F5;
+  border-color: rgba(255, 255, 255, 0.23);
+  background: rgba(255, 255, 255, 0.07);
 }
 .player-action-lockchip--available:hover {
   color: #fff;
-  border-color: rgba(124, 92, 255, 0.7);
-  background: rgba(124, 92, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.12);
 }
 .player-action-lockchip__detail { color: var(--r-secondary); font-weight: 500; }
 .player-action-lockchip:disabled { cursor: progress; }
 .player-action-lockchip:hover {
   color: var(--r-secondary);
-  border-color: rgba(196, 181, 253, 0.25);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 /* "Coming soon" reads as a faint promise (lavender), "unavailable" stays grey. */
 .player-action-lockchip--coming_soon {
   color: var(--r-on-surface-variant);
-  border-color: rgba(196, 181, 253, 0.16);
+  border-color: rgba(255, 255, 255, 0.13);
 }
 
 /* Queue now owns the remaining height and reads as the main event. */
@@ -763,8 +733,8 @@ button:focus-visible,
   height: 56px;
   border-radius: 18px;
   color: var(--r-primary-soft);
-  background: radial-gradient(circle at 50% 35%, rgba(124, 92, 255, 0.18), rgba(124, 92, 255, 0.04));
-  border: 1px solid rgba(124, 92, 255, 0.18);
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 .player-queue-empty strong {
   font-family: var(--font-display);
@@ -795,7 +765,6 @@ button:focus-visible,
   border: 1px solid var(--r-chrome-border);
   border-radius: var(--r-radius-lg);
   background:
-    radial-gradient(ellipse 80% 70% at 50% 0%, rgba(124, 92, 255, 0.08), transparent 70%),
     var(--r-chrome-glass);
 }
 .library-empty__icon {
@@ -805,9 +774,9 @@ button:focus-visible,
   place-items: center;
   border-radius: 24px;
   color: var(--r-primary-soft);
-  background: radial-gradient(circle at 50% 35%, rgba(124, 92, 255, 0.20), rgba(124, 92, 255, 0.04));
-  border: 1px solid rgba(124, 92, 255, 0.20);
-  box-shadow: inset 0 0 40px -10px rgba(124, 92, 255, 0.5);
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
 }
 .library-empty__title {
   margin: 4px 0 0;
@@ -871,10 +840,11 @@ button:focus-visible,
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, transparent 92%);
   pointer-events: none;
 }
-/* Avatar: show the real photo when present; keep the violet monogram otherwise. */
+/* Avatar: show the real photo when present; keep the grey monogram otherwise. */
 .artist-avatar-lg {
   overflow: hidden;
-  background: var(--r-grad-brand);
+  background: var(--r-primary);
+  color: var(--r-on-primary);
   border-color: rgba(255, 255, 255, 0.14);
 }
 .artist-avatar-img {
@@ -889,8 +859,8 @@ button:focus-visible,
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--r-agent-soft);
-  background: rgba(139, 92, 246, 0.16);
-  border: 1px solid rgba(139, 92, 246, 0.30);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 6px;
   padding: 3px 8px;
   line-height: 1.2;
@@ -908,8 +878,8 @@ button:focus-visible,
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--r-secondary);
-  background: rgba(196, 181, 253, 0.10);
-  border: 1px solid rgba(196, 181, 253, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   padding: 4px 12px;
 }
@@ -938,8 +908,8 @@ button:focus-visible,
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--r-secondary);
-  background: rgba(196, 181, 253, 0.10);
-  border: 1px solid rgba(196, 181, 253, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   padding: 5px 12px;
   text-decoration: none;
@@ -947,8 +917,8 @@ button:focus-visible,
 }
 .artist-social-link:hover,
 .artist-social-link:focus-visible {
-  border-color: rgba(196, 181, 253, 0.45);
-  background: rgba(196, 181, 253, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 /* Owner-only edit profile affordance + form (#1419). */
@@ -1018,13 +988,13 @@ button:focus-visible,
   font-weight: 700;
   line-height: 1.4;
   color: var(--r-secondary-soft);
-  background: rgba(124, 92, 255, 0.18);
-  border: 1px solid rgba(124, 92, 255, 0.45);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.23);
 }
 .artist-profile-edit-field.is-suggested .ui-input {
-  border-color: rgba(124, 92, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.55);
   box-shadow: inset 3px 0 0 var(--r-primary);
-  background: rgba(124, 92, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* Opt-in artist profile suggestions panel (#1763). */
@@ -1035,9 +1005,9 @@ button:focus-visible,
   justify-content: space-between;
   gap: 12px 16px;
   padding: 14px 16px;
-  border: 1px solid rgba(124, 92, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--r-radius-md);
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.14), rgba(124, 92, 255, 0.04));
+  background: rgba(255, 255, 255, 0.05);
 }
 .artist-enrichment-invite-main {
   flex: 1 1 300px;
@@ -1055,7 +1025,7 @@ button:focus-visible,
   height: 36px;
   border-radius: var(--r-radius-sm);
   color: var(--r-secondary-soft);
-  background: rgba(124, 92, 255, 0.22);
+  background: rgba(255, 255, 255, 0.11);
 }
 .artist-enrichment-invite-text {
   min-width: 0;
@@ -1084,9 +1054,9 @@ button:focus-visible,
   gap: 14px;
   min-width: 0;
   padding: 16px;
-  border: 1px solid rgba(124, 92, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: var(--r-radius-md);
-  background: rgba(124, 92, 255, 0.07);
+  background: rgba(255, 255, 255, 0.04);
 }
 .artist-enrichment p { margin: 0; }
 .artist-enrichment-header {
@@ -1168,7 +1138,7 @@ button:focus-visible,
 }
 .artist-enrichment-step.is-done { color: var(--r-on-surface-variant); }
 .artist-enrichment-step.is-done .artist-enrichment-step-marker {
-  border-color: rgba(124, 92, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.28);
   color: var(--r-primary-soft);
 }
 
@@ -1281,7 +1251,7 @@ button:focus-visible,
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(196, 181, 253, 0.14), transparent);
+  background: rgba(255, 255, 255, 0.05);
   animation: shimmer 1.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1333,11 +1303,11 @@ button:focus-visible,
   font-weight: 600;
   cursor: pointer;
 }
-.artist-enrichment-text-btn:hover { background: rgba(124, 92, 255, 0.12); color: var(--r-secondary-soft); }
+.artist-enrichment-text-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--r-secondary-soft); }
 .artist-enrichment-close:focus-visible,
 .artist-enrichment-text-btn:focus-visible,
 .artist-enrichment-source:focus-visible {
-  outline: 2px solid rgba(167, 139, 250, 0.7);
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 
@@ -1374,8 +1344,8 @@ button:focus-visible,
 .artist-enrichment-pill.is-match,
 .artist-enrichment-pill.is-ai {
   color: var(--r-secondary-soft);
-  border-color: rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.23);
+  background: rgba(255, 255, 255, 0.08);
 }
 .artist-enrichment-pill.is-high {
   color: var(--r-success);
@@ -1418,7 +1388,7 @@ button:focus-visible,
 .artist-enrichment-candidate:has(input:checked),
 .artist-enrichment-suggestion.is-selected {
   border-color: var(--r-primary);
-  background: rgba(124, 92, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
 }
 .artist-enrichment-candidate:has(input:focus-visible),
 .artist-enrichment-suggestion:has(.artist-enrichment-select input:focus-visible) {
@@ -1654,7 +1624,7 @@ button:focus-visible,
   border-radius: 10px;
   padding: 10px;
   color: var(--r-on-surface);
-  background: var(--r-surface-container, #252430);
+  background: var(--r-surface-container, #252525);
   border: 1px solid rgba(255, 255, 255, 0.2);
   font: inherit;
 }
@@ -1679,14 +1649,14 @@ button:focus-visible,
   text-align: left;
   border: 1px solid rgba(255, 255, 255, 0.17);
   border-radius: var(--r-radius-sm);
-  background: var(--r-surface-container, #252430);
+  background: var(--r-surface-container, #252525);
   color: var(--r-on-surface);
   cursor: pointer;
 }
 .artist-claim-center__results button:hover,
 .artist-claim-center__results button.is-selected,
 .artist-claim-center__history button:hover {
-  border-color: var(--r-primary, #9c83ff);
+  border-color: var(--r-primary, rgba(255, 255, 255, 0.55));
 }
 .artist-claim-center__results button span,
 .artist-claim-center__history button span {
@@ -1702,7 +1672,7 @@ button:focus-visible,
 .artist-claim-center__releases li {
   padding: 6px 10px;
   border-radius: 999px;
-  background: var(--r-surface-container, #252430);
+  background: var(--r-surface-container, #252525);
   color: var(--r-on-surface-variant);
   font-size: 12px;
 }
@@ -1800,12 +1770,12 @@ button:focus-visible,
 }
 .artist-community-room:hover {
   transform: translateY(-2px);
-  border-color: rgba(124, 92, 255, 0.30);
+  border-color: rgba(255, 255, 255, 0.15);
   box-shadow: var(--r-elev-2);
 }
 .artist-community-room--active {
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.16), rgba(124, 92, 255, 0.05));
-  box-shadow: var(--r-glow-violet);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
 
 /* "active" status badges read as live presence — a breathing green dot. */
@@ -1836,7 +1806,6 @@ button:focus-visible,
 /* Conversation panel gets a faint top aurora so it feels like a stage. */
 .artist-community__conversation {
   background:
-    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(124, 92, 255, 0.07), transparent 70%),
     rgba(255, 255, 255, 0.035);
 }
 
@@ -1857,8 +1826,8 @@ button:focus-visible,
   height: 64px;
   border-radius: 20px;
   color: var(--r-primary-soft);
-  background: radial-gradient(circle at 50% 35%, rgba(124, 92, 255, 0.20), rgba(124, 92, 255, 0.04));
-  border: 1px solid rgba(124, 92, 255, 0.20);
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   margin-bottom: 4px;
 }
 .artist-community__chat-empty strong {
@@ -1874,8 +1843,8 @@ button:focus-visible,
 }
 
 /* Own composer button + send → coral? No — community is platform/social =
- * violet. Keep the send CTA on the brand gradient with a confident glow. */
+ * grey. Keep the send CTA on the brand gradient with a confident glow. */
 .artist-community-composer .ui-btn-primary,
 .artist-community-composer button:not(.ui-btn-ghost) {
-  box-shadow: 0 8px 22px -8px rgba(124, 92, 255, 0.5);
+  box-shadow: none;
 }

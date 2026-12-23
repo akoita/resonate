@@ -83,6 +83,7 @@
  */
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import sharp from "sharp";
 import { chromium } from "@playwright/test";
 import { mockSceneScoutApi } from "../tests/fixtures/scene-scout-mock.mjs";
 import { PROJECT_ID as REMIX_PROJECT_ID, mockRemixApi } from "../tests/fixtures/remix-studio-mock.mjs";
@@ -243,13 +244,86 @@ async function seedDjQueue(page) {
   await page.mouse.move(0, 0);
 }
 
+/** An invented cover for the live screen, drawn here so that no one's artwork is used. */
+const LIVE_COVER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#1c1266"/><stop offset=".7" stop-color="#b0504a"/></linearGradient></defs><rect width="600" height="600" fill="url(#s)"/><circle cx="310" cy="220" r="112" fill="#ffcf70"/><path d="M0 380q120-60 260-20t340-20v260H0z" fill="#7a2a78"/><path d="M0 450q160-50 300-10t300-30v190H0z" fill="#4d1c58"/><path d="M0 520q180-40 320-5t280-20v105H0z" fill="#25132f"/></svg>`;
+
+/** An invented song in four parts, for the full-screen player: 60 s at 20 steps a second. */
+const partCurve = (level) =>
+  Buffer.from(Array.from({ length: 1200 }, (_, i) => Math.max(0, Math.min(255, Math.round(level(i / 20)))))).toString("base64");
+const STAGE_PARTS = {
+  vocals: partCurve((t) => (t % 7 < 4.6 ? 214 + 24 * Math.sin((t % 7) * 1.9) * Math.sin(t * 5.3) - 60 * Math.max(0, (t % 7) - 3.9) : 0)),
+  drums: partCurve((t) => 236 - 170 * (t % 0.5) - (t % 1 >= 0.5 ? 14 : 0)),
+  bass: partCurve((t) => 214 + 20 * Math.sin(t * 1.3) - 12 * (t % 1)),
+  other: partCurve((t) => 196 + 30 * Math.sin(t * 0.8) + 10 * Math.sin(t * 6)),
+};
+
 const AUTH_TARGETS = [
-  ["/artist/analytics", "analytics-consent-banner.png", {
-    mockSceneScout: true,
+  ["/about", "song-stage.png", {
+    prepare: async (page) => {
+      const createdAt = "2026-12-01T00:00:00.000Z";
+      const track = {
+        id: "guide-stage-track", title: "Glass Rivers", position: 1, explicit: false, createdAt, processingStatus: "complete", aiDisclosure: { level: "none", facets: [] },
+        stems: Object.keys(STAGE_PARTS).concat("ORIGINAL").map((type) => ({ id: `guide-${type}`, type, uri: `/catalog/stems/guide-${type}/preview`, durationSeconds: 60 })),
+      };
+      const release = {
+        id: "guide-stage", artistId: "guide-artist", title: "Glass Rivers", primaryArtist: "Aya Lune", status: "ready", type: "single",
+        explicit: false, createdAt, rightsRoute: "STANDARD_ESCROW", artworkMimeType: "image/png",
+        artist: { id: "guide-artist", displayName: "Aya Lune", userId: "someone" }, tracks: [track],
+      };
+      const wav = Buffer.concat([Buffer.from("524946460000000057415645666d74201000000001000100401f0000401f0000010008006461746100000000", "hex"), Buffer.alloc(480000, 128)]);
+      wav.writeUInt32LE(480036, 4);
+      wav.writeUInt32LE(480000, 40);
+      // The colours are read from the cover's pixels, so it has to be a picture.
+      const cover = await sharp(Buffer.from(LIVE_COVER)).png().toBuffer();
+      const cors = { "access-control-allow-origin": "*" };
+      await page.route("**/releases/guide-stage", (route) => route.fulfill({ json: release }));
+      await page.route("**/releases/guide-stage/artwork**", (route) => route.fulfill({ contentType: "image/png", headers: cors, body: cover }));
+      await page.route("**/tracks/guide-stage-track", (route) => route.fulfill({ json: { ...track, releaseId: release.id } }));
+      await page.route("**/tracks/guide-stage-track/loudness", (route) => route.fulfill({ json: { hz: 20, parts: STAGE_PARTS } }));
+      await page.route(/stems\/guide-.*|guide-stage-track\/stream/, (route) => route.fulfill({ contentType: "audio/wav", body: wav }));
+      await page.goto(`${BASE_URL}/player?trackId=guide-stage-track`, { waitUntil: "domcontentloaded", timeout: 90000 });
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("button", { name: "Full screen", exact: true }).click();
+      await page.getByTestId("song-stage").waitFor({ state: "visible", timeout: 30000 });
+      // Far enough in for something to have been played, and long enough for the controls to step aside.
+      const play = page.getByRole("complementary", { name: "Player console" }).getByRole("button", { name: "Play", exact: true });
+      if (await play.isVisible()) await play.click();
+      await page.waitForTimeout(8500);
+    },
+  }],
+  ["/about", "release-live.png", {
+    prepare: async (page) => {
+      const createdAt = new Date().toISOString();
+      const release = {
+        id: "guide-live", artistId: "guide-artist", title: "Glass Rivers", primaryArtist: "Aya Lune", status: "ready", type: "single",
+        explicit: false, createdAt, rightsRoute: "STANDARD_ESCROW", artworkMimeType: "image/svg+xml",
+        artist: { id: "guide-artist", displayName: "Aya Lune", userId: "test-user" },
+        tracks: [{ id: "guide-track", title: "Glass Rivers", position: 1, explicit: false, createdAt, processingStatus: "complete", stems: [] }],
+      };
+      // Steady verse, breakdown, louder ending: a shape to look at.
+      const curve = Buffer.from(Array.from({ length: 720 }, (_, i) => 170 + (i > 300 && i < 400 ? -45 : i / 14) + 22 * Math.sin(i * 1.7) * Math.sin(i / 60)));
+      await page.route("**/releases/guide-live", (route) => route.fulfill({ json: release }));
+      await page.route("**/releases/guide-live/artwork**", (route) => route.fulfill({ contentType: "image/svg+xml", body: LIVE_COVER }));
+      await page.route("**/tracks/guide-track/loudness", (route) => route.fulfill({ json: { hz: 20, parts: { original: curve.toString("base64") } } }));
+      await page.goto(`${BASE_URL}/release/guide-live`, { waitUntil: "domcontentloaded", timeout: 90000 });
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("dialog", { name: "Your music is live" }).waitFor({ state: "visible", timeout: 30000 });
+    },
+  }],
+  ["/", "tell-us.png", {
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await page.getByRole("button", { name: "Tell us what you think" }).click();
+      await page.getByRole("button", { name: "Love it" }).waitFor({ state: "visible", timeout: 15000 });
+    },
+  }],
+  ["/about", "analytics-consent-banner.png", {
     mockAnalyticsConsent: true,
-    selectors: [".analytics-consent-banner"],
     screenshotSelector: ".analytics-consent-banner",
     prepare: async (page) => {
+      // The question waits for the second page someone opens (#3027).
+      await page.locator('.app-content a[href="/report"]').first().click();
+      await page.locator(".analytics-consent-banner").waitFor({ state: "visible", timeout: 15000 });
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
     },
   }],
@@ -280,14 +354,54 @@ const AUTH_TARGETS = [
       await page.getByRole("heading", { name: "Recommended next actions" }).scrollIntoViewIfNeeded();
     },
   }],
-  ["/artist/upload", "upload.png"],
+  ["/artist/upload", "upload.png", {
+    // #3032: a song was dropped and its cover chosen; nothing is sent.
+    viewportHeight: 1160,
+    selectors: [".file-drop-zone"],
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      const cover = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 900;
+        const context = canvas.getContext("2d");
+        ["#1b1038", "#3b1f7a", "#6b2fa8", "#c2417a", "#ff8a5c", "#ffd9a0"].forEach((color, index) => {
+          context.fillStyle = color;
+          if (index === 0) return context.fillRect(0, 0, 900, 900);
+          context.beginPath();
+          context.arc(450, 490, 500 - index * 85, 0, Math.PI * 2);
+          context.fill();
+        });
+        return canvas.toDataURL("image/png").split(",")[1];
+      });
+      // One second of silence is enough of a song for the page to read.
+      const song = Buffer.alloc(44 + 88200);
+      song.write("RIFF", 0);
+      song.writeUInt32LE(song.length - 8, 4);
+      song.write("WAVEfmt ", 8);
+      song.writeUInt32LE(16, 16);
+      song.writeUInt16LE(1, 20);
+      song.writeUInt16LE(1, 22);
+      song.writeUInt32LE(44100, 24);
+      song.writeUInt32LE(88200, 28);
+      song.writeUInt16LE(2, 32);
+      song.writeUInt16LE(16, 34);
+      song.write("data", 36);
+      song.writeUInt32LE(88200, 40);
+      await page.locator("input[type=file][accept*=audio]").setInputFiles({ name: "Night Drive.wav", mimeType: "audio/wav", buffer: song });
+      await page.locator("#release-cover").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(cover, "base64") });
+      await page.locator("label[for=release-cover] img").waitFor();
+      await page.locator("#release-genre").fill("Electronic");
+      await page.getByRole("radio", { name: /Human-made/ }).check();
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  }],
   ["/artist/onboarding", "artist-agreement.png", {
     // #2666: step 2 of artist onboarding, drawn from a fixed agreement and
     // status so the picture needs no backend.
     mockParticipation: true,
     viewportHeight: 1400,
     selectors: ["input[type='checkbox']"],
-    text: ["Your participation agreement"],
+    text: ["Your agreement, your choices"],
     prepare: async (page) => {
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
       await page.evaluate(() => document.activeElement?.blur());
@@ -530,7 +644,7 @@ async function capture(page, targets, passName) {
     if (process.env.CAPTURE_ONLY && file !== process.env.CAPTURE_ONLY) continue;
     if (ready?.mockSceneScout) await mockSceneScoutApi(page, typeof ready.mockSceneScout === "string" ? ready.mockSceneScout : "city");
     if (ready?.mockParticipation) {
-      const choices = { remixConsent: "allowed", aiRemixApproval: "required", aiSourceUse: "disabled", stemListing: "disabled" };
+      const choices = { remixConsent: "allowed", aiRemixApproval: "required", aiSourceUse: "disabled", stemListing: "disabled", assistantFocusUse: "allowed", agentLicensing: "ask", agentAiUse: "never" };
       const hash = "0".repeat(64);
       await page.route("**/artists/me", (request) => request.fulfill({ json: {
         id: "guide-artist", userId: "test-user", displayName: "Guide Artist", profileType: "artist",
@@ -699,7 +813,6 @@ async function capture(page, targets, passName) {
       }));
     }
     if (ready?.mockMyMix) {
-      await page.addInitScript(() => sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1"));
       await page.route("**/agents/config", (request) => request.fulfill({ json: {
         id: "guide-dj", userId: "guide-listener", name: "Your DJ",
         vibes: ["Soul", "Ambient"], stemTypes: [], isActive: false,
@@ -983,9 +1096,6 @@ async function captureSeeded(browser) {
       deviceScaleFactor: 1,
       locale: "en-US",
       timezoneId: "UTC",
-    });
-    await ctx.addInitScript(() => {
-      sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
     });
     await capture(await ctx.newPage(), SEEDED_TARGETS, "seeded-public");
     await ctx.close();
@@ -1436,7 +1546,6 @@ async function captureCrates(browser) {
     localStorage.setItem("resonate.token", auth.token);
     localStorage.setItem("resonate.address", auth.address);
     localStorage.setItem("resonate.mock_auth", "true");
-    sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
   }, MOCK_AUTH);
   for (const target of CRATE_TARGETS) {
     if (process.env.CAPTURE_ONLY && target.file !== process.env.CAPTURE_ONLY) continue;
@@ -1529,7 +1638,6 @@ async function captureOfficialStems(browser) {
     localStorage.setItem("resonate.token", auth.token);
     localStorage.setItem("resonate.address", auth.address);
     localStorage.setItem("resonate.mock_auth", "true");
-    sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
   }, MOCK_AUTH);
   for (const target of OFFICIAL_STEMS_TARGETS) {
     if (process.env.CAPTURE_ONLY && target.file !== process.env.CAPTURE_ONLY) continue;
@@ -1608,7 +1716,6 @@ async function captureSignIn(browser) {
     });
     await ctx.addInitScript(({ auth, signedIn }) => {
       localStorage.setItem("resonate.preview.emailSignIn", "1");
-      sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
       if (signedIn) {
         localStorage.setItem("resonate.token", auth.token);
         localStorage.setItem("resonate.address", auth.address);
@@ -1640,6 +1747,10 @@ async function main() {
         viewport: { width: 1440, height: 900 },
         deviceScaleFactor: 1,
       });
+      // A tip bubble would cover what the picture is meant to show.
+      await publicCtx.addInitScript(() => {
+        localStorage.setItem("resonate.featureTips", JSON.stringify({ off: true, seen: [], lastShownAt: null }));
+      });
       await capture(await publicCtx.newPage(), PUBLIC_TARGETS, "public");
       await publicCtx.close();
     }
@@ -1669,7 +1780,6 @@ async function main() {
         localStorage.setItem("resonate.token", auth.token);
         localStorage.setItem("resonate.address", auth.address);
         localStorage.removeItem("resonate.mock_auth");
-        sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
       }, ownerAuth);
       await capture(ownerPage, OWNER_TARGETS, "seeded-owner");
       await ownerCtx.close();

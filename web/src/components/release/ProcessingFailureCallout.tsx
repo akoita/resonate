@@ -57,7 +57,7 @@ export function ProcessingFailureCallout({
           border: 1px solid var(--failure-border);
           color: #fecaca;
           background:
-            linear-gradient(135deg, rgba(127, 29, 29, 0.22), rgba(24, 24, 32, 0.92) 54%, rgba(88, 28, 135, 0.14));
+            linear-gradient(135deg, rgba(127, 29, 29, 0.22), rgba(25, 25, 25, 0.92) 54%, rgba(61, 61, 61, 0.14));
           box-shadow: 0 18px 60px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.04);
         }
 
@@ -66,7 +66,7 @@ export function ProcessingFailureCallout({
           --failure-accent-soft: rgba(251, 191, 36, 0.12);
           --failure-border: rgba(251, 191, 36, 0.22);
           background:
-            linear-gradient(135deg, rgba(120, 53, 15, 0.22), rgba(24, 24, 32, 0.92) 54%, rgba(88, 28, 135, 0.12));
+            linear-gradient(135deg, rgba(120, 53, 15, 0.22), rgba(25, 25, 25, 0.92) 54%, rgba(61, 61, 61, 0.12));
           color: #fde68a;
         }
 

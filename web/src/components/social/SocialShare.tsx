@@ -13,12 +13,14 @@ type SocialShareProps = {
   track: ShareableTrack;
   /** The share link is still being resolved: render the row, inert. */
   pending?: boolean;
+  /** Where the row sits, for the share analytics. */
+  source?: string;
 };
 
 /** The icon row's height, so the "not shareable" note never resizes the panel. */
 const SHARE_ROW_MIN_HEIGHT = 36;
 
-export default function SocialShare({ track, pending = false }: SocialShareProps) {
+export default function SocialShare({ track, pending = false, source = "player" }: SocialShareProps) {
   const [status, setStatus] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -47,7 +49,7 @@ export default function SocialShare({ track, pending = false }: SocialShareProps
   const recordShare = (channel: ShareChannel) => {
     const trackId = track.catalogTrackId ?? track.trackId ?? undefined;
     recordProductAnalyticsFromBrowser("player.track_shared", {
-      source: "player",
+      source,
       subjectType: trackId ? "track" : undefined,
       subjectId: trackId,
       payload: { channel, releaseId: track.releaseId ?? undefined, trackId },

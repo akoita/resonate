@@ -587,6 +587,9 @@ jobs:
             artifact-name: desktop-linux-unpacked
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # The Mac app's ad-hoc signature (desktop/electron-builder.yml) uses no
+      # certificate; without this the builder skips it on pull requests.
+      CSC_FOR_PULL_REQUEST: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -606,8 +609,56 @@ jobs:
         run: npm run lint
         working-directory: desktop
 
+      - name: Test the shell
+        run: npm test
+        working-directory: desktop
+
+      # Opens the real windows. Only the Linux runner has no screen.
+      - name: Smoke-test the running shell
+        shell: bash
+        run: |
+          node node_modules/electron/install.js
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a npm run test:smoke
+          else
+            npm run test:smoke
+          fi
+        working-directory: desktop
+        timeout-minutes: 5
+
       - name: Package unpacked desktop app
         run: npm run package:dir
+        working-directory: desktop
+
+      # From one packaged version to the next. macOS can't update an unsigned app.
+      - name: Update an installed app
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a npm run test:update
+          else
+            npm run test:update
+          fi
+          rm -rf dist/update-test
+        working-directory: desktop
+        timeout-minutes: 15
+
+      - name: Check the Mac app's signature
+        if: runner.os == 'macOS'
+        run: |
+          for app in dist/mac*/Resonate.app; do
+            codesign --verify --deep --strict --verbose=2 "${app}"
+          done
+        working-directory: desktop
+
+      - name: Start the packaged Mac app
+        if: runner.os == 'macOS'
+        run: |
+          dist/mac*/Resonate.app/Contents/MacOS/Resonate & app=$!
+          sleep 10
+          kill -0 "${app}" || { echo "::error::The packaged app did not stay open."; exit 1; }
+          kill "${app}"
         working-directory: desktop
 
       - name: Upload desktop package smoke artifact

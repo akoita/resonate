@@ -40,7 +40,7 @@ export default function CommunityCohortOperationsPanel(props: PanelState) {
       <header className="analytics-header-section">
         <div className="analytics-title-row">
           <div>
-            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
+            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
               Community Operations
             </p>
             <h1 style={{ margin: 0 }}>Community Cohorts</h1>

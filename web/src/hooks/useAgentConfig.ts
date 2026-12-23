@@ -23,6 +23,8 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
     const [config, setConfig] = useState<AgentConfig | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [showWizard, setShowWizard] = useState(false);
+    // The last read failed: a null config then means "unknown", not "no DJ yet".
+    const [loadFailed, setLoadFailed] = useState(false);
 
     const fetchConfig = useCallback(async () => {
         if (status !== "authenticated" || !token) return;
@@ -35,7 +37,9 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
                 : await getAgentConfig(token);
             setConfig(result);
             setShowWizard(!result);
+            setLoadFailed(false);
         } catch {
+            setLoadFailed(true);
             setShowWizard(true);
         } finally {
             setIsLoading(false);
@@ -102,6 +106,7 @@ export function useAgentConfig(options: { fromPage?: boolean } = {}) {
     return {
         config,
         isLoading,
+        loadFailed,
         showWizard,
         setShowWizard,
         createConfig,

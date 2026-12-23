@@ -11,10 +11,10 @@ import type { YearRecap } from "../../lib/api";
 import { formatListeningTime, MOMENT_LABELS, MOMENT_ORDER } from "../../lib/listeningStats";
 import { MONTH_NAMES, stemLabel } from "../../lib/resonance";
 
-const VIOLET = "#7C5CFF";
-const VIOLET_SOFT = "#B7A6FF";
+const GREY = "#8C8C8C";
+const GREY_SOFT = "#C8C8C8";
 const CORAL = "#FF6B4A";
-const LINE = "rgba(244, 242, 255, 0.16)";
+const LINE = "rgba(245, 245, 245, 0.16)";
 
 export function initials(name: string) {
   return (
@@ -62,7 +62,7 @@ export function Disc({
   readout?: ReactNode;
   size?: "sm" | "md" | "lg";
   spinning?: boolean;
-  ring?: "violet" | "coral";
+  ring?: "grey" | "coral";
   className?: string;
 }) {
   return (
@@ -126,10 +126,10 @@ export function MonthDial({
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor={CORAL} />
-            <stop offset="100%" stopColor={VIOLET} />
+            <stop offset="100%" stopColor={GREY} />
           </linearGradient>
         </defs>
-        <circle cx="200" cy="200" r="186" fill="rgba(8,8,15,0.55)" stroke={LINE} strokeDasharray="2 6" />
+        <circle cx="200" cy="200" r="186" fill="rgba(10, 10, 10,0.55)" stroke={LINE} strokeDasharray="2 6" />
         <circle cx="200" cy="200" r="132" fill="none" stroke={LINE} />
         <circle cx="200" cy="200" r="84" fill="none" stroke={LINE} />
         {months.map((minutes, index) => {
@@ -146,7 +146,7 @@ export function MonthDial({
               y1={from.y}
               x2={to.x}
               y2={to.y}
-              stroke={isPeak ? `url(#${gradient})` : isSelected ? VIOLET_SOFT : VIOLET}
+              stroke={isPeak ? `url(#${gradient})` : isSelected ? GREY_SOFT : GREY}
               strokeOpacity={isPeak || isSelected ? 1 : 0.35 + 0.55 * (minutes / max)}
               strokeWidth={isPeak ? 13 : 9}
               strokeLinecap="round"
@@ -168,7 +168,7 @@ export function MonthDial({
             </text>
           );
         })}
-        <circle cx="200" cy="200" r="66" fill="#16141F" stroke={VIOLET} strokeWidth="2" />
+        <circle cx="200" cy="200" r="66" fill="#161616" stroke={GREY} strokeWidth="2" />
       </svg>
       <span className="rz-dial-centre">
         <span className="rz-dial-year">{year}</span>
@@ -215,7 +215,7 @@ export function MonthChips({
 export function NeedleDrop({ cover, title }: { cover: string | null; title: string }) {
   return (
     <div className="rz-needle" aria-hidden="true">
-      <Disc size="lg" ring="violet" label={<Cover src={cover} name={title} className="rz-cover-label" />} />
+      <Disc size="lg" ring="grey" label={<Cover src={cover} name={title} className="rz-cover-label" />} />
       <span className="rz-sleeve">
         <Cover src={cover} name={title} className="rz-cover-sleeve" />
       </span>
@@ -286,7 +286,7 @@ export function Crate({ tracks }: { tracks: YearRecap["listening"]["topTracks"] 
   );
 }
 
-const STEM_COLORS = [CORAL, VIOLET, VIOLET_SOFT, "#FFB199", "#5A3FD9", "#F4F2FF"];
+const STEM_COLORS = [CORAL, GREY, GREY_SOFT, "#FFB199", "#5C5C5C", "#F5F5F5"];
 
 /**
  * The #1 song on a turntable: one groove per stem, lit while that stem plays.
@@ -383,11 +383,11 @@ export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["
       <svg viewBox="0 0 400 400" focusable="false">
         <defs>
           <linearGradient id="rz-moment-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={VIOLET} />
+            <stop offset="0%" stopColor={GREY} />
             <stop offset="100%" stopColor={CORAL} />
           </linearGradient>
         </defs>
-        <circle cx="200" cy="200" r="170" fill="rgba(8,8,15,0.55)" stroke={LINE} />
+        <circle cx="200" cy="200" r="170" fill="rgba(10, 10, 10,0.55)" stroke={LINE} />
         <circle cx="200" cy="200" r="112" fill="none" stroke={LINE} />
         {MOMENT_ORDER.map((moment) => {
           const share = (moments[moment] ?? 0) / total;
@@ -399,7 +399,7 @@ export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["
               key={moment}
               d={arcPath(200, 200, 142, from, to)}
               fill="none"
-              stroke={isTop ? "url(#rz-moment-grad)" : VIOLET}
+              stroke={isTop ? "url(#rz-moment-grad)" : GREY}
               strokeOpacity={isTop ? 1 : 0.25 + share}
               strokeWidth={6 + share * 26}
               strokeLinecap="round"
@@ -419,7 +419,7 @@ export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["
             </text>
           );
         })}
-        <circle cx="200" cy="200" r="64" fill="#16141F" stroke={VIOLET} strokeWidth="2" />
+        <circle cx="200" cy="200" r="64" fill="#161616" stroke={GREY} strokeWidth="2" />
       </svg>
       {top && (
         <span className="rz-dial-centre">
@@ -438,7 +438,7 @@ export function Orbit({ count, seedValue, children }: { count: number; seedValue
   return (
     <div className="rz-orbit">
       <svg viewBox="0 0 400 400" focusable="false" aria-hidden="true">
-        <circle cx="200" cy="200" r="178" fill="rgba(8,8,15,0.55)" stroke={LINE} strokeDasharray="2 6" />
+        <circle cx="200" cy="200" r="178" fill="rgba(10, 10, 10,0.55)" stroke={LINE} strokeDasharray="2 6" />
         <circle cx="200" cy="200" r="120" fill="none" stroke={LINE} />
         {Array.from({ length: dots }, (_, index) => {
           const onInner = index < inner;
@@ -447,7 +447,7 @@ export function Orbit({ count, seedValue, children }: { count: number; seedValue
           const angle = (position / Math.max(1, ringCount)) * 360 + (onInner ? 12 : 0) + (seedValue % 30);
           const spot = polar(200, 200, onInner ? 120 : 178, angle);
           const accent = (index + seedValue) % 5 === 0;
-          return <circle key={index} cx={spot.x} cy={spot.y} r={accent ? 6 : 4} fill={accent ? CORAL : VIOLET_SOFT} />;
+          return <circle key={index} cx={spot.x} cy={spot.y} r={accent ? 6 : 4} fill={accent ? CORAL : GREY_SOFT} />;
         })}
       </svg>
       <div className="rz-orbit-centre">{children}</div>
@@ -470,16 +470,16 @@ export function Patchbay({ started, published }: { started: number; published: n
               <path
                 d={`M 52 ${y} C 190 ${y}, 220 110, 318 110`}
                 fill="none"
-                stroke={index % 2 ? VIOLET_SOFT : index === 0 ? VIOLET : CORAL}
+                stroke={index % 2 ? GREY_SOFT : index === 0 ? GREY : CORAL}
                 strokeWidth="2.5"
                 strokeDasharray={isDraft ? "5 6" : undefined}
                 strokeOpacity={isDraft ? 0.55 : 0.95}
               />
-              <circle cx="42" cy={y} r="9" fill="#16141F" stroke={index % 2 ? VIOLET_SOFT : VIOLET} strokeWidth="2.5" />
+              <circle cx="42" cy={y} r="9" fill="#161616" stroke={index % 2 ? GREY_SOFT : GREY} strokeWidth="2.5" />
             </g>
           );
         })}
-        <circle cx="340" cy="110" r="40" fill="#16141F" stroke={CORAL} strokeWidth="2.5" />
+        <circle cx="340" cy="110" r="40" fill="#161616" stroke={CORAL} strokeWidth="2.5" />
         <circle cx="340" cy="110" r="50" fill="none" stroke={CORAL} strokeOpacity="0.35" />
       </svg>
       <span className="rz-patch-out">
@@ -494,7 +494,7 @@ export function Patchbay({ started, published }: { started: number; published: n
 export function Decks({ left, right, spinning }: { left: ReactNode; right: ReactNode; spinning: boolean }) {
   return (
     <div className="rz-decks" aria-hidden="true">
-      <Disc size="md" ring="violet" spinning={spinning} label={null} readout={left} />
+      <Disc size="md" ring="grey" spinning={spinning} label={null} readout={left} />
       <span className="rz-fader">
         <span className="rz-fader-track">
           <span className="rz-fader-knob">Blend</span>

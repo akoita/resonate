@@ -93,4 +93,11 @@ describe("PayoutEligibilityNotice", () => {
     );
     expect(html).toContain('href="/settings?section=get-paid"');
   });
+
+  it("sends an unverified artist to Settings → Get paid when the check is not on the page (#3031)", () => {
+    const html = renderToStaticMarkup(
+      <PayoutEligibilityNotice eligibility={{ ...blocked, reasons: blocked.reasons.slice(0, 1) }} />,
+    );
+    expect(html).toContain('href="/settings?section=get-paid"');
+  });
 });

@@ -194,8 +194,6 @@ async function authenticateMobileAudit(page: Page) {
   await page.addInitScript(({ token }) => {
     localStorage.setItem("resonate.token", token);
     localStorage.setItem("resonate.address", "0x1234567890abcdef1234567890abcdef12345678");
-    // Audit the requested routes themselves, not the first-login DJ wizard.
-    sessionStorage.setItem("resonate.agent_onboarding_dismissed", "1");
   }, { token: body.accessToken });
 }
 

@@ -83,7 +83,7 @@ export function RemixHistoryControls({
                   disabled={disabled || current}
                   className={`flex w-full items-center justify-between gap-2 rounded-md border-0 px-2 py-1.5 text-left text-sm transition-colors remix-history-step ${
                     current
-                      ? "bg-purple-500/20 text-purple-100"
+                      ? "bg-white/10 text-neutral-200"
                       : ahead
                         ? "bg-transparent text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
                         : "bg-transparent text-zinc-200 hover:bg-zinc-800"
@@ -91,7 +91,7 @@ export function RemixHistoryControls({
                   onClick={() => onJump(step.index)}
                 >
                   <span className="truncate">{step.label}</span>
-                  {current && <span className="shrink-0 text-[11px] text-purple-300">Now</span>}
+                  {current && <span className="shrink-0 text-[11px] text-neutral-300">Now</span>}
                   {ahead && <span className="shrink-0 text-[11px]">Undone</span>}
                 </button>
               </li>

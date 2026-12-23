@@ -66,8 +66,8 @@ npm run dist:linux
 ```
 
 GitHub Actions can build downloadable desktop artifacts from
-`Desktop Release Artifacts`. The workflow runs automatically for `v*` and
-`desktop-v*` tags and can also be started manually from the Actions tab. Tag
+`Desktop Release Artifacts`. The workflow runs automatically for `v*`
+tags and can also be started manually from the Actions tab. Tag
 builds require the `DESKTOP_WEB_URL` repository variable so release artifacts do
 not accidentally point at localhost. Manual runs can override that value with
 the `desktop_web_url` input.
@@ -99,5 +99,17 @@ duplicate those values.
 - Downloads prompt for a save location before writing to disk.
 - External links open in the system browser unless their origin is explicitly
   allowed.
-- `window.resonateDesktop` exposes a tiny runtime bridge for future adapters:
-  `getRuntime()` and `selectAudioFiles()`.
+- The window has no system title bar: the web app's top bar takes its place.
+- `src/start/` is the shell's own screen while the web app loads or can't be
+  reached.
+- `window.resonateDesktop` is the bridge to the web app: `platform`,
+  `features`, `getRuntime()`, `selectAudioFiles()`, `showMainWindow()` and
+  `onCommand()`, `getUpdate()`, `onUpdate()` and `installUpdate()`. See `docs/architecture/desktop_app.md`.
+
+## Tests
+
+```bash
+npm test             # policies, connection and menus, without a window
+npm run test:smoke   # the real app against a small local server
+npm run test:update  # updates a packaged app for real (Linux here, Windows in CI)
+```

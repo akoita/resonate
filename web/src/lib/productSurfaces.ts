@@ -19,6 +19,8 @@ export const PRODUCT_SURFACE_NAMES = [
   "sceneScout",
   "sonicRadar",
   "desktopApp",
+  // #3034: "Tell us" on every page.
+  "feedback",
 ] as const;
 
 export type ProductSurface = (typeof PRODUCT_SURFACE_NAMES)[number];

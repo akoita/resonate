@@ -141,9 +141,9 @@ function LaneCurve({
       ))}
       <line x1={pad} x2={w - pad} y1={neutralY} y2={neutralY} stroke="#3f3f46" strokeDasharray="4 4" strokeWidth={1} pointerEvents="none" />
       {playheadBar !== null && (
-        <line x1={x(playheadBar)} x2={x(playheadBar)} y1={0} y2={h} stroke="#a78bfa" strokeWidth={1.5} pointerEvents="none" />
+        <line x1={x(playheadBar)} x2={x(playheadBar)} y1={0} y2={h} stroke="var(--r-primary-soft)" strokeWidth={1.5} pointerEvents="none" />
       )}
-      <path d={line} fill="none" stroke={shown.length > 0 ? "#c084fc" : "#52525b"} strokeWidth={2} pointerEvents="none" />
+      <path d={line} fill="none" stroke={shown.length > 0 ? "var(--r-primary-soft)" : "#52525b"} strokeWidth={2} pointerEvents="none" />
       {points.map((p) => {
         const at = drag?.fromBar === p.bar ? drag.to : p;
         return (
@@ -152,8 +152,8 @@ function LaneCurve({
             cx={x(at.bar)}
             cy={y(at.value)}
             r={5}
-            fill={drag?.fromBar === p.bar ? "#ffffff" : "#e9d5ff"}
-            stroke="#7c3aed"
+            fill={drag?.fromBar === p.bar ? "#ffffff" : "#F5F5F5"}
+            stroke="var(--r-primary-soft)"
             strokeWidth={1}
             className={disabled ? "" : "cursor-grab focus:outline-none"}
             data-bar={p.bar}
@@ -313,7 +313,7 @@ export function RemixAutomationPanel({
               type="button"
               className={
                 lane === name
-                  ? "rounded-md border border-purple-400/70 bg-purple-600/50 px-2 py-1 text-xs font-semibold text-white"
+                  ? "rounded-md border border-white/35 bg-white/25 px-2 py-1 text-xs font-semibold text-white"
                   : btn
               }
               aria-pressed={lane === name}
@@ -407,7 +407,7 @@ export function RemixAutomationPanel({
                 value={point.value}
                 disabled={locked}
                 onChange={(e) => onChange(setAutomationPoint(draft, selected, lane, point.bar, Number(e.target.value)))}
-                className="w-40 accent-purple-400"
+                className="w-40 accent-neutral-100"
                 aria-label={`${spec.label} at bar ${point.bar + 1}`}
               />
               <span className="min-w-[7rem] tabular-nums text-zinc-200">{automationValueLabel(lane, point.value)}</span>
@@ -434,7 +434,7 @@ export function RemixAutomationPanel({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-md border border-purple-400/60 bg-purple-600/70 px-3 py-1 text-xs font-semibold text-white hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-md border border-white/30 bg-white/35 px-3 py-1 text-xs font-semibold text-white hover:bg-white/45 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={locked || !changed || problems.length > 0}
           onClick={() => onSave(payload)}
         >

@@ -507,7 +507,7 @@ export type RemixPartsModel = {
 };
 
 const CHIP =
-  "flex min-h-8 items-center justify-center rounded-md border px-2 py-1 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-300";
+  "flex min-h-8 items-center justify-center rounded-md border px-2 py-1 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-300";
 
 /** "Add a part" section: the form, the money line and the takes tray. */
 export function RemixPartsSection(props: { model: RemixPartsModel; locked: boolean }) {
@@ -592,7 +592,7 @@ export function RemixPartsView({
                         locked ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                       } ${
                         active
-                          ? "border-purple-500/60 bg-purple-500/15 text-purple-200"
+                          ? "border-white/30 bg-white/10 text-neutral-200"
                           : "border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-zinc-500"
                       }`}
                     >
@@ -630,11 +630,11 @@ export function RemixPartsView({
                     <label
                       key={bars}
                       title={reason ?? undefined}
-                      className={`flex items-center justify-center px-2 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-purple-300 remix-parts-bars-${bars} ${
+                      className={`flex items-center justify-center px-2 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-neutral-300 remix-parts-bars-${bars} ${
                         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
                       } ${
                         active
-                          ? "bg-purple-500/25 text-purple-200"
+                          ? "bg-white/15 text-neutral-200"
                           : "bg-zinc-950 text-zinc-400 hover:text-zinc-200"
                       }`}
                     >
@@ -680,7 +680,7 @@ export function RemixPartsView({
                 disabled={locked}
                 autoComplete="off"
                 aria-describedby={styleCountId}
-                className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-purple-500/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 remix-parts-style"
+                className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 remix-parts-style"
                 onChange={(event) =>
                   model.onStyleChange(event.target.value.slice(0, PART_STYLE_MAX_CHARS))
                 }
@@ -776,7 +776,7 @@ function PartTakesTray({
         <h4
           id={PARTS_TRAY_ID}
           tabIndex={-1}
-          className="text-xs font-semibold text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+          className="text-xs font-semibold text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
         >
           {roleLabel} takes
         </h4>
@@ -785,7 +785,7 @@ function PartTakesTray({
         </span>
       </div>
       {targetLaneName && (
-        <p className="mt-1 flex items-center justify-between gap-2 text-[11px] text-purple-200 remix-parts-target">
+        <p className="mt-1 flex items-center justify-between gap-2 text-[11px] text-neutral-200 remix-parts-target">
           <span>Trying other takes for the {targetLaneName} lane.</span>
           <button
             type="button"
@@ -850,7 +850,7 @@ function PartTakeCard({
   return (
     <li
       className={`rounded-md border px-2 py-1.5 remix-parts-take remix-parts-take-${state} ${
-        auditioning ? "border-purple-500/60 bg-purple-500/10" : "border-zinc-800 bg-zinc-950"
+        auditioning ? "border-white/30 bg-white/5" : "border-zinc-800 bg-zinc-950"
       }`}
       data-take-id={take.id}
     >
@@ -898,7 +898,7 @@ function PartTakeCard({
           aria-hidden="true"
           className="mt-1.5 h-1 overflow-hidden rounded-full bg-zinc-800 remix-parts-take-progress"
         >
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-purple-400/60" />
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-white/30" />
         </div>
       )}
       {state === "failed" && (
@@ -934,8 +934,8 @@ function PartTakeCard({
               }
               className={`rounded-md border px-2 py-0.5 text-xs transition-colors remix-parts-take-audition ${
                 auditioning
-                  ? "border-purple-400/70 bg-purple-500/25 text-purple-100"
-                  : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-purple-500/60"
+                  ? "border-white/35 bg-white/15 text-neutral-200"
+                  : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-white/30"
               }`}
               onClick={() => model.onAudition(take)}
             >
@@ -947,7 +947,7 @@ function PartTakeCard({
               aria-describedby={use.note ? noteId : undefined}
               className={`rounded-md border px-2 py-0.5 text-xs transition-colors remix-parts-take-use ${
                 use.enabled
-                  ? "border-purple-400 bg-purple-600 text-white hover:bg-purple-500"
+                  ? "border-neutral-300 bg-neutral-100 text-neutral-950 hover:bg-white"
                   : "cursor-not-allowed border-zinc-700 bg-zinc-900 text-zinc-500"
               }`}
               onClick={() => {

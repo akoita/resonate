@@ -26,21 +26,12 @@ export const BRAND_APP_ICONS = {
 
 /** Core palette from the brand book. Hex values, uppercase. */
 export const BRAND_COLORS = {
-  /** Canvas and dark backgrounds. */
+  /** Logo tile and dark brand material. The app canvas is --r-canvas. */
   jetBlack: "#08080F",
   /** Text on dark, light backgrounds. */
   pureWhite: "#FFFFFF",
-  /** Platform: navigation, structure, primary actions, AI. */
+  /** The logo and brand material only; the interface uses neutral greys. */
   hyacinthBlue: "#7C5CFF",
   /** Sound: playback, now playing, live energy. */
   tomatoRed: "#FF6B4A",
-} as const;
-
-/**
- * Accessible companions the brand book does not define. Hyacinth Blue as
- * *text* drops below WCAG AA (3.9:1) on raised surfaces, so text uses the
- * lighter tint, which stays at or above 4.8:1 on every app surface.
- */
-export const BRAND_TEXT_COLORS = {
-  hyacinthText: "#9880FF",
 } as const;

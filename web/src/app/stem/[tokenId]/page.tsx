@@ -503,7 +503,6 @@ export default function StemDetailPage() {
                                 className="px-7 py-3 rounded-lg font-semibold text-white text-base transition-transform hover:scale-[1.02] shadow-lg"
                                 style={{
                                     background: `rgb(${theme.accentRgb})`,
-                                    boxShadow: `0 8px 28px rgba(${theme.accentRgb}, 0.35)`,
                                 }}
                             >
                                 Buy · {primaryListing.licenseType ?? "personal"} license

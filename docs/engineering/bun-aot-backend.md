@@ -56,9 +56,10 @@ output under Node and the compiled build. Full results are on #3015.
 ## The Docker image
 
 The `aot-build` stage downloads a pinned Bun release and checks its SHA-256.
-It only does so with `BUILD_AOT=true`. Otherwise it does nothing, so the
-default image never fetches Bun, even on a builder without BuildKit (those run
-every stage). To upgrade Bun, change `BUN_VERSION` and `BUN_SHA256` together,
+It only does so with `BUILD_AOT=true`. Otherwise it only
+writes a placeholder that exits 1, so the default image never fetches Bun. The
+release's Cloud Build runs without BuildKit and so runs every stage: each stage
+must build without `BUILD_AOT`. Backend Image Smoke checks this. To upgrade Bun, change `BUN_VERSION` and `BUN_SHA256` together,
 using the release's `SHASUMS256.txt`.
 
 The `aot` image is the normal runtime image plus `/app/resonate-backend`.

@@ -138,11 +138,8 @@ export class AgentConfigController {
 
         const config = await prisma.agentConfig.upsert({
             where: { userId: req.user.userId },
-            update: {
-                name: body.name,
-                vibes: body.vibes,
-                monthlyCapUsd: body.monthlyCapUsd,
-            },
+            // Create only: a stale tab must not rename an existing DJ (#3028). Changes go through PATCH.
+            update: {},
             create: {
                 userId: req.user.userId,
                 name: body.name,

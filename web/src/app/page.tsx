@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../components/auth/AuthProvider";
 import {
@@ -59,7 +60,10 @@ import { JumpBackIn } from "../components/home/JumpBackIn";
 import { ResonanceHomeBanner } from "../components/resonance/ResonanceHomeBanner";
 import { LiveEventRail } from "../components/home/LiveEventRail";
 import { StemLab, selectStemLabEntries } from "../components/home/StemLab";
-import { HomeHeroEmpty, HomeHeroMotif, HomeHeroSkeleton } from "../components/home/HomeHeroEmpty";
+import { HomeHeroMotif, HomeHeroSkeleton } from "../components/home/HomeHeroSkeleton";
+import { CollectionPlayButton } from "../components/player/CollectionPlayButton";
+import { HomePlayHero } from "../components/home/HomePlayHero";
+import { dayNumber, firstListenSet } from "../lib/firstListen";
 import EmailPromptCard from "../components/email/EmailPromptCard";
 import { DeferredMount } from "../components/system/DeferredMount";
 import { type LocalTrack, saveTracksMetadata } from "../lib/localLibrary";
@@ -326,7 +330,11 @@ const AI_DJ_SECTION_ID = "ai-dj";
 
 export default function Home() {
   const router = useRouter();
+  const tPlayHero = useTranslations("HomePlayHero");
   const [releases, setReleases] = useState<Release[]>([]);
+  // Until the first answer, "no releases" is not yet "an empty catalog".
+  const [releasesLoaded, setReleasesLoaded] = useState(false);
+  const [today] = useState(() => dayNumber(Date.now()));
   const [publicPlaylists, setPublicPlaylists] = useState<PublicPlaylistSummary[]>([]);
   const [myReleases, setMyReleases] = useState<Release[]>([]);
   const [activeFilter, setActiveFilter] = useState<FilterId>("all");
@@ -402,6 +410,9 @@ export default function Home() {
       })
       .catch(() => {
         if (!cancelled) setReleases([]);
+      })
+      .finally(() => {
+        if (!cancelled) setReleasesLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -537,6 +548,7 @@ export default function Home() {
   }, [popularityGenre, popularityRefreshTick]);
 
   const displayReleases = releases;
+  const firstSet = useMemo(() => firstListenSet(releases, today), [releases, today]);
 
   // Client-side filter (genre match on `release.genre`, case-insensitive).
   const filteredReleases = useMemo<Release[]>(() => {
@@ -815,6 +827,10 @@ export default function Home() {
     if (tracks.length > 0) void playQueue(tracks, 0);
   };
 
+  const handlePlayFirstSet = () => {
+    void playQueue(catalogArtistPlaybackTracks(firstSet), 0);
+  };
+
   const handlePlayArtist = (artist: CatalogArtistSummary) => {
     // Same tracks, in the same order, as the card's queue menu (each track once).
     void resolveCardQueueTracks({ kind: "artist", title: artist.name, releases: artist.releases }).then((tracks) => {
@@ -827,10 +843,10 @@ export default function Home() {
       <main className="ng-main ng-main--v3">
         {/* 1. HERO ————————————————————————————————————————————————— */}
         <section className="ng-section ng-section--tight">
-          {campaigns === null ? (
+          {campaigns === null || (!activeHeroCampaign && !releasesLoaded) ? (
             <HomeHeroSkeleton />
           ) : !activeHeroCampaign ? (
-            <HomeHeroEmpty />
+            <HomePlayHero set={firstSet} onPlay={handlePlayFirstSet} guest={sessionChecked && status !== "authenticated"} />
           ) : (
             <div
               className={`ng-hero ${activeHeroCampaignImage ? "ng-hero--campaign-image" : ""}`}
@@ -859,6 +875,16 @@ export default function Home() {
                   refunds open automatically and every backer can claim theirs.
                 </p>
                 <div className="ng-hero__actions">
+                  {/* #3026: an open show leads, and music is still one tap away. */}
+                  {firstSet.length > 0 ? (
+                    <CollectionPlayButton
+                      trackIds={firstSet.flatMap((release) => (release.tracks ?? []).map((track) => track.id))}
+                      label={tPlayHero("play")}
+                      collectionName={tPlayHero("setName")}
+                      className="ng-play-hero__play"
+                      onPlay={handlePlayFirstSet}
+                    />
+                  ) : null}
                   <Link
                     href={`/shows/${activeHeroCampaign.id}`}
                     className="ng-btn ng-btn--primary"
@@ -934,7 +960,7 @@ export default function Home() {
                 ) : null}
               </div>
               <div className="ng-catalog-actions">
-                <Link href="/catalog" className="ng-btn ng-btn--primary ng-catalog-open">
+                <Link href="/catalog" className="ng-btn ng-btn--glass ng-catalog-open">
                   Open the catalog
                   <span className="ms-icon" aria-hidden>arrow_forward</span>
                 </Link>

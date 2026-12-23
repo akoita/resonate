@@ -9,6 +9,7 @@ import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { playerArtistHref } from "../../lib/artistRoutes";
 import { useToast } from "../ui/Toast";
 import { useUIStore } from "../../lib/uiStore";
+import { MiniPlayerButton } from "../player/MiniPlayer";
 import { MixerConsole } from "../player/MixerConsole";
 import { VolumeIcon } from "../player/VolumeIcon";
 import { useSyncExternalStore } from "react";
@@ -122,7 +123,7 @@ export default function PlayerBar() {
                 <img src={artworkUrl} alt={currentTrack.title} className="player-artwork" />
               </>
             ) : (
-              <div className="player-artwork-placeholder">🎵</div>
+              <div className="player-artwork-placeholder" aria-hidden="true">♪</div>
             )}
             <div className="player-details">
               {/* A paused player holds its titles still: no idle animation (#2436). */}
@@ -318,6 +319,7 @@ export default function PlayerBar() {
           </span>
         </button>
       </div>
+      <MiniPlayerButton />
       <div className={`player-volume ${muted ? "is-muted" : ""}`}>
         <button
           type="button"

@@ -1,0 +1,140 @@
+/* ══════════════════════════════════════════════════════════════════
+ * THE DESKTOP APP'S WINDOW (desktop/, #3046)
+ *
+ * The desktop window has no system title bar: the top bar is the title bar.
+ * `<html data-desktop>` is set before first paint only inside that window, so
+ * a browser never matches these rules. The system draws its own window
+ * buttons over the page; the `titlebar-area-*` variables say where the free
+ * area is (buttons on the right on Windows, on the left on macOS, either side
+ * on Linux), and they become the whole width in full screen.
+ * ══════════════════════════════════════════════════════════════════ */
+html[data-desktop] {
+  --desktop-left: env(titlebar-area-x, 0px);
+  --desktop-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  --desktop-top: env(titlebar-area-height, 0px);
+}
+
+/* What moves the window: the top bar and the sidebar's header. */
+html[data-desktop] :is(.app-topbar, .app-sidebar .sidebar-logo) {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+/* What must stay clickable there, and any overlay that covers the top bar. */
+html[data-desktop] :is(
+  a, button, input, select, textarea, summary, dialog,
+  [role="dialog"], [role="menu"], [role="listbox"], [popover],
+  .topbar-search, .topbar-actions, .player-master-stage.is-immersive
+) {
+  -webkit-app-region: no-drag;
+}
+
+html[data-desktop] .app-topbar {
+  padding-right: max(var(--space-6), calc(var(--desktop-right) + 14px));
+}
+
+/* Window buttons on the left sit above the logo. */
+html[data-desktop] .app-sidebar {
+  padding-top: min(26px, var(--desktop-left));
+}
+
+/* Panels and viewers that reach the top corners start under the buttons. */
+html[data-desktop] :is(.global-playlist-panel, .cohort-sheet) {
+  top: var(--desktop-top);
+}
+
+html[data-desktop] .cohort-sheet {
+  height: calc(100dvh - var(--desktop-top));
+  max-height: calc(100dvh - var(--desktop-top));
+}
+
+html[data-desktop] .gallery-lightbox {
+  top: var(--desktop-top);
+}
+
+/* Zoomed in, the sidebar is a drawer and the top bar starts at the edge. */
+@media (max-width: 767px) {
+  html[data-desktop] .app-topbar {
+    padding-left: max(var(--space-4), calc(var(--desktop-left) + 10px));
+  }
+}
+
+/* Back, Forward and the window buttons take room: where it runs short, search
+ * keeps its field, and the page's title and the account's name step aside. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  html[data-desktop] .app-topbar .topbar-title {
+    display: none;
+  }
+
+  html[data-desktop] .app-topbar .topbar-leading {
+    flex: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 999px) {
+  html[data-desktop] .app-topbar .wallet-account-link .wallet-address {
+    display: none;
+  }
+}
+
+.topbar-history {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-right: var(--space-1);
+}
+
+.topbar-history button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.topbar-history button:hover:not(:disabled) {
+  background: var(--r-chrome-hover);
+}
+
+.topbar-history button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ---- Opens the mini player, in the player bar's right-hand cluster ---- */
+.app-player .mini-player-btn {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .app-player .mini-player-btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: var(--r-radius-full, 999px);
+    border: 1px solid var(--r-chrome-border);
+    background: var(--r-chrome-glass);
+    color: color-mix(in srgb, var(--r-on-surface) 72%, transparent);
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .app-player .mini-player-btn:hover {
+    color: var(--r-on-surface);
+    background: var(--r-chrome-active);
+  }
+
+  .app-player .mini-player-btn[aria-pressed="true"] {
+    color: var(--r-on-surface);
+    border-color: color-mix(in srgb, var(--r-on-surface) 45%, transparent);
+    background: var(--r-chrome-active);
+  }
+}

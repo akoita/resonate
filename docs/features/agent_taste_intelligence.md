@@ -25,6 +25,22 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 
 > **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The code stays behind `ERC8004_ENABLED` and `ERC8004_REPUTATION_SCHEDULER_ENABLED` (both default off); no new work without a new ADR naming a user and a revenue line. The listener taste score and tier described here are learned taste and stay; the flags gate only on-chain identity and reputation, and the agent dashboard hides identity mint and attest controls while `ERC8004_ENABLED` is off. Stem quality ratings from #322 stay as data, for the future Crate Digger quality filter; only their on-chain publishing is frozen. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
 
+> **A first session in one tap (#3028).** Vision-neutral quality: no money, payout
+> or fee changes. A listener with no DJ sees six moments (Discover something new,
+> Focus, Late night, Chill, High energy, Warm) and a sentence box
+> (`DjFirstVisit`). One tap creates a default DJ ("My DJ", no saved vibes) and
+> starts the session; nothing asks for a name. Discover something new sets no
+> filters and Discovery to New. A `/dj?starter=` link followed in the app and
+> "Start a DJ session from this" start the same way. While the set's first track
+> plays, one line says why the DJ opened with it (`openingLine`): the moment or
+> filters it matched, else the server's reason, else that it is a first guess.
+> After a finished session the page offers a name and vibes to a DJ nobody named;
+> Settings can save a name with no vibes. The setup dialog no longer opens by
+> itself on Home. `POST /agents/config` only creates: an existing DJ keeps its
+> name and vibes, and changes go through `PATCH`. A failed read of the DJ shows
+> Try again and never creates one. Signed out, `/dj` offers sign-in and the same
+> short set as Home (`DjMeanwhile`).
+
 > **AI DJ surface (#2032).** The standalone AI DJ page is gone. `/agent`
 > redirects to Home's **Your AI DJ** section (`/#ai-dj`): signed in, the
 > listener starts and stops a session, picks an intent preset, and sees status,

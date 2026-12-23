@@ -258,7 +258,7 @@ function ScoreRing({ score, maxScore = 50 }: { score: number; maxScore?: number 
 const statusColorMap: Record<string, string> = {
   filed: "#f59e0b",
   evidence: "#3b82f6",
-  review: "#8b5cf6",
+  review: "#D4D4D4",
   escalated: "#ec4899",
   jury_voting: "#14b8a6",
   resolved: "#10b981",
@@ -580,7 +580,7 @@ export default function DisputeDashboard() {
           {config.icon}
         </div>
         <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>{config.title}</div>
-        <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.3)" }}>{config.description}</div>
+        <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>{config.description}</div>
       </div>
     );
   };
@@ -673,7 +673,7 @@ export default function DisputeDashboard() {
       <div style={headerStyle}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <div style={{ color: "#7c5cff" }}><IconScale /></div>
+            <div style={{ color: "var(--r-primary-soft)" }}><IconScale /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
               Dispute Center
             </h1>
@@ -755,8 +755,8 @@ export default function DisputeDashboard() {
             {t.count > 0 && (
               <span style={{
                 ...countBadgeStyle,
-                background: tab === t.id ? "rgba(124,92,255,0.2)" : "rgba(255,255,255,0.08)",
-                color: tab === t.id ? "#c4b5fd" : "rgba(255,255,255,0.5)",
+                background: tab === t.id ? "rgba(255, 255, 255, 0.1)" : "rgba(255,255,255,0.08)",
+                color: tab === t.id ? "var(--r-on-surface-variant)" : "rgba(255,255,255,0.5)",
               }}>
                 {t.count}
               </span>
@@ -1014,8 +1014,8 @@ export default function DisputeDashboard() {
                                         textTransform: "uppercase",
                                         padding: "1px 6px",
                                         borderRadius: "4px",
-                                        background: "rgba(124,92,255,0.15)",
-                                        color: "#a78bfa",
+                                        background: "rgba(255, 255, 255, 0.08)",
+                                        color: "var(--r-primary-soft)",
                                       }}>
                                         you
                                       </span>
@@ -1187,7 +1187,7 @@ const activeTabStyle: React.CSSProperties = {
   background: "rgba(255,255,255,0.08)",
   color: "#fff",
   boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
-  borderBottom: "2px solid #7c5cff",
+  borderBottom: "2px solid rgba(255, 255, 255, 0.55)",
 };
 
 const countBadgeStyle: React.CSSProperties = {
@@ -1210,8 +1210,8 @@ const contextBannerStyle: React.CSSProperties = {
   padding: "10px 14px",
   marginBottom: "16px",
   borderRadius: "12px",
-  background: "rgba(167, 139, 250, 0.1)",
-  border: "1px solid rgba(167, 139, 250, 0.22)",
+  background: "rgba(255, 255, 255, 0.05)",
+  border: "1px solid rgba(255, 255, 255, 0.11)",
   color: "rgba(255,255,255,0.92)",
   fontSize: "12px",
 };
@@ -1226,10 +1226,10 @@ const cardStyle: React.CSSProperties = {
 };
 
 const highlightedCardStyle: React.CSSProperties = {
-  borderColor: "rgba(167, 139, 250, 0.65)",
-  borderLeftColor: "rgba(167, 139, 250, 0.65)",
-  background: "rgba(167, 139, 250, 0.06)",
-  boxShadow: "0 0 0 1px rgba(167, 139, 250, 0.16), 0 18px 40px rgba(15, 10, 25, 0.3)",
+  borderColor: "rgba(255, 255, 255, 0.55)",
+  borderLeftColor: "rgba(255, 255, 255, 0.55)",
+  background: "rgba(255, 255, 255, 0.03)",
+  boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.3)",
 };
 
 const cardHeaderStyle: React.CSSProperties = {
@@ -1256,9 +1256,9 @@ const focusedBadgeStyle: React.CSSProperties = {
   borderRadius: "999px",
   fontSize: "10px",
   fontWeight: 700,
-  color: "#c4b5fd",
-  background: "rgba(167, 139, 250, 0.16)",
-  border: "1px solid rgba(167, 139, 250, 0.24)",
+  color: "var(--r-on-surface-variant)",
+  background: "rgba(255, 255, 255, 0.08)",
+  border: "1px solid rgba(255, 255, 255, 0.12)",
 };
 
 const copyBtnStyle: React.CSSProperties = {
@@ -1266,7 +1266,7 @@ const copyBtnStyle: React.CSSProperties = {
   border: "none",
   cursor: "pointer",
   padding: "2px",
-  color: "rgba(255,255,255,0.3)",
+  color: "var(--r-on-surface-muted)",
   display: "inline-flex",
   alignItems: "center",
   borderRadius: "4px",

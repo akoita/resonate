@@ -52,18 +52,21 @@ jobs:
             build_script: npm run dist:win
             artifact_paths: |
               desktop/dist/*.exe
+              desktop/dist/latest*.yml
           - platform: macos
             os: macos-latest
             build_script: npm run dist:mac
             artifact_paths: |
               desktop/dist/*.dmg
               desktop/dist/*.zip
+              desktop/dist/latest*.yml
           - platform: linux
             os: ubuntu-latest
             build_script: npm run dist:linux
             artifact_paths: |
               desktop/dist/*.AppImage
               desktop/dist/*.deb
+              desktop/dist/latest*.yml
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       RESONATE_DESKTOP_ALLOWED_ORIGINS: ${{ vars.DESKTOP_ALLOWED_ORIGINS || '' }}
@@ -130,9 +133,30 @@ jobs:
         run: npm run lint
         working-directory: desktop
 
+      # An installed app only takes a higher version, so a build that is not a
+      # software release gets this run's number as its patch version.
       - name: Build desktop artifacts
         if: env.SHOULD_BUILD == 'true'
-        run: ${{ matrix.build_script }}
+        shell: bash
+        env:
+          BUILD_SCRIPT: ${{ matrix.build_script }}
+          RELEASE_BUILD: ${{ github.event_name == 'push' || inputs.publish_release == true }}
+        run: |
+          set -euo pipefail
+          if [[ "${RELEASE_BUILD}" == "true" ]]; then
+            ${BUILD_SCRIPT}
+          else
+            minor="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")"
+            ${BUILD_SCRIPT} -- "-c.extraMetadata.version=${minor}.${GITHUB_RUN_NUMBER}"
+          fi
+        working-directory: desktop
+
+      - name: Check the Mac app's signature
+        if: env.SHOULD_BUILD == 'true' && matrix.platform == 'macos'
+        run: |
+          for app in dist/mac*/Resonate.app; do
+            codesign --verify --deep --strict --verbose=2 "${app}"
+          done
         working-directory: desktop
 
       - name: List desktop artifacts

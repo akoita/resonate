@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations, type Messages } from "next-intl";
 import ConnectButton from "../auth/ConnectButton";
+import { FeedbackButton } from "../feedback/FeedbackButton";
 import NotificationBell from "../notifications/NotificationBell";
+import { HistoryButtons } from "./HistoryButtons";
 import TopbarSearch from "./TopbarSearch";
 import { useUIStore } from "../../lib/uiStore";
 import "../../styles/topbar-search.css";
@@ -56,6 +58,7 @@ const ROUTE_TITLES: Array<[string, RouteTitleKey]> = [
   ["/disputes", "disputes"],
   ["/settings", "settings"],
   ["/help", "help"],
+  ["/download", "download"],
   ["/about", "about"],
   ["/terms", "terms"],
   ["/privacy", "privacy"],
@@ -94,6 +97,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
+        <HistoryButtons />
         <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname)}`)}</div>
       </div>
       <TopbarSearch />
@@ -124,6 +128,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
         </Link>
+        <FeedbackButton />
         <NotificationBell />
         {actions ?? <ConnectButton />}
       </div>

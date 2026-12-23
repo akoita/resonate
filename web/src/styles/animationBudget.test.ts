@@ -38,13 +38,8 @@ const ALLOWED_PAINT_ANIMATIONS = new Set<string>([
   "shimmer",
   // Active-state or one-off surfaces, not on the idle Home/player path.
   "agent-pulse",
-  "ai-glow",
-  "avatarPulse",
   "bg-shine",
   "commLivePulse",
-  "immersive-bloom",
-  "mixer-btn-active-glow",
-  "mixer-btn-glow",
   "pulse-dot",
   "pulse-dot-green",
   "pulse-glow",

@@ -32,7 +32,7 @@ export default function DiscoveryQualitySections({ data }: Props) {
   return (
     <section aria-label="Discovery quality" className="analytics-container">
       <header>
-        <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
+        <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
           Discovery Quality
         </p>
         <h2 style={{ margin: 0 }}>Surfaces, Variants And Resonant Discoveries</h2>

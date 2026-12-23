@@ -17,8 +17,10 @@ import EmailNoticesPanel from "../../components/settings/EmailNoticesPanel";
 import SignInMethodsPanel from "../../components/settings/SignInMethodsPanel";
 import EmailPromptCard from "../../components/email/EmailPromptCard";
 import FeatureTipsSettingsPanel from "../../components/settings/FeatureTipsSettingsPanel";
+import FeedbackPromptToggle from "../../components/settings/FeedbackPromptToggle";
 import TasteMemorySettingsPanel from "../../components/settings/TasteMemorySettingsPanel";
 import UsageBillingPanel from "../../components/settings/UsageBillingPanel";
+import ArtistPayoutPanel from "../../components/settings/ArtistPayoutPanel";
 import GetPaidPanel from "../../components/settings/GetPaidPanel";
 import { useToast } from "../../components/ui/Toast";
 import { SessionResetDialog } from "../../components/system/SessionResetDialog";
@@ -668,6 +670,7 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                                 <GetPaidPanel token={token} />
+                                <ArtistPayoutPanel token={token} />
                             </div>
                         ) : null}
 
@@ -744,6 +747,7 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                                 <FeatureTipsSettingsPanel />
+                                <FeedbackPromptToggle />
                             </div>
                         ) : null}
 
