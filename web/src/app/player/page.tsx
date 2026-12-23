@@ -569,11 +569,11 @@ function PlayerContent() {
           {stageArtworkUrl && heroReleaseHref ? (
             <Link href={heroReleaseHref} className="player-art-link" title={displayTrack.album ? `Go to album ${displayTrack.album}` : "Go to album"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={stageArtworkUrl} alt={displayTrack.title} className="player-art-master" />
+              <img src={stageArtworkUrl} alt={displayTrack.title} className="player-art-master" data-taskbar-preview="cover" />
             </Link>
           ) : stageArtworkUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={stageArtworkUrl} alt={displayTrack.title} className="player-art-master" />
+            <img src={stageArtworkUrl} alt={displayTrack.title} className="player-art-master" data-taskbar-preview="cover" />
           ) : (
             <div className="player-art-master player-art-placeholder" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <span style={{ fontSize: "160px", opacity: 0.05 }}>🎵</span>

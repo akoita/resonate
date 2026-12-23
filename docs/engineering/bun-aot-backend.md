@@ -5,9 +5,12 @@
 ahead-of-time (AOT) compiled executable. Every command still has a Node
 equivalent, and the code must keep working on both.
 
-Deployed images: the default Docker target still runs Node until the staging
-comparison in resonate-iac#369 is done. The compiled image is built with
-`--target aot` (below).
+Deployed images: the release pipeline (Publish Deployable Images) builds the
+compiled `aot` target for the backend. To fall back to the Node image, set the
+repository variable `BACKEND_IMAGE_TARGET=node`; the next release then builds
+the default target. The deployed comparison that led to this is on #3015 and
+in resonate-iac#369. Compiled, the backend started about 2.4 times faster and
+used about 16% less memory, with the same request latency.
 
 ## Commands
 
@@ -107,5 +110,6 @@ rules.
 
 ## Remaining work
 
-- Staging comparison and the default deployed image: resonate-iac#369.
+- Watch the first compiled releases, including worker mode
+  (`BACKEND_RUNTIME_MODE=worker`): resonate-iac#369.
 - Optional `bun test` and `bun check` trials: #3015.

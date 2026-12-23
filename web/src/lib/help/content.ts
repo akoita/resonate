@@ -8017,7 +8017,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     status: "partial",
-    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version"],
+    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version", "taskbar", "dock", "minimize", "right-click"],
     sections: [
       {
         id: "about",
@@ -8084,6 +8084,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "Play, previous, next and the bar", description: "The same as in the player. Drag the bar to move through the track." },
               { term: "Show Resonate", description: "Brings the main window to the front (desktop app)." },
               { term: "Close the mini player", description: "Closes the small window. The music keeps playing." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "minimized",
+        heading: "Control music while Resonate is minimized",
+        blocks: [
+          {
+            kind: "definitions",
+            items: [
+              { term: "Point at the taskbar icon (Windows)", description: "Shows the song's name, with previous, play or pause, and next. The icon's badge tells you if music is playing." },
+              { term: "Right-click the icon (Windows taskbar, Mac Dock)", description: "Play or pause, skip, open the mini player, or go back to something you played lately. On Windows this also works when Resonate is closed." },
+              { term: "Open the mini player when I minimize", description: "Off at first. Turn it on in Settings, under Desktop app: the mini player opens when you minimize during a song and closes when you come back." },
             ],
           },
         ],

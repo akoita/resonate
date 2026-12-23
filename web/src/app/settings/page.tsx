@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button } from "../../components/ui/Button";
 import AuthGate from "../../components/auth/AuthGate";
@@ -45,9 +45,14 @@ import { useAuth } from "../../components/auth/AuthProvider";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import { useTranslations } from "next-intl";
+import DesktopSettingsPanel from "../../components/settings/DesktopSettingsPanel";
 import LanguageSettingsPanel from "../../components/settings/LanguageSettingsPanel";
+import { desktopHas } from "../../lib/desktopApp";
 
-type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "language" | "tips" | "troubleshooting";
+type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "language" | "desktop" | "tips" | "troubleshooting";
+
+const subscribeNever = () => () => {};
+const hasDesktopSettings = () => desktopHas("now-playing");
 
 const SETTINGS_SECTIONS: Array<{
     id: SettingsSectionId;
@@ -141,6 +146,13 @@ const SETTINGS_SECTIONS: Array<{
         description: "The language Resonate uses here.",
     },
     {
+        // Only inside the desktop app; shown from the DesktopSettings messages.
+        id: "desktop",
+        label: "Desktop app",
+        eyebrow: "This computer",
+        description: "How the app behaves on this computer.",
+    },
+    {
         id: "tips",
         label: "Help & tips",
         eyebrow: "Getting around",
@@ -160,6 +172,11 @@ export default function SettingsPage() {
     const { token, disconnect } = useAuth();
     const [activeSection, setActiveSection] = useState<SettingsSectionId>("library");
     const tLanguage = useTranslations("Language");
+    const tDesktop = useTranslations("DesktopSettings");
+    // Read after hydration: the server can't know which app is asking.
+    const inDesktopApp = useSyncExternalStore(subscribeNever, hasDesktopSettings, () => false);
+    /** Sections whose menu entry is translated. */
+    const translated: Partial<Record<SettingsSectionId, typeof tLanguage>> = { language: tLanguage, desktop: tDesktop };
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
     // Deep link: /settings?section=dj (the AI DJ preferences moved here from /agent).
@@ -425,16 +442,16 @@ export default function SettingsPage() {
 
                 <div className="settings-layout">
                     <nav className="settings-nav" aria-label="Settings sections">
-                        {SETTINGS_SECTIONS.map((section) => (
+                        {SETTINGS_SECTIONS.filter((section) => section.id !== "desktop" || inDesktopApp).map((section) => (
                             <button
                                 key={section.id}
                                 type="button"
                                 className={activeSection === section.id ? "active" : ""}
                                 onClick={() => setActiveSection(section.id)}
                             >
-                                <span>{section.id === "language" ? tLanguage("sectionEyebrow") : section.eyebrow}</span>
-                                <strong>{section.id === "language" ? tLanguage("sectionLabel") : section.label}</strong>
-                                <small>{section.id === "language" ? tLanguage("sectionDescription") : section.description}</small>
+                                <span>{translated[section.id]?.("sectionEyebrow") ?? section.eyebrow}</span>
+                                <strong>{translated[section.id]?.("sectionLabel") ?? section.label}</strong>
+                                <small>{translated[section.id]?.("sectionDescription") ?? section.description}</small>
                             </button>
                         ))}
                     </nav>
@@ -731,6 +748,18 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                                 <LanguageSettingsPanel />
+                            </div>
+                        ) : null}
+
+                        {activeSection === "desktop" && inDesktopApp ? (
+                            <div className="settings-section">
+                                <div className="settings-section-header">
+                                    <div>
+                                        <span className="settings-kicker">{tDesktop("sectionEyebrow")}</span>
+                                        <h2 className="settings-section-title">{tDesktop("sectionLabel")}</h2>
+                                    </div>
+                                </div>
+                                <DesktopSettingsPanel />
                             </div>
                         ) : null}
 

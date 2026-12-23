@@ -40,6 +40,63 @@ async function until(label, check, timeoutMs = 20_000) {
   }
 }
 
+async function checkMinimized(win, js) {
+  await until("the page to hear about minimising", () => js(`heard.includes("minimized")`));
+  await js(`window.mini = window.open("about:blank", "resonate-mini-player"); 0`);
+  const mini = await until("the mini player beside a minimised window", () =>
+    BrowserWindow.getAllWindows().find((other) => other !== win && other.isVisible()));
+  assert.equal(win.isMinimized(), true);
+  win.restore();
+  await until("the page to hear about coming back", () => js(`heard.at(-1) === "restored"`));
+  mini.close();
+  await until("the mini player to close", () => BrowserWindow.getAllWindows().length === 1);
+}
+
+/** The taskbar, the right-click list and minimising, as far as the system lets a test see. */
+async function checkSystemControls(win, js, origin) {
+  const isWindows = process.platform === "win32";
+  const answers = {};
+  for (const name of ["setThumbarButtons", "setThumbnailClip", "setOverlayIcon"]) {
+    const real = win[name]?.bind(win);
+    win[name] = (...args) => void (answers[name] = { args, result: real?.(...args) });
+  }
+  const setJumpList = app.setJumpList?.bind(app);
+  if (isWindows) app.setJumpList = (list) => (answers.setJumpList = setJumpList(list));
+
+  await js(`window.heard = []; resonateDesktop.onCommand((c) => heard.push(c)); resonateDesktop.onOpen((p) => heard.push(p)); 0`);
+  const report = (playing) =>
+    js(`resonateDesktop.setNowPlaying({ title: "Taama", artist: "Mawa", playing: ${playing}, canPrevious: true, canNext: true, cover: { x: 100, y: 100, width: 300, height: 300 } })`);
+  await report(true);
+  assert.equal(win.getTitle(), "Taama · Mawa");
+  await js(`document.title = "Another page"; 0`);
+  await js(`resonateDesktop.setRecent([{ title: "An album", path: "/release/1" }, { title: "Elsewhere", path: "https://elsewhere.invalid" }])`);
+  if (isWindows) {
+    assert.equal(answers.setThumbarButtons.result, true);
+    assert.ok(answers.setThumbarButtons.args[0].every((button) => !button.icon.isEmpty()));
+    assert.ok(["ok", "customCategoryAccessDeniedError"].includes(answers.setJumpList), answers.setJumpList);
+    answers.setThumbarButtons.args[0][1].click();
+    await until("the taskbar button to reach the page", () => js(`heard.includes("toggle-play")`));
+  } else {
+    assert.equal(answers.setThumbarButtons, undefined);
+  }
+  assert.equal(win.getTitle(), "Taama · Mawa");
+
+  app.emit("second-instance", {}, ["resonate", "--resonate-command=next"]);
+  app.emit("second-instance", {}, ["resonate", "--resonate-open=/release/1"]);
+  await until("a shortcut to reach the page", () => js(`heard.includes("next") && heard.includes("/release/1")`));
+
+  win.minimize();
+  // A Linux runner without a window manager can't minimise anything.
+  const minimized = await until("the window to minimise", () => win.isMinimized(), 5_000).catch(() => false);
+  if (minimized) await checkMinimized(win, js);
+  else assert.equal(process.platform, "linux");
+
+  await js(`resonateDesktop.setNowPlaying({ title: "" })`);
+  assert.equal(win.getTitle(), "Another page");
+  assert.equal(win.webContents.getURL(), `${origin}/`);
+  console.log(`ok  the song and the system's controls work together${minimized ? ", also minimised" : ""}`);
+}
+
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -67,11 +124,13 @@ async function run() {
 
   await js(`window.mini = window.open("about:blank", "resonate-mini-player"); mini.document.body.textContent = "mini"; 0`);
   const mini = await until("the mini player", () => BrowserWindow.getAllWindows().find((other) => other !== win));
-  assert.equal(mini.isAlwaysOnTop(), true);
+  await until("the mini player to stay on top", () => mini.isAlwaysOnTop());
   assert.deepEqual(mini.getSize(), [360, 120]);
   await js("mini.close()");
   await until("the mini player to close", () => BrowserWindow.getAllWindows().length === 1);
   console.log("ok  the mini player opens on top and closes");
+
+  await checkSystemControls(win, js, origin);
 
   await js(`window.open("about:blank", "resonate-mini-player"); 0`);
   const second = await until("the mini player again", () => BrowserWindow.getAllWindows().find((other) => other !== win));

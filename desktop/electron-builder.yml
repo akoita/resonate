@@ -42,6 +42,21 @@ linux:
   syncDesktopName: true
   category: Audio;Music
   maintainer: Resonate
+  # Right-click shortcuts on the launcher's icon (src/system-controls.cjs).
+  # The .deb puts `resonate` on the PATH.
+  desktop:
+    entry:
+      Actions: TogglePlay;NextTrack;MiniPlayer;
+    desktopActions:
+      TogglePlay:
+        Name: Play or pause
+        Exec: resonate --resonate-command=toggle-play
+      NextTrack:
+        Name: Next track
+        Exec: resonate --resonate-command=next
+      MiniPlayer:
+        Name: Mini player
+        Exec: resonate --resonate-command=mini-player
   target:
     - AppImage
     - deb

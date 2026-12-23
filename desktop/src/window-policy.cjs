@@ -7,7 +7,7 @@ const MINI_PLAYER_MARGIN = 24;
 
 const RETRY_DELAYS_MS = [2_000, 3_000, 5_000, 10_000, 20_000, 30_000];
 
-/** Playback actions the menus may send to the web app. */
+/** Playback actions that menus and system shortcuts may send to the web app. */
 const COMMANDS = Object.freeze(["toggle-play", "next", "previous", "mini-player"]);
 
 const EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);

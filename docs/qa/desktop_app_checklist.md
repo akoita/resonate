@@ -26,6 +26,8 @@ cd ../desktop && npm ci
   once the web app is back.
 - Mini player: opens from the player bar and Ctrl/Cmd+Shift+M, stays on top,
   plays, pauses, skips and seeks; music goes on when it closes.
+- With Settings › Desktop app on, minimising during a song opens the mini
+  player without taking the keyboard, and coming back closes it.
 - Closing and reopening restores the window's size and position.
 - External links open in the system browser.
 - Downloads ask for a save location.
@@ -52,12 +54,19 @@ Confirm `desktop/dist/` contains a runnable unpacked app.
 - `npm run dist:win` produces NSIS and portable artifacts.
 - Installer launches, installs for the current user, and can uninstall cleanly.
 - Portable artifact launches without installation.
+- Taskbar, in the light and the dark Windows theme, open and minimised: the
+  preview shows the song's name and three working buttons, and on Windows 10
+  zooms in on the cover; the icon
+  has a play or pause badge.
+- Right-click on the icon: the shortcuts and "Jump back in" work with the app
+  open and closed, and the list is empty after signing out.
 - Windows SmartScreen/signing status is recorded for the release.
 
 ## macOS
 
 - `npm run dist:mac` produces dmg/zip artifacts on a macOS runner or machine.
 - App launches after quarantine/signing checks expected for the build type.
+- The Dock menu shows the song, the playback controls and "Jump Back In".
 - Notarization status is recorded for public release candidates.
 
 ## Linux
