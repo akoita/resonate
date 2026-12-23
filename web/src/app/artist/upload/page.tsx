@@ -65,7 +65,7 @@ import {
   type UploadTrack,
 } from "../../../lib/releaseUpload";
 import { ConfirmationClosedError, passkeyPromptClosed } from "../../../lib/signedInAccount";
-import { markDraftPublishing, openUploadDraft } from "../../../lib/uploadDrafts";
+import { deleteUploadDraft, holdDraftForPublishing, markDraftPublished, openUploadDraft } from "../../../lib/uploadDrafts";
 import {
   EMPTY_UPLOAD_RIGHTS_EVIDENCE,
   hasUploadRightsEvidence,
@@ -126,6 +126,7 @@ function UploadStudio() {
   const [allowance, setAllowance] = useState<UploadAllowance | null>(null);
   const [draft, setDraft] = useState<ReleaseDraft>(() => emptyReleaseDraft());
   const [typeChosen, setTypeChosen] = useState(false);
+  const [dateChosen, setDateChosen] = useState(false);
   const [tracks, setTracks] = useState<UploadTrack[]>([]);
   const [selectedPrimaryArtist, setSelectedPrimaryArtist] = useState<ArtistSearchResult | null>(null);
   const [evidence, setEvidence] = useState(EMPTY_UPLOAD_RIGHTS_EVIDENCE);
@@ -140,17 +141,19 @@ function UploadStudio() {
   const failureRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
 
-  const deposit = usePublishDeposit(tracks.length);
-
-  // Kept in this browser as it is filled in, until it is published. A file
-  // whose tags are still being read is saved once they are.
+  // Kept in this browser as it is filled in, until it is published.
   const unfinished = useMemo(
-    () => tracks.length === 0 || tracks.some((track) => track.status === "reading")
+    () => tracks.length === 0
       ? null
-      : { release: draft, typeChosen, primaryArtist: selectedPrimaryArtist, evidence, tracks },
-    [draft, typeChosen, selectedPrimaryArtist, evidence, tracks],
+      : { release: draft, typeChosen, dateChosen, primaryArtist: selectedPrimaryArtist, evidence, tracks },
+    [draft, typeChosen, dateChosen, selectedPrimaryArtist, evidence, tracks],
   );
   const saved = useUploadDraft(userId, unfinished);
+  const deposit = usePublishDeposit(tracks.length, saved.id);
+  /** Moving between the form and the list: the page takes no change until it is done. */
+  const [switching, setSwitching] = useState(false);
+  const [coverPending, setCoverPending] = useState(false);
+  const coverTurn = useRef(0);
 
   // #1492: the artist saved in the file comes first. The account's own name
   // fills in only when the file names nobody, and never for a manager or label.
@@ -235,11 +238,16 @@ function UploadStudio() {
 
   const chooseCover = async (file: File) => {
     setCoverProblem(null);
+    setCoverPending(true);
+    const turn = ++coverTurn.current;
     try {
       const artworkBlob = await prepareReleaseCover(file);
-      setDraft((prev) => ({ ...prev, artworkBlob }));
+      // Another cover was chosen since, or another release is on the page.
+      if (turn === coverTurn.current) setDraft((prev) => ({ ...prev, artworkBlob }));
     } catch (error) {
-      setCoverProblem(error instanceof CoverError ? error.problem : "coverUnreadable");
+      if (turn === coverTurn.current) setCoverProblem(error instanceof CoverError ? error.problem : "coverUnreadable");
+    } finally {
+      if (turn === coverTurn.current) setCoverPending(false);
     }
   };
 
@@ -261,6 +269,7 @@ function UploadStudio() {
     const artworkBlob = meta.artworkBlob ? await prepareReleaseCover(meta.artworkBlob).catch(() => undefined) : undefined;
     const credited = meta.artist || meta.albumArtist || "";
     tagsRead.current = true;
+    if (meta.year) setDateChosen(true);
     setTracks((prev) => prev.map((entry) =>
       entry.id !== track.id
         ? entry
@@ -320,10 +329,12 @@ function UploadStudio() {
     if (added.length === 0) return;
     setTracks((prev) => [...prev, ...added]);
     const only = tracks.length === 0 && added.length === 1;
-    for (const track of added) {
-      readTags(track, only).catch(() =>
-        setTracks((prev) => prev.map((entry) => (entry.id === track.id ? { ...entry, status: "ready" } : entry))));
-    }
+    for (const track of added) startReading(track, only);
+  };
+
+  const startReading = (track: UploadTrack, only: boolean) => {
+    readTags(track, only).catch(() =>
+      setTracks((prev) => prev.map((entry) => (entry.id === track.id ? { ...entry, status: "ready" } : entry))));
   };
 
   const toggleListening = (track: UploadTrack) => {
@@ -340,7 +351,8 @@ function UploadStudio() {
   const removeTrack = (id: string) => {
     // Without a track there is no release: the next file starts from its own title and cover.
     if (tracks.length === 1) {
-      void saved.discard(saved.id);
+      // If the browser refuses, it is still in the list, to delete from there.
+      deleteUploadDraft(saved.id).catch(() => undefined);
       return startAgain();
     }
     if (playingId === id) stopListening();
@@ -378,6 +390,9 @@ function UploadStudio() {
     setDraft(emptyReleaseDraft());
     tagsRead.current = false;
     setTypeChosen(false);
+    setDateChosen(false);
+    coverTurn.current += 1;
+    setCoverPending(false);
     setSelectedPrimaryArtist(null);
     setEvidence(EMPTY_UPLOAD_RIGHTS_EVIDENCE);
     setFileProblems([]);
@@ -389,21 +404,30 @@ function UploadStudio() {
   };
 
   const saveAndClose = async () => {
-    if (await saved.saveNow()) startAgain();
+    setSwitching(true);
+    const kept = await saved.saveNow();
+    if (kept) startAgain();
+    setSwitching(false);
   };
 
   /** Opens an unfinished release where it was left. False when its files are gone. */
   const openDraft = async (id: string): Promise<boolean> => {
-    const content = userId ? await openUploadDraft(id, userId) : null;
+    setSwitching(true);
+    const content = userId ? await openUploadDraft(id, userId).catch(() => null) : null;
+    setSwitching(false);
     if (!content) return false;
     startAgain();
     saved.switchTo(id);
     // A draft saved by an older version may lack newer fields.
-    setDraft({ ...emptyReleaseDraft(), ...content.release });
+    const fresh = emptyReleaseDraft();
+    setDraft({ ...fresh, ...content.release, ...(content.dateChosen ? {} : { releaseDate: fresh.releaseDate }) });
     setTypeChosen(content.typeChosen);
+    setDateChosen(content.dateChosen);
     setSelectedPrimaryArtist(content.primaryArtist);
     setEvidence({ ...EMPTY_UPLOAD_RIGHTS_EVIDENCE, ...content.evidence });
     setTracks(content.tracks);
+    // The artist left before these files had been read.
+    for (const track of content.tracks) if (track.status === "reading") startReading(track, content.tracks.length === 1);
     window.scrollTo({ top: 0 });
     return true;
   };
@@ -455,9 +479,12 @@ function UploadStudio() {
     const leaving = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", leaving);
     setStage({ step: "confirm" });
-    markDraftPublishing(saved.id, true);
+    let letGo: (() => void) | undefined;
 
     try {
+      const held = await holdDraftForPublishing(saved.id);
+      if (typeof held === "string") throw new Error(t(`drafts.${held}`));
+      letGo = held;
       if (!token || !address) throw new Error("Not authenticated");
 
       const step = (payload: ProductAnalyticsPayload, subject?: { subjectType: "release"; subjectId: string }) =>
@@ -522,7 +549,7 @@ function UploadStudio() {
         { subjectType: "release", subjectId: result.releaseId },
       );
       if (hasEvidence) void sendEvidence(result.releaseId);
-      void saved.discard(saved.id);
+      markDraftPublished(saved.id).catch(() => undefined);
 
       if (mounted.current) {
         setDone({ releaseId: result.releaseId, title: release.releaseTitle.trim() });
@@ -546,7 +573,7 @@ function UploadStudio() {
       else addToast({ type: "error", title: t("failedTitle"), message: text, duration: 10000 });
     } finally {
       window.removeEventListener("beforeunload", leaving);
-      markDraftPublishing(saved.id, false);
+      letGo?.();
       setStage(null);
     }
   };
@@ -592,12 +619,12 @@ function UploadStudio() {
   if (tracks.length === 0) {
     return (
       <div className={styles.page}>
-        <section className={styles.start}>
+        <section className={styles.start} inert={switching}>
           <header className={styles.header}>
             <h1 className={styles.title}>{t("title")}</h1>
             <p className={styles.lede}>{t("lede")}</p>
           </header>
-          {userId ? <UploadDrafts owner={userId} onOpen={openDraft} onDelete={saved.discard} /> : null}
+          {userId ? <UploadDrafts owner={userId} onOpen={openDraft} onDelete={deleteUploadDraft} /> : null}
           {dropZone(false)}
           {problems}
           {described?.close ? <UploadLimitsNotice allowance={allowance} trackCount={1} /> : null}
@@ -632,11 +659,11 @@ function UploadStudio() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.review}>
+      <section className={styles.review} inert={switching}>
         <header className={styles.header}>
           <h1 className={styles.title}>{t("reviewTitle")}</h1>
           <p className={styles.lede}>{t("reviewLede")}</p>
-          <DraftStatus state={saved.state} disabled={reading} onClose={() => void saveAndClose()} />
+          <DraftStatus state={saved.state} disabled={reading || coverPending} onClose={() => void saveAndClose()} />
         </header>
 
         <section className={styles.release}>
@@ -766,7 +793,10 @@ function UploadStudio() {
                 type="date"
                 name="releaseDate"
                 value={draft.releaseDate}
-                onChange={(event) => setDraft((prev) => ({ ...prev, releaseDate: event.target.value }))}
+                onChange={(event) => {
+                  setDateChosen(true);
+                  setDraft((prev) => ({ ...prev, releaseDate: event.target.value }));
+                }}
               />
             </div>
           </div>

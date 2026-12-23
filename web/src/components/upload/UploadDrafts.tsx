@@ -41,7 +41,7 @@ export function UploadDrafts({ owner, onOpen, onDelete }: DraftsProps) {
   const t = useTranslations("Upload.drafts");
   const format = useFormatter();
   const [drafts, setDrafts] = useState<UploadDraftSummary[]>([]);
-  const [goneId, setGoneId] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ id: string; reason: "gone" | "deleteFailed" } | null>(null);
   const [opening, setOpening] = useState(false);
   const [deleting, setDeleting] = useState<UploadDraftSummary | null>(null);
 
@@ -69,10 +69,10 @@ export function UploadDrafts({ owner, onOpen, onDelete }: DraftsProps) {
 
   const open = async (id: string) => {
     setOpening(true);
-    setGoneId(null);
+    setProblem(null);
     const opened = await onOpen(id).catch(() => false);
     if (!opened) {
-      setGoneId(id);
+      setProblem({ id, reason: "gone" });
       setOpening(false);
     }
   };
@@ -107,7 +107,7 @@ export function UploadDrafts({ owner, onOpen, onDelete }: DraftsProps) {
                 </Button>
               </div>
             )}
-            {goneId === draft.id ? <p className={styles.error} role="alert">{t("gone")}</p> : null}
+            {problem?.id === draft.id ? <p className={styles.error} role="alert">{t(problem.reason)}</p> : null}
           </li>
         ))}
       </ul>
@@ -118,7 +118,9 @@ export function UploadDrafts({ owner, onOpen, onDelete }: DraftsProps) {
         confirmLabel={t("delete")}
         variant="danger"
         onConfirm={async () => {
-          if (deleting) await onDelete(deleting.id);
+          if (!deleting) return;
+          setProblem(null);
+          await onDelete(deleting.id).catch(() => setProblem({ id: deleting.id, reason: "deleteFailed" }));
           setDeleting(null);
         }}
         onCancel={() => setDeleting(null)}

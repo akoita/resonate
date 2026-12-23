@@ -110,7 +110,8 @@ close" goes back to that list.
   cleared. A browser short of space may refuse the save, and the page says so.
   Closing the account does not clear drafts left in a browser.
 - **While publishing.** A draft on its way shows "Publishing…" and cannot be
-  opened, so leaving and coming back in the same tab cannot publish it twice.
+  opened or published from any tab (Web Locks), and a published one is
+  remembered, so no tab can publish it twice.
 - **Limits.** Drafts do not follow the account to another device. A draft open
   in two tabs keeps the last change saved.
 

@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   stores: {} as Record<string, Map<string, unknown>>,
   writes: [] as string[],
   full: false,
+  stuck: false,
 }));
 
 vi.mock("localforage", () => ({
@@ -18,7 +19,10 @@ vi.mock("localforage", () => ({
           mocks.writes.push(storeName);
           data.set(key, value);
         },
-        removeItem: async (key: string) => void data.delete(key),
+        removeItem: async (key: string) => {
+          if (mocks.stuck && storeName === "drafts") throw new Error("stuck");
+          data.delete(key);
+        },
         keys: async () => [...data.keys()],
         iterate: async (each: (value: unknown) => void) => data.forEach((value) => each(value)),
       };
@@ -30,7 +34,8 @@ import { emptyReleaseDraft, type UploadTrack } from "./releaseUpload";
 import {
   deleteUploadDraft,
   listUploadDrafts,
-  markDraftPublishing,
+  holdDraftForPublishing,
+  markDraftPublished,
   onUploadDraftsChanged,
   openUploadDraft,
   saveUploadDraft,
@@ -50,6 +55,7 @@ const song = (id: string, artworkBlob?: Blob): UploadTrack => ({
 const content = (tracks: UploadTrack[], title = "Night Tides", artworkBlob?: Blob): UploadDraftContent => ({
   release: { ...emptyReleaseDraft("Aya Lune"), releaseTitle: title, artworkBlob },
   typeChosen: true,
+  dateChosen: true,
   primaryArtist: null,
   evidence: EMPTY_UPLOAD_RIGHTS_EVIDENCE,
   tracks,
@@ -60,6 +66,27 @@ beforeEach(() => {
   Object.values(mocks.stores).forEach((store) => store.clear());
   mocks.writes.length = 0;
   mocks.full = false;
+  mocks.stuck = false;
+  const local = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => local.get(key) ?? null,
+    setItem: (key: string, value: string) => void local.set(key, value),
+  });
+  const held = new Set<string>();
+  vi.stubGlobal("navigator", {
+    locks: {
+      query: async () => ({ held: [...held].map((name) => ({ name })) }),
+      request: async (name: string, _options: unknown, work: (lock: object | null) => unknown) => {
+        if (held.has(name)) return work(null);
+        held.add(name);
+        try {
+          return await work({ name });
+        } finally {
+          held.delete(name);
+        }
+      },
+    },
+  });
 });
 
 describe("unfinished releases", () => {
@@ -127,15 +154,39 @@ describe("unfinished releases", () => {
     expect(await openUploadDraft("missing", "aya")).toBeNull();
   });
 
-  it("show that they are being published", async () => {
+  it("stay usable when the browser refuses to delete them", async () => {
+    await saveUploadDraft("stuck", "aya", content([song("a")]));
+    mocks.stuck = true;
+    await expect(deleteUploadDraft("stuck")).rejects.toThrow("stuck");
+    await saveUploadDraft("stuck", "aya", content([song("a")], "Still editable"));
+    expect((await listUploadDrafts("aya"))[0].title).toBe("Still editable");
+  });
+
+  it("are published once: held while on their way, gone afterwards even if their removal fails", async () => {
     await saveUploadDraft("busy", "aya", content([song("a")]));
     const changed = vi.fn();
     const stop = onUploadDraftsChanged(changed);
-    markDraftPublishing("busy", true);
+    const letGo = await holdDraftForPublishing("busy");
     expect((await listUploadDrafts("aya"))[0].publishing).toBe(true);
-    markDraftPublishing("busy", false);
+    expect(await holdDraftForPublishing("busy")).toBe("busy");
+
+    mocks.stuck = true;
+    await expect(markDraftPublished("busy")).rejects.toThrow("stuck");
+    changed.mockClear();
+    (letGo as () => void)();
+    await vi.waitFor(async () => {
+      expect(await navigator.locks.query()).toEqual({ held: [] });
+      expect(changed).toHaveBeenCalled();
+    });
     stop();
-    expect((await listUploadDrafts("aya"))[0].publishing).toBe(false);
-    expect(changed).toHaveBeenCalledTimes(2);
+    expect(await listUploadDrafts("aya")).toEqual([]);
+    expect(await openUploadDraft("busy", "aya")).toBeNull();
+    expect(await holdDraftForPublishing("busy")).toBe("published");
+  });
+
+  it("can be published again after a try that failed", async () => {
+    const letGo = await holdDraftForPublishing("again");
+    (letGo as () => void)();
+    await vi.waitFor(async () => expect(typeof await holdDraftForPublishing("again")).toBe("function"));
   });
 });

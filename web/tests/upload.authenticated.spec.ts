@@ -187,4 +187,35 @@ test.describe("Authenticated upload", () => {
     await page.goto("/artist/upload");
     await expect(page.getByRole("region", { name: "Unfinished releases" })).toContainText("Left in a hurry");
   });
+
+  test("a release being published in one tab cannot be opened in another", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("button", { name: "Save and close" }).click();
+    const list = page.getByRole("region", { name: "Unfinished releases" });
+    await expect(list.getByRole("button", { name: "Continue Paper Moons" })).toBeVisible();
+
+    const other = await page.context().newPage();
+    await other.goto("/help");
+    await other.evaluate(async () => {
+      const store = await new Promise<IDBDatabase>((resolve) => {
+        const request = indexedDB.open("resonate-uploads");
+        request.onsuccess = () => resolve(request.result);
+      });
+      const [id] = await new Promise<IDBValidKey[]>((resolve) => {
+        const request = store.transaction("drafts").objectStore("drafts").getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+      });
+      store.close();
+      await new Promise<void>((held) => {
+        void navigator.locks.request(`resonate-upload:${String(id)}`, () => {
+          held();
+          return new Promise(() => undefined);
+        });
+      });
+      new BroadcastChannel("resonate-uploads").postMessage("changed");
+    });
+    await expect(list.getByText("Publishing…")).toBeVisible();
+    await expect(list.getByRole("button")).toHaveCount(0);
+  });
 });

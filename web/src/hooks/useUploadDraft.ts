@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { deleteUploadDraft, saveUploadDraft, type UploadDraftContent } from "../lib/uploadDrafts";
+import { saveUploadDraft, type UploadDraftContent } from "../lib/uploadDrafts";
 
 export type DraftSaveState = "saving" | "saved" | "failed";
 
@@ -17,12 +17,9 @@ export function useUploadDraft(owner: string | null, content: UploadDraftContent
   const [state, setState] = useState<DraftSaveState>("saving");
   const pending = useRef<{ id: string; owner: string; content: UploadDraftContent } | null>(null);
   const latest = useRef(0);
+  const running = useRef<Promise<boolean>>(Promise.resolve(true));
 
-  /** Saves what is waiting. False when this browser could not keep it. */
-  const saveNow = useCallback(async (): Promise<boolean> => {
-    const waiting = pending.current;
-    if (!waiting) return true;
-    pending.current = null;
+  const save = useCallback(async (waiting: NonNullable<typeof pending.current>): Promise<boolean> => {
     const turn = ++latest.current;
     try {
       await saveUploadDraft(waiting.id, waiting.owner, waiting.content);
@@ -36,6 +33,16 @@ export function useUploadDraft(owner: string | null, content: UploadDraftContent
       return false;
     }
   }, []);
+
+  /** Saves what is waiting, or waits for the save under way. False when this browser could not keep it. */
+  const saveNow = useCallback((): Promise<boolean> => {
+    const waiting = pending.current;
+    if (waiting) {
+      pending.current = null;
+      running.current = save(waiting);
+    }
+    return running.current;
+  }, [save]);
 
   useEffect(() => {
     if (!owner || !content) return;
@@ -61,17 +68,11 @@ export function useUploadDraft(owner: string | null, content: UploadDraftContent
   /** Moves on to another draft: a saved one, or a new one. */
   const switchTo = useCallback((next: string = crypto.randomUUID()) => {
     pending.current = null;
+    latest.current += 1; // A save of the last one no longer speaks for this page.
+    running.current = Promise.resolve(true);
     setId(next);
     setState("saving");
   }, []);
 
-  /** Published or thrown away: nothing of it stays in this browser. */
-  const discard = useCallback((draftId: string) => {
-    if (pending.current?.id === draftId) pending.current = null;
-    return deleteUploadDraft(draftId).catch((error) => {
-      console.warn("[Upload] The draft could not be deleted:", error);
-    });
-  }, []);
-
-  return { id, state, saveNow, switchTo, discard };
+  return { id, state, saveNow, switchTo };
 }

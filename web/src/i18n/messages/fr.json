@@ -609,7 +609,10 @@
       "saving": "Enregistrement…",
       "saved": "Enregistrée sur cet appareil. Vous pouvez partir et finir plus tard.",
       "failed": "Impossible de l’enregistrer sur votre appareil : il manque peut-être de place. Publiez avant de quitter cette page.",
-      "close": "Enregistrer et fermer"
+      "close": "Enregistrer et fermer",
+      "deleteFailed": "Votre navigateur n’a pas permis de la supprimer. Réessayez.",
+      "busy": "Cette sortie est déjà en cours de publication. Patientez un instant.",
+      "published": "Cette sortie est déjà publiée. Vous la trouverez dans Mon catalogue."
     },
     "rejected": "{count, plural, one {{names} n’est pas un fichier audio utilisable.} other {Ces fichiers ne sont pas des fichiers audio utilisables : {names}.}} Essayez en MP3, WAV, FLAC, AIFF, M4A ou OGG.",
     "tooBig": "{name} fait {size}. Le maximum est de {max} Mo par fichier : une version FLAC ou MP3 est plus légère.",

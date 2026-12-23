@@ -609,7 +609,10 @@
       "saving": "Saving…",
       "saved": "Saved on this device. You can leave and finish later.",
       "failed": "We couldn’t save this on your device: it may be short of space. Publish before you leave this page.",
-      "close": "Save and close"
+      "close": "Save and close",
+      "deleteFailed": "Your browser didn’t let us delete this one. Try again.",
+      "busy": "This release is already being published. Give it a moment.",
+      "published": "This release is already published. You’ll find it in My catalog."
     },
     "rejected": "{count, plural, one {{names} isn’t an audio file we can use.} other {These aren’t audio files we can use: {names}.}} Try MP3, WAV, FLAC, AIFF, M4A or OGG.",
     "tooBig": "{name} is {size}. The most is {max} MB per file: a FLAC or MP3 version is smaller.",
