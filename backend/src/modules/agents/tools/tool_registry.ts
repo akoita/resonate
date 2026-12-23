@@ -16,7 +16,8 @@ import {
 import { DiscoveryPopularityService } from "../../catalog/discovery-popularity.service";
 import { AgentObservabilityService } from "../agent_observability.service";
 import { calibratedSemanticFloor, getAgentSemanticMinSimilarity } from "../agent_runtime.config";
-import { MEASURED_TEMPO_MIN_CONFIDENCE } from "../measured_track_features";
+import { ENERGY_TARGET } from "../agent_session_request";
+import { MEASURED_TEMPO_MIN_CONFIDENCE, measuredTrackFeatures } from "../measured_track_features";
 import {
   expandGenreSearchTerms,
   genreFamiliesFor,
@@ -27,6 +28,9 @@ import { isLocalFileClientId } from "../../library/local_file_id";
 
 /** Upper bound on candidates lazily embedded / ranked per tool call. */
 const EMBEDDINGS_SIMILARITY_MAX_CANDIDATES = 100;
+
+/** Most tracks of one energy band read to find the ones nearest a requested energy. */
+const NEAREST_ENERGY_SCAN = 1_000;
 
 /** Artist seeds (#2241): own tracks read per artist, tracks whose vectors form the centroid, cache. */
 const ARTIST_SEED_OWN_TRACKS = 8;
@@ -615,6 +619,34 @@ export class ToolRegistry {
               },
             },
           });
+        }
+        // `nearestTo`: the band's tracks closest in measured energy, not the newest.
+        const nearestTo = input.nearestTo === "low" || input.nearestTo === "medium" || input.nearestTo === "high"
+          ? ENERGY_TARGET[input.nearestTo]
+          : undefined;
+        if (nearestTo !== undefined) {
+          const measured = await prisma.track.findMany({
+            where: {
+              ...(explicitAllowed ? {} : { explicit: false }),
+              ...AI_PROMOTIONAL_ELIGIBILITY_WHERE,
+              AND: [PLAYABLE_TRACK_WHERE, ...and],
+            },
+            select: {
+              id: true,
+              stems: { where: { type: "original", isCurrent: true }, select: { audioFeatures: true }, take: 1 },
+            },
+            orderBy: { createdAt: "desc" },
+            take: NEAREST_ENERGY_SCAN,
+          });
+          const nearest = measured
+            .flatMap(({ id, stems }) => {
+              const energy = measuredTrackFeatures(stems[0]?.audioFeatures).energy;
+              return energy === null ? [] : [{ id, distance: Math.abs(energy - nearestTo) }];
+            })
+            .sort((a, b) => a.distance - b.distance)
+            .slice(0, limit)
+            .map(({ id }) => id);
+          and.push({ id: { in: nearest } });
         }
         const items = await this.loadCandidateTracks({
           explicitAllowed,

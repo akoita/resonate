@@ -28,3 +28,14 @@ export function humanPickReason(
       : reason ? reason.replace(/_/g, " ") : "No runtime pick returned.";
   return mixNotes.length > 0 ? `${reasonText} ${mixNotes.join(" ")}` : reasonText;
 }
+
+/**
+ * The same for a session that has already played something, where "nothing
+ * matches" would be wrong: the matches, or the nearest tracks, are used up.
+ */
+export function noMorePicksReason(status?: string, reason?: string, mixCoverage?: AgentMixCoverage | null): string {
+  if (status === "no_tracks" && myMixCoverageNotes(mixCoverage).length === 0) {
+    return "Nothing left in the catalog fits this session. Try other filters or another quick start.";
+  }
+  return humanPickReason(status, reason, mixCoverage);
+}

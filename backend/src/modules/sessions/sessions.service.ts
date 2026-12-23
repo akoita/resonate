@@ -384,7 +384,7 @@ export class SessionsService {
     };
   }
 
-  async agentNext(input: { sessionId: string; userId: string; preferences?: AgentPreferences }) {
+  async agentNext(input: { sessionId: string; userId: string; preferences?: AgentPreferences; count?: number }) {
     const session = await prisma.session.findUnique({ where: { id: input.sessionId } });
     if (!session || session.userId !== input.userId) {
       throw new NotFoundException("Session not found");
@@ -473,6 +473,7 @@ export class SessionsService {
       userId: session.userId,
       recentTrackIds,
       budgetRemainingUsd,
+      ...(input.count ? { serveCount: input.count } : {}),
       preferences: {
         ...withoutSessionSeed(preferences),
         // The session's seed (#2244) stays in force for every pick of the live session.
@@ -497,11 +498,18 @@ export class SessionsService {
       },
     });
 
-    await this.recordMyMixDemand(input.sessionId, session.userId);
+    // One swapped track says nothing about how well each My Mix lane was filled.
+    if (!input.count) await this.recordMyMixDemand(input.sessionId, session.userId);
+
+    // Marked stand-ins play, but the request is still unmet (ADR-TE-4).
+    const offRequestTrackIds = [result.primaryTrack, ...result.tracks].flatMap((track) =>
+      track?.requestMatch === false ? [track.trackId] : [],
+    );
 
     // #2797: a steered request, as fixed-vocabulary values only, and whether nothing fit.
     if (this.djRequests && steer && (result.status === "approved" || result.status === "no_tracks")) {
-      const found = (result.primaryTrack ? 1 : 0) + result.tracks.length;
+      const found = new Set([result.primaryTrack, ...result.tracks].flatMap((track) => (track ? [track.trackId] : [])));
+      for (const trackId of offRequestTrackIds) found.delete(trackId);
       await this.djRequests.record({
         userId: session.userId,
         sessionId: input.sessionId,
@@ -510,7 +518,7 @@ export class SessionsService {
           energy: steered.energy ?? requested.energy,
           tempoBpm: steered.tempoBpm ?? requested.tempoBpm,
         }),
-        nothingFits: result.status === "no_tracks" || found === 0,
+        nothingFits: result.status === "no_tracks" || found.size === 0,
       });
     }
 
@@ -522,7 +530,8 @@ export class SessionsService {
           resultStatus: result.status,
           observedAt: new Date(),
           request: requested.request,
-          requestedCount: getAgentTrackLimit(),
+          requestedCount: input.count ?? getAgentTrackLimit(),
+          offRequestTrackIds,
           foundTrackIds: [
             ...(result.primaryTrack ? [result.primaryTrack.trackId] : []),
             ...result.tracks.map((track) => track.trackId),
@@ -534,7 +543,11 @@ export class SessionsService {
       }
     }
 
-    return this.toAgentNextResponse(input.sessionId, session.userId, result);
+    // The runtime serves `count` picks already; this holds for any runtime.
+    return this.toAgentNextResponse(input.sessionId, session.userId, {
+      ...result,
+      tracks: result.tracks.slice(0, input.count),
+    });
   }
 
   /**

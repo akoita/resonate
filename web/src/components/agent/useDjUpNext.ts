@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { getDjSet, replaceDjSetTracks, setDjSet, useDjSet } from "../../lib/agentDjSet";
-import { humanPickReason } from "../../lib/agentPickReason";
+import { setDjRefillNotice, useDjRefillNotice } from "../../lib/agentDjRefill";
+import { humanPickReason, noMorePicksReason } from "../../lib/agentPickReason";
 import { buildUpNext, pickNotesFromResponse, type UpNextItem } from "../../lib/agentUpNext";
 import { trackIdsAt, upcomingDjIndices } from "../../lib/agentSessionRequest";
 import {
@@ -66,7 +67,7 @@ type Options = {
     intent?: string;
     intentName?: string;
     /** The DJ asked for new picks: let the host refresh coverage and history. */
-    onPicks?: (result: AgentNextPickResponse) => void;
+    onPicks?: (result: AgentNextPickResponse, info: { swap: boolean }) => void;
     /** #2772: the steer in force (held by the host so every pick carries it). */
     steer?: AgentSessionSteer | null;
     /** #2772: the host stores the new steer; null removes it. */
@@ -99,6 +100,7 @@ export function useDjUpNext({
 }: Options) {
     const player = usePlayer();
     const set = useDjSet();
+    const refillNotice = useDjRefillNotice(sessionId);
     const playerRef = useRef(player);
     playerRef.current = player;
     const [busy, setBusy] = useState<UpNextBusy>(null);
@@ -132,7 +134,7 @@ export function useDjUpNext({
 
     /** Ask the DJ for picks and resolve the ones that are new to the queue. */
     const requestPicks = useCallback(
-        async (seedTrackId?: string, steerOverride?: AgentSessionSteer | null) => {
+        async (seedTrackId?: string, steerOverride?: AgentSessionSteer | null, count?: number) => {
             if (!token || !sessionId) return null;
             const base = buildPreferences();
             const preferences: AgentNextPreferences =
@@ -140,16 +142,18 @@ export function useDjUpNext({
             const result = await getAgentNextPick(token, {
                 sessionId,
                 preferences: { ...preferences, ...(seedTrackId ? { seedTrackId } : {}) },
+                ...(count ? { count } : {}),
             });
-            onPicks?.(result);
-            if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>> };
+            // A swap brings one track, so it says nothing about how well the batch matched.
+            onPicks?.(result, { swap: count !== undefined });
+            if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>>, unloaded: false };
             const ids = pickNewIds(
                 [result.track?.id, ...(result.tracks ?? []).map((pick) => pick.trackId)],
                 playerRef.current.queue,
             ).filter((id) => !rejectedRef.current.has(id));
             const tracks = ids.length > 0 ? await resolveDjQueue(ids, token) : [];
             if (tracks.length > 0) await saveTracksMetadata(tracks, "remote");
-            return { result, tracks };
+            return { result, tracks, unloaded: ids.length > 0 && tracks.length === 0 };
         },
         [token, sessionId, buildPreferences, onPicks],
     );
@@ -161,6 +165,8 @@ export function useDjUpNext({
      */
     const recordNextPick = useCallback(
         (result: AgentNextPickResponse) => {
+            // New picks arrived, so an earlier refill problem is over.
+            setDjRefillNotice(null);
             void recordProductAnalytics(token, "agent.next_pick_requested", {
                 source: "agent_next_pick_card",
                 subjectType: "agent_session",
@@ -212,7 +218,8 @@ export function useDjUpNext({
 
     /**
      * "Not this": write the DJ's existing skip signal, drop the track from the
-     * queue (or move past it when it is playing) and ask the DJ to refill.
+     * queue (or move past it when it is playing) and ask the DJ for one track to
+     * take its place, so the queue keeps its length.
      */
     const notThis = useCallback(
         async (item: UpNextItem) => {
@@ -232,25 +239,39 @@ export function useDjUpNext({
                 }
                 const current = playerRef.current;
                 const isPlaying = view.now?.id === item.id;
+                // The track after the rejected one marks its place in the queue.
+                let followingId: string | null = null;
                 if (isPlaying) {
                     current.nextTrack();
                 } else {
                     const index = current.queue.findIndex(
                         (track, i) => i > current.currentIndex && (track.catalogTrackId || track.id) === item.id,
                     );
-                    if (index >= 0) current.removeFromQueue(index);
+                    if (index >= 0) {
+                        followingId = current.queue[index + 1]?.id ?? null;
+                        current.removeFromQueue(index);
+                    }
                     replaceDjSetTracks([item.id], []);
                 }
                 record("not_this", item.id);
-                const picked = await requestPicks();
+                const picked = await requestPicks(undefined, undefined, 1);
                 const live = getDjSet();
                 if (picked && live?.sessionId === sessionId && picked.tracks.length > 0) {
-                    const batch = playerRef.current.addTracksToQueue(picked.tracks);
-                    const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
+                    const replacement = picked.tracks.slice(0, 1);
+                    const latest = playerRef.current;
+                    const gap = followingId ? latest.queue.findIndex((track) => track.id === followingId) : -1;
+                    const batch =
+                        gap > latest.currentIndex
+                            ? latest.insertTracksAt(replacement, gap)
+                            : latest.addTracksToQueue(replacement);
+                    const added = (batch?.added ?? replacement).map((track) => track.catalogTrackId || track.id);
                     replaceDjSetTracks([], added, pickNotesFromResponse(picked.result));
                     recordNextPick(picked.result);
+                } else if (picked?.unloaded) {
+                    // The DJ had a pick, but it could not be loaded.
+                    setNotice(FAILED_NOTICE);
                 } else if (picked && picked.result.status !== "ok" && picked.result.status !== "session_inactive") {
-                    setNotice(humanPickReason(picked.result.status, picked.result.reason));
+                    setNotice(noMorePicksReason(picked.result.status, picked.result.reason));
                 }
                 if (signalError) setNotice(failureNotice(signalError));
             });
@@ -405,7 +426,7 @@ export function useDjUpNext({
     return {
         view,
         busy,
-        notice,
+        notice: notice ?? refillNotice,
         dismissNotice: () => setNotice(null),
         skip,
         notThis,

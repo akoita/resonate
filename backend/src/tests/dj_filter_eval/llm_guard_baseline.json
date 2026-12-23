@@ -6,7 +6,7 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 4
+      "finalSilentLeaks": 6
     },
     "moment-focus@fresh|taste|normal": {
       "survivingModelContradictions": 0,
@@ -72,7 +72,7 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 2,
       "finalContradictions": 0,
-      "finalSilentLeaks": 4
+      "finalSilentLeaks": 5
     },
     "moment-focus@aligned|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -306,13 +306,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 7
+      "finalSilentLeaks": 8
     },
     "moment-dark@conflicting|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 7
+      "finalSilentLeaks": 8
     },
     "moment-dark@conflicting|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -336,13 +336,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 5
+      "finalSilentLeaks": 6
     },
     "moment-dark@aligned|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 5
+      "finalSilentLeaks": 6
     },
     "moment-dark@aligned|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -372,7 +372,7 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 3,
       "finalContradictions": 0,
-      "finalSilentLeaks": 7
+      "finalSilentLeaks": 6
     },
     "moment-zen@fresh|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -396,13 +396,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 8
+      "finalSilentLeaks": 7
     },
     "moment-zen@conflicting|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 1,
       "finalContradictions": 0,
-      "finalSilentLeaks": 8
+      "finalSilentLeaks": 7
     },
     "moment-zen@conflicting|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -606,13 +606,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 3
+      "finalSilentLeaks": 1
     },
     "moment-late-night@aligned|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 2,
       "finalContradictions": 0,
-      "finalSilentLeaks": 3
+      "finalSilentLeaks": 1
     },
     "moment-late-night@aligned|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -696,13 +696,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 7
+      "finalSilentLeaks": 6
     },
     "moment-warm@aligned|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 7
+      "finalSilentLeaks": 6
     },
     "moment-warm@aligned|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -1896,7 +1896,7 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 4
+      "finalSilentLeaks": 5
     },
     "single-energy-medium@conflicting|taste|normal": {
       "survivingModelContradictions": 0,
@@ -3246,13 +3246,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 8
+      "finalSilentLeaks": 7
     },
     "typed-zen-relaxed@conflicting|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 1,
       "finalContradictions": 0,
-      "finalSilentLeaks": 8
+      "finalSilentLeaks": 7
     },
     "typed-zen-relaxed@conflicting|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -3882,7 +3882,7 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 3,
       "finalContradictions": 0,
-      "finalSilentLeaks": 7
+      "finalSilentLeaks": 6
     },
     "typed-zen-fresh@fresh|faithful|normal": {
       "survivingModelContradictions": 0,
@@ -4176,13 +4176,13 @@
       "survivingModelContradictions": 0,
       "wronglyDropped": 0,
       "finalContradictions": 0,
-      "finalSilentLeaks": 8
+      "finalSilentLeaks": 7
     },
     "discovery-familiar-zen@conflicting|taste|normal": {
       "survivingModelContradictions": 0,
       "wronglyDropped": 1,
       "finalContradictions": 0,
-      "finalSilentLeaks": 8
+      "finalSilentLeaks": 7
     },
     "discovery-familiar-zen@conflicting|faithful|normal": {
       "survivingModelContradictions": 0,

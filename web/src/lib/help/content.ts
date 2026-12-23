@@ -1938,7 +1938,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Steer, in the strip, opens Now & Up next on the AI DJ page, where you can Skip, say Not this or ask for More like this.",
               "Each DJ pick has a small sparkle mark. Hover or focus it to read why it was chosen; screen readers announce the same reason.",
-              "Outside your request appears only when you turned on Fill with similar sounds and the catalog ran out of matches, so the DJ added a similar track. Unmarked picks matched, or the session had no filters.",
+              "Outside your request marks a track your DJ added when matches ran out: a similar one if you turned on Fill with similar sounds, or the nearest energy when nothing has the one you asked for. Unmarked picks matched, or the session had no filters.",
               "Tracks you added yourself carry no mark. The strip and marks go once you stop the session or none of its picks are left.",
             ],
           },
@@ -2290,13 +2290,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "definitions",
             items: [
               { term: "Skip", description: "Plays the next pick." },
-              { term: "Not this", description: "Removes the track and asks your DJ for a replacement. That track won't come back this session." },
+              { term: "Not this", description: "Removes the track and puts one new pick in its place. That track won't come back this session." },
               { term: "More like this", description: "Swaps the unplayed picks for tracks close in sound to this one. The track you chose stays queued." },
             ],
           },
           {
             kind: "list",
             items: [
+              "Your DJ adds more picks as the queue runs low. If it has run out or can't be reached, a message says so, and it tries again after a connection problem.",
               "Your reactions count from the next pick. Your DJ leans away from the genres and artists you skip or reject, and toward what you save or play to the end. The pull fades a little with each pick.",
               "A pick shaped this way says so: Less like the tracks you skipped, or More like what you saved.",
               "The buttons pause briefly while your DJ answers. Press too fast and a short note appears; your music keeps playing.",
@@ -2373,11 +2374,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Only a mood, energy or tempo? Your DJ searches every genre for tracks that fit. A clear opposite, such as a high-energy track for a calm session, is left out even if it suits your taste, as is a track with no such information.",
-              "Tracks Home showed you but you didn't play don't count against a match. A track you played recently only moves a little down.",
+              "A track you played recently only moves a little down.",
               "It never repeats a track in the same session.",
-              "Fewer matches than a full set means a shorter set, and the line under your filters says so. Nothing unrelated is added.",
+              "Fewer matches than a full set means a shorter set, and the line under your filters says so.",
+              "Nothing has the energy you asked for? Your DJ plays the nearest, such as the calmest tracks in the catalog for Focus, marked Outside your request.",
               "Variety: at most two tracks per artist at a time. When only a few tracks match, your DJ may play a third by the same artist, and says the catalog has few matches.",
-              "If nothing matches, or you have heard every match, your DJ says so instead of playing something unrelated.",
+              "If nothing fits or every match has played, your DJ says so.",
             ],
           },
           {
@@ -2983,7 +2985,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               { term: "1. What you say comes first", description: "If you hide a genre, a mood or an artist, it stays hidden, whatever else the engine thinks. Things you asked to see less of are ranked lower." },
               { term: "2. No fully AI-generated tracks unless you ask", description: "Music that is entirely AI-generated is left out of your recommendations unless you explicitly asked for AI music. Tracks with some AI assistance keep their disclosure label." },
-              { term: "3. Room for new artists", description: "About one pick in five (and at least one per page or session) is reserved for a verified human artist you have never played, chosen because they sound close to your taste. These picks say \"Discovery pick\"." },
+              { term: "3. Room for new artists", description: "About one pick in five (and at least one per page or session) is reserved for a verified human artist you have never played, close to your taste once your DJ knows it. These picks say \"Discovery pick\"." },
               { term: "4. Variety", description: "You get at most two tracks by the same artist per page, or per ten tracks in an AI DJ session." },
               { term: "5. Every pick says why", description: "Each recommendation carries a short reason, such as a vibe you chose, your learned taste, or a discovery pick. Reasons describe your taste in general and never list another listener's history." },
               { term: "6. Ranking is never for sale", description: "Nobody can pay to move a track up. Having stems for sale, a promotion or a partnership never changes where a track appears in your recommendations." },

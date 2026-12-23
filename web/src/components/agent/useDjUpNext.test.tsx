@@ -23,6 +23,10 @@ const player = {
   removeFromQueue: vi.fn((index: number) => {
     player.queue = player.queue.filter((_, i) => i !== index);
   }),
+  insertTracksAt: vi.fn((tracks: LocalTrack[], gap: number) => {
+    player.queue = [...player.queue.slice(0, gap), ...tracks, ...player.queue.slice(gap)];
+    return { queue: player.queue, added: tracks, skipped: [] };
+  }),
   addTracksToQueue: vi.fn((tracks: LocalTrack[]) => {
     player.queue = [...player.queue, ...tracks];
     return { queue: player.queue, added: tracks, skipped: [] };
@@ -75,6 +79,7 @@ vi.mock("./AgentDjContinuation", () => ({
   },
 }));
 
+import { getDjRefillNotice, setDjRefillNotice } from "../../lib/agentDjRefill";
 import { useDjUpNext } from "./useDjUpNext";
 
 type Hook = ReturnType<typeof useDjUpNext>;
@@ -155,7 +160,7 @@ describe("useDjUpNext (#2243)", () => {
     expect(nextPickEvents()).toHaveLength(0);
   });
 
-  it("Not this writes the existing skip signal, removes the track, and asks the DJ to refill", async () => {
+  it("Not this writes the existing skip signal, and puts one new track in the rejected one's place", async () => {
     getAgentNextPick.mockResolvedValueOnce(
       okPick(["r1", "r2"], { runtimeStatus: "approved", score: 42, rankerVariant: "v2", experimentKey: "exp-1" }),
     );
@@ -170,10 +175,12 @@ describe("useDjUpNext (#2243)", () => {
     });
     expect(queueIds()).not.toContain("n2");
     expect(currentSet?.trackIds).not.toContain("n2");
-    // The refill asks with the DJ's filters and no seed.
-    expect(getAgentNextPick).toHaveBeenCalledWith("tok", { sessionId: "s-1", preferences: { genres: ["Soul"] } });
-    expect(queueIds()).toEqual(["played", "now", "n1", "n3", "r1", "r2"]);
-    expect(currentSet?.trackIds).toEqual(expect.arrayContaining(["r1", "r2"]));
+    // One pick, with the DJ's filters and no seed.
+    expect(getAgentNextPick).toHaveBeenCalledWith("tok", { sessionId: "s-1", preferences: { genres: ["Soul"] }, count: 1 });
+    // A server that still answers with a full batch does not flood the queue.
+    expect(queueIds()).toEqual(["played", "now", "n1", "r1", "n3"]);
+    expect(currentSet?.trackIds).toContain("r1");
+    expect(currentSet?.trackIds).not.toContain("r2");
     expect(currentSet?.picks?.r1).toEqual({ reason: "Sounds close to your taste", source: "ai" });
     expect(onPicks).toHaveBeenCalledTimes(1);
     expect(recordProductAnalytics).toHaveBeenCalledWith(
@@ -200,6 +207,39 @@ describe("useDjUpNext (#2243)", () => {
       },
     });
     expect(nextPickEvents()).toHaveLength(1);
+  });
+
+  it("Not this reports a swap, so the match line keeps describing the batch", async () => {
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[0]);
+    expect(onPicks).toHaveBeenLastCalledWith(expect.objectContaining({ status: "ok" }), { swap: true });
+    await hook.moreLikeThis(hook.view.upNext[1]);
+    expect(onPicks).toHaveBeenLastCalledWith(expect.anything(), { swap: false });
+  });
+
+  it("new picks clear an earlier refill notice", async () => {
+    setDjRefillNotice({ sessionId: "s-1", message: "Trying again" });
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[0]);
+    expect(getDjRefillNotice()).toBeNull();
+  });
+
+  it("Not this keeps the queue the same length, tap after tap", async () => {
+    for (const [index, id] of ["r1", "r2", "r3"].entries()) {
+      getAgentNextPick.mockResolvedValueOnce(okPick([id, `extra-${index}`]));
+      const hook = mount();
+      await hook.notThis(hook.view.upNext[0]);
+    }
+    expect(queueIds()).toEqual(["played", "now", "r3", "n2", "n3"]);
+  });
+
+  it("Not this on the last track adds the replacement at the end", async () => {
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[2]);
+    expect(queueIds()).toEqual(["played", "now", "n1", "n2", "r1"]);
   });
 
   it("Not this never queues the rejected track again, even if the DJ returns it", async () => {

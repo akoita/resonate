@@ -201,6 +201,8 @@ export class UnmetDemandService implements UnmetDemandSource {
     request?: AgentSessionRequest;
     requestedCount?: number;
     foundTrackIds: readonly string[];
+    /** Of those, the marked stand-ins outside the request: they played, and the request is still unmet (ADR-TE-4). */
+    offRequestTrackIds?: readonly string[];
     requestCoverage?: AgentRequestCoverage;
   }): Promise<number> {
     const observedAt = validDate(input.observedAt);
@@ -235,7 +237,9 @@ export class UnmetDemandService implements UnmetDemandSource {
     const canonicalIds = new Set(selectedAvailable.map((row) => row.id));
     const canonicalFoundCount = canonicalIds.size;
     if (selectedIds.length > 0 && canonicalFoundCount !== selectedIds.length) return 0;
-    const shortfall = Math.max(0, requestedCount - canonicalFoundCount);
+    const offRequest = new Set(input.offRequestTrackIds ?? []);
+    const onRequestCount = [...canonicalIds].filter((id) => !offRequest.has(id)).length;
+    const shortfall = Math.max(0, requestedCount - onRequestCount);
     if (shortfall === 0) return 0;
 
     const requestCoverage = input.requestCoverage && selectedAvailable.length > 0

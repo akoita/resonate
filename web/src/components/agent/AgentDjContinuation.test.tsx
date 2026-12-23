@@ -1,6 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentNextPickResponse } from "../../lib/api";
 import type { DjSet } from "../../lib/agentDjSet";
 import type { LocalTrack } from "../../lib/localLibrary";
@@ -65,7 +65,11 @@ vi.mock("../../lib/agentDjSet", () => ({
   addDjSetTracks: (ids: string[]) => addDjSetTracks(ids),
 }));
 
-import AgentDjContinuation, { pickNewIds, shouldRefill } from "./AgentDjContinuation";
+const addToast = vi.fn();
+vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast }) }));
+
+import { getDjRefillNotice, setDjRefillNotice } from "../../lib/agentDjRefill";
+import AgentDjContinuation, { pickNewIds, REFILL_MAX_RETRIES, REFILL_RETRY_DELAYS_MS, shouldRefill } from "./AgentDjContinuation";
 
 function track(id: string): LocalTrack {
   return { id, catalogTrackId: id, title: id, remoteUrl: `https://cdn.test/${id}.mp3` } as unknown as LocalTrack;
@@ -79,11 +83,21 @@ function setPlayer(ids: string[], currentIndex: number) {
   playerState.currentTrack = currentIndex >= 0 ? playerState.queue[currentIndex] : null;
 }
 
+let lastAsking = "";
+let mounted = false;
 async function renderAndRun() {
   effects.length = 0;
   slotIndex = 0;
   renderToStaticMarkup(<AgentDjContinuation />);
-  effects.forEach((run) => run());
+  // The reset of the notice runs only when what is asked for changes.
+  const asking = JSON.stringify([currentSet?.sessionId, currentSet?.trackIds[0], currentSet?.preferences]);
+  effects.forEach((run, index) => {
+    if (index === 0 && mounted) return; // the mount-only effect
+    if (index === effects.length - 1 && asking === lastAsking) return;
+    run();
+  });
+  lastAsking = asking;
+  mounted = true;
   // Let the async refill settle.
   for (let i = 0; i < 30; i++) await Promise.resolve();
 }
@@ -119,9 +133,14 @@ describe("pickNewIds", () => {
 });
 
 describe("AgentDjContinuation", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
     vi.clearAllMocks();
     slots.length = 0;
+    mounted = false;
+    vi.stubGlobal("window", new EventTarget());
+    setDjRefillNotice(null);
     authState.token = "tok";
     currentSet = { sessionId: "s-1", preferences: PREFERENCES, trackIds: ["a", "b", "c"] };
     setPlayer(["a", "b", "c"], 2);
@@ -221,16 +240,96 @@ describe("AgentDjContinuation", () => {
     expect(getAgentNextPick).toHaveBeenCalledTimes(1);
   });
 
-  it("warns and stops retrying when the request fails", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    getAgentNextPick.mockRejectedValue(new Error("offline"));
+  it("says so once when the DJ has run out, and asks again when the filters change", async () => {
+    getAgentNextPick.mockResolvedValue({ status: "no_tracks", reason: "no_matching_taste_candidates" });
     await renderAndRun();
-    expect(warn).toHaveBeenCalled();
+    expect(getDjRefillNotice()).toEqual({
+      sessionId: "s-1",
+      message: "Nothing left in the catalog fits this session. Try other filters or another quick start.",
+    });
+    await renderAndRun();
+    expect(addToast).toHaveBeenCalledTimes(1);
 
-    setPlayer(["a", "b", "c", "z"], 2);
+    currentSet = { ...currentSet!, preferences: { genres: ["Soul"] } };
+    getAgentNextPick.mockResolvedValue({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
     await renderAndRun();
-    expect(getAgentNextPick).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
+    expect(getAgentNextPick).toHaveBeenCalledTimes(2);
+    expect(addDjSetTracks).toHaveBeenCalledWith(["d"]);
+    expect(getDjRefillNotice()).toBeNull();
+  });
+
+  describe("when the request fails", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      getAgentNextPick.mockRejectedValue(new Error("offline"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("tries again after a wait and picks up where it left off", async () => {
+      await renderAndRun();
+      expect(getDjRefillNotice()?.message).toContain("Trying again");
+      expect(addToast).not.toHaveBeenCalled();
+
+      // Not before the wait is over.
+      await renderAndRun();
+      expect(getAgentNextPick).toHaveBeenCalledTimes(1);
+
+      getAgentNextPick.mockResolvedValue({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
+      vi.advanceTimersByTime(REFILL_RETRY_DELAYS_MS[0]);
+      await renderAndRun();
+      expect(getAgentNextPick).toHaveBeenCalledTimes(2);
+      expect(addDjSetTracks).toHaveBeenCalledWith(["d"]);
+      expect(getDjRefillNotice()).toBeNull();
+    });
+
+    it("says once that it can't be reached, and keeps trying at the longest wait", async () => {
+      const steps = REFILL_RETRY_DELAYS_MS.length;
+      await renderAndRun();
+      for (let attempt = 0; attempt < steps + 3; attempt++) {
+        vi.advanceTimersByTime(REFILL_RETRY_DELAYS_MS[Math.min(attempt, steps - 1)]);
+        await renderAndRun();
+      }
+      expect(getAgentNextPick).toHaveBeenCalledTimes(steps + 4);
+      expect(addToast).toHaveBeenCalledTimes(1);
+      expect(getDjRefillNotice()?.message).toContain("nothing new is queued");
+    });
+
+    it("stops after its last retry, then tries again when the connection is back", async () => {
+      await renderAndRun();
+      for (let attempt = 0; attempt < REFILL_MAX_RETRIES + 5; attempt++) {
+        vi.advanceTimersByTime(120_000);
+        await renderAndRun();
+      }
+      expect(getAgentNextPick).toHaveBeenCalledTimes(REFILL_MAX_RETRIES + 1);
+
+      getAgentNextPick.mockResolvedValue({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
+      window.dispatchEvent(new Event("online"));
+      await renderAndRun();
+      expect(addDjSetTracks).toHaveBeenCalledWith(["d"]);
+    });
+
+    it("drops the notice when something else has filled the queue", async () => {
+      await renderAndRun();
+      expect(getDjRefillNotice()).not.toBeNull();
+      setPlayer(["a", "b", "c", "m1", "m2", "m3"], 2);
+      currentSet = { ...currentSet!, trackIds: ["a", "b", "c", "m1", "m2", "m3"] };
+      await renderAndRun();
+      expect(getDjRefillNotice()).toBeNull();
+      expect(getAgentNextPick).toHaveBeenCalledTimes(1);
+    });
+
+    it("treats picks that cannot be loaded as a failure, not as the end", async () => {
+      getAgentNextPick.mockResolvedValue({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
+      resolveDjQueue.mockResolvedValueOnce([]);
+      await renderAndRun();
+      vi.advanceTimersByTime(REFILL_RETRY_DELAYS_MS[0]);
+      await renderAndRun();
+      expect(addDjSetTracks).toHaveBeenCalledWith(["d"]);
+    });
   });
 
   it("can refill again once the queue has grown and the player nears the end again", async () => {

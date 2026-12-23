@@ -95,8 +95,9 @@ export class AgentRuntimeService {
     // "New artists" (#2249) needs the selector's played-artist lookup, which a model's picks never see.
     // A seed-only request (an artist, a seed track or playlist, nothing else; #2463) needs the
     // selector's seed evidence, which a model's picks lack, so the guard could not verify them.
+    // A swap needs one track, not a model-chosen batch.
     const deterministicOnly = !plan && !singleProfile &&
-      (input.preferences?.newArtists === true || requiresSeedEvidence(requestScopeFor(input.preferences)));
+      (input.serveCount !== undefined || input.preferences?.newArtists === true || requiresSeedEvidence(requestScopeFor(input.preferences)));
     const adaptive = !plan && !singleProfile && !deterministicOnly;
     const modelRoute = adaptive && this.modelEnabled();
     const result = plan
@@ -107,7 +108,7 @@ export class AgentRuntimeService {
           ? await this.executor.runDeterministic(safeInput)
           : await this.execute(safeInput);
     const final = await this.applyPolicy(input, safeInput, result);
-    if (plan && !rightNowPlan && "tracks" in final) {
+    if (plan && !rightNowPlan && !input.serveCount && "tracks" in final) {
       this.rememberMyMixSession(input.userId, input.sessionId, plan, final);
     }
     // A first batch the model refines is cut to a few picks; the refinement records the variant (#2749).
@@ -291,6 +292,7 @@ function withoutMyMix(input: AgentRuntimeInput): AgentRuntimeInput {
     userId: input.userId,
     recentTrackIds: input.recentTrackIds,
     budgetRemainingUsd: input.budgetRemainingUsd,
+    ...(input.serveCount === undefined ? {} : { serveCount: input.serveCount }),
     preferences,
   };
 }

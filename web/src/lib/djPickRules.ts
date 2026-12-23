@@ -47,13 +47,13 @@ export const DJ_PICK_RULES: readonly DjPickRule[] = [
     id: "new-artists",
     term: "Room for new artists",
     description:
-      "By default, about one pick in five goes to a verified human artist you have never played, close to your taste, and its reason says so. Discovery under Fine-tune lets you choose fewer or more.",
+      "By default, about one pick in five goes to a verified human artist you have never played, and its reason says so. Discovery under Fine-tune lets you choose fewer or more.",
   },
   {
     id: "no-filler",
     term: "No generated filler",
     description:
-      "When the catalog cannot fill what you asked for, your DJ plays what it found and tells you, for example that only 3 of 8 picks matched. Similar tracks are only added if you turn on Fill with similar sounds, and each one is marked. It never pads a session with AI-generated tracks or generated transitions, and fully AI-generated music only plays if you ask for it.",
+      "When the catalog cannot fill what you asked for, your DJ plays what it found and tells you, for example that only 3 of 8 picks matched. Other tracks are added, each marked, with Fill with similar sounds on, or when nothing has the energy you asked for. It never pads a session with AI-generated tracks or generated transitions, and fully AI-generated music only plays if you ask for it.",
   },
   {
     id: "says-why",

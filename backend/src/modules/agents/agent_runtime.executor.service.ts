@@ -84,6 +84,7 @@ function withoutMyMix(input: AgentRuntimeInput): AgentRuntimeInput {
     userId: input.userId,
     recentTrackIds: input.recentTrackIds,
     budgetRemainingUsd: input.budgetRemainingUsd,
+    ...(input.serveCount === undefined ? {} : { serveCount: input.serveCount }),
     preferences,
   };
 }
