@@ -1401,11 +1401,12 @@ describe('API Client', () => {
           }),
       });
 
-      await api.submitHumanVerification('0xABC', { provider: 'mock', proof: 'resonate-human' });
+      await api.submitHumanVerification('0xABC', { provider: 'mock', proof: 'resonate-human' }, 'jwt');
 
       const [url, opts] = mockFetch.mock.calls[0];
       expect(url).toBe('http://test-api:3000/metadata/curators/0xabc/verification');
       expect(opts.method).toBe('POST');
+      expect(opts.headers.get('Authorization')).toBe('Bearer jwt');
       expect(JSON.parse(opts.body)).toEqual({ provider: 'mock', proof: 'resonate-human' });
     });
 

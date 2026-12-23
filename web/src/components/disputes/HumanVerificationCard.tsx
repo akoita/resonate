@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { useAuth } from "../auth/AuthProvider";
 import { getHumanVerificationStatus, submitHumanVerification, type HumanVerificationStatus } from "../../lib/api";
 
 type Props = {
@@ -128,6 +129,7 @@ const PROVIDERS = [
 ] as const;
 
 export default function HumanVerificationCard({ walletAddress, onVerified, compact = false }: Props) {
+  const { token } = useAuth();
   const [status, setStatus] = useState<HumanVerificationStatus>(DEFAULT_STATUS);
   const [provider, setProvider] = useState<VerificationProvider>(DEFAULT_STATUS.defaultProvider ?? "mock");
   const [proof, setProof] = useState("");
@@ -144,14 +146,12 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
         const next = await getHumanVerificationStatus(walletAddress);
         if (!cancelled) {
           setStatus(next);
-          const availableProviders: VerificationProvider[] = next.availableProviders?.length
-            ? next.availableProviders
-            : PROVIDERS.map((item) => item.id);
+          const availableProviders: VerificationProvider[] = next.availableProviders ?? PROVIDERS.map((item) => item.id);
           const preferredProvider: VerificationProvider = next.provider && availableProviders.includes(next.provider as VerificationProvider)
             ? (next.provider as VerificationProvider)
             : next.defaultProvider && availableProviders.includes(next.defaultProvider)
               ? next.defaultProvider
-              : (availableProviders[0] ?? "mock");
+              : (availableProviders[0] ?? next.defaultProvider ?? "mock");
 
           setProvider(preferredProvider);
         }
@@ -188,14 +188,17 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
     return `Use the local mock token for development environments. Default: ${DEFAULT_MOCK_PROOF}.`;
   }, [provider]);
 
-  const availableProviders: VerificationProvider[] = status.availableProviders?.length
-    ? status.availableProviders
-    : PROVIDERS.map((item) => item.id);
+  const availableProviders: VerificationProvider[] = status.availableProviders ?? PROVIDERS.map((item) => item.id);
   const providerAvailable = availableProviders.includes(provider);
 
   const handleVerify = async () => {
     if (!providerAvailable) {
       setError(`${PROVIDERS.find((item) => item.id === provider)?.label ?? "This provider"} is not configured in this environment.`);
+      return;
+    }
+
+    if (!token) {
+      setError("Sign in again to verify this account.");
       return;
     }
 
@@ -205,7 +208,7 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
       const profile = await submitHumanVerification(walletAddress, {
         provider,
         proof: provider === "passport" ? undefined : provider === "mock" ? (proof.trim() || DEFAULT_MOCK_PROOF) : proof,
-      });
+      }, token);
       setStatus((current) => ({
         ...current,
         ...profile.humanVerification,

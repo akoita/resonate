@@ -57,8 +57,10 @@ export class HumanVerificationService {
   }
 
   private isProviderConfigured(provider: HumanVerificationProvider) {
+    // The mock passes anyone who knows its token, so it never stands in for a
+    // real provider, nor for a misspelled one.
     if (provider === "mock") {
-      return true;
+      return ["", "mock"].includes((process.env.HUMAN_VERIFICATION_PROVIDER || "").toLowerCase());
     }
 
     if (provider === "passport") {
@@ -76,7 +78,7 @@ export class HumanVerificationService {
       availableProviders,
       defaultProvider: this.isProviderConfigured(configuredProvider)
         ? configuredProvider
-        : (availableProviders[0] ?? "mock"),
+        : (availableProviders[0] ?? configuredProvider),
     };
   }
 
@@ -88,6 +90,10 @@ export class HumanVerificationService {
     const provider = (input.provider || this.getProvider()).toLowerCase();
 
     if (provider === "mock") {
+      if (!this.isProviderConfigured("mock")) {
+        throw new BadRequestException("Mock verification is not enabled in this environment.");
+      }
+
       const expectedProof = process.env.HUMAN_VERIFICATION_MOCK_PROOF || "resonate-human";
       if ((input.proof || "").trim() !== expectedProof) {
         throw new BadRequestException("Mock verification token is invalid.");

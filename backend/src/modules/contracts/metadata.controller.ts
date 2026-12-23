@@ -1233,6 +1233,7 @@ export class MetadataController {
     @Body()
     body: {
       tokenId: string;
+      chainId?: number;
       reporterAddr: string;
       evidenceURI?: string;
       counterStake: string;
@@ -1240,6 +1241,10 @@ export class MetadataController {
       primaryEvidence?: RightsEvidenceDraftInput;
     },
   ) {
+    // The column is a 32-bit integer.
+    if (body.chainId != null && !(Number.isInteger(body.chainId) && body.chainId > 0 && body.chainId <= 2_147_483_647)) {
+      throw new BadRequestException("chainId must be a valid chain number");
+    }
     if (
       !body.tokenId ||
       !body.reporterAddr ||
@@ -1897,14 +1902,17 @@ export class MetadataController {
   }
 
   /**
-   * Submit proof-of-humanity verification
+   * Submit proof-of-humanity verification (for the caller's own address)
    * POST /api/metadata/curators/:address/verification
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("curators/:address/verification")
   async verifyCuratorHumanity(
+    @Request() req: any,
     @Param("address") address: string,
     @Body() body: VerifyCuratorHumanityDto,
   ) {
+    await this.assertActsAsSelf(req, address, "address");
     const normalized = address.toLowerCase();
     const verification = await this.humanVerificationService.verify({
       walletAddress: normalized,
