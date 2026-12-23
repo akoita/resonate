@@ -70,6 +70,8 @@ export interface TasteMemorySettingsDto {
   socialMatchingEnabled: boolean;
   citySceneDiscoveryEnabled: boolean;
   agentPlaybackTrainingEnabled: boolean;
+  /** Browsing lists (Home, the catalog) include fully AI-generated releases. Never affects picks or charts. */
+  showAiGeneratedMusic: boolean;
   recommendationExplanationPreference: RecommendationExplanationPreference;
   resetAt: string | null;
 }
@@ -123,6 +125,7 @@ const DEFAULT_SETTINGS: Omit<TasteMemorySettingsDto, "resetAt"> = {
   socialMatchingEnabled: false,
   citySceneDiscoveryEnabled: false,
   agentPlaybackTrainingEnabled: true,
+  showAiGeneratedMusic: false,
   recommendationExplanationPreference: "balanced",
 };
 
@@ -255,6 +258,9 @@ export class TasteMemoryService {
     if (typeof input.agentPlaybackTrainingEnabled === "boolean") {
       data.agentPlaybackTrainingEnabled = input.agentPlaybackTrainingEnabled;
     }
+    if (typeof input.showAiGeneratedMusic === "boolean") {
+      data.showAiGeneratedMusic = input.showAiGeneratedMusic;
+    }
     const explanationPreference = normalizeExplanationPreference(input.recommendationExplanationPreference);
     if (explanationPreference) {
       data.recommendationExplanationPreference = explanationPreference;
@@ -271,6 +277,8 @@ export class TasteMemoryService {
           (data.citySceneDiscoveryEnabled as boolean | undefined) ?? DEFAULT_SETTINGS.citySceneDiscoveryEnabled,
         agentPlaybackTrainingEnabled:
           (data.agentPlaybackTrainingEnabled as boolean | undefined) ?? DEFAULT_SETTINGS.agentPlaybackTrainingEnabled,
+        showAiGeneratedMusic:
+          (data.showAiGeneratedMusic as boolean | undefined) ?? DEFAULT_SETTINGS.showAiGeneratedMusic,
         recommendationExplanationPreference:
           (data.recommendationExplanationPreference as string | undefined)
           ?? DEFAULT_SETTINGS.recommendationExplanationPreference,
@@ -746,6 +754,7 @@ function settingsDto(settings: {
   socialMatchingEnabled: boolean;
   citySceneDiscoveryEnabled: boolean;
   agentPlaybackTrainingEnabled: boolean;
+  showAiGeneratedMusic: boolean;
   recommendationExplanationPreference: string;
   resetAt: Date | null;
 }): TasteMemorySettingsDto {
@@ -753,6 +762,7 @@ function settingsDto(settings: {
     socialMatchingEnabled: settings.socialMatchingEnabled,
     citySceneDiscoveryEnabled: settings.citySceneDiscoveryEnabled,
     agentPlaybackTrainingEnabled: settings.agentPlaybackTrainingEnabled,
+    showAiGeneratedMusic: settings.showAiGeneratedMusic,
     recommendationExplanationPreference:
       normalizeExplanationPreference(settings.recommendationExplanationPreference) ?? "balanced",
     resetAt: settings.resetAt?.toISOString() ?? null,

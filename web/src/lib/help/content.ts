@@ -1602,7 +1602,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Fully AI-generated tracks are", "Where"],
             rows: [
-              ["Available", "Catalog, search, artist pages, playlists, direct links and playback."],
+              ["Available", "Search, artist pages, playlists, direct links and playback."],
+              ["Hidden unless you ask", "Home and the catalog. Turn on Show AI-generated music in Settings → Taste memory to see them there."],
               ["Left out", "Personalized recommendations, AI DJ picks, Trending and the activity that ranks Top Artists."],
               ["Never sold or paid", "No Buy, List or price controls, no marketplace listing, stem sale, paid licence or payout. Their stems show Not for sale."],
             ],
@@ -5502,7 +5503,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "What a fully AI-generated declaration changes",
-            text: "The track can still appear in the catalog and Browse stems and can still be opened and played directly. It will carry an AI-generated label and will not be promoted in recommendations, AI DJ, Trending, or Top Artists.",
+            text: "The track stays on your artist page and in search, and can be opened and played directly. It carries an AI-generated label. Home and the catalog show it only to listeners who turned on Show AI-generated music, and recommendations, AI DJ, Trending and Top Artists never promote it.",
           },
           {
             kind: "callout",
@@ -7331,7 +7332,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Manage your profile, notifications, library sources, and exactly how your listening shapes recommendations.",
     category: "account",
     audiences: ["everyone", "listener"],
-    keywords: ["settings", "privacy", "profile", "notifications", "taste memory", "preferences", "opt out", "cohorts", "data", "taste edits", "more of this", "less of this", "tell us what you want", "declared taste"],
+    keywords: ["settings", "privacy", "profile", "notifications", "taste memory", "preferences", "opt out", "cohorts", "data", "taste edits", "more of this", "less of this", "tell us what you want", "declared taste", "show ai-generated music", "hide ai music"],
     sections: [
       {
         id: "taste-memory",
@@ -7345,6 +7346,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Opt in or out of social taste matching, and control city and scene discovery.",
+              "Turn on Show AI-generated music to see fully AI-generated releases in Home and the catalog. It is off by default, and the AI DJ, recommendations and charts never pick them either way.",
               "Choose whether AI DJ playback trains your taste. Turning it off also pauses learning from player starts, skips, completions, loops, library saves and removals, and playlist additions.",
               "Hide or downrank signals, or reset your taste inputs.",
             ],

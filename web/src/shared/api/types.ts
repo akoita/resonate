@@ -2297,6 +2297,8 @@ export type TasteMemorySettings = {
   socialMatchingEnabled: boolean;
   citySceneDiscoveryEnabled: boolean;
   agentPlaybackTrainingEnabled: boolean;
+  /** Home and the catalog list fully AI-generated releases. Older servers omit it. */
+  showAiGeneratedMusic?: boolean;
   recommendationExplanationPreference: "compact" | "balanced" | "detailed";
   resetAt: string | null;
 };

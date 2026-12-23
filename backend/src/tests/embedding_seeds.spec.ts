@@ -24,6 +24,7 @@ const settings: TasteMemorySettingsDto = {
   socialMatchingEnabled: false,
   citySceneDiscoveryEnabled: false,
   agentPlaybackTrainingEnabled: true,
+  showAiGeneratedMusic: false,
   recommendationExplanationPreference: "balanced",
   resetAt: null,
 };

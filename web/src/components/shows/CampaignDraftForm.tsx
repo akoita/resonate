@@ -279,7 +279,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
 
     let active = true;
     const releasesPromise = isPrivileged
-      ? listPublishedReleases(100)
+      ? listPublishedReleases(100, undefined, { includeAiGenerated: true })
       : listMyReleases(token);
 
     releasesPromise
