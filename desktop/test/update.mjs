@@ -116,6 +116,10 @@ async function main() {
   child.unref();
   await until(`version ${OLD}`, 60_000);
   await until(`version ${NEW}`, 120_000);
+  if (windows) {
+    const { status } = spawnSync("reg", ["query", "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", "/s", "/f", "Resonate", "/d"]);
+    if (status === 0) throw new Error("Resonate is installed for every user, so updates would need an administrator.");
+  }
   console.log(`ok  ${OLD} installed ${NEW} and opened it`);
 }
 

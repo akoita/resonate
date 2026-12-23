@@ -29,6 +29,10 @@ product screens.
   and offers **Update**. It then downloads it, installs it and restarts
   (Windows installer, Linux AppImage). A Mac app, a portable `.exe` and a `.deb`
   can't replace themselves, so there the button downloads the new file
+- the Windows installer asks nothing: it installs for the current user, so
+  neither the install nor an update needs an administrator's permission. A copy
+  of 0.1.7 or earlier installed "for anyone who uses this computer" still asks at
+  every update; uninstalling it and installing again ends that
 - About Resonate shows the installed app's version beside the web app's
 - one surface: no system title bar or menu strip. The web app's top bar moves
   the window, holds Back and Forward, and leaves room for the system's own

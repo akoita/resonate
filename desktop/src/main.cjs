@@ -46,6 +46,8 @@ let controls = null;
 let pageReady = false;
 /** What a shortcut asked for while the app was still starting. */
 let pendingLaunch = null;
+/** The Windows installer adds this when it opens the new version. */
+let openedByUpdate = process.platform === "win32" && process.argv.includes("--updated");
 
 function openExternalSafely(targetUrl) {
   if (isOpenableExternally(targetUrl)) shell.openExternal(targetUrl);
@@ -213,6 +215,19 @@ function showMainWindow() {
   mainWindow.focus();
 }
 
+/**
+ * After an update the installer opens the app. When the person is using another
+ * app by then, Windows refuses it the focus and marks its taskbar icon red.
+ */
+function quietlyInFront(win) {
+  openedByUpdate = false;
+  setTimeout(() => {
+    if (win.isDestroyed() || win.isFocused()) return;
+    win.moveTop();
+    win.flashFrame(false);
+  }, 500);
+}
+
 function createMainWindow() {
   const win = new BrowserWindow({
     ...baseWindowOptions(),
@@ -228,6 +243,7 @@ function createMainWindow() {
 
   win.once("ready-to-show", () => {
     win.show();
+    if (openedByUpdate) quietlyInFront(win);
     if (config.openDevTools) webContents.openDevTools({ mode: "detach" });
   });
 
