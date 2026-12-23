@@ -94,16 +94,43 @@ describe("recentViewsSync", () => {
   });
 
   it("remembers an opened page here even when the account can't be reached", async () => {
+    account({});
+    await syncRecent("token", "u1");
     vi.mocked(saveRecentPages).mockRejectedValueOnce(new Error("offline"));
     rememberRecentView("token", "u1", view("a", NOW));
     expect(ids()).toEqual(["a"]);
     expect(sent()).toEqual([["a"]]);
   });
 
-  it("clears this browser first and reports when the account was not cleared", async () => {
+  it("never sends a page opened while plays were not remembered, even after the listener agrees", async () => {
+    recordRecentView("u1", view("before", NOW - 30));
+    account({ recording: false });
+    await syncRecent("token", "u1");
+    rememberRecentView("token", "u1", view("during", NOW - 20));
+    account({ recording: true });
+    await syncRecent("token", "u1");
+    expect(sent()).toEqual([]);
+    rememberRecentView("token", "u1", view("after", NOW - 10));
+    expect(sent()).toEqual([["after"]]);
+    expect(ids()).toEqual(["after", "during", "before"]);
+  });
+
+  it("dates opened pages in server time when this device's clock is wrong", async () => {
+    account({ serverTime: new Date(Date.now() + 600_000).toISOString() });
+    await syncRecent("token", "u1");
+    const opened = { kind: "release" as const, id: "a", title: "a", href: "/release/a" };
+    rememberRecentView("token", "u1", opened);
+    expect(readRecentViews("u1")[0].viewedAt).toBeGreaterThan(Date.now() + 590_000);
+  });
+
+  it("clears nothing when the account can't be reached, so Clear can be tried again", async () => {
     recordRecentView("u1", view("a", NOW - 10));
     vi.mocked(clearRecentListening).mockRejectedValueOnce(new Error("offline"));
     await expect(clearRecentEverywhere("token", "u1")).rejects.toThrow("offline");
+    expect(ids()).toEqual(["a"]);
+    vi.mocked(clearRecentListening).mockResolvedValueOnce({ clearedAt: new Date(NOW).toISOString() });
+    await clearRecentEverywhere("token", "u1");
     expect(ids()).toEqual([]);
+    expect(readRecentClearedAt("u1")).toBe(NOW);
   });
 });

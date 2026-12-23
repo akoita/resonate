@@ -58,8 +58,9 @@ appears as its Remix release.
   whatever only that browser had, so pages opened before sync existed, or
   offline, reach the other devices too.
 - **Permission:** the account keeps opened pages only while the listener lets
-  Resonate remember their plays (the same `recording` rule). Otherwise they stay
-  in the browser, and the account's list is emptied at the next read or save.
+  Resonate remember their plays (the same `recording` rule). Otherwise they are
+  never sent, not even after the listener later agrees (`localOnly` entries), and
+  the account's list is emptied at the next read or save.
   They are not telemetry and no other feature reads them. They are part of the
   data export and are deleted on erasure. Entries are validated on write and on
   read (same-origin links, http(s) or same-origin images).
@@ -68,8 +69,10 @@ appears as its Remix release.
 - **Clear** (`DELETE /listening/recent`) empties the list and hides everything
   up to that moment, plays included, on every device. It does not delete play
   history; Settings → Taste Memory reset does, and it empties this row as well.
-  When the account can't be reached, this device is cleared and the listener is
-  told the others were not.
+  When the account can't be reached, nothing is cleared and the listener is told
+  to try again.
+- **Clocks:** the server returns `serverTime`; a device whose clock is wrong dates
+  its opened pages in server time, so they compare correctly with a Clear.
 - **Layout:** a compact two-row tray (`HomeShelf` with `JumpBackInCard`), so the
   catalog stays near the top. A skeleton keeps the space while a stored session
   is restored (`html[data-session="stored"]`), and the row collapses when there

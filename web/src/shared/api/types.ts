@@ -5759,6 +5759,7 @@ export type ListeningRecent = {
   pages?: unknown[];
   /** Last Clear or taste reset; hides everything up to it, plays included. */
   clearedAt?: string | null;
+  serverTime?: string;
 };
 
 export type TrustTier = {

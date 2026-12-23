@@ -7,6 +7,8 @@ export interface RecentPages {
   pages: RecentPage[];
   /** The last Clear or taste reset: everything up to it is hidden, plays included. */
   clearedAt: string | null;
+  /** Lets a device with a wrong clock date what it opens in server time. */
+  serverTime: string;
 }
 
 /**
@@ -24,11 +26,16 @@ export class ListeningRecentPagesService {
     ]);
     const forgetBefore = latest(row?.clearedAt ?? null, memory.resetAt);
     const clearedAt = forgetBefore > 0 ? new Date(forgetBefore).toISOString() : null;
+    const serverTime = now.toISOString();
     if (!memory.recording) {
       if (Array.isArray(row?.pages) && row.pages.length > 0) await this.forget(userId);
-      return { pages: [], clearedAt };
+      return { pages: [], clearedAt, serverTime };
     }
-    return { pages: mergeRecentPages([row?.pages ?? []], { now: now.getTime(), forgetBefore }), clearedAt };
+    return {
+      pages: mergeRecentPages([row?.pages ?? []], { now: now.getTime(), forgetBefore }),
+      clearedAt,
+      serverTime,
+    };
   }
 
   async save(userId: string, pages: unknown[], now: Date = new Date()): Promise<{ saved: boolean }> {

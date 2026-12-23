@@ -297,8 +297,8 @@ export function JumpBackIn() {
           } catch {
             addToast({
               type: "error",
-              title: "Cleared on this device only",
-              message: "We couldn't reach your other devices. Try again in a moment.",
+              title: "Couldn't clear Jump back in",
+              message: "Nothing was removed. Try again in a moment.",
             });
           }
         }}

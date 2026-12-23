@@ -1,11 +1,21 @@
 import { clearRecentListening, getRecentListening, saveRecentPages, type RecentPlayItem } from "./api";
 import { JUMP_BACK_IN_LIMIT } from "./jumpBackIn";
-import { adoptAccountViews, clearRecent, recordRecentView, type RecentView } from "./recentViews";
+import {
+  adoptAccountViews,
+  clearRecent,
+  readRecentAccountState,
+  recordRecentView,
+  type RecentView,
+} from "./recentViews";
+
+/** Smaller differences are network time, not a wrong clock. */
+const MIN_CLOCK_OFFSET_MS = 5_000;
 
 /**
  * Keeps "Jump back in" the same on each of a listener's devices. Opened pages
  * are written to this browser first, then to the account. The account keeps
- * them only while the listener lets Resonate remember their plays.
+ * them only while the listener lets Resonate remember their plays; otherwise
+ * they are not sent at all.
  */
 
 /** Remembers an opened page here and on the account. */
@@ -15,8 +25,8 @@ export function rememberRecentView(
   view: Omit<RecentView, "viewedAt">,
 ): void {
   const entry = recordRecentView(userId, view);
-  // A failed save is sent again by the next `syncRecent`.
-  if (entry && token) void saveRecentPages(token, [entry]).catch(() => {});
+  // Until the account has said yes, and after a failed save, `syncRecent` sends it.
+  if (entry && token && readRecentAccountState(userId)?.recording) void saveRecentPages(token, [entry]).catch(() => {});
 }
 
 /**
@@ -26,15 +36,20 @@ export function rememberRecentView(
 export async function syncRecent(token: string, userId: string): Promise<RecentPlayItem[]> {
   const recent = await getRecentListening(token, { limit: JUMP_BACK_IN_LIMIT });
   if (recent.pages) {
-    const missing = adoptAccountViews(userId, { pages: recent.pages, clearedAt: recent.clearedAt });
-    if (recent.recording && missing.length > 0) void saveRecentPages(token, missing).catch(() => {});
+    const offset = (Date.parse(recent.serverTime ?? "") || Date.now()) - Date.now();
+    const missing = adoptAccountViews(userId, {
+      pages: recent.pages,
+      clearedAt: recent.clearedAt,
+      recording: recent.recording,
+      clockOffsetMs: Math.abs(offset) < MIN_CLOCK_OFFSET_MS ? 0 : offset,
+    });
+    if (missing.length > 0) void saveRecentPages(token, missing).catch(() => {});
   }
   return recent.items;
 }
 
-/** Clears this device at once, then the account. Rejects when only this device was cleared. */
+/** Clears the account, then this device. Rejects, with nothing cleared, when the account can't be reached. */
 export async function clearRecentEverywhere(token: string, userId: string): Promise<void> {
-  clearRecent(userId);
   const { clearedAt } = await clearRecentListening(token);
-  adoptAccountViews(userId, { pages: [], clearedAt });
+  clearRecent(userId, Date.parse(clearedAt));
 }
