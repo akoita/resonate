@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import {
   DESKTOP_DOWNLOADS,
   DESKTOP_SYSTEMS,
-  DESKTOP_VERSION,
   detectDesktopSystem,
   LINUX_DEB_DOWNLOAD,
   type DesktopSystem,
@@ -33,7 +32,7 @@ function Downloads() {
           <a className="ui-btn ui-btn-primary download-main__button" href={DESKTOP_DOWNLOADS[system]}>
             {t(`button.${system}`)}
           </a>
-          <p className="download-main__note">{t(`needs.${system}`, { version: DESKTOP_VERSION })}</p>
+          <p className="download-main__note">{t(`needs.${system}`)}</p>
           {system === "linux" && <a className="download-link" href={LINUX_DEB_DOWNLOAD}>{t("deb")}</a>}
         </div>
       ) : (

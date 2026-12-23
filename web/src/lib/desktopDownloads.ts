@@ -1,28 +1,22 @@
 /**
- * The desktop installers offered on /download. The files are the assets of a
- * GitHub pre-release published by the Desktop Preview workflow; the links
+ * The desktop installers offered on /download: always the newest published
+ * preview. The Desktop Preview workflow keeps these files of the
+ * `desktop-latest` GitHub release up to date under fixed names, and the links
  * start the download directly, so nobody has to visit GitHub.
- *
- * After publishing a new preview, change the two values below.
  */
-const PREVIEW_TAG = "desktop-preview-1";
-const VERSION = "0.1.0";
-
-const RELEASE_FILES = `https://github.com/akoita/resonate/releases/download/${PREVIEW_TAG}`;
-
-export const DESKTOP_VERSION = VERSION;
+const RELEASE_FILES = "https://github.com/akoita/resonate/releases/download/desktop-latest";
 
 export const DESKTOP_SYSTEMS = ["windows", "mac", "linux"] as const;
 export type DesktopSystem = (typeof DESKTOP_SYSTEMS)[number];
 
 export const DESKTOP_DOWNLOADS: Record<DesktopSystem, string> = {
-  windows: `${RELEASE_FILES}/Resonate-${VERSION}-win-x64-setup.exe`,
-  mac: `${RELEASE_FILES}/Resonate-${VERSION}-mac-arm64.dmg`,
-  linux: `${RELEASE_FILES}/Resonate-${VERSION}-linux-x86_64.AppImage`,
+  windows: `${RELEASE_FILES}/Resonate-win-x64-setup.exe`,
+  mac: `${RELEASE_FILES}/Resonate-mac-arm64.dmg`,
+  linux: `${RELEASE_FILES}/Resonate-linux-x86_64.AppImage`,
 };
 
 /** Debian and Ubuntu's own format, offered beside the AppImage. */
-export const LINUX_DEB_DOWNLOAD = `${RELEASE_FILES}/Resonate-${VERSION}-linux-amd64.deb`;
+export const LINUX_DEB_DOWNLOAD = `${RELEASE_FILES}/Resonate-linux-amd64.deb`;
 
 /**
  * The visitor's computer, or null on a phone, a tablet or anything unknown.

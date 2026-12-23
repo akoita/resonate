@@ -104,11 +104,12 @@ duplicate those values.
   reached.
 - `window.resonateDesktop` is the bridge to the web app: `platform`,
   `features`, `getRuntime()`, `selectAudioFiles()`, `showMainWindow()` and
-  `onCommand()`. See `docs/architecture/desktop_app.md`.
+  `onCommand()`, `getUpdate()`, `onUpdate()` and `installUpdate()`. See `docs/architecture/desktop_app.md`.
 
 ## Tests
 
 ```bash
 npm test             # policies, connection and menus, without a window
 npm run test:smoke   # the real app against a small local server
+npm run test:update  # updates a packaged app for real (Linux here, Windows in CI)
 ```

@@ -44,6 +44,7 @@ const MIGRATED_FILES = [
   "src/components/settings/FeedbackPromptToggle.tsx",
   "src/components/settings/LanguageSelect.tsx",
   "src/components/settings/LanguageSettingsPanel.tsx",
+  "src/components/system/DesktopUpdatePrompt.tsx",
   "src/components/system/UpdateAvailablePrompt.tsx",
   "src/components/ui/AboutModal.tsx",
   "src/components/ui/ConfirmDialog.tsx",

@@ -44,6 +44,13 @@ it("places the mini player inside the screen's free area", () => {
   assert.deepEqual(policy.miniPlayerPosition({ x: -1920, y: 0, width: 1920, height: 1040 }), { x: -384, y: 896 });
 });
 
+it("opens a window that fits the screen and uses a large one", () => {
+  assert.deepEqual(policy.windowSize({ width: 1920, height: 1040 }), { width: 1766, height: 957 });
+  assert.deepEqual(policy.windowSize({ width: 3840, height: 2100 }), { width: 1920, height: 1200 });
+  assert.deepEqual(policy.windowSize({ width: 1280, height: 680 }), { width: 1178, height: 640 });
+  assert.deepEqual(policy.windowSize({ width: 960, height: 600 }), { width: 960, height: 600 });
+});
+
 describe("Connection", () => {
   function setup(answers) {
     const log = [];
@@ -107,4 +114,74 @@ it("offers playback and history on every system, developer tools only when asked
     assert.equal(JSON.stringify(template).includes("toggleDevTools"), false);
     assert.equal(template[0].role === "appMenu", isMac);
   }
+});
+
+describe("Updates", () => {
+  const { EventEmitter } = require("node:events");
+  const { Updates, updateMethod } = require("../src/updates.cjs");
+
+  function setup(method = "install") {
+    const log = [];
+    const updater = Object.assign(new EventEmitter(), {
+      checkForUpdates: async () => log.push("check"),
+      downloadUpdate: async () => log.push("download"),
+      quitAndInstall: (silent, restart) => log.push(`install ${silent} ${restart}`),
+    });
+    const timers = [];
+    const updates = new Updates({
+      updater,
+      method,
+      openExternal: (url) => log.push(`open ${url}`),
+      onState: (state) => log.push(state.status),
+      schedule: (run, ms) => timers.push({ run, ms }),
+    });
+    return { log, updater, updates, timers };
+  }
+
+  it("installs and restarts only after the person asks", () => {
+    const { log, updater, updates } = setup();
+    assert.equal(updater.autoDownload, false);
+    updates.install();
+    assert.deepEqual(log, []);
+    updater.emit("update-available", { version: "0.1.7" });
+    assert.equal(updates.state.version, "0.1.7");
+    updates.install();
+    updates.install();
+    updater.emit("update-downloaded");
+    assert.deepEqual(log, ["available", "downloading", "download", "restarting", "install true true"]);
+  });
+
+  it("offers another try after a failed install, and stays quiet about a failed check", () => {
+    const { log, updater, updates } = setup();
+    updater.emit("error", new Error("offline"));
+    assert.equal(updates.state.status, "none");
+    updater.emit("update-available", { version: "0.1.7" });
+    updates.install();
+    updater.emit("error", new Error("checksum"));
+    assert.equal(updates.state.status, "failed");
+    updates.install();
+    assert.equal(log.filter((entry) => entry === "download").length, 2);
+  });
+
+  it("opens the download where the app can't replace itself", () => {
+    const url = updateMethod({ platform: "darwin", env: {} });
+    const { log, updater, updates } = setup(url);
+    updater.emit("update-available", { version: "0.1.7" });
+    updates.install();
+    assert.deepEqual(log, ["available", `open ${url}`]);
+    assert.equal(updates.state.method, "download");
+    assert.equal(updateMethod({ platform: "win32", env: {} }), "install");
+    assert.match(updateMethod({ platform: "win32", env: { PORTABLE_EXECUTABLE_FILE: "x" } }), /portable\.exe$/);
+    assert.equal(updateMethod({ platform: "linux", env: { APPIMAGE: "/a" } }), "install");
+    assert.match(updateMethod({ platform: "linux", env: {} }), /\.deb$/);
+  });
+
+  it("keeps checking after a check fails", async () => {
+    const { log, updater, updates, timers } = setup();
+    updater.checkForUpdates = async () => { throw new Error("offline"); };
+    updates.start();
+    await timers[0].run();
+    assert.equal(timers.length, 2);
+    assert.deepEqual(log, []);
+  });
 });

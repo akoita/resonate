@@ -140,6 +140,20 @@
     "refresh": "Refresh",
     "dismiss": "Dismiss update notification"
   },
+  "DesktopUpdate": {
+    "title": "A new version of the app is ready",
+    "restartsAlone": "Resonate closes and reopens by itself.",
+    "installOver": "Download it, then install it over this one.",
+    "update": "Update",
+    "download": "Download",
+    "downloading": "Downloading the update",
+    "restarting": "Installing the update",
+    "failed": "The update didn't work",
+    "failedHint": "Check your internet connection, then try again.",
+    "downloadInstead": "Or download it.",
+    "tryAgain": "Try again",
+    "dismiss": "Hide this update"
+  },
   "AppShell": {
     "skipToContent": "Skip to main content"
   },
@@ -766,9 +780,9 @@
       "linux": "Linux"
     },
     "needs": {
-      "windows": "Early version {version}, for Windows 10 or 11.",
-      "mac": "Early version {version}, for Macs with an Apple chip (M1 or newer).",
-      "linux": "Early version {version}, an AppImage for 64-bit computers."
+      "windows": "Early version, for Windows 10 or 11.",
+      "mac": "Early version, for Macs with an Apple chip (M1 or newer).",
+      "linux": "Early version, an AppImage for 64-bit computers."
     },
     "deb": "Debian or Ubuntu: download the .deb",
     "others": "Other computers:",

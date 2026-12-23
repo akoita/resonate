@@ -123,7 +123,7 @@ export default function PlayerBar() {
                 <img src={artworkUrl} alt={currentTrack.title} className="player-artwork" />
               </>
             ) : (
-              <div className="player-artwork-placeholder">🎵</div>
+              <div className="player-artwork-placeholder" aria-hidden="true">♪</div>
             )}
             <div className="player-details">
               {/* A paused player holds its titles still: no idle animation (#2436). */}

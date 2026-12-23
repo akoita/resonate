@@ -4,7 +4,9 @@ name: Desktop Preview
 # direct downloads instead of a workflow artifact behind a GitHub sign-in.
 # It publishes the exact files of a finished Desktop Release Artifacts run on
 # main; it builds nothing, deploys nothing, and is not a software release: the
-# tag is `desktop-preview-<number>`, never `v*`
+# tag is `desktop-preview-<number>`, never `v*`. It then points `desktop-latest`
+# at it: the files behind the web app's Download page, under fixed names, and
+# the feed installed apps read to update themselves
 # (docs/operations/release_process.md, "Publish A Desktop Preview").
 
 on:
@@ -81,12 +83,14 @@ jobs:
         run: |
           set -euo pipefail
           tag="desktop-preview-${PREVIEW}"
-          for pattern in '*-setup.exe' '*-portable.exe' '*.dmg' '*.AppImage' '*.deb'; do
+          for pattern in '*-setup.exe' '*-portable.exe' '*.dmg' '*.AppImage' '*.deb' \
+            'latest.yml' 'latest-mac.yml' 'latest-linux.yml'; do
             if ! compgen -G "installers/${pattern}" >/dev/null; then
               echo "::error::The build has no ${pattern} file."
               exit 1
             fi
           done
+          mkdir feed && mv installers/latest*.yml feed/
           (cd installers && sha256sum -- * > "${RUNNER_TEMP}/SHA256SUMS")
           mv "${RUNNER_TEMP}/SHA256SUMS" installers/SHA256SUMS
 
@@ -98,3 +102,31 @@ jobs:
             --prerelease \
             --latest=false
           echo "Published ${tag}: $(gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" --json url --jq .url)" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Offer it to the Download page and to installed apps
+        run: |
+          set -euo pipefail
+          files="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/desktop-preview-${PREVIEW}"
+          version="$(sed -n 's/^version: //p' feed/latest.yml)"
+          [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No version in the update feed."; exit 1; }
+          sed -i -E "s#^((  - )?(url|path): )#\1${files}/#" feed/*.yml
+
+          mkdir latest
+          for file in installers/Resonate-*; do
+            name="$(basename "${file}")"
+            cp "${file}" "latest/${name/-${version}-/-}"
+          done
+
+          if ! gh release view desktop-latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create desktop-latest \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "Resonate desktop, latest preview" \
+              --notes "The newest desktop preview, under file names that never change. The Desktop Preview workflow keeps it up to date." \
+              --prerelease \
+              --latest=false
+          fi
+          # The feed goes last: it makes installed apps offer the update.
+          gh release upload desktop-latest latest/* --repo "${GITHUB_REPOSITORY}" --clobber
+          gh release upload desktop-latest feed/*.yml --repo "${GITHUB_REPOSITORY}" --clobber
+          echo "Installed apps now update to ${version}." >> "${GITHUB_STEP_SUMMARY}"

@@ -9,8 +9,11 @@ files:
   - package.json
 asar: true
 compression: normal
-# No auto-update yet, so no update metadata; the workflow uploads the files.
-publish: null
+# Where an installed app looks for updates (src/updates.cjs). The builder only
+# writes the feed files; the Desktop Preview workflow uploads everything.
+publish:
+  provider: generic
+  url: https://github.com/akoita/resonate/releases/download/desktop-latest
 win:
   target:
     - nsis

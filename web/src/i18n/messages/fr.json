@@ -140,6 +140,20 @@
     "refresh": "Actualiser",
     "dismiss": "Ignorer la notification de mise à jour"
   },
+  "DesktopUpdate": {
+    "title": "Une nouvelle version de l’application est prête",
+    "restartsAlone": "Resonate se ferme et se rouvre tout seul.",
+    "installOver": "Téléchargez-la, puis installez-la par-dessus celle-ci.",
+    "update": "Mettre à jour",
+    "download": "Télécharger",
+    "downloading": "Téléchargement de la mise à jour",
+    "restarting": "Installation de la mise à jour",
+    "failed": "La mise à jour n’a pas fonctionné",
+    "failedHint": "Vérifiez votre connexion internet, puis réessayez.",
+    "downloadInstead": "Ou téléchargez-la.",
+    "tryAgain": "Réessayer",
+    "dismiss": "Masquer cette mise à jour"
+  },
   "AppShell": {
     "skipToContent": "Aller au contenu principal"
   },
@@ -766,9 +780,9 @@
       "linux": "Linux"
     },
     "needs": {
-      "windows": "Version préliminaire {version}, pour Windows 10 ou 11.",
-      "mac": "Version préliminaire {version}, pour les Mac avec une puce Apple (M1 ou plus récente).",
-      "linux": "Version préliminaire {version}, au format AppImage pour les ordinateurs 64 bits."
+      "windows": "Version préliminaire, pour Windows 10 ou 11.",
+      "mac": "Version préliminaire, pour les Mac avec une puce Apple (M1 ou plus récente).",
+      "linux": "Version préliminaire, au format AppImage pour les ordinateurs 64 bits."
     },
     "deb": "Debian ou Ubuntu : télécharger le .deb",
     "others": "Autres ordinateurs :",

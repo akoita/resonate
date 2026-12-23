@@ -93,6 +93,7 @@ import { useAuth } from "../components/auth/AuthProvider";
 import { useToast } from "../components/ui/Toast";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { useWorkingImage } from "../hooks/useWorkingImage";
 import { finishCountedPlay, isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent, startCountedPlay } from "./api";
 import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent";
 import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
@@ -511,7 +512,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [progress, setProgress] = useState(0);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [artworkUrl, setArtworkUrl] = useState<string | null>(null);
+    const [loadedArtworkUrl, setArtworkUrl] = useState<string | null>(null);
+    const artworkUrl = useWorkingImage(loadedArtworkUrl);
     const [volume, setVolumeState] = useState(0.8);
     const [muted, setMuted] = useState(false);
     const [shuffle, setShuffle] = useState(false);

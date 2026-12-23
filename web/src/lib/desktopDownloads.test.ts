@@ -32,7 +32,7 @@ describe("download links", () => {
     expect(DESKTOP_DOWNLOADS.mac).toMatch(/\.dmg$/);
     expect(DESKTOP_DOWNLOADS.linux).toMatch(/\.AppImage$/);
     for (const url of [...Object.values(DESKTOP_DOWNLOADS), LINUX_DEB_DOWNLOAD]) {
-      expect(url).toMatch(/^https:\/\/github\.com\/akoita\/resonate\/releases\/download\/desktop-preview-\d+\//);
+      expect(url).toMatch(/^https:\/\/github\.com\/akoita\/resonate\/releases\/download\/desktop-latest\/Resonate-/);
     }
   });
 });

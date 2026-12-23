@@ -83,6 +83,14 @@ each one through `web/src/lib/desktopApp.ts` and does nothing special without it
 | Start and errors | `src/connection.cjs` checks the server before each load; `src/start/` is the screen | nothing |
 | Mini player | recognises the window name `resonate-mini-player`, makes it frameless and always on top, closes it with its page | `lib/miniPlayer.ts` opens it; React renders into it, so there is one player |
 | Commands | menu, Dock | `DesktopCommands` in `components/player/MiniPlayer.tsx` |
+| Updates | `src/updates.cjs`, `electron-updater` | `components/system/DesktopUpdatePrompt.tsx` |
+
+An update starts only when the person asks. The page can ask the shell to
+install the update it found, never which one: the feed's address is baked into
+the package. The downloaded file must match the feed's SHA-512. Without a
+signing certificate that proves the file is the published one, not who
+published it, so write access to the repository's releases is the trust
+boundary.
 
 Electron exposes Document Picture-in-Picture but closes its window at once
 ([electron#39633](https://github.com/electron/electron/issues/39633)), so the
@@ -97,7 +105,7 @@ Planned follow-up capabilities:
 - macOS signing/notarization
 - Linux AppImage/deb QA
 - deep-link protocol handlers for auth callbacks or app links
-- auto-update channel and signing strategy
+- signing strategy, and with it updates that prove who made them
 - notification integration for long-running upload or marketplace events
 
 ## Security Posture

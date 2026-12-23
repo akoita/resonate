@@ -11,6 +11,7 @@ const requiredFiles = [
   "src/runtime-config.cjs",
   "src/connection.cjs",
   "src/menu.cjs",
+  "src/updates.cjs",
   "src/window-policy.cjs",
   "src/start/start.html",
   "src/start/icon.png",

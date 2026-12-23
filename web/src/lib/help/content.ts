@@ -8015,7 +8015,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     status: "partial",
-    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate"],
+    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version"],
     sections: [
       {
         id: "about",
@@ -8040,7 +8040,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Still maturing",
-            text: "The app doesn't update itself yet. Come back to the download page for the latest version.",
+            text: "This is an early version. If an update doesn't work, install the latest one from the download page.",
           },
         ],
       },
@@ -8055,6 +8055,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Open the file. The download page shows the steps for your computer.",
               "Your computer may warn you, because the app isn't signed yet. Only continue with a file from that page.",
             ],
+          },
+        ],
+      },
+      {
+        id: "update",
+        heading: "Update it",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "When a new version is ready, the app says so at the bottom of the window. Choose Update: the app downloads it, closes and opens again as the new version. On a Mac the button downloads the new version, and you install it over the old one.",
           },
         ],
       },
