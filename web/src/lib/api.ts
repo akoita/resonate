@@ -5119,6 +5119,23 @@ export function resolveTakedownNotice(
   );
 }
 
+/** Admin: open disputes, oldest first. */
+export function listPendingDisputes<T>(token: string, limit = 50) {
+  return apiRequest<T[]>(`/metadata/disputes/pending?limit=${limit}`, {}, token);
+}
+
+export function markDisputeUnderReview(token: string, id: string) {
+  return apiRequest<unknown>(`/metadata/disputes/${encodeURIComponent(id)}/review`, { method: "PATCH" }, token);
+}
+
+export function resolveDispute(token: string, id: string, outcome: string, stepUpProof?: string) {
+  return apiRequest<unknown>(
+    `/metadata/disputes/${encodeURIComponent(id)}/resolve`,
+    { method: "PATCH", body: JSON.stringify({ outcome }), headers: stepUpHeaders(stepUpProof) },
+    token,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Your listening: the signed-in listener's own stats, from the plays they let
 // Resonate remember. Local files send no play events, so they never count.

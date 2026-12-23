@@ -1,17 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signInAsStaff } from "./auth.setup";
 
 /** "Tell us" (#3034): two taps, says only what kind of page it was, and can be switched off. */
 const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (role: string) =>
   `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: "tester-3034", role, iat: 1700000000, exp: 1900000000 })}.mock-signature`;
 
-async function open(page: Page, path: string, { role = "listener", enabled = true } = {}) {
+async function open(page: Page, path: string, { enabled = true } = {}) {
   const sent: string[] = [];
   await page.addInitScript((jwt) => {
     localStorage.setItem("resonate.token", jwt);
     localStorage.setItem("resonate.address", "0x742d35cc6634c0532925a3b844bc9e7595f1ea2c");
     localStorage.setItem("resonate.mock_auth", "true");
-  }, token(role));
+  }, token("listener"));
   await page.route("**/config/surfaces", (route) => route.fulfill({ json: { surfaces: { feedback: enabled } } }));
   await page.route("**/support/feedback", (route) => {
     sent.push(route.request().postData() ?? "");
@@ -73,7 +74,9 @@ test("an operator reads all feedback for one page", async ({ page }) => {
       }] : [],
     } });
   });
-  await open(page, "/admin/support", { role: "operator" });
+  await open(page, "/help");
+  await signInAsStaff(page, "operator");
+  await page.goto("/admin/support");
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
   await page.getByLabel("Page", { exact: true }).selectOption({ label: "/release/[id] (2)" });
   await expect(page.getByText("I looked for the share button.")).toBeVisible();

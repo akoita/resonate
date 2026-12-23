@@ -1652,7 +1652,16 @@ export class MetadataController {
    * Resolve a dispute (admin)
    * PATCH /api/metadata/disputes/:id/resolve
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/resolve")
+  @RequireStepUp()
+  @AdminAudit("dispute.resolved", (c) => ({
+    detail: {
+      disputeId: auditRef(c.params.id),
+      outcome: auditCode(auditBody(c).outcome, ["upheld", "rejected", "inconclusive"] as const),
+    },
+  }))
   async resolveDispute(
     @Param("id") id: string,
     @Body() body: { outcome: string },
@@ -1667,7 +1676,10 @@ export class MetadataController {
    * Get pending disputes (admin queue)
    * GET /api/metadata/disputes/pending
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Get("disputes/pending")
+  @AdminAudit("disputes.queue_viewed")
   async getPendingDisputes(@Query("limit") limitStr?: string) {
     const limit = Math.min(parseInt(limitStr || "20"), 100);
     return this.contractsService.getPendingDisputes(limit);
@@ -1686,16 +1698,22 @@ export class MetadataController {
    * Mark dispute as under review (admin)
    * PATCH /api/metadata/disputes/:id/review
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/review")
+  @AdminAudit("dispute.review_started", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async markDisputeUnderReview(@Param("id") id: string) {
     return this.contractsService.markDisputeUnderReview(id);
   }
 
   /**
-   * Escalate dispute into DAO jury arbitration
+   * Escalate dispute into DAO jury arbitration (admin)
    * PATCH /api/metadata/disputes/:id/escalate-jury
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/escalate-jury")
+  @AdminAudit("dispute.escalated_to_jury", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async escalateDisputeToJury(
     @Param("id") id: string,
     @Body() body: EscalateDisputeToJuryDto,
@@ -1722,10 +1740,14 @@ export class MetadataController {
   }
 
   /**
-   * Finalize jury decision once majority or deadline is reached
+   * Finalize jury decision once majority or deadline is reached (admin)
    * PATCH /api/metadata/disputes/:id/finalize-jury
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/finalize-jury")
+  @RequireStepUp()
+  @AdminAudit("dispute.jury_finalized", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async finalizeJuryDecision(@Param("id") id: string) {
     return this.contractsService.finalizeJuryDecision(id);
   }

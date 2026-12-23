@@ -924,5 +924,14 @@
     "stepOpen": "Ouvrez la <link>liste des distributeurs gratuits</link> et choisissez-en un qui donne de l’ETH sur {network}. Certains demandent de se connecter.",
     "stepPaste": "Collez-y votre adresse et demandez l’ETH de test.",
     "stepBack": "Revenez ici une minute plus tard et réessayez."
+  },
+  "NotFound": {
+    "title": "Page introuvable",
+    "lead": "Cette adresse ne mène à aucune page. La page a peut-être été déplacée, ou le lien contient une erreur.",
+    "home": "Aller à l’accueil",
+    "opening": "Chargement…",
+    "unavailableTitle": "Impossible de vérifier votre accès",
+    "unavailableLead": "Le serveur n’a pas répondu. Réessayez dans un instant.",
+    "retry": "Réessayer"
   }
 }

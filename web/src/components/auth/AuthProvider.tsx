@@ -18,6 +18,8 @@ import {
   SA_ADDRESS_KEY,
   TOKEN_KEY,
 } from "../../lib/authSession";
+import { isStaffRole } from "../../lib/staffPages";
+import { closeStaffSession, openStaffSession } from "../../lib/staffSession";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import type { WebAuthnMode } from "@zerodev/passkey-validator";
 import { useToast } from "../ui/Toast";
@@ -348,6 +350,15 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       window.removeEventListener(AUTH_INVALIDATED_EVENT, handleInvalidated);
     };
   }, [clearAuthState]);
+
+  // Staff pages are checked on the web server, which cannot read this browser's
+  // stored session: hand it over for admins and operators, take it back after.
+  const staffToken = isStaffRole(role) ? token : null;
+  useEffect(() => {
+    if (!sessionChecked) return;
+    if (staffToken) void openStaffSession(staffToken);
+    else void closeStaffSession();
+  }, [sessionChecked, staffToken]);
 
   const refreshWallet = useCallback(async () => {
     if (!token || !address) return;

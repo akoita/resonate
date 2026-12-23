@@ -24,6 +24,7 @@ const MIGRATED_FILES = [
   "src/components/layout/AppShell.tsx",
   "src/components/layout/GlobalPlaylistPanel.tsx",
   "src/components/layout/HistoryButtons.tsx",
+  "src/components/layout/NotFoundView.tsx",
   "src/components/layout/PlayerBar.tsx",
   "src/components/layout/Sidebar.tsx",
   "src/components/layout/Topbar.tsx",

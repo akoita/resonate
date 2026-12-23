@@ -555,7 +555,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Admins and operators can open Users in the sidebar. Admins can also suspend or close an account from a person's record; operators can read everything but cannot change an account. Anyone else sees a message that the page is for admins and operators only.",
+            text: "Admins and operators can open Users in the sidebar. Admins can also suspend or close an account from a person's record; operators can read everything but cannot change an account. For anyone else, staff pages don't exist: the address shows Page not found.",
           },
           {
             kind: "callout",

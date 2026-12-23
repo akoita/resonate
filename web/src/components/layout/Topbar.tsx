@@ -4,11 +4,13 @@ import type React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations, type Messages } from "next-intl";
+import { useAuth } from "../auth/AuthProvider";
 import ConnectButton from "../auth/ConnectButton";
 import { FeedbackButton } from "../feedback/FeedbackButton";
 import NotificationBell from "../notifications/NotificationBell";
 import { HistoryButtons } from "./HistoryButtons";
 import TopbarSearch from "./TopbarSearch";
+import { isStaffPage, isStaffRole } from "../../lib/staffPages";
 import { useUIStore } from "../../lib/uiStore";
 import "../../styles/topbar-search.css";
 
@@ -69,15 +71,20 @@ const ROUTE_TITLES: Array<[string, RouteTitleKey]> = [
   ["/report", "report"],
 ];
 
-/** The message key for the page title shown in the top bar. */
-export function routeTitleKey(pathname: string | null): RouteTitleKey {
+/**
+ * The message key for the page title shown in the top bar. A staff page is only
+ * named to staff: for anyone else that address is "Page not found".
+ */
+export function routeTitleKey(pathname: string | null, role: string | null = null): RouteTitleKey {
   if (!pathname || pathname === "/") return "discover";
+  if (isStaffPage(pathname) && !isStaffRole(role)) return "discover";
   return ROUTE_TITLES.find(([route]) => pathname === route || pathname.startsWith(`${route}/`))?.[1] ?? "discover";
 }
 
 export default function Topbar({ title, actions }: TopbarProps) {
   const pathname = usePathname();
   const t = useTranslations("Topbar");
+  const { role } = useAuth();
   const { togglePlaylistPanel, isPlaylistPanelOpen, isDockAvailable, toggleSidebar, isSidebarOpen } = useUIStore();
 
   return (
@@ -98,7 +105,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
           </svg>
         </button>
         <HistoryButtons />
-        <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname)}`)}</div>
+        <div className="topbar-title">{title ?? t(`routes.${routeTitleKey(pathname, role)}`)}</div>
       </div>
       <TopbarSearch />
       <div className="topbar-actions">
