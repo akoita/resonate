@@ -32,3 +32,9 @@ if ($r) {
   [M]::mouse_event(8,0,0,0,[UIntPtr]::Zero); [M]::mouse_event(16,0,0,0,[UIntPtr]::Zero); Start-Sleep 3; Shot "4-right-click"
 }
 Stop-Process -Id $p.Id -Force
+
+# The pictures also go to the log, as text.
+Get-ChildItem look\*.png | ForEach-Object {
+  $i=[System.Drawing.Image]::FromFile($_.FullName); $m=New-Object System.IO.MemoryStream
+  $i.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg); $t=[Convert]::ToBase64String($m.ToArray())
+  for($k=0;$k -lt $t.Length;$k+=1000){ Write-Host "PIC $($_.BaseName) $($t.Substring($k,[Math]::Min(1000,$t.Length-$k)))" } }
