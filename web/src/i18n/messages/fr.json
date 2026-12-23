@@ -192,6 +192,8 @@
   },
   "About": {
     "version": "Version",
+    "desktopApp": "Application de bureau",
+    "webApp": "Application web",
     "server": "Serveur",
     "userGuide": "Guide d’utilisation",
     "learn": "Apprendre à utiliser Resonate →",

@@ -29,6 +29,7 @@ product screens.
   and offers **Update**. It then downloads it, installs it and restarts
   (Windows installer, Linux AppImage). A Mac app, a portable `.exe` and a `.deb`
   can't replace themselves, so there the button downloads the new file
+- About Resonate shows the installed app's version beside the web app's
 - one surface: no system title bar or menu strip. The web app's top bar moves
   the window, holds Back and Forward, and leaves room for the system's own
   window buttons

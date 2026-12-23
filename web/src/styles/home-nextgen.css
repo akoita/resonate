@@ -352,6 +352,7 @@
   border-radius: 16px;
   background: rgba(22, 22, 22, 0.72);
   color: #fff;
+  font-family: inherit;
   cursor: pointer;
   text-align: left;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);

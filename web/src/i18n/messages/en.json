@@ -192,6 +192,8 @@
   },
   "About": {
     "version": "Version",
+    "desktopApp": "Desktop app",
+    "webApp": "Web app",
     "server": "Server",
     "userGuide": "User guide",
     "learn": "Learn how to use Resonate →",
