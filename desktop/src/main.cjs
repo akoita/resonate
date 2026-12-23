@@ -219,12 +219,10 @@ function showMainWindow() {
  * After an update the installer opens the app. When the person is using another
  * app by then, Windows refuses it the focus and marks its taskbar icon red.
  */
-function quietlyInFront(win) {
+function clearAttentionMark(win) {
   openedByUpdate = false;
   setTimeout(() => {
-    if (win.isDestroyed() || win.isFocused()) return;
-    win.moveTop();
-    win.flashFrame(false);
+    if (!win.isDestroyed()) win.flashFrame(false);
   }, 500);
 }
 
@@ -243,7 +241,7 @@ function createMainWindow() {
 
   win.once("ready-to-show", () => {
     win.show();
-    if (openedByUpdate) quietlyInFront(win);
+    if (openedByUpdate) clearAttentionMark(win);
     if (config.openDevTools) webContents.openDevTools({ mode: "detach" });
   });
 
