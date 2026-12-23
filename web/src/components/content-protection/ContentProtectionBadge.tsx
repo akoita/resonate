@@ -230,5 +230,5 @@ const noteStyle: React.CSSProperties = {
   marginTop: "10px",
   fontSize: "11px",
   lineHeight: 1.5,
-  color: "rgba(255,255,255,0.42)",
+  color: "var(--r-on-surface-muted)",
 };

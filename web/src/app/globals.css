@@ -1454,7 +1454,7 @@ button.user-profile {
 }
 
 .player-action-unavailable-item small {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -4721,7 +4721,7 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
 }
 
 .library-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--r-on-surface-muted);
 }
 
 .library-search-clear {
@@ -4879,7 +4879,7 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
 }
 
 .library-item:hover .library-item-drag-handle {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .library-item-drag-handle:active {
@@ -4964,7 +4964,7 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
   height: 32px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--r-on-surface-muted);
   cursor: pointer;
   border-radius: 8px;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -8640,7 +8640,7 @@ a.listener-cohort-detail__action:focus-visible {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   font-weight: 600;
 }
 
@@ -8992,7 +8992,7 @@ a.listener-cohort-detail__action:focus-visible {
 
 .playlist-card-meta {
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .playlist-card-actions {
@@ -9105,7 +9105,7 @@ a.listener-cohort-detail__action:focus-visible {
 
 .playlist-empty-text {
   font-size: 1.25rem;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 
 /* Modals */
@@ -9216,7 +9216,7 @@ a.listener-cohort-detail__action:focus-visible {
 
 .playlist-modal-item-meta {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .playlist-modal-actions {
@@ -9282,7 +9282,7 @@ a.listener-cohort-detail__action:focus-visible {
   font-size: 0.9rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   letter-spacing: 0.05em;
   margin-bottom: 0.5rem;
 }
@@ -9356,7 +9356,7 @@ a.listener-cohort-detail__action:focus-visible {
   background: rgba(255, 255, 255, 0.05);
   padding: 2px 6px;
   border-radius: 10px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 
 .sidebar-nested {
@@ -10001,7 +10001,7 @@ a.listener-cohort-detail__action:focus-visible {
 }
 
 .gpp-track-item:hover .gpp-track-drag-handle {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .gpp-track-drag-handle:active {
@@ -10038,7 +10038,7 @@ a.listener-cohort-detail__action:focus-visible {
 
 .gpp-track-artist {
   font-size: 0.65rem;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--r-on-surface-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -10101,7 +10101,7 @@ a.listener-cohort-detail__action:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 
 /* Playlist cover: the same mosaic the Library cards show, at row size. */
@@ -10141,7 +10141,7 @@ a.listener-cohort-detail__action:focus-visible {
 
 .gpp-meta {
   font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--r-on-surface-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -10174,7 +10174,7 @@ a.listener-cohort-detail__action:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--r-on-surface-muted);
 }
 
 .gpp-track-item.playing .gpp-track-cover {
@@ -10366,7 +10366,7 @@ tr[draggable="true"]:hover {
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   font-weight: 600;
 }
 
@@ -10412,7 +10412,7 @@ tr[draggable="true"]:hover {
 
 .playlist-count {
   font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   background: rgba(255, 255, 255, 0.05);
   padding: 2px 6px;
   border-radius: 10px;
@@ -10452,7 +10452,7 @@ tr[draggable="true"]:hover {
 
 .folder-count {
   font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 
 /* Nested playlists inside folders */
@@ -10513,7 +10513,7 @@ tr[draggable="true"]:hover {
 
 .empty-library-hint {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--r-on-surface-muted);
   text-align: center;
   padding: 1rem;
   font-style: italic;
@@ -11166,7 +11166,7 @@ tr[draggable="true"]:hover {
 }
 
 .artist-community-discord__hint {
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -11208,7 +11208,7 @@ tr[draggable="true"]:hover {
 }
 
 .artist-community-discord__toggle small {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   line-height: 1.4;
 }

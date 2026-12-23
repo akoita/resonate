@@ -214,7 +214,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .local-file-dialog__grid {
@@ -228,7 +228,7 @@
 }
 
 .local-file-dialog__field input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--r-on-surface-muted);
 }
 
 .local-file-dialog__field input:disabled {
@@ -240,7 +240,7 @@
   align-self: center;
   margin: 0;
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 /* "Look up details" in Edit album (#2538). */

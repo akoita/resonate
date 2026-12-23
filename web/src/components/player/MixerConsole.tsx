@@ -353,7 +353,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
 
                 .mixer-track-name {
                     font-size: 10px;
-                    color: rgba(255, 255, 255, 0.5);
+                    color: var(--r-on-surface-muted);
                     font-weight: 600;
                     margin: 0;
                 }
@@ -440,7 +440,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     font-size: 9px;
                     font-weight: 800;
                     text-transform: uppercase;
-                    color: rgba(255, 255, 255, 0.5);
+                    color: var(--r-on-surface-muted);
                     letter-spacing: 0.05em;
                     white-space: nowrap;
                     overflow: hidden;
@@ -525,7 +525,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
 
                 .mixer-overlay-hint {
                     font-size: 11px;
-                    color: rgba(255, 255, 255, 0.4);
+                    color: var(--r-on-surface-muted);
                 }
 
                 .opacity-20 {
@@ -544,7 +544,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
 
                 .mixer-sync-text {
                     font-size: 8px;
-                    color: rgba(255, 255, 255, 0.3);
+                    color: var(--r-on-surface-muted);
                     text-transform: uppercase;
                     letter-spacing: 0.1em;
                 }

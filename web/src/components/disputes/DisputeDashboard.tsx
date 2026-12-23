@@ -527,7 +527,7 @@ export default function DisputeDashboard() {
       <div style={{ marginBottom: "12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginBottom: "4px" }}>
           <span style={{ color: "#10b981" }}>Reporter {forReporter}</span>
-          <span style={{ color: "rgba(255,255,255,0.35)" }}>{total - forReporter - forCreator} pending</span>
+          <span style={{ color: "var(--r-on-surface-muted)" }}>{total - forReporter - forCreator} pending</span>
           <span style={{ color: "#ef4444" }}>Creator {forCreator}</span>
         </div>
         <div style={{ display: "flex", height: "6px", borderRadius: "3px", overflow: "hidden", background: "rgba(255,255,255,0.06)" }}>
@@ -579,7 +579,7 @@ export default function DisputeDashboard() {
         }}>
           {config.icon}
         </div>
-        <div style={{ fontSize: "16px", fontWeight: 600, color: "rgba(255,255,255,0.5)" }}>{config.title}</div>
+        <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>{config.title}</div>
         <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>{config.description}</div>
       </div>
     );
@@ -1172,7 +1172,7 @@ const tabStyle: React.CSSProperties = {
   border: "none",
   borderRadius: "10px",
   padding: "12px 14px",
-  color: "rgba(255,255,255,0.45)",
+  color: "var(--r-on-surface-muted)",
   fontSize: "13px",
   fontWeight: 500,
   cursor: "pointer",
@@ -1288,7 +1288,7 @@ const expandBtnStyle: React.CSSProperties = {
   borderRadius: "6px",
   padding: "2px 10px",
   fontSize: "11px",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   cursor: "pointer",
   transition: "all 0.15s",
 };

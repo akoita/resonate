@@ -1725,7 +1725,7 @@
   border: 1px dashed rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.015);
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   text-decoration: none;
   font-size: 13.5px;
   transition: all 0.3s ease;

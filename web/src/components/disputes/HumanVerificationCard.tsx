@@ -228,7 +228,7 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
       {/* Header row */}
       <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", alignItems: "flex-start", marginBottom: "20px" }}>
         <div>
-          <div style={{ fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", fontWeight: 600 }}>
+          <div style={{ fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--r-on-surface-muted)", fontWeight: 600 }}>
             Proof of Humanity
           </div>
           <h3 style={{ margin: "8px 0 10px", fontSize: compact ? "18px" : "22px", fontWeight: 700 }}>Human Verification Status</h3>
@@ -304,7 +304,7 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
                   </div>
                   <div style={{
                     fontSize: "10px",
-                    color: "rgba(255,255,255,0.3)",
+                    color: "var(--r-on-surface-muted)",
                     marginTop: "2px",
                   }}>
                     {isAvailable ? p.description : "Unavailable here"}
@@ -407,7 +407,7 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.5px",
-  color: "rgba(255,255,255,0.35)",
+  color: "var(--r-on-surface-muted)",
   marginBottom: "8px",
 };
 
@@ -467,7 +467,7 @@ const statLabelStyle: React.CSSProperties = {
   fontWeight: 600,
   textTransform: "uppercase",
   letterSpacing: "0.5px",
-  color: "rgba(255,255,255,0.3)",
+  color: "var(--r-on-surface-muted)",
 };
 
 const errorStyle: React.CSSProperties = {

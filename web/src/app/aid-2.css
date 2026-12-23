@@ -59,7 +59,7 @@
 }
 .aid-fin-donut-cap {
   font-size: 0.65rem;
-  color: rgba(255, 255, 255, 0.34);
+  color: var(--r-on-surface-muted);
 }
 
 .aid-fin-budget-detail {
@@ -73,7 +73,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.43);
+  color: var(--r-on-surface-muted);
 }
 .aid-fin-bar-track {
   height: 6px;
@@ -99,7 +99,7 @@
 }
 .aid-wallet-off-info {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.38);
+  color: var(--r-on-surface-muted);
   max-width: 220px;
 }
 .aid-wallet-on { display: flex; flex-direction: column; gap: 10px; }
@@ -116,7 +116,7 @@
 .aid-wallet-row:last-child { border-bottom: none; }
 .aid-wallet-lbl {
   font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.38);
+  color: var(--r-on-surface-muted);
   white-space: nowrap;
 }
 .aid-wallet-val {
@@ -140,7 +140,7 @@
 }
 .aid-wallet-badge.local {
   background: rgba(255,255,255,0.07);
-  color: rgba(255, 255, 255, 0.43);
+  color: var(--r-on-surface-muted);
   border: 1px solid rgba(255,255,255,0.1);
 }
 .aid-wallet-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
@@ -219,7 +219,7 @@
 .aid-tx-mode.curated  { background: rgba(255, 255, 255, 0.08); color: var(--r-on-surface-variant); }
 .aid-tx-mode.onchain  { background: rgba(52,211,153,0.12); color: #34d399; }
 .aid-tx-stem   { flex: 1; color: #F5F5F5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aid-tx-track  { color: rgba(255, 255, 255, 0.3); }
+.aid-tx-track  { color: var(--r-on-surface-muted); }
 .aid-tx-time   { color: rgba(255, 255, 255, 0.26); white-space: nowrap; }
 .aid-tx-hash   { font-family: monospace; font-size: 0.68rem; color: rgba(255, 255, 255, 0.26); white-space: nowrap; }
 .aid-tx-hash.tx-failed { color: #f87171; text-decoration: line-through; }
@@ -256,7 +256,7 @@
 .aid-taste-col        { display: flex; flex-direction: column; gap: 10px; }
 .aid-taste-col-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .aid-taste-lbl        { font-size: 0.72rem; font-weight: 700; color: #F5F5F5; text-transform: uppercase; letter-spacing: 0.06em; }
-.aid-taste-hint       { font-size: 0.72rem; color: rgba(255, 255, 255, 0.3); margin: 0; }
+.aid-taste-hint       { font-size: 0.72rem; color: var(--r-on-surface-muted); margin: 0; }
 
 /* Vibe chips */
 .aid-vibes-grid {
@@ -275,7 +275,7 @@
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.1);
   background: rgba(255,255,255,0.05);
-  color: rgba(255, 255, 255, 0.47);
+  color: var(--r-on-surface-muted);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -382,7 +382,7 @@
 .aid-history-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .aid-history-cover--empty {
   place-items: center;
-  color: rgba(255, 255, 255, 0.39);
+  color: var(--r-on-surface-muted);
   font-size: 1.2rem;
 }
 
@@ -511,8 +511,8 @@
   padding: 40px 0;
 }
 .aid-history-empty-icon { font-size: 2.4rem; opacity: 0.25; }
-.aid-history-loading { font-size: 0.8rem; color: rgba(255, 255, 255, 0.3); text-align: center; padding: 20px 0; }
-.aid-history-window-note { margin: 4px 0 0; font-size: 0.72rem; color: rgba(255, 255, 255, 0.34); text-align: center; }
+.aid-history-loading { font-size: 0.8rem; color: var(--r-on-surface-muted); text-align: center; padding: 20px 0; }
+.aid-history-window-note { margin: 4px 0 0; font-size: 0.72rem; color: var(--r-on-surface-muted); text-align: center; }
 
 /* ── Shared buttons ─────────────────────────────────────── */
 .aid-primary-btn {
@@ -593,7 +593,7 @@
   justify-content: center;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.08);
-  color: rgba(255, 255, 255, 0.43);
+  color: var(--r-on-surface-muted);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -647,7 +647,7 @@
   gap: 10px;
   padding: 40px 20px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--r-on-surface-muted);
   font-size: 0.82rem;
 }
 .aid-empty-icon { font-size: 2.5rem; opacity: 0.25; }
@@ -708,7 +708,7 @@
   justify-content: center;
   gap: 1rem;
   padding: 4rem 2rem;
-  color: rgba(255, 255, 255, 0.43);
+  color: var(--r-on-surface-muted);
   font-size: 0.9rem;
 }
 
@@ -743,7 +743,7 @@
   font-size: 0.95rem;
   line-height: 1.5;
 }
-.aid-prompt-input::placeholder { color: rgba(255, 255, 255, 0.47); }
+.aid-prompt-input::placeholder { color: var(--r-on-surface-muted); }
 .aid-prompt-input:focus-visible {
   outline: 2px solid var(--r-agent, var(--r-focus));
   outline-offset: 1px;

@@ -115,7 +115,7 @@
 .library-v3 .library-search-icon {
   left: 14px;
   font-size: 20px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 
 .library-v3 .library-search-input {
@@ -133,7 +133,7 @@
 }
 
 .library-v3 .library-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 
 .library-v3 .library-search-input:focus {
@@ -498,7 +498,7 @@
 .library-v3 .library-item-header > div {
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--r-on-surface-muted);
 }
 
 /* Desktop/tablet columns. Phones keep the 3-column row from globals.css,
@@ -614,7 +614,7 @@
 
 .library-v3 .library-card-count {
   margin: 2px 2px 0;
-  color: rgba(255, 255, 255, 0.44);
+  color: var(--r-on-surface-muted);
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;

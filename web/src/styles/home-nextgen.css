@@ -168,7 +168,7 @@
   width: 620px;
   height: 620px;
   transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.47);
+  color: var(--r-on-surface-muted);
   z-index: 2;
   opacity: 0.7;
   pointer-events: none;
@@ -569,7 +569,7 @@
 }
 
 .home-ng .ng-catalog-search input::placeholder {
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--r-on-surface-muted);
 }
 
 .home-ng .ng-catalog-toolbar {
@@ -777,7 +777,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
 }
 
@@ -1144,7 +1144,7 @@
 .home-ng .ng-play-card__artist {
   font-family: var(--ds-font-body);
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;

@@ -202,7 +202,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   margin-top: 10px;
   text-align: center;
 }
@@ -432,7 +432,7 @@
 }
 
 .shows-create__panel-note {
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--r-on-surface-muted);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1117,7 +1117,7 @@
 
 .campaign-card__meta {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   margin: -10px 0 0;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -1180,7 +1180,7 @@
 
 .campaign-progress__goal {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   font-weight: 500;
   letter-spacing: -0.01em;
 }
@@ -1223,7 +1223,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   font-weight: 500;
 }
 
@@ -1505,7 +1505,7 @@
 
 .campaign-hero__trust {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   line-height: 1.6;
   margin: 0;
   max-width: 58ch;
@@ -1731,7 +1731,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.2em;
@@ -1936,7 +1936,7 @@
 
 .campaign-detail-hero__stat dt {
   margin: 0 0 6px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.14em;
@@ -1961,7 +1961,7 @@
 }
 
 .campaign-detail-hero__stat small {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -2102,7 +2102,7 @@
   align-items: center;
   gap: 10px;
   margin-bottom: -16px;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -2475,7 +2475,7 @@
 .gallery-lightbox__caption small {
   display: block;
   margin-top: 4px;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--r-on-surface-muted);
   font-size: 10px;
 }
 
@@ -2655,7 +2655,7 @@
 }
 
 .show-detail__tier small {
-  color: rgba(255, 255, 255, 0.46);
+  color: var(--r-on-surface-muted);
   font-size: 11px;
   line-height: 1.45;
   display: -webkit-box;
@@ -3077,7 +3077,7 @@
 }
 
 .show-community-message span {
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--r-on-surface-muted);
   font-size: 10px;
   font-weight: 800;
 }
@@ -3101,7 +3101,7 @@
 }
 
 .show-community__composer textarea::placeholder {
-  color: rgba(255, 255, 255, 0.36);
+  color: var(--r-on-surface-muted);
 }
 
 /* ─── How it works Steps ──────────────────────────────────────────── */
@@ -3949,7 +3949,7 @@ html[data-sidebar="rail"] .app-sidebar .sidebar-link__dot {
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--r-on-surface-muted);
 }
 .campaign-trust__term dd {
   margin: 2px 0 0;

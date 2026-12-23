@@ -437,7 +437,7 @@ function ArtworkThumbnail({ src, title, fallbackChar }: { src?: string | null; t
         alignItems: "center",
         justifyContent: "center",
         fontSize: "14px",
-        color: "rgba(255, 255, 255, 0.4)",
+        color: "var(--r-on-surface-muted)",
       }}
     >
       {fallbackChar}

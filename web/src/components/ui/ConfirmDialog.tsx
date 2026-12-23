@@ -288,7 +288,7 @@ export function ConfirmDialog({
                     <p id={messageId} style={{
                         fontSize: "13.5px",
                         lineHeight: 1.65,
-                        color: "rgba(255, 255, 255, 0.5)",
+                        color: "var(--r-on-surface-muted)",
                         margin: 0,
                         maxWidth: "320px",
                         // Honor paragraph breaks in multi-line messages

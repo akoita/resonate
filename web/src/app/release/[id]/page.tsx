@@ -2530,7 +2530,7 @@ function ReleaseDetailsContent() {
                           ? `AI-generated marketplace access uses automated Resonate provenance. Current rights review state: ${rightsReviewDisplay.label}.`
                           : `Marketplace access requires proof-of-control review. Current rights review state: ${rightsReviewDisplay.label}.`}
                       </div>
-                      <div style={{ marginTop: "4px", fontSize: "12px", color: "rgba(255,255,255,0.42)", lineHeight: 1.5 }}>
+                      <div style={{ marginTop: "4px", fontSize: "12px", color: "var(--r-on-surface-muted)", lineHeight: 1.5 }}>
                         {rightsReviewDescription}
                       </div>
                       {canSubmitRightsUpgrade && guidedRightsOnboarding && (

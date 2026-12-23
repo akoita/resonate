@@ -121,7 +121,7 @@
 }
 .pl-share-link-input:focus { outline: none; border-color: var(--r-primary-soft); }
 .pl-share-copy { flex-shrink: 0; }
-.pl-share-hint { display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); line-height: 1.35; }
+.pl-share-hint { display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.75rem; color: var(--r-on-surface-muted); line-height: 1.35; }
 .pl-share-hint svg { flex-shrink: 0; margin-top: 1px; }
 
 /* Saved playlists section (library) */
@@ -130,7 +130,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   margin: 1.75rem 0 0.85rem;
 }
 .playlist-saved-section .playlist-subsection-title { margin-top: 0.5rem; }
@@ -191,9 +191,9 @@
 }
 .pl-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: rgba(255, 255, 255, 0.6); }
 .pl-hero-curator { color: #fff; font-weight: 600; }
-.pl-hero-dot { color: rgba(255, 255, 255, 0.3); }
+.pl-hero-dot { color: var(--r-on-surface-muted); }
 .pl-hero-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; align-items: center; }
-.pl-public-note { margin-top: 0.5rem; font-size: 0.78rem; color: rgba(255, 255, 255, 0.45); }
+.pl-public-note { margin-top: 0.5rem; font-size: 0.78rem; color: var(--r-on-surface-muted); }
 .pl-public-tracks,
 .pl-tracks { display: flex; flex-direction: column; }
 .pl-public-unplayable-tag {
@@ -202,12 +202,12 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   padding: 0.05rem 0.4rem;
 }
-.pl-public-empty-list { padding: 2.5rem 1rem; text-align: center; color: rgba(255, 255, 255, 0.5); }
+.pl-public-empty-list { padding: 2.5rem 1rem; text-align: center; color: var(--r-on-surface-muted); }
 .pl-public-empty {
   text-align: center;
   padding: 3rem 2rem;
@@ -259,7 +259,7 @@
   height: 100%;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
 }
 .pl-track.playing .pl-track-number { color: var(--r-play); font-weight: 700; }
 .pl-track-grip { display: none; color: rgba(255, 255, 255, 0.55); cursor: grab; }

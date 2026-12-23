@@ -29,7 +29,7 @@
   padding: 10px 16px;
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -125,7 +125,7 @@
   padding: 8px 12px;
   font-size: 10px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;

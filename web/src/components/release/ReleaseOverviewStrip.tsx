@@ -72,7 +72,7 @@ export function ReleaseOverviewStrip({ items }: ReleaseOverviewStripProps) {
         .release-overview-strip__label {
           display: block;
           margin-bottom: 5px;
-          color: rgba(255,255,255,0.42);
+          color: var(--r-on-surface-muted);
           font-size: 0.64rem;
           font-weight: 800;
           letter-spacing: 0.1em;
