@@ -343,7 +343,17 @@
   color: #fff;
 }
 
-/* Custom scrollbar (WebKit) — thin, grey on hover, on-brand. */
+/* Scrollbars. Setting `scrollbar-width: thin` or `scrollbar-color` on an
+ * element turns the ::-webkit-scrollbar styles off there, and Windows then
+ * draws its own bar with arrow buttons. So only browsers without those styles
+ * (Firefox) get the standard properties. `scrollbar-width: none` is fine. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+}
+
 .app-content::-webkit-scrollbar,
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 .app-content::-webkit-scrollbar-track,

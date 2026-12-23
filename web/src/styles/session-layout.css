@@ -481,8 +481,6 @@ html.is-resizing-sidebar .app-sidebar {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 
 .session-queue__row {
