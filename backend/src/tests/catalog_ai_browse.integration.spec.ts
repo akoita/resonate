@@ -20,9 +20,11 @@ const LEVELS = {
   mixed: ["ALL", "NONE"],
   generated: ["ALL", "ALL"],
 } as const;
+// A legacy stem-separation copy of a generated release: undeclared tracks, generated source.
+const COPY = "legacycopy";
 const releaseId = (key: string) => `${P}${key}`;
-const ALL_KEYS = Object.keys(LEVELS).sort();
-const DEFAULT_KEYS = ALL_KEYS.filter((key) => key !== "generated");
+const ALL_KEYS = [...Object.keys(LEVELS), COPY].sort();
+const DEFAULT_KEYS = ALL_KEYS.filter((key) => key !== "generated" && key !== COPY);
 
 describe("AI-generated music in browsing lists (integration)", () => {
   const catalog = new CatalogService(
@@ -36,7 +38,7 @@ describe("AI-generated music in browsing lists (integration)", () => {
   beforeAll(async () => {
     await prisma.user.create({ data: { id: LISTENER, email: `${LISTENER}@test.resonate` } });
     await prisma.artist.create({ data: { id: `${P}artist`, displayName: ARTIST_NAME } });
-    for (const [key, levels] of Object.entries(LEVELS)) {
+    for (const [key, levels] of Object.entries({ ...LEVELS, [COPY]: ["UNDECLARED"] as const })) {
       await prisma.release.create({
         data: {
           id: releaseId(key),
@@ -44,6 +46,7 @@ describe("AI-generated music in browsing lists (integration)", () => {
           title: releaseId(key),
           primaryArtist: ARTIST_NAME,
           status: "published",
+          rightsSourceType: key === COPY ? "ai_generated" : null,
           tracks: { create: levels.map((level, i) => ({ title: `${key} ${i}`, position: i + 1, aiDisclosureLevel: level })) },
         },
       });
@@ -58,9 +61,9 @@ describe("AI-generated music in browsing lists (integration)", () => {
     await prisma.user.deleteMany({ where: { id: LISTENER } });
   });
 
-  const listed = (viewerUserId: string | null, artist?: string) =>
+  const listed = (viewerUserId: string | null, artist?: string, includeAiGenerated = false) =>
     runInCatalogScope({ viewerUserId, restricted: false }, async () =>
-      (await catalog.listPublished(500, artist))
+      (await catalog.listPublished(500, artist, { includeAiGenerated }))
         .map((release) => release.id as string)
         .filter((id) => id.startsWith(P))
         .map((id) => id.slice(P.length))
@@ -74,6 +77,10 @@ describe("AI-generated music in browsing lists (integration)", () => {
 
   it("keeps an artist's own list complete", async () => {
     expect(await listed(null, ARTIST_NAME)).toEqual(ALL_KEYS);
+  });
+
+  it("returns everything when a management form asks for it", async () => {
+    expect(await listed(null, undefined, true)).toEqual(ALL_KEYS);
   });
 
   it("lists them for a listener who opted in, until they opt out", async () => {

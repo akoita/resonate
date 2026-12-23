@@ -1567,10 +1567,16 @@ export class CatalogService implements OnModuleInit {
   /**
    * The newest public releases (Home, the catalog). Fully AI-generated releases
    * are left out unless the caller opted in; one artist's releases
-   * (`primaryArtist`) are always complete, because the listener went to them.
+   * (`primaryArtist`) are always complete, because the listener went to them,
+   * and management forms ask for everything with `includeAiGenerated`.
    */
-  async listPublished(limit = 20, primaryArtist?: string): Promise<any[]> {
-    const hideAiGenerated = !primaryArtist && !(await this.viewerShowsAiGeneratedMusic());
+  async listPublished(
+    limit = 20,
+    primaryArtist?: string,
+    options: { includeAiGenerated?: boolean } = {},
+  ): Promise<any[]> {
+    const hideAiGenerated =
+      !primaryArtist && !options.includeAiGenerated && !(await this.viewerShowsAiGeneratedMusic());
     const releases = await prisma.release.findMany({
       where: {
         status: { in: ['ready', 'published'] },
@@ -1678,7 +1684,7 @@ export class CatalogService implements OnModuleInit {
     );
 
     if (consolidated.some(Boolean)) {
-      return this.listPublished(limit, primaryArtist);
+      return this.listPublished(limit, primaryArtist, options);
     }
 
     return releases

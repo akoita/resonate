@@ -239,7 +239,10 @@ can turn on **Show AI-generated music** in Settings → Taste memory
 (`ListenerTasteMemorySettings.showAiGeneratedMusic`, default off) to list them.
 The choice affects those lists only, never the promotional surfaces above. A
 visitor always gets the default. The same route with `primaryArtist` stays
-complete, because the listener went to that artist's page.
+complete, because the listener went to that artist's page, and management forms
+(the show campaign form) pass `includeAiGenerated=true` to pick from every
+artist. Releases whose recorded source is Resonate's own generation tools are
+left out too, even when a legacy copy's tracks are still `UNDECLARED`.
 
 This promotion rule is not a delisting. Fully AI-generated tracks remain
 available through search, artist pages, owned playlists, release links and
