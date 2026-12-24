@@ -144,6 +144,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(1, "ipfs://evidence-1");
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
         vm.prank(reporter);
         cr.claimBounty(1);
 
@@ -151,6 +152,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(2, "ipfs://evidence-2");
         vm.prank(admin);
         dr.resolve(2, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
         vm.prank(reporter);
         cr.claimBounty(2);
 
@@ -164,6 +166,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(1, "ipfs://evidence");
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        _passAppealWindow();
         cr.processRejection(1);
 
         uint256 increasedStake = cr.getRequiredCounterStakeFor(reporter);
@@ -220,6 +223,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         // Admin resolves as upheld
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
 
         // Claim bounty
         uint256 balBefore = reporter.balance;
@@ -252,6 +256,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(1, "ipfs://evidence");
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
 
         vm.prank(reporter);
         cr.claimBounty(1);
@@ -281,6 +286,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(1, "ipfs://evidence");
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        _passAppealWindow();
 
         uint256 creatorBalBefore = creator.balance;
 
@@ -302,6 +308,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
 
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        _passAppealWindow();
 
         cr.processRejection(1);
 
@@ -383,84 +390,72 @@ contract CurationRewardsTest is Test, ICurationRewards {
         assertEq(usdc.balanceOf(address(cr)), USDC_COUNTER_STAKE);
     }
 
-    // ============ Settlement Across Appeals ============
+    // ============ Settlement And The Appeal Window ============
+
+    function test_Payout_RevertsWhileAppealWindowOpen() public {
+        _reportEth(reporter);
+        _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+
+        vm.prank(reporter);
+        vm.expectRevert(abi.encodeWithSelector(AppealWindowOpen.selector, 1));
+        cr.claimBounty(1);
+
+        vm.warp(block.timestamp + dr.APPEAL_WINDOW());
+        vm.prank(reporter);
+        vm.expectRevert(abi.encodeWithSelector(AppealWindowOpen.selector, 1));
+        cr.claimBounty(1);
+
+        vm.warp(block.timestamp + 1);
+        vm.prank(reporter);
+        cr.claimBounty(1);
+        assertTrue(cr.counterStakeSettled(1));
+        assertEq(address(cr).balance, 0);
+    }
+
+    function test_ProcessRejection_RevertsWhileAppealWindowOpen() public {
+        _reportEth(reporter);
+        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+
+        vm.expectRevert(abi.encodeWithSelector(AppealWindowOpen.selector, 1));
+        cr.processRejection(1);
+    }
+
+    function test_Appeal_RevertsAfterWindowCloses() public {
+        _reportEth(reporter);
+        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        uint256 closesAt = block.timestamp + dr.APPEAL_WINDOW();
+        _passAppealWindow();
+
+        vm.prank(reporter);
+        vm.expectRevert(abi.encodeWithSelector(IDisputeResolutionEvents.AppealWindowClosed.selector, 1, closesAt));
+        cr.appealDispute{value: COUNTER_STAKE * 2}(1);
+    }
 
     function test_RejectedAgainAfterAppeal_PaysCounterStakeOnce() public {
         _reportEth(reporter);
         _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
 
+        vm.prank(reporter);
+        cr.appealDispute{value: COUNTER_STAKE * 2}(1);
+        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        _passAppealWindow();
+
         uint256 creatorBefore = creator.balance;
         cr.processRejection(1);
         assertEq(creator.balance - creatorBefore, COUNTER_STAKE);
-        assertTrue(cr.counterStakeSettled(1));
 
-        vm.prank(reporter);
-        cr.appealDispute{value: COUNTER_STAKE * 2}(1);
-        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
-
-        creatorBefore = creator.balance;
-        vm.expectEmit(true, true, true, true);
-        emit CounterStakeSlashed(1, reporter, creator, 0);
+        vm.expectRevert(AlreadyClaimed.selector);
         cr.processRejection(1);
-        assertEq(creator.balance, creatorBefore, "counter-stake paid a second time");
 
         cr.processAppealOutcome(1);
-        assertEq(creator.balance - creatorBefore, COUNTER_STAKE * 2);
+        assertEq(creator.balance - creatorBefore, COUNTER_STAKE * 3);
         assertEq(address(cr).balance, 0);
-    }
-
-    function test_UpheldAgainAfterAppeal_PaysCounterStakeOnce() public {
-        _reportEth(reporter);
-        _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
-
-        uint256 reporterBefore = reporter.balance;
-        vm.prank(reporter);
-        cr.claimBounty(1);
-        assertEq(reporter.balance - reporterBefore, COUNTER_STAKE);
-
-        vm.prank(creator);
-        cr.appealDispute{value: COUNTER_STAKE * 2}(1);
-        _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
-
-        reporterBefore = reporter.balance;
-        vm.prank(reporter);
-        cr.claimBounty(1);
-        assertEq(reporter.balance, reporterBefore, "counter-stake paid a second time");
-
-        cr.processAppealOutcome(1);
-        assertEq(reporter.balance - reporterBefore, COUNTER_STAKE * 2);
-        assertEq(address(cr).balance, 0);
-    }
-
-    function test_RejectedAgainAfterAppeal_USDCPaysCounterStakeOnce() public {
-        MockUSDC usdc = _setUpUsdcStake(2);
-        _reportUsdc(2, usdc);
-        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
-        cr.processRejection(1);
-
-        uint256 appealStake = USDC_COUNTER_STAKE * 2;
-        usdc.mint(reporter, appealStake);
-        vm.startPrank(reporter);
-        usdc.approve(address(cr), appealStake);
-        cr.appealDisputeWithAsset(1, appealStake);
-        vm.stopPrank();
-        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
-
-        uint256 creatorBefore = usdc.balanceOf(creator);
-        cr.processRejection(1);
-        assertEq(usdc.balanceOf(creator), creatorBefore, "counter-stake paid a second time");
-
-        cr.processAppealOutcome(1);
-        assertEq(usdc.balanceOf(creator) - creatorBefore, appealStake);
-        assertEq(usdc.balanceOf(address(cr)), 0);
     }
 
     function test_UpheldAgainAfterAppeal_USDCPaysCounterStakeOnce() public {
         MockUSDC usdc = _setUpUsdcStake(2);
         _reportUsdc(2, usdc);
         _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
-        vm.prank(reporter);
-        cr.claimBounty(1);
 
         uint256 appealStake = USDC_COUNTER_STAKE * 2;
         usdc.mint(creator, appealStake);
@@ -469,72 +464,43 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.appealDisputeWithAsset(1, appealStake);
         vm.stopPrank();
         _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
 
         uint256 reporterBefore = usdc.balanceOf(reporter);
         vm.prank(reporter);
         cr.claimBounty(1);
-        assertEq(usdc.balanceOf(reporter), reporterBefore, "counter-stake paid a second time");
+        assertEq(usdc.balanceOf(reporter) - reporterBefore, USDC_COUNTER_STAKE);
 
         cr.processAppealOutcome(1);
-        assertEq(usdc.balanceOf(reporter) - reporterBefore, appealStake);
+        assertEq(usdc.balanceOf(reporter) - reporterBefore, USDC_COUNTER_STAKE + appealStake);
         assertEq(usdc.balanceOf(address(cr)), 0);
     }
 
-    function test_RepeatedOutcome_LeavesOtherCounterStakesRefundable() public {
-        // An unrelated report on another track holds its counter-stake in the same contract.
-        address other = makeAddr("otherReporter");
-        bytes memory sig = _voucher(creator, 2);
-        vm.prank(creator);
-        cp.attest(2, keccak256("audio-2"), keccak256("fp-2"), "ipfs://meta-2", AUTH_DEADLINE, sig);
-        vm.prank(creator);
-        cp.stake{value: STAKE_AMOUNT}(2);
-
-        _reportEth(reporter); // dispute 1, token 1
-        vm.deal(other, 1 ether);
-        vm.prank(other);
-        cr.reportContent{value: COUNTER_STAKE}(2, "ipfs://other"); // dispute 2, token 2
-
-        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
-        cr.processRejection(1);
-        vm.prank(reporter);
-        cr.appealDispute{value: COUNTER_STAKE * 2}(1);
-        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
-        cr.processRejection(1);
-        cr.processAppealOutcome(1);
-
-        assertEq(address(cr).balance, COUNTER_STAKE, "other report's counter-stake not intact");
-
-        _resolve(2, IDisputeResolutionEvents.Outcome.Inconclusive);
-        uint256 otherBefore = other.balance;
-        cr.processInconclusive(2);
-        assertEq(other.balance - otherBefore, COUNTER_STAKE);
-        assertEq(address(cr).balance, 0);
-    }
-
-    function test_ReversedOnAppeal_DoesNotPayCounterStakeAgain() public {
-        // The counter-stake went to the creator on the first ruling. A reversal on
-        // appeal returns the reporter's appeal stake but cannot pay the counter-stake
-        // out of other reporters' funds.
+    function test_ReversedOnAppeal_PaysWinnerOfFinalRuling() public {
+        // The first ruling is overturned before anything is paid, so the counter-stake
+        // goes to the side that won the final ruling.
         _reportEth(reporter);
         _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
-        cr.processRejection(1);
 
         vm.prank(reporter);
         cr.appealDispute{value: COUNTER_STAKE * 2}(1);
         _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
 
         uint256 reporterBefore = reporter.balance;
+        uint256 creatorBefore = creator.balance;
         vm.prank(reporter);
         cr.claimBounty(1);
-        assertEq(reporter.balance, reporterBefore);
-        assertEq(cr.successfulReports(reporter), 1);
-
         cr.processAppealOutcome(1);
-        assertEq(reporter.balance - reporterBefore, COUNTER_STAKE * 2);
+
+        assertEq(reporter.balance - reporterBefore, COUNTER_STAKE * 3);
+        assertEq(creator.balance, creatorBefore);
+        assertEq(cr.successfulReports(reporter), 1);
+        assertEq(cr.rejectedReports(reporter), 0);
         assertEq(address(cr).balance, 0);
     }
 
-    function test_SecondAppeal_SettlesEarlierAppealStakeFirst() public {
+    function test_SecondAppeal_RulingIsFinalWithoutWaiting() public {
         _reportEth(reporter);
         _resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
 
@@ -553,13 +519,46 @@ contract CurationRewardsTest is Test, ICurationRewards {
         assertEq(cr.appealStakes(1), COUNTER_STAKE * 3);
         assertEq(cr.appealers(1), reporter);
 
-        // Reporter loses the second re-review: only the reporter's own appeal stake moves.
+        // Both appeals are used, so the last ruling is final at once.
         _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        assertTrue(dr.isFinal(1));
         creatorBefore = creator.balance;
         cr.processAppealOutcome(1);
         assertEq(creator.balance - creatorBefore, COUNTER_STAKE * 3);
         cr.processRejection(1);
         assertEq(creator.balance - creatorBefore, COUNTER_STAKE * 4);
+        assertEq(address(cr).balance, 0);
+    }
+
+    function test_FinalPayouts_LeaveOtherCounterStakesRefundable() public {
+        address other = makeAddr("otherReporter");
+        bytes memory sig = _voucher(creator, 2);
+        vm.prank(creator);
+        cp.attest(2, keccak256("audio-2"), keccak256("fp-2"), "ipfs://meta-2", AUTH_DEADLINE, sig);
+        vm.prank(creator);
+        cp.stake{value: STAKE_AMOUNT}(2);
+
+        _reportEth(reporter); // dispute 1, token 1
+        vm.deal(other, 1 ether);
+        vm.prank(other);
+        cr.reportContent{value: COUNTER_STAKE}(2, "ipfs://other"); // dispute 2, token 2
+
+        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        vm.prank(reporter);
+        cr.appealDispute{value: COUNTER_STAKE * 2}(1);
+        _resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        _passAppealWindow();
+        cr.processRejection(1);
+        cr.processAppealOutcome(1);
+
+        assertEq(address(cr).balance, COUNTER_STAKE, "other report's counter-stake not intact");
+
+        // Inconclusive cannot be appealed, so it pays out at once.
+        _resolve(2, IDisputeResolutionEvents.Outcome.Inconclusive);
+        assertTrue(dr.isFinal(2));
+        uint256 otherBefore = other.balance;
+        cr.processInconclusive(2);
+        assertEq(other.balance - otherBefore, COUNTER_STAKE);
         assertEq(address(cr).balance, 0);
     }
 
@@ -604,6 +603,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(1, "ipfs://e1");
         vm.prank(admin);
         dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        _passAppealWindow();
         vm.prank(reporter);
         cr.claimBounty(1);
 
@@ -612,6 +612,7 @@ contract CurationRewardsTest is Test, ICurationRewards {
         cr.reportContent{value: COUNTER_STAKE}(2, "ipfs://e2");
         vm.prank(admin);
         dr.resolve(2, IDisputeResolutionEvents.Outcome.Rejected);
+        _passAppealWindow();
         cr.processRejection(2);
 
         // Net reputation: +10 - 15 = -5
@@ -624,6 +625,10 @@ contract CurationRewardsTest is Test, ICurationRewards {
         vm.deal(who, 1 ether);
         vm.prank(who);
         cr.reportContent{value: COUNTER_STAKE}(1, "ipfs://evidence");
+    }
+
+    function _passAppealWindow() internal {
+        vm.warp(block.timestamp + dr.APPEAL_WINDOW() + 1);
     }
 
     function _resolve(uint256 disputeId, IDisputeResolutionEvents.Outcome outcome) internal {
