@@ -5,6 +5,7 @@ import { LibraryService } from "./library.service";
 import { Throttle } from "@nestjs/throttler";
 import { DeleteLibraryTracksDto, SaveLibraryTrackDto, SaveLibraryTracksDto } from "./library.dto";
 import { AlbumLookupService } from "./album_lookup.service";
+import { CatalogMatchesService } from "./catalog_matches.service";
 import { PersonalUploadService } from "./personal_upload.service";
 import { minutes, trackByUser } from "../shared/rate_limits";
 
@@ -16,6 +17,7 @@ export class LibraryController {
         private readonly libraryService: LibraryService,
         private readonly albumLookup: AlbumLookupService,
         private readonly personalUploads: PersonalUploadService,
+        private readonly catalogMatches: CatalogMatchesService,
     ) {}
 
     /**
@@ -54,6 +56,13 @@ export class LibraryController {
     async listTracks(@Req() req: Request, @Query("source") source?: string) {
         const userId = (req as any).user.userId;
         return this.personalUploads.annotate(userId, await this.libraryService.listTracks(userId, source));
+    }
+
+    /** The artist's own releases of songs the listener brought themselves (#3081). */
+    @Throttle({ default: { limit: 30, ttl: minutes(1), getTracker: trackByUser } })
+    @Get("tracks/catalog-matches")
+    listCatalogMatches(@Req() req: Request) {
+        return this.catalogMatches.list((req as any).user.userId);
     }
 
     @Get("tracks/:id")

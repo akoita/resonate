@@ -7,8 +7,9 @@ owner: "@akoita"
 # Your own music on every device
 
 **Status:** `partial` ([#3081](https://github.com/akoita/resonate/issues/3081)).
-The server and the web app are done. The "Also on Resonate" suggestion, which
-points to the artist's own release when the song is on Resonate, remains.
+Sending, playing, and the "Also on Resonate" suggestion all work on the web. The
+mobile app and an operator view are not built (tracked on
+[#3081](https://github.com/akoita/resonate/issues/3081)).
 
 A listener can keep a private online copy of music files they own and play them
 on any of their devices, next to artists' releases.
@@ -97,6 +98,30 @@ uploads are refused.
 - With the switch off, *Add music* and *Play on all my devices* are hidden;
   copies already online still play and can be removed.
 
+## Also on Resonate
+
+When the artist of one of the listener's songs released it on Resonate, the
+Library shows one line and offers to save the artist's version, whose plays
+count for the artist (`GET /library/tracks/catalog-matches`).
+
+- A song matches by ISRC, however it was typed, or else by artist and full
+  title, whatever the case, accents or apostrophes. "Live" or "Remix" in the
+  title makes it another song. A song released by several artists matches any
+  one of them, or all of them together.
+- Only releases that play now, that are not fully AI-generated, and whose rights
+  route is `STANDARD_ESCROW` or `TRUSTED_FAST_PATH` are suggested. Anyone can
+  type a known name on a new upload, and a suggestion must not reward that.
+  Remixes and music made with Resonate's own tools are never suggested: they
+  get that route whoever made them.
+- A song that is on a single and on an album is suggested once, and not at all
+  once the listener saved either.
+- Two expression indexes on `Track` (lowercase title, normalized ISRC) keep the
+  lookup off a full scan.
+- The answer goes only to the listener. Nothing is stored, and artists are not
+  told who has their songs.
+- The listener's own file is never replaced. *Not now* hides the line on this
+  browser until another song matches.
+
 ## Code
 
 | Piece | Where |
@@ -106,6 +131,7 @@ uploads are refused.
 | Check and conversion | `personal_upload_audio.ts` |
 | Signed links | `personal_upload_link.service.ts` |
 | Table | `PersonalUpload` in `backend/prisma/schema.prisma` |
+| Artist's own releases | `backend/src/modules/library/catalog_matches.service.ts`, `web/src/components/library/AlsoOnResonate.tsx` |
 | Sending queue | `web/src/lib/personalUploads.ts` |
 | Playable links | `web/src/lib/onlineCopyLinks.ts` |
 | Add music, progress, badge | `web/src/components/library/OwnMusic.tsx` |
@@ -115,6 +141,7 @@ uploads are refused.
 - `backend/src/tests/personal_upload.integration.spec.ts` (real database,
   storage on disk and ffmpeg)
 - `backend/src/tests/personal_upload_link.spec.ts`
+- `backend/src/tests/catalog_matches.integration.spec.ts`
 - `web/src/lib/personalUploads.test.ts`, `localLibraryDevice.test.ts`
 
 ## Business model

@@ -77,6 +77,7 @@ import {
 import { PlaylistTab } from "../../components/library/PlaylistTab";
 import { EditLocalDetailsDialog, FileLocationDialog, type EditMode } from "../../components/library/LocalFileDialogs";
 import { sortByAlbumPosition } from "../../lib/albumTrackOrder";
+import { AlsoOnResonate } from "../../components/library/AlsoOnResonate";
 import { AddMusicDialog, OwnFileBadge, PersonalUploadsPanel, usePersonalUploads } from "../../components/library/OwnMusic";
 import { canPutOnline, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
 import { subscribeLibraryTracksChanged } from "../../lib/libraryTracksEvents";
@@ -1520,6 +1521,8 @@ function LibraryPageContent() {
                             onLinked={loadTracks}
                         />
                     )}
+
+                    {activeTab === "tracks" && <AlsoOnResonate ownSongs={ownFileCount} />}
 
                     {/* Sidebar + Content Layout */}
                     <div className="library-layout">

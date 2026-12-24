@@ -177,3 +177,57 @@
     min-height: 44px;
   }
 }
+
+/* "Also on Resonate": the artist's own release of a song the listener brought. */
+.also-on-resonate__dismiss {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.also-on-resonate__dismiss:hover {
+  color: #fff;
+}
+
+.also-on-resonate__list {
+  display: grid;
+  gap: 12px;
+  max-height: min(50vh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.also-on-resonate__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.also-on-resonate__song {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.also-on-resonate__song a {
+  color: #fff;
+  font-weight: 600;
+}
+
+.also-on-resonate__song span,
+.also-on-resonate__saved {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+
+.also-on-resonate__list .local-file-dialog__btn,
+.also-on-resonate__saved {
+  flex-shrink: 0;
+}
