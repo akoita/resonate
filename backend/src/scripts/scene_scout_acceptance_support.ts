@@ -416,7 +416,9 @@ export interface FirstListenerEligibilityFacts {
   }>;
   artistUserId: string | null;
   humanVerificationStatus?: string | null;
+  humanVerificationProvider?: string | null;
   humanVerifiedAt?: Date | null;
+  humanVerificationExpiresAt?: Date | null;
   /** max(Release.firstListenerPlacementsUsed, exposure rows), as the reservation computes it. */
   placementsUsed: number;
   /** Placements this run needs; the cap must leave room for all of them. */
@@ -457,7 +459,9 @@ export function firstListenerIneligibilityReasons(facts: FirstListenerEligibilit
     reasons.push("artist_without_user");
   } else if (deriveCreatorVerificationStates({
     humanVerificationStatus: facts.humanVerificationStatus,
+    humanVerificationProvider: facts.humanVerificationProvider,
     humanVerifiedAt: facts.humanVerifiedAt,
+    humanVerificationExpiresAt: facts.humanVerificationExpiresAt,
   }).humanVerificationStatus !== "human_verified") {
     reasons.push("not_human_verified");
   }

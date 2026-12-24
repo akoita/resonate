@@ -1,5 +1,9 @@
 import { BadRequestException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { type HumanVerificationRecord, isHumanVerificationActive } from "../trust/verification-semantics";
+
+type Db = Prisma.TransactionClient | typeof prisma;
 
 type CuratorStakeTier = {
   key: "high-risk" | "standard" | "trusted" | "elite";
@@ -248,10 +252,57 @@ export class CuratorReputationService {
       threshold?: number | null;
       verifiedAt?: Date | null;
       expiresAt?: Date | null;
+      /** One person's World ID nullifier for this app and action; it may verify one wallet only. */
+      nullifier?: string | null;
     },
   ) {
     const normalized = walletAddress.toLowerCase();
+    const nullifier = input.nullifier ? input.nullifier.toLowerCase() : null;
 
+    if (nullifier) {
+      const holder = await prisma.curatorReputation.findUnique({
+        where: { humanVerificationNullifier: nullifier },
+        select: { walletAddress: true },
+      });
+      if (holder && holder.walletAddress.toLowerCase() !== normalized) {
+        throw this.nullifierTaken();
+      }
+    }
+
+    try {
+      return await this.upsertHumanVerification(normalized, input, nullifier);
+    } catch (error) {
+      // Two wallets saving the same nullifier at once: the unique index refuses the second.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw this.nullifierTaken();
+      }
+      throw error;
+    }
+  }
+
+  private nullifierTaken() {
+    return new BadRequestException({
+      code: "human_verification_already_used",
+      message: "This proof of humanity already verifies another wallet.",
+    });
+  }
+
+  private upsertHumanVerification(
+    normalized: string,
+    input: {
+      provider: string;
+      status: string;
+      verified: boolean;
+      score?: number | null;
+      threshold?: number | null;
+      verifiedAt?: Date | null;
+      expiresAt?: Date | null;
+    },
+    nullifier: string | null,
+  ) {
+    // A wallet keeps its nullifier when it later verifies another way, so the
+    // same person cannot free it for a second wallet.
+    const nullifierData = nullifier ? { humanVerificationNullifier: nullifier } : {};
     return prisma.curatorReputation.upsert({
       where: { walletAddress: normalized },
       create: {
@@ -263,6 +314,7 @@ export class CuratorReputationService {
         humanVerificationThreshold: input.threshold ?? null,
         humanVerifiedAt: input.verified ? input.verifiedAt ?? new Date() : null,
         humanVerificationExpiresAt: input.expiresAt ?? null,
+        ...nullifierData,
         lastActiveAt: new Date(),
       },
       update: {
@@ -273,6 +325,7 @@ export class CuratorReputationService {
         humanVerificationThreshold: input.threshold ?? null,
         humanVerifiedAt: input.verified ? input.verifiedAt ?? new Date() : null,
         humanVerificationExpiresAt: input.expiresAt ?? null,
+        ...nullifierData,
         lastActiveAt: new Date(),
       },
     });
@@ -312,9 +365,9 @@ export class CuratorReputationService {
     const stakeTier = this.getStakeTier(score);
     const threshold = record?.humanVerificationThreshold ?? null;
     const humanVerification: CuratorHumanVerification = {
-      verified: record?.verifiedHuman ?? false,
+      verified: isHumanVerificationActive(record),
       provider: record?.humanVerificationProvider ?? null,
-      status: record?.humanVerificationStatus ?? "unverified",
+      status: this.describeVerificationStatus(record),
       score: record?.humanVerificationScore ?? null,
       threshold,
       verifiedAt: record?.humanVerifiedAt?.toISOString() ?? null,
@@ -350,6 +403,14 @@ export class CuratorReputationService {
     };
   }
 
+  /** The stored status, except that a proof that no longer counts says why. */
+  private describeVerificationStatus(record: HumanVerificationRecord | null): string {
+    const stored = record?.humanVerificationStatus ?? "unverified";
+    if (stored !== "verified" || isHumanVerificationActive(record)) return stored;
+    const expiresAt = record?.humanVerificationExpiresAt;
+    return expiresAt && expiresAt.getTime() <= Date.now() ? "expired" : "unverified";
+  }
+
   async getLeaderboard(limit: number) {
     const rows = await prisma.curatorReputation.findMany({
       orderBy: [{ score: "desc" }, { successfulFlags: "desc" }],
@@ -375,16 +436,46 @@ export class CuratorReputationService {
     };
   }
 
-  async assertCanFileDispute(walletAddress: string) {
-    const policy = await this.getReportingPolicy(walletAddress);
-    if (policy.requiresHumanVerification) {
+  /**
+   * The reporting limit counts every address of the reporter's account, and is
+   * lifted by an active proof of humanity on any of them. Pass `db` from a
+   * transaction that holds the account's reporting lock, so reports sent at
+   * the same time are counted one after another.
+   */
+  async assertCanFileDispute(
+    walletAddress: string,
+    options: { accountAddresses?: Iterable<string>; db?: Db } = {},
+  ) {
+    const db = options.db ?? prisma;
+    const addresses = [
+      ...new Set([walletAddress, ...(options.accountAddresses ?? [])].map((address) => address.toLowerCase())),
+    ];
+    const [records, reportCounts] = await Promise.all([
+      db.curatorReputation.findMany({ where: { walletAddress: { in: addresses } } }),
+      db.dispute.groupBy({
+        by: ["reporterAddr"],
+        where: { reporterAddr: { in: addresses } },
+        _count: { _all: true },
+      }),
+    ]);
+    const disputesBy = new Map(reportCounts.map((row) => [row.reporterAddr.toLowerCase(), row._count._all]));
+    const recordBy = new Map(records.map((record) => [record.walletAddress.toLowerCase(), record]));
+    // Per address, the stored counter follows on-chain reports and the disputes include the rest.
+    const reportsFiled = addresses.reduce(
+      (total, address) => total + Math.max(recordBy.get(address)?.reportsFiled ?? 0, disputesBy.get(address) ?? 0),
+      0,
+    );
+    const verified = records.some((record) => isHumanVerificationActive(record));
+    const requiredAfterReports = this.getHumanThreshold();
+
+    if (reportsFiled >= requiredAfterReports && !verified) {
       throw new BadRequestException({
         code: "human_verification_required",
-        message: policy.message,
-        walletAddress: policy.walletAddress,
-        reportsFiled: policy.reportsFiled,
+        message: `Proof-of-humanity is required after ${requiredAfterReports} reports. Complete verification to keep filing disputes.`,
+        walletAddress: walletAddress.toLowerCase(),
+        reportsFiled,
       });
     }
-    return policy;
+    return { walletAddress: walletAddress.toLowerCase(), reportsFiled, verified };
   }
 }

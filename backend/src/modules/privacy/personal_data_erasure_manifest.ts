@@ -784,6 +784,7 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "humanVerificationThreshold",
       "humanVerifiedAt",
       "humanVerificationExpiresAt",
+      "humanVerificationNullifier",
     ],
     matchOn: "walletAddress",
     note:

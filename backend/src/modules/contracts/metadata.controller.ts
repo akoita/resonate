@@ -1253,8 +1253,9 @@ export class MetadataController {
       throw new BadRequestException("Missing required fields");
     }
     await this.assertActsAsSelf(req, body.reporterAddr, "reporterAddr");
-    await this.curatorReputationService.assertCanFileDispute(body.reporterAddr.toLowerCase());
-    return this.contractsService.createDispute(body);
+    // The reporting limit is checked inside the filing, across the whole account.
+    const accountAddresses = await this.contractsService.getCallerWalletAddresses(req.user.userId);
+    return this.contractsService.createDispute(body, { accountAddresses });
   }
 
   /**

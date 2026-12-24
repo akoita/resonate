@@ -1,4 +1,5 @@
 import { BadRequestException, InternalServerErrorException } from "@nestjs/common";
+import { isMockHumanVerificationEnabled } from "../trust/verification-semantics";
 
 export type HumanVerificationProvider = "mock" | "passport" | "worldcoin";
 
@@ -10,12 +11,16 @@ type VerificationResult = {
   threshold?: number | null;
   verifiedAt?: Date | null;
   expiresAt?: Date | null;
+  /** World ID only: the person's nullifier for this app and action. */
+  nullifier?: string | null;
   details?: unknown;
 };
 
 const DEFAULT_GITCOIN_API_URL = "https://api.passport.xyz";
 const DEFAULT_WORLD_API_URL = "https://developer.worldcoin.org/api/v2";
 const SUPPORTED_PROVIDERS: HumanVerificationProvider[] = ["passport", "worldcoin", "mock"];
+/** World ID levels, weakest first. A proof must reach the configured level. */
+const WORLD_ID_LEVELS = ["device", "document", "secure_document", "orb"] as const;
 
 export class HumanVerificationService {
   private getProvider() {
@@ -60,7 +65,7 @@ export class HumanVerificationService {
     // The mock passes anyone who knows its token, so it never stands in for a
     // real provider, nor for a misspelled one.
     if (provider === "mock") {
-      return ["", "mock"].includes((process.env.HUMAN_VERIFICATION_PROVIDER || "").toLowerCase());
+      return isMockHumanVerificationEnabled();
     }
 
     if (provider === "passport") {
@@ -164,9 +169,10 @@ export class HumanVerificationService {
     const appId = process.env.WORLD_ID_APP_ID;
     const action = process.env.WORLD_ID_ACTION;
     const apiUrl = process.env.WORLD_ID_API_URL || DEFAULT_WORLD_API_URL;
-    const verificationLevel = process.env.WORLD_ID_VERIFICATION_LEVEL || "orb";
+    const requiredLevel = (process.env.WORLD_ID_VERIFICATION_LEVEL || "orb").toLowerCase();
+    const requiredRank = WORLD_ID_LEVELS.indexOf(requiredLevel as (typeof WORLD_ID_LEVELS)[number]);
 
-    if (!appId || !action) {
+    if (!appId || !action || requiredRank < 0) {
       throw new BadRequestException("World ID is not configured.");
     }
 
@@ -181,6 +187,20 @@ export class HumanVerificationService {
       throw new BadRequestException("World ID proof must be valid JSON.");
     }
 
+    const nullifierHash = String(parsedProof?.nullifier_hash ?? parsedProof?.nullifierHash ?? "").trim().toLowerCase();
+    if (!/^0x[0-9a-f]{1,64}$/.test(nullifierHash)) {
+      throw new BadRequestException("World ID proof must include its nullifier hash.");
+    }
+
+    // The proof was made at the level it names; a weaker one than configured is refused.
+    const proofLevel = String(
+      parsedProof?.verification_level ?? parsedProof?.verificationLevel ?? requiredLevel,
+    ).toLowerCase();
+    const proofRank = WORLD_ID_LEVELS.indexOf(proofLevel as (typeof WORLD_ID_LEVELS)[number]);
+    if (proofRank < requiredRank) {
+      throw new BadRequestException(`World ID verification at the ${requiredLevel} level is required.`);
+    }
+
     const { response, payload } = await this.fetchJson(
       `${apiUrl}/verify/${encodeURIComponent(appId)}`,
       {
@@ -191,8 +211,8 @@ export class HumanVerificationService {
           signal: walletAddress.toLowerCase(),
           proof: parsedProof.proof,
           merkle_root: parsedProof.merkle_root ?? parsedProof.merkleRoot,
-          nullifier_hash: parsedProof.nullifier_hash ?? parsedProof.nullifierHash,
-          verification_level: parsedProof.verification_level ?? parsedProof.verificationLevel ?? verificationLevel,
+          nullifier_hash: nullifierHash,
+          verification_level: proofLevel,
         }),
       },
       "World ID",
@@ -213,6 +233,7 @@ export class HumanVerificationService {
       score: 1,
       threshold: 1,
       verifiedAt: new Date(),
+      nullifier: nullifierHash,
       details: payload,
     };
   }

@@ -33,6 +33,7 @@ export interface ServicePayoutReason {
 }
 import {
   deriveCreatorVerificationStates,
+  HUMAN_VERIFICATION_RECORD_SELECT,
   type HumanVerificationState,
   type RightsReviewState,
 } from "./verification-semantics";
@@ -260,12 +261,9 @@ export class PayoutEligibilityService {
     }
     const record = await prisma.curatorReputation.findUnique({
       where: { walletAddress: artist.userId.toLowerCase() },
-      select: { humanVerificationStatus: true, humanVerifiedAt: true },
+      select: HUMAN_VERIFICATION_RECORD_SELECT,
     });
-    return deriveCreatorVerificationStates({
-      humanVerificationStatus: record?.humanVerificationStatus,
-      humanVerifiedAt: record?.humanVerifiedAt ?? null,
-    }).humanVerificationStatus;
+    return deriveCreatorVerificationStates({ ...record }).humanVerificationStatus;
   }
 
   private async loadReleaseRightsSnapshots(
