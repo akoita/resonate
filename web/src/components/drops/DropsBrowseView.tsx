@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type {
   DropsBrowseKind,
   DropsBrowseOptions,
@@ -126,6 +127,7 @@ function DropsFilterDeck({
   query: DropsBrowseQuery;
   genres: string[];
 }) {
+  const t = useTranslations("Drops");
   const genreOptions =
     query.genre && !genres.includes(query.genre) ? [query.genre, ...genres] : genres;
   const isDefault =
@@ -137,23 +139,23 @@ function DropsFilterDeck({
   return (
     <section className="ng-filter-deck" aria-labelledby="drops-filter-title">
       <h2 id="drops-filter-title" className="drops-visually-hidden">
-        Filter Drops
+        {t("browse.filter")}
       </h2>
       <FilterRow
         id="kind"
-        label="Kind"
+        label={t("browse.kind")}
         query={query}
         chips={[
-          { label: "All", active: query.kind === "all", override: { kind: "all" } },
-          { label: "Punchline", active: query.kind === "punchline", override: { kind: "punchline" } },
+          { label: t("browse.all"), active: query.kind === "all", override: { kind: "all" } },
+          { label: t("browse.punchline"), active: query.kind === "punchline", override: { kind: "punchline" } },
         ]}
       />
       <FilterRow
         id="genre"
-        label="Genre"
+        label={t("browse.genre")}
         query={query}
         chips={[
-          { label: "All genres", active: query.genre === "", override: { genre: "" } },
+          { label: t("browse.allGenres"), active: query.genre === "", override: { genre: "" } },
           ...genreOptions.map((genre) => ({
             label: genre,
             active: query.genre === genre,
@@ -163,26 +165,26 @@ function DropsFilterDeck({
       />
       <FilterRow
         id="price"
-        label="Price"
+        label={t("browse.price")}
         query={query}
         chips={[
-          { label: "All", active: query.price === "all", override: { price: "all" } },
-          { label: "Free", active: query.price === "free", override: { price: "free" } },
-          { label: "Paid", active: query.price === "paid", override: { price: "paid" } },
+          { label: t("browse.all"), active: query.price === "all", override: { price: "all" } },
+          { label: t("browse.free"), active: query.price === "free", override: { price: "free" } },
+          { label: t("browse.paid"), active: query.price === "paid", override: { price: "paid" } },
         ]}
       />
       <FilterRow
         id="availability"
-        label="Availability"
+        label={t("browse.availability")}
         query={query}
         chips={[
-          { label: "Available now", active: !query.includeSoldOut, override: { includeSoldOut: false } },
-          { label: "Include sold out", active: query.includeSoldOut, override: { includeSoldOut: true } },
+          { label: t("browse.availableNow"), active: !query.includeSoldOut, override: { includeSoldOut: false } },
+          { label: t("browse.includeSoldOut"), active: query.includeSoldOut, override: { includeSoldOut: true } },
         ]}
       />
       {!isDefault && (
         <Link href="/drops" className="ng-section-link ng-filter-deck__clear" scroll={false}>
-          Clear filters
+          {t("browse.clear")}
         </Link>
       )}
     </section>
@@ -198,6 +200,7 @@ export function DropsBrowseView({
   query: DropsBrowseQuery;
   failed?: boolean;
 }) {
+  const t = useTranslations("Drops");
   const genres = result?.facets.genres ?? [];
   const hasFilters =
     query.kind !== "all" || query.genre !== "" || query.price !== "all";
@@ -212,12 +215,10 @@ export function DropsBrowseView({
     <main className="home-ng drops-page">
       <div className="ng-main">
         <header className="drops-hero">
-          <span className="ng-kicker ng-kicker--violet">Collection gallery</span>
-          <h1>Own the moments.</h1>
+          <span className="ng-kicker ng-kicker--violet">{t("browse.eyebrow")}</span>
+          <h1>{t("browse.title")}</h1>
           <p>
-            Discover scarce, non-commercial keepsakes cut from the lines fans
-            remember. Looking for music you can build with?{" "}
-            <Link href="/crates?tab=stems">License the ingredients</Link>.
+            {t.rich("browse.lead", { link: (chunks) => <Link href="/crates?tab=stems">{chunks}</Link> })}
           </p>
         </header>
 
@@ -225,16 +226,16 @@ export function DropsBrowseView({
 
         {failed ? (
           <section className="drops-state" role="alert">
-            <h2>We couldn&apos;t load Drops.</h2>
-            <p>Try the gallery again in a moment.</p>
-            <Link href={retryHref}>Retry</Link>
+            <h2>{t("browse.loadFailed")}</h2>
+            <p>{t("browse.loadFailedBody")}</p>
+            <Link href={retryHref}>{t("browse.retry")}</Link>
           </section>
         ) : result && result.items.length > 0 ? (
-          <section className="ng-section drops-results" aria-label="Drops gallery">
+          <section className="ng-section drops-results" aria-label={t("browse.galleryAria")}>
             <div className="drops-results-heading">
-              <h2 className="ng-section-title">Gallery</h2>
+              <h2 className="ng-section-title">{t("browse.gallery")}</h2>
               <p>
-                {result.meta.totalCount} {result.meta.totalCount === 1 ? "drop" : "drops"}
+                {result.meta.totalCount} {result.meta.totalCount === 1 ? t("browse.dropWord") : t("browse.dropsWord")}
               </p>
             </div>
             <DropsBrowseImpressions drops={result.items} />
@@ -250,20 +251,20 @@ export function DropsBrowseView({
               ))}
             </div>
             {(result.meta.page > 1 || result.meta.hasNextPage) && (
-              <nav className="drops-pagination" aria-label="Drops pages">
+              <nav className="drops-pagination" aria-label={t("browse.pagesAria")}>
                 {result.meta.page > 1 ? (
                   <Link href={dropsBrowseHref(query, { page: result.meta.page - 1 })}>
-                    ← Previous
+                    {t("browse.previous")}
                   </Link>
                 ) : (
                   <span />
                 )}
                 <span>
-                  Page {result.meta.page} of {result.meta.totalPages}
+                  {t("browse.page", { page: result.meta.page, totalPages: result.meta.totalPages })}
                 </span>
                 {result.meta.hasNextPage ? (
                   <Link href={dropsBrowseHref(query, { page: result.meta.page + 1 })}>
-                    Next →
+                    {t("browse.next")}
                   </Link>
                 ) : (
                   <span />
@@ -275,27 +276,27 @@ export function DropsBrowseView({
           <section className="drops-state">
             {pageOutOfRange ? (
               <>
-                <h2>That Drops page is empty.</h2>
-                <p>The gallery has fewer pages than this address requested.</p>
+                <h2>{t("browse.emptyPage")}</h2>
+                <p>{t("browse.emptyPageBody")}</p>
                 <Link href={dropsBrowseHref(query, { page: 1 })}>
-                  Back to the first page
+                  {t("browse.firstPage")}
                 </Link>
               </>
             ) : hasFilters ? (
               <>
-                <h2>No Drops match these filters.</h2>
-                <p>Try a different kind, genre, price, or availability.</p>
-                <Link href="/drops">Clear filters</Link>
+                <h2>{t("browse.noMatch")}</h2>
+                <p>{t("browse.noMatchBody")}</p>
+                <Link href="/drops">{t("browse.clear")}</Link>
               </>
             ) : query.includeSoldOut ? (
               <>
-                <h2>No published Drops yet.</h2>
-                <p>Published collections will appear here.</p>
+                <h2>{t("browse.nonePublished")}</h2>
+                <p>{t("browse.nonePublishedBody")}</p>
               </>
             ) : (
               <>
-                <h2>No Drops to collect yet.</h2>
-                <p>New available collections will appear here.</p>
+                <h2>{t("browse.noneToCollect")}</h2>
+                <p>{t("browse.noneToCollectBody")}</p>
               </>
             )}
           </section>

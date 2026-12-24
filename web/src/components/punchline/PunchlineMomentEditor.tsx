@@ -1,6 +1,8 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import React, { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { PunchlineMomentInput, SuggestedMomentRange } from "../../lib/api";
 import {
   clampClipRange,
@@ -93,6 +95,8 @@ export function PunchlineMomentEditor({
   onCancel,
   onPreviewError,
 }: PunchlineMomentEditorProps) {
+  const t = useTranslations("Drops");
+  const say = useKnownText();
   const durationMs = Math.max(0, Math.round(durationSeconds * 1000));
   const textCopy = momentTextCopy(sourceLayer);
 
@@ -144,19 +148,19 @@ export function PunchlineMomentEditor({
       <div className="punchline-editor-grid">
         <div className="punchline-editor-fields">
           <div className="punchline-field">
-            <label htmlFor="punchline-moment-title">Moment title</label>
+            <label htmlFor="punchline-moment-title">{t("editor.title")}</label>
             <input
               id="punchline-moment-title"
               type="text"
               value={title}
               maxLength={MOMENT_TITLE_MAX}
-              placeholder="e.g. The line everybody rewinds"
+              placeholder={t("editor.titlePlaceholder")}
               onChange={(e) => setTitle(e.target.value)}
             />
             <div className="punchline-field-row">
               {errors.title ? (
                 <span className="punchline-field-error" role="alert">
-                  {errors.title}
+                  {say(errors.title)}
                 </span>
               ) : (
                 <span className="punchline-field-hint" />
@@ -168,19 +172,19 @@ export function PunchlineMomentEditor({
           </div>
 
           <div className="punchline-field">
-            <label htmlFor="punchline-moment-lyric">{textCopy.label}</label>
+            <label htmlFor="punchline-moment-lyric">{say(textCopy.label)}</label>
             <textarea
               id="punchline-moment-lyric"
               value={lyricText}
               rows={2}
               maxLength={MOMENT_LYRIC_MAX}
-              placeholder={textCopy.placeholder}
+              placeholder={say(textCopy.placeholder)}
               onChange={(e) => setLyricText(e.target.value)}
             />
             <div className="punchline-field-row">
               {errors.lyricText ? (
                 <span className="punchline-field-error" role="alert">
-                  {errors.lyricText}
+                  {say(errors.lyricText)}
                 </span>
               ) : (
                 <span className="punchline-field-hint" />
@@ -193,7 +197,7 @@ export function PunchlineMomentEditor({
 
           <div className="punchline-field">
             <label htmlFor="punchline-moment-artwork">
-              Artwork link <span className="punchline-field-optional">(optional)</span>
+              {t("editor.artwork")}{" "}<span className="punchline-field-optional">{t("editor.optional")}</span>
             </label>
             <input
               id="punchline-moment-artwork"
@@ -204,7 +208,7 @@ export function PunchlineMomentEditor({
             />
             {errors.artworkUrl && (
               <span className="punchline-field-error" role="alert">
-                {errors.artworkUrl}
+                {say(errors.artworkUrl)}
               </span>
             )}
           </div>
@@ -212,7 +216,7 @@ export function PunchlineMomentEditor({
           <div className="punchline-field-pair">
             <div className="punchline-field">
               <label htmlFor="punchline-moment-edition">
-                Editions <span className="punchline-field-optional">(limited edition)</span>
+                {t("editor.editions")}{" "}<span className="punchline-field-optional">{t("editor.limited")}</span>
               </label>
               <input
                 id="punchline-moment-edition"
@@ -224,24 +228,24 @@ export function PunchlineMomentEditor({
               />
               {errors.editionSize && (
                 <span className="punchline-field-error" role="alert">
-                  {errors.editionSize}
+                  {say(errors.editionSize)}
                 </span>
               )}
             </div>
 
             <div className="punchline-field">
-              <label htmlFor="punchline-moment-price">Price (USD)</label>
+              <label htmlFor="punchline-moment-price">{t("editor.price")}</label>
               <input
                 id="punchline-moment-price"
                 type="text"
                 inputMode="decimal"
                 value={priceDollars}
-                placeholder="0 for free"
+                placeholder={t("editor.pricePlaceholder")}
                 onChange={(e) => setPriceDollars(e.target.value)}
               />
               {errors.price && (
                 <span className="punchline-field-error" role="alert">
-                  {errors.price}
+                  {say(errors.price)}
                 </span>
               )}
             </div>
@@ -249,7 +253,7 @@ export function PunchlineMomentEditor({
         </div>
 
         <div className="punchline-editor-preview">
-          <span className="punchline-editor-preview-label">Card preview</span>
+          <span className="punchline-editor-preview-label">{t("editor.cardPreview")}</span>
           <PunchlineCollectibleCard
             title={title}
             momentKind={momentKind}
@@ -268,7 +272,7 @@ export function PunchlineMomentEditor({
       </div>
 
       <div className="punchline-editor-clip">
-        <span className="punchline-editor-clip-label">Clip range</span>
+        <span className="punchline-editor-clip-label">{t("editor.clipRange")}</span>
         <PunchlineClipSelector
           stemId={stemId}
           durationSeconds={durationSeconds}
@@ -287,12 +291,11 @@ export function PunchlineMomentEditor({
           }
         />
         <div className="punchline-selection-summary">
-          Selected: {formatClipTime(range.startMs)} → {formatClipTime(range.endMs)}{" "}
-          · {formatClipDuration(range.endMs - range.startMs)}
+          {t("editor.selected", { clipTime: formatClipTime(range.startMs), clipTime2: formatClipTime(range.endMs), clipDuration: formatClipDuration(range.endMs - range.startMs) })}
         </div>
         {errors.range && (
           <span className="punchline-field-error" role="alert">
-            {errors.range}
+            {say(errors.range)}
           </span>
         )}
       </div>
@@ -310,7 +313,7 @@ export function PunchlineMomentEditor({
           onClick={onCancel}
           disabled={saving}
         >
-          Cancel
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -320,10 +323,10 @@ export function PunchlineMomentEditor({
           aria-disabled={saving}
         >
           {saving
-            ? "Saving…"
+            ? t("saving")
             : mode === "add"
-              ? "Add moment"
-              : "Save moment"}
+              ? t("addMoment")
+              : t("editor.save")}
         </button>
       </div>
     </div>
@@ -342,24 +345,25 @@ export function SuggestedRanges({
   current: ClipRange;
   onPick: (range: ClipRange) => void;
 }) {
+  const t = useTranslations("Drops");
   if (!state) return null;
   if (state === "loading") {
     return (
       <p className="punchline-suggestions punchline-field-hint" role="status">
-        Listening for standout moments…
+        {t("editor.listening")}
       </p>
     );
   }
   if (state === "error" || !ranges || ranges.length === 0) {
     return (
       <p className="punchline-suggestions punchline-field-hint">
-        No suggestions for this source. Pick the range by ear.
+        {t("editor.noSuggestions")}
       </p>
     );
   }
   return (
-    <div className="punchline-suggestions" role="group" aria-label="Suggested ranges">
-      <span className="punchline-field-hint">Suggested:</span>
+    <div className="punchline-suggestions" role="group" aria-label={t("editor.suggestedAria")}>
+      <span className="punchline-field-hint">{t("editor.suggested")}</span>
       {ranges.map((range) => {
         const active = range.startMs === current.startMs && range.endMs === current.endMs;
         return (
@@ -368,7 +372,7 @@ export function SuggestedRanges({
             type="button"
             className={`punchline-suggestion-chip${active ? " is-active" : ""}`}
             aria-pressed={active}
-            title={range.reason === "lift" ? `Lifts ${range.liftDb} dB out of the part before` : "One of the loudest stretches"}
+            title={range.reason === "lift" ? t("editor.lifts", { liftDb: range.liftDb }) : "One of the loudest stretches"}
             onClick={() => onPick({ startMs: range.startMs, endMs: range.endMs })}
           >
             {formatClipTime(range.startMs)}–{formatClipTime(range.endMs)}

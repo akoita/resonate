@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   checkPunchlineEligibility,
   createPunchlineDraft,
@@ -44,6 +45,7 @@ export function PunchlineDropsPanel({
   releaseId,
   tracks,
 }: PunchlineDropsPanelProps) {
+  const tDrops = useTranslations("Drops");
   const { token } = useAuth();
   const { addToast } = useToast();
 
@@ -110,13 +112,13 @@ export function PunchlineDropsPanel({
       } catch (err) {
         console.error(err);
         setError(
-          "Could not check this track's Punchline eligibility. Please try again.",
+          tDrops("panel.checkFailed"),
         );
       } finally {
         setLoading(false);
       }
     },
-    [token],
+    [token, tDrops],
   );
 
   useEffect(() => {
@@ -146,16 +148,16 @@ export function PunchlineDropsPanel({
     } catch (err) {
       addToast({
         type: "error",
-        title: "Couldn’t start a drop",
+        title: tDrops("panel.startFailed"),
         message:
           err instanceof Error
             ? err.message.replace(/^API \d+:\s*/, "")
-            : "Please try again.",
+            : tDrops("panel.tryAgainBody"),
       });
     } finally {
       setCreating(false);
     }
-  }, [token, selectedTrackId, addToast]);
+  }, [token, selectedTrackId, addToast, tDrops]);
 
   if (vocalsTracks.length === 0) {
     return null;
@@ -181,25 +183,24 @@ export function PunchlineDropsPanel({
     >
       <div className="punchline-panel-header">
         <h3>
-          🎤 Drops{" "}
+          {tDrops("collect.eyebrow")}{" "}
           <span className="punchline-kind-chip">{DROP_KIND_LABEL}</span>
         </h3>
         <p>
-          Turn your track&apos;s golden moments (a punchline, a hook, a solo,
-          a crescendo) into collectibles, from a stem or the full mix.
+          {tDrops("panel.lead")}
         </p>
       </div>
 
       {vocalsTracks.length > 1 && !activeDraft && (
         <div className="punchline-track-select">
-          <label htmlFor="punchline-track">Track</label>
+          <label htmlFor="punchline-track">{tDrops("panel.track")}</label>
           <select
             id="punchline-track"
             value={selectedTrackId ?? ""}
             onChange={(e) => setSelectedTrackId(e.target.value || null)}
           >
             <option value="" disabled>
-              Choose a track…
+              {tDrops("panel.choose")}
             </option>
             {vocalsTracks.map((track) => (
               <option key={track.id} value={track.id}>
@@ -212,12 +213,12 @@ export function PunchlineDropsPanel({
 
       {view === "select-track" && (
         <p className="punchline-hint">
-          Select a track to build a Punchline Drop.
+          {tDrops("panel.select")}
         </p>
       )}
 
       {view === "loading" && (
-        <p className="punchline-hint">Checking eligibility…</p>
+        <p className="punchline-hint">{tDrops("panel.checking")}</p>
       )}
 
       {view === "error" && (
@@ -228,7 +229,7 @@ export function PunchlineDropsPanel({
             className="punchline-retry-btn"
             onClick={() => selectedTrackId && loadEligibility(selectedTrackId)}
           >
-            Try again
+            {tDrops("panel.tryAgain")}
           </button>
         </div>
       )}
@@ -236,7 +237,7 @@ export function PunchlineDropsPanel({
       {view === "ineligible" && eligibility && (
         <div className="punchline-not-eligible">
           <p className="punchline-not-eligible-title">
-            This track can&apos;t create a Punchline Drop yet:
+            {tDrops("panel.cant")}
           </p>
           <ul className="punchline-reasons">
             {eligibility.reasons.map((reason) => (
@@ -264,17 +265,16 @@ export function PunchlineDropsPanel({
 
           {published.length > 0 && (
             <div className="punchline-overview-published">
-              <h5>Published drops</h5>
+              <h5>{tDrops("panel.published")}</h5>
               <ul className="punchline-moment-list">
                 {published.map((drop) => (
                   <li key={drop.id} className="punchline-moment-row">
                     <div className="punchline-moment-row-main">
                       <span className="punchline-moment-row-title">
-                        {drop.title || "Punchline Drop"}
+                        {drop.title || tDrops("punchlineDrop")}
                       </span>
                       <span className="punchline-moment-row-lyric">
-                        {drop.moments.length} moment
-                        {drop.moments.length === 1 ? "" : "s"}
+                        {tDrops("panel.momentCount", { count: drop.moments.length })}
                       </span>
                     </div>
                     <div className="punchline-moment-row-actions">
@@ -283,7 +283,7 @@ export function PunchlineDropsPanel({
                         className="punchline-link-btn"
                         onClick={() => setActiveDraft(drop)}
                       >
-                        View
+                        {tDrops("panel.view")}
                       </button>
                     </div>
                   </li>
@@ -294,8 +294,7 @@ export function PunchlineDropsPanel({
 
           {!stemLengthReady ? (
             <p className="punchline-hint">
-              The source audio length isn&apos;t available yet, so a drop
-              can&apos;t be built. Try again once processing finishes.
+              {tDrops("panel.noLength")}
             </p>
           ) : (
             <div className="punchline-overview-cta">
@@ -306,7 +305,7 @@ export function PunchlineDropsPanel({
                     className="punchline-btn-primary"
                     onClick={() => setActiveDraft(resumeDraft)}
                   >
-                    Resume draft
+                    {tDrops("panel.resume")}
                   </button>
                   <button
                     type="button"
@@ -315,7 +314,7 @@ export function PunchlineDropsPanel({
                     disabled={creating}
                     aria-disabled={creating}
                   >
-                    {creating ? "Starting…" : "Start another drop"}
+                    {creating ? tDrops("panel.starting") : tDrops("panel.another")}
                   </button>
                 </>
               ) : (
@@ -326,7 +325,7 @@ export function PunchlineDropsPanel({
                   disabled={creating}
                   aria-disabled={creating}
                 >
-                  {creating ? "Starting…" : "Create Punchline Drop"}
+                  {creating ? tDrops("panel.starting") : tDrops("panel.create")}
                 </button>
               )}
             </div>
@@ -354,16 +353,14 @@ export function PunchlineDropsPanel({
         !stemLengthReady && (
           <div className="punchline-builder">
             <p className="punchline-hint">
-              This drop can&apos;t be edited right now because the track&apos;s
-              source audio details aren&apos;t available. Reopen the release once
-              processing finishes.
+              {tDrops("panel.cantEdit")}
             </p>
             <button
               type="button"
               className="punchline-btn-secondary"
               onClick={() => setActiveDraft(null)}
             >
-              Back
+              {tDrops("back")}
             </button>
           </div>
         )}

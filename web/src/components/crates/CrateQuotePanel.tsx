@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { Address } from "viem";
 import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
@@ -60,6 +61,8 @@ import {
   TransactionLink,
 } from "./CrateQuoteView";
 import "../../styles/crates.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import type { Translator } from "../../i18n/translator";
 
 type Busy = "quoting" | "checking" | "deciding" | "signing" | "settling" | null;
 
@@ -73,12 +76,12 @@ type Sent = {
   message: string | null;
 };
 
-const PROGRESS_TEXT: Record<Exclude<Busy, null>, string> = {
-  quoting: "Getting your quote from the network…",
-  checking: "Checking every stem against the network…",
-  deciding: "Some stems cannot be bought. Choose how to go on.",
-  signing: "Waiting for your signature…",
-  settling: "Confirming your purchase…",
+const PROGRESS_TEXT: Record<Exclude<Busy, null>, Parameters<Translator<"Crates">>[0]> = {
+  quoting: "quote.phase.quoting",
+  checking: "quote.phase.checking",
+  deciding: "quote.phase.deciding",
+  signing: "quote.phase.signing",
+  settling: "quote.phase.settling",
 };
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -110,6 +113,8 @@ export function CrateQuotePanel({
   hasUnsavedChanges,
   onPurchaseFinished,
 }: CrateQuotePanelProps) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const { token, address, kernelAccount, smartAccountAddress } = useAuth();
   const { publicClient, chainId } = useZeroDev();
   const buyer = resolveBuyerAddress({
@@ -199,12 +204,12 @@ export function CrateQuotePanel({
         setNowMs(Date.now());
       } catch (err) {
         if (!mountedRef.current || seq !== seqRef.current) return;
-        setError(crateQuoteErrorMessage(err, "Could not get a quote. Please try again."));
+        setError(crateQuoteErrorMessage(err, t("quote.failed")));
       } finally {
         if (mountedRef.current && seq === seqRef.current) setBusy(null);
       }
     },
-    [buyer, crateId, token],
+    [buyer, crateId, token, t],
   );
 
   const onTierChange = (trackId: string, tier: CrateLicenseType) => {
@@ -236,10 +241,10 @@ export function CrateQuotePanel({
         hash,
         dropped,
         state: "rejected",
-        message: crateQuoteErrorMessage(settlement.error, "We could not record your purchase."),
+        message: crateQuoteErrorMessage(settlement.error, t("quote.recordFailed")),
       });
     },
-    [onPurchaseFinished],
+    [onPurchaseFinished, t],
   );
 
   const handleOutcome = useCallback(
@@ -252,11 +257,11 @@ export function CrateQuotePanel({
         case "nothing_to_buy":
           setLeftOut(outcome.dropped);
           setNotice(
-            "None of these stems can be bought right now. Nothing was charged. Get a new quote to see what is still for sale.",
+            t("quote.noneBuyable"),
           );
           break;
         case "cancelled":
-          setNotice("Cancelled. Nothing was charged. Your quote is still open.");
+          setNotice(t("quote.cancelled"));
           break;
         case "not_sent":
           setError(outcome.message);
@@ -266,7 +271,7 @@ export function CrateQuotePanel({
           break;
       }
     },
-    [applySettlement],
+    [applySettlement, t],
   );
 
   const onStage = (stage: PurchaseStage) => {
@@ -294,7 +299,7 @@ export function CrateQuotePanel({
     try {
       // Record the choice for every stem in the quote before anything is signed.
       if (!wording || !isDeliveryConsentComplete(delivery)) {
-        setError("Choose how you want these delivered before you buy.");
+        setError(t("quote.chooseDelivery"));
         return;
       }
       try {
@@ -306,7 +311,7 @@ export function CrateQuotePanel({
           });
         }
       } catch {
-        setError("We could not record your delivery choice, so nothing was charged. Try again.");
+        setError(t("quote.deliveryFailed"));
         return;
       }
       const outcome = await runCrateQuotePurchase({
@@ -346,7 +351,7 @@ export function CrateQuotePanel({
     } catch {
       if (mountedRef.current) {
         setError(
-          "Something went wrong. If your wallet shows a charge, check your wallet activity before buying again.",
+          t("quote.wentWrong"),
         );
       }
     } finally {
@@ -400,11 +405,11 @@ export function CrateQuotePanel({
   const canQuote =
     Boolean(token && buyer) && items.length > 0 && !hasUnsavedChanges && busy === null;
   const quoteHint = !token || !buyer
-    ? "Sign in to get a quote."
+    ? t("quote.hintSignIn")
     : items.length === 0
-      ? "Add a line to this crate to get a quote."
+      ? t("quote.hintAddLine")
       : hasUnsavedChanges
-        ? "Save your changes first. A quote prices the crate as it is saved."
+        ? t("quote.hintSave")
         : null;
   // Once a transaction was sent for a quote, that quote can never be approved
   // again: a second approval would buy the same stems twice.
@@ -421,27 +426,26 @@ export function CrateQuotePanel({
       onClick={() => void requote()}
       disabled={!canQuote}
     >
-      {quote === null ? "Get a quote" : "Get a new quote"}
+      {quote === null ? t("quote.get") : t("quote.getNew")}
     </button>
   );
 
   return (
     <section className="crates-panel crates-quote-panel" aria-labelledby="crate-quote-heading">
-      <h2 id="crate-quote-heading">Buy this crate</h2>
+      <h2 id="crate-quote-heading">{t("quote.title")}</h2>
       <p className="crates-hint">
-        Get a quote, check it, and buy every stem with one signature. You approve the exact
-        stems and total first. A stem that cannot be bought is left out and never charged.
+        {t("quote.lead")}
       </p>
 
       <p className="crates-hint" role="status" aria-live="polite" data-testid="crate-quote-progress">
-        {busy ? PROGRESS_TEXT[busy] : ""}
+        {busy ? t(PROGRESS_TEXT[busy]) : ""}
       </p>
       {error ? (
         <p className="crates-error" role="alert">
-          {error}
+          {say(error)}
         </p>
       ) : null}
-      {notice ? <p className="crates-notice">{notice}</p> : null}
+      {notice ? <p className="crates-notice">{say(notice)}</p> : null}
       {leftOut && quote ? <CrateDroppedList quote={quote} dropped={leftOut} /> : null}
 
       {quote === null ? (
@@ -452,7 +456,7 @@ export function CrateQuotePanel({
       ) : null}
 
       {quote !== null && (open || submitted || finished) ? (
-        <h3 className="crates-quote-title">{open ? "Your quote" : "Your last purchase"}</h3>
+        <h3 className="crates-quote-title">{open ? t("quote.yours") : t("quote.last")}</h3>
       ) : null}
 
       {open && quote ? (
@@ -475,23 +479,26 @@ export function CrateQuotePanel({
 
           {confirming ? (
             <div className="crates-quote-confirm" role="group" aria-labelledby="crate-quote-confirm-heading">
-              <h3 id="crate-quote-confirm-heading">Confirm your purchase</h3>
+              <h3 id="crate-quote-confirm-heading">{t("quote.confirmTitle")}</h3>
               <p>
-                You are about to buy {stems.length} {stems.length === 1 ? "stem" : "stems"}:
+                {t("quote.about", { count: stems.length })}
               </p>
               <ul className="crates-quote-confirm-list">
                 {stems.map(({ line, item }) => (
                   <li key={item.quoteLineId}>
-                    {line.title?.trim() || "Untitled track"}: {titleCase(item.stemType)} (
-                    {titleCase(line.licenseType)}) for {itemPriceText(item) ?? "an unknown price"}
+                    {t("quote.confirmLine", {
+                      title: line.title?.trim() || t("quote.untitledTrack"),
+                      stem: say(titleCase(item.stemType)),
+                      license: say(titleCase(line.licenseType)),
+                      price: itemPriceText(item) ?? t("quote.unknownPrice"),
+                    })}
                   </li>
                 ))}
               </ul>
-              <QuoteTotals quote={quote} label="Total to pay" />
-              {budget ? <p className="crates-error">{budget}</p> : null}
+              <QuoteTotals quote={quote} label={t("quote.totalToPay")} />
+              {budget ? <p className="crates-error">{say(budget)}</p> : null}
               <p className="crates-hint">
-                You sign once. If a stem can no longer be bought, you will be told before anything
-                is charged.
+                {t("quote.signOnce")}
               </p>
               <DeliveryConsentStep
                 wording={wording}
@@ -507,7 +514,7 @@ export function CrateQuotePanel({
                   onClick={() => void approveAndBuy()}
                   disabled={busy !== null || blocker !== null || !wording || !isDeliveryConsentComplete(delivery)}
                 >
-                  Confirm and sign
+                  {t("quote.confirmSign")}
                 </button>
                 <button
                   type="button"
@@ -515,7 +522,7 @@ export function CrateQuotePanel({
                   onClick={() => setConfirming(false)}
                   disabled={busy !== null}
                 >
-                  Back
+                  {t("quote.back")}
                 </button>
               </div>
             </div>
@@ -523,12 +530,11 @@ export function CrateQuotePanel({
 
           {decision ? (
             <div className="crates-quote-confirm" role="group" aria-labelledby="crate-quote-drop-heading">
-              <h3 id="crate-quote-drop-heading">Some stems cannot be bought right now</h3>
-              <p>These were left out and will not be charged:</p>
+              <h3 id="crate-quote-drop-heading">{t("quote.someCant")}</h3>
+              <p>{t("quote.leftOut")}</p>
               <CrateDroppedList quote={quote} dropped={decision.dropped} />
               <p>
-                Buy the other {decision.keep.length} {decision.keep.length === 1 ? "stem" : "stems"} for{" "}
-                {totalsForStems(quote, decision.keep.map((line) => line.quoteLineId)).join(" + ")}?
+                {t("quote.buyOthers", { count: decision.keep.length, totalsForStems: totalsForStems(quote, decision.keep.map((line) => line.quoteLineId)).join(" + ") })}
               </p>
               <div className="crates-row">
                 <button
@@ -536,10 +542,10 @@ export function CrateQuotePanel({
                   className="crates-btn crates-btn--primary"
                   onClick={() => answerDecision(true)}
                 >
-                  Buy the rest
+                  {t("quote.buyRest")}
                 </button>
                 <button type="button" className="crates-btn" onClick={() => answerDecision(false)}>
-                  Cancel
+                  {t("quote.cancel")}
                 </button>
               </div>
             </div>
@@ -560,7 +566,7 @@ export function CrateQuotePanel({
                     }}
                     disabled={busy !== null || blocker !== null || stems.length === 0}
                   >
-                    Approve and buy
+                    {t("quote.approve")}
                   </button>
                   {newQuoteButton(false)}
                 </>
@@ -574,15 +580,15 @@ export function CrateQuotePanel({
       ) : null}
 
       {wasSent && sent ? (
-        <div className="crates-quote-sent" role="group" aria-label="Your purchase was sent">
+        <div className="crates-quote-sent" role="group" aria-label={t("quote.sentAria")}>
           {sent.state === "pending" ? (
             <p>
-              Your purchase was sent and is still confirming. Nothing more is needed from you.{" "}
+              {t("quote.sentConfirming")}{" "}
               <TransactionLink hash={sent.hash} />
             </p>
           ) : (
             <p className="crates-error" role="alert">
-              Your purchase was sent, but we could not record it. {sent.message}{" "}
+              {t("quote.sentNotRecorded", { message: say(sent.message ?? "") })}{" "}
               <TransactionLink hash={sent.hash} />
             </p>
           )}
@@ -594,7 +600,7 @@ export function CrateQuotePanel({
                 onClick={() => void retrySettle()}
                 disabled={busy !== null || !pendingHash}
               >
-                Check again
+                {t("quote.checkAgain")}
               </button>
             ) : null}
             {newQuoteButton(false)}
@@ -614,9 +620,9 @@ export function CrateQuotePanel({
                   onClick={() => void retrySettle()}
                   disabled={busy !== null || !pendingHash}
                 >
-                  Check again
+                  {t("quote.checkAgain")}
                 </button>
-                <span className="crates-hint">Still confirming. This can take a minute.</span>
+                <span className="crates-hint">{t("quote.stillConfirming")}</span>
               </>
             ) : null}
             {!wasSent ? newQuoteButton(false) : null}

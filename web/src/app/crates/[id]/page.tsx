@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import { CrateLine, type TransitionPreviewState } from "../../../components/crates/CrateLine";
@@ -52,6 +53,7 @@ import {
 } from "../../../lib/crateTransitionPreview";
 import "../../../styles/crates.css";
 import { SurfaceGate } from "../../../components/system/SurfaceGate";
+import { useKnownText } from "../../../i18n/CatalogProvider";
 
 function parseOptionalNumber(value: string): number | null {
   if (value.trim() === "") return null;
@@ -60,6 +62,8 @@ function parseOptionalNumber(value: string): number | null {
 }
 
 function CrateEditor({ crateId }: { crateId: string }) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const { token } = useAuth();
   const router = useRouter();
   const { addToast } = useToast();
@@ -157,9 +161,9 @@ function CrateEditor({ crateId }: { crateId: string }) {
 
   const fail = useCallback(
     (err: unknown, fallback: string) => {
-      addToast({ type: "error", title: fallback, message: crateErrorMessage(err, "Please try again.") });
+      addToast({ type: "error", title: fallback, message: crateErrorMessage(err, t("edit.tryAgain")) });
     },
-    [addToast],
+    [addToast, t],
   );
 
   const persist = useCallback(
@@ -181,9 +185,9 @@ function CrateEditor({ crateId }: { crateId: string }) {
     stopPreview();
     try {
       const saved = await persist({ status: "saved" });
-      if (saved) addToast({ type: "success", title: "Crate saved" });
+      if (saved) addToast({ type: "success", title: t("edit.savedToast") });
     } catch (err) {
-      fail(err, "Could not save the crate");
+      fail(err, t("edit.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -200,15 +204,15 @@ function CrateEditor({ crateId }: { crateId: string }) {
       adopt(result.crate);
       addToast(
         result.swapped
-          ? { type: "success", title: "Swapped for a similar track" }
+          ? { type: "success", title: t("edit.swapped") }
           : {
               type: "info",
-              title: "Nothing fits better",
-              message: "No other track matches this crate's filters well enough to swap in.",
+              title: t("edit.nothingFits"),
+              message: t("edit.nothingFitsBody"),
             },
       );
     } catch (err) {
-      fail(err, "Could not swap that line");
+      fail(err, t("edit.swapFailed"));
     } finally {
       setBusy(false);
     }
@@ -251,8 +255,8 @@ function CrateEditor({ crateId }: { crateId: string }) {
       setPreview(null);
       addToast({
         type: "error",
-        title: "Preview unavailable",
-        message: "One of these tracks could not be loaded for a preview.",
+        title: t("edit.previewUnavailable"),
+        message: t("edit.previewBody"),
       });
     }
   };
@@ -268,7 +272,7 @@ function CrateEditor({ crateId }: { crateId: string }) {
       storeCrateCreationNotes(response.crate.id, response);
       router.push(`/crates/${encodeURIComponent(response.crate.id)}`);
     } catch (err) {
-      fail(err, "Could not build a new crate");
+      fail(err, t("edit.newFailed"));
       setBusy(false);
     }
   };
@@ -279,7 +283,7 @@ function CrateEditor({ crateId }: { crateId: string }) {
   if (loadState === "loading") {
     return (
       <div className="crates-page" aria-busy="true">
-        <p className="crates-hint">Loading your crate…</p>
+        <p className="crates-hint">{t("edit.loading")}</p>
       </div>
     );
   }
@@ -287,15 +291,15 @@ function CrateEditor({ crateId }: { crateId: string }) {
   if (loadState !== "ready" || !crate || !filters) {
     return (
       <div className="crates-page">
-        <h1>{loadState === "missing" ? "Crate not found" : "Could not load this crate"}</h1>
+        <h1>{loadState === "missing" ? t("edit.notFound") : t("edit.loadFailed")}</h1>
         <p className="crates-lede">
           {loadState === "missing"
-            ? "This crate does not exist or belongs to someone else."
-            : "Something went wrong loading this crate. Please try again."}
+            ? t("edit.notFoundBody")
+            : t("edit.loadFailedBody")}
         </p>
         <div className="crates-row">
           <Link className="crates-btn" href="/crates">
-            Back to your crates
+            {t("edit.back")}
           </Link>
         </div>
       </div>
@@ -308,38 +312,38 @@ function CrateEditor({ crateId }: { crateId: string }) {
     <div className="crates-page">
       <header>
         <p className="crates-hint">
-          <Link href="/crates">Your crates</Link>
+          <Link href="/crates">{t("yourCrates")}</Link>
         </p>
-        <h1>{crate.title?.trim() || "Untitled crate"}</h1>
+        <h1>{crate.title?.trim() || t("untitled")}</h1>
         <p className="crates-lede">
-          {items.length} {items.length === 1 ? "line" : "lines"} ·{" "}
-          {crate.status === "saved" ? "Saved" : "Draft"}
-          {dirty ? " · Unsaved changes" : ""}
+          {items.length} {items.length === 1 ? t("lineWord") : t("linesWord")} ·{" "}
+          {crate.status === "saved" ? t("saved") : t("draft")}
+          {dirty ? t("edit.unsaved") : ""}
         </p>
       </header>
 
       {summary ? (
         <section
           className={`crates-banner ${summary.complete ? "" : "crates-banner--short"}`}
-          aria-label="How well your request was matched"
+          aria-label={t("edit.coverageAria")}
         >
-          <strong>{summary.headline}</strong>
+          <strong>{say(summary.headline)}</strong>
           {summary.gaps.length > 0 ? (
             <>
-              <p>What held lines back:</p>
+              <p>{t("edit.heldBack")}</p>
               <ul>
                 {summary.gaps.map((gap) => (
-                  <li key={gap}>{gap}</li>
+                  <li key={gap}>{say(gap)}</li>
                 ))}
               </ul>
               <p className="crates-hint">
-                Remove or loosen a filter below and build a new crate to see more.
+                {t("edit.loosen")}
               </p>
             </>
           ) : null}
           {notes && notes.unparsed.length > 0 ? (
             <>
-              <p>We could not turn these parts of your request into filters:</p>
+              <p>{t("edit.unreadable")}</p>
               <ul>
                 {notes.unparsed.map((phrase) => (
                   <li key={phrase}>&ldquo;{phrase}&rdquo;</li>
@@ -351,15 +355,15 @@ function CrateEditor({ crateId }: { crateId: string }) {
       ) : null}
 
       <section className="crates-panel" aria-labelledby="crate-filters-heading">
-        <h2 id="crate-filters-heading">Filters</h2>
+        <h2 id="crate-filters-heading">{t("edit.filters")}</h2>
         {chips.length > 0 ? (
           <ul className="crates-chips">
             {chips.map((chip) => (
               <li key={chip.key} className="crates-chip">
-                <span>{chip.label}</span>
+                <span>{say(chip.label)}</span>
                 <button
                   type="button"
-                  aria-label={`Remove filter ${chip.label}`}
+                  aria-label={t("edit.removeFilter", { label: say(chip.label) })}
                   onClick={() => setFilters((current) => (current ? removeChip(current, chip.key) : current))}
                 >
                   <span aria-hidden="true">×</span>
@@ -368,11 +372,11 @@ function CrateEditor({ crateId }: { crateId: string }) {
             ))}
           </ul>
         ) : (
-          <p className="crates-hint">No filters: every available track is a candidate.</p>
+          <p className="crates-hint">{t("edit.noFilters")}</p>
         )}
         <div className="crates-row crates-row--fields">
           <div className="crates-field">
-            <label htmlFor="crate-bpm-min">Lowest BPM</label>
+            <label htmlFor="crate-bpm-min">{t("edit.lowestBpm")}</label>
             <input
               id="crate-bpm-min"
               className="crates-number"
@@ -389,7 +393,7 @@ function CrateEditor({ crateId }: { crateId: string }) {
             />
           </div>
           <div className="crates-field">
-            <label htmlFor="crate-bpm-max">Highest BPM</label>
+            <label htmlFor="crate-bpm-max">{t("edit.highestBpm")}</label>
             <input
               id="crate-bpm-max"
               className="crates-number"
@@ -406,7 +410,7 @@ function CrateEditor({ crateId }: { crateId: string }) {
             />
           </div>
           <div className="crates-field">
-            <label htmlFor="crate-count">Lines</label>
+            <label htmlFor="crate-count">{t("lines")}</label>
             <input
               id="crate-count"
               className="crates-number"
@@ -427,28 +431,28 @@ function CrateEditor({ crateId }: { crateId: string }) {
             onClick={() => void onRebuild()}
             disabled={busy || !filtersChanged}
           >
-            Build a new crate with these filters
+            {t("edit.buildNew")}
           </button>
         </div>
         <p className="crates-hint">
-          Changing filters builds a separate new crate. This one stays in your list as it is.
+          {t("edit.buildNewNote")}
         </p>
       </section>
 
       <section className="crates-panel" aria-labelledby="crate-title-heading">
         <h2 id="crate-title-heading" className="crates-sr-only">
-          Title and saving
+          {t("edit.titleSaving")}
         </h2>
         <div className="crates-row crates-row--fields">
           <div className="crates-field">
-            <label htmlFor="crate-title">Crate title</label>
+            <label htmlFor="crate-title">{t("edit.crateTitle")}</label>
             <input
               id="crate-title"
               className="crates-title-input"
               type="text"
               value={title}
               maxLength={CRATE_TITLE_MAX_LENGTH}
-              placeholder="Untitled crate"
+              placeholder={t("untitled")}
               onChange={(event) => setTitle(event.target.value)}
             />
           </div>
@@ -458,16 +462,16 @@ function CrateEditor({ crateId }: { crateId: string }) {
             onClick={() => void onSave()}
             disabled={busy || (crate.status === "saved" && !dirty)}
           >
-            {crate.status === "saved" && !dirty ? "Saved" : "Save crate"}
+            {crate.status === "saved" && !dirty ? t("edit.savedButton") : t("edit.save")}
           </button>
         </div>
       </section>
 
       <section aria-labelledby="crate-lines-heading" className="crates-panel">
-        <h2 id="crate-lines-heading">Your set</h2>
+        <h2 id="crate-lines-heading">{t("edit.yourSet")}</h2>
         {items.length === 0 ? (
           <p className="crates-hint">
-            This crate has no lines. Loosen a filter above and build a new crate.
+            {t("edit.empty")}
           </p>
         ) : (
           <ol className="crates-lines">
@@ -503,7 +507,7 @@ function CrateEditor({ crateId }: { crateId: string }) {
           </ol>
         )}
         <p className="crates-hint">
-          Prices here are indicative; the quote below sets the final price.
+          {t("edit.indicative")}
         </p>
       </section>
 
@@ -534,9 +538,9 @@ function CrateEditor({ crateId }: { crateId: string }) {
 
       <ConfirmDialog
         isOpen={removeTarget !== null}
-        title="Remove this line?"
-        message={`"${removeTarget?.title ?? ""}" leaves this crate when you save.`}
-        confirmLabel="Remove"
+        title={t("edit.removeAsk")}
+        message={t("edit.removeBody", { title: removeTarget?.title ?? "" })}
+        confirmLabel={t("edit.remove")}
         variant="danger"
         onConfirm={onConfirmRemove}
         onCancel={() => setRemoveTarget(null)}
@@ -546,10 +550,11 @@ function CrateEditor({ crateId }: { crateId: string }) {
 }
 
 export default function CrateDetailPage() {
+  const t = useTranslations("Crates");
   const params = useParams<{ id: string }>();
   const crateId = typeof params?.id === "string" ? params.id : "";
   return (
-    <AuthGate title="Sign in to open your crate.">
+    <AuthGate title={t("edit.signIn")}>
       {crateId ? <CrateEditor key={crateId} crateId={crateId} /> : null}
     </AuthGate>
   );
