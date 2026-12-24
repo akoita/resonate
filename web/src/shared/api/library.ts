@@ -3,6 +3,7 @@ import type {
   APILibraryTrack,
   AlbumLookupDetails,
   AlbumLookupMatch,
+  AdminPersonalUploadReport,
   CatalogMatch,
   PersonalUpload,
   PersonalUploadOverview,
@@ -64,6 +65,23 @@ export function createLibraryApi({ request }: ApiContext) {
       return request<{ matches: CatalogMatch[] }>("/library/tracks/catalog-matches", {}, token);
     },
     /** What the listener keeps online, and how much room is left (#3081). */
+    getAdminPersonalUploadsAPI(token: string) {
+      return request<AdminPersonalUploadReport>("/admin/personal-uploads", {}, token);
+    },
+    setPersonalUploadsBlockedAPI(token: string, userId: string, blocked: boolean) {
+      return request<{ userId: string; blocked: boolean; blockedAt: string | null }>(
+        `/admin/personal-uploads/listeners/${encodeURIComponent(userId)}/block`,
+        { method: "PUT", body: JSON.stringify({ blocked }) },
+        token,
+      );
+    },
+    removePersonalUploadsOfAPI(token: string, userId: string, stepUpProof?: string) {
+      return request<{ userId: string; removed: number }>(
+        `/admin/personal-uploads/listeners/${encodeURIComponent(userId)}/files`,
+        { method: "DELETE", headers: stepUpProof ? { "X-Admin-Step-Up": stepUpProof } : undefined },
+        token,
+      );
+    },
     getPersonalUploadsAPI(token: string) {
       return request<PersonalUploadOverview>("/library/uploads", {}, token);
     },

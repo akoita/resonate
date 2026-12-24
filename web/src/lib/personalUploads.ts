@@ -42,6 +42,7 @@ export type UploadFailure =
     // Refused by the server, before or after listening to the file.
     | "over_limit"
     | "service_full"
+    | "blocked"
     | "file_too_large"
     | "file_empty"
     | "too_long"
@@ -59,7 +60,7 @@ const RETRYABLE: ReadonlySet<UploadFailure> = new Set([
     "over_limit", "service_full", "processing_failed", "unreadable", "connection", "signed_out", "unknown",
 ]);
 const SERVER_FAILURES: ReadonlySet<string> = new Set([
-    "over_limit", "service_full", "file_too_large", "file_empty", "too_long", "not_audio", "unsupported", "processing_failed",
+    "blocked", "over_limit", "service_full", "file_too_large", "file_empty", "too_long", "not_audio", "unsupported", "processing_failed",
 ]);
 
 export type UploadItem = {

@@ -52,6 +52,8 @@ describe("@RequireStepUp routes", () => {
       // Pro plan grants and revocations (#2406).
       "entitlements/admin_entitlement_grants.controller.ts:create",
       "entitlements/admin_entitlement_grants.controller.ts:revoke",
+      // Taking a listener's own music offline deletes their copies (#3081).
+      "library/personal_upload_admin.controller.ts:removeFiles",
       // Maintenance deletes and resets; community moderation removals and bans.
       "maintenance/maintenance.controller.ts:cleanup",
       "maintenance/maintenance.controller.ts:resolveCommunityModerationReport",

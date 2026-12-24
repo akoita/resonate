@@ -361,7 +361,8 @@ where the streaming copy and its cover are stored. The copy carries no tags or
 pictures from the original file, its stored name is random, and the original is
 not kept. Exported without the storage locations. On erasure the files are
 **deleted** with their rows; if storage refuses, the detached row is kept until
-the sweep has deleted the file.
+the sweep has deleted the file. `User.personalUploadsBlockedAt` is the date an
+operator stopped the account from adding more; it is cleared on erasure.
 
 Immediate-delivery consent (#1776) adds `PurchaseConsent`: for each consumer
 digital purchase, the buyer's recorded choice made before paying (asked for

@@ -1027,6 +1027,8 @@ export class PersonalDataErasureService {
         lastConfirmationSentAt: null,
         // #3000: so is the 18+ confirmation.
         adultConfirmedAt: null,
+        // #3081: and an operator's block on adding own music.
+        personalUploadsBlockedAt: null,
       },
     });
 

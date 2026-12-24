@@ -973,6 +973,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { label: "Billing Reconciliation (operators)", href: "/admin/billing-reconciliation", description: "Open one month of credit pack payments, credits and Artist Pro invoices, and download each section.", audience: "operator" },
       { label: "Remix Mark Check (admins)", href: "/admin/remix-mark-check", description: "Upload a clip and see whether it came from a remix rendered here.", audience: "operator" },
       { label: "Preview Measures (admins)", href: "/admin/preview-measures", description: "Activation, retention, feature use, support and reports for a period.", audience: "operator" },
+      { label: "Listeners' Own Music (admins)", href: "/admin/listener-uploads", description: "Room used by listeners' own music; block a listener from adding more, or take their copies offline.", audience: "operator" },
     ],
     related: ["account-suspension", "platform-notices", "settings-privacy"],
   },

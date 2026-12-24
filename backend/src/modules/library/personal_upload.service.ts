@@ -53,6 +53,7 @@ const MAX_BYTES_PER_SECOND = 1_200_000;
 const CD_BYTES_PER_SECOND = 176_400;
 
 export type PersonalUploadRefusal =
+  | "blocked"
   | "rights_not_confirmed"
   | "file_empty"
   | "file_too_large"
@@ -67,6 +68,7 @@ export type PersonalUploadRefusal =
   | "not_ready";
 
 const REFUSALS: Record<PersonalUploadRefusal, { status: number; message: string }> = {
+  blocked: { status: 403, message: "Adding your own music is turned off for this account. Contact support." },
   rights_not_confirmed: { status: 400, message: "Confirm that you may keep a personal copy of this music." },
   file_empty: { status: 400, message: "This file is empty." },
   file_too_large: { status: 413, message: "This file is larger than 200 MB." },
@@ -111,7 +113,7 @@ type UploadWithTrack = PersonalUpload & { libraryTrack: { id: string; clientKey:
 const WITH_TRACK = { libraryTrack: { select: { id: true, clientKey: true } } } as const;
 
 /** Rows that use the listener's allowance: attached to their library, and not refused. */
-const COUNTED = { libraryTrackId: { not: null }, status: { not: "failed" } };
+export const COUNTED = { libraryTrackId: { not: null }, status: { not: "failed" } };
 
 @Injectable()
 export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
@@ -143,8 +145,9 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
   // ============ What the listener sees ============
 
   async overview(userId: string) {
-    const [usedSeconds, uploads] = await Promise.all([
+    const [usedSeconds, blocked, uploads] = await Promise.all([
       this.usedSeconds(prisma, { userId }),
+      isBlocked(userId),
       prisma.personalUpload.findMany({
         where: { userId, libraryTrackId: { not: null } },
         include: WITH_TRACK,
@@ -153,6 +156,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
     ]);
     return {
       enabled: this.storage.keepsFilesPrivate && isSurfaceEnabled("personalUploads"),
+      blocked,
       usedSeconds,
       limitSeconds: personalUploadAllowanceSeconds(),
       maxFileBytes: PERSONAL_UPLOAD_MAX_FILE_BYTES,
@@ -185,6 +189,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
   async start(userId: string, input: StartPersonalUpload): Promise<PersonalUploadView> {
     assertSurfaceEnabled("personalUploads");
     if (!this.storage.keepsFilesPrivate) throw new SurfaceDisabledException("personalUploads");
+    if (await isBlocked(userId)) throw refusal("blocked");
     if (input.rightsConfirmed !== true) throw refusal("rights_not_confirmed");
     if (input.sizeBytes < 1) throw refusal("file_empty");
     if (input.sizeBytes > PERSONAL_UPLOAD_MAX_FILE_BYTES) throw refusal("file_too_large");
@@ -253,6 +258,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
   /** Stores the next part. Sending a part again after a lost answer changes nothing. */
   async receivePart(userId: string, id: string, index: number, data: Buffer): Promise<{ receivedParts: number }> {
     const upload = await this.owned(userId, id);
+    if (await isBlocked(userId)) throw refusal("blocked");
     if (index < 0 || index >= upload.partCount) throw refusal("wrong_part");
     if (upload.status !== "uploading" || index < upload.partUris.length) {
       return { receivedParts: upload.status === "uploading" ? upload.partUris.length : upload.partCount };
@@ -288,6 +294,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
   async complete(userId: string, id: string): Promise<PersonalUploadView> {
     const upload = await this.owned(userId, id);
     if (upload.status === "uploading") {
+      if (await isBlocked(userId)) throw refusal("blocked");
       if (upload.partUris.length !== upload.partCount) {
         throw refusal("incomplete", { receivedParts: upload.partUris.length });
       }
@@ -323,6 +330,16 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
     });
     if (count === 0) throw new NotFoundException("Upload not found");
     this.kick();
+  }
+
+  /** An operator takes all of one listener's copies offline. Their library rows stay. */
+  async removeAllFor(userId: string): Promise<number> {
+    const { count } = await prisma.personalUpload.updateMany({
+      where: { userId, libraryTrackId: { not: null } },
+      data: { libraryTrackId: null },
+    });
+    if (count > 0) this.kick();
+    return count;
   }
 
   // ============ Playing it back ============
@@ -660,6 +677,12 @@ export async function purgeUpload(
 /** The id the listener's devices know the row by (see `presentLibraryTrack`). */
 function trackIdOf(upload: UploadWithTrack): string {
   return upload.libraryTrack?.clientKey ?? upload.libraryTrack?.id ?? "";
+}
+
+/** An operator stopped this listener from adding more (#3081). What is online keeps playing. */
+async function isBlocked(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { personalUploadsBlockedAt: true } });
+  return Boolean(user?.personalUploadsBlockedAt);
 }
 
 async function lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
