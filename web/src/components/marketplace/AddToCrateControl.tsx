@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { addCrateItem, listCrates } from "../../lib/api";
 import { crateErrorMessage, type CrateListEntry } from "../../lib/crates";
+import type { Translator } from "../../i18n/translator";
 
 type Props = {
   /** The listing's track. The control is not rendered by callers without one. */
@@ -19,8 +21,8 @@ type Position = { top: number; left: number; minWidth: number };
 const POPOVER_WIDTH = 260;
 const POPOVER_GAP = 6;
 
-function crateLabel(crate: Pick<CrateListEntry, "title">): string {
-  return crate.title?.trim() || "Untitled crate";
+function crateLabel(crate: Pick<CrateListEntry, "title">, t: Translator<"Crates">): string {
+  return crate.title?.trim() || t("untitled");
 }
 
 export type AddTrackToCrateResult =
@@ -36,6 +38,7 @@ export async function addTrackToCrate(
   token: string,
   crate: Pick<CrateListEntry, "id" | "title">,
   trackId: string,
+  t: Translator<"Crates">,
   trackTitle?: string,
 ): Promise<AddTrackToCrateResult> {
   try {
@@ -43,13 +46,13 @@ export async function addTrackToCrate(
   } catch (err) {
     return {
       ok: false,
-      message: crateErrorMessage(err, "We could not add that track. Please try again."),
+      message: crateErrorMessage(err, t("add.failed")),
     };
   }
   return {
     ok: true,
-    title: "Added to crate",
-    message: `${trackTitle ? `"${trackTitle}"` : "That track"} is now in ${crateLabel(crate)}.`,
+    title: t("add.doneTitle"),
+    message: t("add.doneBody", { isTrackTitle: (trackTitle) ? "yes" : "no", trackTitle: trackTitle ?? "", crateLabel: crateLabel(crate, t) }),
     crateHref: `/crates/${encodeURIComponent(crate.id)}`,
   };
 }
@@ -64,6 +67,7 @@ export async function addTrackToCrate(
  * and Escape or a click outside closes it and returns focus to the button.
  */
 export function AddToCrateControl({ trackId, trackTitle }: Props) {
+  const t = useTranslations("Crates");
   const { token, connectPrivy } = useAuth();
   const { addToast } = useToast();
   const router = useRouter();
@@ -110,12 +114,12 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
       .catch(() => {
         if (cancelled) return;
         fetchedFor.current = null;
-        setLoadError("We could not load your crates.");
+        setLoadError(t("add.loadError"));
       });
     return () => {
       cancelled = true;
     };
-  }, [open, token]);
+  }, [open, token, t]);
 
   // Keep the popover attached to the button; close on outside click / Escape.
   useEffect(() => {
@@ -183,7 +187,7 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
     if (!token || adding) return;
     setAdding(crate.id);
     setError(null);
-    const result = await addTrackToCrate(token, crate, trackId, trackTitle);
+    const result = await addTrackToCrate(token, crate, trackId, t, trackTitle);
     setAdding(null);
     if (!result.ok) {
       setError(result.message);
@@ -200,7 +204,7 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
       type: "success",
       title: result.title,
       message: result.message,
-      actionLabel: `Open ${crateLabel(crate)}`,
+      actionLabel: t("add.open", { crateLabel: crateLabel(crate, t) }),
       onClick: () => router.push(result.crateHref),
     });
     close(true);
@@ -215,22 +219,22 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
             ref={popoverRef}
             id={popoverId}
             role="dialog"
-            aria-label="Add this track to a crate"
+            aria-label={t("add.aria")}
             tabIndex={-1}
             className="add-to-crate__popover"
             style={{ top: position.top, left: position.left, width: position.minWidth }}
           >
-            <p className="add-to-crate__heading">Add to crate</p>
+            <p className="add-to-crate__heading">{t("add.button")}</p>
             {loadError ? (
               <p className="add-to-crate__note" role="alert">
                 {loadError}
               </p>
             ) : crates === null ? (
               <p className="add-to-crate__note" role="status">
-                Loading your crates…
+                {t("add.loading")}
               </p>
             ) : crates.length === 0 ? (
-              <p className="add-to-crate__note">No crates yet.</p>
+              <p className="add-to-crate__note">{t("add.none")}</p>
             ) : (
               <ul className="add-to-crate__list">
                 {crates.map((crate) => (
@@ -241,11 +245,11 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
                       disabled={adding !== null}
                       onClick={() => void onChoose(crate)}
                     >
-                      <span className="add-to-crate__item-title">{crateLabel(crate)}</span>
+                      <span className="add-to-crate__item-title">{crateLabel(crate, t)}</span>
                       <span className="add-to-crate__item-meta">
                         {adding === crate.id
-                          ? "Adding…"
-                          : `${crate.itemCount} ${crate.itemCount === 1 ? "line" : "lines"}`}
+                          ? t("add.adding")
+                          : t("add.lines", { itemCount: crate.itemCount })}
                       </span>
                     </button>
                   </li>
@@ -265,7 +269,7 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
                 router.push(newCrateHref);
               }}
             >
-              New crate from this track
+              {t("add.newFromTrack")}
             </button>
           </div>,
           document.body,
@@ -281,10 +285,10 @@ export function AddToCrateControl({ trackId, trackTitle }: Props) {
         aria-haspopup={token ? "dialog" : undefined}
         aria-expanded={token ? open : undefined}
         aria-controls={token && open ? popoverId : undefined}
-        aria-label={trackTitle ? `Add to crate: ${trackTitle}` : undefined}
+        aria-label={trackTitle ? t("add.ariaTrack", { trackTitle }) : undefined}
         onClick={onToggle}
       >
-        Add to crate
+        {t("add.button")}
       </button>
       {popover}
     </>

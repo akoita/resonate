@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useWebSockets, type MarketplaceUpdate } from "../../hooks/useWebSockets";
 import { useBuyStem } from "../../hooks/useContracts";
 import { usePaymentAssets } from "../../hooks/usePaymentAssets";
@@ -29,6 +30,7 @@ import { groupListingsByStem, groupTierOrder } from "../../lib/marketplaceStemGr
 import "../../styles/marketplace.css";
 import { useSurfaceEnabled } from "../../hooks/useProductSurfaces";
 import "../../styles/license-badges.css";
+import type { Translator } from "../../i18n/translator";
 
 /** Resolve a potentially-relative backend path to a full URL */
 function resolveUrl(path?: string | null): string | undefined {
@@ -80,18 +82,18 @@ type StemPricing = {
     commercialLicenseUsd: number;
 };
 
-const LICENSE_LABELS: Record<LicenseType, string> = {
-    personal: "Personal",
-    remix: "Remix",
-    commercial: "Commercial",
+const LICENSE_LABELS: Record<LicenseType, Parameters<Translator<"Marketplace">>[0]> = {
+    personal: "license.personal",
+    remix: "license.remix",
+    commercial: "license.commercial",
 };
 
 const STEM_TYPES = ["all", "vocals", "drums", "bass", "melody", "guitar", "piano", "other"] as const;
 const SORT_OPTIONS = [
-    { value: "newest", label: "Newest" },
-    { value: "price_asc", label: "Price ↑" },
-    { value: "price_desc", label: "Price ↓" },
-    { value: "ending_soon", label: "Ending Soon" },
+    { value: "newest", labelKey: "sort.newest" },
+    { value: "price_asc", labelKey: "sort.priceUp" },
+    { value: "price_desc", labelKey: "sort.priceDown" },
+    { value: "ending_soon", labelKey: "sort.endingSoon" },
 ] as const;
 const PAGE_SIZE = 24;
 
@@ -104,10 +106,10 @@ function stemTypeBadgeClass(type: string): string {
     return "stem-type-badge--other";
 }
 
-function formatPrice(weiStr: string): string {
+function formatPrice(weiStr: string, t: Translator<"Marketplace">): string {
     try {
         const wei = Number(weiStr);
-        if (wei === 0) return "Free";
+        if (wei === 0) return t("free");
         const eth = wei / 1e18;
         if (eth < 0.0001) return "<0.0001";
         if (eth >= 1) return eth.toFixed(2);
@@ -155,6 +157,7 @@ type MarketplaceBrowseProps = {
  * the buy flow. Rendered as the "Browse stems" tab of /crates (#2032).
  */
 export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps = {}) {
+    const t = useTranslations("Marketplace");
     // Product surface switch (#2658): listings stay browsable, buying is hidden.
     const stemPurchasesEnabled = useSurfaceEnabled("stemPurchases");
     const HeroHeading = headingLevel === 2 ? "h2" : "h1";
@@ -261,7 +264,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
             const res = await fetch(`/api/contracts/listings?${params.toString()}`);
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || `Failed to fetch (${res.status})`);
+                throw new Error(errData.error || t("error.fetch", { status: res.status }));
             }
             const data = await res.json();
             const newListings: ListingData[] = data.listings || [];
@@ -282,12 +285,12 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
             setHasMore(newListings.length === PAGE_SIZE);
         } catch (err) {
             console.error("Marketplace fetch error:", err);
-            setError(err instanceof Error ? err.message : "Failed to load listings");
+            setError(err instanceof Error ? err.message : t("error.load"));
             if (!append) setListings([]);
         } finally {
             setLoading(false);
         }
-    }, [debouncedSearch, sortBy, sourceFilter, offset, listings.length, hideOwnListings, signerAddress]);
+    }, [debouncedSearch, sortBy, sourceFilter, offset, listings.length, hideOwnListings, signerAddress, t]);
 
     // ---- Refetch when sort, search, or signer changes ----
     // Guard: if the user is logged in and wants to hide own listings,
@@ -368,7 +371,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                 recentCreatedRef.current.add(dedupeKey);
                 setTimeout(() => recentCreatedRef.current.delete(dedupeKey), 30000);
 
-                addToast({ type: "success", title: "New Listing", message: "A new stem was just listed!" });
+                addToast({ type: "success", title: t("toast.newTitle"), message: t("toast.newBody") });
                 // Poll: fetch listings and check if count increased. Only show
                 // stale-data banner if ALL attempts fail to find the new item.
                 setHasStaleData(false);
@@ -406,7 +409,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                 setListings(prev => prev.filter(l => l.listingId !== update.listingId));
                 break;
         }
-    }, [addToast, fetchListings]);
+    }, [addToast, fetchListings, t]);
 
     useWebSockets(undefined, undefined, undefined, handleMarketplaceUpdate);
 
@@ -444,11 +447,11 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
             };
         } catch {
             return {
-                amount: formatPrice(listing.price),
+                amount: formatPrice(listing.price, t),
                 symbol,
             };
         }
-    }, [chainId, paymentAssets]);
+    }, [chainId, paymentAssets, t]);
 
     // ---- Handlers ----
 
@@ -461,7 +464,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                 audioRef.current.src = uri;
                 audioRef.current.play().catch(err => {
                     console.error("Playback failed:", err);
-                    addToast({ type: "error", title: "Playback Error", message: "Failed to load audio." });
+                    addToast({ type: "error", title: t("toast.playbackTitle"), message: t("toast.playbackBody") });
                     setPlayingId(null);
                 });
                 setPlayingId(id);
@@ -545,27 +548,27 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
             <div className="marketplace-hero">
                 <div className="marketplace-hero__main">
                     <div>
-                        <div className="marketplace-kicker">Marketplace</div>
+                        <div className="marketplace-kicker">{t("eyebrow")}</div>
                         <HeroHeading className="marketplace-title" data-testid="marketplace-title">
-                            Own the stems.
+                            {t("title")}
                         </HeroHeading>
                         <p className="marketplace-subtitle">
-                            Preview and collect licensed audio stems from artists worldwide —{" "}
-                            <span className="marketplace-subtitle__stat">{filteredListings.length} live listing{filteredListings.length === 1 ? "" : "s"}</span>.
+                            {t("lead")}{" "}
+                            <span className="marketplace-subtitle__stat">{t("live", { count: filteredListings.length })}</span>.
                         </p>
                     </div>
                     <div className="marketplace-hero__actions">
                         {/* The library needs sign-in: no link for signed-out visitors. */}
                         {signerAddress && (
                             <Link href={PURCHASED_STEMS_HREF} className="marketplace-secondary-link">
-                                My purchased stems
+                                {t("myStems")}
                             </Link>
                         )}
                         <Link href="/artist/listings" className="marketplace-secondary-link">
-                            Manage listings
+                            {t("manage")}
                         </Link>
                         <Link href="/artist/upload" className="marketplace-action-btn marketplace-action-btn--link">
-                            Upload & mint
+                            {t("uploadMint")}
                         </Link>
                     </div>
                 </div>
@@ -579,8 +582,8 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     <input
                         type="text"
                         className="marketplace-search__input"
-                        aria-label="Search marketplace listings"
-                        placeholder="Search stems, tracks, or artists..."
+                        aria-label={t("searchAria")}
+                        placeholder={t("searchPlaceholder")}
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         data-testid="marketplace-search"
@@ -591,7 +594,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                 <div className="marketplace-toolbar" data-testid="filter">
                     {/* Stem Type segmented control (toggle buttons, not tabs:
                         they filter the grid rather than switching panels) */}
-                    <div className="marketplace-segment" role="group" aria-label="Stem type">
+                    <div className="marketplace-segment" role="group" aria-label={t("stemTypeAria")}>
                         {STEM_TYPES.map(type => (
                             <button
                                 key={type}
@@ -600,7 +603,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                 className={`marketplace-segment__btn ${stemType === type ? "marketplace-segment__btn--active" : ""}`}
                                 onClick={() => setStemType(type)}
                             >
-                                {type === "all" ? "All" : type}
+                                {type === "all" ? t("all") : type}
                             </button>
                         ))}
                     </div>
@@ -610,7 +613,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     {/* Source: the artist's lossless stems or the AI-separated ones (#1976) */}
                     <select
                         className="marketplace-select"
-                        aria-label="Filter by stem source"
+                        aria-label={t("sourceAria")}
                         value={sourceFilter}
                         onChange={e => setSourceFilter(e.target.value as StemSourceFilter)}
                         data-testid="marketplace-source-filter"
@@ -623,13 +626,13 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     {/* Sort */}
                     <select
                         className="marketplace-select"
-                        aria-label="Sort marketplace listings"
+                        aria-label={t("sortAria")}
                         value={sortBy}
                         onChange={e => setSortBy(e.target.value)}
                         data-testid="marketplace-sort"
                     >
                         {SORT_OPTIONS.map(opt => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            <option key={opt.value} value={opt.value}>{t(opt.labelKey)}</option>
                         ))}
                     </select>
 
@@ -637,11 +640,11 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     {artists.length > 0 && (
                         <select
                             className="marketplace-select"
-                            aria-label="Filter by artist"
+                            aria-label={t("artistAria")}
                             value={selectedArtist}
                             onChange={e => setSelectedArtist(e.target.value)}
                         >
-                            <option value="all">All Artists</option>
+                            <option value="all">{t("allArtists")}</option>
                             {artists.map(a => <option key={a} value={a}>{a}</option>)}
                         </select>
                     )}
@@ -650,11 +653,11 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     {genres.length > 0 && (
                         <select
                             className="marketplace-select"
-                            aria-label="Filter by genre"
+                            aria-label={t("genreAria")}
                             value={selectedGenre}
                             onChange={e => setSelectedGenre(e.target.value)}
                         >
-                            <option value="all">All Genres</option>
+                            <option value="all">{t("allGenres")}</option>
                             {genres.map(g => <option key={g} value={g}>{g}</option>)}
                         </select>
                     )}
@@ -662,7 +665,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     {/* Clear */}
                     {hasActiveFilters && (
                         <button className="marketplace-clear-btn" onClick={clearFilters}>
-                            ✕ Clear
+                            {t("clear")}
                         </button>
                     )}
 
@@ -677,13 +680,13 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                     onChange={e => setHideOwnListings(e.target.checked)}
                                 />
                                 <span className="marketplace-toggle__slider" />
-                                <span className="marketplace-toggle__label">Hide my listings</span>
+                                <span className="marketplace-toggle__label">{t("hideMine")}</span>
                             </label>
                             <Link href={PURCHASED_STEMS_HREF} className="marketplace-manage-link">
-                                My purchased stems
+                                {t("myStems")}
                             </Link>
                             <Link href="/artist/listings" className="marketplace-manage-link">
-                                Manage my listings
+                                {t("manageMine")}
                             </Link>
                         </>
                     )}
@@ -705,25 +708,25 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                 </div>
             ) : error ? (
                 <div className="marketplace-error">
-                    <p>Unable to load listings: {error}</p>
+                    <p>{t("loadError", { error })}</p>
                     <button className="marketplace-error__retry" onClick={() => fetchListings(false)}>
-                        Retry
+                        {t("retry")}
                     </button>
                 </div>
             ) : filteredListings.length === 0 ? (
                 <div className="marketplace-empty">
                     <div className="marketplace-empty__icon">🎵</div>
                     <h3 className="marketplace-empty__title">
-                        {hasActiveFilters ? "No matching stems" : "No listings yet"}
+                        {hasActiveFilters ? t("empty.noMatch") : t("empty.none")}
                     </h3>
                     <p className="marketplace-empty__text">
                         {hasActiveFilters
-                            ? "Try adjusting your filters or search query."
-                            : "Be the first to mint and list a stem NFT."}
+                            ? t("empty.adjust")
+                            : t("empty.first")}
                     </p>
                     {!hasActiveFilters && (
                         <Link href="/artist/upload" className="stem-card__buy" style={{ marginTop: 8, textDecoration: "none", display: "inline-block" }}>
-                            Upload & Mint
+                            {t("uploadMintCta")}
                         </Link>
                     )}
                 </div>
@@ -736,7 +739,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                             background: "rgba(255, 170, 0, 0.1)", border: "1px solid rgba(255, 170, 0, 0.3)",
                             color: "#ffaa00", fontSize: 14,
                         }}>
-                            <span>⚠ Some recently listed items may not be shown yet.</span>
+                            <span>{t("stale")}</span>
                             <button
                                 onClick={() => { setHasStaleData(false); fetchListings(false); }}
                                 style={{
@@ -745,7 +748,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                     fontSize: 13, marginLeft: 12,
                                 }}
                             >
-                                Refresh
+                                {t("refresh")}
                             </button>
                         </div>
                     )}
@@ -761,8 +764,8 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                     const payload = JSON.stringify({
                                         type: "track",
                                         id: listing.stem.id,
-                                        title: listing.stem.title || "Stem",
-                                        artist: listing.stem.artist || "Unknown Artist",
+                                        title: listing.stem.title || t("stem"),
+                                        artist: listing.stem.artist || t("unknownArtist"),
                                     });
                                     e.dataTransfer.setData("application/json", payload);
                                     e.dataTransfer.setData("text/plain", payload);
@@ -773,7 +776,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                 <div className="stem-card__artwork">
                                     <ListingArtwork
                                         src={resolveUrl(listing.stem?.artworkUrl) ?? (listing.stem?.releaseId ? getReleaseArtworkUrl(listing.stem.releaseId) : undefined)}
-                                        alt={listing.stem?.title || "Stem"}
+                                        alt={listing.stem?.title || t("stem")}
                                     />
 
                                     {/* Badges */}
@@ -781,16 +784,16 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                         {listing.stem?.aiDisclosure ? (
                                             <AiDisclosureBadge disclosure={listing.stem.aiDisclosure} />
                                         ) : listing.stem?.isAiGenerated && (
-                                            <span className="stem-type-badge stem-type-badge--ai" title={listing.stem.generationProvider || 'AI Generated'}>
-                                                🤖 AI
+                                            <span className="stem-type-badge stem-type-badge--ai" title={listing.stem.generationProvider || t("aiGenerated")}>
+                                                {t("aiBadge")}
                                             </span>
                                         )}
                                         {listing.stem?.synthIdVerified && (
                                             <span
                                                 className="stem-type-badge stem-type-badge--synthid"
-                                                title={`SynthID Verified (${Math.round((listing.stem.synthIdConfidence ?? 0) * 100)}% confidence)`}
+                                                title={t("synthTitle", { synthIdConfidence: Math.round((listing.stem.synthIdConfidence ?? 0) * 100) })}
                                             >
-                                                ✓ SynthID
+                                                {t("synthBadge")}
                                             </span>
                                         )}
                                         {listing.stem?.type && (
@@ -834,7 +837,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                             play / buy / inner links opens the stem page. */}
                                         <Link
                                             href={`/stem/${listing.tokenId}`}
-                                            title="View stem details, license tiers, and remix access"
+                                            title={t("detailsTitle")}
                                             className="stem-card__title-link"
                                         >
                                             {listing.stem?.title}
@@ -869,7 +872,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                             if (pageTiers.length + siblingTiers.length <= 1) {
                                                 return (
                                                     <span className={`stem-card__tier stem-card__tier--${listing.licenseType ?? "personal"}`}>
-                                                        {LICENSE_LABELS[listing.licenseType ?? "personal"]}
+                                                        {t(LICENSE_LABELS[listing.licenseType ?? "personal"])}
                                                     </span>
                                                 );
                                             }
@@ -887,12 +890,12 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                                                 type="button"
                                                                 className={`stem-card__tier stem-card__tier--${tier} stem-card__tier-chip`}
                                                                 title={own
-                                                                    ? `Your ${LICENSE_LABELS[tier]} listing · ${tierListing.amount} left`
-                                                                    : `Buy the ${LICENSE_LABELS[tier]} license · ${tierListing.amount} left`}
+                                                                    ? t("yourListingTitle", { license: tier, amount: tierListing.amount })
+                                                                    : t("buyTitleLeft", { license: tier, amount: tierListing.amount })}
                                                                 disabled={own || buyPending || !stemPurchasesEnabled}
                                                                 onClick={() => openBuyModal(listing, { licenseType: tier, listingId: tierListing.listingId })}
                                                             >
-                                                                {LICENSE_LABELS[tier]} {price.amount} {price.symbol}
+                                                                {t(LICENSE_LABELS[tier])} {price.amount} {price.symbol}
                                                             </button>
                                                         );
                                                     })}
@@ -901,11 +904,11 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                                             key={tier}
                                                             type="button"
                                                             className={`stem-card__tier stem-card__tier--${tier} stem-card__tier-chip`}
-                                                            title={`Buy the ${LICENSE_LABELS[tier]} license`}
+                                                            title={t("buyTitle", { license: tier })}
                                                             disabled={buyPending || isOwn(listing.seller) || !stemPurchasesEnabled}
                                                             onClick={() => openBuyModal(listing, { licenseType: tier, listingId: tierListingIds[tier]! })}
                                                         >
-                                                            {LICENSE_LABELS[tier]}
+                                                            {t(LICENSE_LABELS[tier])}
                                                             {listing.stem?.id && pricingMap[listing.stem.id]?.[tier === "remix" ? "remixLicenseUsd" : "commercialLicenseUsd"] != null
                                                                 ? ` $${pricingMap[listing.stem.id][tier === "remix" ? "remixLicenseUsd" : "commercialLicenseUsd"]}`
                                                                 : ""}
@@ -915,7 +918,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                             );
                                         })()}
                                         <span className="stem-card__editions">
-                                            {listing.amount} left
+                                            {t("left", { amount: listing.amount })}
                                         </span>
                                     </div>
 
@@ -935,14 +938,14 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                                 />
                                             )}
                                             {signerAddress && listing.seller.toLowerCase() === signerAddress ? (
-                                                <span className="stem-card__own-label">Your Listing</span>
+                                                <span className="stem-card__own-label">{t("yourListing")}</span>
                                             ) : !stemPurchasesEnabled ? null : (
                                                 <button
                                                     className="stem-card__buy"
                                                     onClick={() => openBuyModal(listing)}
                                                     disabled={buyPending}
                                                 >
-                                                    Buy now
+                                                    {t("buyNow")}
                                                 </button>
                                             )}
                                         </div>
@@ -950,9 +953,9 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                 </div>
                             </div>
                         ))}
-                        <Link href="/upload" className="stem-card--ghost" title="Upload tracks and mint stems to list them here">
+                        <Link href="/upload" className="stem-card--ghost" title={t("mintTitle")}>
                             <span className="stem-card--ghost__plus" aria-hidden>+</span>
-                            <span>Mint your own stems</span>
+                            <span>{t("mintOwn")}</span>
                         </Link>
                     </div>
 
@@ -960,7 +963,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     {hasMore && (
                         <div className="marketplace-load-more">
                             <button className="marketplace-load-more__btn" onClick={handleLoadMore}>
-                                Load More
+                                {t("loadMore")}
                             </button>
                         </div>
                     )}

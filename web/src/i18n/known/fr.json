@@ -585,5 +585,8 @@
   "It comes back by itself if the review clears the track.": "Elle revient d’elle-même si l’examen valide le titre.",
   "The original track was taken down.": "Le titre d’origine a été retiré.",
   "The original artist switched off remixing.": "L’artiste d’origine a désactivé le remix.",
-  "It can't be restored.": "Elle ne peut pas être remise en ligne."
+  "It can't be restored.": "Elle ne peut pas être remise en ligne.",
+  "Track generation": "Génération de titres",
+  "AI remix draft": "Brouillon de remix IA",
+  "AI part takes": "Prises de partie IA"
 }

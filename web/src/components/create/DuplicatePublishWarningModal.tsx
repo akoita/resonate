@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 interface DuplicatePublishWarningModalProps {
   isOpen: boolean;
@@ -11,6 +12,7 @@ export function DuplicatePublishWarningModal({
   onConfirm,
   onCancel,
 }: DuplicatePublishWarningModalProps) {
+  const t = useTranslations("Create");
   // Lock body scroll & handle Escape key
   useEffect(() => {
     if (!isOpen) return;
@@ -43,22 +45,20 @@ export function DuplicatePublishWarningModal({
         </div>
 
         {/* Title */}
-        <h2 style={styles.title}>Already Published</h2>
+        <h2 style={styles.title}>{t("duplicate.title")}</h2>
 
         {/* Body */}
         <p style={styles.body}>
-          This track was already published in this session. Doing it again will
-          create a <span style={styles.highlight}>duplicate release</span> in
-          your library and the catalog.
+          {t("duplicate.body1")}{" "}<span style={styles.highlight}>{t("duplicate.strong")}</span>{" "}{t("duplicate.body2")}
         </p>
 
         {/* Buttons */}
         <div style={styles.actions}>
           <button style={styles.cancelBtn} onClick={onCancel}>
-            Go Back
+            {t("duplicate.back")}
           </button>
           <button style={styles.confirmBtn} onClick={onConfirm}>
-            Publish Anyway
+            {t("duplicate.anyway")}
           </button>
         </div>
       </div>
