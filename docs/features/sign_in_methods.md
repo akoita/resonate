@@ -106,7 +106,11 @@ email address (`NoticeService.notifySignInMethodChange`, see
 [Platform notices](platform_notices.md)). It says what changed and what to do
 if they did not do it, and carries nothing about the key, the address or the
 device. A notice that cannot be sent never undoes the change. The waiting
-period and the cancel option of #2878 are not built yet.
+period and the cancel option of #2878 are not built yet. ZeroDev's
+`TimelockPolicy` was tried for them on a local chain: it delays a second key
+by 48 hours with a cancel from the root key, but it needs Kernel v4 and
+EntryPoint v0.9, and root changes stay instant. See
+[the trial](../../experiments/timelock-policy-trial/README.md).
 
 ## How it works
 
