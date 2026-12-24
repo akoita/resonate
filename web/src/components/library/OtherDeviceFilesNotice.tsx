@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useToast } from "../ui/Toast";
 import {
     addFolderOnThisDevice,
@@ -29,6 +30,7 @@ export function OtherDeviceFilesNotice({
     onLinked?: () => void | Promise<void>;
     showToggle?: boolean;
 }) {
+    const t = useTranslations("OtherDevice");
     const { addToast } = useToast();
     const [linking, setLinking] = useState(false);
     const total = folders.reduce((sum, folder) => sum + folder.count, 0);
@@ -44,12 +46,12 @@ export function OtherDeviceFilesNotice({
             if (result.status === "cancelled") return;
             addToast({
                 type: result.linked > 0 ? "success" : "info",
-                title: result.linked > 0 ? "Folder linked" : `“${result.folderName}” scanned`,
+                title: result.linked > 0 ? t("linked") : t("scanned", { folderName: result.folderName }),
                 message: describeLinkResult(result),
             });
             await onLinked?.();
         } catch {
-            addToast({ type: "error", title: "Could not add the folder", message: "Try again, or add it from Settings › Library." });
+            addToast({ type: "error", title: t("failed"), message: t("failedBody") });
         } finally {
             setLinking(false);
         }
@@ -59,26 +61,27 @@ export function OtherDeviceFilesNotice({
         <div className="other-device-files" role="note" data-testid="other-device-files">
             <p className="other-device-files__text">
                 <strong>
-                    {total} of your file{total === 1 ? " is" : "s are"} not on this device.
+                    {t("notHere", { total })}
                 </strong>{" "}
                 {named.length > 0 ? (
                     <>
-                        {named.length === 1 ? "They are in the folder " : "They are in the folders "}
-                        {named.map((folder, index) => (
-                            <span key={folder.name}>
-                                {index > 0 ? (index === named.length - 1 ? " and " : ", ") : ""}
-                                <span className="other-device-files__folder">“{folder.name}”</span>
-                                {named.length > 1 ? ` (${folder.count})` : ""}
-                            </span>
-                        ))}
-                        {" "}on another device.
+                        {t.rich("inFolders", {
+                            count: named.length,
+                            folders: () => named.map((folder, index) => (
+                                <span key={folder.name}>
+                                    {index > 0 ? (index === named.length - 1 ? ` ${t("and")} ` : ", ") : ""}
+                                    <span className="other-device-files__folder">{t("folderName", { name: folder.name ?? "" })}</span>
+                                    {named.length > 1 ? ` (${folder.count})` : ""}
+                                </span>
+                            )),
+                        })}
                     </>
                 ) : (
-                    "They were added on another device."
+                    t("addedElsewhere")
                 )}{" "}
                 {canAddFolders
-                    ? "If that folder is on this device too, add it here and they will play here as well."
-                    : "Open Resonate in Chrome, Edge or the desktop app to add folders on this device."}
+                    ? t("addHere")
+                    : t("useOther")}
             </p>
             <div className="other-device-files__actions">
                 {canAddFolders ? (
@@ -88,7 +91,7 @@ export function OtherDeviceFilesNotice({
                         onClick={() => void handleAdd()}
                         disabled={linking}
                     >
-                        {linking ? "Scanning…" : named.length === 1 ? `Add “${named[0]!.name}” here` : "Add a folder here"}
+                        {linking ? t("scanning") : named.length === 1 ? t("addNamed", { name: named[0]!.name ?? "" }) : t("addFolder")}
                     </button>
                 ) : null}
                 {showToggle && onToggleShowing ? (
@@ -99,7 +102,7 @@ export function OtherDeviceFilesNotice({
                             onChange={(event) => onToggleShowing(event.target.checked)}
                             className="library-switch__input"
                         />
-                        Show them greyed out
+                        {t("showGreyed")}
                     </label>
                 ) : null}
             </div>

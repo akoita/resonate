@@ -1,4 +1,5 @@
 import { ApiRequestError, type OfficialStemUploadResponse } from "./api";
+import type { Translator } from "../i18n/translator";
 
 /** One reason an official stem package was refused; `stemType` is set when it is about one part. */
 export type OfficialStemIssue = { stemType?: string; message: string };
@@ -37,14 +38,17 @@ export function stemTypeLabel(type: string): string {
 }
 
 /** What the artist is told after a successful upload: what was added, what was replaced, what stays on sale. */
-export function describeOfficialStemUpload(result: Pick<OfficialStemUploadResponse, "stems" | "replaced" | "kept">): string {
+export function describeOfficialStemUpload(
+  result: Pick<OfficialStemUploadResponse, "stems" | "replaced" | "kept">,
+  t: Translator<"OfficialStems">,
+  stemType: (type: string) => string,
+): string {
+  const list = (types: string[]) => types.map((type) => stemType(type)).join(", ");
   const added = [...new Set(result.stems.map((stem) => stem.type))];
-  const parts: string[] = [`Added ${added.join(", ")}. Buyers see ${added.length === 1 ? "it" : "them"} as Official, in lossless quality.`];
-  if (result.replaced > 0) {
-    parts.push(`${result.replaced === 1 ? "It replaces" : "They replace"} the earlier official ${result.replaced === 1 ? "part" : "parts"} of the same type.`);
-  }
+  const parts: string[] = [t("done.added", { list: list(added), count: added.length })];
+  if (result.replaced > 0) parts.push(t("done.replaced", { count: result.replaced }));
   if (result.kept && result.kept.length > 0) {
-    parts.push(`Your official ${result.kept.join(", ")} stay${result.kept.length === 1 ? "s" : ""} on sale.`);
+    parts.push(t("done.kept", { list: list(result.kept), count: result.kept.length }));
   }
   return parts.join(" ");
 }
@@ -57,12 +61,3 @@ export const OFFICIAL_STEMS_FORM_HINT =
 
 /** Accepted formats and size, shown on every picker row. */
 export const OFFICIAL_STEMS_ACCEPTED_FORMATS = "WAV or FLAC, up to 300 MB each";
-
-/** The confirmation shown before an official part is withdrawn. */
-export function officialStemWithdrawMessage(type: string, trackTitle: string): string {
-  return (
-    `Your official ${type} part of "${trackTitle}" comes off sale. Buyers who already licensed it keep their files. ` +
-    `A separated (AI) ${type} stem, if the track has one, stays on sale. You can upload a new official part at any time. ` +
-    "A part that has been minted cannot be withdrawn."
-  );
-}

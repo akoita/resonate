@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import { TRACK_ARTIST_NOTE_MAX_LENGTH, type TrackArtistNote, type TrackNoteDraft } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 
 /** Characters, not UTF-16 units, the same count the server uses. */
 export function noteLength(text: string): number {
@@ -23,18 +25,18 @@ export type TrackArtistNoteEditorProps = {
   onAddMoods?: (moods: string[]) => Promise<void>;
 };
 
-const BASIS_LABEL: Record<TrackNoteDraft["basis"][number], string> = {
-  release: "your release details",
-  credits: "your credits",
-  measurement: "the measured tempo, key and energy",
-  descriptor: "the genre and vocal tags you confirmed",
+const BASIS_LABEL: Record<TrackNoteDraft["basis"][number], Parameters<Translator<"ArtistNote">>[0]> = {
+  release: "basis.release",
+  credits: "basis.credits",
+  measurement: "basis.measurement",
+  descriptor: "basis.descriptor",
 };
 
 /** "your release details and the measured tempo, key and energy". */
-export function draftBasisText(basis: TrackNoteDraft["basis"]): string {
-  const parts = basis.map((kind) => BASIS_LABEL[kind]).filter(Boolean);
-  if (parts.length <= 1) return parts[0] ?? "the track title";
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+export function draftBasisText(basis: TrackNoteDraft["basis"], t: Translator<"ArtistNote">): string {
+  const parts = basis.filter((kind) => BASIS_LABEL[kind]).map((kind) => t(BASIS_LABEL[kind]));
+  if (parts.length <= 1) return parts[0] ?? t("basis.title");
+  return `${parts.slice(0, -1).join(", ")} ${t("basis.and")} ${parts[parts.length - 1]}`;
 }
 
 /**
@@ -43,6 +45,8 @@ export function draftBasisText(basis: TrackNoteDraft["basis"]): string {
  * as the artist's own words.
  */
 export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRemove, onSuggest, onAddMoods }: TrackArtistNoteEditorProps) {
+  const t = useTranslations("ArtistNote");
+  const tCommon = useTranslations("Common");
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -65,7 +69,7 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
       setEditing(false);
       setSuggestion(null);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "That did not work. Please try again.");
+      setError(failure instanceof Error ? failure.message : t("failed"));
     } finally {
       setBusy(null);
     }
@@ -75,7 +79,7 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
     return (
       <form
         className="track-note-editor"
-        aria-label={`Note for ${trackTitle}`}
+        aria-label={t("noteFor", { trackTitle })}
         onClick={(event) => event.stopPropagation()}
         onSubmit={(event) => {
           event.preventDefault();
@@ -84,11 +88,10 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
         }}
       >
         <label className="track-note-editor__label" htmlFor={`${id}-text`}>
-          Your note about this track
+          {t("title")}
         </label>
         <p className="track-note-editor__hint" id={`${id}-hint`}>
-          A line or two in your own words: how it was made, what it is about. Listeners see it in About this track and
-          when they ask the AI DJ. No links.
+          {t("lead")}
         </p>
         <textarea
           id={`${id}-text`}
@@ -107,17 +110,16 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
         {suggestion && (
           <div className="track-note-editor__suggestion" role="status">
             <p>
-              Suggested from {draftBasisText(suggestion.basis)}. It uses only what Resonate stores about this track, so
-              check every word and make it yours before you save. Nothing is shown to listeners until you save.
+              {t("suggestedFrom", { draftBasisText: draftBasisText(suggestion.basis, t) })}
             </p>
             {suggestion.thin && (
-              <p>There is not much to go on yet. Add the genre, credits or tags to your release, or write the note yourself.</p>
+              <p>{t("notEnough")}</p>
             )}
             {suggestion.moods.length > 0 && onAddMoods && (
               <p className="track-note-editor__moods">
-                Suggested mood tags for the release: {suggestion.moods.join(", ")}.{" "}
+                {t("moods", { moods: suggestion.moods.join(", ") })}{" "}
                 {moodsAdded ? (
-                  <span>Added.</span>
+                  <span>{t("added")}</span>
                 ) : (
                   <button
                     type="button"
@@ -129,13 +131,13 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
                         await onAddMoods(suggestion.moods);
                         setMoodsAdded(true);
                       } catch (failure) {
-                        setError(failure instanceof Error ? failure.message : "The tags could not be added. Please try again.");
+                        setError(failure instanceof Error ? failure.message : t("tagsFailed"));
                       } finally {
                         setBusy(null);
                       }
                     }}
                   >
-                    {busy === "moods" ? "Adding..." : "Add these tags"}
+                    {busy === "moods" ? t("adding") : t("addTags")}
                   </button>
                 )}
               </p>
@@ -145,7 +147,7 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
         {error && <p className="track-note-editor__error" id={`${id}-error`} role="alert">{error}</p>}
         <div className="track-note-editor__actions">
           <button type="submit" disabled={busy !== null || length === 0 || tooLong}>
-            {busy === "save" ? "Saving..." : "Save note"}
+            {busy === "save" ? t("saving") : t("save")}
           </button>
           {onSuggest && (
             <button
@@ -160,17 +162,17 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
                   setMoodsAdded(false);
                   if (next.note) setDraft(next.note);
                 } catch (failure) {
-                  setError(failure instanceof Error ? failure.message : "No suggestion right now. Please try again.");
+                  setError(failure instanceof Error ? failure.message : t("noSuggestion"));
                 } finally {
                   setBusy(null);
                 }
               }}
             >
-              {busy === "suggest" ? "Suggesting..." : suggestion ? "Suggest again" : "Suggest a draft"}
+              {busy === "suggest" ? t("suggesting") : suggestion ? t("suggestAgain") : t("suggest")}
             </button>
           )}
           <button type="button" disabled={busy !== null} onClick={() => { setEditing(false); setError(null); setSuggestion(null); }}>
-            Cancel
+            {tCommon("cancel")}
           </button>
         </div>
       </form>
@@ -182,27 +184,27 @@ export function TrackArtistNoteEditor({ trackTitle, note, canEdit, onSave, onRem
       {note && !removed && <p className="track-note__text">“{note.text}”</p>}
       {removed && (
         <p className="track-note__removed" role="status">
-          Your note was removed after a report. You can write a new one.
+          {t("removedAfterReport")}
         </p>
       )}
       {error && <p className="track-note-editor__error" role="alert">{error}</p>}
       <div className="track-note__actions">
         <button
           type="button"
-          aria-label={`${note && !removed ? "Edit" : "Add"} your note for ${trackTitle}`}
+          aria-label={t("editNamed", { isNote: (note && !removed) ? "yes" : "no", trackTitle })}
           onClick={() => { setDraft(note && !removed ? note.text : ""); setEditing(true); setError(null); }}
           disabled={busy !== null}
         >
-          {note && !removed ? "Edit note" : "Add a note"}
+          {note && !removed ? t("edit") : t("add")}
         </button>
         {note && (
           <button
             type="button"
-            aria-label={`Remove your note for ${trackTitle}`}
+            aria-label={t("removeNamed", { trackTitle })}
             onClick={() => void run("remove", onRemove)}
             disabled={busy !== null}
           >
-            {busy === "remove" ? "Removing..." : "Remove note"}
+            {busy === "remove" ? t("removing") : t("remove")}
           </button>
         )}
       </div>
