@@ -434,6 +434,7 @@ export const {
   clearLocalLibraryAPI,
   lookupAlbumReleasesAPI,
   lookupAlbumReleaseDetailsAPI,
+  listCatalogMatchesAPI,
   getPersonalUploadsAPI,
   startPersonalUploadAPI,
   completePersonalUploadAPI,
