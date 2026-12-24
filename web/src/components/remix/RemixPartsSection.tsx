@@ -1,6 +1,8 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useId } from "react";
+import { useTranslations } from "next-intl";
 import { ApiRequestError, type RemixPartTake } from "../../lib/api";
 import {
   partLengthSeconds,
@@ -523,6 +525,8 @@ export function RemixPartsView({
   model: RemixPartsModel;
   locked: boolean;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const headingId = `${idPrefix}-parts`;
   const roleLabelId = `${idPrefix}-parts-role`;
   const barsLabelId = `${idPrefix}-parts-bars`;
@@ -548,8 +552,8 @@ export function RemixPartsView({
       ? (model.parts.find((part) => part.id === model.targetPartId) ?? null)
       : null;
   const generateLabel = model.generating
-    ? "Starting…"
-    : `Generate ${PART_TAKES_PER_BATCH} takes`;
+    ? t("parts.starting")
+    : t("parts.generate", { PART_TAKES_PER_BATCH });
   const describedBy = [availability.reason ? reasonId : null, model.credits ? moneyId : null]
     .filter(Boolean)
     .join(" ");
@@ -558,25 +562,25 @@ export function RemixPartsView({
     <div className="remix-parts" role="group" aria-labelledby={headingId}>
       <div className="flex items-center gap-2">
         <h3 id={headingId} className="text-sm font-semibold text-zinc-100">
-          Add a part
+          {t("parts.add")}
         </h3>
         <span className="rounded border border-sky-400/50 bg-sky-500/15 px-1.5 text-[10px] font-semibold tracking-wide text-sky-200 remix-parts-ai-badge">
-          AI
+          {t("parts.ai")}
         </span>
       </div>
-      <p className="mt-1 text-xs text-zinc-400">{PARTS_INTRO}</p>
+      <p className="mt-1 text-xs text-zinc-400">{say(PARTS_INTRO)}</p>
 
       {!tempoKnown ? (
         // Nothing to generate against: the honest note, no dead button.
         <p className="mt-3 text-xs text-zinc-400 remix-parts-needs-tempo">
-          {PARTS_NEED_TEMPO_NOTE}
+          {say(PARTS_NEED_TEMPO_NOTE)}
         </p>
       ) : (
         <>
           <div className="mt-3 space-y-3">
             <div>
               <div className="mb-1 text-xs text-zinc-500" id={roleLabelId}>
-                Instrument
+                {t("parts.instrument")}
               </div>
               <div
                 role="radiogroup"
@@ -605,7 +609,7 @@ export function RemixPartsView({
                         disabled={locked}
                         onChange={() => model.onRoleChange(role)}
                       />
-                      {REMIX_PART_ROLE_LABELS[role]}
+                      {say(REMIX_PART_ROLE_LABELS[role])}
                     </label>
                   );
                 })}
@@ -614,7 +618,7 @@ export function RemixPartsView({
 
             <div>
               <div className="mb-1 text-xs text-zinc-500" id={barsLabelId}>
-                Length
+                {t("parts.length")}
               </div>
               <div
                 role="radiogroup"
@@ -647,14 +651,14 @@ export function RemixPartsView({
                         disabled={disabled}
                         onChange={() => model.onBarsChange(bars)}
                       />
-                      {bars} bars
+                      {t("parts.bars", { bars })}
                     </label>
                   );
                 })}
               </div>
               {eightBarsReason && (
                 <p id={barsReasonId} className="mt-1 text-[11px] text-zinc-500 remix-parts-bars-reason">
-                  {eightBarsReason}
+                  {say(eightBarsReason)}
                 </p>
               )}
             </div>
@@ -662,7 +666,7 @@ export function RemixPartsView({
             <div>
               <div className="mb-1 flex items-baseline justify-between text-xs">
                 <label htmlFor={styleId} className="text-zinc-500">
-                  Style <span className="text-zinc-600">(optional)</span>
+                  {t("parts.style")}{" "}<span className="text-zinc-600">{t("parts.optional")}</span>
                 </label>
                 <span
                   id={styleCountId}
@@ -676,7 +680,7 @@ export function RemixPartsView({
                 type="text"
                 value={model.style}
                 maxLength={PART_STYLE_MAX_CHARS}
-                placeholder="e.g. warm, funky, 80s"
+                placeholder={t("parts.stylePlaceholder")}
                 disabled={locked}
                 autoComplete="off"
                 aria-describedby={styleCountId}
@@ -694,7 +698,10 @@ export function RemixPartsView({
               {partsMoneyLine({
                 priceCentsPer30s: model.credits.priceCentsPer30s,
                 balanceCents: model.credits.balanceCents,
-              })}
+              })
+                .split(" · ")
+                .map((part) => say(part))
+                .join(" · ")}
             </p>
           )}
           <button
@@ -716,14 +723,14 @@ export function RemixPartsView({
           <div aria-live="polite" className="remix-parts-status">
             {availability.reason && (
               <p id={reasonId} className="mt-2 text-xs text-zinc-500 remix-parts-reason">
-                {availability.reason}
+                {say(availability.reason)}
               </p>
             )}
             {availability.needsCredits && (
               <div className="mt-1.5 flex items-center gap-2 text-xs">
                 {model.creditRequest === "sent" ? (
                   <span className="text-zinc-400 remix-parts-credits-sent">
-                    Request sent, credits are on their way.
+                    {t("parts.requestSent")}
                   </span>
                 ) : (
                   <button
@@ -732,14 +739,14 @@ export function RemixPartsView({
                     disabled={model.creditRequest === "sending"}
                     onClick={model.onRequestCredits}
                   >
-                    {model.creditRequest === "sending" ? "Sending…" : "Request credits"}
+                    {model.creditRequest === "sending" ? t("parts.sending") : t("parts.requestCredits")}
                   </button>
                 )}
               </div>
             )}
             {model.error && (
               <p role="alert" className="mt-2 text-xs text-red-300 remix-parts-error">
-                {model.error}
+                {say(model.error)}
               </p>
             )}
           </div>
@@ -749,7 +756,7 @@ export function RemixPartsView({
           batches={batches}
           model={model}
           locked={locked}
-          targetLaneName={targetPart ? partLaneName(targetPart.role) : null}
+          targetLaneName={targetPart ? say(partLaneName(targetPart.role)) : null}
         />
         </>
       )}
@@ -769,7 +776,9 @@ function PartTakesTray({
   locked: boolean;
   targetLaneName: string | null;
 }) {
-  const roleLabel = REMIX_PART_ROLE_LABELS[model.role];
+  const t = useTranslations("Remix");
+  const say = useKnownText();
+  const roleLabel = say(REMIX_PART_ROLE_LABELS[model.role]);
   return (
     <div className="mt-4 border-t border-zinc-800 pt-3 remix-parts-tray">
       <div className="flex items-baseline justify-between gap-2">
@@ -778,35 +787,34 @@ function PartTakesTray({
           tabIndex={-1}
           className="text-xs font-semibold text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
         >
-          {roleLabel} takes
+          {t("parts.takesOf", { roleLabel })}
         </h4>
         <span aria-live="polite" className="text-[11px] text-zinc-500 remix-parts-tray-status">
-          {trayStatusText(batches)}
+          {say(trayStatusText(batches))}
         </span>
       </div>
       {targetLaneName && (
         <p className="mt-1 flex items-center justify-between gap-2 text-[11px] text-neutral-200 remix-parts-target">
-          <span>Trying other takes for the {targetLaneName} lane.</span>
+          <span>{t("parts.tryingOther", { targetLaneName })}</span>
           <button
             type="button"
             className="shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
             onClick={model.onClearTarget}
           >
-            Done
+            {t("parts.done")}
           </button>
         </p>
       )}
       {batches.length === 0 ? (
         <p className="mt-2 text-xs text-zinc-500 remix-parts-tray-empty">
-          No {roleLabel.toLowerCase()} takes yet. Generate {PART_TAKES_PER_BATCH} takes to hear
-          some options.
+          {t("parts.noTakes", { roleLabel: roleLabel.toLowerCase(), PART_TAKES_PER_BATCH })}
         </p>
       ) : (
         <div className="mt-2 space-y-3">
           {batches.map((batch) => (
             <div key={batch.batchId} className="remix-parts-batch">
               <div className="mb-1 text-[11px] text-zinc-500">
-                {batch.bars} bars{batch.style ? ` · “${batch.style}”` : ""}
+                {t("parts.batch", { bars: batch.bars, isStyle: (batch.style) ? "yes" : "no", style: batch.style ?? "" })}
               </div>
               <ul className="m-0 list-none space-y-1.5 p-0">
                 {batch.takes.map(({ take, number }) => (
@@ -838,8 +846,10 @@ function PartTakeCard({
   model: RemixPartsModel;
   locked: boolean;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const state = partTakeState(take.status);
-  const name = `Take ${number}`;
+  const name = t("parts.take", { number });
   const auditioning = model.auditionTakeId === take.id;
   const loading = model.auditionLoadingTakeId === take.id;
   const target = partUseTarget(take, model.parts, model.targetPartId);
@@ -865,16 +875,16 @@ function PartTakeCard({
                 : "text-zinc-400"
           }`}
         >
-          {takeStatusLabel(take)}
+          {say(takeStatusLabel(take))}
         </span>
         <span className="ml-auto rounded border border-sky-400/40 px-1 text-[9px] font-semibold text-sky-200">
-          AI
+          {t("parts.ai")}
         </span>
         <button
           type="button"
-          aria-label={`Delete ${name}${remove.reason ? ` — ${remove.reason}` : ""}`}
+          aria-label={t("parts.deleteAria", { name, isReason: (remove.reason) ? "yes" : "no", reason: say(remove.reason) ?? "" })}
           aria-disabled={!remove.enabled || undefined}
-          title={remove.reason ?? `Delete ${name}`}
+          title={say(remove.reason) ?? t("parts.delete", { name })}
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-zinc-500 remix-parts-take-delete ${
             remove.enabled ? "hover:bg-red-500/15 hover:text-red-200" : "cursor-not-allowed opacity-40"
           }`}
@@ -903,7 +913,7 @@ function PartTakeCard({
       )}
       {state === "failed" && (
         <p className="mt-1 text-[11px] text-zinc-400 remix-parts-take-failure">
-          {takeFailureDetail(take.errorCode)}
+          {say(takeFailureDetail(take.errorCode))}
         </p>
       )}
       {state === "ready" && (
@@ -929,8 +939,8 @@ function PartTakeCard({
               aria-busy={loading || undefined}
               title={
                 auditioning
-                  ? "Back to your arrangement"
-                  : "Hear your arrangement with this take playing along"
+                  ? t("parts.backTitle")
+                  : t("parts.auditionTitle")
               }
               className={`rounded-md border px-2 py-0.5 text-xs transition-colors remix-parts-take-audition ${
                 auditioning
@@ -939,7 +949,7 @@ function PartTakeCard({
               }`}
               onClick={() => model.onAudition(take)}
             >
-              {loading ? "Loading…" : auditioning ? "Stop audition" : "Audition"}
+              {loading ? t("parts.loading") : auditioning ? t("parts.stopAudition") : t("parts.audition")}
             </button>
             <button
               type="button"
@@ -954,12 +964,12 @@ function PartTakeCard({
                 if (use.enabled) model.onUseTake(take);
               }}
             >
-              {use.label}
+              {say(use.label)}
             </button>
           </div>
           {use.note && (
             <p id={noteId} className="mt-1 text-[11px] text-zinc-500 remix-parts-take-note">
-              {use.note}
+              {say(use.note)}
             </p>
           )}
         </>

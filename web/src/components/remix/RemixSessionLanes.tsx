@@ -1,5 +1,6 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   boldPeaks,
@@ -21,6 +22,7 @@ import type {
   ReactNode,
   Ref,
 } from "react";
+import { useTranslations } from "next-intl";
 import type { RemixSectionGrid } from "../../lib/api";
 import {
   sectionGridSummaryLabel,
@@ -64,6 +66,7 @@ import {
   type RemixStructureSegment,
   type RemixStructureTimeline,
 } from "../../lib/remixStructure";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * Session view for the Remix Studio (#1879): one row per stem — a channel
@@ -380,10 +383,13 @@ function boldStemPeaksFor(stems: readonly LaneStem[]): Map<string, number[]> {
 }
 
 /** The kind as a note for the ruler's label: "looks like a chorus", or "your outro cue". */
-function kindNote(kind: RemixSectionKind | undefined, fromCue = false): string | null {
+function kindNote(
+  kind: RemixSectionKind | undefined,
+  t: Translator<"Remix">,
+  fromCue = false,
+): string | null {
   if (!kind || kind === "section") return null;
-  if (fromCue) return `your ${kind} cue`;
-  return `looks like ${kind === "intro" || kind === "outro" ? "the" : "a"} ${REMIX_SECTION_KIND_LABELS[kind].toLowerCase()}`;
+  return t(fromCue ? "lanes.kindCue" : "lanes.kindGuess", { kind });
 }
 
 /** A section named in plain words: "bar 9", "the pickup", "the section at 0:32". */
@@ -664,6 +670,8 @@ export function RemixSessionLanes({
   onTryOtherTakes,
   onRemovePart,
 }: RemixSessionLanesProps) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const fxIdPrefix = useId();
   // Which stems show their FX row: view state only, never saved.
   const [openFx, setOpenFx] = useState<ReadonlySet<string>>(() => new Set());
@@ -800,7 +808,7 @@ export function RemixSessionLanes({
   const beatLaneStem: LaneStem | null = beat
     ? {
         stemId: REMIX_BEAT_LANE_ID,
-        name: "Beat",
+        name: t("lanes.beat"),
         type: "beat",
         muted: beat.muted,
         soloed: beat.soloed,
@@ -912,14 +920,14 @@ export function RemixSessionLanes({
     totalSec !== null &&
     columns.map((column, index) => {
       const on = mask[index];
-      const note = notes?.[index] ?? null;
+      const note = say(notes?.[index] ?? null);
       if (note) {
         return (
           <button
             key={index}
             type="button"
             aria-disabled="true"
-            aria-label={`${stem.name}: section ${index + 1} — ${note}`}
+            aria-label={t("lanes.cellNote", { name: stem.name, index: index + 1, note })}
             title={note}
             className="remix-lane-cell remix-lane-cell-inert absolute inset-y-1 cursor-not-allowed rounded-sm border border-dashed border-zinc-700 bg-zinc-950/60 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
             style={{
@@ -935,7 +943,7 @@ export function RemixSessionLanes({
           key={index}
           type="button"
           aria-pressed={on}
-          aria-label={`${stem.name}: section ${index + 1} ${on ? "on" : "off"}`}
+          aria-label={t("lanes.cell", { name: stem.name, index: index + 1, isOn: (on) ? "yes" : "no" })}
           disabled={disabled}
           className={`remix-lane-cell absolute inset-y-1 rounded-sm border focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed ${
             on
@@ -968,7 +976,7 @@ export function RemixSessionLanes({
                 className="text-[10px] uppercase tracking-wide leading-tight text-zinc-500"
                 title={sectionGridSummaryLabel(grid)}
               >
-                {grid.kind === "bars" ? "Bar · click to loop" : "Time · click to loop"}
+                {grid.kind === "bars" ? t("lanes.barLoop") : t("lanes.timeLoop")}
               </span>
             </div>
             <div className="relative flex-1 bg-zinc-900" style={timelineStyle}>
@@ -982,14 +990,14 @@ export function RemixSessionLanes({
                     startSec: column.outStartSec,
                     endSec: column.outEndSec,
                   });
-                  const place = sectionPlaceLabel(grid, column.section);
+                  const place = say(sectionPlaceLabel(grid, column.section));
                   const repeat = isRepeatBlock(columns, index);
                   const notes = [
-                    repeat ? `repeat of ${place}` : null,
-                    column.fadeIn ? "fades in" : null,
-                    column.fadeOut ? "fades out" : null,
-                    column.buildUp ? "builds up" : null,
-                    kindNote(columnKinds[index], cueKinds[index] !== null),
+                    repeat ? t("lanes.repeatOfNote", { place }) : null,
+                    column.fadeIn ? t("lanes.fadesInNote") : null,
+                    column.fadeOut ? t("lanes.fadesOutNote") : null,
+                    column.buildUp ? t("lanes.buildsUpNote") : null,
+                    kindNote(columnKinds[index], t, cueKinds[index] !== null),
                   ].filter((note): note is string => note !== null);
                   const kind = columnKinds[index] ?? "section";
                   const menuOpen = openMenu?.index === index;
@@ -1006,8 +1014,8 @@ export function RemixSessionLanes({
                       <button
                         type="button"
                         aria-pressed={looped}
-                        aria-label={`Loop section ${index + 1} (starts ${start}${notes.map((note) => `, ${note}`).join("")})`}
-                        title={`Section ${index + 1} · starts ${start}${notes.map((note) => ` · ${note.charAt(0).toUpperCase()}${note.slice(1)}`).join("")} · click to loop`}
+                        aria-label={t("lanes.loopSection", { index: index + 1, start, notes: notes.map((note) => `, ${note}`).join("") })}
+                        title={t("lanes.sectionTitle", { index: index + 1, start, notes: notes.map((note) => ` · ${note.charAt(0).toUpperCase()}${note.slice(1)}`).join("") })}
                         data-section-kind={kind}
                         className={`remix-lane-section-header relative min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis border-y-0 border-r-0 border-l px-1 pb-1 text-left text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${
                           looped
@@ -1019,7 +1027,7 @@ export function RemixSessionLanes({
                         {repeat && (
                           <span
                             aria-hidden="true"
-                            title={`Repeat of ${place}`}
+                            title={t("lanes.repeatOf", { place })}
                             className="mr-0.5 text-ds-primary remix-lane-repeat-mark"
                           >
                             ↺
@@ -1028,7 +1036,7 @@ export function RemixSessionLanes({
                         {column.fadeIn && (
                           <span
                             aria-hidden="true"
-                            title="Fades in"
+                            title={t("lanes.fadesIn")}
                             className="mr-0.5 text-sky-300 remix-lane-fade-in-mark"
                           >
                             ◢
@@ -1037,20 +1045,20 @@ export function RemixSessionLanes({
                         {column.buildUp && (
                           <span
                             aria-hidden="true"
-                            title="Builds up"
+                            title={t("lanes.buildsUp")}
                             className="mr-0.5 text-amber-300 remix-lane-build-up-mark"
                           >
                             ↗
                           </span>
                         )}
                         <span className={kind === "section" || looped ? undefined : "text-zinc-400"}>
-                          {labels[column.section]}
+                          {say(labels[column.section] ?? "")}
                         </span>
                         {kind !== "section" && (
                           <span
                             className={`ml-1 font-semibold remix-lane-section-kind ${REMIX_SECTION_KIND_STYLES[kind].text}`}
                           >
-                            {REMIX_SECTION_KIND_LABELS[kind]}
+                            {t("lanes.kind", { kind })}
                           </span>
                         )}
                         <span
@@ -1060,7 +1068,7 @@ export function RemixSessionLanes({
                         {column.fadeOut && (
                           <span
                             aria-hidden="true"
-                            title="Fades out"
+                            title={t("lanes.fadesOut")}
                             className="ml-0.5 text-sky-300 remix-lane-fade-out-mark"
                           >
                             ◣
@@ -1082,11 +1090,11 @@ export function RemixSessionLanes({
                           aria-haspopup="menu"
                           aria-expanded={menuOpen}
                           aria-controls={menuOpen ? menuId : undefined}
-                          aria-label={`Section options for ${place}${repeat ? " (repeat)" : ""}`}
+                          aria-label={t("lanes.sectionOptionsFor", { place, isRepeat: (repeat) ? "yes" : "no" })}
                           title={
                             disabled
-                              ? "Section options are locked"
-                              : "Repeat, remove, move or fade this section"
+                              ? t("lanes.sectionLocked")
+                              : t("lanes.sectionOptions")
                           }
                           disabled={disabled}
                           className={`shrink-0 border-0 px-0.5 text-[11px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-40 remix-lane-block-menu-trigger ${
@@ -1119,7 +1127,7 @@ export function RemixSessionLanes({
               </div>
               <div
                 aria-hidden="true"
-                title="Click to move the playhead"
+                title={t("lanes.movePlayhead")}
                 className="remix-lane-seek-strip relative h-2.5 cursor-pointer border-y border-zinc-800 bg-zinc-800/50 hover:bg-zinc-700/50"
                 onClick={seekFromClick}
               >
@@ -1168,7 +1176,7 @@ export function RemixSessionLanes({
                 </div>
                 <div className="flex items-center gap-1 min-w-0">
                   <span className="truncate text-[10px] text-zinc-500 flex-1 min-w-0">
-                    {[stemTypeNote(stem.name, stem.type), stem.soloedOut ? "muted by solo" : null]
+                    {[stemTypeNote(stem.name, stem.type), stem.soloedOut ? t("lanes.mutedBySolo") : null]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
@@ -1177,8 +1185,8 @@ export function RemixSessionLanes({
                       type="button"
                       aria-expanded={fxOpen}
                       aria-controls={fxOpen ? fxRowId : undefined}
-                      aria-label={`Effects for ${stem.name}${fxActive ? " (on)" : ""}`}
-                      title={fxActive ? "Effects on · show or hide" : "Show effects"}
+                      aria-label={t("lanes.fxFor", { name: stem.name, isFxActive: (fxActive) ? "yes" : "no" })}
+                      title={fxActive ? t("lanes.fxOn") : t("lanes.fxShow")}
                       disabled={disabled}
                       className={`relative shrink-0 rounded border px-1.5 text-[10px] disabled:opacity-40 remix-lane-fx-toggle ${
                         fxOpen || fxActive ? "" : "remix-lane-quiet"
@@ -1190,7 +1198,7 @@ export function RemixSessionLanes({
                       onClick={() => toggleFx(stem.stemId)}
                     >
                       {/* Spelled out (#1905): staging readers didn't know "FX". */}
-                      Effects
+                      {t("lanes.fx")}
                       {fxActive && (
                         <span
                           aria-hidden="true"
@@ -1205,7 +1213,7 @@ export function RemixSessionLanes({
                       title={PRO_BADGE_LABEL}
                       className="shrink-0 rounded border border-amber-400/50 bg-amber-500/15 px-1 text-[10px] font-semibold text-amber-200 remix-lane-pro-badge"
                     >
-                      Pro
+                      {t("lanes.pro")}
                       <span className="sr-only"> — {PRO_BADGE_LABEL}</span>
                     </span>
                   )}
@@ -1214,16 +1222,16 @@ export function RemixSessionLanes({
                       <button
                         type="button"
                         disabled={disabled || allOn}
-                        title={`Turn every section of ${stem.name} on`}
+                        title={t("lanes.allOnTitle", { name: stem.name })}
                         className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-400 remix-lane-all-on remix-lane-quiet"
                         onClick={() => onSetSections(stem.stemId, null)}
                       >
-                        All on
+                        {t("lanes.allOn")}
                       </button>
                       <button
                         type="button"
                         disabled={disabled || allOff}
-                        title={`Turn every section of ${stem.name} off`}
+                        title={t("lanes.allOffTitle", { name: stem.name })}
                         className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-400 remix-lane-all-off remix-lane-quiet"
                         onClick={() =>
                           onSetSections(
@@ -1232,7 +1240,7 @@ export function RemixSessionLanes({
                           )
                         }
                       >
-                        All off
+                        {t("lanes.allOff")}
                       </button>
                     </>
                   )}
@@ -1241,8 +1249,8 @@ export function RemixSessionLanes({
                   <button
                     type="button"
                     aria-pressed={stem.muted}
-                    aria-label={`Mute ${stem.name}`}
-                    title={stem.muted ? "Unmute" : "Mute"}
+                    aria-label={t("lanes.muteName", { name: stem.name })}
+                    title={stem.muted ? t("lanes.unmute") : t("lanes.mute")}
                     disabled={disabled}
                     className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold disabled:opacity-50 remix-lane-mute ${
                       stem.muted
@@ -1256,11 +1264,11 @@ export function RemixSessionLanes({
                   <button
                     type="button"
                     aria-pressed={stem.soloed}
-                    aria-label={`Solo ${stem.name}`}
+                    aria-label={t("lanes.soloName", { name: stem.name })}
                     title={
                       stem.soloed
-                        ? "Clear solo"
-                        : "Solo (preview only, not saved)"
+                        ? t("lanes.clearSolo")
+                        : t("lanes.soloTitle")
                     }
                     className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold remix-lane-solo ${
                       stem.soloed
@@ -1278,7 +1286,7 @@ export function RemixSessionLanes({
                     step={0.5}
                     value={gainDb}
                     disabled={disabled}
-                    aria-label={`${stem.name} gain in decibels`}
+                    aria-label={t("lanes.gainDb", { name: stem.name })}
                     className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
                     onChange={(event) =>
                       onGainChange(
@@ -1408,7 +1416,7 @@ export function RemixSessionLanes({
         {(parts ?? []).map((part) => {
           const laneStem: LaneStem = {
             stemId: partLaneId(part.partId),
-            name: part.name,
+            name: say(part.name),
             type: "ai part",
             muted: part.muted,
             soloed: part.soloed,
@@ -1468,7 +1476,7 @@ export function RemixSessionLanes({
           key={openMenu.index}
           ref={menuRef}
           id={`${fxIdPrefix}-block-menu-${openMenu.index}`}
-          label={`Options for ${sectionPlaceLabel(grid, columns[openMenu.index].section)}`}
+          label={t("lanes.optionsFor", { sectionPlaceLabel: say(sectionPlaceLabel(grid, columns[openMenu.index].section)) })}
           entries={blockMenuEntries(structureState, openMenu.index, grid)}
           initialFocus={openMenu.focus}
           style={{ top: openMenu.top, left: openMenu.left }}
@@ -1482,10 +1490,10 @@ export function RemixSessionLanes({
         <div
           className="sticky left-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-800 px-2 py-1.5 text-[11px] text-zinc-400 remix-lane-section-legend"
           role="note"
-          aria-label="Section colours"
+          aria-label={t("lanes.colours")}
         >
           <span className="text-zinc-400">
-            {anyGuessed ? "Sections, guessed from how loud they are:" : "Sections, from your cues:"}
+            {anyGuessed ? t("lanes.guessed") : t("lanes.fromCues")}
           </span>
           {kindsShown.map((kind) => (
             <span key={kind} className="inline-flex items-center gap-1">
@@ -1493,7 +1501,7 @@ export function RemixSessionLanes({
                 aria-hidden="true"
                 className={`inline-block h-2 w-2 rounded-full ${REMIX_SECTION_KIND_STYLES[kind].swatch}`}
               />
-              {REMIX_SECTION_KIND_LABELS[kind]}
+              {t("lanes.kind", { kind })}
             </span>
           ))}
         </div>
@@ -1528,6 +1536,7 @@ function BeatLaneRow({
   onGainChange(gainDb: number): void;
   cells: ReactNode;
 }) {
+  const t = useTranslations("Remix");
   const dimmed = beat.muted || beat.soloedOut;
   const waveformWidth =
     totalSec !== null && beat.durationSec !== null
@@ -1551,15 +1560,14 @@ function BeatLaneRow({
           {name}
         </div>
         <div className="truncate text-[10px] text-zinc-500 remix-lane-beat-kit">
-          {beat.kitLabel} kit
-          {beat.soloedOut ? " · muted by solo" : ""}
+          {t("lanes.kit", { kitLabel: beat.kitLabel, isSoloedOut: (beat.soloedOut) ? "yes" : "no" })}
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             aria-pressed={beat.muted}
-            aria-label={`Mute ${name}`}
-            title={beat.muted ? "Unmute" : "Mute"}
+            aria-label={t("lanes.muteName", { name })}
+            title={beat.muted ? t("lanes.unmute") : t("lanes.mute")}
             disabled={disabled}
             className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold disabled:opacity-50 remix-lane-mute ${
               beat.muted
@@ -1573,8 +1581,8 @@ function BeatLaneRow({
           <button
             type="button"
             aria-pressed={beat.soloed}
-            aria-label={`Solo ${name}`}
-            title={beat.soloed ? "Clear solo" : "Solo (preview only, not saved)"}
+            aria-label={t("lanes.soloName", { name })}
+            title={beat.soloed ? t("lanes.clearSolo") : t("lanes.soloTitle")}
             className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold remix-lane-solo ${
               beat.soloed
                 ? "bg-ds-primary-container/30 text-ds-primary border-ds-primary/60"
@@ -1591,7 +1599,7 @@ function BeatLaneRow({
             step={0.5}
             value={beat.gainDb}
             disabled={disabled}
-            aria-label={`${name} level in decibels`}
+            aria-label={t("lanes.levelDb", { name })}
             className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
             onChange={(event) =>
               onGainChange(clampGainDb(parseFloat(event.target.value)))
@@ -1670,8 +1678,10 @@ export function PartLaneRow({
   onRemove?(): void;
   cells: ReactNode;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const dimmed = part.muted || part.soloedOut;
-  const { name } = part;
+  const name = say(part.name);
   return (
     <div
       data-stem-id={partLaneId(part.partId)}
@@ -1693,15 +1703,15 @@ export function PartLaneRow({
           </span>
           <span
             className="shrink-0 rounded border border-sky-400/50 bg-sky-500/15 px-1 text-[9px] font-semibold text-sky-200 remix-lane-ai-badge"
-            title="AI-generated part"
+            title={t("lanes.aiPart")}
           >
-            AI
+            {t("lanes.ai")}
           </span>
         </div>
         <div className="flex min-w-0 items-center gap-1">
           <span className="truncate text-[10px] text-zinc-500 flex-1 min-w-0 remix-lane-part-take">
-            {part.takeLabel ?? "Take unavailable"}
-            {part.soloedOut ? " · muted by solo" : ""}
+            {part.takeLabel ? say(part.takeLabel) : t("lanes.takeUnavailable")}
+            {part.soloedOut ? ` · ${t("lanes.mutedBySolo")}` : ""}
           </span>
           {onTryOtherTakes && (
             <button
@@ -1709,25 +1719,25 @@ export function PartLaneRow({
               disabled={disabled}
               title={
                 disabled
-                  ? "Published remixes are locked"
-                  : `Hear other takes for ${name}`
+                  ? t("lanes.locked")
+                  : t("lanes.otherTakesTitle", { name })
               }
               className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-100 disabled:opacity-40 remix-lane-part-takes"
               onClick={onTryOtherTakes}
             >
-              Try other takes
+              {t("lanes.otherTakes")}
             </button>
           )}
           {onRemove && (
             <button
               type="button"
               disabled={disabled}
-              aria-label={`Remove ${name}`}
-              title={disabled ? "Published remixes are locked" : `Remove ${name}`}
+              aria-label={t("lanes.removeName", { name })}
+              title={disabled ? t("lanes.locked") : t("lanes.removeName", { name })}
               className="shrink-0 rounded border border-zinc-700 bg-transparent px-1.5 text-[10px] text-zinc-400 hover:border-red-500/60 hover:text-red-200 disabled:opacity-40 remix-lane-part-remove"
               onClick={onRemove}
             >
-              Remove
+              {t("lanes.remove")}
             </button>
           )}
         </div>
@@ -1735,8 +1745,8 @@ export function PartLaneRow({
           <button
             type="button"
             aria-pressed={part.muted}
-            aria-label={`Mute ${name}`}
-            title={part.muted ? "Unmute" : "Mute"}
+            aria-label={t("lanes.muteName", { name })}
+            title={part.muted ? t("lanes.unmute") : t("lanes.mute")}
             disabled={disabled}
             className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold disabled:opacity-50 remix-lane-mute ${
               part.muted
@@ -1750,8 +1760,8 @@ export function PartLaneRow({
           <button
             type="button"
             aria-pressed={part.soloed}
-            aria-label={`Solo ${name}`}
-            title={part.soloed ? "Clear solo" : "Solo (preview only, not saved)"}
+            aria-label={t("lanes.soloName", { name })}
+            title={part.soloed ? t("lanes.clearSolo") : t("lanes.soloTitle")}
             className={`h-5 w-5 shrink-0 rounded border text-[10px] font-semibold remix-lane-solo ${
               part.soloed
                 ? "bg-ds-primary-container/30 text-ds-primary border-ds-primary/60"
@@ -1768,7 +1778,7 @@ export function PartLaneRow({
             step={0.5}
             value={part.gainDb}
             disabled={disabled}
-            aria-label={`${name} level in decibels`}
+            aria-label={t("lanes.levelDb", { name })}
             className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50 remix-lane-gain"
             onChange={(event) =>
               onGainChange(clampGainDb(parseFloat(event.target.value)))
@@ -1850,6 +1860,7 @@ export function LaneBlockMenu({
   /** `returnFocus`: Esc (true) vs Tab away (false). */
   onClose(returnFocus: boolean): void;
 }) {
+  const say = useKnownText();
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const initialFocusRef = useRef(initialFocus);
   useEffect(() => {
@@ -1899,7 +1910,7 @@ export function LaneBlockMenu({
             aria-checked={checkable ? entry.checked : undefined}
             aria-disabled={entry.enabled ? undefined : true}
             tabIndex={-1}
-            title={entry.reason ?? undefined}
+            title={entry.reason ? say(entry.reason) : undefined}
             className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs focus-visible:outline-none remix-lane-block-menu-item remix-lane-block-menu-${entry.action} ${
               entry.enabled
                 ? "bg-transparent text-zinc-200 hover:bg-ds-primary-container/15 focus:bg-ds-primary-container/15"
@@ -1912,8 +1923,8 @@ export function LaneBlockMenu({
             <span aria-hidden="true" className="w-3 shrink-0 text-ds-primary">
               {checkable && entry.checked ? "✓" : ""}
             </span>
-            <span>{entry.label}</span>
-            {entry.reason && <span className="sr-only">{` — ${entry.reason}`}</span>}
+            <span>{say(entry.label)}</span>
+            {entry.reason && <span className="sr-only">{` — ${say(entry.reason)}`}</span>}
           </button>
         );
       })}
@@ -1950,11 +1961,13 @@ export function LaneFxRow({
   /** Pro mode on (#1903): adds the Pro channel strip. */
   onProChange?(stemId: string, key: keyof RemixFxStemPro, value: number): void;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   return (
     <div
       id={id}
       role="group"
-      aria-label={`${stem.name} effects`}
+      aria-label={t("lanes.fxAria", { name: stem.name })}
       className="mt-1 flex flex-col gap-1 border-t border-zinc-800 pt-1 remix-lane-fx"
     >
       {LANE_FX_CONTROLS.map((control) => {
@@ -1967,9 +1980,9 @@ export function LaneFxRow({
           >
             <span
               className="w-9 shrink-0 text-[10px] text-zinc-400"
-              title={`${control.low} … ${control.high}`}
+              title={`${say(control.low)} … ${say(control.high)}`}
             >
-              {control.label}
+              {say(control.label)}
             </span>
             <input
               type="range"
@@ -1978,7 +1991,7 @@ export function LaneFxRow({
               step={0.01}
               value={value}
               disabled={disabled}
-              aria-label={`${stem.name} ${control.label.toLowerCase()} (${control.low} to ${control.high})`}
+              aria-label={t("lanes.fxControl", { name: stem.name, label: say(control.label).toLowerCase(), low: say(control.low), high: say(control.high) })}
               aria-valuetext={control.format(value)}
               className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50"
               onChange={(event) =>
@@ -2031,18 +2044,20 @@ export function LaneProStrip({
   disabled: boolean;
   onProChange(stemId: string, key: keyof RemixFxStemPro, value: number): void;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   return (
     <div
       role="group"
-      aria-label={`${stem.name} Pro channel strip`}
+      aria-label={t("lanes.proStrip", { name: stem.name })}
       className="mt-1 flex flex-col gap-1 border-t border-ds-primary/30 pt-1 remix-lane-pro"
     >
       <span className="text-[10px] font-semibold uppercase tracking-wide text-ds-primary">
-        Pro
+        {t("lanes.pro")}
       </span>
       {(stem.pro?.punch ?? 0) > 0 && !punchPreviewSupported() && (
         <span className="text-[10px] text-amber-300 remix-lane-pro-punch-note">
-          This browser can&apos;t preview Punch; your render still applies it.
+          {t("lanes.punchNote")}
         </span>
       )}
       {LANE_PRO_CONTROLS.map((control) => {
@@ -2054,7 +2069,7 @@ export function LaneProStrip({
             className={`flex items-center gap-1.5 remix-lane-pro-${control.key}`}
           >
             <span className="w-16 shrink-0 whitespace-nowrap text-[10px] text-zinc-400">
-              {control.label}
+              {say(control.label)}
             </span>
             <input
               type="range"
@@ -2063,8 +2078,8 @@ export function LaneProStrip({
               step={range.step}
               value={value}
               disabled={disabled}
-              title="Double-click to reset"
-              aria-label={`${stem.name} ${control.name}`}
+              title={t("lanes.reset")}
+              aria-label={`${stem.name} ${say(control.name)}`}
               aria-valuetext={control.format(value)}
               className="h-1 min-w-0 flex-1 cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50"
               onChange={(event) =>

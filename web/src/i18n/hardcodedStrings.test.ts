@@ -224,6 +224,7 @@ const MIGRATED_FILES = [
   "src/components/remix/RemixDraftsPanel.tsx",
   "src/components/remix/RemixGridPanel.tsx",
   "src/components/remix/RemixHistoryControls.tsx",
+  "src/components/remix/RemixMashupPanel.tsx",
   "src/components/remix/RemixPlayView.tsx",
   "src/components/remix/RemixPublishShare.tsx",
   "src/components/remix/RemixSnapshotControls.tsx",
