@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 export interface PricingTemplate {
   id: string;
@@ -22,6 +24,8 @@ interface PricingTemplatesProps {
 }
 
 export function PricingTemplates({ templates, activeTemplateId, onApply }: PricingTemplatesProps) {
+  const say = useKnownText();
+  const tStemPricing = useTranslations("StemPricing");
   return (
     <div className="pricing-templates-row">
       {templates.map((t) => (
@@ -30,11 +34,11 @@ export function PricingTemplates({ templates, activeTemplateId, onApply }: Prici
           className={`pricing-template-card ${activeTemplateId === t.id ? "active" : ""}`}
           onClick={() => onApply(t)}
         >
-          <div className="template-name">{t.name}</div>
-          <div className="template-desc">{t.description}</div>
+          <div className="template-name">{say(t.name)}</div>
+          <div className="template-desc">{say(t.description)}</div>
           <div className="template-price">
             {t.pricing.basePlayPriceUsd === 0
-              ? "Free"
+              ? tStemPricing("free")
               : `$${t.pricing.basePlayPriceUsd.toFixed(2)}`}
           </div>
         </button>

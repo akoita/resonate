@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import {
     Playlist,
@@ -58,6 +59,11 @@ export function PlaylistTab({
     onSelectPlaylist,
     onSelectSavedPlaylist,
 }: PlaylistTabProps) {
+    const tPlaylists = useTranslations("Playlists");
+    const tLabels = useTranslations("Labels");
+    const tSavedPlaylists = useTranslations("SavedPlaylists");
+    const tLibraryPage = useTranslations("LibraryPage");
+    const tPlaylistDetail = useTranslations("PlaylistDetail");
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [folders, setFolders] = useState<PlaylistFolder[]>([]);
     const [loading, setLoading] = useState(true);
@@ -113,9 +119,9 @@ export function PlaylistTab({
             await removeSavedPlaylistAPI(savedPlaylistId, token);
             setSavedPlaylists((prev) => prev.filter((s) => s.savedPlaylistId !== savedPlaylistId));
             notifySavedPlaylistsChanged();
-            addToast({ type: "success", title: "Removed", message: "Removed from your library." });
+            addToast({ type: "success", title: tPlaylists("removed"), message: tPlaylists("removedBody") });
         } catch {
-            addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
+            addToast({ type: "error", title: tPlaylists("removeFailed"), message: tPlaylists("tryAgain") });
         }
     };
 
@@ -175,7 +181,7 @@ export function PlaylistTab({
             ? playlists.find(p => p.id === id)?.name
             : folders.find(f => f.id === id)?.name;
 
-        if (!confirm(`Delete ${type} "${name}"?`)) return;
+        if (!confirm(tPlaylists("deleteConfirm", { type, name: name ?? "" }))) return;
 
         if (type === "playlist") {
             await deletePlaylist(id);
@@ -219,8 +225,8 @@ export function PlaylistTab({
 
         const failed = () => addToast({
             type: "error",
-            title: `Couldn't add to ${playlist.name}`,
-            message: "Reload your playlists and try again.",
+            title: tPlaylists("addFailed", { name: playlist.name }),
+            message: tPlaylists("reloadRetry"),
         });
         try {
             const outcome = await applyPlaylistDrop(playlist.id, request);
@@ -253,7 +259,7 @@ export function PlaylistTab({
     const handlePlayPlaylist = async (e: React.MouseEvent, playlist: Playlist) => {
         e.stopPropagation();
         if (playlist.trackIds.length === 0) {
-            addToast({ type: "warning", title: "Empty Playlist", message: "This playlist has no tracks." });
+            addToast({ type: "warning", title: tPlaylists("emptyTitle"), message: tPlaylists("emptyBody") });
             return;
         }
 
@@ -265,8 +271,8 @@ export function PlaylistTab({
         if (playable.length === 0) {
             addToast({
                 type: "info",
-                title: "Nothing to play right now",
-                message: `Every track in "${playlist.name}" is unavailable at the moment. Open the playlist to see why.`,
+                title: tPlaylists("nothingNow"),
+                message: tPlaylists("nothingNowBody", { name: playlist.name }),
             });
             return;
         }
@@ -282,11 +288,11 @@ export function PlaylistTab({
                 playableTrackCount: playable.length,
             },
         });
-        addToast({ type: "success", title: "Playing Playlist", message: `Started playing "${playlist.name}"` });
+        addToast({ type: "success", title: tPlaylists("playing"), message: tPlaylists("playingBody", { name: playlist.name }) });
     };
 
     if (loading) {
-        return <div className="playlist-loading">Loading playlists...</div>;
+        return <div className="playlist-loading">{tPlaylists("loading")}</div>;
     }
 
     return (
@@ -295,11 +301,11 @@ export function PlaylistTab({
             <div className="playlist-header">
                 {currentFolder && (
                     <Button variant="ghost" onClick={navigateToRoot}>
-                        ← Back
+                        {tPlaylists("back")}
                     </Button>
                 )}
                 <h2 className="playlist-section-title">
-                    {currentFolder ? currentFolder.name : "Playlists"}
+                    {currentFolder ? currentFolder.name : tPlaylists("title")}
                 </h2>
                 <div className="playlist-header-actions">
                     <Button
@@ -309,7 +315,7 @@ export function PlaylistTab({
                             setShowCreateModal(true);
                         }}
                     >
-                        📁 New Folder
+                        {tPlaylists("newFolderButton")}
                     </Button>
                     <Button
                         variant="primary"
@@ -318,7 +324,7 @@ export function PlaylistTab({
                             setShowCreateModal(true);
                         }}
                     >
-                        + New Playlist
+                        {tPlaylists("newPlaylistButton")}
                     </Button>
                 </div>
             </div>
@@ -355,8 +361,7 @@ export function PlaylistTab({
                                     <div className="playlist-card-title">{folder.name}</div>
                                 )}
                                 <div className="playlist-card-meta">
-                                    {folderPlaylists.length} playlist
-                                    {folderPlaylists.length !== 1 ? "s" : ""}
+                                    {tLabels("count.playlists", { count: folderPlaylists.length })}
                                 </div>
                                 <div className="playlist-card-actions">
                                     <button
@@ -365,7 +370,7 @@ export function PlaylistTab({
                                             e.stopPropagation();
                                             startEditing(folder.id, folder.name);
                                         }}
-                                        title="Rename"
+                                        title={tPlaylists("rename")}
                                     >
                                         ✏️
                                     </button>
@@ -375,7 +380,7 @@ export function PlaylistTab({
                                             e.stopPropagation();
                                             handleDelete(folder.id, "folder");
                                         }}
-                                        title="Delete"
+                                        title={tPlaylists("delete")}
                                     >
                                         🗑️
                                     </button>
@@ -389,7 +394,7 @@ export function PlaylistTab({
             {/* Saved (followed) public playlists — root level only */}
             {!currentFolder && savedPlaylists.length > 0 && (
                 <div className="playlist-saved-section">
-                    <h3 className="playlist-subsection-title">Saved playlists</h3>
+                    <h3 className="playlist-subsection-title">{tPlaylists("savedTitle")}</h3>
                     <div className="playlist-grid">
                         {savedPlaylists.map((saved) => (
                             <div
@@ -400,24 +405,24 @@ export function PlaylistTab({
                                     if (onSelectSavedPlaylist) onSelectSavedPlaylist(saved.id);
                                     else router.push(`/playlist/${saved.id}`);
                                 }}
-                                title={saved.available ? "Open playlist" : "This playlist is no longer available"}
+                                title={saved.available ? tSavedPlaylists("open") : tSavedPlaylists("unavailableTitle")}
                             >
                                 {saved.available ? (
                                     <div className="playlist-card-artwork playlist-card-cover">
                                         <PlaylistCoverThumb name={saved.name} covers={publicPlaylistCoverUrls(saved.tracks)} />
-                                        <span className="pl-card-badge pl-card-badge--on-cover">Saved</span>
+                                        <span className="pl-card-badge pl-card-badge--on-cover">{tPlaylists("saved")}</span>
                                     </div>
                                 ) : (
                                     <>
                                         <div className="playlist-card-icon">🚫</div>
-                                        <span className="pl-card-badge">Saved</span>
+                                        <span className="pl-card-badge">{tPlaylists("saved")}</span>
                                     </>
                                 )}
                                 <div className="playlist-card-title">{saved.name}</div>
                                 <div className="playlist-card-meta">
                                     {saved.available
-                                        ? `${saved.ownerDisplayName ? `by ${saved.ownerDisplayName} • ` : ""}${saved.trackCount} track${saved.trackCount !== 1 ? "s" : ""}`
-                                        : "Unavailable"}
+                                        ? tPlaylists("savedMeta", { isOwnerDisplayName: (saved.ownerDisplayName) ? "yes" : "no", ownerDisplayName: saved.ownerDisplayName ?? "", trackCount: saved.trackCount })
+                                        : tSavedPlaylists("unavailable")}
                                 </div>
                                 <div className="playlist-card-actions">
                                     <button
@@ -426,7 +431,7 @@ export function PlaylistTab({
                                             e.stopPropagation();
                                             void handleRemoveSaved(saved.savedPlaylistId);
                                         }}
-                                        title="Remove from library"
+                                        title={tLibraryPage("menu.remove")}
                                     >
                                         🗑️
                                     </button>
@@ -439,13 +444,13 @@ export function PlaylistTab({
 
             {/* Playlists */}
             {!currentFolder && (visiblePlaylists.length > 0 || folders.length > 0) && (
-                <h3 className="playlist-subsection-title">Your playlists</h3>
+                <h3 className="playlist-subsection-title">{tPlaylists("yoursTitle")}</h3>
             )}
             <div className="playlist-grid">
                 {visiblePlaylists.length === 0 && folders.length === 0 ? (
                     <div className="playlist-empty">
                         <div className="playlist-empty-icon">🎵</div>
-                        <div className="playlist-empty-text">No playlists yet</div>
+                        <div className="playlist-empty-text">{tPlaylists("noneYet")}</div>
                         <Button
                             variant="primary"
                             onClick={() => {
@@ -453,12 +458,11 @@ export function PlaylistTab({
                                 setShowCreateModal(true);
                             }}
                         >
-                            Create your first playlist
+                            {tPlaylists("createFirst")}
                         </Button>
                     </div>
                 ) : (
                     visiblePlaylists.map((playlist) => {
-                        const trackCount = playlist.trackIds.length;
                         return (
                             <div
                                 key={playlist.id}
@@ -489,10 +493,10 @@ export function PlaylistTab({
                                 <div className="playlist-card-artwork playlist-card-cover">
                                     <PlaylistCoverThumb name={playlist.name} covers={getPlaylistCovers(playlist)} />
                                     {playlist.visibility === "public" && (
-                                        <span className="pl-card-badge pl-card-badge--on-cover is-public">Public</span>
+                                        <span className="pl-card-badge pl-card-badge--on-cover is-public">{tPlaylistDetail("public")}</span>
                                     )}
                                     {isReadOnlyPlaylist(playlist) && (
-                                        <span className="pl-card-badge pl-card-badge--on-cover pl-card-badge--resonance" title="Made by Resonance from your year">
+                                        <span className="pl-card-badge pl-card-badge--on-cover pl-card-badge--resonance" title={tPlaylists("resonanceHint")}>
                                             Resonance
                                         </span>
                                     )}
@@ -516,12 +520,12 @@ export function PlaylistTab({
                                     <div className="playlist-card-title">{playlist.name}</div>
                                 )}
                                 <div className="playlist-card-meta">
-                                    {trackCount} track{trackCount !== 1 ? "s" : ""}
+                                    {tLabels("count.tracks", { count: playlist.trackIds.length })}
                                 </div>
                                 <button
                                     className="playlist-play-hover-btn"
                                     onClick={(e) => handlePlayPlaylist(e, playlist)}
-                                    title="Play Playlist"
+                                    title={tPlaylists("play")}
                                 >
                                     <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
                                         <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -535,7 +539,7 @@ export function PlaylistTab({
                                                 e.stopPropagation();
                                                 startEditing(playlist.id, playlist.name);
                                             }}
-                                            title="Rename"
+                                            title={tPlaylists("rename")}
                                         >
                                             ✏️
                                         </button>
@@ -546,7 +550,7 @@ export function PlaylistTab({
                                             e.stopPropagation();
                                             handleDelete(playlist.id, "playlist");
                                         }}
-                                        title="Delete"
+                                        title={tPlaylists("delete")}
                                     >
                                         🗑️
                                     </button>
@@ -560,7 +564,7 @@ export function PlaylistTab({
             {/* Create Modal */}
             <PromptModal
                 isOpen={showCreateModal}
-                title={`Create ${createType === "playlist" ? "Playlist" : "Folder"}`}
+                title={tPlaylists("createTitle", { isCreateType: (createType === "playlist") ? "yes" : "no" })}
                 onConfirm={(name) => {
                     void (async () => {
                         if (createType === "playlist") {
@@ -578,7 +582,7 @@ export function PlaylistTab({
             {/* Rename Modal */}
             <PromptModal
                 isOpen={editingId !== null}
-                title={`Rename ${editingId?.startsWith("folder") ? "Folder" : "Playlist"}`}
+                title={tPlaylists("renameTitle", { isStartsWith: (editingId?.startsWith("folder")) ? "yes" : "no" })}
                 initialValue={editName}
                 onConfirm={(name) => {
                     if (editingId) {

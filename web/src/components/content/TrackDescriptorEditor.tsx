@@ -1,8 +1,11 @@
 "use client";
 
 import { useId, useState, type CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import type { TrackDescriptor, TrackDescriptorVocabulary } from "../../lib/api";
 import { TrackDescriptorTags, trackDescriptorSoundLabels } from "./TrackDescriptorTags";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /** Mirrors the backend limit (`MAX_SUB_GENRES`). */
 export const MAX_DESCRIPTOR_SUB_GENRES = 8;
@@ -34,16 +37,16 @@ export type AddSubGenreResult = { subGenres: string[]; error: string | null };
 export function addSubGenre(
   subGenres: string[],
   typed: string,
-  vocabulary: readonly string[],
+  vocabulary: readonly string[], t: Translator<"TrackTags">,
 ): AddSubGenreResult {
   const label = typed.trim().replace(/\s+/g, " ").toLowerCase();
-  if (!label) return { subGenres, error: "Type a style, then choose it from the suggestions." };
-  if (subGenres.includes(label)) return { subGenres, error: "That style is already on the track." };
+  if (!label) return { subGenres, error: t("error.choose") };
+  if (subGenres.includes(label)) return { subGenres, error: t("error.already") };
   if (!vocabulary.includes(label)) {
-    return { subGenres, error: "Choose a style from the suggestions. Other styles cannot be added." };
+    return { subGenres, error: t("error.notListed") };
   }
   if (subGenres.length >= MAX_DESCRIPTOR_SUB_GENRES) {
-    return { subGenres, error: `A track can have at most ${MAX_DESCRIPTOR_SUB_GENRES} styles.` };
+    return { subGenres, error: t("error.max", { max: MAX_DESCRIPTOR_SUB_GENRES }) };
   }
   return { subGenres: [...subGenres, label].sort(), error: null };
 }
@@ -94,17 +97,20 @@ export function TrackDescriptorEditForm({
   onSave,
   onCancel,
 }: TrackDescriptorEditFormProps) {
+  const say = useKnownText();
+  const t = useTranslations("TrackTags");
+  const tCommon = useTranslations("Common");
   const listId = useId();
   const initial = draftFromDescriptor(descriptor);
   const [draft, setDraft] = useState<DescriptorDraft>(initial);
   const [typed, setTyped] = useState("");
   const [typedError, setTypedError] = useState<string | null>(null);
-  const sound = trackDescriptorSoundLabels(descriptor);
+  const sound = trackDescriptorSoundLabels(descriptor, t);
   const changed = descriptorDraftChanged(initial, draft);
   const atLimit = draft.subGenres.length >= MAX_DESCRIPTOR_SUB_GENRES;
 
   const add = () => {
-    const result = addSubGenre(draft.subGenres, typed, vocabulary.subGenres);
+    const result = addSubGenre(draft.subGenres, typed, vocabulary.subGenres, t);
     setTypedError(result.error);
     if (!result.error) {
       setDraft({ ...draft, subGenres: result.subGenres });
@@ -116,13 +122,13 @@ export function TrackDescriptorEditForm({
     <div
       className="track-descriptor-editor"
       role="group"
-      aria-label={`Edit tags for ${trackTitle}`}
+      aria-label={t("editNamed", { trackTitle })}
       data-testid="track-descriptor-editor"
       style={{ marginTop: 6, display: "grid", gap: 8 }}
       onClick={(event) => event.stopPropagation()}
     >
       <fieldset style={{ border: 0, margin: 0, padding: 0 }} disabled={saving}>
-        <legend style={{ fontSize: 12, color: "#e4e4e7", padding: 0 }}>Genre families</legend>
+        <legend style={{ fontSize: 12, color: "#e4e4e7", padding: 0 }}>{t("families")}</legend>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", marginTop: 4 }}>
           {vocabulary.families.map((family) => (
             <label key={family.id} style={{ fontSize: 12, display: "inline-flex", gap: 4, alignItems: "center" }}>
@@ -131,25 +137,25 @@ export function TrackDescriptorEditForm({
                 checked={draft.families.includes(family.id)}
                 onChange={() => setDraft({ ...draft, families: toggleFamily(draft.families, family.id) })}
               />
-              {family.label}
+              {say(family.label)}
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset style={{ border: 0, margin: 0, padding: 0 }} disabled={saving}>
-        <legend style={{ fontSize: 12, color: "#e4e4e7", padding: 0 }}>Styles</legend>
+        <legend style={{ fontSize: 12, color: "#e4e4e7", padding: 0 }}>{t("styles")}</legend>
         <ul
-          aria-label="Selected styles"
+          aria-label={t("selected")}
           style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "4px 0", padding: 0, listStyle: "none" }}
         >
-          {draft.subGenres.length === 0 && <li style={{ fontSize: 11, color: "#a1a1aa" }}>No styles</li>}
+          {draft.subGenres.length === 0 && <li style={{ fontSize: 11, color: "#a1a1aa" }}>{t("none")}</li>}
           {draft.subGenres.map((label) => (
             <li key={label} style={chipStyle}>
               {label}
               <button
                 type="button"
-                aria-label={`Remove style ${label}`}
+                aria-label={t("remove", { label })}
                 onClick={() => setDraft({ ...draft, subGenres: removeSubGenre(draft.subGenres, label) })}
                 style={{ background: "none", border: 0, color: "inherit", cursor: "pointer", padding: 0 }}
               >
@@ -160,12 +166,12 @@ export function TrackDescriptorEditForm({
         </ul>
         <div style={{ display: "flex", gap: 6 }}>
           <input
-            aria-label="Add a style"
+            aria-label={t("addLabel")}
             list={listId}
             value={typed}
             maxLength={40}
             disabled={atLimit}
-            placeholder={atLimit ? `Up to ${MAX_DESCRIPTOR_SUB_GENRES} styles` : "Start typing a style"}
+            placeholder={atLimit ? t("upTo", { max: MAX_DESCRIPTOR_SUB_GENRES }) : t("startTyping")}
             onChange={(event) => { setTyped(event.target.value); setTypedError(null); }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -179,7 +185,7 @@ export function TrackDescriptorEditForm({
               <option key={label} value={label} />
             ))}
           </datalist>
-          <button type="button" onClick={add} disabled={atLimit || typed.trim() === ""}>Add style</button>
+          <button type="button" onClick={add} disabled={atLimit || typed.trim() === ""}>{t("add")}</button>
         </div>
         {typedError && <p role="alert" style={{ ...noteStyle, color: "#f87171" }}>{typedError}</p>}
       </fieldset>
@@ -187,23 +193,23 @@ export function TrackDescriptorEditForm({
       {sound.length > 0 && (
         <div>
           <ul
-            aria-label="Measured sound"
+            aria-label={t("measured")}
             style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: 0, padding: 0, listStyle: "none" }}
           >
             {sound.map((label) => <li key={label} style={chipStyle}>{label}</li>)}
           </ul>
-          <p style={noteStyle}>Tempo, energy and vocals are measured from the audio and cannot be edited.</p>
+          <p style={noteStyle}>{t("measuredBody")}</p>
         </div>
       )}
 
       {error && <p role="alert" style={{ ...noteStyle, color: "#f87171" }}>{error}</p>}
       <div style={{ display: "flex", gap: 6 }}>
         <button type="button" disabled={saving || !changed} onClick={() => onSave(draft)}>
-          {saving ? "Saving..." : "Save tags"}
+          {saving ? t("saving") : t("save")}
         </button>
-        <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
+        <button type="button" disabled={saving} onClick={onCancel}>{tCommon("cancel")}</button>
       </div>
-      <p style={noteStyle}>Your changes replace Resonate&apos;s suggestions and are kept when your track is tagged again.</p>
+      <p style={noteStyle}>{t("replaceNote")}</p>
     </div>
   );
 }
@@ -224,6 +230,7 @@ export type TrackDescriptorEditorProps = {
  * "Edit tags" control for the people allowed to correct them.
  */
 export function TrackDescriptorEditor({ trackTitle, descriptor, canEdit, vocabulary, onSave }: TrackDescriptorEditorProps) {
+  const t = useTranslations("TrackTags");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -246,7 +253,7 @@ export function TrackDescriptorEditor({ trackTitle, descriptor, canEdit, vocabul
             await onSave(draft);
             setEditing(false);
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : "Could not save the tags. Please try again.");
+            setError(failure instanceof Error ? failure.message : t("saveFailed"));
           } finally {
             setSaving(false);
           }
@@ -260,11 +267,11 @@ export function TrackDescriptorEditor({ trackTitle, descriptor, canEdit, vocabul
       <TrackDescriptorTags descriptor={descriptor} />
       <button
         type="button"
-        aria-label={`${descriptor ? "Edit" : "Add"} tags for ${trackTitle}`}
+        aria-label={t("editOrAdd", { isDescriptor: (descriptor) ? "yes" : "no", trackTitle })}
         style={{ marginTop: 4, fontSize: 11 }}
         onClick={(event) => { event.stopPropagation(); setEditing(true); }}
       >
-        {descriptor ? "Edit tags" : "Add tags"}
+        {descriptor ? t("edit") : t("addTags")}
       </button>
     </>
   );

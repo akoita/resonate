@@ -3,6 +3,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { TrackArtistNoteEditor, draftBasisText, noteLength } from "./TrackArtistNoteEditor";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const render = (props: Partial<React.ComponentProps<typeof TrackArtistNoteEditor>> = {}) =>
   renderToStaticMarkup(
@@ -45,8 +46,8 @@ describe("noteLength", () => {
 
 describe("drafting assistant copy (#2798)", () => {
   it("says which stored facts a suggestion used", () => {
-    expect(draftBasisText(["release", "measurement"])).toBe("your release details and the measured tempo, key and energy");
-    expect(draftBasisText(["credits"])).toBe("your credits");
-    expect(draftBasisText([])).toBe("the track title");
+    expect(draftBasisText(["release", "measurement"], testTranslator("ArtistNote"))).toBe("your release details and the measured tempo, key and energy");
+    expect(draftBasisText(["credits"], testTranslator("ArtistNote"))).toBe("your credits");
+    expect(draftBasisText([], testTranslator("ArtistNote"))).toBe("the track title");
   });
 });

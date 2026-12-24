@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import type { AiDisclosure } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 
 export type AiDisclosureBadgeProps = {
   disclosure?: AiDisclosure | null;
@@ -22,17 +24,17 @@ type BadgePresentation = {
 
 function getPresentation(
   disclosure: AiDisclosure | null | undefined,
-  showHumanMade: boolean,
+  showHumanMade: boolean, t: Translator<"AiDisclosure">,
 ): BadgePresentation | null {
   switch (disclosure?.level) {
     case "none":
       return showHumanMade
         ? {
-            label: "Human-made",
+            label: t("human"),
             title:
               disclosure.source === "catalog_attestation"
-                ? "Resonate identified this recording as a published human-made work."
-                : "The uploader declared that this music contains no AI contribution.",
+                ? t("humanResonate")
+                : t("humanDeclared"),
             color: "#a7f3d0",
             background: "rgba(16, 185, 129, 0.12)",
             border: "rgba(16, 185, 129, 0.3)",
@@ -40,24 +42,24 @@ function getPresentation(
         : null;
     case "partly":
       return {
-        label: "AI-assisted",
+        label: t("assisted"),
         title:
           disclosure.source === "remix_derived"
-            ? "Resonate derived that AI contributed to part of this remix from its creation mode."
-            : "The uploader declared that AI contributed to part of this music.",
+            ? t("assistedRemix")
+            : t("assistedDeclared"),
         color: "#fde68a",
         background: "rgba(245, 158, 11, 0.12)",
         border: "rgba(245, 158, 11, 0.3)",
       };
     case "all":
       return {
-        label: "AI-generated",
+        label: t("generated"),
         title:
           disclosure.source === "resonate_native"
-            ? "Resonate recorded this music as fully AI-generated from platform provenance. It is free to play and share, and never sold or paid."
+            ? t("generatedPlatform")
             : disclosure.source === "remix_derived"
-              ? "Resonate derived that this remix is fully AI-generated from its creation mode. It is free to play and share, and never sold or paid."
-              : "The uploader declared that this music is fully AI-generated. It is free to play and share, and never sold or paid.",
+              ? t("generatedRemix")
+              : t("generatedDeclared"),
         color: "#F5F5F5",
         background: "rgba(255, 255, 255, 0.07)",
         border: "rgba(255, 255, 255, 0.17)",
@@ -65,8 +67,8 @@ function getPresentation(
     case "undeclared":
     default:
       return {
-        label: "AI disclosure unavailable",
-        title: "No reliable AI involvement declaration is available for this music.",
+        label: t("unavailable"),
+        title: t("unavailableBody"),
         color: "rgba(255, 255, 255, 0.68)",
         background: "rgba(255, 255, 255, 0.06)",
         border: "rgba(255, 255, 255, 0.18)",
@@ -81,8 +83,9 @@ export function AiDisclosureBadge({
   compact = false,
   className,
 }: AiDisclosureBadgeProps) {
+  const t = useTranslations("AiDisclosure");
   if (aiOnly && disclosure?.level !== "partly" && disclosure?.level !== "all") return null;
-  const presentation = getPresentation(disclosure, showHumanMade);
+  const presentation = getPresentation(disclosure, showHumanMade, t);
   if (!presentation) return null;
 
   const style: CSSProperties = {
@@ -106,7 +109,7 @@ export function AiDisclosureBadge({
       className={className}
       style={style}
       title={presentation.title}
-      aria-label={`AI disclosure: ${presentation.label}`}
+      aria-label={t("badge", { label: presentation.label })}
     >
       {presentation.label}
     </span>

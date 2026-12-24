@@ -89,6 +89,7 @@ import { MarqueeText } from "../../components/ui/MarqueeText";
 import { FeatureTip } from "../../components/ui/FeatureTip";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
     libraryAlbumHref,
     libraryAlbumsHref,
@@ -100,22 +101,33 @@ import {
 import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../components/player/CollectionPlayButton";
 import { FULLY_AI_GENERATED, isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type ViewTab = "tracks" | "artists" | "albums" | "playlists" | "stems" | "ai_creations" | "moments";
 
-function getRelativeTime(dateStr: string): string {
+function getRelativeTime(dateStr: string, tLabels: Translator<"Labels">): string {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "just now";
+    if (mins < 1) return tLabels("age.now");
     if (mins < 60) return `${mins}m ago`;
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
+    if (hrs < 24) return tLabels("age.hours");
     const days = Math.floor(hrs / 24);
-    if (days < 30) return `${days}d ago`;
+    if (days < 30) return tLabels("age.days");
     return new Date(dateStr).toLocaleDateString();
 }
 
 function LibraryPageContent() {
+    const say = useKnownText();
+    /** A name from the file or the artist stays as it is; only our own "Unknown…" stand-ins are worded per language. */
+    const shownName = (name: string) => (name.startsWith("Unknown ") ? say(name) : name);
+    const tLabels = useTranslations("Labels");
+    const tLibraryPage = useTranslations("LibraryPage");
+    const tPlayerPage = useTranslations("PlayerPage");
+    const tQueue = useTranslations("Queue");
+    const tReleasePage = useTranslations("ReleasePage");
+    const tDeliveryConsent = useTranslations("DeliveryConsent");
     const router = useRouter();
     const searchParams = useSearchParams();
     const { playQueue, queue, removeFromQueue, currentTrack } = usePlayer();
@@ -146,8 +158,8 @@ function LibraryPageContent() {
     };
     const localFileActions = (track: LocalTrack) => isLocalFileTrack(track)
         ? [
-            { label: "Edit details", icon: "✏️", onClick: () => setEditRequest({ tracks: [track], mode: "track" }) },
-            { label: "File location", icon: "📁", onClick: () => setLocationTrack(track) },
+            { label: tLibraryPage("menu.editDetails"), icon: "✏️", onClick: () => setEditRequest({ tracks: [track], mode: "track" }) },
+            { label: tLibraryPage("menu.fileLocation"), icon: "📁", onClick: () => setLocationTrack(track) },
         ]
         : [];
     const [hoveredArtwork, setHoveredArtwork] = useState<{ url: string; title: string } | null>(null);
@@ -365,13 +377,13 @@ function LibraryPageContent() {
             console.error("Error fetching collection:", error);
             addToast({
                 type: "error",
-                title: "Error",
-                message: "Failed to load your collection",
+                title: tLibraryPage("error"),
+                message: tLibraryPage("loadFailed"),
             });
         } finally {
             setIsCollectionLoading(false);
         }
-    }, [address, token, addToast, smartAccountAddress]);
+    }, [address, token, addToast, smartAccountAddress, tLibraryPage]);
 
 
     useEffect(() => {
@@ -483,11 +495,11 @@ function LibraryPageContent() {
         if (autoScan.result && autoScan.result.added > 0) {
             addToast({
                 type: "success",
-                title: "Scan Complete",
-                message: `${autoScan.result.added} new track${autoScan.result.added > 1 ? "s" : ""} added.`,
+                title: tLibraryPage("scanComplete"),
+                message: tLibraryPage("tracksAdded", { added: autoScan.result.added }),
             });
         }
-    }, [autoScan.result, addToast]);
+    }, [autoScan.result, addToast, tLibraryPage]);
 
     const handlePlay = useCallback((track: LocalTrack, trackList: LocalTrack[]) => {
         // An unavailable track keeps its row in the library, but it is not
@@ -520,14 +532,14 @@ function LibraryPageContent() {
     const requestRemoval = (candidates: LocalTrack[], label: string) => {
         const removable = candidates.filter(track => !track.isOwned);
         if (removable.length === 0) {
-            addToast({ type: "info", title: "Owned stems stay", message: "Owned stems stay in your library while you hold them." });
+            addToast({ type: "info", title: tLibraryPage("remove.ownedStay"), message: tLibraryPage("remove.ownedStayBody") });
             return;
         }
         const count = removable.length;
         setRemovalRequest({
             tracks: removable,
-            title: count === 1 ? "Remove from library?" : `Remove ${count} tracks?`,
-            message: `Remove ${label} from your library? ${count} track${count === 1 ? "" : "s"} will be removed. Any owned stems stay in your library. This does not change purchases or playlists.`,
+            title: count === 1 ? tLibraryPage("remove.title") : tLibraryPage("remove.titleMany", { count }),
+            message: tLibraryPage("remove.body", { label, count }),
         });
     };
 
@@ -551,7 +563,7 @@ function LibraryPageContent() {
                 if (removed.has(queue[index].id)) removeFromQueue(index);
             }
             setRemovalRequest(null);
-            addToast({ type: "success", title: "Removed from library", message: `${ids.length} track${ids.length === 1 ? "" : "s"} removed.` });
+            addToast({ type: "success", title: tLibraryPage("remove.done"), message: tLibraryPage("remove.doneBody", { count: ids.length }) });
             void recordProductAnalytics(token, "library.removed", {
                 source: "library",
                 subjectType: "library",
@@ -559,7 +571,7 @@ function LibraryPageContent() {
             });
         } catch {
             setRemovalRequest(null);
-            addToast({ type: "error", title: "Could not remove", message: "Reload to check your library, then try again." });
+            addToast({ type: "error", title: tLibraryPage("remove.failed"), message: tLibraryPage("remove.failedBody") });
         }
     };
 
@@ -568,11 +580,11 @@ function LibraryPageContent() {
 
     const handleStemDownload = async (stem: LocalTrack) => {
         if (!address || !token) {
-            addToast({ type: "error", title: "Error", message: "Authentication required" });
+            addToast({ type: "error", title: tLibraryPage("error"), message: tLibraryPage("authRequired") });
             return;
         }
 
-        addToast({ type: "info", title: "Downloading...", message: `Preparing ${stem.title}` });
+        addToast({ type: "info", title: tLibraryPage("download.busy"), message: tLibraryPage("download.preparing", { title: stem.title }) });
 
         try {
             // Use the secured download endpoint with ownership verification
@@ -611,13 +623,13 @@ function LibraryPageContent() {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
 
-            addToast({ type: "success", title: "Downloaded", message: `${stem.title} saved` });
+            addToast({ type: "success", title: tLibraryPage("download.done"), message: tLibraryPage("download.doneBody", { title: stem.title }) });
         } catch (error) {
             console.error("Download error:", error);
             addToast({
                 type: "error",
-                title: "Download Failed",
-                message: error instanceof Error ? error.message : "Could not download file",
+                title: tLibraryPage("download.failed"),
+                message: error instanceof Error ? error.message : tLibraryPage("download.failedBody"),
             });
         }
     };
@@ -639,11 +651,11 @@ function LibraryPageContent() {
             x: e.clientX,
             y: e.clientY,
             items: [
-                { label: "Play Artist", icon: <PlayIcon />, onClick: () => playQueue(artistTracks, 0) },
+                { label: tLibraryPage("menu.playArtist"), icon: <PlayIcon />, onClick: () => playQueue(artistTracks, 0) },
                 ...queueActions.contextMenuItems(artistTracks),
                 { separator: true, label: "", onClick: () => { } },
-                { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(artistTracks) },
-                { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(artistTracks, artistName) },
+                { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(artistTracks) },
+                { label: tLibraryPage("menu.remove"), icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(artistTracks, artistName) },
             ]
         });
     };
@@ -654,11 +666,11 @@ function LibraryPageContent() {
             x: e.clientX,
             y: e.clientY,
             items: [
-                { label: "Play Album", icon: <PlayIcon />, onClick: () => playQueue(albumTracks, 0) },
+                { label: tLibraryPage("menu.playAlbum"), icon: <PlayIcon />, onClick: () => playQueue(albumTracks, 0) },
                 ...queueActions.contextMenuItems(albumTracks),
                 { separator: true, label: "", onClick: () => { } },
-                { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(albumTracks) },
-                { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(albumTracks, `${albumName} by ${artistName}`) },
+                { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(albumTracks) },
+                { label: tLibraryPage("menu.remove"), icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(albumTracks, tLibraryPage("albumBy", { album: albumName, artist: artistName })) },
             ]
         });
     };
@@ -669,7 +681,7 @@ function LibraryPageContent() {
             // sitting there doing nothing (#1793).
             ...(isPlayableEntry(track) ? queueActions.contextMenuItems(track) : []),
             { separator: true, label: "", onClick: () => { } },
-            { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
+            { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
             ...localFileActions(track),
         ];
 
@@ -677,7 +689,7 @@ function LibraryPageContent() {
             items.push(
                 { separator: true, label: "", onClick: () => { } },
                 { 
-                    label: "Download Stem", 
+                    label: tLibraryPage("menu.downloadStem"),
                     icon: <DownloadIcon />, 
                     onClick: () => handleStemDownload(track) 
                 }
@@ -686,7 +698,7 @@ function LibraryPageContent() {
             // Fully AI-generated stems are never resold (ADR-BM-5 amendment).
             if (track.tokenId && !track.listingId && !isFullyAiGenerated(track.aiDisclosure)) {
                 items.push({
-                    label: "Resell Stem",
+                    label: tLibraryPage("menu.resellStem"),
                     icon: <SellIcon />,
                     onClick: () => setResaleModal({
                         stemId: track.id,
@@ -698,8 +710,8 @@ function LibraryPageContent() {
         }
 
         items.push(track.isOwned
-            ? { label: "Why can't I remove this?", icon: <InfoIcon />, onClick: () => requestRemoval([track], track.title) }
-            : { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval([track], track.title) });
+            ? { label: tLibraryPage("menu.whyNot"), icon: <InfoIcon />, onClick: () => requestRemoval([track], track.title) }
+            : { label: tLibraryPage("menu.remove"), icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval([track], track.title) });
 
         return items;
     };
@@ -717,34 +729,34 @@ function LibraryPageContent() {
             />
             {selectedRemovable.length > 0 && (
                 <div className="library-selection-bar">
-                    <span>{selectedRemovable.length} track{selectedRemovable.length === 1 ? "" : "s"} selected</span>
-                    <span className="library-selection-bar__queue" role="group" aria-label="Send the selection to the queue">
-                        <button type="button" onClick={() => playSelectionNow(queueableTracks(selectedRemovable))} title="Start these right away">
-                            Play now
+                    <span>{tLibraryPage("selection.count", { count: selectedRemovable.length })}</span>
+                    <span className="library-selection-bar__queue" role="group" aria-label={tLibraryPage("selection.queueLabel")}>
+                        <button type="button" onClick={() => playSelectionNow(queueableTracks(selectedRemovable))} title={tLibraryPage("selection.nowHint")}>
+                            {tQueue("lane.now")}
                         </button>
-                        <button type="button" onClick={() => queueActions.queue(queueableTracks(selectedRemovable), "next")} title="Right after the current track">
-                            Play next
+                        <button type="button" onClick={() => queueActions.queue(queueableTracks(selectedRemovable), "next")} title={tLibraryPage("selection.nextHint")}>
+                            {tQueue("playNext")}
                         </button>
-                        <button type="button" onClick={() => queueActions.queue(queueableTracks(selectedRemovable), "queue")} title="At the end of the queue">
-                            Add to queue
+                        <button type="button" onClick={() => queueActions.queue(queueableTracks(selectedRemovable), "queue")} title={tLibraryPage("selection.lastHint")}>
+                            {tQueue("add")}
                         </button>
                     </span>
                     <button type="button" onClick={() => setTracksToAddToPlaylist(selectedRemovable)}>
-                        Add {selectedRemovable.length} to playlist
+                        {tLibraryPage("selection.addToPlaylist", { count: selectedRemovable.length })}
                     </button>
                     {selectedLocal.length > 0 && (
                         <button
                             type="button"
                             onClick={() => setEditRequest({ tracks: selectedLocal, mode: selectedLocal.length === 1 ? "track" : "tracks" })}
-                            title={selectedLocal.length < selectedRemovable.length ? "Only your own files can be edited" : undefined}
+                            title={selectedLocal.length < selectedRemovable.length ? tLibraryPage("selection.editOnlyOwn") : undefined}
                         >
-                            Edit {selectedLocal.length === 1 ? "details" : `${selectedLocal.length} files`}
+                            {tLibraryPage("selection.edit", { count: selectedLocal.length })}
                         </button>
                     )}
-                    <button type="button" onClick={() => requestRemoval(selectedRemovable, `${selectedRemovable.length} selected track${selectedRemovable.length === 1 ? "" : "s"}`)}>
-                        Remove {selectedRemovable.length} track{selectedRemovable.length === 1 ? "" : "s"}
+                    <button type="button" onClick={() => requestRemoval(selectedRemovable, tLibraryPage("selection.label", { count: selectedRemovable.length }))}>
+                        {tLibraryPage("selection.remove", { count: selectedRemovable.length })}
                     </button>
-                    <button type="button" onClick={() => setSelectedTrackIds(new Set())}>Clear selection</button>
+                    <button type="button" onClick={() => setSelectedTrackIds(new Set())}>{tQueue("clearSelection")}</button>
                 </div>
             )}
             <div className="library-item library-item-header">
@@ -761,16 +773,16 @@ function LibraryPageContent() {
                             }
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        title="Select all"
+                        title={tLibraryPage("selection.all")}
                         style={{ accentColor: 'var(--color-accent)', cursor: 'pointer', width: 15, height: 15 }}
                     />
                 </div>
                 <div></div>
-                <div>Title</div>
-                <div>Artist</div>
-                <div>Album</div>
-                <div>Duration</div>
-                <div style={{ textAlign: 'right' }}>Actions</div>
+                <div>{tReleasePage("column.title")}</div>
+                <div>{tReleasePage("column.artist")}</div>
+                <div>{tLibraryPage("column.album")}</div>
+                <div>{tLibraryPage("column.duration")}</div>
+                <div style={{ textAlign: 'right' }}>{tReleasePage("column.actions")}</div>
             </div>
             {trackList.map((track, idx) => {
                 // If remote artwork url exists, use it, otherwise check local blob map
@@ -829,7 +841,7 @@ function LibraryPageContent() {
                                 e.dataTransfer.setData("text/plain", payload);
                                 // The dock's drop lanes take the whole selection.
                                 offerQueueDrag(e.dataTransfer, {
-                                    title: `${selectedTracks.length} tracks`,
+                                    title: tLabels("count.tracks", { count: selectedTracks.length }),
                                     resolve: async () => queueableTracks(selectedTracks),
                                 });
                             } else {
@@ -851,7 +863,7 @@ function LibraryPageContent() {
                                 type="checkbox"
                                 checked={isMultiSelected}
                                 disabled={track.isOwned}
-                                title={track.isOwned ? "Owned stems stay in your library while you hold them" : "Select track"}
+                                title={track.isOwned ? tLibraryPage("ownedHint") : tLibraryPage("selection.one")}
                                 onChange={() => {
                                     setSelectedTrackIds(prev => {
                                         const next = new Set(prev);
@@ -881,7 +893,7 @@ function LibraryPageContent() {
                             {track.stemType && track.tokenId ? (
                                 <span
                                     className="clickable hover:underline"
-                                    title="Open stem page"
+                                    title={tLibraryPage("openStem")}
                                     role="link"
                                     tabIndex={0}
                                     onClick={(e) => {
@@ -916,18 +928,18 @@ function LibraryPageContent() {
                             {track.stemType && track.licenseType && (
                                 <span
                                     className={`library-license-badge library-license-badge--${track.licenseType}`}
-                                    title={`You hold a ${STEM_LICENSE_LABELS[track.licenseType]} license for this stem`}
+                                    title={tLibraryPage("licenseHint", { license: say(STEM_LICENSE_LABELS[track.licenseType]) })}
                                 >
-                                    {STEM_LICENSE_LABELS[track.licenseType]}
+                                    {say(STEM_LICENSE_LABELS[track.licenseType])}
                                 </span>
                             )}
                             {track.stemType && track.deliveryHeldUntil && (
                                 <>
                                     <span
                                         className="library-delivery-badge"
-                                        title="Your 14-day withdrawal period is still running, so the download is on hold."
+                                        title={tLibraryPage("heldHint")}
                                     >
-                                        Download held until {formatHoldDate(track.deliveryHeldUntil)}
+                                        {tLibraryPage("heldUntil", { holdDate: formatHoldDate(track.deliveryHeldUntil) })}
                                     </span>
                                     <button
                                         type="button"
@@ -937,17 +949,17 @@ function LibraryPageContent() {
                                             setReleaseTarget(track);
                                         }}
                                     >
-                                        Deliver now
+                                        {tDeliveryConsent("deliverNow")}
                                     </button>
                                 </>
                             )}
                             {isOwnFileTrack(track) && (
                                 <span
                                     className="library-origin-badge"
-                                    title="Your own file. It stays private and plays only on the device that has it."
+                                    title={tLibraryPage("myFileHint")}
                                 >
                                     <span className="ms-icon" aria-hidden="true">folder</span>
-                                    My file
+                                    {tLibraryPage("myFile")}
                                 </span>
                             )}
                             <TrackUnavailableNote availability={availability} />
@@ -960,7 +972,7 @@ function LibraryPageContent() {
                                 if (target) router.push(libraryArtistHref(target));
                             }}
                         >
-                            {track.artist || "Unknown Artist"}
+                            {shownName(track.artist || "Unknown Artist")}
                         </div>
                         <div
                             className="library-item-album"
@@ -976,7 +988,7 @@ function LibraryPageContent() {
                         <div className="library-item-duration">
                             {formatDuration(track.duration)}
                             {track.listingId && (
-                                <span title="Listed for sale" style={{ marginLeft: "8px" }}>🏷️</span>
+                                <span title={tLibraryPage("listed")} style={{ marginLeft: "8px" }}>🏷️</span>
                             )}
                         </div>
                         <div className="library-item-actions">
@@ -990,7 +1002,7 @@ function LibraryPageContent() {
                                             stemIds={[track.id]}
                                             trackTitle={track.title}
                                             variant="chip"
-                                            licenseRequiredLabel="Upgrade to Remix license"
+                                            licenseRequiredLabel={tLibraryPage("upgradeRemix")}
                                             onGetLicense={track.tokenId ? () => router.push(`/stem/${track.tokenId}`) : undefined}
                                         />
                                     ) : (
@@ -1010,18 +1022,18 @@ function LibraryPageContent() {
                             <TrackActionMenu
                                 actions={[
                                     ...(availability.playable ? queueActions.actionMenuItems(track) : []),
-                                    { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
+                                    { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
                                     ...localFileActions(track),
                                     ...(track.stemType && track.tokenId
                                         ? [{
-                                            label: "View stem page",
+                                            label: tLibraryPage("menu.viewStem"),
                                             icon: <StemsIcon />,
                                             onClick: () => router.push(`/stem/${track.tokenId}`),
                                         }]
                                         : []),
                                     track.isOwned
-                                        ? { label: "Why can't I remove this?", icon: <InfoIcon />, onClick: () => requestRemoval([track], track.title) }
-                                        : { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive" as const, onClick: () => requestRemoval([track], track.title) },
+                                        ? { label: tLibraryPage("menu.whyNot"), icon: <InfoIcon />, onClick: () => requestRemoval([track], track.title) }
+                                        : { label: tLibraryPage("menu.remove"), icon: <DeleteIcon />, variant: "destructive" as const, onClick: () => requestRemoval([track], track.title) },
                                 ]}
                             />
                         </div>
@@ -1038,13 +1050,13 @@ function LibraryPageContent() {
     const renderRemixGroups = () => {
         if (remixReadyGroups.length === 0) return null;
         return (
-            <section className="library-remix-groups" aria-label="Remix stems together">
+            <section className="library-remix-groups" aria-label={tLibraryPage("remixGroup")}>
                 {remixReadyGroups.map((group) => (
                     <div key={group.sourceTrackId} className="library-remix-group">
                         <div className="library-remix-group__text">
-                            <span className="library-remix-group__title">{group.sourceTrackTitle || "Untitled track"}</span>
+                            <span className="library-remix-group__title">{group.sourceTrackTitle || tLibraryPage("untitled")}</span>
                             <span className="library-remix-group__meta">
-                                {group.stemIds.length} remix-ready stems you own
+                                {tLibraryPage("remixReady", { count: group.stemIds.length })}
                             </span>
                         </div>
                         <RemixCta
@@ -1052,7 +1064,7 @@ function LibraryPageContent() {
                             stemIds={group.stemIds}
                             trackTitle={group.sourceTrackTitle ?? undefined}
                             variant="chip"
-                            remixLabel={`Remix ${group.stemIds.length} stems together`}
+                            remixLabel={tLibraryPage("remixTogether", { count: group.stemIds.length })}
                             hideWhenLicenseRequired
                         />
                     </div>
@@ -1090,17 +1102,16 @@ function LibraryPageContent() {
                         ) : (
                             <div className="library-card-icon"><span className="ms-icon" aria-hidden="true">mic</span></div>
                         )}
-                        <div className="library-card-title">{artist.name}</div>
+                        <div className="library-card-title">{shownName(artist.name)}</div>
                         <div className="library-card-meta">
-                            {artist.trackCount} track{artist.trackCount !== 1 ? "s" : ""}
-                            {artist.albums.length > 0 && ` • ${artist.albums.length} album${artist.albums.length !== 1 ? "s" : ""}`}
+                            {tLibraryPage("artistMeta", { tracks: artist.trackCount, albums: artist.albums.length })}
                         </div>
                         {/* Queueing a whole artist was right-click only, so most
                           * people never found it. */}
                         <div className="library-card-actions" onClick={(e) => e.stopPropagation()}>
                             <TrackActionMenu actions={[
                                 ...queueActions.actionMenuItems(tracksForArtist(artist.name)),
-                                { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(tracksForArtist(artist.name), artist.name) },
+                                { label: tLibraryPage("menu.remove"), icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(tracksForArtist(artist.name), artist.name) },
                             ]} />
                         </div>
                     </div>
@@ -1152,18 +1163,18 @@ function LibraryPageContent() {
                         ) : (
                             <div className="library-card-icon"><span className="ms-icon" aria-hidden="true">album</span></div>
                         )}
-                        <div className="library-card-title">{album.name}</div>
+                        <div className="library-card-title">{shownName(album.name)}</div>
                         <div className="library-card-meta">
                             {album.artist}
                             {album.year && ` • ${album.year}`}
                         </div>
                         <div className="library-card-count">
-                            {album.trackCount} track{album.trackCount !== 1 ? "s" : ""}
+                            {tLabels("count.tracks", { count: album.trackCount })}
                         </div>
                         <div className="library-card-actions" onClick={(e) => e.stopPropagation()}>
                             <TrackActionMenu actions={[
                                 ...queueActions.actionMenuItems(album.tracks),
-                                { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(album.tracks, `${album.name} by ${album.artist}`) },
+                                { label: tLibraryPage("menu.remove"), icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(album.tracks, tLibraryPage("albumBy", { album: album.name, artist: album.artist })) },
                             ]} />
                         </div>
                     </div>
@@ -1192,7 +1203,7 @@ function LibraryPageContent() {
         return (
             <div className="library-detail">
                 <div className="library-detail-back">
-                    <Button variant="ghost" onClick={() => router.push(libraryAlbumsHref())}>← Back to Albums</Button>
+                    <Button variant="ghost" onClick={() => router.push(libraryAlbumsHref())}>{tLibraryPage("album.back")}</Button>
                 </div>
 
                 <div className="detail-hero">
@@ -1205,48 +1216,48 @@ function LibraryPageContent() {
                         </div>
                     )}
                     <div className="detail-hero-content">
-                        <div className="detail-hero-label">My Library · Album</div>
-                        <h1 className="detail-hero-title">{selectedAlbum.name}</h1>
+                        <div className="detail-hero-label">{tLibraryPage("album.kicker")}</div>
+                        <h1 className="detail-hero-title">{shownName(selectedAlbum.name)}</h1>
                         <div className="detail-hero-meta">
                             <span
                                 className="text-accent cursor-pointer hover:underline"
                                 onClick={() => router.push(libraryArtistHref(selectedAlbum.artist))}
                             >
-                                {selectedAlbum.artist}
+                                {shownName(selectedAlbum.artist)}
                             </span>
-                            {year && ` • ${year}`} • {albumTracks.length} track{albumTracks.length !== 1 ? "s" : ""}
+                            {tLibraryPage("album.meta", { hasYear: year ? "yes" : "no", year: String(year ?? ""), count: albumTracks.length })}
                         </div>
                         <div className="detail-hero-actions" style={{ marginTop: "var(--space-4)" }}>
                             <CollectionPlayButton
                                 trackIds={albumTracks.map((track) => track.id)}
                                 collectionName={selectedAlbum.name}
                                 onPlay={() => void playQueue(albumTracks, 0)}
-                                label="Play album"
+                                label={tLibraryPage("album.play")}
                                 disabled={albumTracks.length === 0}
                             />
                             <QueueActionsButton
                                 tracks={albumTracks}
-                                label="Queue album"
-                                nextLabel="Play album next"
+                                label={tLibraryPage("album.queue")}
+                                nextLabel={tLibraryPage("album.playNext")}
                                 disabled={albumTracks.length === 0}
                             />
                             <Button
                                 variant="ghost"
                                 onClick={() => setTracksToAddToPlaylist(albumTracks)}
                             >
-                                Add Album to Playlist
+                                {tLibraryPage("album.addToPlaylist")}
                             </Button>
                             {albumTracks.some(isLocalFileTrack) && (
                                 <Button
                                     variant="ghost"
                                     onClick={() => setEditRequest({ tracks: albumTracks.filter(isLocalFileTrack), mode: "album" })}
                                 >
-                                    Edit album
+                                    {tLibraryPage("album.edit")}
                                 </Button>
                             )}
                             {catalogReleaseId ? (
                                 <Link href={publicReleaseHref(catalogReleaseId)}>
-                                    <Button variant="ghost">View catalog release</Button>
+                                    <Button variant="ghost">{tLibraryPage("album.viewRelease")}</Button>
                                 </Link>
                             ) : null}
                         </div>
@@ -1254,7 +1265,7 @@ function LibraryPageContent() {
                 </div>
 
                 <div className="detail-tracks">
-                    <h2 className="detail-section-title">Tracklist</h2>
+                    <h2 className="detail-section-title">{tLibraryPage("album.tracklist")}</h2>
                     {renderTrackList(albumTracks)}
                 </div>
             </div>
@@ -1262,19 +1273,19 @@ function LibraryPageContent() {
     };
 
     return (
-        <AuthGate title="Sign in to view your library.">
+        <AuthGate title={tLibraryPage("signIn")}>
             <main className="library-page-main library-v3">
                 <Card className="library-page-card">
                     <div className="library-header">
                         <div className="library-heading">
-                            <span className="library-kicker">Your collection</span>
-                            <h1 className="library-title">My Library</h1>
+                            <span className="library-kicker">{tLibraryPage("kicker")}</span>
+                            <h1 className="library-title">{tLibraryPage("title")}</h1>
                             <p className="library-summary">
-                                {unifiedTracks.length} {unifiedTracks.length === 1 ? "track" : "tracks"}
+                                {unifiedTracks.length} {unifiedTracks.length === 1 ? tLibraryPage("unit.track") : tLibraryPage("unit.tracks")}
                                 {" · "}
-                                {artists.length} {artists.length === 1 ? "artist" : "artists"}
+                                {artists.length} {artists.length === 1 ? tLibraryPage("unit.artist") : tLibraryPage("unit.artists")}
                                 {" · "}
-                                {albums.length} {albums.length === 1 ? "album" : "albums"}
+                                {albums.length} {albums.length === 1 ? tLibraryPage("unit.album") : tLibraryPage("unit.albums")}
                             </p>
                         </div>
                         <div className="library-header-actions">
@@ -1282,7 +1293,7 @@ function LibraryPageContent() {
                                 <span className="library-search-icon ms-icon" aria-hidden="true">search</span>
                                 <input
                                     type="text"
-                                    placeholder={isPhone ? "Search library" : "Search tracks, artists, albums..."}
+                                    placeholder={isPhone ? tLibraryPage("searchShort") : tLibraryPage("search")}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     className="library-search-input"
@@ -1291,7 +1302,7 @@ function LibraryPageContent() {
                                     <button
                                         type="button"
                                         className="library-search-clear"
-                                        aria-label="Clear search"
+                                        aria-label={tLibraryPage("clearSearch")}
                                         onClick={() => setSearchQuery("")}
                                     >
                                         <span className="ms-icon" aria-hidden="true">close</span>
@@ -1300,11 +1311,11 @@ function LibraryPageContent() {
                             </div>
                             <Link href="/listening" className="library-settings-link">
                                 <span className="ms-icon" aria-hidden="true">insights</span>
-                                Your listening
+                                {tLibraryPage("yourListening")}
                             </Link>
                             <Link href="/settings" className="library-settings-link">
                                 <span className="ms-icon" aria-hidden="true">tune</span>
-                                Library settings
+                                {tLibraryPage("settings")}
                             </Link>
                         </div>
                     </div>
@@ -1317,7 +1328,7 @@ function LibraryPageContent() {
                                 aria-current={activeTab === "tracks" ? "page" : undefined}
                                 onClick={() => router.push("/library?tab=tracks")}
                             >
-                                Tracks{" "}
+                                {tLibraryPage("tab.tracks")}{" "}
                                 <span className="library-tab__count">{unifiedTracks.length}</span>
                             </button>
                             <button
@@ -1325,7 +1336,7 @@ function LibraryPageContent() {
                                 aria-current={activeTab === "artists" ? "page" : undefined}
                                 onClick={() => router.push(libraryArtistsHref())}
                             >
-                                Artists{" "}
+                                {tLibraryPage("tab.artists")}{" "}
                                 <span className="library-tab__count">{artists.length}</span>
                             </button>
                             <button
@@ -1333,7 +1344,7 @@ function LibraryPageContent() {
                                 aria-current={activeTab === "albums" ? "page" : undefined}
                                 onClick={() => router.push(libraryAlbumsHref())}
                             >
-                                Albums{" "}
+                                {tLibraryPage("tab.albums")}{" "}
                                 <span className="library-tab__count">{albums.length}</span>
                             </button>
                             <button
@@ -1341,7 +1352,7 @@ function LibraryPageContent() {
                                 aria-current={activeTab === "playlists" ? "page" : undefined}
                                 onClick={() => router.push("/library?tab=playlists")}
                             >
-                                Playlists{" "}
+                                {tLibraryPage("tab.playlists")}{" "}
                                 <span className="library-tab__count">{playlistCount}</span>
                             </button>
                             <button
@@ -1349,7 +1360,7 @@ function LibraryPageContent() {
                                 aria-current={activeTab === "stems" ? "page" : undefined}
                                 onClick={() => router.push("/library?tab=stems")}
                             >
-                                Stems{" "}
+                                {tLibraryPage("tab.stems")}{" "}
                                 <span className="library-tab__count">{ownedStems.length}</span>
                             </button>
                             <button
@@ -1358,7 +1369,7 @@ function LibraryPageContent() {
                                 onClick={() => router.push("/library?tab=ai_creations")}
                             >
                                 <span className="ms-icon" aria-hidden="true">auto_awesome</span>
-                                AI Creations{" "}
+                                {tLibraryPage("tab.ai")}{" "}
                                 <span className="library-tab__count">{aiCreations.length}</span>
                             </button>
                             <button
@@ -1367,13 +1378,13 @@ function LibraryPageContent() {
                                 onClick={() => router.push("/library?tab=moments")}
                             >
                                 <span className="ms-icon" aria-hidden="true">mic</span>
-                                Moments{" "}
+                                {tLibraryPage("tab.moments")}{" "}
                                 <span className="library-tab__count">{ownedMoments.length}</span>
                             </button>
                         </div>
                         
                         {activeTab === "stems" && ownedStems.length > 0 && (
-                            <div className="library-stem-filter" role="group" aria-label="Filter stems by license">
+                            <div className="library-stem-filter" role="group" aria-label={tLibraryPage("filterLicense")}>
                                 {STEM_LICENSE_FILTERS.map((option) => {
                                     const count = ownedStems.filter(t => matchesStemLicenseFilter(t, option.value)).length;
                                     const selected = stemLicenseFilter === option.value;
@@ -1385,7 +1396,7 @@ function LibraryPageContent() {
                                             aria-pressed={selected}
                                             onClick={() => setStemLicenseFilter(option.value)}
                                         >
-                                            {option.label}{" "}
+                                            {say(option.label)}{" "}
                                             <span className="library-tab__count">{count}</span>
                                         </button>
                                     );
@@ -1394,7 +1405,7 @@ function LibraryPageContent() {
                         )}
 
                         {activeTab === "tracks" && ownFileCount > 0 && (
-                            <div className="library-stem-filter" role="group" aria-label="Filter tracks by origin">
+                            <div className="library-stem-filter" role="group" aria-label={tLibraryPage("filterOrigin")}>
                                 {LIBRARY_ORIGIN_FILTERS.map((option) => {
                                     const count = unifiedTracks.filter(
                                         (t) => !t.stemType && matchesLibraryOriginFilter(t, option.value),
@@ -1408,7 +1419,7 @@ function LibraryPageContent() {
                                             aria-pressed={selected}
                                             onClick={() => setOriginFilter(option.value)}
                                         >
-                                            {option.label}{" "}
+                                            {say(option.label)}{" "}
                                             <span className="library-tab__count">{count}</span>
                                         </button>
                                     );
@@ -1425,7 +1436,7 @@ function LibraryPageContent() {
                                         onChange={(e) => setShowStems(e.target.checked)}
                                         className="library-switch__input"
                                     />
-                                    Show stems
+                                    {tLibraryPage("showStems")}
                                 </label>
                             </div>
                         )}
@@ -1445,25 +1456,25 @@ function LibraryPageContent() {
                         <div className="library-content w-full">
                             {activeTab === "stems" && ownedStems.length === 0 ? (
                                 isCollectionLoading ? (
-                                    <div className="home-subtitle">Loading your stems...</div>
+                                    <div className="home-subtitle">{tLibraryPage("loadingStems")}</div>
                                 ) : (
                                     <div className="library-empty">
                                         <div className="library-empty__icon" aria-hidden="true">
                                             <span className="ms-icon">graphic_eq</span>
                                         </div>
-                                        <h2 className="library-empty__title">Stems you buy appear here</h2>
+                                        <h2 className="library-empty__title">{tLibraryPage("stemsEmpty")}</h2>
                                         <p className="library-empty__text">
-                                            Buy a stem in the marketplace and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up.
+                                            {tLibraryPage("stemsEmptyBody")}
                                         </p>
                                         <div className="library-empty__actions">
                                             <Link href="/crates?tab=stems">
-                                                <Button variant="primary">Browse stems</Button>
+                                                <Button variant="primary">{tLibraryPage("browseStems")}</Button>
                                             </Link>
                                         </div>
                                     </div>
                                 )
                             ) : loading && tracks.length === 0 && activeTab !== "playlists" && activeTab !== "ai_creations" ? (
-                                <div className="home-subtitle">Loading your library...</div>
+                                <div className="home-subtitle">{tLibraryPage("loading")}</div>
                             ) : activeTab !== "playlists" && activeTab !== "ai_creations" && unifiedTracks.length === 0 && !isCollectionLoading ? (
                                 <div className="library-empty">
                                     <div className="library-empty__icon" aria-hidden="true">
@@ -1473,28 +1484,28 @@ function LibraryPageContent() {
                                             <circle cx="18" cy="16" r="3" />
                                         </svg>
                                     </div>
-                                    <h2 className="library-empty__title">Your library is quiet</h2>
+                                    <h2 className="library-empty__title">{tLibraryPage("quiet")}</h2>
                                     <p className="library-empty__text">
-                                        Index a local music folder to play your own files and train the AI DJ, or explore the on-chain catalog to start collecting stems and releases.
+                                        {tLibraryPage("quietBody")}
                                     </p>
                                     <div className="library-empty__actions">
                                         <Link href="/settings">
-                                            <Button variant="primary">Add a music folder</Button>
+                                            <Button variant="primary">{tLibraryPage("addFolder")}</Button>
                                         </Link>
                                         <Link href="/">
-                                            <Button variant="ghost">Browse the catalog</Button>
+                                            <Button variant="ghost">{tLibraryPage("browseCatalog")}</Button>
                                         </Link>
                                     </div>
                                 </div>
                             ) : activeTab !== "playlists" && activeTab !== "ai_creations" && filteredTracks.length === 0 ? (
                                 <div className="home-subtitle">
                                     {searchQuery.trim()
-                                        ? <>No results found for &quot;{searchQuery}&quot;</>
+                                        ? <>{tLibraryPage("noResults", { searchQuery })}</>
                                         : activeTab === "tracks" && !showStems && ownedStems.length > 0
-                                            ? <>No full tracks here yet, only stems. Turn on <strong>Show stems</strong> to see your {ownedStems.length} stem{ownedStems.length !== 1 ? "s" : ""}.</>
+                                            ? <>{tLibraryPage.rich("onlyStems", { count: ownedStems.length, strong: (chunks) => <strong>{chunks}</strong> })}</>
                                             : activeTab === "stems" && stemLicenseFilter !== "all"
-                                                ? <>No stems with this license yet. <button type="button" className="library-inline-link" onClick={() => setStemLicenseFilter("all")}>Show all stems</button></>
-                                                : <>No tracks to display.</>
+                                                ? <>{tLibraryPage("noLicenseStems")}{" "}<button type="button" className="library-inline-link" onClick={() => setStemLicenseFilter("all")}>{tLibraryPage("showAllStems")}</button></>
+                                                : <>{tLibraryPage("noTracks")}</>
                                     }
                                 </div>
                             ) : (
@@ -1541,33 +1552,32 @@ function LibraryPageContent() {
                                         <>
                                             <div className="create-analytics-strip ai-analytics-header">
                                                 <div className="create-analytics-item">
-                                                    <span className="create-analytics-label">Generations</span>
+                                                    <span className="create-analytics-label">{tLibraryPage("ai.generations")}</span>
                                                     <span className="create-analytics-value">{aiAnalytics.totalGenerations}</span>
                                                 </div>
                                                 <div className="create-analytics-divider" />
                                                 <div className="create-analytics-item">
-                                                    <span className="create-analytics-label">Total Cost</span>
+                                                    <span className="create-analytics-label">{tLibraryPage("ai.cost")}</span>
                                                     <span className="create-analytics-value">${aiAnalytics.totalCost.toFixed(2)}</span>
                                                 </div>
                                                 <div className="create-analytics-divider" />
                                                 <div className="create-analytics-item">
-                                                    <span className="create-analytics-label">Rate Limit</span>
+                                                    <span className="create-analytics-label">{tLibraryPage("ai.rate")}</span>
                                                     <span className={`create-analytics-value rate-status ${aiAnalytics.rateLimit.remaining === 0 ? "exhausted" : aiAnalytics.rateLimit.remaining <= 2 ? "low" : "ok"}`}>
                                                         {aiAnalytics.rateLimit.remaining}/{aiAnalytics.rateLimit.limit}
                                                     </span>
                                                 </div>
                                             </div>
                                             {aiCreationsLoading ? (
-                                                <div className="home-subtitle">Loading AI creations...</div>
+                                                <div className="home-subtitle">{tLibraryPage("ai.loading")}</div>
                                             ) : aiCreations.length === 0 ? (
                                                 <div className="home-subtitle">
-                                                    No AI-generated tracks yet.{" "}
-                                                    <Link href="/create" className="text-accent">Create your first track</Link>
+                                                    {tLibraryPage.rich("ai.empty", { link: (chunks) => <Link href="/create" className="text-accent">{chunks}</Link> })}
                                                 </div>
                                             ) : (
                                                 <div className="library-grid-view">
                                                     {aiCreations.map((gen) => {
-                                                        const timeAgo = getRelativeTime(gen.generatedAt);
+                                                        const timeAgo = getRelativeTime(gen.generatedAt, tLabels);
                                                         return (
                                                             <div
                                                                 key={gen.trackId}
@@ -1592,7 +1602,7 @@ function LibraryPageContent() {
                                                                                 artistId: gen.artistId,
                                                                                 title: gen.prompt.slice(0, 60),
                                                                                 artist: "AI (Lyria)",
-                                                                                album: "AI Creations",
+                                                                                album: tLibraryPage("tab.ai"),
                                                                                 albumArtist: "AI (Lyria)",
                                                                                 year: null,
                                                                                 genre: "AI Generated",
@@ -1605,7 +1615,7 @@ function LibraryPageContent() {
                                                                             void playQueue([asTrack], 0);
                                                                         }}
                                                                         type="button"
-                                                                        title="Play"
+                                                                        title={tLibraryPage("play")}
                                                                     >
                                                                         ▶
                                                                     </button>
@@ -1621,37 +1631,37 @@ function LibraryPageContent() {
                                                 <div className="ai-detail-overlay" onClick={() => setSelectedGeneration(null)}>
                                                     <div className="ai-detail-modal" onClick={(e) => e.stopPropagation()}>
                                                         <button className="ai-detail-close" onClick={() => setSelectedGeneration(null)} type="button">✕</button>
-                                                        <h3 className="ai-detail-title">Generation Details</h3>
+                                                        <h3 className="ai-detail-title">{tLibraryPage("ai.details")}</h3>
                                                         <div className="ai-detail-field">
-                                                            <span className="ai-detail-label">Prompt</span>
+                                                            <span className="ai-detail-label">{tLibraryPage("ai.prompt")}</span>
                                                             <p className="ai-detail-value">{selectedGeneration.prompt}</p>
                                                         </div>
                                                         {selectedGeneration.negativePrompt && (
                                                             <div className="ai-detail-field">
-                                                                <span className="ai-detail-label">Negative Prompt</span>
+                                                                <span className="ai-detail-label">{tLibraryPage("ai.negativePrompt")}</span>
                                                                 <p className="ai-detail-value">{selectedGeneration.negativePrompt}</p>
                                                             </div>
                                                         )}
                                                         <div className="ai-detail-grid">
                                                             <div className="ai-detail-field">
-                                                                <span className="ai-detail-label">Provider</span>
+                                                                <span className="ai-detail-label">{tLibraryPage("ai.provider")}</span>
                                                                 <span className="ai-detail-value">{selectedGeneration.provider}</span>
                                                             </div>
                                                             <div className="ai-detail-field">
-                                                                <span className="ai-detail-label">Seed</span>
-                                                                <span className="ai-detail-value">{selectedGeneration.seed ?? "Random"}</span>
+                                                                <span className="ai-detail-label">{tLibraryPage("ai.seed")}</span>
+                                                                <span className="ai-detail-value">{selectedGeneration.seed ?? tLibraryPage("ai.random")}</span>
                                                             </div>
                                                             <div className="ai-detail-field">
-                                                                <span className="ai-detail-label">Duration</span>
+                                                                <span className="ai-detail-label">{tLibraryPage("column.duration")}</span>
                                                                 <span className="ai-detail-value">{selectedGeneration.durationSeconds}s</span>
                                                             </div>
                                                             <div className="ai-detail-field">
-                                                                <span className="ai-detail-label">Cost</span>
+                                                                <span className="ai-detail-label">{tLibraryPage("ai.costOne")}</span>
                                                                 <span className="ai-detail-value">${selectedGeneration.cost.toFixed(2)}</span>
                                                             </div>
                                                         </div>
                                                         <div className="ai-detail-field">
-                                                            <span className="ai-detail-label">Generated</span>
+                                                            <span className="ai-detail-label">{tLibraryPage("ai.generated")}</span>
                                                             <span className="ai-detail-value">{new Date(selectedGeneration.generatedAt).toLocaleString()}</span>
                                                         </div>
                                                         <div className="ai-detail-actions">
@@ -1664,7 +1674,7 @@ function LibraryPageContent() {
                                                                         artistId: selectedGeneration.artistId,
                                                                         title: selectedGeneration.prompt.slice(0, 60),
                                                                         artist: "AI (Lyria)",
-                                                                        album: "AI Creations",
+                                                                        album: tLibraryPage("tab.ai"),
                                                                         albumArtist: "AI (Lyria)",
                                                                         year: null,
                                                                         genre: "AI Generated",
@@ -1678,11 +1688,11 @@ function LibraryPageContent() {
                                                                 }}
                                                                 type="button"
                                                             >
-                                                                ▶ Play
+                                                                {tLibraryPage("ai.play")}
                                                             </button>
                                                             <Link href="/create">
                                                                 <button className="result-action-btn primary" type="button">
-                                                                    ✨ Create New
+                                                                    {tLibraryPage("ai.createNew")}
                                                                 </button>
                                                             </Link>
                                                         </div>
@@ -1722,9 +1732,9 @@ function LibraryPageContent() {
 
                 <ConfirmDialog
                     isOpen={removalRequest !== null}
-                    title={removalRequest?.title ?? "Remove from library?"}
+                    title={removalRequest?.title ?? tLibraryPage("remove.title")}
                     message={removalRequest?.message ?? ""}
-                    confirmLabel="Remove from library"
+                    confirmLabel={tLibraryPage("menu.remove")}
                     variant="danger"
                     onConfirm={confirmRemoval}
                     onCancel={() => setRemovalRequest(null)}
@@ -1742,8 +1752,8 @@ function LibraryPageContent() {
                             setReleaseTarget(null);
                             addToast({
                                 type: "success",
-                                title: "Delivery requested",
-                                message: "We recorded your request and sent you a confirmation. You can download it now.",
+                                title: tLibraryPage("delivery.requested"),
+                                message: tLibraryPage("delivery.requestedBody"),
                             });
                             void fetchCollection();
                         }}

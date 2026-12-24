@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import {
@@ -17,13 +18,13 @@ import {
   describeOfficialStemUpload,
   formatFileSize,
   officialStemRejectionIssues,
-  officialStemWithdrawMessage,
-  stemTypeLabel,
   type OfficialStemIssue,
 } from "../../lib/officialStems";
 import { StemSourceBadge } from "../stem/StemSourceBadge";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import "../../styles/stem-pricing.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import { useLabels } from "../../i18n/useLabels";
 
 interface OfficialStemsPanelProps {
   releaseId: string;
@@ -72,15 +73,19 @@ export function OfficialStemsUploadForm({
   onSubmit,
   onCancel,
 }: OfficialStemsUploadFormProps) {
+  const say = useKnownText();
+  const { stemType } = useLabels();
+  const t = useTranslations("OfficialStems");
+  const tCommon = useTranslations("Common");
   const count = Object.keys(files).length;
   const generalIssues = issues.filter((issue) => !issue.stemType || !(OFFICIAL_STEM_TYPES as readonly string[]).includes(issue.stemType));
   return (
     <div className="official-stems-panel__form">
-      <p className="official-stems-panel__hint">{OFFICIAL_STEMS_FORM_HINT}</p>
+      <p className="official-stems-panel__hint">{say(OFFICIAL_STEMS_FORM_HINT)}</p>
       {generalIssues.length > 0 && (
         <div role="alert" className="official-stems-panel__error" data-testid="official-stems-issues">
           {generalIssues.map((issue) => (
-            <p key={issue.message}>{issue.message}</p>
+            <p key={issue.message}>{say(issue.message)}</p>
           ))}
         </div>
       )}
@@ -89,7 +94,7 @@ export function OfficialStemsUploadForm({
           const file = files[type];
           const rowIssues = issues.filter((issue) => issue.stemType === type);
           const fileError = fileErrors[type];
-          const label = stemTypeLabel(type);
+          const label = stemType(type);
           return (
             <li key={type} className={`official-stems-row${rowIssues.length > 0 || fileError ? " official-stems-row--refused" : ""}`} data-stem-type={type}>
               <span className="official-stems-row__type">{label}</span>
@@ -100,18 +105,18 @@ export function OfficialStemsUploadForm({
                     <span className="official-stems-row__size">{formatFileSize(file.size)}</span>
                   </span>
                 ) : (
-                  <span className="official-stems-row__empty">{OFFICIAL_STEMS_ACCEPTED_FORMATS}</span>
+                  <span className="official-stems-row__empty">{say(OFFICIAL_STEMS_ACCEPTED_FORMATS)}</span>
                 )}
               </div>
               <div className="official-stems-row__actions">
                 <label className="ui-btn ui-btn-ghost ui-btn-sm official-stems-row__pick">
-                  {file ? "Change" : "Choose file"}
+                  {file ? t("change") : t("choose")}
                   <input
                     key={inputKeys[type] ?? 0}
                     type="file"
                     className="official-stems-row__input"
                     accept=".wav,.flac,audio/wav,audio/flac"
-                    aria-label={`${label} file (WAV or FLAC)`}
+                    aria-label={t("fileLabel", { label })}
                     disabled={uploading}
                     onChange={(event) => onChoose(type, event.target.files?.[0])}
                   />
@@ -120,7 +125,7 @@ export function OfficialStemsUploadForm({
                   <button
                     type="button"
                     className="official-stems-row__remove"
-                    aria-label={`Remove the ${type} file`}
+                    aria-label={t("removeFile", { type })}
                     disabled={uploading}
                     onClick={() => onChoose(type, undefined)}
                   >
@@ -129,19 +134,19 @@ export function OfficialStemsUploadForm({
                 )}
               </div>
               {fileError && (
-                <p role="alert" className="official-stems-row__issue">{fileError}</p>
+                <p role="alert" className="official-stems-row__issue">{say(fileError)}</p>
               )}
               {rowIssues.map((issue) => (
-                <p key={issue.message} role="alert" className="official-stems-row__issue">{issue.message}</p>
+                <p key={issue.message} role="alert" className="official-stems-row__issue">{say(issue.message)}</p>
               ))}
             </li>
           );
         })}
       </ul>
-      {error && <p role="alert" className="official-stems-panel__error">{error}</p>}
+      {error && <p role="alert" className="official-stems-panel__error">{say(error)}</p>}
       <div className="official-stems-panel__actions">
         <button type="button" className="ui-btn ui-btn-ghost" onClick={onCancel} disabled={uploading}>
-          Cancel
+          {tCommon("cancel")}
         </button>
         <button
           type="button"
@@ -149,7 +154,7 @@ export function OfficialStemsUploadForm({
           disabled={uploading || count === 0}
           onClick={onSubmit}
         >
-          {uploading ? "Checking and uploading…" : count > 0 ? `Upload ${count} ${count === 1 ? "part" : "parts"}` : "Upload"}
+          {uploading ? t("checking") : count > 0 ? t("uploadParts", { count }) : t("upload")}
         </button>
       </div>
     </div>
@@ -162,6 +167,8 @@ export function OfficialStemsUploadForm({
  * sold as "Official", next to the "Separated (AI)" stems Resonate makes itself.
  */
 export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdrawn }: OfficialStemsPanelProps) {
+  const { stemType } = useLabels();
+  const t = useTranslations("OfficialStems");
   const { token } = useAuth();
   const { addToast } = useToast();
   const [openTrackId, setOpenTrackId] = useState<string | null>(null);
@@ -227,15 +234,15 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
       setOpenTrackId(null);
       addToast({
         type: "success",
-        title: "Official stems added",
-        message: describeOfficialStemUpload(result),
+        title: t("added"),
+        message: describeOfficialStemUpload(result, t, (type) => stemType(type).toLowerCase()),
       });
     } catch (err) {
       const reasons = officialStemRejectionIssues(err);
       if (reasons.length > 0) {
         setIssues(reasons);
       } else {
-        setError(err instanceof Error ? err.message : "The stems could not be uploaded.");
+        setError(err instanceof Error ? err.message : t("uploadFailed"));
       }
     } finally {
       setUploading(false);
@@ -252,15 +259,15 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
       onWithdrawn?.(trackId, type, result.withdrawnStemIds);
       addToast({
         type: "success",
-        title: "Official stem withdrawn",
-        message: `Your official ${type} part is no longer on sale.`,
+        title: t("withdrawn"),
+        message: t("withdrawnBody", { type }),
       });
     } catch (err) {
       const minted = err instanceof ApiRequestError && err.status === 409;
       addToast({
         type: "error",
-        title: minted ? "This part has been minted" : "The part could not be withdrawn",
-        message: err instanceof Error ? err.message : "Try again in a moment.",
+        title: minted ? t("minted") : t("withdrawFailed"),
+        message: err instanceof Error ? err.message : t("tryAgain"),
       });
     } finally {
       setWithdrawing((current) => (current === key ? null : current));
@@ -269,11 +276,12 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
 
   return (
     <section className="official-stems-panel" data-testid="official-stems-panel" aria-labelledby="official-stems-title">
-      <h3 id="official-stems-title">Official stems</h3>
+      <h3 id="official-stems-title">{t("title")}</h3>
       <p className="official-stems-panel__intro">
-        Upload your own lossless parts (WAV or FLAC), exported from the same start point as the published mix. Buyers
-        see them as <StemSourceBadge source="official" /> and receive the lossless file. You price them separately from
-        the <StemSourceBadge source="separated" /> stems below, and Resonate sets no minimum price.
+        {t.rich("intro", {
+          official: () => <StemSourceBadge source="official" />,
+          separated: () => <StemSourceBadge source="separated" />,
+        })}
       </p>
       {tracks.map((track) => {
         const have = [...new Set(uploaded[track.trackId] ?? track.officialTypes)];
@@ -284,16 +292,16 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
               <div className="official-stems-panel__track-title">
                 <strong>{track.trackTitle}</strong>
                 {have.length > 0 ? (
-                  <ul className="official-stems-chips" aria-label={`Official stems of ${track.trackTitle}`}>
+                  <ul className="official-stems-chips" aria-label={t("listLabel", { trackTitle: track.trackTitle })}>
                     {have.map((type) => (
                       <li key={type} className="official-stems-chip">
-                        {stemTypeLabel(type)}
+                        {stemType(type)}
                         {(OFFICIAL_STEM_TYPES as readonly string[]).includes(type) && (
                           <button
                             type="button"
                             className="official-stems-chip__withdraw"
-                            aria-label={`Withdraw the official ${type} part of ${track.trackTitle}`}
-                            title="Withdraw from sale"
+                            aria-label={t("withdrawNamed", { type, trackTitle: track.trackTitle })}
+                            title={t("withdrawTitle")}
                             disabled={uploading || withdrawing === `${track.trackId}:${type}`}
                             onClick={() =>
                               setPendingWithdraw({ trackId: track.trackId, trackTitle: track.trackTitle, type: type as OfficialStemType })
@@ -306,7 +314,7 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
                     ))}
                   </ul>
                 ) : (
-                  <span className="official-stems-panel__none">No official stems yet</span>
+                  <span className="official-stems-panel__none">{t("none")}</span>
                 )}
               </div>
               <button
@@ -317,7 +325,7 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
                   setOpenTrackId(isOpen ? null : track.trackId);
                 }}
               >
-                {isOpen ? "Close" : have.length > 0 ? "Replace official stems" : "Upload official stems"}
+                {isOpen ? t("close") : have.length > 0 ? t("replace") : t("uploadOfficial")}
               </button>
             </div>
             {isOpen && (
@@ -341,10 +349,10 @@ export function OfficialStemsPanel({ releaseId, releaseStatus, tracks, onWithdra
       })}
       <ConfirmDialog
         isOpen={pendingWithdraw !== null}
-        title={pendingWithdraw ? `Withdraw the official ${pendingWithdraw.type} part?` : "Withdraw the official part?"}
-        message={pendingWithdraw ? officialStemWithdrawMessage(pendingWithdraw.type, pendingWithdraw.trackTitle) : ""}
-        confirmLabel="Withdraw"
-        cancelLabel="Keep on sale"
+        title={pendingWithdraw ? t("withdrawQuestion", { type: pendingWithdraw.type }) : t("withdrawQuestionAny")}
+        message={pendingWithdraw ? t("withdrawBody", { type: stemType(pendingWithdraw.type).toLowerCase(), trackTitle: pendingWithdraw.trackTitle }) : ""}
+        confirmLabel={t("withdraw")}
+        cancelLabel={t("keep")}
         variant="danger"
         onCancel={() => setPendingWithdraw(null)}
         onConfirm={async () => {

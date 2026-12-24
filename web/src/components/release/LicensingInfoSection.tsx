@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { LicenseTermsPreview } from "../marketplace/LicenseTermsPreview";
 import "../../styles/license-terms.css";
 
@@ -10,46 +11,44 @@ import "../../styles/license-terms.css";
  * descriptions, rights hierarchy, and expandable legal terms.
  */
 export function LicensingInfoSection() {
+  const t = useTranslations("Licensing");
   return (
     <div className="licensing-info">
       <div className="licensing-info__header">
         <span className="licensing-info__icon">📜</span>
-        <span className="licensing-info__title">Licensing</span>
+        <span className="licensing-info__title">{t("title")}</span>
       </div>
 
       <div className="licensing-info__grid">
         {/* Personal */}
         <div className="licensing-tier licensing-tier--personal">
-          <div className="licensing-tier__name">Personal</div>
+          <div className="licensing-tier__name">{t("personal")}</div>
           <div className="licensing-tier__desc">
-            Stream &amp; collect — personal listening only.
-            Non-transferable, non-commercial.
+            {t("personalBody")}
           </div>
           <LicenseTermsPreview licenseType="personal" />
         </div>
 
         {/* Remix */}
         <div className="licensing-tier licensing-tier--remix">
-          <div className="licensing-tier__name">Remix</div>
+          <div className="licensing-tier__name">{t("remix")}</div>
           <div className="licensing-tier__desc">
-            Use in derivative works, publish remixes with attribution.
-            Non-commercial distribution permitted.
+            {t("remixBody")}
           </div>
           <div className="licensing-tier__includes">
-            ✓ Includes personal rights
+            {t("includesPersonal")}
           </div>
           <LicenseTermsPreview licenseType="remix" />
         </div>
 
         {/* Commercial */}
         <div className="licensing-tier licensing-tier--commercial">
-          <div className="licensing-tier__name">Commercial</div>
+          <div className="licensing-tier__name">{t("commercial")}</div>
           <div className="licensing-tier__desc">
-            Ads, films, products, monetized content.
-            Full commercial exploitation rights.
+            {t("commercialBody")}
           </div>
           <div className="licensing-tier__includes">
-            ✓ Includes remix + personal rights
+            {t("includesAll")}
           </div>
           <LicenseTermsPreview licenseType="commercial" />
         </div>
