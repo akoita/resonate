@@ -1876,6 +1876,7 @@
       "settingsHint": "Rename your DJ or change its vibes in <link>Settings → AI DJ</link>."
     },
     "bar": {
+      "defaultName": "My DJ",
       "live": "Live",
       "off": "Off",
       "stop": "Stop session",

@@ -436,6 +436,16 @@
       "missing": 0,
       "spurious": 0
     },
+    "french-no-more-than-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-no-less-than-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
     "french-chip-under-bpm": {
       "verdict": "exact",
       "missing": 0,

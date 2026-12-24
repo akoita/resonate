@@ -116,7 +116,8 @@ describe("starter texts in each language", () => {
       expect([sentence, parsed.unparsed]).toEqual([sentence, []]);
       expect([sentence, parsed.request.energy]).toEqual([sentence, preset.request.energy]);
       expect([sentence, parsed.request.bpm]).toEqual([sentence, preset.request.bpm]);
-      expect([sentence, parsed.request.genres.length > 0]).toEqual([sentence, preset.request.genres.length > 0]);
+      expect([sentence, parsed.request.genres]).toEqual([sentence, preset.request.genres]);
+      expect([sentence, parsed.request.moods]).toEqual([sentence, preset.request.moods]);
     }
   });
 

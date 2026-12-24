@@ -345,6 +345,8 @@ const NOISE: ParserCase[] = [
   { id: "french-chip-low-energy", group: "french", text: "house, énergie faible", expect: want({ genres: ["House"], energy: "low" }) },
   { id: "french-chip-medium-energy", group: "french", text: "Concentration, énergie moyenne", expect: want({ moods: ["Focus"], energy: "medium" }) },
   { id: "french-chip-high-energy", group: "french", text: "pleine énergie", expect: want({ energy: "high" }) },
+  { id: "french-no-more-than-bpm", group: "french", text: "house, pas plus de 120 BPM", expect: want({ genres: ["House"], bpm: { min: null, max: 120 } }) },
+  { id: "french-no-less-than-bpm", group: "french", text: "house, pas moins de 120 BPM", expect: want({ genres: ["House"], bpm: { min: 120, max: null } }) },
   { id: "french-chip-under-bpm", group: "french", text: "moins de 120 BPM", expect: want({ bpm: { min: null, max: 120 } }) },
   { id: "french-chip-over-bpm", group: "french", text: "house à partir de 110 BPM", expect: want({ genres: ["House"], bpm: { min: 110, max: null } }) },
   { id: "french-chip-bpm-range", group: "french", text: "house entre 110 et 120 BPM", expect: want({ genres: ["House"], bpm: { min: 110, max: 120 } }) },

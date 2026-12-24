@@ -1876,6 +1876,7 @@
       "settingsHint": "Renommez votre DJ ou changez ses ambiances dans <link>Paramètres → DJ IA</link>."
     },
     "bar": {
+      "defaultName": "Mon DJ",
       "live": "En direct",
       "off": "À l’arrêt",
       "stop": "Arrêter la session",
@@ -2199,8 +2200,8 @@
       "tempoLow": "Tempo minimum en BPM",
       "tempoHigh": "Tempo maximum en BPM",
       "tempoTo": "à",
-      "tempoFrom": "dès {min}",
-      "tempoUpTo": "jusqu’à {max}",
+      "tempoFrom": "min. {min}",
+      "tempoUpTo": "max. {max}",
       "tempoClear": "Effacer le tempo",
       "tempoNote": "Seuls les titres au tempo mesuré peuvent correspondre. Un titre sans tempo mesuré ne compte jamais comme une correspondance ; il vient après.",
       "tempoRange": "Entrez un tempo de {min} à {max} BPM.",
@@ -2344,7 +2345,7 @@
         "name": "Musiques du monde",
         "description": "Des sons traditionnels et modernes des quatre coins du globe.",
         "output": "des voix et des instruments de nombreuses cultures, anciens et nouveaux",
-        "sentence": "Musiques du monde"
+        "sentence": "World, musiques du monde"
       },
       "electronic": {
         "name": "Électronique",

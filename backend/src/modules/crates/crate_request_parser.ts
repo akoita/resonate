@@ -245,8 +245,8 @@ const BPM_RANGE_BEFORE = new RegExp(
   "gi",
 );
 // French too: the French AI DJ page words a tempo this way ("moins de 120 BPM").
-const BPM_UPPER_CUES = String.raw`under|below|max(?:imum)?|up\s+to|at\s+most|no\s+more\s+than|less\s+than|moins\s+de|jusqu['’]à|au\s+plus`;
-const BPM_LOWER_CUES = String.raw`over|above|at\s+least|min(?:imum)?|more\s+than|faster\s+than|plus\s+de|au\s+moins|partir\s+de`;
+const BPM_UPPER_CUES = String.raw`under|below|max(?:imum)?|up\s+to|at\s+most|no\s+more\s+than|less\s+than|pas\s+plus\s+de|moins\s+de|jusqu['’]à|au\s+plus`;
+const BPM_LOWER_CUES = String.raw`over|above|at\s+least|min(?:imum)?|more\s+than|faster\s+than|pas\s+moins\s+de|plus\s+de|au\s+moins|partir\s+de`;
 const BPM_APPROX_CUES = String.raw`around|about|approx(?:imately)?|roughly|circa|autour\s+de|environ|vers`;
 const BPM_SINGLE = new RegExp(
   String.raw`(?:(?:\b(${BPM_UPPER_CUES})|\b(${BPM_LOWER_CUES})|\b(${BPM_APPROX_CUES})|(~))\s*)?\b(${NUMBER})\s*bpm\b`,

@@ -24,6 +24,7 @@ const request = { genres: ["Jazz"], moods: [], energy: "low" as const, bpm: { mi
 describe("the AI DJ in French", () => {
   it("shows the DJ's state and the prompt with no English left", () => {
     expect(inFrench(<AgentCommandBar name="Nova" isLive onStop={() => {}} />)).toContain("Arrêter la session");
+    expect(inFrench(<AgentCommandBar name="My DJ" isLive={false} onStop={() => {}} />)).toContain("Mon DJ");
     const html = inFrench(
       <AgentSessionPrompt
         text=""

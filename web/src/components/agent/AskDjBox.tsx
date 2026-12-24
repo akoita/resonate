@@ -122,6 +122,8 @@ export function AskDjBox({
   // #2774: optional voice input; heard words fill the box for the listener to check and send.
   const voice = useSpeechInput({
     maxLength: ASK_DJ_MAX_LENGTH,
+    // Ask the DJ reads English only, whatever the page's language.
+    lang: "en",
     onText: setText,
     onEnd: () => inputRef.current?.focus(),
   });
