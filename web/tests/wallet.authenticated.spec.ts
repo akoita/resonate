@@ -96,6 +96,7 @@ test.describe("Wallet for newcomers", () => {
     await expect(details).not.toHaveAttribute("open", "");
     await details.locator("summary").click();
     await expect(details).toHaveAttribute("open", "");
+    await expect(details.getByText("Security & Recovery")).toBeVisible();
   });
 
   test("WALLET-02: a daily-limit refusal is explained in plain words", async ({ authenticatedPage: page }) => {
