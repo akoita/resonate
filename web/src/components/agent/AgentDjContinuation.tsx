@@ -51,7 +51,14 @@ export const REFILL_RETRY_DELAYS_MS = [5_000, 15_000, 45_000, 120_000] as const;
 /** About an hour of retries. After that, the next track or a restored connection tries again. */
 export const REFILL_MAX_RETRIES = 32;
 
+/**
+ * How long after the music ran out new picks still start by themselves. Later
+ * than this the listener has probably moved on, so the DJ says so instead.
+ */
+export const RESUME_WITHIN_MS = 5 * 60_000;
+
 const RETRYING_NOTICE = "Couldn't reach the DJ just now. Trying again, and your queue keeps playing.";
+const READY_NOTICE = "New picks are queued. Press Next to carry on.";
 const UNREACHABLE_NOTICE = "Couldn't reach the DJ, so nothing new is queued. Check your connection.";
 
 /**
@@ -72,7 +79,7 @@ export default function AgentDjContinuation() {
     const { token } = useAuth();
     const { addToast } = useToast();
     const set = useDjSet();
-    const { queue, currentIndex, currentTrack, addTracksToQueue } = usePlayer();
+    const { queue, currentIndex, currentTrack, addTracksToQueue, continueAfterEnd } = usePlayer();
     const inFlightRef = useRef(false);
     // The last request, so one render burst cannot double-fetch but a queue that
     // has grown (or a new set, or the next track) can refill again.
@@ -197,6 +204,10 @@ export default function AgentDjContinuation() {
                 failuresRef.current = 0;
                 setDjRefillNotice(null);
                 addDjSetTracks(resolved.map((track) => track.catalogTrackId || track.id), pickNotesFromResponse(result));
+                // The music ran out while the DJ was still asking: play on without a tap.
+                if (continueAfterEnd(RESUME_WITHIN_MS) === "too_late") {
+                    addToast({ type: "info", title: "Your AI DJ is back", message: READY_NOTICE });
+                }
             } catch (error) {
                 if (!isStale()) failed(error);
             } finally {
@@ -206,7 +217,7 @@ export default function AgentDjContinuation() {
             }
         };
         void refill();
-    }, [set, token, queue, currentIndex, currentTrackId, addTracksToQueue, addToast, retryTick]);
+    }, [set, token, queue, currentIndex, currentTrackId, addTracksToQueue, continueAfterEnd, addToast, retryTick]);
 
     // New filters, a steer or a new set make the last notice out of date.
     const asking = set ? requestKey(set) : null;

@@ -1,7 +1,8 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import type { PlatformNotice } from "../../lib/api";
-import { NOTICE_CATEGORY_LABELS, formatNoticeEffectiveDate } from "../../lib/platformNotices";
+import { formatNoticeEffectiveDate } from "../../lib/platformNotices";
 
 /**
  * #2146: platform notices as rows in the notification bell, each labelled
@@ -19,10 +20,12 @@ export default function PlatformNoticeItems({
    */
   onSelect?: (notice: PlatformNotice) => void;
 }) {
+  const t = useTranslations("PlatformNotice");
+  const locale = useLocale();
   return (
     <>
       {notices.map((notice) => {
-        const effective = formatNoticeEffectiveDate(notice.effectiveAt);
+        const effective = formatNoticeEffectiveDate(notice.effectiveAt, t, locale);
         const unread = !notice.readAt;
         const style = {
           ...itemStyle,
@@ -31,17 +34,17 @@ export default function PlatformNoticeItems({
         const content = (
           <>
             <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-              <span style={chipStyle}>{NOTICE_CATEGORY_LABELS[notice.category]}</span>
+              <span style={chipStyle}>{t(`category.${notice.category}`)}</span>
               <span style={{ fontWeight: 600, fontSize: "12px" }}>{notice.title}</span>
             </div>
             <div style={bodyStyle}>{notice.body}</div>
             {effective ? <div style={metaStyle}>{effective}</div> : null}
             {onSelect ? (
               <div style={hintStyle}>
-                {notice.link ? "Open →" : unread ? "Mark as read" : notice.kind === "broadcast" ? "Platform notice" : "Notice for you"}
+                {notice.link ? t("open") : unread ? t("markRead") : notice.kind === "broadcast" ? t("platform") : t("forYou")}
               </div>
             ) : null}
-            {unread ? <span aria-label="Unread" style={unreadDotStyle} /> : null}
+            {unread ? <span aria-label={t("unread")} style={unreadDotStyle} /> : null}
           </>
         );
         return onSelect ? (

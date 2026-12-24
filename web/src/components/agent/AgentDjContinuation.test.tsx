@@ -31,6 +31,7 @@ const playerState = {
   currentTrack: null as LocalTrack | null,
 };
 const addTracksToQueue = vi.fn((tracks: LocalTrack[]) => ({ queue: [], added: tracks, skipped: [] }));
+const continueAfterEnd = vi.fn<(withinMs?: number) => "playing" | "too_late" | null>(() => null);
 const getAgentNextPick = vi.fn(async (): Promise<AgentNextPickResponse> => ({ status: "no_tracks" }));
 const resolveDjQueue = vi.fn<(ids: string[], token?: string | null) => Promise<LocalTrack[]>>(async () => []);
 const saveTracksMetadata = vi.fn(async (tracks: unknown[]) => tracks);
@@ -47,7 +48,7 @@ const addDjSetTracks = vi.fn((ids: string[]) => {
 
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ token: authState.token }) }));
 vi.mock("../../lib/playerContext", () => ({
-  usePlayer: () => ({ ...playerState, addTracksToQueue }),
+  usePlayer: () => ({ ...playerState, addTracksToQueue, continueAfterEnd }),
 }));
 vi.mock("../../lib/api", () => ({
   getAgentNextPick: (...args: unknown[]) => getAgentNextPick(...(args as [])),
@@ -69,7 +70,7 @@ const addToast = vi.fn();
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast }) }));
 
 import { getDjRefillNotice, setDjRefillNotice } from "../../lib/agentDjRefill";
-import AgentDjContinuation, { pickNewIds, REFILL_MAX_RETRIES, REFILL_RETRY_DELAYS_MS, shouldRefill } from "./AgentDjContinuation";
+import AgentDjContinuation, { pickNewIds, REFILL_MAX_RETRIES, REFILL_RETRY_DELAYS_MS, RESUME_WITHIN_MS, shouldRefill } from "./AgentDjContinuation";
 
 function track(id: string): LocalTrack {
   return { id, catalogTrackId: id, title: id, remoteUrl: `https://cdn.test/${id}.mp3` } as unknown as LocalTrack;
@@ -173,6 +174,24 @@ describe("AgentDjContinuation", () => {
     expect(addTracksToQueue).toHaveBeenCalledTimes(1);
     expect((addTracksToQueue.mock.calls[0][0] as LocalTrack[]).map((t) => t.id)).toEqual(["d", "e"]);
     expect(addDjSetTracks).toHaveBeenCalledWith(["d", "e"]);
+  });
+
+  it("plays on by itself once the new picks are queued and the music had run out", async () => {
+    getAgentNextPick.mockResolvedValueOnce({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
+    continueAfterEnd.mockReturnValueOnce("playing");
+    await renderAndRun();
+    expect(continueAfterEnd).toHaveBeenCalledWith(RESUME_WITHIN_MS);
+    // The DJ set must know the pick before it plays, or it would not count as a DJ track.
+    expect(addDjSetTracks.mock.invocationCallOrder[0]).toBeLessThan(continueAfterEnd.mock.invocationCallOrder[0]);
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it("does not start music long after it ran out; it says the picks are ready", async () => {
+    getAgentNextPick.mockResolvedValueOnce({ status: "ok", track: { id: "d", title: "D", artistId: "x" } });
+    continueAfterEnd.mockReturnValueOnce("too_late");
+    await renderAndRun();
+    expect(addDjSetTracks).toHaveBeenCalledWith(["d"]);
+    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("Press Next") }));
   });
 
   it("does not double-fetch on a re-render while the queue is unchanged", async () => {

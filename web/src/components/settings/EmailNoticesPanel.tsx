@@ -20,9 +20,9 @@ import {
   requiredReason,
   validateContactEmailInput,
 } from "../../lib/contactEmail";
-import { NOTICE_CATEGORY_LABELS } from "../../lib/platformNotices";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { useTranslations } from "next-intl";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -150,6 +150,7 @@ function AddressRow({ address, chip }: { address: string; chip: { label: string;
  * statically; `EmailNoticesPanel` below owns the requests.
  */
 export function EmailNoticesView(props: EmailNoticesViewProps) {
+  const tNotice = useTranslations("PlatformNotice");
   const { load, busy, actionError } = props;
 
   if (load.status === "loading") {
@@ -346,7 +347,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
                     onChange={(event) => props.onToggleCategory(entry.category, event.target.checked)}
                   />
                   <span className="email-notices__category-name">
-                    {NOTICE_CATEGORY_LABELS[entry.category]}
+                    {tNotice(`category.${entry.category}`)}
                     {entry.required ? <span className="email-notices__chip" data-tone="neutral">Required</span> : null}
                   </span>
                 </label>

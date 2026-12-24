@@ -479,6 +479,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 trackIds: [...live.trackIds.filter((id) => !removedIds.has(id)), ...addedIds],
                 picks: { ...(live.picks ?? {}), ...pickNotesFromResponse(result) },
             });
+            current.continueAfterEnd();
             // The server recorded the new picks on the session; show them in Session History.
             void refetchHistory();
             addToast({

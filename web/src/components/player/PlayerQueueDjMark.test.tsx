@@ -1,7 +1,11 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { OUTSIDE_REQUEST_LABEL, PlayerQueueDjMark, djPickLabel } from "./PlayerQueueDjMark";
+import { PlayerQueueDjMark, djPickLabel } from "./PlayerQueueDjMark";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("PlayerDj");
+const OUTSIDE_REQUEST_LABEL = t("outside");
 
 describe("PlayerQueueDjMark (#2312)", () => {
     it("puts the pick's reason in the accessible name and hover text", () => {
@@ -12,8 +16,8 @@ describe("PlayerQueueDjMark (#2312)", () => {
     });
 
     it("says only that the DJ picked it when there is no reason or no note", () => {
-        expect(djPickLabel()).toBe("Picked by your AI DJ");
-        expect(djPickLabel({ reason: "   " })).toBe("Picked by your AI DJ");
+        expect(djPickLabel(undefined, t)).toBe("Picked by your AI DJ");
+        expect(djPickLabel({ reason: "   " }, t)).toBe("Picked by your AI DJ");
         expect(renderToStaticMarkup(<PlayerQueueDjMark />)).toContain('aria-label="Picked by your AI DJ"');
     });
 

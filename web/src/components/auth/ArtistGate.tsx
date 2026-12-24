@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "./AuthProvider";
 import { getArtistMe, getArtistParticipation } from "../../lib/api";
 import { Button } from "../ui/Button";
@@ -13,6 +14,8 @@ interface ArtistGateProps {
 type ArtistGateState = "checking" | "ready" | "missing" | "agreement" | "unavailable";
 
 export default function ArtistGate({ children }: ArtistGateProps) {
+    const t = useTranslations("ArtistGate");
+    const tAuth = useTranslations("Auth");
     const { token, status, disconnect } = useAuth();
     const [gateState, setGateState] = useState<ArtistGateState>("checking");
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -61,7 +64,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     console.error("Failed to check artist status:", error);
                     if (cancelled) return;
 
-                    const message = error instanceof Error ? error.message : "Unable to verify artist profile.";
+                    const message = error instanceof Error ? error.message : t("unverified");
                     setErrorMessage(message);
 
                     if (message.includes("API 401")) {
@@ -81,7 +84,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
             }
 
             if (status === "error") {
-                setErrorMessage("Authentication is unavailable right now.");
+                setErrorMessage(t("unavailable"));
                 setGateState("unavailable");
             }
         }
@@ -91,7 +94,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
         return () => {
             cancelled = true;
         };
-    }, [token, status, retryTick]);
+    }, [token, status, retryTick, t]);
 
     if (gateState === "checking") {
         return (
@@ -113,11 +116,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             </svg>
                         </div>
                     </div>
-                    <h2 className="gate-title">Couldn&apos;t open your artist profile</h2>
+                    <h2 className="gate-title">{t("couldNotVerify")}</h2>
                     <p className="gate-description">
                         {errorMessage?.includes("API 401")
-                            ? "Your session expired while checking your artist account. Sign out, sign in again, then come back here."
-                            : "We couldn't reach Resonate to check your artist profile. Check your connection, then try again."}
+                            ? t("sessionExpired")
+                            : t("lostContact")}
                     </p>
                     <div className="gate-actions">
                         <Button
@@ -126,7 +129,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             className="gate-submit-btn"
                         >
                             <span className="btn-content">
-                                Try again
+                                {t("retry")}
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                     <polyline points="23 4 23 10 17 10"></polyline>
                                     <polyline points="1 20 1 14 7 14"></polyline>
@@ -141,7 +144,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                                 variant="ghost"
                                 className="gate-secondary-btn"
                             >
-                                Sign out
+                                {tAuth("signOut")}
                             </Button>
                         )}
                     </div>
@@ -252,11 +255,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             </svg>
                         </div>
                     </div>
-                    <h2 className="gate-title">{agreement ? "One step before you upload" : "Set up your artist profile"}</h2>
+                    <h2 className="gate-title">{agreement ? t("oneStep") : t("profileRequired")}</h2>
                     <p className="gate-description">
                         {agreement
-                            ? "Read the artist participation agreement and choose how your music may be used."
-                            : "Your releases appear under your artist name. Choose it first, then upload. It takes about a minute."}
+                            ? t("agreementLead")
+                            : t("profileLead")}
                     </p>
                     <Button
                         onClick={navigateToOnboarding}
@@ -264,7 +267,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         className="gate-submit-btn"
                     >
                         <span className="btn-content">
-                            {agreement ? "Read the agreement" : "Set up my profile"}
+                            {agreement ? t("readAgreement") : t("createProfile")}
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>

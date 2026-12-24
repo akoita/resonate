@@ -199,6 +199,7 @@ export function useDjFirstPicks({
             const batch = current.addTracksToQueue(resolved);
             const added = (batch?.added ?? resolved).map((track) => track.catalogTrackId || track.id);
             addDjSetTracks(added, pickNotesFromLicenses(session.licenses));
+            current.continueAfterEnd();
         })().catch((error: unknown) => {
             console.warn("AI DJ could not add the refined picks", error);
         });

@@ -126,17 +126,55 @@ export function getRightsReviewStateForRelease(input: {
   return "not_reviewed";
 }
 
-export function deriveCreatorVerificationStates(input: {
-  economicTier?: string | null;
+/** The fields every reader of a stored proof-of-humanity record must select. */
+export const HUMAN_VERIFICATION_RECORD_SELECT = {
+  humanVerificationStatus: true,
+  humanVerificationProvider: true,
+  humanVerifiedAt: true,
+  humanVerificationExpiresAt: true,
+} as const;
+
+export type HumanVerificationRecord = {
   humanVerificationStatus?: string | null;
+  humanVerificationProvider?: string | null;
   humanVerifiedAt?: Date | null;
+  humanVerificationExpiresAt?: Date | null;
+};
+
+/** The mock provider is accepted only while no real provider is configured. */
+export function isMockHumanVerificationEnabled(): boolean {
+  return ["", "mock"].includes((process.env.HUMAN_VERIFICATION_PROVIDER || "").toLowerCase());
+}
+
+/**
+ * Whether a stored proof of humanity still counts: its status says verified,
+ * it has not expired, and it does not come from the mock once a real provider
+ * is configured (a mock record proves nothing about a person).
+ */
+export function isHumanVerificationActive(
+  record: HumanVerificationRecord | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!record) return false;
+  if (record.humanVerificationStatus !== "verified" && record.humanVerificationStatus !== "human_verified") {
+    return false;
+  }
+  if (record.humanVerificationExpiresAt && record.humanVerificationExpiresAt.getTime() <= now.getTime()) {
+    return false;
+  }
+  if ((record.humanVerificationProvider || "").toLowerCase() === "mock" && !isMockHumanVerificationEnabled()) {
+    return false;
+  }
+  return true;
+}
+
+export function deriveCreatorVerificationStates(input: HumanVerificationRecord & {
+  economicTier?: string | null;
 }) {
   const economicTier = (input.economicTier || "new").toLowerCase();
-  const humanVerificationStatus: HumanVerificationState =
-    input.humanVerificationStatus === "human_verified" ||
-    input.humanVerificationStatus === "verified"
-      ? "human_verified"
-      : "unverified";
+  const humanVerificationStatus: HumanVerificationState = isHumanVerificationActive(input)
+    ? "human_verified"
+    : "unverified";
 
   return {
     economicTier,

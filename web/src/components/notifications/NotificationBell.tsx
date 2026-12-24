@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useDisputeNotifications, DisputeNotification } from "../../hooks/useDisputeNotifications";
 import { toManagementInvitationItems, useManagementInvitations } from "../../hooks/useManagementInvitations";
@@ -13,6 +14,9 @@ import PlatformNoticeItems from "./PlatformNoticeItems";
 import EmailPromptCard from "../email/EmailPromptCard";
 import { selectStaleUnreadNotices } from "../../lib/emailPrompt";
 import { CATALOG_ACCESS_DECISION_TYPES } from "../../lib/notificationEvents";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import { useLabels } from "../../i18n/useLabels";
 
 const typeIcon = (type: string) => {
   switch (type) {
@@ -41,16 +45,6 @@ const typeIcon = (type: string) => {
     case "crate_watch_match": return "\ud83d\udce6";
     default: return "\ud83d\udd14";
   }
-};
-
-const timeAgo = (dateStr: string) => {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
 };
 
 const subscribe = () => () => {};
@@ -130,53 +124,58 @@ export function getNotificationHref(notification: DisputeNotification, role: str
   return queryString ? `/disputes?${queryString}` : "/disputes";
 }
 
-export function getNotificationActionHint(notification: DisputeNotification, role: string | null | undefined) {
+export function getNotificationActionHint(notification: DisputeNotification, role: string | null | undefined, t: Translator<"Notifications">) {
   if (notification.type === "crate_watch_match") {
-    return "Open crate \u2192";
+    return t("hint.crate");
   }
 
   if (notification.type === "credits_requested") {
-    return "Review credit requests \u2192";
+    return t("hint.creditRequests");
   }
 
   if (notification.type === "waitlist_joined") {
-    return "Open the waiting list \u2192";
+    return t("hint.waitlist");
   }
 
   if (notification.type === "catalog_access_requested") {
-    return "Review catalog access \u2192";
+    return t("hint.catalogAccess");
   }
 
   if (isCatalogAccessDecision(notification.type)) {
-    return "Open the catalog \u2192";
+    return t("hint.catalog");
   }
 
   if (notification.type === "credits_granted") {
-    return "Start creating \u2192";
+    return t("hint.create");
   }
 
   if (notification.type === "remix_source_hold" || notification.type === "remix_source_hold_lifted") {
-    return "Open your remix \u2192";
+    return t("hint.remix");
   }
 
   if (notification.type === "remix_draft_removed") {
-    return "Open your library \u2192";
+    return t("hint.library");
   }
 
   if (notification.type === "listing_expiring_soon" || notification.type === "listing_expired") {
-    return "Open listing manager \u2192";
+    return t("hint.listings");
   }
 
   if (notification.type.startsWith("release_rights_")) {
     return notification.type === "release_rights_submitted" && role === "admin"
-      ? "Open admin review →"
-      : "Open release →";
+      ? t("hint.adminReview")
+      : t("hint.release");
   }
 
-  return "View in dispute center →";
+  return t("hint.dispute");
 }
 
 export default function NotificationBell() {
+  const t = useTranslations("Notifications");
+  const locale = useLocale();
+  const { shortAge } = useLabels();
+  // Notifications are stored in English; the known ones have a translation.
+  const say = useKnownText();
   const { address, role, status, token, userId } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
   const disputesOn = useSurfaceEnabled("disputes");
@@ -285,7 +284,7 @@ export default function NotificationBell() {
       <button
         onClick={toggleOpen}
         style={bellBtnStyle}
-        aria-label="Notifications"
+        aria-label={t("title")}
       >
         🔔
         {badgeCount > 0 && (
@@ -297,16 +296,16 @@ export default function NotificationBell() {
       {open && (
         <div style={{ ...dropdownStyle, ...(isMobile ? dropdownMobileStyle(menuTop) : {}) }}>
           <div style={dropdownHeaderStyle}>
-            <span style={{ fontWeight: 600, fontSize: "14px" }}>Notifications</span>
+            <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("title")}</span>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               {disputesOn ? (
                 <Link href="/disputes" onClick={() => setOpen(false)} style={openCenterLinkStyle}>
-                  Open Dispute Center
+                  {t("openDisputes")}
                 </Link>
               ) : null}
               {walletUnreadCount > 0 && (
                 <button onClick={markAllAsRead} style={markAllBtnStyle}>
-                  Mark all read
+                  {t("markAllRead")}
                 </button>
               )}
             </div>
@@ -316,15 +315,15 @@ export default function NotificationBell() {
           <EmailPromptCard context="stale_notices" enabled={hasStaleNotices} onNavigate={() => setOpen(false)} />
 
           {walletNotifications.length === 0 && managementInvitationItems.length === 0 && platformNotices.length === 0 ? (
-            <div style={emptyStyle}>No notifications or invitations yet</div>
+            <div style={emptyStyle}>{t("empty")}</div>
           ) : (
             <div style={{ maxHeight: "360px", overflowY: "auto" }}>
               <PlatformNoticeItems notices={platformNotices.slice(0, 20)} onSelect={handleNoticeSelect} />
               {managementInvitationItems.map((invitation) => {
                 const expiryDate = invitation.expiresAt ? new Date(invitation.expiresAt) : null;
                 const expiryLabel = expiryDate && !Number.isNaN(expiryDate.getTime())
-                  ? `Expires ${expiryDate.toLocaleDateString()}`
-                  : "Pending invitation";
+                  ? t("expires", { date: expiryDate.toLocaleDateString(locale) })
+                  : t("pendingInvitation");
                 return (
                   <Link
                     key={invitation.id}
@@ -342,9 +341,9 @@ export default function NotificationBell() {
                       <div style={{ display: "flex", gap: "8px", flex: 1, minWidth: 0 }}>
                         <span style={{ fontSize: "14px" }}>{invitation.kind === "grant" ? "👥" : "🔁"}</span>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 600, fontSize: "12px" }}>{invitation.title}</div>
-                          <div style={messageStyle}>{invitation.message}</div>
-                          <div style={notificationActionHintStyle}>Review in Artist Management →</div>
+                          <div style={{ fontWeight: 600, fontSize: "12px" }}>{say(invitation.title)}</div>
+                          <div style={messageStyle}>{say(invitation.message)}</div>
+                          <div style={notificationActionHintStyle}>{t("reviewManagement")}</div>
                         </div>
                       </div>
                       <span style={{ fontSize: "10px", opacity: 0.4, whiteSpace: "nowrap", marginLeft: "8px" }}>
@@ -369,17 +368,17 @@ export default function NotificationBell() {
                     <div style={{ display: "flex", gap: "8px", flex: 1, minWidth: 0 }}>
                       <span style={{ fontSize: "14px" }}>{typeIcon(n.type)}</span>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, fontSize: "12px" }}>{n.title}</div>
+                        <div style={{ fontWeight: 600, fontSize: "12px" }}>{say(n.title)}</div>
                         <div style={{ ...messageStyle }}>
-                          {n.message}
+                          {say(n.message)}
                         </div>
                         <div style={notificationActionHintStyle}>
-                          {getNotificationActionHint(n, role)}
+                          {getNotificationActionHint(n, role, t)}
                         </div>
                       </div>
                     </div>
                     <span style={{ fontSize: "10px", opacity: 0.4, whiteSpace: "nowrap", marginLeft: "8px" }}>
-                      {timeAgo(n.createdAt)}
+                      {shortAge(new Date(n.createdAt).getTime())}
                     </span>
                   </div>
                   {!n.read && <div style={unreadDotStyle} />}

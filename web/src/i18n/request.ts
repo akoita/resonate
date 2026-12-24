@@ -1,8 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "./config";
-import en from "./messages/en.json";
-import fr from "./messages/fr.json";
+import { CATALOGS } from "./catalogs";
 
 /**
  * Per-request i18n config for next-intl (#838), registered in next.config.js.
@@ -18,14 +17,12 @@ import fr from "./messages/fr.json";
  * listener's own zone is formatted in the browser after mount with
  * `formatDate` from ./format, without a `timeZone` option.
  */
-const CATALOGS: Record<Locale, typeof en> = { en, fr };
-
 export default getRequestConfig(async () => {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const locale: Locale = resolveLocale(cookieStore.get(LOCALE_COOKIE)?.value, headerStore.get("accept-language"));
   return {
     locale,
-    messages: CATALOGS[locale],
+    messages: CATALOGS[locale].messages,
     timeZone: "UTC",
   };
 });

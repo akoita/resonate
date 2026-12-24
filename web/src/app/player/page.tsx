@@ -60,6 +60,8 @@ import {
 const PLAYER_CONSOLE_ID = "player-console";
 
 function PlayerContent() {
+  const tPlayerPage = useTranslations("PlayerPage");
+  const tLabels = useTranslations("Labels");
   const searchParams = useSearchParams();
   const router = useRouter();
   const { token } = useAuth();
@@ -121,8 +123,8 @@ function PlayerContent() {
   }, [playQueue, queue]);
   const removeQueueRows = useCallback((indices: number[]) => {
     removeQueueTracks(indices);
-    addToast({ type: "info", title: indices.length === 1 ? "Removed from queue" : `${indices.length} tracks removed from queue` });
-  }, [removeQueueTracks, addToast]);
+    addToast({ type: "info", title: indices.length === 1 ? tPlayerPage("removedFromQueue") : tPlayerPage("tracksRemoved", { count: indices.length }) });
+  }, [removeQueueTracks, addToast, tPlayerPage]);
   // Shift/Ctrl/Cmd+click and the keyboard select rows; a plain click still plays.
   const queueGapDrop = useQueueGapDrop(queue.length);
   const queueSelection = useListSelection({
@@ -231,7 +233,7 @@ function PlayerContent() {
   const actionPanelStale = Boolean(panelTrackActions) && !visibleTrackActions;
 
   const shareTrack = useMemo<ShareableTrack>(() => {
-    if (!currentTrack) return { title: "No track selected" };
+    if (!currentTrack) return { title: tPlayerPage("noTrack") };
     const actionFor = (key: PlayerTrackAction["key"]) =>
       visibleTrackActions?.actions.find((action) => action.key === key && action.status === "available");
     const campaignAction = actionFor("shows_campaign");
@@ -253,7 +255,7 @@ function PlayerContent() {
         ? { title: campaignTitle, url: campaignAction.href }
         : null,
     };
-  }, [currentTrack, visibleTrackActions]);
+  }, [currentTrack, visibleTrackActions, tPlayerPage]);
 
   useEffect(() => {
     if (!actionTrackId || !visibleTrackActions) return;
@@ -279,7 +281,7 @@ function PlayerContent() {
       addToast({
         type: "warning",
         title: action.label,
-        message: action.reason || "This action is not available for the current track.",
+        message: action.reason || tPlayerPage("actionUnavailable"),
       });
       return;
     }
@@ -296,7 +298,7 @@ function PlayerContent() {
 
     if (action.key === "save") {
       if (!token) {
-        addToast({ type: "info", title: "Sign in to save", message: "Connect your account to update your library." });
+        addToast({ type: "info", title: tPlayerPage("signInToSave"), message: tPlayerPage("signInToSaveBody") });
         return;
       }
       setSavingTrack(true);
@@ -306,7 +308,7 @@ function PlayerContent() {
           setTrackActions((current) => current?.track.id === actionTrackId
             ? { ...current, library: { saved: false, libraryTrackId: null } }
             : current);
-          addToast({ type: "success", title: "Removed", message: `"${currentTrack.title}" was removed from your library.` });
+          addToast({ type: "success", title: tPlayerPage("removed"), message: tPlayerPage("removedBody", { title: currentTrack.title }) });
         } else {
           const savedTrack = await saveTrackMetadataAuthenticated(
             { ...currentTrack, source: currentTrack.source ?? "remote" },
@@ -324,11 +326,11 @@ function PlayerContent() {
             subjectId: actionTrackId,
             payload: { trackId: actionTrackId, ...getDiscoveryAttribution(actionTrackId), ...(agentSessionId ? { agentSessionId } : {}) },
           });
-          addToast({ type: "success", title: "Saved", message: `"${currentTrack.title}" was added to your library.` });
+          addToast({ type: "success", title: tPlayerPage("saved"), message: tPlayerPage("savedBody", { title: currentTrack.title }) });
         }
       } catch (error) {
         console.warn("Failed to update saved track state:", error);
-        addToast({ type: "error", title: "Library not updated", message: "Please try again." });
+        addToast({ type: "error", title: tPlayerPage("libraryFailed"), message: tPlayerPage("tryAgain") });
       } finally {
         setSavingTrack(false);
       }
@@ -345,7 +347,7 @@ function PlayerContent() {
     // Marketplace-listing remixes keep routing to the license purchase.
     if (action.key === "remix" && action.metadata?.source === "stem_nft_metadata") {
       if (!token) {
-        addToast({ type: "info", title: "Sign in to remix", message: "Connect your account to open Remix Studio." });
+        addToast({ type: "info", title: tPlayerPage("signInToRemix"), message: tPlayerPage("signInToRemixBody") });
         return;
       }
       if (launchingRemix) return;
@@ -370,8 +372,8 @@ function PlayerContent() {
         console.warn("Failed to open Remix Studio:", error);
         addToast({
           type: "error",
-          title: "Could not open Remix Studio",
-          message: "Creating the remix project failed. Please try again.",
+          title: tPlayerPage("remixFailed"),
+          message: tPlayerPage("remixFailedBody"),
         });
       } finally {
         setLaunchingRemix(false);
@@ -387,7 +389,7 @@ function PlayerContent() {
     addToast({
       type: "warning",
       title: action.label,
-      message: "This action is not linked yet.",
+      message: tPlayerPage("notLinked"),
     });
   };
 
@@ -401,17 +403,17 @@ function PlayerContent() {
     const tracks = indices.map((index) => queue[index]).filter((track): track is LocalTrack => Boolean(track));
     const count = tracks.length;
     return [
-      { label: "Play Next", icon: <PlayNextIcon />, onClick: () => queueActions.queue(tracks, "next") },
-      { label: "Loop These", icon: <LoopIcon />, onClick: () => {
+      { label: tPlayerPage("menu.playNext"), icon: <PlayNextIcon />, onClick: () => queueActions.queue(tracks, "next") },
+      { label: tPlayerPage("menu.loop"), icon: <LoopIcon />, onClick: () => {
         // Keep only these tracks in the queue and play them on repeat.
         setRepeatMode("all");
         void playQueue(tracks, 0);
-        addToast({ type: "success", title: `Looping ${count} track${count === 1 ? "" : "s"}`, message: "The rest of the queue was cleared." });
+        addToast({ type: "success", title: tPlayerPage("looping", { count }), message: tPlayerPage("loopingBody") });
       } },
-      { label: "Set Repeats…", icon: <RepeatIcon />, onClick: () => setTrackForRepeats(tracks) },
+      { label: tPlayerPage("menu.repeats"), icon: <RepeatIcon />, onClick: () => setTrackForRepeats(tracks) },
       { separator: true, label: "", onClick: () => { } },
-      { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(tracks) },
-      { label: "Remove from Queue", icon: <RemoveIcon />, variant: "destructive", onClick: () => removeQueueRows(indices) },
+      { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(tracks) },
+      { label: tPlayerPage("menu.removeFromQueue"), icon: <RemoveIcon />, variant: "destructive", onClick: () => removeQueueRows(indices) },
     ];
   };
 
@@ -423,8 +425,8 @@ function PlayerContent() {
       ...queueActions.contextMenuItems(track),
       { separator: true, label: "", onClick: () => { } },
       // The row's own track, not whatever is playing.
-      { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
-      { label: "Remove from Queue", icon: <RemoveIcon />, variant: "destructive", onClick: () => removeQueueRows(indices) },
+      { label: tPlayerPage("menu.addToPlaylist"), icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist([track]) },
+      { label: tPlayerPage("menu.removeFromQueue"), icon: <RemoveIcon />, variant: "destructive", onClick: () => removeQueueRows(indices) },
     ];
   };
 
@@ -469,7 +471,7 @@ function PlayerContent() {
                   return masteredStems.map(s => ({
                     id: s.id,
                     title: track.title,
-                    artist: release.primaryArtist || release.artist?.displayName || "Unknown Artist",
+                    artist: release.primaryArtist || release.artist?.displayName || tLabels("unknownArtist"),
                     albumArtist: null,
                     album: release.title,
                     year: release.releaseDate ? new Date(release.releaseDate).getFullYear() : null,
@@ -490,7 +492,7 @@ function PlayerContent() {
                   return [{
                     id: s.id,
                     title: track.title,
-                    artist: release.primaryArtist || release.artist?.displayName || "Unknown Artist",
+                    artist: release.primaryArtist || release.artist?.displayName || tLabels("unknownArtist"),
                     albumArtist: null,
                     album: release.title,
                     year: release.releaseDate ? new Date(release.releaseDate).getFullYear() : null,
@@ -521,7 +523,7 @@ function PlayerContent() {
 
       void loadAndPlayTrack();
     }
-  }, [trackId, playQueue, queue, currentTrack?.id]);
+  }, [trackId, playQueue, queue, currentTrack?.id, tLabels]);
 
   // The album and artist under the title open their pages. The artist follows
   // the track's credit, never the release's uploader profile (#1419).
@@ -540,8 +542,8 @@ function PlayerContent() {
   const consoleTransport = immersive.active || (queueEmpty && !currentTrack);
 
   const displayTrack = currentTrack || {
-    title: "No track selected",
-    artist: "Pick a song and it plays here",
+    title: tPlayerPage("noTrack"),
+    artist: tPlayerPage("selectTrack"),
     album: "",
     genre: ""
   };
@@ -567,7 +569,7 @@ function PlayerContent() {
       <section className="player-hero-stage">
         <div className="player-art-container">
           {stageArtworkUrl && heroReleaseHref ? (
-            <Link href={heroReleaseHref} className="player-art-link" title={displayTrack.album ? `Go to album ${displayTrack.album}` : "Go to album"}>
+            <Link href={heroReleaseHref} className="player-art-link" title={displayTrack.album ? tPlayerPage("goToAlbumNamed", { album: displayTrack.album }) : tPlayerPage("goToAlbum")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={stageArtworkUrl} alt={displayTrack.title} className="player-art-master" data-taskbar-preview="cover" />
             </Link>
@@ -585,7 +587,7 @@ function PlayerContent() {
             <button 
               className={`artwork-mixer-toggle ${mixerMode ? 'active' : ''}`}
               onClick={toggleMixerMode}
-              title={mixerMode ? "Close Mixer" : "Open Stem Mixer"}
+              title={mixerMode ? tPlayerPage("closeMixer") : tPlayerPage("openMixer")}
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <line x1="4" y1="21" x2="4" y2="14" />
@@ -598,7 +600,7 @@ function PlayerContent() {
                 <circle cx="12" cy="10" r="2" fill="currentColor" />
                 <circle cx="20" cy="14" r="2" fill="currentColor" />
               </svg>
-              <span>Stem Mixer</span>
+              <span>{tPlayerPage("stemMixer")}</span>
             </button>
           )}
         </div>
@@ -614,7 +616,7 @@ function PlayerContent() {
           albumHref={heroReleaseHref}
         />
         {!currentTrack && queueEmpty ? (
-          <Link href="/catalog" className="ui-btn ui-btn-primary hero-find-music">Find something to play</Link>
+          <Link href="/catalog" className="ui-btn ui-btn-primary hero-find-music">{tPlayerPage("findMusic")}</Link>
         ) : null}
         {currentTrack && !immersive.active ? (
           <button type="button" className="ui-btn ui-btn-ghost hero-full-screen" onClick={() => void immersive.enter()}>
@@ -636,7 +638,7 @@ function PlayerContent() {
       <aside
         ref={consoleRef}
         id={PLAYER_CONSOLE_ID}
-        aria-label="Player console"
+        aria-label={tPlayerPage("console")}
         className={[
           "player-floating-console",
           consoleLayout.minimized ? "is-minimized" : "",
@@ -647,18 +649,18 @@ function PlayerContent() {
       >
         <div className="player-status-area" onPointerDown={consoleLayout.onHeaderPointerDown}>
           <PlayerConsoleMoveHandle layout={consoleLayout} />
-          <div className="studio-label">Now playing</div>
-          <div className="player-status-signal" title="Live Sync Active">
+          <div className="studio-label">{tPlayerPage("nowPlaying")}</div>
+          <div className="player-status-signal" title={tPlayerPage("liveSync")}>
             <div className="status-led" />
-            <span className="status-text">Live Sync Active</span>
+            <span className="status-text">{tPlayerPage("liveSync")}</span>
           </div>
           <button
             type="button"
             className="console-icon-btn console-icon-btn--immersive"
             onClick={() => void immersive.toggle()}
-            aria-label={immersive.active ? "Exit immersive player" : "Open immersive player"}
+            aria-label={immersive.active ? tPlayerPage("exitImmersive") : tPlayerPage("openImmersive")}
             aria-pressed={immersive.active}
-            title={immersive.active ? "Exit immersive player" : "Open immersive player"}
+            title={immersive.active ? tPlayerPage("exitImmersive") : tPlayerPage("openImmersive")}
           >
             {immersive.active ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -676,14 +678,14 @@ function PlayerContent() {
         {consoleTransport ? (
           <>
             <div className="player-controls-backstage">
-              <button className="ui-btn" onClick={prevTrack} disabled={currentIndex <= 0} aria-label="Prev">
+              <button className="ui-btn" onClick={prevTrack} disabled={currentIndex <= 0} aria-label={tPlayerPage("previous")}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <polygon points="19 20 9 12 19 4 19 20" fill="currentColor" />
                   <line x1="5" y1="19" x2="5" y2="5" />
                 </svg>
               </button>
 
-              <button className="ui-btn btn-main" onClick={togglePlay} disabled={queueEmpty && !currentTrack} aria-label={isPlaying ? "Pause" : "Play"}>
+              <button className="ui-btn btn-main" onClick={togglePlay} disabled={queueEmpty && !currentTrack} aria-label={isPlaying ? tPlayerPage("pause") : tPlayerPage("play")}>
                 {isPlaying ? (
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
                     <rect x="6" y="4" width="4" height="16" rx="1" />
@@ -696,7 +698,7 @@ function PlayerContent() {
                 )}
               </button>
 
-              <button className="ui-btn" onClick={() => nextTrack()} disabled={!shuffle && currentIndex >= queue.length - 1 && repeatMode !== "all"} aria-label="Next">
+              <button className="ui-btn" onClick={() => nextTrack()} disabled={!shuffle && currentIndex >= queue.length - 1 && repeatMode !== "all"} aria-label={tPlayerPage("next")}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <polygon points="5 4 15 12 5 20 5 4" fill="currentColor" />
                   <line x1="19" y1="5" x2="19" y2="19" />
@@ -706,14 +708,14 @@ function PlayerContent() {
 
             <div className="player-progress" style={{ marginBottom: "var(--space-2)" }}>
               <div className="studio-label" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: "2px" }}>
-                <span>Progress</span>
+                <span>{tPlayerPage("progress")}</span>
                 {currentTrack ? (
                   <span>{formatTime(isDragging ? (dragValue / 100) * duration : currentTime)} / {formatTime(duration)}</span>
                 ) : null}
               </div>
               {/* The A–B marker sits on the scrub track itself, so the highlight reads against the playhead. */}
               <div className="player-range-wrap">
-              {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label={`Loop from ${segmentLoop.start.toFixed(1)} to ${segmentLoop.end.toFixed(1)} seconds`}><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
+              {segmentLoop && duration > 0 && <div className="segment-timeline" aria-label={tPlayerPage("loopRange", { start: segmentLoop.start.toFixed(1), end: segmentLoop.end.toFixed(1) })}><span style={{ marginLeft: `${segmentLoop.start / duration * 100}%`, width: `${(segmentLoop.end - segmentLoop.start) / duration * 100}%` }} /></div>}
               <input
                 className="player-range"
                 type="range"
@@ -725,22 +727,22 @@ function PlayerContent() {
                 onPointerDown={handleSeekStart}
                 onChange={handleSeekChange}
                 onPointerUp={handleSeekEnd}
-                aria-label="Playback position"
+                aria-label={tPlayerPage("position")}
                 aria-valuetext={`${formatTime(isDragging ? (dragValue / 100) * duration : currentTime)} of ${formatTime(duration)}`}
               />
               </div>
             </div>
 
             <div className={`console-gain ${muted ? "is-muted" : ""}`}>
-              <div className="studio-label console-gain__label">Volume</div>
+              <div className="studio-label console-gain__label">{tPlayerPage("volume")}</div>
               <div className="console-gain__row">
                 <button
                   type="button"
                   className="console-icon-btn console-icon-btn--mute"
                   onClick={toggleMute}
-                  aria-label={muted ? "Unmute" : "Mute"}
+                  aria-label={muted ? tPlayerPage("unmute") : tPlayerPage("mute")}
                   aria-pressed={muted}
-                  title={muted ? "Unmute" : "Mute"}
+                  title={muted ? tPlayerPage("unmute") : tPlayerPage("mute")}
                 >
                   <VolumeIcon volume={volume} muted={muted} size={16} />
                 </button>
@@ -751,7 +753,7 @@ function PlayerContent() {
                   max="100"
                   value={volume * 100}
                   onChange={handleVolume}
-                  aria-label="Output volume"
+                  aria-label={tPlayerPage("outputVolume")}
                   aria-valuetext={`${Math.round(volume * 100)} percent`}
                 />
               </div>
@@ -777,7 +779,7 @@ function PlayerContent() {
         {currentTrack && !actionTrackId && isOwnFileTrack(currentTrack) ? (
           // A listener's own file keeps what works on it (Add to playlist) and
           // says in one quiet line why the catalog actions are not here.
-          <section className="player-action-own" aria-label="Now Playing actions">
+          <section className="player-action-own" aria-label={tPlayerPage("actions")}>
             <button
               type="button"
               className="player-action-chip player-action-chip--available"
@@ -785,10 +787,10 @@ function PlayerContent() {
             >
               <ActionIcon k="add_to_playlist" />
               <span className="player-action-chip-copy">
-                <span className="player-action-chip-label">Add to playlist</span>
+                <span className="player-action-chip-label">{tPlayerPage("addToPlaylist")}</span>
               </span>
             </button>
-            <span className="player-action-own__note">Your own file: stems, remix and Ask the DJ come with catalog tracks.</span>
+            <span className="player-action-own__note">{tPlayerPage("localFile")}</span>
           </section>
         ) : null}
 
@@ -820,7 +822,7 @@ function PlayerContent() {
         <div className="queue-section" style={{ display: "flex", flexDirection: "column" }}>
           {/* One line, like the Session dock: Up next, where the queue stands, and two quiet icon actions. */}
           <div className="player-queue-head">
-            <span className="studio-label">Up next</span>
+            <span className="studio-label">{tPlayerPage("upNext")}</span>
             <QueuePlace />
             <div className="queue-manifest-actions">
               <SaveQueuePlaylist compact />
@@ -845,7 +847,7 @@ function PlayerContent() {
             className="queue-list"
             style={{ overflowY: "auto", paddingRight: "8px" }}
             tabIndex={0}
-            aria-label="Playback queue. Shift or Ctrl-click to select several tracks."
+            aria-label={tPlayerPage("queueLabel")}
             {...(queue.length > 0 ? queueSelection.listProps : {})}
             {...queueGapDrop.listProps}
           >
@@ -867,7 +869,7 @@ function PlayerContent() {
                       as="div"
                       className="queue-item-artist"
                       artist={track.artist}
-                      artistFallback="Unknown Artist"
+                      artistFallback={tLabels("unknownArtist")}
                       artistHref={playerArtistHref({ ...track, releaseId: track.releaseId || releaseIdFromStreamUrl(track.remoteUrl) })}
                       insideRow
                     />
@@ -877,9 +879,9 @@ function PlayerContent() {
                   </div>
                   <div className="queue-item-right">
                     {trackRepeatsFor(track) > 0 && (
-                      <span className="queue-item-repeats" title={`${trackRepeatsFor(track)} additional repeats`}>
+                      <span className="queue-item-repeats" title={tPlayerPage("additionalRepeats", { count: trackRepeatsFor(track) })}>
                         <span aria-hidden="true">↻</span>{trackRepeatsFor(track)}
-                        <span className="visually-hidden"> additional repeats</span>
+                        <span className="visually-hidden"> {tPlayerPage("additionalRepeats", { count: trackRepeatsFor(track) })}</span>
                       </span>
                     )}
                     <span className="queue-item-duration">{formatDuration(track.duration)}</span>
@@ -890,8 +892,8 @@ function PlayerContent() {
                         event.stopPropagation();
                         removeFromQueue(idx);
                       }}
-                      aria-label={`Remove ${track.title} from queue`}
-                      title="Remove from queue"
+                      aria-label={tPlayerPage("removeNamed", { title: track.title })}
+                      title={tPlayerPage("menu.removeFromQueue")}
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                         <line x1="18" y1="6" x2="6" y2="18" />
@@ -910,10 +912,9 @@ function PlayerContent() {
                     <circle cx="18" cy="16" r="3" />
                   </svg>
                 </span>
-                <strong>Your session is empty</strong>
+                <strong>{tPlayerPage("emptyTitle")}</strong>
                 <span className="player-queue-empty__hint">
-                  Play a track to build your queue. Save, playlist, stem, and license
-                  actions appear here once something&apos;s playing.
+                  {tPlayerPage("emptyBody")}
                 </span>
               </div>
             )}
@@ -925,7 +926,7 @@ function PlayerContent() {
         {currentTrack ? (
         <details className="player-share-section player-share-disclosure">
           <summary className="lc-kicker-row player-share-disclosure__summary">
-            <span className="studio-label">Share</span>
+            <span className="studio-label">{tPlayerPage("share")}</span>
             <span className="lc-caret" aria-hidden="true" />
           </summary>
           <SocialShare
@@ -943,7 +944,7 @@ function PlayerContent() {
             className="console-resize-handle"
             onPointerDown={consoleLayout.onResizePointerDown}
             aria-hidden="true"
-            title="Drag to resize"
+            title={tPlayerPage("resize")}
           />
         )}
       </aside>
@@ -968,8 +969,9 @@ function PlayerContent() {
 }
 
 export default function PlayerPage() {
+  const t = useTranslations("PlayerPage");
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>{t("loading")}</div>}>
       <PlayerContent />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   confirmPlaybackCommand,
   getPlaybackIntentStatus,
@@ -20,6 +21,7 @@ import { useToast } from "../ui/Toast";
 import { usePlayer } from "../../lib/playerContext";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
 import { markAssistantPlay } from "../../lib/assistantPlayAttribution";
+import type { Translator } from "../../i18n/translator";
 
 const DEVICE_STORAGE_KEY = "resonate.playback.deviceId";
 // The heartbeat keeps running in a hidden tab: the backend drops a device that
@@ -93,21 +95,21 @@ export function playbackDeviceLabel(userAgent: string) {
  */
 export function describePendingPlay(
   command: Pick<PlaybackIntentCommand, "initiator" | "requesterName" | "trackIds">,
-  tracks: Array<Pick<LocalTrack, "title" | "artist">>,
+  tracks: Array<Pick<LocalTrack, "title" | "artist">>, t: Translator<"AssistantPlayback">,
 ) {
   const who =
     command.requesterName?.trim() ||
-    (command.initiator === "external_agent" ? "An assistant you connected" : "Your Resonate DJ");
+    (command.initiator === "external_agent" ? t("assistant") : t("dj"));
   const first = tracks[0];
   const count = Math.max(tracks.length, command.trackIds.length);
-  let what = count > 1 ? `${count} tracks` : "a track";
+  let what = count > 1 ? t("manyTracks", { count }) : t("aTrack");
   if (first?.title) {
-    const named = first.artist ? `"${first.title}" by ${first.artist}` : `"${first.title}"`;
-    what = count > 1 ? `${named} and ${count - 1} more` : named;
+    const named = first.artist ? t("namedBy", { title: first.title, artist: first.artist }) : t("named", { title: first.title });
+    what = count > 1 ? t("andMore", { named, count: count - 1 }) : named;
   }
   return {
-    title: count > 1 ? `Play ${count} tracks?` : "Play this track?",
-    message: `${who} wants to play ${what} on this browser. Nothing plays unless you choose Play.`,
+    title: count > 1 ? t("playMany", { count }) : t("playOne"),
+    message: t("message", { who, what }),
   };
 }
 
@@ -196,6 +198,7 @@ export function applyCommandLoop(
 }
 
 export default function PlaybackIntentBridge() {
+  const t = useTranslations("AssistantPlayback");
   const { status, token } = useAuth();
   const { addToast } = useToast();
   const {
@@ -297,10 +300,10 @@ export default function PlaybackIntentBridge() {
     await confirmCommand(command, "queued", { currentTrackId: tracks[0]?.catalogTrackId || tracks[0]?.id });
     addToast({
       type: "success",
-      title: "Agent queue updated",
-      message: tracks.length === 1 ? `Queued "${tracks[0].title}".` : `Queued ${tracks.length} tracks.`,
+      title: t("queueUpdated"),
+      message: tracks.length === 1 ? t("queuedOne", { title: tracks[0].title }) : t("queuedMany", { count: tracks.length }),
     });
-  }, [addToQueue, addToast, confirmCommand, loadCommandTracks]);
+  }, [addToQueue, addToast, confirmCommand, loadCommandTracks, t]);
 
   const applyControlCommand = useCallback(async (command: PlaybackIntentCommand) => {
     if (command.action === "pause" && isPlaying) {
@@ -375,8 +378,8 @@ export default function PlaybackIntentBridge() {
   }, [applyControlCommand, applyQueueCommand, deviceId, isPlaying, loadCommandTracks, pendingCommand, status, token]);
 
   const pendingPrompt = useMemo(
-    () => (pendingCommand ? describePendingPlay(pendingCommand, pendingTracks ?? []) : null),
-    [pendingCommand, pendingTracks],
+    () => (pendingCommand ? describePendingPlay(pendingCommand, pendingTracks ?? [], t) : null),
+    [pendingCommand, pendingTracks, t],
   );
 
   const acceptPendingCommand = useCallback(async () => {
@@ -386,7 +389,7 @@ export default function PlaybackIntentBridge() {
       const tracks = pendingTracks ?? (await loadCommandTracks(command));
       if (tracks.length === 0) {
         await confirmCommand(command, "unavailable", { reason: "track_not_found" });
-        addToast({ type: "warning", title: "Playback unavailable", message: "The requested track is no longer available." });
+        addToast({ type: "warning", title: t("unavailable"), message: t("trackGone") });
         return;
       }
       // Their playback events carry the agent markers (#2812).
@@ -396,27 +399,27 @@ export default function PlaybackIntentBridge() {
       await playQueue(tracks, 0);
       applyCommandLoop(command, { setRepeatMode, setSegmentLoop });
       await confirmCommand(command, "playing", { currentTrackId: tracks[0].catalogTrackId || tracks[0].id });
-      addToast({ type: "success", title: "Agent playback started", message: `Playing "${tracks[0].title}".` });
+      addToast({ type: "success", title: t("started"), message: t("playing", { title: tracks[0].title }) });
     } catch (error) {
       await confirmCommand(command, "unavailable", { reason: "client_playback_failed" });
       addToast({
         type: "error",
-        title: "Could not start playback",
-        message: error instanceof Error ? error.message : "The browser could not start the requested track.",
+        title: t("startFailed"),
+        message: error instanceof Error ? error.message : t("startFailedBody"),
       });
     } finally {
       setPendingCommand(null);
       setPendingTracks(null);
       commandInFlightRef.current = false;
     }
-  }, [addToast, confirmCommand, loadCommandTracks, pendingCommand, pendingTracks, playQueue, setRepeatMode, setSegmentLoop]);
+  }, [addToast, confirmCommand, loadCommandTracks, pendingCommand, pendingTracks, playQueue, setRepeatMode, setSegmentLoop, t]);
 
   const declinePendingCommand = useCallback(async () => {
     const command = pendingCommand;
     if (!command) return;
     try {
       await confirmCommand(command, "blocked_by_policy", { reason: "listener_declined" });
-      addToast({ type: "info", title: "Agent playback declined", message: "The request was blocked by listener confirmation." });
+      addToast({ type: "info", title: t("declined"), message: t("blocked") });
     } catch (error) {
       console.warn("Failed to confirm declined playback command:", error);
       processedCommandIdsRef.current.add(command.commandId);
@@ -425,15 +428,15 @@ export default function PlaybackIntentBridge() {
       setPendingTracks(null);
       commandInFlightRef.current = false;
     }
-  }, [addToast, confirmCommand, pendingCommand]);
+  }, [addToast, confirmCommand, pendingCommand, t]);
 
   return (
     <ConfirmDialog
       isOpen={!!pendingCommand}
-      title={pendingPrompt?.title ?? "Play this track?"}
+      title={pendingPrompt?.title ?? t("playOne")}
       message={pendingPrompt?.message ?? ""}
-      confirmLabel="Play"
-      cancelLabel="Decline"
+      confirmLabel={t("play")}
+      cancelLabel={t("decline")}
       variant="default"
       onConfirm={acceptPendingCommand}
       onCancel={declinePendingCommand}

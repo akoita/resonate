@@ -3976,6 +3976,8 @@ model CuratorReputation {
   humanVerificationThreshold Float?
   humanVerifiedAt            DateTime?
   humanVerificationExpiresAt DateTime?
+  /// World ID nullifier hash (lowercase): one person verifies one wallet.
+  humanVerificationNullifier String?   @unique
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @updatedAt
 }

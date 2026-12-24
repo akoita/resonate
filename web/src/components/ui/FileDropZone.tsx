@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { audioFileProblem } from "../../lib/releaseUpload";
 
 /** Phones and some browsers do not know every audio type by name, so extensions are listed too. */
@@ -37,15 +38,16 @@ export function FileDropZone({
     hint,
     className,
 }: FileDropZoneProps) {
+    const t = useTranslations("FileDropZone");
     const [isDragging, setIsDragging] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const descriptionId = `file-drop-zone-description-${useId().replace(/:/g, "")}`;
     const accessibleName = ariaLabel ?? (
         directory
-            ? "Select a folder of audio files"
+            ? t("selectFolder")
             : multiple
-                ? "Select audio files"
-                : "Select an audio file"
+                ? t("selectFiles")
+                : t("selectFile")
     );
 
     const handleDragOver = useCallback(
@@ -191,12 +193,12 @@ export function FileDropZone({
             </div>
             <span className="file-drop-zone-primary">
                 {title ?? (multiple
-                    ? <>Drop audio files here or <span className="file-drop-zone-link">browse</span></>
-                    : <>Drop audio file here or <span className="file-drop-zone-link">browse</span></>)
+                    ? <>{t("dropFiles")}{" "}<span className="file-drop-zone-link">{t("browse")}</span></>
+                    : <>{t("dropFile")}{" "}<span className="file-drop-zone-link">{t("browse")}</span></>)
                 }
             </span>
             <span id={descriptionId} className="file-drop-zone-secondary">
-                {hint ?? (directory ? "Select a folder to import all audio files" : "Supports MP3, WAV, FLAC, AIFF")}
+                {hint ?? (directory ? t("folderHint") : t("formats"))}
             </span>
         </div>
     );
