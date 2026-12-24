@@ -3929,6 +3929,17 @@ export type APILibraryTrack = {
 };
 
 /** Where a file the listener put online stands. */
+/** A song the listener brought themselves that its artist released on Resonate. */
+export type CatalogMatch = {
+  /** The listener's own library row. */
+  trackId: string;
+  catalogTrackId: string;
+  releaseId: string;
+  title: string;
+  artist: string;
+  releaseTitle: string;
+};
+
 export type PersonalUploadStatus = "uploading" | "processing" | "ready" | "failed";
 
 /** A private online copy of one of the listener's own files (#3081). */

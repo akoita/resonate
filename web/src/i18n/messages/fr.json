@@ -2902,6 +2902,20 @@
     "emptyText": "Ajoutez des morceaux de cet appareil pour les écouter partout, ou explorez le catalogue.",
     "otherDevicesHint": "Pour les écouter ici, ouvrez Resonate sur cet appareil et choisissez « Écouter sur tous mes appareils »."
   },
+  "AlsoOnResonate": {
+    "found": "{count, plural, one {# de vos morceaux est aussi sur Resonate.} other {# de vos morceaux sont aussi sur Resonate.}}",
+    "why": "Quand vous écoutez la version de l’artiste, l’écoute compte pour lui.",
+    "see": "{count, plural, one {Le voir} other {Les voir}}",
+    "dismiss": "Pas maintenant",
+    "title": "Aussi sur Resonate",
+    "intro": "Ces artistes ont sorti vos morceaux sur Resonate. Ajoutez leur version à votre bibliothèque : vos propres fichiers restent tels quels.",
+    "by": "{artist}, sur {release}",
+    "save": "Ajouter à la bibliothèque",
+    "saveNamed": "Ajouter {title} à la bibliothèque",
+    "saved": "Ajouté",
+    "failed": "Certains morceaux n’ont pas pu être ajoutés. Veuillez réessayer.",
+    "close": "Fermer"
+  },
   "Dj": {
     "page": {
       "kicker": "Sessions d’écoute",
