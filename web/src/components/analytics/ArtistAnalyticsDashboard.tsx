@@ -35,7 +35,7 @@ import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
 
 type DashboardState =
   | { status: "loading"; days: number }
-  | { status: "error"; days: number; message: string; onRetry: () => void }
+  | { status: "error"; days: number; onRetry: () => void }
   | { status: "no-artist"; days: number }
   | {
       status: "ready";
@@ -81,7 +81,7 @@ export default function ArtistAnalyticsDashboard(props: Props) {
       </header>
 
       {props.status === "loading" ? <LoadingDashboard /> : null}
-      {props.status === "error" ? <ErrorDashboard message={props.message} onRetry={props.onRetry} /> : null}
+      {props.status === "error" ? <ErrorDashboard onRetry={props.onRetry} /> : null}
       {props.status === "no-artist" ? <NoArtistDashboard /> : null}
       {props.status === "ready" ? <ReadyDashboard data={props.data} platformFeeBps={props.platformFeeBps} /> : null}
     </main>
@@ -96,7 +96,6 @@ function ReadyDashboard({
   platformFeeBps?: bigint | number | null;
 }) {
   const topTrack = data.topTracks[0] ?? data.trackPerformance[0] ?? null;
-  const sourceLabel = data.meta.source === "bigquery" ? "BigQueryFactTable" : "LocalEventLedger";
   const freshnessLabel = formatFreshness(data.meta.freshness.asOf, data.meta.freshness.lagSeconds);
   // `totalPayoutUsd` is the gross settled sale amount (payoutBasis "gross_settled"), not
   // the artist's net share, so it is labelled as gross sales (#2144).
@@ -107,12 +106,6 @@ function ReadyDashboard({
   if (data.meta.isEmpty) {
     return (
       <>
-        <StatusStrip
-          sourceLabel={sourceLabel}
-          freshnessLabel="No events yet"
-          windowLabel={formatWindow(data.meta.timeWindow.from, data.meta.timeWindow.to)}
-          cacheLabel={cacheLabel(data.meta.cache.hit)}
-        />
         <ArtistActionCockpit artistId={data.summary.artistId} actions={actions} />
         <SceneScoutStatus data={data} />
         <ShowInterestPanel data={data} />
@@ -126,10 +119,8 @@ function ReadyDashboard({
   return (
     <>
       <StatusStrip
-        sourceLabel={sourceLabel}
         freshnessLabel={freshnessLabel}
         windowLabel={formatWindow(data.meta.timeWindow.from, data.meta.timeWindow.to)}
-        cacheLabel={cacheLabel(data.meta.cache.hit)}
       />
 
       <ArtistActionCockpit artistId={data.summary.artistId} actions={actions} />
@@ -190,7 +181,7 @@ function ReadyDashboard({
           <div className="sources-list">
             {data.sources.length === 0 ? (
               <p style={{ opacity: 0.4, padding: "20px 0", textAlign: "center", fontSize: "13px" }}>
-                No playback source dimensions yet.
+                Where people play your music from shows here.
               </p>
             ) : (
               data.sources.map((source) => {
@@ -365,13 +356,13 @@ function ArtistActionCockpit({ artistId, actions }: { artistId: string; actions:
       <section className="artist-action-cockpit" aria-label="Recommended artist actions">
         <div className="artist-action-cockpit__header">
           <div>
-            <p className="artist-action-cockpit__eyebrow">Action Cockpit</p>
+            <p className="artist-action-cockpit__eyebrow">For you</p>
             <h2>Recommended next actions</h2>
           </div>
           <span className="artist-action-cockpit__privacy">Aggregate signals only</span>
         </div>
         <p className="artist-action-cockpit__empty">
-          Action recommendations appear once aggregate catalog, playback, marketplace, or community signals are available.
+          Suggestions appear here once people start listening to your music.
         </p>
       </section>
     );
@@ -381,7 +372,7 @@ function ArtistActionCockpit({ artistId, actions }: { artistId: string; actions:
     <section className="artist-action-cockpit" aria-label="Recommended artist actions">
       <div className="artist-action-cockpit__header">
         <div>
-          <p className="artist-action-cockpit__eyebrow">Action Cockpit</p>
+          <p className="artist-action-cockpit__eyebrow">For you</p>
           <h2>Recommended next actions</h2>
         </div>
         <span className="artist-action-cockpit__privacy">Aggregate signals only</span>
@@ -458,16 +449,13 @@ function LoadingDashboard() {
   );
 }
 
-function ErrorDashboard({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorDashboard({ onRetry }: { onRetry: () => void }) {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }} role="alert">
-      <p style={{ color: "var(--r-error)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        Analytics Unavailable
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Could not load artist metrics</h2>
-      <p style={{ opacity: 0.6, fontSize: "13px", margin: "8px 0 20px" }}>{message}</p>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>We couldn&apos;t load your numbers</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 20px" }}>Nothing is lost. Check your connection, then try again.</p>
       <button type="button" className="wallet-connect-btn" onClick={onRetry}>
-        Retry Synchronization
+        Try again
       </button>
     </section>
   );
@@ -476,15 +464,12 @@ function ErrorDashboard({ message, onRetry }: { message: string; onRetry: () => 
 function NoArtistDashboard() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        No Artist Profile
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Create an artist profile to see analytics</h2>
-      <p style={{ opacity: 0.6, fontSize: "13px", margin: "8px 0 20px" }}>
-        Metrics are scoped to the artist account that owns the catalog.
+      <h2 style={{ fontSize: "20px", margin: 0 }}>Set up your artist profile first</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 20px" }}>
+        Plays and sales of your music show here once you have released some.
       </p>
       <Link className="wallet-connect-btn" href="/artist/onboarding" style={{ display: "inline-block", textDecoration: "none" }}>
-        Open Artist Onboarding
+        Set up my profile
       </Link>
     </section>
   );
@@ -493,13 +478,13 @@ function NoArtistDashboard() {
 function EmptyDashboard({ days }: { days: number }) {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-on-surface-muted)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        No Playback Events
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>No plays or sales in the last {days} days</h2>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>No plays or sales in the last {days} days</h2>
       <p style={{ opacity: 0.6, fontSize: "13px", marginTop: "8px" }}>
-        Once listeners play tracks or stablecoin settlements complete, this page will fill dynamically.
+        This page fills in by itself once people play or buy your music. Share a release to get it going.
       </p>
+      <Link className="wallet-connect-btn" href="/artist/catalog" style={{ display: "inline-block", marginTop: "16px", padding: "8px 24px", textDecoration: "none" }}>
+        See my releases
+      </Link>
     </section>
   );
 }
@@ -536,34 +521,22 @@ function Kpi({ label, value, detail, note }: { label: string; value: string; det
 }
 
 function StatusStrip({
-  sourceLabel,
   freshnessLabel,
   windowLabel,
-  cacheLabel,
 }: {
-  sourceLabel: string;
   freshnessLabel: string;
   windowLabel: string;
-  cacheLabel: string;
 }) {
   return (
     <div className="glass-metadata-bar">
       <div className="metadata-item">
-        <span>Source:</span>
-        <strong>{sourceLabel}</strong>
-      </div>
-      <div className="metadata-item">
         <span className="metadata-dot pulsing" />
-        <span>Freshness:</span>
+        <span>Updated:</span>
         <strong>{freshnessLabel}</strong>
       </div>
       <div className="metadata-item">
-        <span>Window:</span>
+        <span>Period:</span>
         <strong>{windowLabel}</strong>
-      </div>
-      <div className="metadata-item">
-        <span>Cache:</span>
-        <strong>{cacheLabel}</strong>
       </div>
     </div>
   );
@@ -647,7 +620,7 @@ function PlaysChart({ points }: { points: ArtistAnalyticsDashboardData["playsOve
   };
 
   if (points.length === 0) {
-    return <div className="analytics-chart-empty">No time-series rows yet</div>;
+    return <div className="analytics-chart-empty">No plays to draw yet</div>;
   }
 
   const formattedDate = (d: string) => {
@@ -962,17 +935,13 @@ function totalSourcePlays(sources: ArtistAnalyticsDashboardData["sources"]) {
   return sources.reduce((total, source) => total + source.plays, 0);
 }
 
-function cacheLabel(hit: boolean) {
-  return hit ? "Cache: reused" : "Cache: refreshed";
-}
-
 
 function formatFreshness(asOf: string | null, lagSeconds: number | null) {
   if (!asOf) {
-    return "No rows";
+    return "No plays yet";
   }
   if (lagSeconds === null) {
-    return `As of ${formatDateTime(asOf)}`;
+    return `${formatDateTime(asOf)}`;
   }
   if (lagSeconds < 90) {
     return "Live";
@@ -983,7 +952,7 @@ function formatFreshness(asOf: string | null, lagSeconds: number | null) {
   if (lagSeconds < 86400) {
     return `${Math.round(lagSeconds / 3600)} hr delayed`;
   }
-  return `As of ${formatDateTime(asOf)}`;
+  return `${formatDateTime(asOf)}`;
 }
 
 function formatWindow(from: string, to: string) {

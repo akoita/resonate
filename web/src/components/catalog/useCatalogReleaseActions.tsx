@@ -14,6 +14,7 @@ import {
   useSavedTrackIndex,
 } from "../../lib/savedTrackIndex";
 import { useAuth } from "../auth/AuthProvider";
+import { useRequireSignIn } from "../auth/useRequireSignIn";
 import { useAddToPlaylist } from "../library/useAddToPlaylist";
 import { useToast } from "../ui/Toast";
 import type { CatalogCardAction } from "./CatalogReleaseCard";
@@ -40,6 +41,7 @@ export function useCatalogReleaseActions() {
   const { addToast } = useToast();
   const { openAddToPlaylist } = useAddToPlaylist();
   const { token } = useAuth();
+  const requireSignIn = useRequireSignIn();
   const saved = useSavedTrackIndex(token);
 
   const saveToLibrary = useCallback(
@@ -52,6 +54,8 @@ export function useCatalogReleaseActions() {
         });
         return;
       }
+
+      if (!requireSignIn("Your library is part of your account.")) return;
 
       setSavingKey(key);
       try {
@@ -72,7 +76,7 @@ export function useCatalogReleaseActions() {
         setSavingKey(null);
       }
     },
-    [addToast],
+    [addToast, requireSignIn],
   );
 
   const removeFromLibrary = useCallback(

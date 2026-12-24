@@ -1257,7 +1257,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Artists also see their content-protection stakes: funds locked to back the authenticity of their releases. Each row shows the deposit in the currency paid (usually a stablecoin such as USDC), when it was placed, and its status. See Rights & content protection.",
+            text: "Once you have placed a stake on a release, My Stakes appears here: funds locked to back the authenticity of your music. Each row shows the deposit in the currency paid (usually a stablecoin such as USDC), when it was placed, and its status. See Rights & content protection.",
           },
           {
             kind: "list",
@@ -1553,7 +1553,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "definitions",
             items: [
-              { term: "Play, Save, Share", description: "First under the title. Save keeps the release in your library; Share opens your channels and a link to copy. Queue and Add to playlist sit beside them." },
+              { term: "Play, Save, Share", description: "First under the title. Save keeps the release in your library, once you are signed in; Share opens your channels and a link to copy. Queue and Add to playlist sit beside them." },
               { term: "The artist's note", description: "Their words about the opening track or, without one, from their profile." },
               { term: "Credits and More by", description: "Below the tracks: label, date and songwriters, then the artist's other releases." },
               { term: "About this release", description: "One plain line on the rights. Open See every detail for each signal, and use Report this release if something is wrong." },
@@ -5672,7 +5672,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Deposits and upload limits",
-            text: "When publishing takes no Content Protection deposit, the Upload page shows no deposit step, and your release is still attested.",
+            text: "When publishing takes no Content Protection deposit, the Upload page shows no deposit step, and your release is still attested. When it takes one, confirm the amount in the Refundable deposit box before you press Publish. You claim it back from the Wallet.",
           },
           {
             kind: "list",

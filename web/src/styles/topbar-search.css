@@ -247,6 +247,8 @@
   }
 
   .app-topbar .wallet-connect-btn {
+    /* Start from the width of the words, so the longer label keeps its padding. */
+    flex: 1 1 auto;
     min-width: 0;
     padding-inline: 10px;
     font-size: 13px;

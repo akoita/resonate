@@ -9,7 +9,9 @@ issues: [1968, 1970]
 
 A listener can follow an artist. The feature is deliberately minimal: its purpose
 is to give [Scene Scout](scene_scout.md) city demand and the first-listener
-reception summary a canonical, consent-governed follow signal. There is **no
+reception summary a canonical, consent-governed follow signal. On a release page
+the button follows the **credited** artist, not the profile that uploaded it (a
+manager or a label can upload for someone else). There is **no
 feed, no notification and no public follower count** (small counts could identify
 listeners), and no endpoint lists or counts an artist's followers.
 
@@ -19,8 +21,8 @@ listeners), and no endpoint lists or counts an artist's followers.
   subject.
 - `PUT /artists/:artistId/follow` follows (idempotent). The optional body is
   `{ releaseId?, trackId?, source?, geo? }`. Release and track context are kept
-  only when they belong to that artist's own catalog; otherwise they are dropped
-  silently. `geo` is the listener's user-declared city, handled like the `geo` on
+  only when the release is the artist's own or credits them; otherwise they are
+  dropped silently. `geo` is the listener's user-declared city, handled like the `geo` on
   the browser telemetry routes.
 - `DELETE /artists/:artistId/follow` unfollows (idempotent).
 - An unknown artist is `404`; following a profile the caller owns or manages

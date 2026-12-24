@@ -870,9 +870,9 @@ export default function Home() {
                   {campaignDisplayTitle(activeHeroCampaign)}
                 </h2>
                 <p className="ng-hero__body">
-                  {activeHeroCampaign.tagline} Lock funds in a smart contract to
-                  bring this show to life — if the threshold isn&apos;t met,
-                  refunds open automatically and every backer can claim theirs.
+                  {activeHeroCampaign.tagline} Back it to help make it happen. If
+                  it doesn&apos;t reach its goal, every backer can claim their
+                  money back.
                 </p>
                 <div className="ng-hero__actions">
                   {/* #3026: an open show leads, and music is still one tap away. */}

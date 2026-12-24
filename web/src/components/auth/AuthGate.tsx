@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { useTranslations } from "next-intl";
+import { requestCreateAccount } from "../../lib/hostedKernelAccount";
 import ServiceStatusLine from "../notifications/ServiceStatusLine";
 
 /**
@@ -70,7 +71,9 @@ export default function AuthGate({
             {t("signIn")}
           </span>
         </button>
-        <p className="auth-new-here">{t("gateNewHere")}</p>
+        <button type="button" className="wallet-connect-btn signup" onClick={requestCreateAccount}>
+          <span className="wallet-connect-btn-content">{t("createAccount")}</span>
+        </button>
       </div>
       <ServiceStatusLine />
       {status === "error" && error ? (

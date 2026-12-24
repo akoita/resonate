@@ -183,7 +183,6 @@
     "signingIn": "Connexion…",
     "gateLabel": "Votre compte",
     "gateDefault": "Connectez-vous pour continuer.",
-    "gateNewHere": "Nouveau sur Resonate ? Choisissez Créer un compte en haut de la page.",
     "chipLabel": "Connecté. Ouvrir votre compte.",
     "chipLabelNamed": "Connecté en tant que {name}. Ouvrir votre compte.",
     "legal": "En créant un compte, vous acceptez les <terms>Conditions</terms> et prenez connaissance de la <privacy>Politique de confidentialité</privacy> et de la <refunds>Politique de remboursement</refunds>.",

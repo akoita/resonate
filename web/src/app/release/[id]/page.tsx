@@ -62,6 +62,7 @@ import { useToast } from "../../../components/ui/Toast";
 // import { addTracksByCriteria } from "../../../lib/playlistStore";
 import { formatDuration } from "../../../lib/metadataExtractor";
 import { useAuth } from "../../../components/auth/AuthProvider";
+import { useRequireSignIn } from "../../../components/auth/useRequireSignIn";
 import { artistCreditHref, creditedArtistForName, libraryAlbumHref, publicReleaseHref } from "../../../lib/artistRoutes";
 import { displayGenre, formatReleaseType, getCatalogReleaseArtworkUrl } from "../../../lib/catalogDisplay";
 import { seesFullRightsPanel } from "../../../lib/releaseRights";
@@ -445,6 +446,7 @@ function ReleaseDetailsContent() {
   const queueActions = useQueueActions();
   const { addToast } = useToast();
   const { token, userId, openAccount, role } = useAuth();
+  const requireSignIn = useRequireSignIn();
   const t = useTranslations("Release");
   const locale = useLocale();
   const { surfaces } = useProductSurfaces();
@@ -1512,20 +1514,21 @@ function ReleaseDetailsContent() {
 
   const handleSaveToLibrary = async () => {
     if (!release?.tracks) return;
+    if (!requireSignIn("Your library is part of your account.")) return;
     try {
       const allTracks = await Promise.all(release.tracks.map((t) => mapToPlayableLocalTrack(t)));
       await saveTracksMetadata(allTracks, "remote");
       setIsReleaseSaved(true);
       addToast({
-        title: "Success",
-        message: `Saved ${allTracks.length} tracks to library`,
+        title: "Saved to your library",
+        message: `${allTracks.length} track${allTracks.length === 1 ? "" : "s"} from ${release.title}`,
         type: "success",
       });
     } catch (error) {
       console.error("Failed to save to library:", error);
       addToast({
-        title: "Error",
-        message: "Failed to save to library",
+        title: "Couldn't save",
+        message: "Please try again.",
         type: "error",
       });
     }
@@ -1895,7 +1898,13 @@ function ReleaseDetailsContent() {
   useRecordRecentView(recentReleaseView);
 
   if (loading) return <div className="loading-state">{t("loading")}</div>;
-  if (!release) return <div className="error-state">Release not found.</div>;
+  if (!release) return (
+      <div className="page-not-found" role="status">
+        <h1>Release not found</h1>
+        <p>It may have been taken down, or the link may have a typo.</p>
+        <Link href="/catalog" className="ui-btn ui-btn-primary">Browse the catalog</Link>
+      </div>
+    );
   const releaseNoun = releaseActionNoun(release.type);
   const displayedReleaseArtist = getReleaseArtistCredit(release);
   const releaseArtistHref = artistCreditHref(displayedReleaseArtist, release);
@@ -2169,7 +2178,7 @@ function ReleaseDetailsContent() {
               );
             })()}
             <FollowArtistButton
-              artistId={release.artist?.id || release.artistId}
+              artistId={creditedArtist?.id ?? release.artist?.id ?? release.artistId}
               releaseId={release.id}
               source="release_page"
               hidden={isOwner || Boolean(isCatalogOwner)}
@@ -3080,7 +3089,11 @@ function ReleaseDetailsContent() {
                         onClick={(e) => e.stopPropagation()}
                       >
                         {track.stems && track.stems.length > 0 && (
-                          <RemixCta trackId={track.id} trackTitle={track.title} />
+                          <RemixCta
+                            trackId={track.id}
+                            trackTitle={track.title}
+                            hideWhenLicenseRequired={!licencesOnSale}
+                          />
                         )}
                         <TrackActionMenu
                           actions={[

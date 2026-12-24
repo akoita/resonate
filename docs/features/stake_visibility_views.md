@@ -163,7 +163,7 @@ Fetches from backend (`/api/metadata/stakes/analytics/{address}`).
 | Endpoint                                        | Status      | Fallback                |
 | ----------------------------------------------- | ----------- | ----------------------- |
 | `GET /metadata/content-protection/release/{id}` | Implemented | Says it couldn't load   |
-| `GET /metadata/stakes/{address}`                | Implemented | Shows "No stakes found" |
+| `GET /metadata/stakes/{address}`                | Implemented | Hides the card       |
 | `GET /metadata/stakes/analytics/{address}`      | Implemented | Shows empty dashboard   |
 
 ## Testing

@@ -292,8 +292,8 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
           {onBack ? (
             <Button variant="primary" onClick={onBack}>Back to Playlists</Button>
           ) : (
-            <Link href="/library?tab=playlists" className="ui-btn ui-btn-primary">
-              Go to your library
+            <Link href={token ? "/library?tab=playlists" : "/catalog"} className="ui-btn ui-btn-primary">
+              {token ? "Go to your library" : "Browse the catalog"}
             </Link>
           )}
         </div>

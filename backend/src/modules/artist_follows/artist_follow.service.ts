@@ -28,6 +28,11 @@ interface FollowContext {
   trackId?: string;
 }
 
+/** Releases that are this artist's own, or that credit them. */
+function releaseOf(artistId: string): Prisma.ReleaseWhereInput {
+  return { OR: [{ artistId }, { artistCredits: { some: { artistId } } }] };
+}
+
 /**
  * Artist follow state and its ledger events (#1968).
  *
@@ -105,28 +110,30 @@ export class ArtistFollowService {
   }
 
   /**
-   * Release/track context is kept only when it belongs to this artist's own
-   * catalog, using the same ownership Scene Scout measures (`Release.artistId`).
+   * Release/track context is kept only when the release belongs to this artist
+   * (`Release.artistId`) or credits them (`ReleaseArtistCredit`): a release
+   * uploaded by a manager or label profile names its artist in the credits.
+   * Scene Scout applies its own, narrower ownership check when it counts.
    * A track wins over a release because it resolves to its real release.
    */
   private async resolveFollowContext(artistId: string, input: FollowArtistDto): Promise<FollowContext> {
     const trackId = input.trackId?.trim();
     if (trackId) {
-      const track = await prisma.track.findUnique({
-        where: { id: trackId },
-        select: { id: true, releaseId: true, release: { select: { artistId: true } } },
+      const track = await prisma.track.findFirst({
+        where: { id: trackId, release: releaseOf(artistId) },
+        select: { id: true, releaseId: true },
       });
-      if (track && track.release.artistId === artistId) {
+      if (track) {
         return { releaseId: track.releaseId, trackId: track.id };
       }
     }
     const releaseId = input.releaseId?.trim();
     if (releaseId) {
-      const release = await prisma.release.findUnique({
-        where: { id: releaseId },
-        select: { id: true, artistId: true },
+      const release = await prisma.release.findFirst({
+        where: { id: releaseId, ...releaseOf(artistId) },
+        select: { id: true },
       });
-      if (release && release.artistId === artistId) {
+      if (release) {
         return { releaseId: release.id };
       }
     }

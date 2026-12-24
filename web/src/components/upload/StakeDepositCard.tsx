@@ -15,9 +15,10 @@ interface StakeDepositCardProps {
   trustTier: TrustTier | null;
   loading: boolean;
   stakeAssetLabel?: string | null;
-  stakeAssetKind?: "stablecoin" | "native";
   maxListingPriceLabel?: string | null;
   stakeTrackCount?: number;
+  /** Publish was pressed before the deposit was confirmed: say what is missing. */
+  confirmationMissing?: boolean;
   /** Called when user acknowledges the stake requirement. */
   onStakeAcknowledged?: () => void;
 }
@@ -33,9 +34,9 @@ export default function StakeDepositCard({
   trustTier,
   loading,
   stakeAssetLabel,
-  stakeAssetKind = "native",
   maxListingPriceLabel,
   stakeTrackCount = 1,
+  confirmationMissing = false,
   onStakeAcknowledged,
 }: StakeDepositCardProps) {
   const [acknowledged, setAcknowledged] = useState(false);
@@ -44,9 +45,9 @@ export default function StakeDepositCard({
       <div style={cardStyle}>
         <div style={headerStyle}>
           <span style={iconStyle}>🔒</span>
-          <span style={{ fontWeight: 600, fontSize: "14px" }}>Content Protection Stake</span>
+          <span style={{ fontWeight: 600, fontSize: "14px" }}>Refundable deposit</span>
         </div>
-        <div style={{ opacity: 0.5, fontSize: "13px" }}>Loading stake policy...</div>
+        <div style={{ opacity: 0.5, fontSize: "13px" }}>Checking whether a deposit is needed…</div>
       </div>
     );
   }
@@ -61,27 +62,26 @@ export default function StakeDepositCard({
   const isWaived = trustTier.stakeAmountWei === "0";
   // #2659: publishing takes no deposit on this deployment, for every tier.
   const noDeposit = Boolean(trustTier.depositWaived);
-  const stakeLabelPrefix = stakeAssetKind === "stablecoin" ? "Total Stablecoin Stake Required" : "Total Native ETH Stake Required";
 
   return (
     <div style={cardStyle}>
       <div style={headerStyle}>
         <span style={iconStyle}>🛡️</span>
-        <span style={{ fontWeight: 600, fontSize: "14px" }}>Content Protection</span>
+        <span style={{ fontWeight: 600, fontSize: "14px" }}>{isWaived ? "Deposit" : "Refundable deposit"}</span>
         {isWaived && (
           <span style={{ marginLeft: "auto", color: "#10b981", fontSize: "12px" }}>
-            {noDeposit ? "✓ No deposit" : "✓ Waived"}
+            {noDeposit ? "✓ No deposit" : "✓ Not needed"}
           </span>
         )}
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Economic Trust Tier</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>Account level</span>
         <span style={{ fontWeight: 600, fontSize: "13px", color: tierColor }}>{tierLabel}</span>
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>{noDeposit ? "Deposit" : stakeLabelPrefix}</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>Deposit</span>
         <span style={{
           fontWeight: 600,
           fontSize: "13px",
@@ -92,16 +92,16 @@ export default function StakeDepositCard({
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Escrow Period</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>Held for</span>
         <span style={{ fontWeight: 500, fontSize: "13px" }}>{trustTier.escrowDays} days</span>
       </div>
 
       <div style={rowStyle}>
         <span
           style={{ opacity: 0.6, fontSize: "12px" }}
-          title="Your maximum listing price per unit is derived from the active Content Protection stake for this release."
+          title="The most you can ask for one copy of this release. It depends on the deposit."
         >
-          Max Listing Price
+          Highest price you can set
         </span>
         <span style={{ fontWeight: 500, fontSize: "13px" }}>{maxListingPrice}</span>
       </div>
@@ -111,21 +111,26 @@ export default function StakeDepositCard({
         padding: "10px 12px",
         background: "rgba(255,255,255,0.03)",
         borderRadius: "8px",
-        fontSize: "11px",
+        fontSize: "12px",
         lineHeight: "1.5",
-        opacity: 0.5,
+        opacity: 0.75,
       }}>
         {noDeposit ? (
-          <>Publishing takes no deposit. Your release is still attested on-chain, revenue is held in escrow for {trustTier.escrowDays} days, and your max listing price per unit is <strong>{maxListingPrice}</strong>. New accounts have upload limits until they are verified. Attesting does not independently verify ownership rights.</>
+          <>Publishing takes no deposit. Your statement that the music is yours is still recorded publicly, money from sales is held for {trustTier.escrowDays} days, and the highest price you can set is <strong>{maxListingPrice}</strong>. New accounts have upload limits until they are verified. None of this checks who owns the rights.</>
         ) : isWaived ? (
-          <>Your economic trust tier waives the stake requirement. Revenue is held in escrow for {trustTier.escrowDays} days, and listings remain uncapped unless a stake is later configured. This tier does not independently verify ownership rights.</>
+          <>Your account level needs no deposit. Money from sales is held for {trustTier.escrowDays} days. This does not check who owns the rights.</>
         ) : (
-          <>A refundable stake of <strong style={{ color: "#f59e0b" }}>{stakeLabel}</strong> will be deposited
-            on publish for {stakeTrackCount} release track{stakeTrackCount === 1 ? "" : "s"} to discourage abuse and fund dispute accountability. Revenue is held in escrow for {trustTier.escrowDays} days.
-            This stake policy does not independently verify ownership rights.
-            Your current max listing price per unit is <strong>{maxListingPrice}</strong>.</>
+          <>Publishing {stakeTrackCount === 1 ? "this track" : `these ${stakeTrackCount} tracks`} sets aside <strong style={{ color: "#f59e0b" }}>{stakeLabel}</strong> to
+            show the music is yours. You can claim it back from your Wallet after {trustTier.escrowDays} days. If someone reports the
+            release, it waits until the report is settled, and you lose it if the report is upheld. Money from sales is held for the same time. The deposit does not check who owns the rights.</>
         )}
       </div>
+
+      {confirmationMissing && !isWaived && !acknowledged ? (
+        <p role="alert" style={{ margin: "14px 0 0", fontSize: "13px", fontWeight: 600, color: "var(--r-error)" }}>
+          One step left: confirm the deposit, then press Publish again.
+        </p>
+      ) : null}
 
       {/* Acknowledge button for non-waived stakes */}
       {!isWaived && !acknowledged && onStakeAcknowledged && (
@@ -149,7 +154,7 @@ export default function StakeDepositCard({
             transition: "all 0.2s",
           }}
         >
-          I understand — {stakeLabel} will be deposited on publish
+          OK, set aside {stakeLabel} when I publish
         </button>
       )}
 
@@ -162,7 +167,7 @@ export default function StakeDepositCard({
           fontSize: "11px",
           color: "#10b981",
         }}>
-          ✓ Stake requirement acknowledged — {stakeLabel} will be deposited on publish
+          ✓ Confirmed. {stakeLabel} is set aside when you publish.
         </div>
       )}
 

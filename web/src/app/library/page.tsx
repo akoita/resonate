@@ -61,6 +61,7 @@ import { usePlayNow } from "../../components/player/QueueDropLanes";
 import { offerQueueDrag } from "../../lib/queueDrag";
 import { useUIStore } from "../../lib/uiStore";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { RemixCta } from "../../components/remix/RemixCta";
 import {
     fetchOwnedCollectionStems,
@@ -174,6 +175,7 @@ function LibraryPageContent() {
     const lastClickedTrackIdRef = useRef<string | null>(null);
     const trackListRef = useRef<HTMLDivElement | null>(null);
     const { address, token, smartAccountAddress } = useAuth();
+    const { surfaces } = useProductSurfaces();
     useZeroDev();
     
     // Remote collection state
@@ -268,6 +270,12 @@ function LibraryPageContent() {
     // Grouped data from filtered tracks
     const artists = useMemo(() => groupByArtist(filteredTracks), [filteredTracks]);
     const albums = useMemo(() => groupByAlbum(filteredTracks), [filteredTracks]);
+
+    // The heading and the tabs count the whole library, whichever tab or search is open.
+    const libraryCounts = useMemo(() => {
+        const shown = unifiedTracks.filter((t) => !t.stemType && (showOtherDeviceTracks || !isOnOtherDevice(t)));
+        return { artists: groupByArtist(shown).length, albums: groupByAlbum(shown).length };
+    }, [unifiedTracks, showOtherDeviceTracks]);
 
     const loadTracks = async () => {
         setLoading(true);
@@ -846,7 +854,7 @@ function LibraryPageContent() {
                             e.dataTransfer.effectAllowed = "copy";
                         }}
                     >
-                        <div style={{ width: 28, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div className="library-item-select">
                             <input
                                 type="checkbox"
                                 checked={isMultiSelected}
@@ -1272,9 +1280,9 @@ function LibraryPageContent() {
                             <p className="library-summary">
                                 {unifiedTracks.length} {unifiedTracks.length === 1 ? "track" : "tracks"}
                                 {" · "}
-                                {artists.length} {artists.length === 1 ? "artist" : "artists"}
+                                {libraryCounts.artists} {libraryCounts.artists === 1 ? "artist" : "artists"}
                                 {" · "}
-                                {albums.length} {albums.length === 1 ? "album" : "albums"}
+                                {libraryCounts.albums} {libraryCounts.albums === 1 ? "album" : "albums"}
                             </p>
                         </div>
                         <div className="library-header-actions">
@@ -1326,7 +1334,7 @@ function LibraryPageContent() {
                                 onClick={() => router.push(libraryArtistsHref())}
                             >
                                 Artists{" "}
-                                <span className="library-tab__count">{artists.length}</span>
+                                <span className="library-tab__count">{libraryCounts.artists}</span>
                             </button>
                             <button
                                 className={`library-tab ${activeTab === "albums" ? "active" : ""}`}
@@ -1334,7 +1342,7 @@ function LibraryPageContent() {
                                 onClick={() => router.push(libraryAlbumsHref())}
                             >
                                 Albums{" "}
-                                <span className="library-tab__count">{albums.length}</span>
+                                <span className="library-tab__count">{libraryCounts.albums}</span>
                             </button>
                             <button
                                 className={`library-tab ${activeTab === "playlists" ? "active" : ""}`}
@@ -1453,11 +1461,13 @@ function LibraryPageContent() {
                                         </div>
                                         <h2 className="library-empty__title">Stems you buy appear here</h2>
                                         <p className="library-empty__text">
-                                            Buy a stem in the marketplace and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up.
+                                            {surfaces.stemPurchases
+                                                ? "A stem is one part of a song, like the drums or the voice. Buy one and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up."
+                                                : "A stem is one part of a song, like the drums or the voice. Stems are not on sale yet, but you can already hear the parts of most songs in the player."}
                                         </p>
                                         <div className="library-empty__actions">
-                                            <Link href="/crates?tab=stems">
-                                                <Button variant="primary">Browse stems</Button>
+                                            <Link href={surfaces.stemPurchases ? "/crates?tab=stems" : "/catalog"} className="ui-btn ui-btn-primary">
+                                                {surfaces.stemPurchases ? "Browse stems" : "Browse the catalog"}
                                             </Link>
                                         </div>
                                     </div>
@@ -1475,15 +1485,11 @@ function LibraryPageContent() {
                                     </div>
                                     <h2 className="library-empty__title">Your library is quiet</h2>
                                     <p className="library-empty__text">
-                                        Index a local music folder to play your own files and train the AI DJ, or explore the on-chain catalog to start collecting stems and releases.
+                                        Save music you like from the catalog and it waits for you here. You can also add a folder of your own music files.
                                     </p>
                                     <div className="library-empty__actions">
-                                        <Link href="/settings">
-                                            <Button variant="primary">Add a music folder</Button>
-                                        </Link>
-                                        <Link href="/">
-                                            <Button variant="ghost">Browse the catalog</Button>
-                                        </Link>
+                                        <Link href="/catalog" className="ui-btn ui-btn-primary">Browse the catalog</Link>
+                                        <Link href="/settings" className="ui-btn ui-btn-ghost">Add a music folder</Link>
                                     </div>
                                 </div>
                             ) : activeTab !== "playlists" && activeTab !== "ai_creations" && filteredTracks.length === 0 ? (

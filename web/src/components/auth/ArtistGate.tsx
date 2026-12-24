@@ -113,11 +113,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             </svg>
                         </div>
                     </div>
-                    <h2 className="gate-title">Couldn&apos;t verify your artist profile</h2>
+                    <h2 className="gate-title">Couldn&apos;t open your artist profile</h2>
                     <p className="gate-description">
                         {errorMessage?.includes("API 401")
-                            ? "Your session expired while checking your artist account. Sign in again, then retry."
-                            : "The app lost contact with the backend while checking your artist account. Retry once the dev servers have settled."}
+                            ? "Your session expired while checking your artist account. Sign out, sign in again, then come back here."
+                            : "We couldn't reach Resonate to check your artist profile. Check your connection, then try again."}
                     </p>
                     <div className="gate-actions">
                         <Button
@@ -126,7 +126,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             className="gate-submit-btn"
                         >
                             <span className="btn-content">
-                                Retry
+                                Try again
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                     <polyline points="23 4 23 10 17 10"></polyline>
                                     <polyline points="1 20 1 14 7 14"></polyline>
@@ -252,11 +252,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             </svg>
                         </div>
                     </div>
-                    <h2 className="gate-title">{agreement ? "One step before you upload" : "Artist Profile Required"}</h2>
+                    <h2 className="gate-title">{agreement ? "One step before you upload" : "Set up your artist profile"}</h2>
                     <p className="gate-description">
                         {agreement
                             ? "Read the artist participation agreement and choose how your music may be used."
-                            : "To share your music with the world and manage your tracks, you first need to create your artist identity."}
+                            : "Your releases appear under your artist name. Choose it first, then upload. It takes about a minute."}
                     </p>
                     <Button
                         onClick={navigateToOnboarding}
@@ -264,7 +264,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         className="gate-submit-btn"
                     >
                         <span className="btn-content">
-                            {agreement ? "Read the agreement" : "Create Artist Profile"}
+                            {agreement ? "Read the agreement" : "Set up my profile"}
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>

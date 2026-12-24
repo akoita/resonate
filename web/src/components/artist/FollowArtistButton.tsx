@@ -43,7 +43,7 @@ export function FollowArtistButtonView({
         disabled={state === "loading" || pending}
         title={
           state === "signed_out"
-            ? "Connect to follow this artist"
+            ? "Sign in to follow this artist"
             : following
               ? "Stop following this artist"
               : "Follow this artist"

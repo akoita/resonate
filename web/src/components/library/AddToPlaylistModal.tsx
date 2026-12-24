@@ -13,6 +13,8 @@ import {
 } from "../../lib/playlistStore";
 import { LocalTrack } from "../../lib/localLibrary";
 import { useToast } from "../ui/Toast";
+import { useAuth } from "../auth/AuthProvider";
+import { requestCreateAccount } from "../../lib/hostedKernelAccount";
 import { PromptModal } from "../ui/PromptModal";
 
 interface AddToPlaylistModalProps {
@@ -30,6 +32,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
         type: "playlist" | "folder";
     }>({ isOpen: false, title: "", type: "playlist" });
     const { addToast } = useToast();
+    const { token, sessionChecked, login } = useAuth();
 
     useEffect(() => {
         if (tracks && tracks.length > 0) {
@@ -125,6 +128,32 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
 
     if (!tracks || tracks.length === 0) return null;
 
+    // Playlists live in an account: one made here signed out would stay in this
+    // browser, out of reach of the Library page.
+    if (sessionChecked && !token) {
+        return (
+            <div className="playlist-modal-overlay" onClick={onClose}>
+                <div
+                    className="playlist-modal redesigned"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="playlist-sign-in-title"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="playlist-modal-header">
+                        <h3 id="playlist-sign-in-title">Sign in to make playlists</h3>
+                        <p className="playlist-modal-sign-in">Playlists are part of your account, so you find them on every device.</p>
+                    </div>
+                    <div className="playlist-modal-footer playlist-modal-footer--sign-in">
+                        <Button variant="primary" autoFocus onClick={() => { onClose(); void login(); }}>Sign in</Button>
+                        <Button variant="ghost" onClick={() => { onClose(); requestCreateAccount(); }}>Create account</Button>
+                        <Button variant="ghost" onClick={onClose}>Not now</Button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     const displayTitle = tracks.length === 1 ? tracks[0].title : `${tracks.length} tracks`;
 
     return (
@@ -164,7 +193,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                 <div className="playlist-modal-list custom-scrollbar">
                     {filteredPlaylists.length === 0 ? (
                         <div className="empty-results">
-                            {searchQuery ? `No results for "${searchQuery}"` : "No playlists found."}
+                            {searchQuery ? `No results for "${searchQuery}"` : "No playlists yet. Choose New Playlist to make your first one."}
                         </div>
                     ) : (
                         filteredPlaylists.map((playlist) => (
@@ -203,6 +232,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                 isOpen={namingModal.isOpen}
                 title={namingModal.title}
                 placeholder={namingModal.type === "playlist" ? "Playlist name..." : "Folder name..."}
+                confirmLabel="Create"
                 onConfirm={handleNamingConfirm}
                 onCancel={() => setNamingModal(prev => ({ ...prev, isOpen: false }))}
             />

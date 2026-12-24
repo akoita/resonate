@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { skipPasskeyHintOnce } from "../../lib/passkeyDevice";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { useTranslations } from "next-intl";
 import InviteSignupDialog from "./InviteSignupDialog";
 import EmailSignInDialog, { type SignInIntent } from "./EmailSignInDialog";
-import { OPEN_SIGN_IN_EVENT, emailSignInEnabled, googleSignInEnabled } from "../../lib/hostedKernelAccount";
+import { OPEN_CREATE_ACCOUNT_EVENT, OPEN_SIGN_IN_EVENT, emailSignInEnabled, googleSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
 import SignedInChip from "./SignedInChip";
@@ -110,6 +110,15 @@ export default function ConnectButton() {
     setSignInIntent("create");
     setEmailOpen(true);
   };
+
+  // Create account buttons elsewhere in the page do what the one here does.
+  const startCreateRef = useRef(startCreate);
+  useEffect(() => { startCreateRef.current = startCreate; });
+  useEffect(() => {
+    const create = () => startCreateRef.current();
+    window.addEventListener(OPEN_CREATE_ACCOUNT_EVENT, create);
+    return () => window.removeEventListener(OPEN_CREATE_ACCOUNT_EVENT, create);
+  }, []);
 
   const usePasskey = (intent: SignInIntent, options?: { another?: boolean }) => {
     if (intent === "create") return void startSignup();

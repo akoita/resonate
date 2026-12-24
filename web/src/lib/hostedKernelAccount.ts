@@ -88,6 +88,14 @@ export function googleSignInEnabled(
 /** Asks the sign-in window to open; the top bar listens for it. */
 export const OPEN_SIGN_IN_EVENT = "resonate:open-sign-in";
 
+/** Asks for the same thing as the top bar's Create account button, which listens for it. */
+export const OPEN_CREATE_ACCOUNT_EVENT = "resonate:open-create-account";
+
+/** Starts account creation from anywhere in the page. */
+export function requestCreateAccount(): void {
+  window.dispatchEvent(new Event(OPEN_CREATE_ACCOUNT_EVENT));
+}
+
 /**
  * #2877: a passkey account the email sign-in was added to. The email signer is
  * a second key of that account, so the account is rebuilt at its own address

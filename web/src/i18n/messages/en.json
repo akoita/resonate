@@ -183,7 +183,6 @@
     "signingIn": "Signing in…",
     "gateLabel": "Your account",
     "gateDefault": "Sign in to continue.",
-    "gateNewHere": "New here? Choose Create account at the top of the page.",
     "chipLabel": "Signed in. Open your account.",
     "chipLabelNamed": "Signed in as {name}. Open your account.",
     "legal": "By creating an account, you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy> and <refunds>Refund Policy</refunds>.",

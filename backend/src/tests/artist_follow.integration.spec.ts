@@ -185,6 +185,29 @@ describe("artist follows (integration)", () => {
     });
   });
 
+  it("keeps the release context for an artist the release only credits", async () => {
+    const listener = await createUser("credited_listener", { consent: true });
+    const credited = id("credited_artist");
+    const release = id("managed_release");
+    await prisma.artist.create({ data: { id: credited, displayName: "Credited Artist" } });
+    await prisma.release.create({
+      data: {
+        id: release,
+        artistId: MANAGED_ARTIST,
+        title: "Uploaded by a manager",
+        status: "ready",
+        artistCredits: { create: { artistId: credited, role: "primary", displayName: "Credited Artist" } },
+      },
+    });
+
+    await follows.follow(listener, credited, { releaseId: release, source: "release_page" });
+
+    await expect(follows.getStatus(listener, credited)).resolves.toEqual({ following: true });
+    await expect(follows.getStatus(listener, MANAGED_ARTIST)).resolves.toEqual({ following: false });
+    const [event] = await followEvents(credited);
+    expect(event.payload).toMatchObject({ artistId: credited, releaseId: release });
+  });
+
   describe("Scene Scout city demand", () => {
     const scoutArtist = id("scout_artist");
     const scoutRelease = id("scout_release");

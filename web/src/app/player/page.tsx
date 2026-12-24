@@ -541,7 +541,7 @@ function PlayerContent() {
 
   const displayTrack = currentTrack || {
     title: "No track selected",
-    artist: "Select a track from the library",
+    artist: "Pick a song and it plays here",
     album: "",
     genre: ""
   };
@@ -613,6 +613,9 @@ function PlayerContent() {
           artistHref={heroArtistHref}
           albumHref={heroReleaseHref}
         />
+        {!currentTrack && queueEmpty ? (
+          <Link href="/catalog" className="ui-btn ui-btn-primary hero-find-music">Find something to play</Link>
+        ) : null}
         {currentTrack && !immersive.active ? (
           <button type="button" className="ui-btn ui-btn-ghost hero-full-screen" onClick={() => void immersive.enter()}>
             {stageText("open")}
