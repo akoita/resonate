@@ -17,6 +17,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import shutil
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -34,6 +35,7 @@ CHECKPOINT_URL = (
     "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/"
     "v1.0.9/SCNet-large_starrytong_fixed.ckpt"
 )
+DOWNLOAD_TIMEOUT_SECONDS = 60
 CHECKPOINT_SHA256 = "65900dfa07d6b6e5d784c0f143920200a4bd281d6e78a806c549d0b912d5885e"
 MODEL_CONFIG = dict(
     sources=list(SOURCES),
@@ -79,7 +81,11 @@ def ensure_checkpoint() -> Path:
         handle, partial = tempfile.mkstemp(dir=path.parent, suffix=".part")
         os.close(handle)
         try:
-            urllib.request.urlretrieve(CHECKPOINT_URL, partial)
+            # The timeout is per read, so a stalled connection fails the track
+            # instead of holding the worker.
+            with urllib.request.urlopen(CHECKPOINT_URL, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
+                with open(partial, "wb") as target:
+                    shutil.copyfileobj(response, target, 1024 * 1024)
             if sha256_of(Path(partial)) != CHECKPOINT_SHA256:
                 raise RuntimeError("the downloaded SCNet-large checkpoint does not match its SHA-256")
             os.replace(partial, path)
@@ -158,10 +164,19 @@ def separate(model, mix, device: str, batch_size: int, progress=None):
         if progress:
             progress(min(len(starts), index + batch_size), len(starts))
 
+    # In place from here on: a long track's stems are several gigabytes.
     result /= weight.clamp_min(1e-8)
     if padded:
         result = result[:, :, border : border + length]
-    return result * std + mean
+    return result.mul_(std).add_(mean)
+
+
+def prevent_clipping(stems):
+    """Lower all stems together when one would clip, so they still add up to the mix."""
+    peak = float(stems.abs().max())
+    if peak > 1.0:
+        stems /= peak * 1.01
+    return stems
 
 
 def load_model(device: str):
@@ -198,6 +213,8 @@ def main() -> None:
         print(f"{100 * done // total:3d}%|", file=sys.stderr, flush=True)
 
     stems = separate(model, mix, args.device, batch_size=4 if args.device == "cuda" else 1, progress=progress)
+    del mix
+    prevent_clipping(stems)
     output = args.out / MODEL_NAME / args.input.stem
     output.mkdir(parents=True, exist_ok=True)
     for name, audio in zip(SOURCES, stems):

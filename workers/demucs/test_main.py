@@ -238,6 +238,20 @@ class SeparationSettingsTest(unittest.TestCase):
         self.assertEqual(main.SEPARATION_MODEL, "htdemucs_6s")
         self.assertEqual(main.SEPARATION_MODELS["scnet_large"], ("scnet-large", ("vocals", "drums", "bass", "other")))
 
+    def test_scnet_never_falls_back_to_cpu_unless_asked(self):
+        with patch.object(main, "demucs_devices_to_try", return_value=["cuda", "cpu"]):
+            self.assertEqual(main.separation_devices_to_try(), ["cuda", "cpu"])
+            with patch.object(main, "SEPARATION_MODEL", "scnet_large"):
+                self.assertEqual(main.separation_devices_to_try(), ["cuda"])
+        with (
+            patch.object(main, "SEPARATION_MODEL", "scnet_large"),
+            patch.object(main, "demucs_devices_to_try", return_value=["cpu"]),
+        ):
+            with self.assertRaises(RuntimeError):
+                main.separation_devices_to_try()
+            with patch.object(main, "DEMUCS_DEVICE", "cpu"):
+                self.assertEqual(main.separation_devices_to_try(), ["cpu"])
+
     def test_separation_command_per_model(self):
         demucs = main.separation_command(Path("/in/track.wav"), Path("/out"), "cpu")
         self.assertEqual(demucs[:5], ["demucs", "-n", "htdemucs_6s", "-d", "cpu"])

@@ -5,6 +5,7 @@ worker image; not part of the dependency-light CI test graph.
 """
 
 import hashlib
+import io
 import os
 import tempfile
 import unittest
@@ -49,6 +50,16 @@ class SeparateTest(unittest.TestCase):
         self.assertEqual(float(stems.abs().max()), 0.0)
 
 
+class ClippingTest(unittest.TestCase):
+    def test_loud_stems_are_lowered_together_and_quiet_ones_left_alone(self):
+        quiet = torch.full((4, 2, 10), 0.5)
+        self.assertTrue(torch.equal(scnet_separate.prevent_clipping(quiet.clone()), quiet))
+        loud = torch.tensor([[[1.2, -0.6]], [[0.3, 0.3]]])
+        lowered = scnet_separate.prevent_clipping(loud.clone())
+        self.assertLess(float(lowered.abs().max()), 1.0)
+        self.assertTrue(torch.allclose(lowered[1] / lowered[0], loud[1] / loud[0]))
+
+
 class CheckpointTest(unittest.TestCase):
     def test_a_file_with_another_hash_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -64,12 +75,13 @@ class CheckpointTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "cache" / "model.ckpt"
 
-            def fake_download(url, destination):
-                Path(destination).write_bytes(b"tampered")
+            def fake_download(url, timeout):
+                self.assertEqual(timeout, scnet_separate.DOWNLOAD_TIMEOUT_SECONDS)
+                return io.BytesIO(b"tampered")
 
             with (
                 patch.dict(os.environ, {"SCNET_CHECKPOINT": str(path)}),
-                patch.object(scnet_separate.urllib.request, "urlretrieve", fake_download),
+                patch.object(scnet_separate.urllib.request, "urlopen", fake_download),
             ):
                 with self.assertRaises(RuntimeError):
                     scnet_separate.ensure_checkpoint()

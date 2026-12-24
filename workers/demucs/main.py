@@ -262,6 +262,23 @@ def demucs_devices_to_try() -> list[str]:
     return ["cpu"]
 
 
+def separation_devices_to_try() -> list[str]:
+    """Devices for the selected model, in order.
+
+    SCNet-large takes several times the length of a track on CPU, past the time
+    limits around the worker, so it never falls back to CPU: it runs there only
+    when `DEMUCS_DEVICE=cpu` asks for it.
+    """
+    devices = demucs_devices_to_try()
+    if SEPARATION_MODEL != "scnet_large" or DEMUCS_DEVICE == "cpu":
+        return devices
+    if "cuda" not in devices:
+        raise RuntimeError(
+            "SEPARATION_MODEL=scnet_large needs a GPU; set DEMUCS_DEVICE=cpu to run it on CPU anyway"
+        )
+    return ["cuda"]
+
+
 def should_retry_demucs_on_cpu(device: str, stderr: str) -> bool:
     """Retry once on CPU when a CUDA Demucs attempt fails.
 
@@ -570,7 +587,7 @@ async def run_demucs_separation(
     selected_device: Optional[str] = None
     attempt_errors: list[str] = []
 
-    for device in demucs_devices_to_try():
+    for device in separation_devices_to_try():
         returncode, stderr_str, attempt_output_dir = await run_demucs_attempt(
             input_path=input_path,
             temp_dir=temp_dir,
