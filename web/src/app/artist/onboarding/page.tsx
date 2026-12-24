@@ -28,6 +28,7 @@ import { useToast } from "../../../components/ui/Toast";
 import AuthGate from "../../../components/auth/AuthGate";
 import { UploadsForChoice } from "../../../components/artist/UploadsForChoice";
 import { ArtistPicturePicker } from "../../../components/artist/ArtistPicturePicker";
+import { refreshAccountName } from "../../../hooks/useAccountName";
 import { recordProductAnalytics } from "../../../lib/productAnalytics";
 import { ArtistParticipationPanel } from "../../../components/participation/ArtistParticipationPanel";
 import styles from "./onboarding.module.css";
@@ -251,6 +252,7 @@ function ArtistOnboardingPageContent() {
         uploadsFor,
         ...(address ? { payoutAddress: address } : {}),
       });
+      refreshAccountName();
       setIsNewArtist(true);
       setArtist(await saveExtras(created, profileLink));
       void recordProductAnalytics(token, "onboarding.completed", {

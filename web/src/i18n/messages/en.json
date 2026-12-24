@@ -184,7 +184,10 @@
     "signingIn": "Signing in…",
     "gateLabel": "Your account",
     "gateDefault": "Sign in to continue.",
-    "gateNewHere": "New here? Choose Create account at the top of the page.",
+    "signInFirst": "Sign in first",
+    "needsAccount": {
+      "library": "Your library is part of your account."
+    },
     "chipLabel": "Signed in. Open your account.",
     "chipLabelNamed": "Signed in as {name}. Open your account.",
     "legal": "By creating an account, you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy> and <refunds>Refund Policy</refunds>.",
@@ -1264,7 +1267,7 @@
     },
     "hero": {
       "kicker": "Featured Campaign",
-      "body": "{tagline} Lock funds in a smart contract to bring this show to life — if the threshold isn't met, refunds open automatically and every backer can claim theirs.",
+      "body": "{tagline} Back it to help make it happen. If it doesn’t reach its goal, every backer can claim their money back.",
       "back": "Back This Show",
       "all": "All Campaigns",
       "rail": "Featured campaigns",
@@ -1316,16 +1319,16 @@
   "ArtistGate": {
     "unverified": "Unable to verify artist profile.",
     "unavailable": "Authentication is unavailable right now.",
-    "couldNotVerify": "Couldn't verify your artist profile",
-    "sessionExpired": "Your session expired while checking your artist account. Sign in again, then retry.",
-    "lostContact": "The app could not reach the server while checking your artist account. Please try again in a moment.",
-    "retry": "Retry",
+    "couldNotVerify": "Couldn't open your artist profile",
+    "sessionExpired": "Your session expired while checking your artist account. Sign out, sign in again, then come back here.",
+    "lostContact": "We couldn't reach Resonate to check your artist profile. Check your connection, then try again.",
+    "retry": "Try again",
     "oneStep": "One step before you upload",
-    "profileRequired": "Artist Profile Required",
+    "profileRequired": "Set up your artist profile",
     "agreementLead": "Read the artist participation agreement and choose how your music may be used.",
-    "profileLead": "To share your music with the world and manage your tracks, you first need to create your artist profile.",
+    "profileLead": "Your releases appear under your artist name. Choose it first, then upload. It takes about a minute.",
     "readAgreement": "Read the agreement",
-    "createProfile": "Create Artist Profile"
+    "createProfile": "Set up my profile"
   },
   "EmailSignIn": {
     "createTitle": "Create your account",
@@ -1639,7 +1642,8 @@
     },
     "looping": "Looping {count, plural, one {# track} other {# tracks}}",
     "loopingBody": "The rest of the queue was cleared.",
-    "selectTrack": "Select a track from the library",
+    "selectTrack": "Pick a song and it plays here",
+    "findMusic": "Find something to play",
     "goToAlbumNamed": "Go to album {album}",
     "goToAlbum": "Go to album",
     "closeMixer": "Close Mixer",
@@ -1973,9 +1977,9 @@
     "signInMixer": "Sign in to use the mixer.",
     "unknownAlbum": "Unknown Album",
     "success": "Success",
-    "savedTracks": "Saved {count, plural, one {# track} other {# tracks}} to library",
+    "savedTracks": "{count, plural, one {# track} other {# tracks}} from {title}",
     "error": "Error",
-    "saveFailed": "Failed to save to library",
+    "saveFailed": "Please try again.",
     "protect": {
       "walletRequired": "Creator wallet required",
       "walletRequiredBody": "This release must be protected on-chain by the creator wallet before minting.",
@@ -2031,7 +2035,7 @@
     },
     "tryAgain": "Please try again.",
     "signInSuggestion": "Sign in to get a suggestion.",
-    "notFound": "Release not found.",
+    "notFound": "Release not found",
     "reportStolen": "Report stolen content",
     "backToArtist": "← Back to Artist",
     "artworkHint": "Click to change artwork, drag to add to playlist",
@@ -2133,7 +2137,11 @@
       "filedBody": "Your report was submitted on-chain with a {counterStakeEth} counter-stake."
     },
     "viewDiagnostics": "View Diagnostics",
-    "summary": "Release summary"
+    "summary": "Release summary",
+    "savedTitle": "Saved to your library",
+    "saveFailedTitle": "Couldn't save",
+    "notFoundBody": "It may have been taken down, or the link may have a typo.",
+    "browseCatalog": "Browse the catalog"
   },
   "Licensing": {
     "title": "Licensing",
@@ -2507,11 +2515,11 @@
     "showStems": "Show stems",
     "loadingStems": "Loading your stems…",
     "stemsEmpty": "Stems you buy appear here",
-    "stemsEmptyBody": "Buy a stem in the marketplace and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up.",
+    "stemsEmptyBody": "A stem is one part of a song, like the drums or the voice. Buy one and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up.",
     "browseStems": "Browse stems",
     "loading": "Loading your library…",
     "quiet": "Your library is quiet",
-    "quietBody": "Add a local music folder to play your own files and guide the AI DJ, or explore the catalog to start collecting stems and releases.",
+    "quietBody": "Save music you like from the catalog and it waits for you here. You can also add a folder of your own music files.",
     "addFolder": "Add a music folder",
     "browseCatalog": "Browse the catalog",
     "noResults": "No results found for \"{searchQuery}\"",
@@ -2541,7 +2549,8 @@
       "requested": "Delivery requested",
       "requestedBody": "We recorded your request and sent you a confirmation. You can download it now."
     },
-    "redirecting": "Redirecting to Library…"
+    "redirecting": "Redirecting to Library…",
+    "stemsNotOnSale": "A stem is one part of a song, like the drums or the voice. Stems are not on sale yet, but you can already hear the parts of most songs in the player."
   },
   "AddToPlaylist": {
     "already": "Already in playlist",
@@ -2563,11 +2572,15 @@
     "title": "Add to Playlist",
     "adding": "Adding:",
     "search": "Search playlists…",
-    "none": "No playlists found.",
+    "none": "No playlists yet. Choose New Playlist to make your first one.",
     "playlistName": "Playlist name…",
     "folderName": "Folder name…",
     "noTracks": "There are no playable tracks to add yet.",
-    "noTracksTitle": "No tracks yet"
+    "noTracksTitle": "No tracks yet",
+    "create": "Create",
+    "signInTitle": "Sign in to make playlists",
+    "signInBody": "Playlists are part of your account, so you find them on every device.",
+    "notNow": "Not now"
   },
   "AlbumLookup": {
     "signIn": "Sign in to look up album details.",
@@ -2797,7 +2810,8 @@
     "personalHidden": "{count, plural, one {1 personal file from the owner's device is not shown.} other {# personal files from the owner's device are not shown.}}",
     "localPrivate": "Files from your own devices stay private. Other listeners see only the Resonate tracks in this playlist.",
     "noTracks": "This playlist has no tracks yet.",
-    "optionsFor": "Options for {title}"
+    "optionsFor": "Options for {title}",
+    "browseCatalog": "Browse the catalog"
   },
   "LibraryArtist": {
     "back": "← Back to Artists",

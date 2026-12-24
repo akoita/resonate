@@ -14,6 +14,8 @@ import {
 } from "../../lib/playlistStore";
 import { LocalTrack } from "../../lib/localLibrary";
 import { useToast } from "../ui/Toast";
+import { useAuth } from "../auth/AuthProvider";
+import { requestCreateAccount } from "../../lib/hostedKernelAccount";
 import { PromptModal } from "../ui/PromptModal";
 
 interface AddToPlaylistModalProps {
@@ -26,6 +28,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
     const tLibraryPage = useTranslations("LibraryPage");
     const tLabels = useTranslations("Labels");
     const tCommon = useTranslations("Common");
+    const tAuth = useTranslations("Auth");
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [loading, setLoading] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
@@ -35,6 +38,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
         type: "playlist" | "folder";
     }>({ isOpen: false, title: "", type: "playlist" });
     const { addToast } = useToast();
+    const { token, sessionChecked, login } = useAuth();
 
     useEffect(() => {
         if (tracks && tracks.length > 0) {
@@ -130,6 +134,32 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
 
     if (!tracks || tracks.length === 0) return null;
 
+    // Playlists live in an account: one made here signed out would stay in this
+    // browser, out of reach of the Library page.
+    if (sessionChecked && !token) {
+        return (
+            <div className="playlist-modal-overlay" onClick={onClose}>
+                <div
+                    className="playlist-modal redesigned"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="playlist-sign-in-title"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="playlist-modal-header">
+                        <h3 id="playlist-sign-in-title">{tAddToPlaylist("signInTitle")}</h3>
+                        <p className="playlist-modal-sign-in">{tAddToPlaylist("signInBody")}</p>
+                    </div>
+                    <div className="playlist-modal-footer playlist-modal-footer--sign-in">
+                        <Button variant="primary" autoFocus onClick={() => { onClose(); void login(); }}>{tAuth("signIn")}</Button>
+                        <Button variant="ghost" onClick={() => { onClose(); requestCreateAccount(); }}>{tAuth("createAccount")}</Button>
+                        <Button variant="ghost" onClick={onClose}>{tAddToPlaylist("notNow")}</Button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     const displayTitle = tracks.length === 1 ? tracks[0].title : `${tracks.length} tracks`;
 
     return (
@@ -208,6 +238,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                 isOpen={namingModal.isOpen}
                 title={namingModal.title}
                 placeholder={namingModal.type === "playlist" ? tAddToPlaylist("playlistName") : tAddToPlaylist("folderName")}
+                confirmLabel={tAddToPlaylist("create")}
                 onConfirm={handleNamingConfirm}
                 onCancel={() => setNamingModal(prev => ({ ...prev, isOpen: false }))}
             />

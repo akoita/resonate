@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/AuthProvider";
+import AuthGate from "../auth/AuthGate";
 import { castDisputeJuryVote } from "../../lib/api";
 import { useDisputeNotifications } from "../../hooks/useDisputeNotifications";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -612,22 +613,7 @@ export default function DisputeDashboard() {
   if (!address) {
     return (
       <div style={containerStyle}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "80px 20px", gap: "16px" }}>
-          <div style={{
-            width: "72px",
-            height: "72px",
-            borderRadius: "18px",
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.06)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "rgba(255,255,255,0.2)",
-          }}>
-            <IconScale />
-          </div>
-          <p style={{ opacity: 0.4, fontSize: "14px" }}>Sign in to view disputes</p>
-        </div>
+        <AuthGate title="Sign in to view disputes.">{null}</AuthGate>
       </div>
     );
   }

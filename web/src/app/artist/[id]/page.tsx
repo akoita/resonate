@@ -201,9 +201,10 @@ export default function ArtistPage() {
     if (!loading && notFound) {
         return (
             <div className="page-container artist-page">
-                <div className="empty-state" role="status">
+                <div className="page-not-found" role="status">
                     <h1>Artist not found</h1>
-                    <p>This artist profile or catalog credit could not be resolved.</p>
+                    <p>This page may have moved, or the link may have a typo.</p>
+                    <Link href="/catalog" className="ui-btn ui-btn-primary">Browse the catalog</Link>
                     <Button variant="ghost" onClick={handleBack}>← Back</Button>
                 </div>
             </div>

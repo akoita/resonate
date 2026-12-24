@@ -184,7 +184,10 @@
     "signingIn": "Connexion…",
     "gateLabel": "Votre compte",
     "gateDefault": "Connectez-vous pour continuer.",
-    "gateNewHere": "Nouveau sur Resonate ? Choisissez Créer un compte en haut de la page.",
+    "signInFirst": "Connectez-vous d’abord",
+    "needsAccount": {
+      "library": "Votre bibliothèque fait partie de votre compte."
+    },
     "chipLabel": "Connecté. Ouvrir votre compte.",
     "chipLabelNamed": "Connecté en tant que {name}. Ouvrir votre compte.",
     "legal": "En créant un compte, vous acceptez les <terms>Conditions</terms> et prenez connaissance de la <privacy>Politique de confidentialité</privacy> et de la <refunds>Politique de remboursement</refunds>.",
@@ -1264,7 +1267,7 @@
     },
     "hero": {
       "kicker": "Campagne à la une",
-      "body": "{tagline} Bloquez votre contribution dans un contrat intelligent pour que ce concert ait lieu. Si l’objectif n’est pas atteint, les remboursements s’ouvrent automatiquement et chacun peut récupérer sa mise.",
+      "body": "{tagline} Soutenez-le pour qu’il ait lieu. Si l’objectif n’est pas atteint, chacun peut récupérer sa mise.",
       "back": "Soutenir ce concert",
       "all": "Toutes les campagnes",
       "rail": "Campagnes à la une",
@@ -1316,16 +1319,16 @@
   "ArtistGate": {
     "unverified": "Impossible de vérifier votre profil d’artiste.",
     "unavailable": "La connexion n’est pas disponible pour le moment.",
-    "couldNotVerify": "Impossible de vérifier votre profil d’artiste",
-    "sessionExpired": "Votre session a expiré pendant la vérification de votre compte artiste. Reconnectez-vous, puis réessayez.",
-    "lostContact": "L’application n’a pas pu joindre le serveur pendant la vérification de votre compte artiste. Réessayez dans un instant.",
+    "couldNotVerify": "Impossible d’ouvrir votre profil d’artiste",
+    "sessionExpired": "Votre session a expiré pendant la vérification de votre compte d’artiste. Déconnectez-vous, reconnectez-vous, puis revenez ici.",
+    "lostContact": "Impossible de joindre Resonate pour vérifier votre profil d’artiste. Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer",
     "oneStep": "Une étape avant d’importer",
-    "profileRequired": "Profil d’artiste requis",
+    "profileRequired": "Créez votre profil d’artiste",
     "agreementLead": "Lisez l’accord de participation des artistes et choisissez comment votre musique peut être utilisée.",
-    "profileLead": "Pour partager votre musique et gérer vos titres, créez d’abord votre profil d’artiste.",
+    "profileLead": "Vos sorties paraissent sous votre nom d’artiste. Choisissez-le d’abord, puis envoyez votre musique. Comptez environ une minute.",
     "readAgreement": "Lire l’accord",
-    "createProfile": "Créer mon profil d’artiste"
+    "createProfile": "Créer mon profil"
   },
   "EmailSignIn": {
     "createTitle": "Créer votre compte",
@@ -1639,7 +1642,8 @@
     },
     "looping": "{count, plural, one {# titre} other {# titres}} en boucle",
     "loopingBody": "Le reste de la file d’attente a été vidé.",
-    "selectTrack": "Choisissez un titre dans la bibliothèque",
+    "selectTrack": "Choisissez un titre, il se lance ici",
+    "findMusic": "Trouver de la musique",
     "goToAlbumNamed": "Aller à l’album {album}",
     "goToAlbum": "Aller à l’album",
     "closeMixer": "Fermer la table de mixage",
@@ -1973,9 +1977,9 @@
     "signInMixer": "Connectez-vous pour utiliser la table de mixage.",
     "unknownAlbum": "Album inconnu",
     "success": "C’est fait",
-    "savedTracks": "{count, plural, one {# titre ajouté} other {# titres ajoutés}} à la bibliothèque",
+    "savedTracks": "{count, plural, one {# titre} other {# titres}} de {title}",
     "error": "Erreur",
-    "saveFailed": "Impossible d’ajouter à la bibliothèque",
+    "saveFailed": "Veuillez réessayer.",
     "protect": {
       "walletRequired": "Portefeuille du créateur requis",
       "walletRequiredBody": "Le portefeuille du créateur doit protéger cette sortie sur la blockchain avant la création.",
@@ -2031,7 +2035,7 @@
     },
     "tryAgain": "Réessayez.",
     "signInSuggestion": "Connectez-vous pour obtenir une suggestion.",
-    "notFound": "Sortie introuvable.",
+    "notFound": "Sortie introuvable",
     "reportStolen": "Signaler un contenu volé",
     "backToArtist": "← Retour à l’artiste",
     "artworkHint": "Cliquez pour changer la pochette, glissez pour ajouter à une playlist",
@@ -2133,7 +2137,11 @@
       "filedBody": "Votre signalement a été envoyé sur la blockchain avec une contre-mise de {counterStakeEth}."
     },
     "viewDiagnostics": "Voir le diagnostic",
-    "summary": "Résumé de la sortie"
+    "summary": "Résumé de la sortie",
+    "savedTitle": "Ajouté à votre bibliothèque",
+    "saveFailedTitle": "Enregistrement impossible",
+    "notFoundBody": "Elle a peut-être été retirée, ou le lien contient une erreur.",
+    "browseCatalog": "Parcourir le catalogue"
   },
   "Licensing": {
     "title": "Licences",
@@ -2507,11 +2515,11 @@
     "showStems": "Afficher les stems",
     "loadingStems": "Chargement de vos stems…",
     "stemsEmpty": "Les stems que vous achetez apparaissent ici",
-    "stemsEmptyBody": "Achetez un stem sur la marketplace : il arrive ici avec sa licence, prêt à écouter, à télécharger ou à ouvrir dans Remix Studio. Un nouvel achat peut mettre quelques minutes à s’afficher.",
+    "stemsEmptyBody": "Un stem est une partie d’un morceau, comme la batterie ou la voix. Achetez-en un : il arrive ici avec sa licence, prêt à écouter, à télécharger ou à ouvrir dans Remix Studio. Un nouvel achat peut mettre quelques minutes à s’afficher.",
     "browseStems": "Parcourir les stems",
     "loading": "Chargement de votre bibliothèque…",
     "quiet": "Votre bibliothèque est bien calme",
-    "quietBody": "Ajoutez un dossier de musique pour écouter vos propres fichiers et guider le DJ IA, ou explorez le catalogue pour commencer une collection de stems et de sorties.",
+    "quietBody": "Enregistrez la musique qui vous plaît depuis le catalogue et retrouvez-la ici. Vous pouvez aussi ajouter un dossier avec vos propres fichiers.",
     "addFolder": "Ajouter un dossier de musique",
     "browseCatalog": "Parcourir le catalogue",
     "noResults": "Aucun résultat pour « {searchQuery} »",
@@ -2541,7 +2549,8 @@
       "requested": "Livraison demandée",
       "requestedBody": "Nous avons enregistré votre demande et vous avons envoyé une confirmation. Vous pouvez télécharger maintenant."
     },
-    "redirecting": "Ouverture de la bibliothèque…"
+    "redirecting": "Ouverture de la bibliothèque…",
+    "stemsNotOnSale": "Un stem est une partie d’un morceau, comme la batterie ou la voix. Les stems ne sont pas encore en vente, mais vous pouvez déjà écouter les parties de la plupart des morceaux dans le lecteur."
   },
   "AddToPlaylist": {
     "already": "Déjà dans la playlist",
@@ -2563,11 +2572,15 @@
     "title": "Ajouter à une playlist",
     "adding": "Ajout de :",
     "search": "Rechercher une playlist…",
-    "none": "Aucune playlist.",
+    "none": "Pas encore de playlist. Choisissez Nouvelle playlist pour créer la première.",
     "playlistName": "Nom de la playlist…",
     "folderName": "Nom du dossier…",
     "noTracks": "Il n’y a pas encore de titre à ajouter.",
-    "noTracksTitle": "Pas encore de titre"
+    "noTracksTitle": "Pas encore de titre",
+    "create": "Créer",
+    "signInTitle": "Connectez-vous pour créer des playlists",
+    "signInBody": "Vos playlists sont liées à votre compte, vous les retrouvez donc sur tous vos appareils.",
+    "notNow": "Plus tard"
   },
   "AlbumLookup": {
     "signIn": "Connectez-vous pour rechercher les détails de l’album.",
@@ -2797,7 +2810,8 @@
     "personalHidden": "{count, plural, one {Un fichier personnel de l’appareil du propriétaire n’est pas affiché.} other {# fichiers personnels de l’appareil du propriétaire ne sont pas affichés.}}",
     "localPrivate": "Les fichiers de vos appareils restent privés. Les autres auditeurs ne voient que les titres Resonate de cette playlist.",
     "noTracks": "Cette playlist n’a pas encore de titre.",
-    "optionsFor": "Options pour {title}"
+    "optionsFor": "Options pour {title}",
+    "browseCatalog": "Parcourir le catalogue"
   },
   "LibraryArtist": {
     "back": "← Retour aux artistes",

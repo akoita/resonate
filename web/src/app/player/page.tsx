@@ -615,6 +615,9 @@ function PlayerContent() {
           artistHref={heroArtistHref}
           albumHref={heroReleaseHref}
         />
+        {!currentTrack && queueEmpty ? (
+          <Link href="/catalog" className="ui-btn ui-btn-primary hero-find-music">{tPlayerPage("findMusic")}</Link>
+        ) : null}
         {currentTrack && !immersive.active ? (
           <button type="button" className="ui-btn ui-btn-ghost hero-full-screen" onClick={() => void immersive.enter()}>
             {stageText("open")}

@@ -303,8 +303,8 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
           {onBack ? (
             <Button variant="primary" onClick={onBack}>{tPublicPlaylist("backToPlaylists")}</Button>
           ) : (
-            <Link href="/library?tab=playlists" className="ui-btn ui-btn-primary">
-              {tPublicPlaylist("goToLibrary")}
+            <Link href={token ? "/library?tab=playlists" : "/catalog"} className="ui-btn ui-btn-primary">
+              {token ? tPublicPlaylist("goToLibrary") : tPublicPlaylist("browseCatalog")}
             </Link>
           )}
         </div>

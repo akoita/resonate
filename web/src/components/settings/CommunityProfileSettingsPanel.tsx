@@ -10,6 +10,7 @@ import {
   type CommunityVisibilitySettings,
 } from "../../lib/api";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
+import { refreshAccountName } from "../../hooks/useAccountName";
 import { Button } from "../ui/Button";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
@@ -126,6 +127,7 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
         avatarUrl: avatarUrl || null,
       });
       setProfileState(response);
+      refreshAccountName();
       void recordProductAnalytics(token, "community.profile_updated", {
         source: "settings",
         subjectType: "community_profile",

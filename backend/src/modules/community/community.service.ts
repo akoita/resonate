@@ -2,6 +2,7 @@ import { momentClipPath } from "../punchline/punchline-clip-delivery";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { ensureWalletUser } from "./ensure_wallet_user";
 import { normalizeUserId } from "../identity/user_id";
 import { EventBus } from "../shared/event_bus";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
@@ -258,36 +259,25 @@ export class CommunityService {
 
   private async getOrCreateProfile(userId: string) {
     await this.ensureUser(userId);
-    return prisma.communityProfile.upsert({
-      where: { userId },
-      update: {},
-      create: {
-        userId,
-        displayName: DEFAULT_PROFILE_DISPLAY_NAME,
-        profileVisibility: "private",
-      },
+    // Insert-or-skip, for the same first-load race as ensureWalletUser.
+    await prisma.communityProfile.createMany({
+      data: [{ userId, displayName: DEFAULT_PROFILE_DISPLAY_NAME, profileVisibility: "private" }],
+      skipDuplicates: true,
     });
+    return prisma.communityProfile.findUniqueOrThrow({ where: { userId } });
   }
 
   private async getOrCreateVisibilitySettings(userId: string) {
     await this.ensureUser(userId);
-    return prisma.communityVisibilitySettings.upsert({
-      where: { userId },
-      update: {},
-      create: { userId, ...DEFAULT_VISIBILITY_SETTINGS },
+    await prisma.communityVisibilitySettings.createMany({
+      data: [{ userId, ...DEFAULT_VISIBILITY_SETTINGS }],
+      skipDuplicates: true,
     });
+    return prisma.communityVisibilitySettings.findUniqueOrThrow({ where: { userId } });
   }
 
   private async ensureUser(rawUserId: string) {
-    const userId = normalizeUserId(rawUserId);
-    await prisma.user.upsert({
-      where: { id: userId },
-      update: {},
-      create: {
-        id: userId,
-        email: `${userId}@wallet.local`,
-      },
-    });
+    await ensureWalletUser(normalizeUserId(rawUserId));
   }
 
   private publish(eventName: string, userId: string, payload: Record<string, unknown>) {

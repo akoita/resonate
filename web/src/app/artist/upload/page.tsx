@@ -668,9 +668,9 @@ function UploadStudio() {
       trustTier={deposit.trustTier}
       loading={deposit.trustLoading || deposit.lookupPending}
       stakeAssetLabel={deposit.stakeAssetLabel}
-      stakeAssetKind={deposit.stableStakeRequirement ? "stablecoin" : "native"}
       maxListingPriceLabel={deposit.maxListingPriceLabel}
       stakeTrackCount={deposit.stakeTrackCount}
+      confirmationMissing={checked && !deposit.ready}
       onStakeAcknowledged={deposit.acknowledge}
     />
   );
