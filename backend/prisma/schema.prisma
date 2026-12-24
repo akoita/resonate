@@ -71,6 +71,7 @@ model User {
   crateWatchMatches           CrateWatchMatch[]
   folders                     Folder[]
   libraryTracks               LibraryTrack[]
+  personalUploads             PersonalUpload[]
   assistantConnections        AssistantConnection[]
   assistantPlayChecks AssistantPlayCheck[]
   assistantFocusSessions AssistantFocusSession[]
@@ -3033,10 +3034,52 @@ model LibraryTrack {
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id])
 
+  // The listener's private online copy of this file, when they made one.
+  personalUpload PersonalUpload?
+
   @@unique([userId, sourcePath, fileSize])
   @@unique([userId, catalogTrackId])
   @@unique([userId, clientKey])
   @@index([userId])
+}
+
+// A listener's private online copy of their own music file, so they can play it
+// on any of their devices. Attached to a `local` LibraryTrack and never to a
+// Release, Track or Stem: it has no public route, no plays, no payout and no
+// place in search, charts or recommendations.
+model PersonalUpload {
+  id             String  @id @default(uuid())
+  userId         String
+  // Null once the library row is gone, whatever removed it: the sweep then
+  // deletes the stored files and this row.
+  libraryTrackId String? @unique
+
+  status      String  @default("uploading") // "uploading" | "processing" | "ready" | "failed"
+  failureCode String?
+
+  sizeBytes       Int // Size of the file being sent.
+  // Counted against the listener's allowance: declared at first, then measured.
+  durationSeconds Float
+  partCount       Int
+  partUris        String[] @default([]) // Parts received so far, in order; emptied once assembled.
+
+  fileUri    String? // The streaming copy. The file that was sent is not kept.
+  fileBytes  Int?
+  artworkUri String?
+
+  // When the listener confirmed they may keep a personal copy of this file.
+  rightsConfirmedAt DateTime
+  attempts          Int       @default(0)
+  leaseUntil        DateTime?
+  readyAt           DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  libraryTrack LibraryTrack? @relation(fields: [libraryTrackId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status, updatedAt])
 }
 
 model WebAuthnCredential {

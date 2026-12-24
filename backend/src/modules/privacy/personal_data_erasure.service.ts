@@ -25,6 +25,7 @@ import {
 import { reconcileAndAnnounceRemixSourceHolds } from "../catalog/remix-source-hold";
 import { EventBus } from "../shared/event_bus";
 import { StorageProvider } from "../storage/storage_provider";
+import { storedUris } from "../library/personal_upload.service";
 import { writeStructuredLog } from "../shared/structured_logging";
 import { AccountClosureService } from "./account_closure.service";
 import {
@@ -507,6 +508,11 @@ export class PersonalDataErasureService {
       })
     ).flatMap((row) => (row.imageStorageUri ? [row.imageStorageUri] : []));
 
+    // Music this person kept online for their own devices, likewise. Detached
+    // first, so nothing can add a file to these rows any more.
+    await prisma.personalUpload.updateMany({ where: { userId }, data: { libraryTrackId: null } });
+    const personalMusicUris = (await prisma.personalUpload.findMany({ where: { userId } })).flatMap(storedUris);
+
     // 3. Everything else, atomically.
     const transactionResult = await prisma.$transaction(
       async (tx) => {
@@ -546,7 +552,7 @@ export class PersonalDataErasureService {
 
     // 3c. A recorded voice is personal data: its files go too. After the
     //     commit, and a failed delete is logged by count, never by path.
-    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris]);
+    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris, ...personalMusicUris]);
 
     const summary: AccountErasureSummary = {
       status: "erased",

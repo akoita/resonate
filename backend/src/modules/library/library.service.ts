@@ -667,7 +667,7 @@ function withAvailability<
  * Frontend callers may still pass a catalog id for tracks added before the
  * per-user-row fix, so accept all three — always scoped to the owner.
  */
-async function findOwnedLibraryTrack(userId: string, id: string) {
+export async function findOwnedLibraryTrack(userId: string, id: string) {
     const track = await prisma.libraryTrack.findFirst({
         where: { userId, OR: [{ id }, { clientKey: id }, { catalogTrackId: id }] },
     });

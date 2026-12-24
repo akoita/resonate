@@ -1,0 +1,95 @@
+---
+title: "Your own music on every device"
+status: partial
+owner: "@akoita"
+---
+
+# Your own music on every device
+
+**Status:** `partial` ([#3081](https://github.com/akoita/resonate/issues/3081)).
+The server part is done. The web app and the "Also on Resonate" suggestion
+remain.
+
+A listener can keep a private online copy of music files they own and play them
+on any of their devices, next to artists' releases.
+
+## Who it's for
+
+- **Listeners** with music that is not on Resonate, or that they already own.
+- **Operators**, who set how much is kept.
+- **Developers**, who must keep these files apart from releases.
+
+## The rules
+
+| Rule | Why |
+| --- | --- |
+| A copy belongs to one `local` library row, never to a Release, Track or Stem | Everything that works on the catalog keeps ignoring it without a special case |
+| Only the account that sent it can play it; there is no sharing | It is a personal copy, not publishing |
+| It is never counted as a play, never paid, never in charts, search, recommendations or AI features | A listener's own file must not take anything from artists' releases |
+| Limited in hours of music, not megabytes | The same promise whatever the file format |
+| Going over the limit stops new uploads and deletes nothing | Nobody loses music because a setting changed |
+| The listener confirms, for each upload, that they may keep a personal copy | Stored as `rightsConfirmedAt` |
+
+Limits: 10 hours per listener, 200 MB and 3 hours per file, and a total for the
+deployment ([environment](../deployment/environment.md#listeners-own-music)).
+`PERSONAL_UPLOADS_ENABLED` stops new uploads; copies already online still play.
+
+## How it works
+
+1. `POST /library/uploads` reserves room for a library row and says how many
+   8 MB parts to send. The declared length only reserves; the real one is
+   measured later. Asking again for the same file resumes it.
+2. `PUT /library/uploads/:id/parts/:index` sends the parts in order. Sending one
+   again after a lost answer changes nothing.
+3. `PUT /library/uploads/:id/artwork` (optional) sends a cover of up to 512 KB.
+4. `POST /library/uploads/:id/complete` queues it. The `personalUploadSweep`
+   loop checks that it is audio, removes every tag and picture, makes the MP3 at
+   the streaming quality (an MP3 already at or under 192 kbps is not encoded
+   again), measures it, checks the allowance again and deletes the parts. The
+   file that was sent is not kept.
+5. `GET /library/tracks` returns `onlineCopy` on the row: `uploading`,
+   `processing`, `ready` or `failed` with a `failureCode` (`not_audio`,
+   `unsupported`, `too_long`, `over_limit`, `processing_failed`).
+6. `GET /library/uploads/:id/link` gives a link that plays for six hours. It is
+   signed for that one file, because an audio element cannot send the session.
+
+Accepted: MP3, M4A/AAC/ALAC, FLAC, WAV, AIFF, OGG/Opus and WMA, decided by the
+content and not by the name.
+
+**Safety of the conversion.** ffmpeg may open only the listed containers and
+only the one local file (`INPUT_GUARD` in `personal_upload_audio.ts`), so a text
+playlist renamed to `.mp3` cannot make it read another file or address.
+
+**Deletion.** Removing the copy, the library row or the account detaches the
+row (`libraryTrackId` becomes null, set by the database whatever deleted the
+library row). The hours are free at once, and the sweep deletes the files, then
+the row. If storage refuses, the row stays and the next sweep tries again.
+Uploads that receive nothing for 24 hours are dropped the same way.
+
+## Code
+
+| Piece | Where |
+| --- | --- |
+| Rules, sweep, playback | `backend/src/modules/library/personal_upload.service.ts` |
+| Limits | `personal_upload.config.ts` |
+| Check and conversion | `personal_upload_audio.ts` |
+| Signed links | `personal_upload_link.service.ts` |
+| Table | `PersonalUpload` in `backend/prisma/schema.prisma` |
+
+## Tests
+
+- `backend/src/tests/personal_upload.integration.spec.ts` (real database,
+  storage on disk and ffmpeg)
+- `backend/src/tests/personal_upload_link.spec.ts`
+
+## Business model
+
+ADR-BM-4: no listener is paid and no artist payout changes. ADR-BM-6:
+vision-neutral, no price. A larger allowance could later belong to a listener
+membership.
+
+## Related
+
+- [Local Audio Library](local_library.md)
+- [Audio delivery](audio_delivery.md)
+- [Product surface switches](product_surface_switches.md)

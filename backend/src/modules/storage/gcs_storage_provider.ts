@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { openAsBlob } from 'fs';
 import { GoogleAuth } from 'google-auth-library';
 import { StorageProvider, type StorageRangeResult, type StorageResult, type StorageUploadOptions } from './storage_provider';
 import {
@@ -83,19 +84,33 @@ export class GcsStorageProvider extends StorageProvider {
         return this.resolveStorageUri(uri).target;
     }
 
-    async upload(data: Buffer, filename: string, _mimeType: string, options?: StorageUploadOptions): Promise<StorageResult> {
+    async upload(data: Buffer, filename: string, mimeType: string, options?: StorageUploadOptions): Promise<StorageResult> {
+        return this.store(new Uint8Array(data), filename, mimeType, options);
+    }
+
+    /** Streams the file from disk, so memory does not grow with its size. */
+    async uploadFile(path: string, filename: string, mimeType: string, options?: StorageUploadOptions): Promise<StorageResult> {
+        return this.store(await openAsBlob(path), filename, mimeType, options);
+    }
+
+    private async store(
+        body: Uint8Array<ArrayBuffer> | Blob,
+        filename: string,
+        mimeType: string,
+        options?: StorageUploadOptions,
+    ): Promise<StorageResult> {
         const gcsPath = `${options?.prefix ?? 'originals'}/${filename}`;
         const uri = `https://storage.googleapis.com/${this.bucket}/${gcsPath}`;
 
         const uploadUrl = `https://storage.googleapis.com/upload/storage/v1/b/${this.bucket}/o?uploadType=media&name=${encodeURIComponent(gcsPath)}`;
 
         const token = await this.getAccessToken();
-        const headers = this.authHeaders(token, _mimeType || 'application/octet-stream');
+        const headers = this.authHeaders(token, mimeType || 'application/octet-stream');
 
         const response = await fetch(uploadUrl, {
             method: 'POST',
             headers,
-            body: new Uint8Array(data),
+            body,
         });
 
         if (!response.ok) {
@@ -193,6 +208,19 @@ export class GcsStorageProvider extends StorageProvider {
             );
         } catch (err) {
             this.logger.error(`Delete failed for ${uri}: ${err}`);
+        }
+    }
+
+    async deleteConfirmed(uri: string): Promise<boolean> {
+        const objectPath = this.normalizeObjectPath(uri);
+        try {
+            const response = await fetch(
+                `https://storage.googleapis.com/storage/v1/b/${this.bucket}/o/${encodeURIComponent(objectPath)}`,
+                { method: 'DELETE', headers: this.authHeaders(await this.getAccessToken()) },
+            );
+            return response.ok || response.status === 404;
+        } catch {
+            return false;
         }
     }
 }

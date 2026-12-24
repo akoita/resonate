@@ -1080,6 +1080,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "and its stored audio are deleted, and the releases are withdrawn on erasure anyway.",
   },
   {
+    model: "PersonalUpload",
+    disposition: "delete",
+    reason:
+      "Private online copies of the person's own music files, kept only so they can play them on their devices. "
+      + "No retention basis once the account is erased. The stored files are deleted after the commit.",
+  },
+  {
     model: "SupportRequest",
     disposition: "delete",
     reason:

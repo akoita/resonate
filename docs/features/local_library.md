@@ -9,9 +9,10 @@
 
 Listeners can add folders of their own music and use those files in their
 library, playlists and queue next to Resonate tracks. A local file is private
-and **device-only**: it plays only on the device where its folder was added,
-it is never uploaded or copied, and it never behaves like a release. Putting
-music on Resonate for others stays an artist operation (release upload).
+and stays on the device where its folder was added, unless the listener asks
+for a [private online copy](personal_uploads.md) to play it on their other
+devices. Either way it never behaves like a release. Putting music on Resonate
+for others stays an artist operation (release upload).
 
 ## Who it's for
 
@@ -204,5 +205,6 @@ section of Settings explains this; the rest of Settings works.
 
 ## Related
 
+- [Your own music on every device](personal_uploads.md)
 - [Removing music from My Library](library_removal.md)
 - [Public Playlists](public_playlists.md)
