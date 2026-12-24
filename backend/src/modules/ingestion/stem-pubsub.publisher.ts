@@ -1,7 +1,7 @@
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { PubSub, Topic } from "@google-cloud/pubsub";
 import { GoogleAuth } from "google-auth-library";
-import { resolvePubSubRuntimeConfig } from "./pubsub-runtime";
+import { isPubSubPermissionDenied, resolvePubSubRuntimeConfig } from "./pubsub-runtime";
 
 /**
  * Message published to the `stem-separate` topic.
@@ -152,8 +152,12 @@ export class StemPubSubPublisher implements OnModuleInit {
         this.logger.log(`Created Pub/Sub subscription: ${workerSubName}`);
       }
     } catch (err) {
-      // In emulator mode or if topics already exist, this is expected
-      this.logger.warn(`Pub/Sub topic init (may be expected in emulator): ${err}`);
+      if (isPubSubPermissionDenied(err)) {
+        this.logger.log("Pub/Sub topics are managed outside the app (no permission to look them up); using them as they are");
+      } else {
+        // In emulator mode or if topics already exist, this is expected
+        this.logger.warn(`Pub/Sub topic init (may be expected in emulator): ${err}`);
+      }
     }
 
     this.logger.log("StemPubSubPublisher initialized");

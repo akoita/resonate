@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   SmokeError,
+  missingSeparatedStems,
   readWithLagRetry,
   writeWithLagRetry,
 } from "./lib.mjs";
@@ -170,4 +171,20 @@ test("readWithLagRetry fails non-transient RPC errors without retrying", async (
     },
   );
   assert.equal(calls, 1);
+});
+
+test("missingSeparatedStems names what a release with the original alone lacks", () => {
+  const stem = (type, uri = `/catalog/stems/${type}/blob`) => ({ type, uri });
+  const release = (stems) => ({ tracks: [{ stems }] });
+
+  assert.deepEqual(missingSeparatedStems(release([stem("original")])), ["vocals", "drums", "bass", "other"]);
+  assert.deepEqual(
+    missingSeparatedStems(release([stem("original"), stem("vocals"), stem("drums"), stem("bass"), stem("other")])),
+    [],
+  );
+  assert.deepEqual(
+    missingSeparatedStems(release([stem("vocals"), stem("drums"), stem("other")])),
+    ["bass"],
+  );
+  assert.deepEqual(missingSeparatedStems({}), ["vocals", "drums", "bass", "other"]);
 });

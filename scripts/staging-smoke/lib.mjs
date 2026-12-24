@@ -281,6 +281,23 @@ export async function readStatusUntil(
 // HTTP / auth helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Stem types every separation model in the worker produces. A release whose
+ * tracks lack one of them was published without its separated stems.
+ */
+export const REQUIRED_SEPARATED_STEMS = ["vocals", "drums", "bass", "other"];
+
+/**
+ * Required separated stem types a public release does not list. Listing is
+ * what is checked here: an encrypted stem is listed without a playable route.
+ */
+export function missingSeparatedStems(release) {
+  const listed = new Set(
+    (release?.tracks ?? []).flatMap((track) => track.stems ?? []).map((stem) => stem.type),
+  );
+  return REQUIRED_SEPARATED_STEMS.filter((type) => !listed.has(type));
+}
+
 export async function fetchJson(url, init, step) {
   let res;
   try {
