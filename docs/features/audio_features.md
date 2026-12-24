@@ -6,6 +6,7 @@ issues:
   - "https://github.com/akoita/resonate/issues/1184"
   - "https://github.com/akoita/resonate/issues/1959"
   - "https://github.com/akoita/resonate/issues/1960"
+  - "https://github.com/akoita/resonate/issues/3084"
 ---
 
 # Audio features
@@ -68,6 +69,40 @@ Against labelled keys (#2018), loading audio as production does:
 Revision 3 shows more keys and more accurate keys on both sets. Raising
 coverage by also accepting a key whenever two methods agree was evaluated and
 rejected: it shows more keys only by showing more wrong ones.
+
+## How cleanly a track was separated
+
+Separated stems also carry `separation { levelDb, clarity }`
+([#3084](https://github.com/akoita/resonate/issues/3084)), measured by
+`workers/demucs/separation_quality.py` on all stems of a track together. No one
+has the original parts of an uploaded mix, so both numbers come from the stems
+themselves:
+
+- `levelDb`: the stem's energy relative to all stems of the track.
+- `clarity` (0 to 1): how much of the stem's energy sits at moments and
+  frequencies where this stem is what sounds.
+
+A model writes one file per instrument it knows, even when the song has none.
+Those files are what `clarity` below 0.5 finds. On 30 s of nine recordings with
+known parts, split by three models of the same family (124 stems), scored by
+signal-to-distortion ratio (SDR, higher is better):
+
+| `clarity` | Stems | Song has no such part | Median SDR of the others |
+| --- | --- | --- | --- |
+| below 0.5 | 20 | 17 | below 2 dB for all three |
+| 0.5 to 0.7 | 12 | 0 | about 3 dB |
+| 0.7 to 0.9 | 47 | 0 | about 5 dB |
+| 0.9 and above | 45 | 0 | 12.2 dB |
+
+Across the stems with a known part, `clarity` and SDR have a rank correlation of
+0.76. It is a guide, not a verdict: a stem can score high and still hold another
+instrument, for example a bass line placed in the guitar stem. The comparison
+can be repeated with `workers/demucs/tools/score_separation.py`.
+
+The numbers are stored only. Nothing is hidden, ranked or priced from them.
+Only the separation run can measure them, so stems separated earlier have none,
+and re-measuring a stem's other features keeps the stored value. When the
+measurement fails, the stem has no `separation` and the track still completes.
 
 ## Camelot code
 

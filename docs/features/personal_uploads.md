@@ -7,8 +7,8 @@ owner: "@akoita"
 # Your own music on every device
 
 **Status:** `partial` ([#3081](https://github.com/akoita/resonate/issues/3081)).
-The server part is done. The web app and the "Also on Resonate" suggestion
-remain.
+The server and the web app are done. The "Also on Resonate" suggestion, which
+points to the artist's own release when the song is on Resonate, remains.
 
 A listener can keep a private online copy of music files they own and play them
 on any of their devices, next to artists' releases.
@@ -28,6 +28,7 @@ on any of their devices, next to artists' releases.
 | It is never counted as a play, never paid, never in charts, search, recommendations or AI features | A listener's own file must not take anything from artists' releases |
 | Limited in hours of music, not megabytes | The same promise whatever the file format |
 | Going over the limit stops new uploads and deletes nothing | Nobody loses music because a setting changed |
+| A song made for an upload that is never finished leaves the library with it, after a day | `newTrack`; a row a folder scan has found since stays |
 | The listener confirms, for each upload, that they may keep a personal copy | Stored as `rightsConfirmedAt` |
 
 Limits: 10 hours per listener, 200 MB and 3 hours per file, and a total for the
@@ -71,6 +72,31 @@ Uploads that receive nothing for 24 hours are dropped the same way.
 accepted (`StorageProvider.keepsFilesPrivate`); on public storage such as IPFS
 uploads are refused.
 
+## In the web app
+
+- **Adding.** *Add music* in the Library opens an ordinary file picker, so it
+  works in every browser and on phones. *Play on all my devices*, in the menu of
+  a song, an album or a selection from a folder on this device, does the same
+  for files already in the library. Both ask for the rights confirmation and
+  show how many hours are used.
+- **Sending** (`personalUploads.ts`). One queue per tab, one file at a time. It
+  goes on while the listener uses other pages. A lost connection retries a part
+  for about two minutes, not counting time offline; picking the same file again
+  later (same name and size) continues it. A file the server refuses, or that
+  the listener stops, takes its library row back, unless the row was there
+  before.
+- **Playing** (`resolveTrackPlayback`). The file on this device first; the
+  online copy when the file is elsewhere, was moved, or needs a permission the
+  browser has not given yet. The link is reused until an hour before it ends,
+  because the player tells "resume" from "new track" by its address. If it ended
+  while a song was paused, the player asks for a new one and goes on from the
+  same second.
+- **States.** `available` means "plays here", `onThisDevice` means "the file is
+  here". The badge says *My file*, *Getting ready*, *Not finished*, *Not online*
+  or *On all my devices*.
+- With the switch off, *Add music* and *Play on all my devices* are hidden;
+  copies already online still play and can be removed.
+
 ## Code
 
 | Piece | Where |
@@ -80,12 +106,16 @@ uploads are refused.
 | Check and conversion | `personal_upload_audio.ts` |
 | Signed links | `personal_upload_link.service.ts` |
 | Table | `PersonalUpload` in `backend/prisma/schema.prisma` |
+| Sending queue | `web/src/lib/personalUploads.ts` |
+| Playable links | `web/src/lib/onlineCopyLinks.ts` |
+| Add music, progress, badge | `web/src/components/library/OwnMusic.tsx` |
 
 ## Tests
 
 - `backend/src/tests/personal_upload.integration.spec.ts` (real database,
   storage on disk and ffmpeg)
 - `backend/src/tests/personal_upload_link.spec.ts`
+- `web/src/lib/personalUploads.test.ts`, `localLibraryDevice.test.ts`
 
 ## Business model
 

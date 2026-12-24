@@ -16,6 +16,7 @@ from typing import Optional, Tuple
 from concurrent.futures import ThreadPoolExecutor
 
 from audio_features import extract_stem_features
+from separation_quality import measure_separation
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -490,6 +491,20 @@ def download_from_gcs(gcs_uri: str, dest_path: Path) -> Path:
     return dest_path
 
 
+def measure_separation_or_none(output_dir: Path, filenames: list[str]) -> dict:
+    """How cleanly the track was split, per stem (#3084); empty when it cannot be measured."""
+    paths = {
+        filename.removesuffix(".wav"): output_dir / filename
+        for filename in filenames
+        if (output_dir / filename).exists()
+    }
+    try:
+        return measure_separation(paths)
+    except Exception as error:
+        logger.warning(f"[separation] measurement failed: {error}")
+        return {}
+
+
 async def run_demucs_separation(
     input_path: Path,
     temp_dir: str,
@@ -566,6 +581,7 @@ async def run_demucs_separation(
     encoder_args, content_type = STEM_ENCODERS[STEM_OUTPUT_FORMAT]
     results = {}
     stem_features = {}
+    separation = measure_separation_or_none(demucs_out_path, stems_list)
     for stem in stems_list:
         stem_src = demucs_out_path / stem
         if stem_src.exists():
@@ -589,6 +605,8 @@ async def run_demucs_separation(
                 try:
                     feature_start = time.monotonic()
                     stem_features[stem_name] = extract_stem_features(stem_src)
+                    if separation.get(stem_name):
+                        stem_features[stem_name]["separation"] = separation[stem_name]
                     logger.info(
                         f"[features] {stem_name} extracted in "
                         f"{time.monotonic() - feature_start:.2f}s"

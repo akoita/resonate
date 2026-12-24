@@ -1,10 +1,16 @@
 import type { ApiContext } from "./context";
-import type { APILibraryTrack, AlbumLookupDetails, AlbumLookupMatch } from "./types";
+import type {
+  APILibraryTrack,
+  AlbumLookupDetails,
+  AlbumLookupMatch,
+  PersonalUpload,
+  PersonalUploadOverview,
+} from "./types";
 
 /** A library track as the client sends it; the server fills in ownership, dates and catalog links. */
 export type LibraryTrackInput = Omit<
   APILibraryTrack,
-  "userId" | "createdAt" | "updatedAt" | "releaseId" | "creditedArtistId" | "creditedArtistName"
+  "userId" | "createdAt" | "updatedAt" | "releaseId" | "creditedArtistId" | "creditedArtistName" | "onlineCopy"
 >;
 
 /** The listener's saved library tracks, and album lookups for their own files. */
@@ -51,6 +57,40 @@ export function createLibraryApi({ request }: ApiContext) {
     },
     lookupAlbumReleaseDetailsAPI(token: string, releaseId: string) {
       return request<AlbumLookupDetails>(`/library/lookup/releases/${encodeURIComponent(releaseId)}`, {}, token);
+    },
+    /** What the listener keeps online, and how much room is left (#3081). */
+    getPersonalUploadsAPI(token: string) {
+      return request<PersonalUploadOverview>("/library/uploads", {}, token);
+    },
+    /** Opens an upload for one of the listener's own files, or returns the one already open. */
+    startPersonalUploadAPI(
+      token: string,
+      input: { trackId: string; sizeBytes: number; durationSeconds?: number; rightsConfirmed: true; newTrack?: boolean },
+    ) {
+      return request<PersonalUpload>(
+        "/library/uploads",
+        { method: "POST", body: JSON.stringify(input), silentErrorCodes: [400, 409, 413, 429, 503] },
+        token,
+      );
+    },
+    completePersonalUploadAPI(token: string, id: string) {
+      return request<PersonalUpload>(
+        `/library/uploads/${encodeURIComponent(id)}/complete`,
+        { method: "POST", silentErrorCodes: [409] },
+        token,
+      );
+    },
+    /** Deletes the online copy; the library row and the listener's file stay. */
+    deletePersonalUploadAPI(token: string, id: string) {
+      return request<void>(`/library/uploads/${encodeURIComponent(id)}`, { method: "DELETE" }, token);
+    },
+    /** A playable address for an online copy: a path on the API that works for a few hours. */
+    getPersonalUploadLinkAPI(token: string, id: string) {
+      return request<{ url: string; expiresAt: string }>(
+        `/library/uploads/${encodeURIComponent(id)}/link`,
+        { silentErrorCodes: [404, 409] },
+        token,
+      );
     },
   };
 }

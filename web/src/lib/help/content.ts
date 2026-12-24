@@ -3286,7 +3286,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Save tracks to your library, find the stems you bought, organize them into playlists, and share a playlist publicly — by link or in the global catalog.",
     category: "library",
     audiences: ["listener", "producer"],
-    keywords: ["library", "playlist", "save", "remove", "bulk remove", "collection", "share", "public playlist", "folders", "favorites", "discover", "catalog", "stems", "my stems", "purchased stems", "my purchases", "license", "remix-ready", "upgrade", "local files", "my music folder", "another device", "on another device", "other devices", "sync", "add folder here", "my file", "edit album", "look up details", "musicbrainz", "album art", "cover", "file location"],
+    keywords: ["library", "playlist", "save", "remove", "bulk remove", "collection", "share", "public playlist", "folders", "favorites", "discover", "catalog", "stems", "my stems", "purchased stems", "my purchases", "license", "remix-ready", "upgrade", "local files", "my music folder", "another device", "on another device", "other devices", "all my devices", "upload my music", "add music", "my mp3", "phone", "import", "sync", "add folder here", "my file", "edit album", "look up details", "musicbrainz", "album art", "cover", "file location"],
     sections: [
       {
         id: "library",
@@ -3337,12 +3337,59 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
-        id: "your-own-files",
-        heading: "Add your own music files",
+        id: "own-music-everywhere",
+        heading: "Play your own music on all your devices",
         blocks: [
           {
             kind: "paragraph",
-            text: "You can add music from your computer. Resonate plays each file from its folder; it never uploads or copies your audio, and never publishes it. Putting music on Resonate for others is something only artists do, through a release.",
+            text: "Add songs you own and play them on your phone, tablet and computer, next to everything else in your library. You can keep 10 hours of music this way, about 150 songs. Only you can hear them.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "In your Library, choose Add music, on a phone or a computer, in any browser.",
+              "Choose files, tick the box to confirm they are yours, and choose Add songs.",
+              "Leave the tab open while they are sent. Each song plays on all your devices a minute or two later.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/library-add-music.png`,
+              alt: "The Add your music window with three songs chosen, a bar showing how many of the 10 hours are used, and a box to confirm the songs come from your own files.",
+              caption: "The bar shows how much of your 10 hours is used.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play on all my devices", description: "In the menu of a song or album from a folder on this computer. Does the same without choosing the files again." },
+              { term: "On all my devices", description: "The badge of a song that plays everywhere. On a phone you see only its cloud." },
+              { term: "Keep on this device only", description: "In the same menu. Deletes the online copy and gives its time back. The file on this device stays." },
+            ],
+          },
+          { kind: "subheading", text: "Good to know" },
+          {
+            kind: "list",
+            items: [
+              "Keep your original files. Resonate stores a copy for listening, not a backup, and you can't download it.",
+              "Removing a song from your library deletes its online copy too.",
+              "Files can be MP3, M4A, AAC, FLAC, WAV, AIFF, OGG, Opus or WMA, up to 200 MB and 3 hours each. Files protected against copying can't be added.",
+              "Lost the connection? Sending continues when it is back. If you closed the tab, add the same file again within a day and it picks up where it stopped.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "your-own-files",
+        heading: "Add a music folder from your computer",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "For a large collection, add its folder: there is no limit, and nothing is sent to Resonate unless you choose Play on all my devices. The songs play from the folder, on this computer.",
           },
           {
             kind: "steps",
@@ -3362,7 +3409,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Your list of files follows your account; the audio stays on disk. A file plays on any device where you add its folder, matched by its place in the folder and its size.",
+              "Your list of files follows your account; the audio stays on disk. To hear a song elsewhere, choose Play on all my devices in its menu, or add the same folder on the other device.",
               "On a device without the folder, those files are hidden. A note above your tracks says how many and which folder; choose Add folder there to play them.",
               "To see them anyway, turn on Show them greyed out (or Show files that are not on this device in Settings › Library). They show greyed out, marked On another device.",
               "Playlists always keep them in place, greyed out, so nothing goes missing.",
@@ -3378,7 +3425,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Your files carry a My file badge. The All / Resonate / My files filter above your tracks shows one kind at a time.",
+              "Files from a folder carry a My file badge. The All / Resonate / My files filter above your tracks shows one kind at a time.",
               "Resonate reads each file's tags when you add it, including track and disc numbers (albums play in that order), label, composer, producer and the ℗ line.",
               "A file without tags is named from its file and folder names. A cover image in the folder, such as Folder.jpg or cover.jpg, becomes its artwork.",
               "File location, in the track menu, shows where the file is and opens its folder.",
@@ -3403,7 +3450,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Your own files are private",
-            text: "Playing your own files never counts as a play, never pays or ranks an artist, and doesn't shape what the AI DJ learns about your taste.",
+            text: "Nobody else can find or play them. Playing your own files never counts as a play, never pays or ranks an artist, and doesn't shape what the AI DJ learns about your taste. Putting music on Resonate for others is something artists do, through a release.",
           },
         ],
       },

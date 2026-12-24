@@ -636,6 +636,8 @@ The `DEBIAN_FRONTEND=noninteractive` env var should prevent this. If stuck, canc
 | `Dockerfile`       | CPU-only build                                     |
 | `Dockerfile.gpu`   | GPU-enabled build with CUDA 12.1                   |
 | `main.py`          | FastAPI + Pub/Sub consumer with progress reporting |
+| `separation_quality.py` | How cleanly a track was split, stored per stem |
+| `tools/score_separation.py` | Scores separations against known parts (dev tool) |
 | `patch_demucs.py`  | Fixes torchaudio 2.x compatibility                 |
 | `requirements-cpu.in` / `requirements-cpu.lock` | CPU input and hashed graph |
 | `requirements-gpu.in` / `requirements-gpu.lock` | GPU input and hashed graph |

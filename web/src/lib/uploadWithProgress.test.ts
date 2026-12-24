@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "../shared/api/request";
-import { postFormWithProgress } from "./uploadWithProgress";
+import { postFormWithProgress, putBlobWithProgress } from "./uploadWithProgress";
 
 class FakeRequest {
   static last: FakeRequest;
   upload: { onprogress?: (event: unknown) => void; onload?: () => void } = {};
   onload?: () => void;
   onerror?: () => void;
+  onabort?: () => void;
+  abort = vi.fn(() => this.onabort?.());
   status = 0;
   statusText = "";
   responseText = "";
@@ -58,5 +60,29 @@ describe("upload with progress (#3032)", () => {
     const offline = postFormWithProgress("https://api.test/up", new FormData(), { token: "t" });
     FakeRequest.last.onerror?.();
     await expect(offline).rejects.toThrow("Failed to fetch");
+  });
+
+  it("sends raw bytes with their own type, and stops when asked", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeRequest);
+    const stop = new AbortController();
+    const part = putBlobWithProgress("https://api.test/part", new Blob(["abc"]), { token: "t", signal: stop.signal });
+    expect(FakeRequest.last.open).toHaveBeenCalledWith("PUT", "https://api.test/part");
+    expect(FakeRequest.last.headers["Content-Type"]).toBe("application/octet-stream");
+    stop.abort();
+    await expect(part).rejects.toThrow("Failed to fetch");
+  });
+
+  it("gives up on a connection that went silent", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("XMLHttpRequest", FakeRequest);
+    const part = putBlobWithProgress("https://api.test/part", new Blob(["abc"]), { token: "t", stallMs: 1000 });
+    const failed = expect(part).rejects.toThrow("Failed to fetch");
+    await vi.advanceTimersByTimeAsync(800);
+    FakeRequest.last.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 3 });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(FakeRequest.last.abort).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(300);
+    await failed;
+    vi.useRealTimers();
   });
 });

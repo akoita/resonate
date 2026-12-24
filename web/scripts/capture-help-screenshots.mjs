@@ -495,6 +495,20 @@ const AUTH_TARGETS = [
       await page.getByRole("button", { name: "Remove from library" }).waitFor({ state: "visible" });
     },
   }],
+  // #3081: Add music, with three small stand-in files chosen.
+  ["/library", "library-add-music.png", {
+    mockLibrary: true,
+    selectors: [".library-item:not(.library-item-header)"],
+    prepare: async (page) => {
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; } .local-file-dialog__overlay { backdrop-filter: blur(3px) !important; background: rgba(0, 0, 0, 0.6) !important; }" });
+      await page.getByRole("button", { name: "Add music" }).click();
+      const dialog = page.getByRole("dialog", { name: "Add your music" });
+      await dialog.locator("input[type=file]").setInputFiles(["Low Tide.flac", "Blue Hour.mp3", "Orange Morning.mp3"].map((name) => (
+        { name, mimeType: "audio/mpeg", buffer: Buffer.alloc(8 * 1024 * 1024) }
+      )));
+      await dialog.getByRole("checkbox").check();
+    },
+  }],
   ["/disputes", "disputes.png"],
   // #2664: the public report form, signed out (no account needed).
   ["/report", "report-content.png", {
@@ -721,6 +735,12 @@ async function capture(page, targets, passName) {
           { id: "guide-song-1", userId: "guide-listener", source: "remote", title: "Golden Hour", artist: "Felicia Angels", albumArtist: "Felicia Angels", album: "First Light", duration: 213, remoteArtworkUrl: "/shows/felicia-angels-cover.webp", createdAt },
           { id: "guide-song-2", userId: "guide-listener", source: "remote", title: "After the Rain", artist: "Felicia Angels", albumArtist: "Felicia Angels", album: "First Light", duration: 189, remoteArtworkUrl: "/shows/felicia-angels-cover.webp", createdAt },
         ],
+      }));
+      await page.route("**/library/uploads", (request) => request.fulfill({
+        json: {
+          enabled: true, usedSeconds: 7_800, limitSeconds: 36_000, maxFileBytes: 200 * 1024 * 1024, maxTrackSeconds: 10_800,
+          extensions: [".mp3", ".m4a", ".aac", ".flac", ".wav", ".aif", ".aiff", ".ogg", ".oga", ".opus", ".wma"], uploads: [],
+        },
       }));
     }
     if (ready?.mockTasteMemory) {
