@@ -365,7 +365,7 @@ When adding a new environment variable:
 | `WORLD_ID_APP_ID` | Backend | World ID app identifier for verify calls |
 | `WORLD_ID_ACTION` | Backend | World ID action string used by the verification payload |
 | `WORLD_ID_API_URL` | Backend | Optional override for the World ID verification base URL |
-| `WORLD_ID_VERIFICATION_LEVEL` | Backend | Optional verification level such as `orb` |
+| `WORLD_ID_VERIFICATION_LEVEL` | Backend | Lowest accepted World ID level: `device`, `document`, `secure_document` or `orb` (default `orb`). Weaker proofs are refused. |
 | `INTERNAL_SERVICE_KEY` | Backend + internal workers | Shared secret for backend-originated privileged requests and Demucs callback authentication; required in production for internal worker callbacks |
 | `STEM_WATCHDOG_TIMEOUT_MS` | Backend | Optional timeout before active stem-processing tracks are failed as stale; defaults to `900000` locally |
 | `STEM_WATCHDOG_INTERVAL_MS` | Backend | Optional watchdog sweep interval for stale stem-processing tracks; defaults to `60000` locally |
@@ -812,7 +812,8 @@ If a provider is shown as unavailable:
 - `HUMAN_VERIFICATION_PROVIDER` only sets the preferred default; it does not
   force-enable an unconfigured provider
 - the mock provider is available only while `HUMAN_VERIFICATION_PROVIDER` is
-  `mock` or unset; any other value turns it off
+  `mock` or unset; any other value turns it off, and wallets verified with the mock stop
+  counting as verified (they verify again with the real provider)
 - restart the backend after changing env vars
 - if upstream requests hang, check `HUMAN_VERIFICATION_TIMEOUT_MS`
 

@@ -2495,7 +2495,8 @@ export class ContractsService implements OnModuleInit {
       : null;
     const creatorVerification = deriveCreatorVerificationStates({
       economicTier: tier,
-      humanVerificationStatus: curatorProfile?.humanVerification.status,
+      // The profile has already checked expiry and the provider.
+      humanVerificationStatus: curatorProfile?.humanVerification.verified ? "verified" : "unverified",
       humanVerifiedAt: curatorProfile?.humanVerification.verifiedAt
         ? new Date(curatorProfile.humanVerification.verifiedAt)
         : null,
@@ -3173,7 +3174,10 @@ export class ContractsService implements OnModuleInit {
     counterStake: string;
     narrativeSummary?: string;
     primaryEvidence?: RightsEvidenceDraftInput;
-  }) {
+  }, options: {
+    /** Every address of the reporter's account: the reporting limit counts them together. */
+    accountAddresses?: Iterable<string>;
+  } = {}) {
     // The attestation names the creator. Token ids repeat across chains.
     const attestations = await prisma.contentAttestation.findMany({
       where: { tokenId: data.tokenId, ...(data.chainId == null ? {} : { chainId: data.chainId }) },
@@ -3208,24 +3212,39 @@ export class ContractsService implements OnModuleInit {
           )
         : null;
 
-    const dispute = await prisma.dispute.create({
-      data: {
-        id: disputeId,
-        tokenId: data.tokenId,
-        reporterAddr: data.reporterAddr.toLowerCase(),
-        creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
-        chainId: attestation?.chainId ?? null,
-        evidenceURI,
-        counterStake: data.counterStake || "0",
-        status: "filed",
-      },
+    const reporter = data.reporterAddr.toLowerCase();
+    const accountAddresses = [
+      ...new Set([reporter, ...(options.accountAddresses ?? [])].map((address) => address.toLowerCase())),
+    ].sort();
+
+    await prisma.$transaction(async (db) => {
+      // Reports from one account are checked against the limit one at a time,
+      // so several sent at once cannot all pass on the same count. Locks are
+      // taken in address order, so overlapping accounts cannot deadlock.
+      for (const address of accountAddresses) {
+        await db.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('dispute-reporting-limit'), hashtext(${address}))::text AS locked`;
+      }
+      await this.curatorReputationService.assertCanFileDispute(reporter, { accountAddresses, db });
+
+      await db.dispute.create({
+        data: {
+          id: disputeId,
+          tokenId: data.tokenId,
+          reporterAddr: reporter,
+          creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
+          chainId: attestation?.chainId ?? null,
+          evidenceURI,
+          counterStake: data.counterStake || "0",
+          status: "filed",
+        },
+      });
+
+      if (bundle) {
+        await this.persistEvidenceBundle(bundle, { db });
+      }
     });
 
-    if (bundle) {
-      await this.persistEvidenceBundle(bundle);
-    }
-
-    return this.getDisputeById(dispute.id);
+    return this.getDisputeById(disputeId);
   }
 
   /** Refuses unless `address` is the dispute's reporter or creator, whichever `party` names. */

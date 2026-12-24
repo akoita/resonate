@@ -5,6 +5,7 @@ import { createPublicClient, http, type Address } from "viem";
 import { foundry, sepolia, baseSepolia } from "viem/chains";
 import { getDefaultTrustTier, resolveTrustTiers, type TrustTierInfo } from "./trustTierConfig";
 import { isPublishDepositWaived } from "./publish_deposit";
+import { HUMAN_VERIFICATION_RECORD_SELECT } from "./verification-semantics";
 
 /**
  * Trust tier thresholds per issue #406:
@@ -30,7 +31,9 @@ type TrustRequirement = Awaited<ReturnType<typeof prisma.creatorTrust.upsert>> &
 
 type CreatorVerificationRecord = {
   humanVerificationStatus: string | null;
+  humanVerificationProvider: string | null;
   humanVerifiedAt: Date | null;
+  humanVerificationExpiresAt: Date | null;
 };
 
 const CONTENT_PROTECTION_CONFIG_ABI = [
@@ -205,21 +208,22 @@ export class TrustService {
     if (!artist?.userId) {
       return {
         humanVerificationStatus: null,
+        humanVerificationProvider: null,
         humanVerifiedAt: null,
+        humanVerificationExpiresAt: null,
       };
     }
 
     const record = await prisma.curatorReputation.findUnique({
       where: { walletAddress: artist.userId.toLowerCase() },
-      select: {
-        humanVerificationStatus: true,
-        humanVerifiedAt: true,
-      },
+      select: HUMAN_VERIFICATION_RECORD_SELECT,
     });
 
     return {
       humanVerificationStatus: record?.humanVerificationStatus ?? null,
+      humanVerificationProvider: record?.humanVerificationProvider ?? null,
       humanVerifiedAt: record?.humanVerifiedAt ?? null,
+      humanVerificationExpiresAt: record?.humanVerificationExpiresAt ?? null,
     };
   }
 

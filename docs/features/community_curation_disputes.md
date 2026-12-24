@@ -101,6 +101,8 @@ Counter-stake starts at **20% of the creator's stake** (`counterStakeBps = 2000`
 
 On-chain reputation tracks `successfulReports` and `rejectedReports` per curator, while the backend adds decay, badges, and proof-of-humanity state for higher-volume reporters.
 
+The reporting limit counts every address of the reporter's account together (the signed-in wallet and its linked smart account), and reports are checked against it one at a time. A proof of humanity on any of the account's addresses lifts it. A stored proof counts only while it has not expired, and a mock proof counts only while the mock is the configured provider. One World ID verifies one wallet: its nullifier is stored, and a proof below `WORLD_ID_VERIFICATION_LEVEL` is refused.
+
 ## Backend API
 
 Base path: `/api/metadata/`
@@ -134,7 +136,7 @@ CuratorReputation (per wallet)
 - `Dispute`: tokenId, reporterAddr, creatorAddr, status, outcome, evidenceURI, counterStake, escalatedToJuryAt, juryDeadlineAt, jurySize, juryVotesForReporter, juryVotesForCreator, juryFinalizedAt
 - `DisputeEvidence`: submitter, party (reporter/creator), evidenceURI, description
 - `DisputeJurorAssignment`: disputeId, jurorAddr, vote, assignedAt, votedAt (unique on disputeId+jurorAddr)
-- `CuratorReputation`: score, successfulFlags, rejectedFlags, totalBounties, reportsFiled, lastActiveAt, proof-of-humanity state
+- `CuratorReputation`: score, successfulFlags, rejectedFlags, totalBounties, reportsFiled, lastActiveAt, proof-of-humanity state (including the World ID nullifier, unique)
 
 ## Frontend
 
