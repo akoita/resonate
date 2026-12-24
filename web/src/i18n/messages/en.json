@@ -6390,6 +6390,21 @@
       "step3": "<strong>If the show doesn't happen, you get it back.</strong> Nothing is ever taken for good.",
       "adding": "Adding…",
       "get": "Get my test money"
+    },
+    "card": {
+      "title": "Wallet",
+      "none": "No wallet data yet.",
+      "address": "Address",
+      "provider": "Provider",
+      "local": "local",
+      "balance": "Balance (USD)",
+      "cap": "Monthly cap",
+      "spent": "Spent",
+      "aa": "AA account",
+      "entryPoint": "Entry point",
+      "factory": "Factory",
+      "paymaster": "Paymaster",
+      "bundler": "Bundler"
     }
   },
   "ShowsList": {
@@ -6432,6 +6447,17 @@
       "personalUploads": "playing your own music on all your devices",
       "notOffered": "Not offered in this version of Resonate: {map}. This guide describes how it works where it is available.",
       "disputes": "disputes"
+    },
+    "browser": {
+      "count": "{count} {count, plural, one {guide} other {guides}}{isTrimmedQuery, select, yes { for “{trimmedQuery}”} other {}}",
+      "search": "Search the guide",
+      "placeholder": "Search — try “passkey”, “remix”, or “refund”…",
+      "clear": "Clear search",
+      "filter": "Filter guides by who you are",
+      "all": "All",
+      "none": "No guides match that yet.",
+      "clearFilters": "Clear filters",
+      "matching": "Matching guides"
     }
   },
   "Resonance": {
@@ -7144,7 +7170,8 @@
       "perEdition": "{assetSymbol} per edition",
       "editions": "Editions",
       "remixNote": "A remix license is what unlocks Remix Studio for this stem."
-    }
+    },
+    "stemTypeName": "{type, select, vocals {vocals} drums {drums} bass {bass} melody {melody} guitar {guitar} piano {piano} other {other}}"
   },
   "Crates": {
     "untitled": "Untitled crate",
@@ -8906,5 +8933,36 @@
       "promptPlaceholder": "Describe the sound you want…",
       "alsoStems": "Also render stems"
     }
+  },
+  "PageTitles": {
+    "yourListening": "Your listening",
+    "community": "Community",
+    "collection": "Collection",
+    "library": "Library",
+    "createShowCampaign": "Create show campaign",
+    "editShowCampaign": "Edit show campaign",
+    "crate": "Crate",
+    "wallet": "Wallet",
+    "settings": "Settings",
+    "artistCatalog": "Artist Catalog",
+    "remixApprovals": "Remix approvals",
+    "upload": "Upload",
+    "artistOnboarding": "Artist Onboarding",
+    "listings": "Listings",
+    "analytics": "Analytics",
+    "sonicRadar": "Sonic Radar",
+    "aiDj": "AI DJ",
+    "create": "Create",
+    "import": "Import",
+    "player": "Player",
+    "remixStudio": "Remix Studio"
+  },
+  "LegalNav": {
+    "label": "Legal documents",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "refunds": "Refunds",
+    "imprint": "Imprint & contact",
+    "report": "Report content"
   }
 }

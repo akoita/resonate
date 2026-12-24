@@ -6390,6 +6390,21 @@
       "step3": "<strong>Si le concert n’a pas lieu, vous récupérez votre mise.</strong> Rien n’est jamais pris définitivement.",
       "adding": "Ajout…",
       "get": "Obtenir mon argent de test"
+    },
+    "card": {
+      "title": "Portefeuille",
+      "none": "Pas encore de données de portefeuille.",
+      "address": "Adresse",
+      "provider": "Fournisseur",
+      "local": "local",
+      "balance": "Solde (USD)",
+      "cap": "Plafond mensuel",
+      "spent": "Dépensé",
+      "aa": "Compte AA",
+      "entryPoint": "Point d’entrée",
+      "factory": "Fabrique",
+      "paymaster": "Paymaster",
+      "bundler": "Bundler"
     }
   },
   "ShowsList": {
@@ -6432,6 +6447,17 @@
       "personalUploads": "l’écoute de votre propre musique sur tous vos appareils",
       "notOffered": "Non proposé dans cette version de Resonate : {map}. Ce guide décrit le fonctionnement là où c’est disponible.",
       "disputes": "les litiges"
+    },
+    "browser": {
+      "count": "{count} {count, plural, one {guide} other {guides}}{isTrimmedQuery, select, yes { pour « {trimmedQuery} »} other {}}",
+      "search": "Rechercher dans le guide",
+      "placeholder": "Rechercher : essayez « passkey », « remix » ou « refund »…",
+      "clear": "Effacer la recherche",
+      "filter": "Filtrer les guides selon votre profil",
+      "all": "Tous",
+      "none": "Aucun guide ne correspond pour l’instant.",
+      "clearFilters": "Effacer les filtres",
+      "matching": "Guides correspondants"
     }
   },
   "Resonance": {
@@ -7144,7 +7170,8 @@
       "perEdition": "{assetSymbol} par exemplaire",
       "editions": "Exemplaires",
       "remixNote": "C’est la licence remix qui donne accès à Remix Studio pour ce stem."
-    }
+    },
+    "stemTypeName": "{type, select, vocals {voix} drums {batterie} bass {basse} melody {mélodie} guitar {guitare} piano {piano} other {autre}}"
   },
   "Crates": {
     "untitled": "Crate sans titre",
@@ -8906,5 +8933,36 @@
       "promptPlaceholder": "Décrivez le son que vous voulez…",
       "alsoStems": "Rendre aussi les stems"
     }
+  },
+  "PageTitles": {
+    "yourListening": "Vos écoutes",
+    "community": "Communauté",
+    "collection": "Collection",
+    "library": "Bibliothèque",
+    "createShowCampaign": "Créer une campagne de concert",
+    "editShowCampaign": "Modifier la campagne de concert",
+    "crate": "Crate",
+    "wallet": "Portefeuille",
+    "settings": "Paramètres",
+    "artistCatalog": "Catalogue de l’artiste",
+    "remixApprovals": "Approbations de remix",
+    "upload": "Importer",
+    "artistOnboarding": "Bienvenue aux artistes",
+    "listings": "Annonces",
+    "analytics": "Statistiques",
+    "sonicRadar": "Sonic Radar",
+    "aiDj": "DJ IA",
+    "create": "Créer",
+    "import": "Importer",
+    "player": "Lecteur",
+    "remixStudio": "Remix Studio"
+  },
+  "LegalNav": {
+    "label": "Documents juridiques",
+    "terms": "Conditions",
+    "privacy": "Confidentialité",
+    "refunds": "Remboursements",
+    "imprint": "Mentions légales et contact",
+    "report": "Signaler un contenu"
   }
 }

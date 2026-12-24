@@ -1,6 +1,6 @@
-import { privateMetadata } from "../../../../lib/seo";
+import { privatePageMetadata } from "../../../../i18n/pageMetadata";
 
-export const metadata = privateMetadata({ title: "Edit show campaign" });
+export const generateMetadata = privatePageMetadata("editShowCampaign");
 
 export default function EditShowLayout({ children }: { children: React.ReactNode }) {
   return children;

@@ -1,6 +1,6 @@
-import { privateMetadata } from "../../../lib/seo";
+import { privatePageMetadata } from "../../../i18n/pageMetadata";
 
-export const metadata = privateMetadata({ title: "Analytics" });
+export const generateMetadata = privatePageMetadata("analytics");
 
 export default function RouteLayout({ children }: { children: React.ReactNode }) {
   return children;

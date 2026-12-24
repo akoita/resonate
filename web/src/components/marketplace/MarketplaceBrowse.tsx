@@ -1,5 +1,6 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -158,6 +159,7 @@ type MarketplaceBrowseProps = {
  */
 export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps = {}) {
     const t = useTranslations("Marketplace");
+    const say = useKnownText();
     // Product surface switch (#2658): listings stay browsable, buying is hidden.
     const stemPurchasesEnabled = useSurfaceEnabled("stemPurchases");
     const HeroHeading = headingLevel === 2 ? "h2" : "h1";
@@ -603,7 +605,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                 className={`marketplace-segment__btn ${stemType === type ? "marketplace-segment__btn--active" : ""}`}
                                 onClick={() => setStemType(type)}
                             >
-                                {type === "all" ? t("all") : type}
+                                {type === "all" ? t("all") : t("stemTypeName", { type })}
                             </button>
                         ))}
                     </div>
@@ -619,7 +621,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                         data-testid="marketplace-source-filter"
                     >
                         {STEM_SOURCE_FILTERS.map(option => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
+                            <option key={option.value} value={option.value}>{say(option.label)}</option>
                         ))}
                     </select>
 

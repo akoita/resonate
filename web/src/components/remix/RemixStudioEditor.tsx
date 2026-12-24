@@ -1982,12 +1982,13 @@ export function ProModeSwitch({
   onToggle(): void;
 }) {
   const t = useTranslations("Remix");
+  const say = useKnownText();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
-      title={PRO_MODE_TOOLTIP}
+      title={say(PRO_MODE_TOOLTIP)}
       className="inline-flex items-center gap-1.5 rounded-md border-0 bg-transparent px-1 text-xs text-zinc-300 hover:text-zinc-100 remix-pro-switch"
       onClick={onToggle}
     >
@@ -2004,7 +2005,7 @@ export function ProModeSwitch({
           }`}
         />
       </span>
-      <span className="sr-only"> — {PRO_MODE_TOOLTIP}</span>
+      <span className="sr-only"> — {say(PRO_MODE_TOOLTIP)}</span>
     </button>
   );
 }
@@ -2273,7 +2274,7 @@ export function RemixStudioEditor({
   const musicalSummary = projectMusicalSummary({ ...project, stems: leadStems });
   const musicalSummaryLabel = [
     musicalSummary.bpm !== null ? `${musicalSummary.bpm} BPM` : null,
-    musicalSummary.key,
+    say(musicalSummary.key),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -4626,7 +4627,7 @@ export function RemixStudioEditor({
                   : "bg-ds-primary-container/20 text-ds-primary border-ds-primary/30"
               }`}
             >
-              {project.status}
+              {say(project.status)}
             </span>
             {/* Autosave status (#1879): lives with the title it saves. */}
             {!published && (
@@ -4810,7 +4811,7 @@ export function RemixStudioEditor({
                   <h2 className="text-lg font-semibold text-white">{t("editor.session")}</h2>
                   {sectionGrid && (
                     <span className="text-xs text-zinc-500">
-                      {sectionGridSummaryLabel(sectionGrid)}
+                      {say(sectionGridSummaryLabel(sectionGrid))}
                     </span>
                   )}
                 </div>

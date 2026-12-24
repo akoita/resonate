@@ -974,7 +974,7 @@ export function RemixSessionLanes({
             >
               <span
                 className="text-[10px] uppercase tracking-wide leading-tight text-zinc-500"
-                title={sectionGridSummaryLabel(grid)}
+                title={say(sectionGridSummaryLabel(grid))}
               >
                 {grid.kind === "bars" ? t("lanes.barLoop") : t("lanes.timeLoop")}
               </span>

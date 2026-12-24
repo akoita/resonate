@@ -395,7 +395,7 @@ export function RemixMashupPanel({
         </label>
         <span className="text-zinc-500">
           {leadKey && secondaryKey
-            ? t("mashup.keys", { keyLabel: keyLabel(leadKey) ?? "", keyLabel2: keyLabel(secondaryKey) ?? "" })
+            ? t("mashup.keys", { keyLabel: say(keyLabel(leadKey)) ?? "", keyLabel2: say(keyLabel(secondaryKey)) ?? "" })
             : t("mashup.noKey")}
         </span>
         {suggestedKey !== null ? (
