@@ -19,6 +19,7 @@ export type ParserCaseGroup =
   | "typo"
   | "french"
   | "artist"
+  | "region"
   | "noise";
 
 export type ExpectedEnergy = "low" | "medium" | "high" | null;
@@ -207,6 +208,33 @@ const FRENCH: ParserCase[] = [
   },
 ];
 
+/** Music asked for by region, place or a style the upload form does not list. */
+const REGIONS: ParserCase[] = [
+  { id: "region-african-music", group: "region", text: "african music", expect: want({ genres: ["African"] }) },
+  { id: "region-west-african-vibes", group: "region", text: "West African vibes", expect: want({ genres: ["African"] }) },
+  { id: "region-musique-africaine", group: "region", text: "de la musique africaine", expect: want({ genres: ["African"] }) },
+  { id: "region-songs-from-senegal", group: "region", text: "songs from Senegal", expect: want({ genres: ["African"] }) },
+  {
+    id: "region-cote-divoire",
+    group: "region",
+    text: "musique de Côte d’Ivoire pour danser",
+    expect: want({ genres: ["African"], moods: ["Club"] }),
+  },
+  { id: "region-calm-african", group: "region", text: "calm african music", expect: want({ genres: ["African"], energy: "low" }) },
+  { id: "region-brazilian", group: "region", text: "brazilian music", expect: want({ genres: ["Latin"] }) },
+  { id: "region-salsa", group: "region", text: "salsa", expect: want({ genres: ["Salsa"] }) },
+  {
+    id: "region-afrobeats-nigeria",
+    group: "region",
+    text: "afrobeats from Nigeria",
+    expect: want({ genres: ["Afrobeat"] }),
+    note: "The place narrows a genre already named; adding African would widen it.",
+  },
+  { id: "region-jazz-and-african-music", group: "region", text: "jazz and african music", expect: want({ genres: ["Jazz", "African"] }) },
+  { id: "region-noise-turkey-dinner", group: "region", text: "turkey dinner", expect: want({}) },
+  { id: "region-noise-indian-summer", group: "region", text: "indian summer", expect: want({}) },
+];
+
 const NATURAL: ParserCase[] = [
   {
     id: "combo-calm-to-read",
@@ -334,6 +362,7 @@ export const PARSER_CASES: readonly ParserCase[] = [
   ...STARTERS,
   ...SINGLES,
   ...COMBOS,
+  ...REGIONS,
   ...NATURAL,
   ...ALIASES,
   ...TYPOS,

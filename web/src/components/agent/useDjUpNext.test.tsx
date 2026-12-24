@@ -20,6 +20,7 @@ const player = {
   queue: [] as LocalTrack[],
   currentIndex: 0,
   nextTrack: vi.fn(),
+  continueAfterEnd: vi.fn(() => null),
   removeFromQueue: vi.fn((index: number) => {
     player.queue = player.queue.filter((_, i) => i !== index);
   }),
@@ -349,6 +350,19 @@ describe("useDjUpNext (#2243)", () => {
       expect(currentSet?.trackIds).not.toContain("s1");
       expect(onSteerChange).toHaveBeenLastCalledWith(null);
       expect(currentSet?.preferences.steer).toBeUndefined();
+    });
+
+    it("undo keeps a steer pick that already started in the set, so the DJ refills after it", async () => {
+      steerAgentSession.mockResolvedValue({ status: "ok", steer: slower, label: "Slower, no drill", notes: [] });
+      getAgentNextPick.mockResolvedValue(okPick(["s1", "s2"]));
+      const hook = mount();
+      await hook.steerWith(SENTENCE);
+      player.currentIndex = queueIds().indexOf("s1");
+
+      hook.undoSteer();
+      expect(queueIds()).not.toContain("s2");
+      expect(currentSet?.trackIds).toContain("s1");
+      expect(currentSet?.trackIds).not.toContain("s2");
     });
 
     it("keeps Up next as it was when nothing fits or nothing was understood", async () => {

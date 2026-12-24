@@ -156,6 +156,66 @@
       "missing": 0,
       "spurious": 0
     },
+    "region-african-music": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-west-african-vibes": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-musique-africaine": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-songs-from-senegal": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-cote-divoire": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-calm-african": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-brazilian": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-salsa": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-afrobeats-nigeria": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-jazz-and-african-music": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-noise-turkey-dinner": {
+      "verdict": "clean",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-noise-indian-summer": {
+      "verdict": "clean",
+      "missing": 0,
+      "spurious": 0
+    },
     "combo-calm-to-read": {
       "verdict": "exact",
       "missing": 0,

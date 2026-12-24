@@ -177,6 +177,13 @@ interface PlayerContextType {
     moveInQueue: (from: number, gap: number) => void;
     /** Put tracks at a gap in the queue; already queued tracks move there. */
     insertTracksAt: (tracks: LocalTrack[], gap: number) => QueueBatchResult;
+    /**
+     * Play on after tracks were added to a queue that had already run out. Null
+     * when there is nothing to do: something plays, the listener paused, sought
+     * or stopped, or nothing follows. "too_late" when the queue ran out more than
+     * `withinMs` ago, so nothing was started.
+     */
+    continueAfterEnd: (withinMs?: number) => "playing" | "too_late" | null;
     /** Remove several queue positions in one step. */
     removeQueueTracks: (indices: number[]) => void;
     /**
@@ -556,6 +563,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const pendingShuffleNextRef = useRef<string[]>([]);
 
     // Stable function refs for event listeners
+    /** When the last track to finish did, for `continueAfterEnd`. */
+    const endedAtRef = useRef(0);
     const nextTrackRef = useRef<(autoAdvance?: boolean) => void>(() => { });
     const queueRef = useRef<LocalTrack[]>([]);
     const currentIndexRef = useRef(-1);
@@ -1381,6 +1390,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         };
 
         const handleEnded = () => {
+            endedAtRef.current = Date.now();
             const q = queueRef.current;
             const idx = currentIndexRef.current;
             const rMode = repeatModeRef.current;
@@ -1760,6 +1770,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         return { queue: result.queue, added: result.added, skipped: result.skipped };
     }, [applyQueueOrder, playQueue]);
 
+    const continueAfterEnd = useCallback((withinMs = Number.POSITIVE_INFINITY) => {
+        // `ended` stays true only until the listener plays, seeks or stops.
+        if (!audioRef.current?.ended || introFinishRef.current) return null;
+        if (currentTrackIdRef.current !== queueRef.current[currentIndexRef.current]?.id) return null;
+        const hasNext = shuffleRef.current
+            ? queueRef.current.length > 1
+            : currentIndexRef.current < queueRef.current.length - 1;
+        if (!hasNext) return null;
+        if (Date.now() - endedAtRef.current > withinMs) return "too_late";
+        nextTrackRef.current(true);
+        return "playing";
+    }, []);
+
     const restoreQueue = useCallback((tracks: LocalTrack[], index: number, source: QueueSource) => {
         const nextQueue = [...tracks];
         const nextIndex = index >= 0 && index < nextQueue.length ? index : -1;
@@ -1928,6 +1951,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         removeFromQueue,
         moveInQueue,
         insertTracksAt,
+        continueAfterEnd,
         removeQueueTracks,
         restoreQueue,
         setRepeatMode: setRepeatModeTo,
@@ -1947,7 +1971,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         duration, artworkUrl, volume, muted, shuffle, repeatMode, playQueue, nextTrack,
         prevTrack, togglePlay, toggleShuffle, toggleRepeatMode, seek, setVolume, toggleMute,
         stop, addToQueue, playNextInQueue, addTracksToQueue, playTracksNext, removeFromQueue,
-        moveInQueue, insertTracksAt, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
+        moveInQueue, insertTracksAt, continueAfterEnd, removeQueueTracks, restoreQueue, setRepeatModeTo, mixerMode, toggleMixerMode, mixerVolumes,
         setMixerVolumes, soloStems, soloing, getPlaybackTime, djIntro, skipDjIntro,
     ]);
 

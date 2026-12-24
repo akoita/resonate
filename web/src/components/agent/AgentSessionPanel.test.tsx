@@ -130,6 +130,7 @@ vi.mock("../../lib/playerContext", () => ({
     playQueue,
     removeFromQueue,
     addTracksToQueue,
+    continueAfterEnd: () => null,
     queue: hookState.queue,
     currentIndex: hookState.currentIndex,
   }),
