@@ -22,6 +22,17 @@ export const CURRENT_STEM_ANALYSIS_REVISION = 3;
 const BPM_MIN = 30;
 const BPM_MAX = 300;
 
+/** How cleanly a separation split this stem from the mix (#3084). */
+export type StemSeparationQuality = {
+  /** Energy relative to all stems of the track, in dB (0 or less). */
+  levelDb: number;
+  /**
+   * 0 to 1: how much of the stem's energy sits where this stem is what sounds.
+   * Below 0.5 the stem holds leftovers of the others, not a part of its own.
+   */
+  clarity: number;
+};
+
 export type SanitizedStemAudioFeatures = {
   schemaVersion: typeof STEM_AUDIO_FEATURES_SCHEMA_VERSION;
   extractor: { name: string; version: string | null };
@@ -36,6 +47,8 @@ export type SanitizedStemAudioFeatures = {
   onsetDensity: number | null;
   /** Extraction method revision; absent on payloads measured before #2016. */
   analysisRevision?: number;
+  /** Only on separated stems measured by the separation worker (#3084). */
+  separation?: StemSeparationQuality;
 };
 
 function finiteNumber(value: unknown): number | null {
@@ -63,6 +76,15 @@ function sanitizeKey(raw: unknown): SanitizedStemAudioFeatures["key"] {
     mode: key.mode,
     confidence: unitInterval(key.confidence),
   };
+}
+
+function sanitizeSeparation(raw: unknown): StemSeparationQuality | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { levelDb, clarity } = raw as { levelDb?: unknown; clarity?: unknown };
+  const level = finiteNumber(levelDb);
+  const share = unitInterval(clarity);
+  if (level === null || share === null) return null;
+  return { levelDb: Math.min(0, level), clarity: share };
 }
 
 /**
@@ -115,6 +137,7 @@ export function sanitizeStemAudioFeatures(
     revisionRaw > 0
       ? revisionRaw
       : null;
+  const separation = sanitizeSeparation(input.separation);
 
   return {
     schemaVersion: STEM_AUDIO_FEATURES_SCHEMA_VERSION,
@@ -133,6 +156,7 @@ export function sanitizeStemAudioFeatures(
     energyRms: nonNegative(input.energyRms),
     onsetDensity: nonNegative(input.onsetDensity),
     ...(analysisRevision !== null ? { analysisRevision } : {}),
+    ...(separation ? { separation } : {}),
   };
 }
 

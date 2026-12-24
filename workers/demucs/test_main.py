@@ -209,6 +209,25 @@ class DemucsCpuFallbackTest(unittest.TestCase):
         self.assertEqual(stem_features["vocals"], {"schemaVersion": "stem-audio-features/v1"})
         self.assertEqual(results, {"vocals": "rel_test/trk_test/vocals.mp3"})
 
+    def test_separation_measurement_is_added_to_the_stem_only(self):
+        measured = {"vocals": {"levelDb": -3.0, "clarity": 0.9}}
+        with patch.object(main, "measure_separation", return_value=measured):
+            _, _, stem_features = self._run_separation_with_patched_features(
+                lambda path: {"schemaVersion": "stem-audio-features/v1"}
+            )
+
+        self.assertEqual(stem_features["vocals"]["separation"], measured["vocals"])
+        self.assertNotIn("separation", stem_features["original"])
+
+    def test_separation_measurement_failure_does_not_fail_the_track(self):
+        with patch.object(main, "measure_separation", side_effect=ValueError("bad")):
+            _, results, stem_features = self._run_separation_with_patched_features(
+                lambda path: {"schemaVersion": "stem-audio-features/v1"}
+            )
+
+        self.assertNotIn("separation", stem_features["vocals"])
+        self.assertEqual(results, {"vocals": "rel_test/trk_test/vocals.mp3"})
+
 
 class SeparationSettingsTest(unittest.TestCase):
     def test_defaults_match_the_demucs_command_line(self):
