@@ -9,6 +9,8 @@
  * Audio blobs    → IndexedDB, legacy only: copies made before #2503. They are
  *                  dropped as soon as a rescan links the file on disk.
  * Artwork        → IndexedDB (device-local only), stored as a small thumbnail
+ * Online copies  → Resonate, only for files the listener chose to play on all
+ *                  their devices (#3081). See personalUploads.ts.
  * Player state   → IndexedDB (device-local only)
  *
  * Uses localforage for cross-browser IndexedDB abstraction
@@ -29,12 +31,14 @@ import {
     getTrack as getCatalogTrack,
     getReleaseArtworkUrl,
     getReleaseTrackStreamUrl,
+    API_BASE,
     type Track as CatalogTrack,
 } from "./api";
 import type { LocalTrack, TrackPlayback } from "../shared/player/track";
 import { sanitizeStemUrl } from "./urlUtils";
 import { notifyLibraryTracksChanged } from "./libraryTracksEvents";
 import { catalogTrackIdOf, isLocalFileTrack } from "./trackIdentity";
+import { onlineCopyUrl } from "./onlineCopyLinks";
 
 const isMixerStemType = (type?: string | null) => {
     const normalized = type?.trim().toLowerCase();
@@ -109,9 +113,26 @@ export type { LocalPlaybackProblem, LocalTrack, TrackPlayback } from "../shared/
 
 export { isLocalFileTrack };
 
-/** A local file whose library row exists, but whose file lives on another device. */
-export function isOnOtherDevice(track: Pick<LocalTrack, "source" | "available">): boolean {
-    return isLocalFileTrack(track) && track.available === false;
+/**
+ * A local file whose library row exists, but whose file lives on another
+ * device. One that is online, or on its way there, is not lost to this device.
+ */
+export function isOnOtherDevice(track: Pick<LocalTrack, "source" | "available" | "onlineCopy">): boolean {
+    return isLocalFileTrack(track) && track.available === false && !track.onlineCopy;
+}
+
+/** The track without what is only true now, on this device: never stored. */
+function storable(track: LocalTrack): LocalTrack {
+    const { available: _available, onThisDevice: _onThisDevice, onlineCopy: _onlineCopy, ...rest } = track;
+    void _available;
+    void _onThisDevice;
+    void _onlineCopy;
+    return rest;
+}
+
+/** The track as it stands here: it plays from this device, or from its online copy. */
+function withPresence(track: LocalTrack, onThisDevice: boolean): LocalTrack {
+    return { ...track, onThisDevice, available: onThisDevice || track.onlineCopy?.status === "ready" };
 }
 
 /**
@@ -131,7 +152,10 @@ function apiTrackToLocal(apiTrack: APILibraryTrack): LocalTrack {
         genre: apiTrack.genre ?? null,
         duration: apiTrack.duration ?? null,
         ...(apiTrack.source === "local"
-            ? Object.fromEntries(LOCAL_TAG_FIELDS.map((field) => [field, apiTrack[field] ?? null]))
+            ? {
+                ...Object.fromEntries(LOCAL_TAG_FIELDS.map((field) => [field, apiTrack[field] ?? null])),
+                onlineCopy: apiTrack.onlineCopy ?? null,
+            }
             : {}),
         createdAt: apiTrack.createdAt,
         sourcePath: apiTrack.sourcePath ?? undefined,
@@ -269,7 +293,50 @@ export async function saveTrack(
         }
     }
 
-    return { ...track, available: true };
+    return withPresence(track, true);
+}
+
+/**
+ * Save a file the listener is putting online to the library, without linking
+ * it on this device: a file picked in the browser cannot be read again later.
+ * Unlike {@link saveTrack} the row must reach the account, since the online
+ * copy hangs on it. Adding a file by hand also undoes an earlier removal.
+ */
+export async function saveTrackForOnlineCopy(
+    metadata: Omit<LocalTrack, "id" | "blobKey" | "artworkKey" | "createdAt" | "source">,
+    thumbnail?: Blob | null,
+): Promise<LocalTrack> {
+    const token = getToken();
+    if (!token) throw new Error("Sign in to add music");
+    const draft: LocalTrack = {
+        id: `local_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+        ...metadata,
+        source: "local",
+        createdAt: new Date().toISOString(),
+        tagsVersion: LOCAL_TAGS_VERSION,
+    };
+    const saved = await saveLibraryTrackAPI(token, localTrackToApi(draft, "local"));
+    const track: LocalTrack = { ...draft, id: saved.id };
+    if (thumbnail) {
+        track.artworkKey = `artwork_${track.id}`;
+        await artworkStore.setItem(track.artworkKey, thumbnail);
+    }
+    await trackStore.setItem(track.id, track);
+    const omissionKey = localSourceKey(track);
+    if (omissionKey) await omissionStore.removeItem(omissionKey);
+    return { ...withPresence(track, false), onlineCopy: saved.onlineCopy ?? null };
+}
+
+/** The cover this device keeps for a local track, if any. */
+export async function getArtworkBlob(track: LocalTrack): Promise<Blob | null> {
+    return track.artworkKey ? artworkStore.getItem<Blob>(track.artworkKey) : null;
+}
+
+/** Take back a library row whose file never made it online. */
+export async function discardUnsentTrack(trackId: string): Promise<void> {
+    const token = getToken();
+    if (token) await deleteLibraryTrackAPI(trackId, token);
+    await removeCachedTrack(trackId);
 }
 
 async function moveDeviceEntry(fromId: string, toId: string, track: LocalTrack): Promise<void> {
@@ -295,9 +362,7 @@ export async function attachFileHandle(track: LocalTrack, handle: FileSystemFile
         void _legacyBlobKey;
         await trackStore.setItem(track.id, rest);
     } else if (!cached) {
-        const { available: _available, ...rest } = track;
-        void _available;
-        await trackStore.setItem(track.id, rest);
+        await trackStore.setItem(track.id, storable(track));
     }
 }
 
@@ -311,8 +376,7 @@ export async function recordSourceFolders(entries: Array<{ track: LocalTrack; fo
     for (const { track, folder } of entries) {
         if (!isLocalFileTrack(track) || !track.id || track.sourceFolder) continue;
         const cached = await trackStore.getItem<LocalTrack>(track.id);
-        const { available: _available, ...base } = { ...(cached ?? {}), ...track, sourceFolder: folder };
-        void _available;
+        const base = storable({ ...(cached ?? {}), ...track, sourceFolder: folder });
         await trackStore.setItem(track.id, base);
         updated.push(base);
     }
@@ -385,7 +449,7 @@ export async function updateLocalTracks(
     const changed: LocalTrack[] = [];
     for (const { track, edit } of edits) {
         const cached = await trackStore.getItem<LocalTrack>(track.id);
-        const { available, ...base } = { ...(cached ?? {}), ...track };
+        const base = storable({ ...(cached ?? {}), ...track });
         const patch = normalizeLocalEdit(edit);
         const artworkKey = thumbnail
             ? await storeArtwork(track.id, base.artworkKey ?? null, thumbnail)
@@ -393,7 +457,8 @@ export async function updateLocalTracks(
         const next: LocalTrack = { ...base, ...patch, artworkKey, source: "local" };
         await trackStore.setItem(track.id, next);
         if (Object.keys(patch).length > 0) changed.push(next);
-        updated.push({ ...next, available });
+        const { available, onThisDevice, onlineCopy } = track;
+        updated.push({ ...next, available, onThisDevice, onlineCopy });
     }
 
     const token = getToken();
@@ -450,8 +515,7 @@ export async function fillMissingTags(
     const changed: LocalTrack[] = [];
     for (const { track, tags } of entries) {
         const cached = await trackStore.getItem<LocalTrack>(track.id);
-        const { available: _available, ...base } = { ...(cached ?? {}), ...track };
-        void _available;
+        const base = storable({ ...(cached ?? {}), ...track });
         const patch = tags ? normalizeLocalEdit(missingTagsPatch(base, tags)) : {};
         const next: LocalTrack = { ...base, ...patch, tagsVersion: LOCAL_TAGS_VERSION };
         await trackStore.setItem(track.id, next);
@@ -468,13 +532,28 @@ export async function fillMissingTags(
     return changed;
 }
 
-/** Mark a local track available only when this device links its file. */
+/** Whether this device links a local track's file, or holds a legacy copy. */
+async function isFileOnThisDevice(track: LocalTrack): Promise<boolean> {
+    if (await fileHandleStore.getItem(track.id)) return true;
+    const blobKey = track.blobKey ?? (await trackStore.getItem<LocalTrack>(track.id))?.blobKey;
+    return blobKey ? (await blobStore.keys()).includes(blobKey) : false;
+}
+
+/** Say whether a local track plays here: from this device, or from its online copy. */
 async function withDeviceAvailability(track: LocalTrack): Promise<LocalTrack> {
     if (!isLocalFileTrack(track)) return track;
-    if (await fileHandleStore.getItem(track.id)) return { ...track, available: true };
-    const blobKey = track.blobKey ?? (await trackStore.getItem<LocalTrack>(track.id))?.blobKey;
-    const hasLegacyCopy = blobKey ? (await blobStore.keys()).includes(blobKey) : false;
-    return { ...track, available: hasLegacyCopy };
+    return withPresence(track, await isFileOnThisDevice(track));
+}
+
+/** The account's own row for a local track, or null when it is gone or unreachable. */
+async function fetchLocalRow(id: string): Promise<LocalTrack | null> {
+    const token = getToken();
+    if (!token) return null;
+    try {
+        return apiTrackToLocal(await getLibraryTrackAPI(id, token));
+    } catch {
+        return null;
+    }
 }
 
 /** Ids of local tracks this device can reach (linked file or legacy copy). */
@@ -566,7 +645,13 @@ export async function saveTracksMetadata(
 export async function getTrack(id: string): Promise<LocalTrack | null> {
     // Try IndexedDB first (fast, works offline)
     const localTrack = await trackStore.getItem<LocalTrack>(id);
-    if (localTrack) return withDeviceAvailability(await enrichStemTrackUrl(localTrack));
+    if (localTrack) {
+        const known = await withDeviceAvailability(await enrichStemTrackUrl(localTrack));
+        if (!isLocalFileTrack(known) || known.onThisDevice) return known;
+        // The file is not here: only the account knows whether it is online.
+        const row = await fetchLocalRow(id);
+        return row ? withPresence({ ...known, onlineCopy: row.onlineCopy }, false) : known;
+    }
 
     // Fallback 1: try Library API
     const token = getToken();
@@ -772,19 +857,51 @@ async function ensureReadPermission(handle: ReadPermissionHandle): Promise<boole
     }
 }
 
+/** Whether the browser may read the file right now, without asking the listener. */
+async function isReadAllowed(handle: ReadPermissionHandle): Promise<boolean> {
+    if (typeof handle.queryPermission !== "function") return true;
+    return (await handle.queryPermission({ mode: "read" })) === "granted";
+}
+
+/** Play the online copy, or say why it cannot play; null when there is none. */
+async function resolveOnlineCopy(track: LocalTrack): Promise<TrackPlayback | null> {
+    // A queue saved earlier may predate the online copy, or outlive it.
+    let copy = track.onlineCopy?.status === "ready"
+        ? track.onlineCopy
+        : (await fetchLocalRow(track.id))?.onlineCopy ?? null;
+    for (let attempt = 0; copy; attempt++) {
+        if (copy.status === "uploading" || copy.status === "processing") return { url: null, problem: "preparing" };
+        const token = getToken();
+        if (copy.status !== "ready" || !token) return null;
+        try {
+            return { url: await onlineCopyUrl(copy.id, token), problem: null };
+        } catch (error) {
+            const gone = error instanceof ApiRequestError && (error.status === 404 || error.status === 409);
+            if (!gone) return { url: null, problem: "unreachable" };
+            if (attempt > 0) return null;
+            copy = (await fetchLocalRow(track.id))?.onlineCopy ?? null;
+        }
+    }
+    return null;
+}
+
 async function resolveLocalFileUrl(track: LocalTrack): Promise<TrackPlayback> {
     const handle = await fileHandleStore.getItem<ReadPermissionHandle>(track.id);
     if (handle) {
-        if (!(await ensureReadPermission(handle))) return { url: null, problem: "needs_permission" };
+        if (!(await isReadAllowed(handle))) {
+            // Playing the online copy asks nothing of the listener.
+            const online = track.onlineCopy === null ? null : await resolveOnlineCopy(track);
+            if (online?.url) return online;
+            if (!(await ensureReadPermission(handle))) return { url: null, problem: "needs_permission" };
+        }
         let file: File;
         try {
             file = await handle.getFile();
         } catch (error) {
             const name = (error as { name?: string })?.name;
-            if (name === "NotAllowedError" || name === "SecurityError") {
-                return { url: null, problem: "needs_permission" };
-            }
-            return { url: null, problem: "missing" };
+            const problem = name === "NotAllowedError" || name === "SecurityError" ? "needs_permission" : "missing";
+            const online = await resolveOnlineCopy(track);
+            return online?.url ? online : { url: null, problem };
         }
         const cached = trackUrlCache.get(track.id);
         if (cached && cached.lastModified === file.lastModified && cached.size === file.size) {
@@ -807,13 +924,28 @@ async function resolveLocalFileUrl(track: LocalTrack): Promise<TrackPlayback> {
             return { url, problem: null };
         }
     }
-    return { url: null, problem: "other_device" };
+    return (await resolveOnlineCopy(track)) ?? { url: null, problem: "other_device" };
+}
+
+/** The listener's file itself, when this device can read it; asks for permission if needed. */
+export async function readLocalFile(track: LocalTrack): Promise<Blob | null> {
+    const handle = await fileHandleStore.getItem<ReadPermissionHandle>(track.id);
+    if (handle) {
+        if (!(await ensureReadPermission(handle))) return null;
+        try {
+            return await handle.getFile();
+        } catch {
+            return null;
+        }
+    }
+    const blobKey = track.blobKey ?? (await trackStore.getItem<LocalTrack>(track.id))?.blobKey;
+    return blobKey ? getTrackBlob(blobKey) : null;
 }
 
 /**
  * Resolve what the player should load for a track, and why not when nothing.
- * Local files resolve only on the device that links them; everything else
- * streams from the platform.
+ * Local files play from this device when it links them, otherwise from their
+ * online copy; everything else streams from the platform.
  */
 export async function resolveTrackPlayback(track: LocalTrack): Promise<TrackPlayback> {
     if (isLocalFileTrack(track)) return resolveLocalFileUrl(track);
@@ -847,14 +979,15 @@ const artworkUrlCache = new Map<string, string>();
 export async function getArtworkUrl(track: LocalTrack): Promise<string | null> {
     if (track.remoteArtworkUrl) return track.remoteArtworkUrl.startsWith("/")
         ? sanitizeStemUrl(track.remoteArtworkUrl) ?? null : track.remoteArtworkUrl;
-    if (!track.artworkKey) return null;
+    const onlineUrl = track.onlineCopy?.artworkUrl ? `${API_BASE}${track.onlineCopy.artworkUrl}` : null;
+    if (!track.artworkKey) return onlineUrl;
 
     // Check cache first
     const cached = artworkUrlCache.get(track.artworkKey);
     if (cached) return cached;
 
     const blob = await artworkStore.getItem<Blob>(track.artworkKey);
-    if (!blob) return null;
+    if (!blob) return onlineUrl;
 
     const url = URL.createObjectURL(blob);
     artworkUrlCache.set(track.artworkKey, url);
@@ -876,11 +1009,12 @@ export async function listTracks(): Promise<LocalTrack[]> {
 
             // The API knows a local track exists; only this device knows
             // whether it links the file. Merge the device cache back in
-            // (artwork, legacy copy) and mark the rest "on another device".
+            // (artwork, legacy copy). The rest play from their online copy,
+            // or are "on another device".
             const deviceIds = await listDeviceTrackIds();
             for (const track of tracks) {
                 if (isLocalFileTrack(track)) {
-                    track.available = deviceIds.has(track.id);
+                    Object.assign(track, withPresence(track, deviceIds.has(track.id)));
                     if (track.available) {
                         const cached = await trackStore.getItem<LocalTrack>(track.id);
                         if (cached?.artworkKey) track.artworkKey = cached.artworkKey;
@@ -907,10 +1041,9 @@ export async function listTracks(): Promise<LocalTrack[]> {
     const deviceIds = await listDeviceTrackIds();
     await trackStore.iterate<LocalTrack, void>((value) => {
         if (!token || value.source !== "remote") {
-            tracks.push({
-                ...value,
-                available: isLocalFileTrack(value) ? deviceIds.has(value.id) : true,
-            });
+            tracks.push(isLocalFileTrack(value)
+                ? withPresence(value, deviceIds.has(value.id))
+                : { ...value, available: true });
         }
     });
     return tracks.sort(

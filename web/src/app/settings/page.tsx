@@ -301,7 +301,7 @@ export default function SettingsPage() {
         addToast({
             type: "info",
             title: "Cleared",
-            message: "Local library sources and indexed local tracks have been removed.",
+            message: "Local library sources and indexed local tracks have been removed. Music you play on all your devices stays.",
         });
     };
 

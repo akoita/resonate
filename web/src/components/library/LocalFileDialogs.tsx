@@ -19,7 +19,8 @@ import { describeFilled, fillEmptyFields } from "../../lib/albumLookup";
 import { AlbumLookup } from "./AlbumLookup";
 import "../../styles/local-file-dialogs.css";
 
-function DialogShell({
+/** The frame shared by the dialogs about the listener's own files. */
+export function DialogShell({
     title,
     onClose,
     busy = false,

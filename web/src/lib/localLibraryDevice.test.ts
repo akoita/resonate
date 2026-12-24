@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => {
         store,
         listRemote: vi.fn(),
         saveRemote: vi.fn(),
+        getRemote: vi.fn(),
+        link: vi.fn(),
     };
 });
 
@@ -37,18 +39,26 @@ vi.mock("localforage", () => ({
 }));
 
 vi.mock("./api", () => ({
-    ApiRequestError: class ApiRequestError extends Error {},
+    API_BASE: "https://api.test",
+    ApiRequestError: class ApiRequestError extends Error {
+        constructor(message: string, readonly status: number) { super(message); }
+    },
+    getPersonalUploadLinkAPI: mocks.link,
     listLibraryTracksAPI: mocks.listRemote,
     saveLibraryTrackAPI: mocks.saveRemote,
-    getLibraryTrackAPI: vi.fn(),
+    getLibraryTrackAPI: mocks.getRemote,
     getTrack: vi.fn(),
     getReleaseTrackStreamUrl: (releaseId: string, trackId: string) => `/stream/${releaseId}/${trackId}`,
     getReleaseArtworkUrl: (releaseId: string) => `/artwork/${releaseId}`,
     getStemPreviewUrl: (stemId: string) => `/preview/${stemId}`,
 }));
 
+import { ApiRequestError, type PersonalUploadStatus } from "./api";
 import {
     attachFileHandle,
+    getArtworkUrl,
+    getTrack,
+    isOnOtherDevice,
     listTracks,
     resolveTrackPlayback,
     saveTrack,
@@ -79,6 +89,8 @@ beforeEach(() => {
     mocks.stores.clear();
     mocks.listRemote.mockReset();
     mocks.saveRemote.mockReset();
+    mocks.getRemote.mockReset();
+    mocks.link.mockReset();
     objectUrlCount = 0;
     vi.stubGlobal("window", {});
     vi.stubGlobal("localStorage", { getItem: () => "session-token" });
@@ -186,5 +198,94 @@ describe("linking an existing row", () => {
     it("never links a catalog row to a file", async () => {
         await attachFileHandle({ id: "trk-1", source: "remote" } as LocalTrack, fileHandle());
         expect(mocks.store("fileHandles").size).toBe(0);
+    });
+});
+
+describe("online copies of the listener's own files (#3081)", () => {
+    let copies = 0;
+    /** Each test plays its own copy: addresses are cached per copy. */
+    const online = (status: PersonalUploadStatus = "ready", artworkUrl: string | null = null) => ({
+        id: `up-${++copies}`, trackId: "local-1", status, failureCode: null, durationSeconds: 60,
+        partBytes: 8, partCount: 1, receivedParts: 1, artworkUrl,
+    });
+    const own = (overrides: Partial<LocalTrack> = {}) => ({
+        id: "local-1", title: "Song", source: "local", createdAt: "2026-11-01T00:00:00.000Z", ...overrides,
+    }) as LocalTrack;
+    const linkFor = (hours: number) => async (_token: string, id: string) => ({
+        url: `/library/uploads/${id}/audio?t=${mocks.link.mock.calls.length}`,
+        expiresAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+    });
+
+    it("plays everywhere: a file that is online is available without being on this device", async () => {
+        mocks.listRemote.mockResolvedValue([
+            apiRow({ id: "ready", source: "local", onlineCopy: online() }),
+            apiRow({ id: "soon", source: "local", onlineCopy: online("processing") }),
+            apiRow({ id: "elsewhere", source: "local" }),
+        ]);
+        const byId = new Map((await listTracks()).map((track) => [track.id, track]));
+        expect(byId.get("ready")).toMatchObject({ available: true, onThisDevice: false });
+        expect(byId.get("soon")).toMatchObject({ available: false, onThisDevice: false });
+        expect(isOnOtherDevice(byId.get("soon")!)).toBe(false);
+        expect(isOnOtherDevice(byId.get("elsewhere")!)).toBe(true);
+    });
+
+    it("prefers the file on this device", async () => {
+        mocks.store("fileHandles").set("local-1", fileHandle());
+        await expect(resolveTrackPlayback(own({ onlineCopy: online() }))).resolves.toEqual({ url: "blob:local-1", problem: null });
+        expect(mocks.link).not.toHaveBeenCalled();
+    });
+
+    it("streams the online copy, on the same address until it is about to end", async () => {
+        mocks.link.mockImplementation(linkFor(6));
+        const track = own({ onlineCopy: online() });
+        const first = await resolveTrackPlayback(track);
+        expect(first.url).toBe(`https://api.test/library/uploads/${track.onlineCopy!.id}/audio?t=1`);
+        await expect(resolveTrackPlayback(track)).resolves.toEqual(first);
+
+        const ending = own({ onlineCopy: online() });
+        mocks.link.mockImplementation(linkFor(0.5));
+        const before = await resolveTrackPlayback(ending);
+        expect((await resolveTrackPlayback(ending)).url).not.toBe(before.url);
+    });
+
+    it("asks nothing when the browser may not read the file yet but a copy is online", async () => {
+        const handle = fileHandle({ permission: "prompt" });
+        mocks.store("fileHandles").set("local-1", handle);
+        mocks.link.mockImplementation(linkFor(6));
+        expect((await resolveTrackPlayback(own({ onlineCopy: online() }))).url).toContain("/library/uploads/");
+        expect((handle as unknown as { requestPermission: unknown }).requestPermission).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the online copy when the file was moved", async () => {
+        mocks.store("fileHandles").set("local-1", fileHandle({ getFile: async () => { throw new Error("gone"); } }));
+        mocks.link.mockImplementation(linkFor(6));
+        expect((await resolveTrackPlayback(own({ onlineCopy: online() }))).url).toContain("/library/uploads/");
+    });
+
+    it("finds a copy made after the queue was saved, and says when it is not ready", async () => {
+        mocks.link.mockImplementation(linkFor(6));
+        mocks.getRemote.mockResolvedValue(apiRow({ id: "local-1", source: "local", onlineCopy: online() }));
+        expect((await resolveTrackPlayback(own())).url).toContain("/library/uploads/");
+        mocks.getRemote.mockResolvedValue(apiRow({ id: "local-1", source: "local", onlineCopy: online("processing") }));
+        await expect(resolveTrackPlayback(own())).resolves.toEqual({ url: null, problem: "preparing" });
+    });
+
+    it("tells a removed copy from a lost connection", async () => {
+        mocks.link.mockRejectedValue(new ApiRequestError("gone", 404, undefined));
+        mocks.getRemote.mockResolvedValue(apiRow({ id: "local-1", source: "local" }));
+        await expect(resolveTrackPlayback(own({ onlineCopy: online() }))).resolves.toEqual({ url: null, problem: "other_device" });
+        mocks.link.mockRejectedValue(new TypeError("Failed to fetch"));
+        await expect(resolveTrackPlayback(own({ onlineCopy: online() }))).resolves.toEqual({ url: null, problem: "unreachable" });
+    });
+
+    it("asks the account about a cached row whose file is not here", async () => {
+        mocks.store("tracks").set("local-1", own());
+        mocks.getRemote.mockResolvedValue(apiRow({ id: "local-1", source: "local", onlineCopy: online() }));
+        await expect(getTrack("local-1")).resolves.toMatchObject({ available: true, onThisDevice: false });
+    });
+
+    it("shows the cover kept with the copy when this device has none", async () => {
+        const track = own({ onlineCopy: online("ready", "/library/uploads/up/artwork?t=x") });
+        await expect(getArtworkUrl(track)).resolves.toBe("https://api.test/library/uploads/up/artwork?t=x");
     });
 });

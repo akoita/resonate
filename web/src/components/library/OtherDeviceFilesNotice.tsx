@@ -21,6 +21,7 @@ export function OtherDeviceFilesNotice({
     onToggleShowing,
     onLinked,
     showToggle = true,
+    putOnlineHint,
 }: {
     folders: OtherDeviceFolder[];
     showing: boolean;
@@ -28,6 +29,8 @@ export function OtherDeviceFilesNotice({
     /** Called after a folder was added and scanned, to reload the library. */
     onLinked?: () => void | Promise<void>;
     showToggle?: boolean;
+    /** How to hear them here without the folder, where the listener can put files online (#3081). */
+    putOnlineHint?: string;
 }) {
     const { addToast } = useToast();
     const [linking, setLinking] = useState(false);
@@ -76,9 +79,10 @@ export function OtherDeviceFilesNotice({
                 ) : (
                     "They were added on another device."
                 )}{" "}
+                {putOnlineHint ? `${putOnlineHint} ` : null}
                 {canAddFolders
                     ? "If that folder is on this device too, add it here and they will play here as well."
-                    : "Open Resonate in Chrome, Edge or the desktop app to add folders on this device."}
+                    : putOnlineHint ? null : "Open Resonate in Chrome, Edge or the desktop app to add folders on this device."}
             </p>
             <div className="other-device-files__actions">
                 {canAddFolders ? (

@@ -76,6 +76,9 @@ import {
 import { PlaylistTab } from "../../components/library/PlaylistTab";
 import { EditLocalDetailsDialog, FileLocationDialog, type EditMode } from "../../components/library/LocalFileDialogs";
 import { sortByAlbumPosition } from "../../lib/albumTrackOrder";
+import { AddMusicDialog, OwnFileBadge, PersonalUploadsPanel, usePersonalUploads } from "../../components/library/OwnMusic";
+import { canPutOnline, refreshPersonalUploads, removeOnlineCopies } from "../../lib/personalUploads";
+import { subscribeLibraryTracksChanged } from "../../lib/libraryTracksEvents";
 import { OtherDeviceFilesNotice } from "../../components/library/OtherDeviceFilesNotice";
 import { summarizeOtherDeviceFolders } from "../../lib/otherDeviceFolders";
 import { PlaylistDetail } from "../../components/library/PlaylistDetail";
@@ -89,6 +92,7 @@ import { MarqueeText } from "../../components/ui/MarqueeText";
 import { FeatureTip } from "../../components/ui/FeatureTip";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
     libraryAlbumHref,
     libraryAlbumsHref,
@@ -97,7 +101,7 @@ import {
     publicReleaseHref,
     sharedLibraryReleaseId,
 } from "../../lib/artistRoutes";
-import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
+import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, DeviceOnlyIcon, DevicesIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../components/player/CollectionPlayButton";
 import { stemFileExtension } from "../../lib/stemSource";
 import { FULLY_AI_GENERATED, isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
@@ -145,10 +149,38 @@ function LibraryPageContent() {
             router.replace(libraryAlbumHref(updated[0].album, albumArtist));
         }
     };
+    // Their own music on all their devices (#3081): what to add, and what to take back.
+    const tOwn = useTranslations("OwnMusic");
+    const { enabled: canAddMusic } = usePersonalUploads();
+    const [addMusic, setAddMusic] = useState<{ tracks?: LocalTrack[] } | null>(null);
+    const [takeOffline, setTakeOffline] = useState<LocalTrack | null>(null);
+    const putOnlineActions = (candidates: LocalTrack[], label: string) => {
+        const waiting = canAddMusic ? candidates.filter(canPutOnline) : [];
+        return waiting.length > 0
+            ? [{ label, icon: <DevicesIcon />, onClick: () => setAddMusic({ tracks: waiting }) }]
+            : [];
+    };
+    const confirmTakeOffline = async () => {
+        if (!takeOffline) return;
+        try {
+            await removeOnlineCopies([takeOffline]);
+            addToast({ type: "success", title: takeOffline.title, message: tOwn("takenOffline") });
+        } catch {
+            addToast({ type: "error", title: takeOffline.title, message: tOwn("takeOfflineFailed") });
+        }
+        setTakeOffline(null);
+    };
     const localFileActions = (track: LocalTrack) => isLocalFileTrack(track)
         ? [
+            ...putOnlineActions([track], tOwn("action.putOnline")),
+            ...(track.onThisDevice && track.onlineCopy?.status === "ready"
+                ? [{ label: tOwn("action.takeOffline"), icon: <DeviceOnlyIcon />, onClick: () => setTakeOffline(track) }]
+                : []),
             { label: "Edit details", icon: "✏️", onClick: () => setEditRequest({ tracks: [track], mode: "track" }) },
-            { label: "File location", icon: "📁", onClick: () => setLocationTrack(track) },
+            // A song that only plays from its online copy has no file here to locate.
+            ...(track.onThisDevice || !track.onlineCopy
+                ? [{ label: "File location", icon: "📁", onClick: () => setLocationTrack(track) }]
+                : []),
         ]
         : [];
     const [hoveredArtwork, setHoveredArtwork] = useState<{ url: string; title: string } | null>(null);
@@ -377,7 +409,21 @@ function LibraryPageContent() {
 
     useEffect(() => {
         void loadTracks();
+        void refreshPersonalUploads();
         void listPlaylists().then(p => setPlaylistCount(p.length));
+    }, []);
+
+    // Songs being put online appear, and become playable, while the page is open.
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const unsubscribe = subscribeLibraryTracksChanged(() => {
+            clearTimeout(timer);
+            timer = setTimeout(() => void loadTracks(), 400);
+        });
+        return () => {
+            clearTimeout(timer);
+            unsubscribe();
+        };
     }, []);
 
     // Refresh playlist count when switching tabs (catches creates/deletes)
@@ -525,10 +571,11 @@ function LibraryPageContent() {
             return;
         }
         const count = removable.length;
+        const online = removable.filter((track) => track.onlineCopy).length;
         setRemovalRequest({
             tracks: removable,
             title: count === 1 ? "Remove from library?" : `Remove ${count} tracks?`,
-            message: `Remove ${label} from your library? ${count} track${count === 1 ? "" : "s"} will be removed. Any owned stems stay in your library. This does not change purchases or playlists.`,
+            message: `Remove ${label} from your library? ${count} track${count === 1 ? "" : "s"} will be removed. Any owned stems stay in your library. This does not change purchases or playlists.${online > 0 ? ` ${tOwn("removeWarning", { count: online })}` : ""}`,
         });
     };
 
@@ -659,6 +706,7 @@ function LibraryPageContent() {
                 ...queueActions.contextMenuItems(albumTracks),
                 { separator: true, label: "", onClick: () => { } },
                 { label: "Add to Playlist", icon: <AddToPlaylistIcon />, onClick: () => setTracksToAddToPlaylist(albumTracks) },
+                ...putOnlineActions(albumTracks, tOwn("action.putOnlineAlbum")),
                 { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(albumTracks, `${albumName} by ${artistName}`) },
             ]
         });
@@ -709,6 +757,7 @@ function LibraryPageContent() {
         const removableTracks = trackList.filter(track => !track.isOwned);
         const selectedRemovable = removableTracks.filter(track => selectedTrackIds.has(track.id));
         const selectedLocal = selectedRemovable.filter(isLocalFileTrack);
+        const selectedToPutOnline = canAddMusic ? selectedLocal.filter(canPutOnline) : [];
         return (
         <div className="library-list" ref={trackListRef}>
             <FeatureTip
@@ -740,6 +789,11 @@ function LibraryPageContent() {
                             title={selectedLocal.length < selectedRemovable.length ? "Only your own files can be edited" : undefined}
                         >
                             Edit {selectedLocal.length === 1 ? "details" : `${selectedLocal.length} files`}
+                        </button>
+                    )}
+                    {selectedToPutOnline.length > 0 && (
+                        <button type="button" onClick={() => setAddMusic({ tracks: selectedToPutOnline })}>
+                            {tOwn("action.putOnlineMany", { count: selectedToPutOnline.length })}
                         </button>
                     )}
                     <button type="button" onClick={() => requestRemoval(selectedRemovable, `${selectedRemovable.length} selected track${selectedRemovable.length === 1 ? "" : "s"}`)}>
@@ -942,15 +996,7 @@ function LibraryPageContent() {
                                     </button>
                                 </>
                             )}
-                            {isOwnFileTrack(track) && (
-                                <span
-                                    className="library-origin-badge"
-                                    title="Your own file. It stays private and plays only on the device that has it."
-                                >
-                                    <span className="ms-icon" aria-hidden="true">folder</span>
-                                    My file
-                                </span>
-                            )}
+                            {isOwnFileTrack(track) && <OwnFileBadge track={track} />}
                             <TrackUnavailableNote availability={availability} />
                         </div>
                         <div
@@ -1164,6 +1210,7 @@ function LibraryPageContent() {
                         <div className="library-card-actions" onClick={(e) => e.stopPropagation()}>
                             <TrackActionMenu actions={[
                                 ...queueActions.actionMenuItems(album.tracks),
+                                ...putOnlineActions(album.tracks, tOwn("action.putOnlineAlbum")),
                                 { label: "Remove from library", icon: <DeleteIcon />, variant: "destructive", onClick: () => requestRemoval(album.tracks, `${album.name} by ${album.artist}`) },
                             ]} />
                         </div>
@@ -1245,6 +1292,11 @@ function LibraryPageContent() {
                                     Edit album
                                 </Button>
                             )}
+                            {canAddMusic && albumTracks.some(canPutOnline) && (
+                                <Button variant="ghost" onClick={() => setAddMusic({ tracks: albumTracks.filter(canPutOnline) })}>
+                                    {tOwn("action.putOnlineAlbum")}
+                                </Button>
+                            )}
                             {catalogReleaseId ? (
                                 <Link href={publicReleaseHref(catalogReleaseId)}>
                                     <Button variant="ghost">View catalog release</Button>
@@ -1299,6 +1351,12 @@ function LibraryPageContent() {
                                     </button>
                                 )}
                             </div>
+                            {canAddMusic && (
+                                <button type="button" className="library-settings-link" onClick={() => setAddMusic({})}>
+                                    <span className="ms-icon" aria-hidden="true">add</span>
+                                    {tOwn("addMusic")}
+                                </button>
+                            )}
                             <Link href="/listening" className="library-settings-link">
                                 <span className="ms-icon" aria-hidden="true">insights</span>
                                 Your listening
@@ -1432,8 +1490,11 @@ function LibraryPageContent() {
                         )}
                     </div>
 
+                    <PersonalUploadsPanel />
+
                     {(activeTab === "tracks" || activeTab === "artists" || activeTab === "albums") && (
                         <OtherDeviceFilesNotice
+                            putOnlineHint={canAddMusic ? tOwn("otherDevicesHint") : undefined}
                             folders={otherDeviceFolders}
                             showing={showOtherDeviceTracks}
                             onToggleShowing={handleToggleOtherDeviceTracks}
@@ -1476,11 +1537,16 @@ function LibraryPageContent() {
                                     </div>
                                     <h2 className="library-empty__title">Your library is quiet</h2>
                                     <p className="library-empty__text">
-                                        Index a local music folder to play your own files and train the AI DJ, or explore the on-chain catalog to start collecting stems and releases.
+                                        {canAddMusic
+                                            ? tOwn("emptyText")
+                                            : "Index a local music folder to play your own files and train the AI DJ, or explore the on-chain catalog to start collecting stems and releases."}
                                     </p>
                                     <div className="library-empty__actions">
+                                        {canAddMusic && (
+                                            <Button variant="primary" onClick={() => setAddMusic({})}>{tOwn("addMusic")}</Button>
+                                        )}
                                         <Link href="/settings">
-                                            <Button variant="primary">Add a music folder</Button>
+                                            <Button variant={canAddMusic ? "ghost" : "primary"}>Add a music folder</Button>
                                         </Link>
                                         <Link href="/">
                                             <Button variant="ghost">Browse the catalog</Button>
@@ -1720,6 +1786,18 @@ function LibraryPageContent() {
                         onSaved={(updated) => void handleLocalEditsSaved(updated)}
                     />
                 )}
+
+                {addMusic && <AddMusicDialog tracks={addMusic.tracks} onClose={() => setAddMusic(null)} />}
+
+                <ConfirmDialog
+                    isOpen={takeOffline !== null}
+                    title={tOwn("takeOfflineTitle")}
+                    message={tOwn("takeOfflineMessage", { name: takeOffline?.title ?? "" })}
+                    confirmLabel={tOwn("takeOfflineConfirm")}
+                    variant="warning"
+                    onConfirm={confirmTakeOffline}
+                    onCancel={() => setTakeOffline(null)}
+                />
 
                 <ConfirmDialog
                     isOpen={removalRequest !== null}
