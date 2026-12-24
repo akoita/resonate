@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { formatUnits, type Address } from "viem";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import { useZeroDev } from "../../../components/auth/ZeroDevProviderClient";
 import {
@@ -53,6 +54,8 @@ import { sellerNetProceedsLine } from "../../../lib/marketplaceProceeds";
 import { recordProductAnalytics } from "../../../lib/productAnalytics";
 import { PURCHASED_STEMS_HREF } from "../../../lib/ownedStems";
 import "../../../styles/marketplace.css";
+import type { Translator } from "../../../i18n/translator";
+import { useKnownText } from "../../../i18n/CatalogProvider";
 
 type ListingLifecycleStatus =
   | "all"
@@ -92,17 +95,26 @@ type OwnerListing = {
   } | null;
 };
 
-const FILTERS: Array<{ value: ListingLifecycleStatus; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "expiring_soon", label: "Expiring" },
-  { value: "expired", label: "Expired" },
-  { value: "sold", label: "Sold" },
-  { value: "cancelled", label: "Cancelled" },
+const FILTERS: Array<{ value: ListingLifecycleStatus; labelKey: Parameters<Translator<"ListingManager">>[0] }> = [
+  { value: "all", labelKey: "filter.all" },
+  { value: "active", labelKey: "filter.active" },
+  { value: "expiring_soon", labelKey: "filter.expiring" },
+  { value: "expired", labelKey: "filter.expired" },
+  { value: "sold", labelKey: "filter.sold" },
+  { value: "cancelled", labelKey: "filter.cancelled" },
 ];
 
-function statusLabel(status: OwnerListing["lifecycleStatus"]) {
-  return status.replace("_", " ");
+const STATUS_KEYS = {
+  active: "state.active",
+  expiring_soon: "state.expiringSoon",
+  expired: "state.expired",
+  sold: "state.sold",
+  cancelled: "state.cancelled",
+  stale: "state.stale",
+} as const satisfies Record<OwnerListing["lifecycleStatus"], string>;
+
+function statusLabel(status: OwnerListing["lifecycleStatus"], t: Translator<"ListingManager">) {
+  return t(STATUS_KEYS[status]);
 }
 
 function resolveArtworkUrl(path?: string | null): string | undefined {
@@ -112,15 +124,15 @@ function resolveArtworkUrl(path?: string | null): string | undefined {
   return `${API_BASE}${path}`;
 }
 
-function formatShortDate(value?: string | null) {
-  if (!value) return "No date";
+function formatShortDate(value: string | null | undefined, t: Translator<"ListingManager">, locale: string) {
+  if (!value) return t("noDate");
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "No date";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  if (Number.isNaN(date.getTime())) return t("noDate");
+  return date.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
 }
 
-function listingLabel(listing: OwnerListing) {
-  return listing.stem?.title ?? `Token #${listing.tokenId}`;
+function listingLabel(listing: OwnerListing, t: Translator<"ListingManager">) {
+  return listing.stem?.title ?? t("token", { tokenId: listing.tokenId });
 }
 
 function shortAddress(address: string) {
@@ -149,6 +161,7 @@ function ListingManagerArtwork({
   title: string;
   type?: string | null;
 }) {
+  const t = useTranslations("ListingManager");
   const [failed, setFailed] = useState(false);
 
   if (src && !failed) {
@@ -161,12 +174,17 @@ function ListingManagerArtwork({
   return (
     <div className="marketplace-manager-row__art-fallback" aria-hidden="true">
       <span>{type?.slice(0, 1).toUpperCase() ?? "S"}</span>
-      <small>{type || "Stem"}</small>
+      <small>{type || t("stem")}</small>
     </div>
   );
 }
 
 function MarketplaceListingManagerPageContent() {
+  const t = useTranslations("ListingManager");
+  const locale = useLocale();
+  const say = useKnownText();
+  const tErrorDetails = useTranslations("ErrorDetails");
+  const tCommon = useTranslations("Common");
   const searchParams = useSearchParams();
   const initialStatus = (searchParams.get("status") as ListingLifecycleStatus | null) ?? "all";
   const highlightedListingId = searchParams.get("listing");
@@ -281,7 +299,7 @@ function MarketplaceListingManagerPageContent() {
       const res = await fetch(`/api/metadata/listings/owner/${sellerAddress}?${params.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error(`Failed to load listings (${res.status})`);
+      if (!res.ok) throw new Error(t("loadFailedStatus", { status: res.status }));
       const data = await res.json();
       const reconciled = reconcileCancelledListings(
         (data.listings || []) as OwnerListing[],
@@ -295,13 +313,13 @@ function MarketplaceListingManagerPageContent() {
         return new Set([...current].filter((id) => validIds.has(id)));
       });
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load listings");
+      setLoadError(err instanceof Error ? err.message : t("loadFailed"));
       setListings([]);
       setSelectedListingIds(new Set());
     } finally {
       setLoading(false);
     }
-  }, [chainId, sellerAddress, status, token]);
+  }, [chainId, sellerAddress, status, token, t]);
 
   useEffect(() => {
     void fetchListings();
@@ -415,7 +433,7 @@ function MarketplaceListingManagerPageContent() {
     key: listing.id,
     tokenId: BigInt(listing.tokenId),
     licenseType: normalizeRelistLicense(listing.licenseType),
-    label: listingLabel(listing),
+    label: listingLabel(listing, t),
     stemId: listing.stem?.id ?? null,
   });
 
@@ -454,7 +472,7 @@ function MarketplaceListingManagerPageContent() {
     try {
       terms = buildRelistTerms();
     } catch (err) {
-      setRelistFailure(describeEditFailure(err));
+      setRelistFailure(describeEditFailure(err, t));
       return;
     }
     const item = toRelistItem(listing);
@@ -478,12 +496,12 @@ function MarketplaceListingManagerPageContent() {
         }).map((payload) => postNotifyListing(payload, token)),
       );
       setSuccess(
-        `${listingLabel(listing)} was updated with one confirmation: the old listing is closed and the new terms are live. The indexer will attach the new listing shortly.` +
-          (notified.some((result) => !result.ok) ? " Its license tier may take a moment to show." : ""),
+        t("updated", { listingLabel: listingLabel(listing, t) }) +
+          (notified.some((result) => !result.ok) ? t("tierSoon") : ""),
       );
       await fetchListings();
     } catch (err) {
-      setRelistFailure(describeEditFailure(err));
+      setRelistFailure(describeEditFailure(err, t));
     } finally {
       setEditingIds((current) => {
         const next = new Set(current);
@@ -524,7 +542,7 @@ function MarketplaceListingManagerPageContent() {
               notSentLabels: chunks.slice(chunk.index + 1).flatMap((later) => later.listings.map((listing) => listing.label)),
               reason: err instanceof Error ? err.message : String(err),
               failingLabel: err instanceof RelistPreflightError ? err.listing.label : null,
-            }),
+            }, t),
           );
           if (succeededKeys.size > 0) {
             // Keep only the stems still to relist so a retry never lists one twice.
@@ -552,16 +570,16 @@ function MarketplaceListingManagerPageContent() {
 
       setSuccess(
         (relistCount === 1
-          ? "Listing transaction submitted. The indexer will attach the new listing shortly."
-          : `${relistCount} stems relisted with ${chunks.length === 1 ? "one confirmation" : `${chunks.length} confirmations`}. The indexer will attach the new listings shortly.`) +
-          (intentDelayed ? " License tiers may take a moment to show." : ""),
+          ? t("submitted")
+          : t("relisted", { relistCount, count: chunks.length })) +
+          (intentDelayed ? t("tiersSoon") : ""),
       );
       setRelistingListings([]);
       setSelectedListingIds(new Set());
       await fetchListings();
     } catch (err) {
       setRelistFailure(
-        `Could not prepare the relist: ${err instanceof Error ? err.message : String(err)}. Nothing was submitted.`,
+        t("prepareFailed", { message: err instanceof Error ? err.message : String(err) }),
       );
     } finally {
       setBatchProgress(null);
@@ -577,10 +595,10 @@ function MarketplaceListingManagerPageContent() {
       confirmedCancelledRef.current.add(listing.id);
       setListings((current) => markListingsCancelled(current, new Set([listing.id])));
       setSuccess(
-        `${listingLabel(listing)} is no longer for sale. You can relist it whenever you are ready.`,
+        t("cancelled", { listingLabel: listingLabel(listing, t) }),
       );
     } catch (err) {
-      setCancelFailure(`${listingLabel(listing)}: ${describeCancelFailure(err)}`);
+      setCancelFailure(`${listingLabel(listing, t)}: ${describeCancelFailure(err)}`);
     } finally {
       setCancellingIds((current) => {
         const next = new Set(current);
@@ -623,13 +641,13 @@ function MarketplaceListingManagerPageContent() {
       <main className="marketplace-page marketplace-manager">
         <section className="marketplace-hero marketplace-manager-hero">
           <div className="marketplace-manager-hero__copy">
-            <span className="rs-kicker">Seller workspace</span>
-            <h1 className="marketplace-title">Listing Manager</h1>
-            <p className="marketplace-subtitle">Connect a wallet to manage your marketplace listings.</p>
+            <span className="rs-kicker">{t("kicker")}</span>
+            <h1 className="marketplace-title">{t("title")}</h1>
+            <p className="marketplace-subtitle">{t("connect")}</p>
           </div>
           <div className="marketplace-manager-hero__actions">
             <Link href="/crates?tab=stems" className="marketplace-secondary-link">
-              Browse stems
+              {t("browse")}
             </Link>
           </div>
         </section>
@@ -641,59 +659,59 @@ function MarketplaceListingManagerPageContent() {
     <main className="marketplace-page marketplace-manager">
       <section className="marketplace-hero marketplace-manager-hero">
         <div className="marketplace-manager-hero__copy">
-          <span className="rs-kicker">Seller workspace</span>
-          <h1 className="marketplace-title">Listing Manager</h1>
+          <span className="rs-kicker">{t("kicker")}</span>
+          <h1 className="marketplace-title">{t("title")}</h1>
           <p className="marketplace-subtitle">
-            Track active, expiring, expired, sold, and cancelled stem listings from one owner view.
+            {t("lead")}
           </p>
           <div className="marketplace-manager-owner">
-            <span>Managing</span>
+            <span>{t("managing")}</span>
             <strong>{shortAddress(sellerAddress)}</strong>
-            {chainId && <span>Chain {chainId}</span>}
+            {chainId && <span>{t("chain", { chainId })}</span>}
           </div>
         </div>
         <div className="marketplace-manager-hero__actions">
           <Link href="/crates?tab=stems" className="marketplace-secondary-link">
-            Browse stems
+            {t("browse")}
           </Link>
           <Link href="/artist/upload" className="marketplace-action-btn marketplace-action-btn--link">
-            Upload & mint
+            {t("uploadMint")}
           </Link>
         </div>
       </section>
 
-      <section className="marketplace-manager-summary" aria-label="Listing summary">
+      <section className="marketplace-manager-summary" aria-label={t("summary")}>
         <div>
-          <span>Total listings</span>
+          <span>{t("total")}</span>
           <strong>{managerStats.total}</strong>
         </div>
         <div>
-          <span>Active</span>
+          <span>{t("filter.active")}</span>
           <strong>{managerStats.active}</strong>
         </div>
         <div>
-          <span>Expiring</span>
+          <span>{t("filter.expiring")}</span>
           <strong>{managerStats.expiring}</strong>
         </div>
         <div>
-          <span>Ready to relist</span>
+          <span>{t("readyRelist")}</span>
           <strong>{managerStats.relistable}</strong>
         </div>
       </section>
 
-      <section className="marketplace-manager-controls" aria-label="Listing filters">
+      <section className="marketplace-manager-controls" aria-label={t("filters")}>
         <div className="marketplace-manager-search">
-          <span aria-hidden="true">Search</span>
+          <span aria-hidden="true">{t("search")}</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Track, stem, token, status..."
+            placeholder={t("searchPlaceholder")}
           />
         </div>
         <div className="marketplace-manager-toolbar">
           {/* Toggle-button group, not tabs: these filter the list in place. */}
-          <div className="marketplace-segment" role="group" aria-label="Listing status">
+          <div className="marketplace-segment" role="group" aria-label={t("status")}>
             {FILTERS.map((filter) => (
               <button
                 key={filter.value}
@@ -702,33 +720,33 @@ function MarketplaceListingManagerPageContent() {
                 onClick={() => setStatus(filter.value)}
                 className={`marketplace-segment__btn ${status === filter.value ? "marketplace-segment__btn--active" : ""}`}
               >
-                {filter.label}
+                {t(filter.labelKey)}
               </button>
             ))}
           </div>
           <button type="button" onClick={() => void fetchListings()} className="marketplace-clear-btn">
-            Refresh
+            {t("refresh")}
           </button>
         </div>
         {visibleRelistableListings.length > 0 && (
-          <div className="marketplace-manager-bulkbar" aria-label="Batch listing actions">
+          <div className="marketplace-manager-bulkbar" aria-label={t("batch")}>
             <label className="marketplace-manager-select-all">
               <input
                 type="checkbox"
                 checked={allVisibleRelistableSelected}
                 onChange={toggleAllVisibleRelistable}
               />
-              <span>Select relistable stems in this view</span>
+              <span>{t("selectAll")}</span>
             </label>
             <div className="marketplace-manager-bulkbar__actions">
-              <span>{selectedRelistableListings.length} selected</span>
+              <span>{t("selected", { count: selectedRelistableListings.length })}</span>
               {selectedRelistableListings.length > 0 && (
                 <button
                   type="button"
                   className="marketplace-clear-btn"
                   onClick={() => setSelectedListingIds(new Set())}
                 >
-                  Clear
+                  {t("clear")}
                 </button>
               )}
               <button
@@ -737,7 +755,7 @@ function MarketplaceListingManagerPageContent() {
                 onClick={() => openRelist(selectedRelistableListings)}
                 disabled={selectedRelistableListings.length === 0}
               >
-                Relist selected
+                {t("relistSelected")}
               </button>
             </div>
           </div>
@@ -745,7 +763,7 @@ function MarketplaceListingManagerPageContent() {
       </section>
 
       {success && <div className="marketplace-manager-alert marketplace-manager-alert--success">{success}</div>}
-      {loadError && <div className="marketplace-manager-alert marketplace-manager-alert--error">{loadError}</div>}
+      {loadError && <div className="marketplace-manager-alert marketplace-manager-alert--error">{say(loadError)}</div>}
       {cancelFailure && (
         <div className="marketplace-manager-alert marketplace-manager-alert--error" role="alert">
           {cancelFailure}
@@ -757,32 +775,32 @@ function MarketplaceListingManagerPageContent() {
       <EmailPromptCard context="artist_listing" enabled={!loading && listings.length > 0} />
 
       {loading ? (
-        <div className="marketplace-empty">Loading listings...</div>
+        <div className="marketplace-empty">{t("loading")}</div>
       ) : listings.length === 0 ? (
         <div className="marketplace-empty marketplace-manager-empty">
           <div className="marketplace-empty__icon">♪</div>
-          <h3 className="marketplace-empty__title">No listings in this state</h3>
-          <p className="marketplace-empty__text">Switch filters, browse the public marketplace, or mint a new stem listing.</p>
+          <h3 className="marketplace-empty__title">{t("noneState")}</h3>
+          <p className="marketplace-empty__text">{t("noneStateBody")}</p>
           <p className="marketplace-empty__text">
-            Looking for stems you bought? This page is for stems you sell; your purchases live in Library › Stems.
+            {t("bought")}
           </p>
           <div className="marketplace-manager-empty__actions">
             <Link href={PURCHASED_STEMS_HREF} className="marketplace-secondary-link">
-              My purchased stems
+              {t("myPurchases")}
             </Link>
             <Link href="/crates?tab=stems" className="marketplace-secondary-link">
-              Browse stems
+              {t("browse")}
             </Link>
             <Link href="/artist/upload" className="marketplace-action-btn marketplace-action-btn--link">
-              Upload & mint
+              {t("uploadMint")}
             </Link>
           </div>
         </div>
       ) : visibleListings.length === 0 ? (
         <div className="marketplace-empty marketplace-manager-empty">
           <div className="marketplace-empty__icon">⌕</div>
-          <h3 className="marketplace-empty__title">No matching listings</h3>
-          <p className="marketplace-empty__text">Try another track, stem type, token ID, or status.</p>
+          <h3 className="marketplace-empty__title">{t("noMatch")}</h3>
+          <p className="marketplace-empty__text">{t("noMatchBody")}</p>
         </div>
       ) : (
         <div className="marketplace-manager-list">
@@ -809,39 +827,39 @@ function MarketplaceListingManagerPageContent() {
                   selectedListingIds.has(listing.id) ? "marketplace-manager-row--selected" : ""
                 }`}
               >
-                <label className="marketplace-manager-row__select" title={listing.relistable ? "Select for batch relist" : "This listing is not relistable"}>
+                <label className="marketplace-manager-row__select" title={listing.relistable ? t("selectBatch") : t("notRelistable")}>
                   <input
                     type="checkbox"
                     checked={selectedListingIds.has(listing.id)}
                     disabled={!listing.relistable}
                     onChange={() => toggleListingSelection(listing)}
-                    aria-label={`Select ${listing.stem?.title ?? `Token #${listing.tokenId}`} for batch relist`}
+                    aria-label={t("selectNamed", { title: listing.stem?.title ?? `Token #${listing.tokenId}` })}
                   />
                 </label>
                 <div className="marketplace-manager-row__art">
                   <ListingManagerArtwork
                     src={artworkUrl}
-                    title={listing.stem?.title ?? `Token #${listing.tokenId}`}
+                    title={listing.stem?.title ?? t("token", { tokenId: listing.tokenId })}
                     type={listing.stem?.type}
                   />
                 </div>
                 <div className="marketplace-manager-row__main">
                   <div className="marketplace-manager-row__eyebrow">
-                    <span>{listing.stem?.type ?? "Stem"}</span>
+                    <span>{listing.stem?.type ?? t("stem")}</span>
                     <span>{listing.licenseType}</span>
-                    <span>Token #{listing.tokenId}</span>
+                    <span>{t("token", { tokenId: listing.tokenId })}</span>
                   </div>
                   <div className="marketplace-manager-row__title">
-                    {listing.stem?.title ?? `Token #${listing.tokenId}`}
+                    {listing.stem?.title ?? t("token", { tokenId: listing.tokenId })}
                   </div>
                   <div className="marketplace-manager-row__meta">
-                    {listing.stem?.track ?? "Unknown track"}
-                    {listing.stem?.artist ? ` by ${listing.stem.artist}` : ""}
+                    {listing.stem?.track ?? t("unknownTrack")}
+                    {listing.stem?.artist ? t("byArtist", { artist: listing.stem.artist }) : ""}
                   </div>
                   <div className="marketplace-manager-row__facts">
                     <span>{formatListingPrice({ priceUnits: BigInt(listing.price), asset })}</span>
-                    <span>{listing.amount} available</span>
-                    <span>Expires {formatShortDate(listing.expiresAt)}</span>
+                    <span>{t("available", { amount: listing.amount })}</span>
+                    <span>{t("expiresOn", { shortDate: formatShortDate(listing.expiresAt, t, locale) })}</span>
                     <span>{symbol}</span>
                   </div>
                   {proceedsLine && (
@@ -850,7 +868,7 @@ function MarketplaceListingManagerPageContent() {
                 </div>
                 <div className="marketplace-manager-row__actions">
                   <span className={`listing-status-pill listing-status-pill--${listing.lifecycleStatus}`}>
-                    {isCancelling ? "cancelling" : isEditing ? "updating" : statusLabel(listing.lifecycleStatus)}
+                    {isCancelling ? t("busy.cancelling") : isEditing ? t("busy.updating") : statusLabel(listing.lifecycleStatus, t)}
                   </span>
                   {isListingEditable(listing) && (
                     <button
@@ -858,9 +876,9 @@ function MarketplaceListingManagerPageContent() {
                       className="marketplace-action-btn"
                       onClick={() => openEdit(listing)}
                       disabled={isCancelling || isEditing}
-                      aria-label={`Edit listing for ${listingLabel(listing)}`}
+                      aria-label={t("editNamed", { listingLabel: listingLabel(listing, t) })}
                     >
-                      {isEditing ? "Updating..." : "Edit listing"}
+                      {isEditing ? t("updating") : t("edit")}
                     </button>
                   )}
                   {isListingCancellable(listing) && (
@@ -869,14 +887,14 @@ function MarketplaceListingManagerPageContent() {
                       className="marketplace-clear-btn"
                       onClick={() => setCancelTarget(listing)}
                       disabled={isCancelling || isEditing}
-                      aria-label={`Cancel listing for ${listingLabel(listing)}`}
+                      aria-label={t("cancelNamed", { listingLabel: listingLabel(listing, t) })}
                     >
-                      {isCancelling ? "Cancelling..." : "Cancel listing"}
+                      {isCancelling ? t("cancelling") : t("cancel")}
                     </button>
                   )}
                   {listing.relistable && (
                     <button type="button" className="marketplace-action-btn" onClick={() => openRelist([listing])}>
-                      Relist
+                      {t("relist")}
                     </button>
                   )}
                 </div>
@@ -893,44 +911,40 @@ function MarketplaceListingManagerPageContent() {
               type="button"
               className="marketplace-manager-modal__close"
               onClick={closeRelist}
-              aria-label="Close"
+              aria-label={tErrorDetails("close")}
               disabled={dialogBusy}
             >
               ×
             </button>
             <h2>
               {isEditDialog
-                ? `Edit listing for ${listingLabel(relistingListings[0])}`
+                ? t("editNamed", { listingLabel: listingLabel(relistingListings[0], t) })
                 : relistingListings.length === 1
-                  ? `Relist ${relistingListings[0].stem?.title ?? `Token #${relistingListings[0].tokenId}`}`
-                  : `Relist ${relistingListings.length} selected stems`}
+                  ? t("relistNamed", { title: relistingListings[0].stem?.title ?? `Token #${relistingListings[0].tokenId}` })
+                  : t("relistMany", { count: relistingListings.length })}
             </h2>
             {isEditDialog && (
               <div className="marketplace-manager-modal__selection">
                 <p>
-                  Listings cannot be changed in place, so saving closes the current listing and lists the stem again
-                  with these terms, with one confirmation. If anything fails, nothing changes and the current listing
-                  stays on sale. The new listing keeps the {relistingListings[0].licenseType} license and starts a fresh
-                  duration.
+                  {t("editBody", { licenseType: relistingListings[0].licenseType })}
                 </p>
               </div>
             )}
             {relistingListings.length > 1 && (
               <div className="marketplace-manager-modal__selection">
                 <p>
-                  Apply the same terms to every selected stem; each keeps its license tier. The selected stems are
-                  relisted with one confirmation for each group of up to {RELIST_CHUNK_SIZE}.
+                  {t("batchBody", { RELIST_CHUNK_SIZE })}
                 </p>
                 <div>
                   {relistingListings.slice(0, 6).map((listing) => (
-                    <span key={listing.id}>{listing.stem?.title ?? `Token #${listing.tokenId}`}</span>
+                    <span key={listing.id}>{listing.stem?.title ?? t("token", { tokenId: listing.tokenId })}</span>
                   ))}
-                  {relistingListings.length > 6 && <span>+{relistingListings.length - 6} more</span>}
+                  {relistingListings.length > 6 && <span>{t("more", { count: relistingListings.length - 6 })}</span>}
                 </div>
               </div>
             )}
             <label>
-              Price
+              {t("price")}
               <input
                 value={price}
                 type="number"
@@ -941,13 +955,13 @@ function MarketplaceListingManagerPageContent() {
               />
             </label>
             <label>
-              Payment asset
+              {t("asset")}
               <select
                 value={paymentToken}
                 onChange={(event) => setPaymentToken(event.target.value)}
                 disabled={dialogBusy}
               >
-                <option value={ZERO_PAYMENT_TOKEN}>Native ETH</option>
+                <option value={ZERO_PAYMENT_TOKEN}>{t("nativeEth")}</option>
                 {marketplaceAssets.map((asset) => (
                   <option key={asset.assetId} value={asset.tokenAddress}>
                     {asset.name} ({asset.symbol})
@@ -956,7 +970,7 @@ function MarketplaceListingManagerPageContent() {
               </select>
             </label>
             <label>
-              Quantity
+              {t("quantity")}
               <input
                 value={amount}
                 type="number"
@@ -966,18 +980,18 @@ function MarketplaceListingManagerPageContent() {
               />
             </label>
             <label>
-              Duration
+              {t("duration")}
               <select
                 value={duration}
                 onChange={(event) => setDuration(event.target.value)}
                 disabled={dialogBusy}
               >
-                <option value="1">1 day</option>
-                <option value="3">3 days</option>
-                <option value="7">7 days</option>
-                <option value="14">14 days</option>
-                <option value="30">30 days</option>
-                <option value="90">90 days</option>
+                <option value="1">{t("days1")}</option>
+                <option value="3">{t("days3")}</option>
+                <option value="7">{t("days7")}</option>
+                <option value="14">{t("days14")}</option>
+                <option value="30">{t("days30")}</option>
+                <option value="90">{t("days90")}</option>
               </select>
             </label>
             <div className="marketplace-manager-modal__summary">
@@ -985,10 +999,10 @@ function MarketplaceListingManagerPageContent() {
                 ? (
                   <>
                     <div>
-                      {`${formatListingPrice({
+                      {t("totalPrice", { listingPrice: formatListingPrice({
                         priceUnits: parseListingPriceUnits({ price, asset: selectedAsset }) * BigInt(amount || "1"),
                         asset: selectedAsset,
-                      })} total`}
+                      }) })}
                     </div>
                     {!protocolFeeLoading && relistingListings.length === 1 && (
                       <div>
@@ -1003,7 +1017,7 @@ function MarketplaceListingManagerPageContent() {
                     )}
                   </>
                 )
-                : "Enter a price and quantity"}
+                : t("enterPrice")}
             </div>
             {relistFailure && (
               <div className="marketplace-manager-alert marketplace-manager-alert--error" role="alert">
@@ -1013,22 +1027,22 @@ function MarketplaceListingManagerPageContent() {
             {isEditDialog && editChanges && (
               <div className="marketplace-manager-modal__summary">
                 {editChanges.length > 0
-                  ? `Changing the ${editChanges.join(", ")}.`
-                  : "Same terms: saving renews the listing for the chosen duration."}
+                  ? t("changing", { editChanges: editChanges.map((change) => t(`change.${change}`)).join(", ") })
+                  : t("sameTerms")}
               </div>
             )}
             {dialogBusy && !batchProgress && (
               <div className="marketplace-manager-modal__progress" role="status">
-                Updating the listing... Confirm once to continue.
+                {t("confirmUpdate")}
               </div>
             )}
             {batchProgress && (
               <div className="marketplace-manager-modal__progress" role="status">
                 {batchProgress.total === 0
-                  ? "Preparing relist..."
+                  ? t("preparing")
                   : batchProgress.total === 1
-                    ? `Relisting ${batchProgress.count} stem${batchProgress.count === 1 ? "" : "s"}... Confirm once to continue.`
-                    : `Relisting group ${batchProgress.current} of ${batchProgress.total} (${batchProgress.count} stem${batchProgress.count === 1 ? "" : "s"})... Confirm once to continue.`}
+                    ? t("relisting", { count: batchProgress.count })
+                    : t("relistingGroup", { current: batchProgress.current, total: batchProgress.total, count: batchProgress.count })}
               </div>
             )}
             <div className="marketplace-manager-modal__actions">
@@ -1038,7 +1052,7 @@ function MarketplaceListingManagerPageContent() {
                 onClick={closeRelist}
                 disabled={pending || dialogBusy}
               >
-                Cancel
+                {tCommon("cancel")}
               </button>
               <button
                 type="button"
@@ -1047,12 +1061,12 @@ function MarketplaceListingManagerPageContent() {
                 disabled={pending || editPending || dialogBusy || paymentAssetsLoading || !price || !amount}
               >
                 {pending || editPending || dialogBusy
-                  ? "Submitting..."
+                  ? t("submitting")
                   : isEditDialog
-                    ? "Save changes"
+                    ? t("save")
                     : relistingListings.length === 1
-                    ? "Create new listing"
-                    : `Relist ${relistingListings.length} stems`}
+                    ? t("create")
+                    : t("relistCount", { count: relistingListings.length })}
               </button>
             </div>
           </div>
@@ -1060,12 +1074,12 @@ function MarketplaceListingManagerPageContent() {
       )}
       <ConfirmDialog
         isOpen={cancelTarget !== null}
-        title="Cancel this listing?"
+        title={t("cancelTitle")}
         message={cancelTarget
-          ? `${listingLabel(cancelTarget)} will stop being for sale right away and buyers can no longer purchase it. Editions already sold are not affected. You can relist it later with new terms.`
+          ? t("cancelBody", { listingLabel: listingLabel(cancelTarget, t) })
           : ""}
-        confirmLabel="Cancel listing"
-        cancelLabel="Keep listing"
+        confirmLabel={t("cancel")}
+        cancelLabel={t("keep")}
         variant="warning"
         onConfirm={confirmCancel}
         onCancel={() => setCancelTarget(null)}

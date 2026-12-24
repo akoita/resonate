@@ -1,4 +1,5 @@
 import { API_BASE } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * Where the consent page may send the browser after the listener answers: only
@@ -25,10 +26,10 @@ export function lastUsedLabel(lastUsedAt: string | null, now: Date = new Date())
   if (minutes < 2) return "Used just now";
   if (minutes < 60) return `Used ${minutes} minutes ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Used ${hours} hour${hours === 1 ? "" : "s"} ago`;
+  if (hours < 24) return hours === 1 ? `Used ${hours} hour ago` : `Used ${hours} hours ago`;
   const days = Math.round(hours / 24);
-  if (days < 30) return `Used ${days} day${days === 1 ? "" : "s"} ago`;
-  return `Last used ${then.toLocaleDateString()}`;
+  if (days < 30) return days === 1 ? `Used ${days} day ago` : `Used ${days} days ago`;
+  return `Last used ${then.toLocaleDateString(activeLocale())}`;
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { useStakeClaim } from "../../hooks/useContracts";
@@ -53,6 +54,7 @@ interface DerivedStake extends StakeRecord {
  * is unavailable.
  */
 export default function MyStakesCard() {
+  const t = useTranslations("Wallet");
   const { address } = useAuth();
   const { addToast } = useToast();
   const { claim, pending } = useStakeClaim();
@@ -67,14 +69,14 @@ export default function MyStakesCard() {
         await claim(BigInt(stake.tokenId));
         addToast({
           type: "success",
-          title: "Stake claimed",
-          message: `${formatStakeAmount(stake.amount, { symbol: stake.assetSymbol, decimals: stake.assetDecimals, usd: stake.amountUsd })} is on its way back to your wallet.`,
+          title: t("stakes.claimed"),
+          message: t("stakes.claimedBody", { stakeAmount: formatStakeAmount(stake.amount, { symbol: stake.assetSymbol, decimals: stake.assetDecimals, usd: stake.amountUsd }) }),
         });
         setReloadKey((key) => key + 1);
       } catch (err) {
         addToast({
           type: "error",
-          title: "Could not claim this stake",
+          title: t("stakes.claimFailed"),
           message: err instanceof Error ? err.message : String(err),
           duration: 9000,
         });
@@ -82,7 +84,7 @@ export default function MyStakesCard() {
         setClaimingTokenId(null);
       }
     },
-    [addToast, claim],
+    [addToast, claim, t],
   );
 
   // Fetch stakes from backend
@@ -141,9 +143,9 @@ export default function MyStakesCard() {
       <div style={headerStyle}>
         <span style={{ fontSize: "18px" }}>🛡️</span>
         <div>
-          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>My Stakes</h3>
+          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>{t("stakes.title")}</h3>
           <p style={{ margin: 0, fontSize: "12px", opacity: 0.75 }}>
-            Deposits on your releases. Claim yours back once its holding period ends.
+            {t("stakes.lead")}
           </p>
         </div>
       </div>
@@ -153,12 +155,12 @@ export default function MyStakesCard() {
         <table style={tableStyle}>
           <thead>
             <tr>
-              <th style={thStyle}>Release</th>
-              <th style={thStyle}>Amount</th>
-              <th style={thStyle}>Deposited</th>
-              <th style={thStyle}>Escrow</th>
-              <th style={thStyle}>Status</th>
-              <th style={{ ...thStyle, textAlign: "right" }}>Actions</th>
+              <th style={thStyle}>{t("stakes.release")}</th>
+              <th style={thStyle}>{t("stakes.amount")}</th>
+              <th style={thStyle}>{t("stakes.deposited")}</th>
+              <th style={thStyle}>{t("stakes.escrow")}</th>
+              <th style={thStyle}>{t("stakes.status")}</th>
+              <th style={{ ...thStyle, textAlign: "right" }}>{t("stakes.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -166,7 +168,7 @@ export default function MyStakesCard() {
               <tr key={stake.tokenId} style={trStyle}>
                 <td style={tdStyle}>
                   <span style={{ fontSize: "13px", fontWeight: 500 }}>
-                    {stake.releaseTitle || `Stake #${stake.tokenId.slice(0, 6)}…`}
+                    {stake.releaseTitle || t("stakes.fallbackName", { tokenId: stake.tokenId.slice(0, 6) })}
                   </span>
                 </td>
                 <td style={tdStyle}>
@@ -214,7 +216,7 @@ export default function MyStakesCard() {
                       aria-busy={claimingTokenId === stake.tokenId}
                       onClick={() => handleClaim(stake)}
                     >
-                      {claimingTokenId === stake.tokenId ? "Claiming…" : "Claim"}
+                      {claimingTokenId === stake.tokenId ? t("stakes.claiming") : t("stakes.claim")}
                     </button>
                   ) : (
                     <span

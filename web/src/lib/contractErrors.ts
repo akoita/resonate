@@ -7,6 +7,7 @@
 
 import { FeeMoneyMissingError, saysFeeMoneyMissing } from "./feeMoneyError";
 import { decodeAbiParameters, decodeErrorResult, type Hex } from "viem";
+import { activeLocale } from "../i18n/format";
 
 // ─── ABI fragments used only for error decoding ──────────────────────
 
@@ -143,7 +144,7 @@ export const knownContractErrorAbi = [
 function formatEpochDate(seconds: unknown): string {
   try {
     const ms = Number(BigInt(String(seconds))) * 1000;
-    return Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleDateString() : "a later date";
+    return Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleDateString(activeLocale()) : "a later date";
   } catch {
     return "a later date";
   }

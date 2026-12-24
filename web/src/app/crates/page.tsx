@@ -21,10 +21,11 @@ import {
   type CreateCrateRequestBody,
 } from "../../lib/crates";
 import "../../styles/crates.css";
+import { activeLocale } from "../../i18n/format";
 
 function formatDate(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(activeLocale());
 }
 
 const CRATE_PROMPT_EXAMPLES = [

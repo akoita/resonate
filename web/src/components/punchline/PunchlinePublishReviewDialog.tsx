@@ -9,6 +9,7 @@ import {
   formatPriceCents,
   totalEditions,
 } from "./punchlineDropHelpers";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * Publish review step for a Punchline Drop (#484).
@@ -36,7 +37,7 @@ export function PunchlinePublishReviewContent({
       <p className="punchline-review-summary">
         Publishing <strong>{moments.length}</strong>{" "}
         {moments.length === 1 ? "moment" : "moments"} ·{" "}
-        <strong>{editions.toLocaleString()}</strong> total editions.
+        <strong>{editions.toLocaleString(activeLocale())}</strong> total editions.
       </p>
 
       <ul className="punchline-review-moments">

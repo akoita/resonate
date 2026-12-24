@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getArtistMe, type ArtistProfile } from "../../lib/api";
 import { UploadsForSettings } from "./UploadsForSettings";
 import { ArtistParticipationPanel } from "../participation/ArtistParticipationPanel";
@@ -16,6 +17,8 @@ type Props = {
  * whose music the account uploads.
  */
 export default function ArtistParticipationSettingsPanel({ token }: Props) {
+  const t = useTranslations("ArtistSettings");
+  const tCommon = useTranslations("Common");
   const [artist, setArtist] = useState<ArtistProfile | null | undefined>(undefined);
 
   useEffect(() => {
@@ -39,19 +42,19 @@ export default function ArtistParticipationSettingsPanel({ token }: Props) {
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <h3 className="settings-section-title">Agreement and consent</h3>
+          <h3 className="settings-section-title">{t("agreement.title")}</h3>
           <p className="home-subtitle">
-            The artist participation agreement you accepted, and how your music may be used.
+            {t("agreement.lead")}
           </p>
         </div>
       </div>
       {artist === undefined ? (
-        <p className="home-subtitle" role="status">Loading…</p>
+        <p className="home-subtitle" role="status">{tCommon("loading")}</p>
       ) : artist === null || !token ? (
         <div className="artist-remix-empty">
-          <strong>No artist profile connected</strong>
-          <p>Create an artist profile to read the agreement and set your choices.</p>
-          <Link href="/artist/onboarding">Set up an artist profile</Link>
+          <strong>{t("agreement.noProfile")}</strong>
+          <p>{t("agreement.noProfileHint")}</p>
+          <Link href="/artist/onboarding">{t("agreement.setUp")}</Link>
         </div>
       ) : (
         <ArtistParticipationPanel token={token} artistId={artist.id} mode="settings" />

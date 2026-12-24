@@ -8,6 +8,9 @@ import {
   listingEditChanges,
   planListingEdit,
 } from "./listingEdit";
+import { testTranslator } from "../i18n/testTranslator";
+
+const t = testTranslator("ListingManager");
 
 const STEM_NFT = getAddress("0x" + "a".repeat(40)) as Address;
 const MARKETPLACE = getAddress("0x" + "b".repeat(40)) as Address;
@@ -107,7 +110,7 @@ describe("listingEditChanges", () => {
     expect(listingEditChanges(current, { pricePerUnit: 5n, amount: 4n, paymentToken: STEM_NFT })).toEqual([
       "price",
       "quantity",
-      "payment asset",
+      "asset",
     ]);
   });
 
@@ -121,16 +124,16 @@ describe("describeEditFailure", () => {
     const error = Object.assign(new Error("The operation either timed out or was not allowed."), {
       name: "NotAllowedError",
     });
-    expect(describeEditFailure(error)).toMatch(/closed the confirmation.*still active/);
+    expect(describeEditFailure(error, t)).toMatch(/closed the confirmation.*still active/);
   });
 
   it("explains a wallet rejection and a NotSeller revert", () => {
-    expect(describeEditFailure(new Error("User rejected the request."))).toMatch(/declined/);
-    expect(describeEditFailure(new Error("execution reverted: NotSeller()"))).toMatch(/different account/);
+    expect(describeEditFailure(new Error("User rejected the request."), t)).toMatch(/declined/);
+    expect(describeEditFailure(new Error("execution reverted: NotSeller()"), t)).toMatch(/different account/);
   });
 
   it("keeps the reason for other failures and says the listing is unchanged", () => {
-    expect(describeEditFailure(new Error("PriceExceedsStakeCap."))).toBe(
+    expect(describeEditFailure(new Error("PriceExceedsStakeCap."), t)).toBe(
       "Could not update the listing: PriceExceedsStakeCap. Nothing was changed. The listing is still active with its current terms.",
     );
   });

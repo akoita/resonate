@@ -8,6 +8,7 @@
  */
 
 import type { PunchlineDrop, PunchlineMomentInput } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 // Mirror of the backend limits (punchline-drop.service.ts).
 export const MOMENT_TITLE_MAX = 120;
@@ -123,7 +124,7 @@ export function centsToPriceDollars(cents: number): string {
 
 /** "Limited edition of 100" — the only edition model in the MVP. */
 export function formatEditionLabel(size: number): string {
-  return `Limited edition of ${size.toLocaleString()}`;
+  return `Limited edition of ${size.toLocaleString(activeLocale())}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -239,7 +240,7 @@ export function validateMomentInput(
   } else {
     editionSize = Number.parseInt(editionRaw, 10);
     if (editionSize < EDITION_MIN || editionSize > EDITION_MAX) {
-      errors.editionSize = `Editions must be between ${EDITION_MIN} and ${EDITION_MAX.toLocaleString()}.`;
+      errors.editionSize = `Editions must be between ${EDITION_MIN} and ${EDITION_MAX.toLocaleString(activeLocale())}.`;
     }
   }
 

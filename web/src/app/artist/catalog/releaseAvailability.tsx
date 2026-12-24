@@ -1,6 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ApiRequestError, restoreRelease, withdrawRelease, type Release } from "../../../lib/api";
+import type { Translator } from "../../../i18n/translator";
+import { useKnownText } from "../../../i18n/CatalogProvider";
+import { activeLocale } from "../../../i18n/format";
 
 /**
  * #1793 — an artist taking a release out of streaming, and putting it back.
@@ -23,19 +27,19 @@ type ToastFn = (toast: {
   message: string;
 }) => void;
 
-export const WITHDRAW_CONFIRM_CONFIRM_LABEL = "Withdraw from streaming";
-export const WITHDRAW_CONFIRM_CANCEL_LABEL = "Cancel";
+export const WITHDRAW_CONFIRM_CONFIRM_LABEL = "withdraw.confirm" as const;
+export const WITHDRAW_CONFIRM_CANCEL_LABEL = "withdraw.cancel" as const;
 
-export function withdrawConfirmTitle(release: Pick<Release, "title">) {
-  return `Withdraw “${release.title}” from streaming?`;
+export function withdrawConfirmTitle(release: Pick<Release, "title">, t: Translator<"ArtistCatalog">) {
+  return t("withdraw.title", { title: release.title });
 }
 
-export function withdrawConfirmMessage(release: Pick<Release, "title">) {
+export function withdrawConfirmMessage(release: Pick<Release, "title">, t: Translator<"ArtistCatalog">) {
   return [
-    `From now on, nobody new can stream “${release.title}” on Resonate.`,
-    "People who bought it keep it. A purchase is theirs, and withdrawing does not reach it.",
-    "It stays where listeners saved it — in their libraries and playlists — shown as unavailable, so it does not vanish on them without a word.",
-    "You can restore it whenever you want, and all of that comes straight back.",
+    t("withdraw.p1", { title: release.title }),
+    t("withdraw.p2"),
+    t("withdraw.p3"),
+    t("withdraw.p4"),
   ].join("\n\n");
 }
 
@@ -79,7 +83,7 @@ export function formatWithdrawalDate(value?: string | null) {
   if (!value) return null;
   const time = Date.parse(value);
   if (Number.isNaN(time)) return null;
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(activeLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -88,13 +92,13 @@ export function formatWithdrawalDate(value?: string | null) {
 }
 
 /** The server's own words when a restore is refused because of the original. */
-function sourceHoldRefusalMessage(error: unknown): string | null {
+function sourceHoldRefusalMessage(error: unknown, t: Translator<"ArtistCatalog">): string | null {
   if (!(error instanceof ApiRequestError) || error.status !== 409) return null;
   const details = error.details as { code?: unknown; message?: unknown } | undefined;
   if (details?.code !== "release_source_hold") return null;
   return typeof details.message === "string" && details.message.trim()
     ? details.message
-    : "The original this remix is built on isn't available for remixing right now, so nothing changed.";
+    : t("withdraw.sourceHold");
 }
 
 export type ReleaseAvailabilityHandlers = {
@@ -118,15 +122,15 @@ export function createReleaseAvailabilityHandlers(deps: {
   onUpdated: (release: Release) => void;
   setPending: (release: Release | null) => void;
   setBusyReleaseId: (releaseId: string | null) => void;
-}): ReleaseAvailabilityHandlers {
+}, t: Translator<"ArtistCatalog">): ReleaseAvailabilityHandlers {
   const { token, addToast, onUpdated, setPending, setBusyReleaseId } = deps;
 
   function requireToken() {
     if (token) return true;
     addToast({
       type: "info",
-      title: "Sign in first",
-      message: "Connect your account to manage this release.",
+      title: t("withdraw.signInFirst"),
+      message: t("withdraw.signInBody"),
     });
     return false;
   }
@@ -156,8 +160,8 @@ export function createReleaseAvailabilityHandlers(deps: {
         setPending(null);
         addToast({
           type: "success",
-          title: "Withdrawn from streaming",
-          message: `“${release.title}” is no longer streaming. Restore it whenever you want.`,
+          title: t("withdraw.done"),
+          message: t("withdraw.doneBody", { title: release.title }),
         });
         return true;
       } catch {
@@ -165,8 +169,8 @@ export function createReleaseAvailabilityHandlers(deps: {
         // nothing wrong here.
         addToast({
           type: "error",
-          title: "Couldn't withdraw it",
-          message: "Something went wrong on our side, so nothing changed. Please try again.",
+          title: t("withdraw.failed"),
+          message: t("withdraw.nothingChanged"),
         });
         return false;
       } finally {
@@ -188,22 +192,22 @@ export function createReleaseAvailabilityHandlers(deps: {
         });
         addToast({
           type: "success",
-          title: "Back in streaming",
-          message: `“${release.title}” can be streamed again.`,
+          title: t("withdraw.restored"),
+          message: t("withdraw.restoredBody", { title: release.title }),
         });
         return true;
       } catch (error) {
         // The server refuses while the original still blocks the remix (#2601)
         // and says why in plain words; show that instead of a generic failure.
-        const refusal = sourceHoldRefusalMessage(error);
+        const refusal = sourceHoldRefusalMessage(error, t);
         if (refusal) {
-          addToast({ type: "info", title: "Can't restore it yet", message: refusal });
+          addToast({ type: "info", title: t("withdraw.cannotRestoreYet"), message: refusal });
           return false;
         }
         addToast({
           type: "error",
-          title: "Couldn't restore it",
-          message: "Something went wrong on our side, so nothing changed. Please try again.",
+          title: t("withdraw.restoreFailed"),
+          message: t("withdraw.nothingChanged"),
         });
         return false;
       } finally {
@@ -218,6 +222,8 @@ export function createReleaseAvailabilityHandlers(deps: {
  * happened, and the artist's own note if they left one.
  */
 export function ReleaseWithdrawnMarker({ release }: { release: Release }) {
+  const say = useKnownText();
+  const t = useTranslations("ArtistCatalog");
   if (!isWithdrawnRelease(release)) return null;
   const withdrawnOn = formatWithdrawalDate(release.withdrawnAt);
   const note = release.withdrawalReason?.trim();
@@ -230,13 +236,13 @@ export function ReleaseWithdrawnMarker({ release }: { release: Release }) {
           className="status-capsule-badge inactive"
           style={{ fontSize: "10px", padding: "2px 8px", justifySelf: "start" }}
         >
-          On hold
+          {t("withdraw.onHold")}
         </span>
         <span style={{ fontSize: "11px", opacity: 0.6 }}>
-          {withdrawnOn ? `Hidden since ${withdrawnOn}. ` : ""}
-          {hold.cause} {hold.outlook}
+          {withdrawnOn ? `${t("withdraw.hiddenSince", { withdrawnOn })} ` : ""}
+          {say(hold.cause)} {say(hold.outlook)}
         </span>
-        <span style={{ fontSize: "11px", opacity: 0.6 }}>People who already bought it keep it.</span>
+        <span style={{ fontSize: "11px", opacity: 0.6 }}>{t("withdraw.buyersKeep")}</span>
       </div>
     );
   }
@@ -247,13 +253,13 @@ export function ReleaseWithdrawnMarker({ release }: { release: Release }) {
         className="status-capsule-badge inactive"
         style={{ fontSize: "10px", padding: "2px 8px", justifySelf: "start" }}
       >
-        Withdrawn
+        {t("withdraw.withdrawn")}
       </span>
       <span style={{ fontSize: "11px", opacity: 0.6 }}>
-        {withdrawnOn ? `Not streaming since ${withdrawnOn}` : "Not streaming"}
+        {withdrawnOn ? t("withdraw.notStreamingSince", { withdrawnOn }) : t("withdraw.notStreaming")}
       </span>
       {note ? (
-        <span style={{ fontSize: "11px", opacity: 0.6 }}>Your note: “{note}”</span>
+        <span style={{ fontSize: "11px", opacity: 0.6 }}>{t("withdraw.yourNote", { note })}</span>
       ) : null}
     </div>
   );
@@ -274,16 +280,17 @@ export function ReleaseAvailabilityActions({
   onWithdraw: (release: Release) => void;
   onRestore: (release: Release) => void;
 }) {
+  const t = useTranslations("ArtistCatalog");
   const withdrawn = isWithdrawnRelease(release);
   // A source hold is not the owner's to lift (#2601): the marker explains it.
   if (sourceHoldCopy(release)) return null;
   const label = withdrawn
     ? busy
-      ? "Restoring…"
-      : "Restore to streaming"
+      ? t("withdraw.restoring")
+      : t("withdraw.restore")
     : busy
-      ? "Withdrawing…"
-      : "Withdraw from streaming";
+      ? t("withdraw.withdrawing")
+      : t("withdraw.confirm");
 
   return (
     <button

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getPayeeVerification, startPayeeOnboarding, type PayeeVerificationState } from "../../lib/api";
 import {
   PAYEE_STATUS_CHIP,
@@ -9,6 +10,7 @@ import {
   payeeCountryOptions,
 } from "../../lib/payeeVerification";
 import { Button } from "../ui/Button";
+import { activeLocale } from "../../i18n/format";
 
 type Props = { token: string | null | undefined };
 
@@ -30,7 +32,7 @@ export type GetPaidViewProps = {
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(activeLocale(), { dateStyle: "medium" });
 }
 
 /**
@@ -40,12 +42,14 @@ function formatDate(iso: string | null): string | null {
  * provider's: Resonate never sees the documents, tax number or bank details.
  */
 export function GetPaidView(props: GetPaidViewProps) {
+  const t = useTranslations("GetPaid");
+  const tCommon = useTranslations("Common");
   const { load, busy, actionError } = props;
 
   if (load.status === "loading") {
     return (
       <div className="usage-empty" role="status">
-        Loading your payout setup...
+        {t("loading")}
       </div>
     );
   }
@@ -54,7 +58,7 @@ export function GetPaidView(props: GetPaidViewProps) {
       <div className="usage-error" role="alert">
         <p>{load.message}</p>
         <Button variant="ghost" onClick={props.onRetry}>
-          Try again
+          {tCommon("tryAgain")}
         </Button>
       </div>
     );
@@ -71,19 +75,17 @@ export function GetPaidView(props: GetPaidViewProps) {
 
   const requirement = payee.required ? (
     <p className="email-notices__promise">
-      Required before you can sell stems, open a paid show campaign or receive any earnings.
+      {t("required")}
     </p>
   ) : (
     <p className="email-notices__note">
-      Not required yet on this test version: no real money moves here. It will be required before real
-      payments open.
+      {t("notRequired")}
     </p>
   );
 
   const privacy = (
     <p className="email-notices__hint">
-      Your legal name, ID document, tax number and bank details go straight to our payment provider. Resonate
-      only keeps whether you&apos;re verified and your country. Listening never needs this.
+      {t("privacy")}
     </p>
   );
 
@@ -93,7 +95,7 @@ export function GetPaidView(props: GetPaidViewProps) {
         <div className="email-notices" data-state="unavailable">
           {requirement}
           <p className="email-notices__note" role="status">
-            Identity checks aren&apos;t open on this deployment yet.
+            {t("closed")}
           </p>
         </div>
       );
@@ -103,9 +105,9 @@ export function GetPaidView(props: GetPaidViewProps) {
       <div className="email-notices" data-state="not-started">
         {requirement}
         <ol className="email-notices__hint">
-          <li>Choose the country you live in. It can&apos;t be changed afterwards.</li>
-          <li>Our payment provider asks for your legal name, an ID document and your tax details.</li>
-          <li>You come back here when it&apos;s done. Checks usually take a few minutes.</li>
+          <li>{t("step.country")}</li>
+          <li>{t("step.documents")}</li>
+          <li>{t("step.back")}</li>
         </ol>
         <form
           className="email-notices__form"
@@ -115,7 +117,7 @@ export function GetPaidView(props: GetPaidViewProps) {
           }}
         >
           <label className="email-notices__label" htmlFor="get-paid-country">
-            Country you live in
+            {t("country")}
           </label>
           <select
             id="get-paid-country"
@@ -124,7 +126,7 @@ export function GetPaidView(props: GetPaidViewProps) {
             onChange={(event) => props.onCountryChange(event.target.value)}
             disabled={busy}
           >
-            <option value="">Choose a country</option>
+            <option value="">{t("chooseCountry")}</option>
             {options.map((option) => (
               <option key={option.code} value={option.code}>
                 {option.name}
@@ -133,7 +135,7 @@ export function GetPaidView(props: GetPaidViewProps) {
           </select>
           <div className="email-notices__actions">
             <button type="submit" className="ui-btn ui-btn-primary" disabled={busy || !props.country}>
-              {busy ? "Opening..." : "Start identity check"}
+              {busy ? t("opening") : t("start")}
             </button>
           </div>
         </form>
@@ -148,7 +150,7 @@ export function GetPaidView(props: GetPaidViewProps) {
       {requirement}
       <div className="email-notices__address">
         <span className="email-notices__address-text">
-          Identity check{payee.country ? ` · ${countryName(payee.country)}` : ""}
+          {t("check", { isCountry: (payee.country) ? "yes" : "no", countryName: payee.country ? countryName(payee.country) : "" })}
         </span>
         <span className="email-notices__chip" data-tone={chip.tone}>
           {chip.label}
@@ -156,29 +158,28 @@ export function GetPaidView(props: GetPaidViewProps) {
       </div>
       {payee.status === "verified" ? (
         <p className="email-notices__note" role="status">
-          You&apos;re verified{verifiedOn ? ` since ${verifiedOn}` : ""}. Nothing else to do.
+          {t("verified", { isVerifiedOn: (verifiedOn) ? "yes" : "no", verifiedOn: verifiedOn ?? "" })}
         </p>
       ) : null}
       {payee.status === "pending" ? (
         <p className="email-notices__note" role="status">
-          You started the check but haven&apos;t finished it. Pick up where you left off.
+          {t("unfinished")}
         </p>
       ) : null}
       {payee.status === "needs_more" ? (
         <p className="email-notices__warning" role="status">
-          Our payment provider needs a bit more from you before it can verify you. Selling is paused until then.
+          {t("moreNeeded")}
         </p>
       ) : null}
       {payee.status === "refused" ? (
         <p className="email-notices__warning" role="status">
-          Our payment provider could not verify this account, so it can&apos;t earn money. Contact support from
-          Settings → Troubleshooting to review it.
+          {t("rejected")}
         </p>
       ) : null}
       {(payee.status === "pending" || payee.status === "needs_more") && payee.available ? (
         <div className="email-notices__actions">
           <button type="button" className="ui-btn ui-btn-primary" onClick={props.onStart} disabled={busy}>
-            {busy ? "Opening..." : "Continue identity check"}
+            {busy ? t("opening") : t("continue")}
           </button>
         </div>
       ) : null}
@@ -189,6 +190,7 @@ export function GetPaidView(props: GetPaidViewProps) {
 }
 
 export default function GetPaidPanel({ token }: Props) {
+  const t = useTranslations("GetPaid");
   const [load, setLoad] = useState<GetPaidLoad>({ status: "loading" });
   const [country, setCountry] = useState("");
   const [busy, setBusy] = useState(false);
@@ -200,9 +202,9 @@ export default function GetPaidPanel({ token }: Props) {
     try {
       setLoad({ status: "ready", payee: await getPayeeVerification(token) });
     } catch {
-      setLoad({ status: "error", message: "We couldn't load your payout setup." });
+      setLoad({ status: "error", message: t("loadFailed") });
     }
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => {
     if (!token) return;
@@ -212,13 +214,13 @@ export default function GetPaidPanel({ token }: Props) {
         if (!cancelled) setLoad({ status: "ready", payee });
       },
       () => {
-        if (!cancelled) setLoad({ status: "error", message: "We couldn't load your payout setup." });
+        if (!cancelled) setLoad({ status: "error", message: t("loadFailed") });
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, t]);
 
   const start = async () => {
     if (!token || busy) return;

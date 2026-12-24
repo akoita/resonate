@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   createCommunityRoomMessage,
   deleteCommunityMessage,
@@ -11,6 +12,7 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../ui/Button";
 import { CommunityMessageItem, communityMessageRemoved, formatCommunityMessageTime } from "./CommunityMessageItem";
+import type { Translator } from "../../i18n/translator";
 
 type Notice = { type: "success" | "error" | "info"; message: string } | null;
 
@@ -22,12 +24,12 @@ type CohortRoomConversationProps = {
   emptyDescription: string;
 };
 
-const DEFAULT_REPORT_REASON = "Concern for moderator review";
+const DEFAULT_REPORT_REASON = "reportReason";
 
-export function cohortMessageAuthorLabel(message: CommunityMessage, currentUserId: string | null) {
+export function cohortMessageAuthorLabel(message: CommunityMessage, currentUserId: string | null, t: Translator<"Community">) {
   if (message.authorLabel) return message.authorLabel;
-  if (message.authorId && currentUserId && message.authorId === currentUserId) return "You";
-  return "Cohort member";
+  if (message.authorId && currentUserId && message.authorId === currentUserId) return t("cohort.you");
+  return t("cohort.member");
 }
 
 export function isOwnCohortMessage(message: CommunityMessage, currentUserId: string | null) {
@@ -47,6 +49,7 @@ export default function CohortRoomConversation({
   emptyTitle,
   emptyDescription,
 }: CohortRoomConversationProps) {
+  const t = useTranslations("Community");
   const { token, userId } = useAuth();
   const [messages, setMessages] = useState<CommunityMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,11 +68,11 @@ export default function CohortRoomConversation({
       const response = await listCommunityRoomMessages(token, roomId);
       setMessages(response.messages);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load cohort room messages.");
+      setError(err instanceof Error ? err.message : t("cohort.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [token, roomId]);
+  }, [token, roomId, t]);
 
   useEffect(() => {
     void load();
@@ -86,7 +89,7 @@ export default function CohortRoomConversation({
       setMessages((current) => [...current, response.message]);
       setDraft("");
     } catch (err) {
-      setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not post message." });
+      setNotice({ type: "error", message: err instanceof Error ? err.message : t("cohort.postFailed") });
     } finally {
       setBusyKey(null);
     }
@@ -99,9 +102,9 @@ export default function CohortRoomConversation({
     try {
       await deleteCommunityMessage(token, message.id);
       setMessages((current) => current.filter((item) => item.id !== message.id));
-      setNotice({ type: "info", message: "Message removed." });
+      setNotice({ type: "info", message: t("msg.removed") });
     } catch (err) {
-      setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not delete message." });
+      setNotice({ type: "error", message: err instanceof Error ? err.message : t("cohort.deleteFailed") });
     } finally {
       setBusyKey(null);
     }
@@ -115,9 +118,9 @@ export default function CohortRoomConversation({
       await reportCommunityMessage(token, message.id, reportReason.trim());
       setReportingMessageId(null);
       setReportReason(DEFAULT_REPORT_REASON);
-      setNotice({ type: "success", message: "Report sent for moderator review." });
+      setNotice({ type: "success", message: t("msg.reportSent") });
     } catch (err) {
-      setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not send report." });
+      setNotice({ type: "error", message: err instanceof Error ? err.message : t("cohort.reportFailed") });
     } finally {
       setBusyKey(null);
     }
@@ -197,12 +200,13 @@ export function CohortRoomConversationView({
   onSubmitReport,
   onDelete,
 }: ViewProps) {
+  const t = useTranslations("Community");
   return (
-    <div className="cohort-room-conversation" aria-label="Cohort room conversation">
+    <div className="cohort-room-conversation" aria-label={t("cohort.aria")}>
       {!roomActive ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Room is read-only</strong>
-          <p>This cohort room is paused or archived. You can read messages but cannot post right now.</p>
+          <strong>{t("cohort.readOnly")}</strong>
+          <p>{t("cohort.readOnlyBody")}</p>
         </div>
       ) : null}
 
@@ -213,13 +217,13 @@ export function CohortRoomConversationView({
       ) : null}
 
       {loading ? (
-        <div className="listener-cohorts-state">Loading conversation...</div>
+        <div className="listener-cohorts-state">{t("cohort.loading")}</div>
       ) : error ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Conversation unavailable</strong>
+          <strong>{t("cohort.unavailable")}</strong>
           <p>{error}</p>
           <Button variant="ghost" onClick={onRetry}>
-            Retry
+            {t("cohort.retry")}
           </Button>
         </div>
       ) : messages.length === 0 ? (
@@ -236,7 +240,7 @@ export function CohortRoomConversationView({
               <CommunityMessageItem
                 key={message.id}
                 message={message}
-                author={cohortMessageAuthorLabel(message, currentUserId)}
+                author={cohortMessageAuthorLabel(message, currentUserId, t)}
                 removed={removed}
                 canDelete={own}
                 canReport={!own}
@@ -257,16 +261,16 @@ export function CohortRoomConversationView({
 
       {roomActive && !loading && !error ? (
         <div className="artist-community-composer">
-          <label htmlFor="cohort-room-message">Message</label>
+          <label htmlFor="cohort-room-message">{t("msg.label")}</label>
           <textarea
             id="cohort-room-message"
             value={draft}
             onChange={(event) => onDraftChange(event.target.value)}
-            placeholder="Share something with this cohort"
+            placeholder={t("cohort.placeholder")}
             rows={3}
           />
           <Button onClick={onPost} disabled={!draft.trim() || busyKey === "post"}>
-            {busyKey === "post" ? "Posting..." : "Post message"}
+            {busyKey === "post" ? t("msg.posting") : t("msg.post")}
           </Button>
         </div>
       ) : null}

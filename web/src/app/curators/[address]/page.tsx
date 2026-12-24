@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import HumanVerificationCard from "../../../components/disputes/HumanVerificationCard";
 import { getCuratorProfile, type CuratorProfile } from "../../../lib/api";
+import { activeLocale } from "../../../i18n/format";
 
 function CuratorProfilePageContent() {
   const params = useParams<{ address: string }>();
@@ -90,7 +91,7 @@ function CuratorProfilePageContent() {
             </div>
             <div style={metricRowStyle}>
               <span>Last Active</span>
-              <strong>{profile.lastActiveAt ? new Date(profile.lastActiveAt).toLocaleDateString() : "—"}</strong>
+              <strong>{profile.lastActiveAt ? new Date(profile.lastActiveAt).toLocaleDateString(activeLocale()) : "—"}</strong>
             </div>
           </section>
 

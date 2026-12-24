@@ -35,6 +35,7 @@ import {
 type CatalogActionItem = DiscoveryJournalPendingItem | DiscoveryJournalNewReleaseItem;
 
 export default function SonicRadarPage() {
+    const tCommon = useTranslations("Common");
     const tJournal = useTranslations("Journal");
     const locale = useLocale();
     const { journal, isLoading, error, refetch } = useDiscoveryJournal();
@@ -60,7 +61,7 @@ export default function SonicRadarPage() {
     // Saving adds the track to the library; for a played-through track that also makes it resonate.
     const saveCatalogItem = async (item: CatalogActionItem, savedMessage: string) => {
         if (!token) {
-            addToast({ type: "info", title: "Sign in to save", message: "Connect your account to update your library." });
+            addToast({ type: "info", title: tJournal("page.signInSave.title"), message: tJournal("page.signInSave.message") });
             return;
         }
         if (savingIds.includes(item.trackId)) return;
@@ -72,12 +73,12 @@ export default function SonicRadarPage() {
                 subjectId: item.trackId,
                 payload: { trackId: item.trackId, ...getDiscoveryAttribution(item.trackId) },
             });
-            addToast({ type: "success", title: "Saved", message: savedMessage });
+            addToast({ type: "success", title: tJournal("page.saved"), message: savedMessage });
             setSavedIds((current) => [...current, item.trackId]);
             void refetch();
         } catch (err) {
             console.warn("[SonicRadar] Failed to save track:", err);
-            addToast({ type: "error", title: "Couldn't save", message: "Please try again." });
+            addToast({ type: "error", title: tJournal("page.saveFailed"), message: tCommon("pleaseTryAgain") });
         } finally {
             setSavingIds((current) => current.filter((id) => id !== item.trackId));
         }
@@ -89,7 +90,7 @@ export default function SonicRadarPage() {
             await playQueue([catalogItemToPlayableTrack(item)], 0);
         } catch (err) {
             console.warn("[SonicRadar] Failed to play track:", err);
-            addToast({ type: "error", title: "Couldn't play", message: "Please try again." });
+            addToast({ type: "error", title: tJournal("page.playFailed"), message: tCommon("pleaseTryAgain") });
         }
     };
 
@@ -108,7 +109,7 @@ export default function SonicRadarPage() {
     const headline = journal?.headline;
 
     return (
-        <AuthGate title="Sign in to see your discovery journal.">
+        <AuthGate title={tJournal("page.signIn")}>
             <main className="sonic-radar-page">
                 {/* Hero Section */}
                 <section className="sonic-radar-hero">
@@ -124,24 +125,24 @@ export default function SonicRadarPage() {
                             </svg>
                         </div>
                         <h1 className="sonic-radar-title">
-                            <span className="text-gradient">Sonic Radar</span>
+                            <span className="text-gradient">{tJournal("page.title")}</span>
                         </h1>
                         <p className="sonic-radar-subtitle">
-                            Your discovery journal — the tracks that resonated: you played them through, then replayed or saved them.
+                            {tJournal("page.lead")}
                         </p>
                         {!isLoading && headline && hasItems && (
                             <div className="sonic-radar-stats">
                                 <div className="sonic-radar-stat">
                                     <span className="sonic-radar-stat-value">{headline.resonantDiscoveriesThisWeek}</span>
                                     <span className="sonic-radar-stat-label">
-                                        Resonant discover{headline.resonantDiscoveriesThisWeek === 1 ? "y" : "ies"} this week
+                                        {tJournal("page.discoveries", { resonantDiscoveriesThisWeek: headline.resonantDiscoveriesThisWeek })}
                                     </span>
                                 </div>
                                 <div className="sonic-radar-stat-divider" />
                                 <div className="sonic-radar-stat">
                                     <span className="sonic-radar-stat-value">{headline.newArtistsThisWeek}</span>
                                     <span className="sonic-radar-stat-label">
-                                        New artist{headline.newArtistsThisWeek === 1 ? "" : "s"} this week
+                                        {tJournal("page.newArtists", { newArtistsThisWeek: headline.newArtistsThisWeek })}
                                     </span>
                                 </div>
                             </div>
@@ -153,8 +154,8 @@ export default function SonicRadarPage() {
                 {journal && hasNew && (
                     <section className="sonic-radar-pending" aria-labelledby="sonic-radar-new-title">
                         <div className="sonic-radar-pending-header">
-                            <h2 id="sonic-radar-new-title">New from artists you discovered</h2>
-                            <p>Recent releases from artists whose music resonated with you.</p>
+                            <h2 id="sonic-radar-new-title">{tJournal("page.fromDiscovered")}</h2>
+                            <p>{tJournal("page.fromDiscoveredHint")}</p>
                         </div>
                         <div className="sonic-radar-grid">
                             {visibleNew.map((item) => (
@@ -164,7 +165,7 @@ export default function SonicRadarPage() {
                                     artistName={item.artistName}
                                     artworkUrl={item.artworkUrl}
                                     badges={[{ label: addedAgoLabel(item.addedAt) }, { label: item.reason.text }]}
-                                    {...cardActions(item, `"${item.title}" is in your library.`)}
+                                    {...cardActions(item, tJournal("page.inLibrary", { title: item.title }))}
                                 />
                             ))}
                         </div>
@@ -175,8 +176,8 @@ export default function SonicRadarPage() {
                 {journal && hasPending && (
                     <section className="sonic-radar-pending" aria-labelledby="sonic-radar-pending-title">
                         <div className="sonic-radar-pending-header">
-                            <h2 id="sonic-radar-pending-title">Almost there</h2>
-                            <p>You played these through this week. Save the ones you liked and they join your journal.</p>
+                            <h2 id="sonic-radar-pending-title">{tJournal("page.almost")}</h2>
+                            <p>{tJournal("page.almostHint")}</p>
                         </div>
                         <div className="sonic-radar-grid">
                             {visiblePending.map((item) => (
@@ -186,10 +187,10 @@ export default function SonicRadarPage() {
                                     artistName={item.artistName}
                                     artworkUrl={item.artworkUrl}
                                     badges={[
-                                        ...(item.discovery ? [{ label: "New to you", tone: "confirmed" as const }] : []),
+                                        ...(item.discovery ? [{ label: tJournal("page.newToYou"), tone: "confirmed" as const }] : []),
                                         { label: saveDeadlineLabel(item.followUpBy) },
                                     ]}
-                                    {...cardActions(item, `"${item.title}" is in your library and your Sonic Radar.`)}
+                                    {...cardActions(item, tJournal("page.inLibraryAndRadar", { title: item.title }))}
                                 />
                             ))}
                         </div>
@@ -207,23 +208,23 @@ export default function SonicRadarPage() {
                     </section>
                 ) : error && !journal ? (
                     <section className="sonic-radar-empty">
-                        <h2>Couldn&apos;t load your journal</h2>
+                        <h2>{tJournal("page.loadFailed")}</h2>
                         <p>{error}</p>
                         <button type="button" className="ui-btn ui-btn-primary" onClick={() => void refetch()}>
-                            Try again
+                            {tCommon("tryAgain")}
                         </button>
                     </section>
                 ) : !hasItems ? (
                     <section className="sonic-radar-empty">
                         <div className="sonic-radar-empty-icon">📡</div>
-                        <h2>Your journal is quiet</h2>
+                        <h2>{tJournal("page.quiet")}</h2>
                         <p>
                             {hasPending
-                                ? "Nothing has resonated yet. Save or replay a track above and it will show up here."
-                                : "No resonant discoveries yet — tracks you finish and then replay or save show up here."}
+                                ? tJournal("page.quietSave")
+                                : tJournal("page.quietNone")}
                         </p>
                         <Link href={AI_DJ_HREF} className="ui-btn ui-btn-primary">
-                            Start a session
+                            {tJournal("page.start")}
                         </Link>
                     </section>
                 ) : (
@@ -235,7 +236,7 @@ export default function SonicRadarPage() {
                                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                                         <button
                                             className="sonic-radar-add-playlist-btn"
-                                            title="Add all tracks in this group to a playlist"
+                                            title={tJournal("page.addGroup")}
                                             onClick={() => void addToPlaylist(group.items)}
                                         >
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -243,7 +244,7 @@ export default function SonicRadarPage() {
                                                 <path d="M18 2h4v4" />
                                                 <path d="M15 9l7-7" />
                                             </svg>
-                                            Add to Playlist
+                                            {tJournal("page.addToPlaylist")}
                                         </button>
                                         <span className="sonic-radar-group-count">{trackCountLabel(group.items.length, tJournal)}</span>
                                     </div>
@@ -295,11 +296,11 @@ export default function SonicRadarPage() {
                                                 <div className="sonic-radar-stems">
                                                     {item.discovery && (
                                                         <span className="sonic-radar-stem-badge sonic-radar-stem-badge--confirmed">
-                                                            New to you
+                                                            {tJournal("page.newToYou")}
                                                         </span>
                                                     )}
                                                     <span className="sonic-radar-stem-badge">{followUpLabel(item.followUp, tJournal)}</span>
-                                                    <span className="sonic-radar-stem-badge" title="Why this fits you">
+                                                    <span className="sonic-radar-stem-badge" title={tJournal("page.why")}>
                                                         {item.reason.text}
                                                     </span>
                                                 </div>
@@ -318,7 +319,7 @@ export default function SonicRadarPage() {
                                                 )}
                                                 <button
                                                     className="sonic-radar-card-add-btn"
-                                                    title="Add to playlist"
+                                                    title={tJournal("page.addToPlaylistTitle")}
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         void addToPlaylist([item]);

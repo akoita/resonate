@@ -42,6 +42,7 @@ import {
   momentKindLabel,
   normalizeMomentKind,
 } from "./punchlineMomentKind";
+import { activeLocale } from "../../i18n/format";
 
 /** A pickable source with the server clip bounds for its layer (#1476). */
 export type BuilderSource = MomentSourceOption & {
@@ -281,7 +282,7 @@ export function PunchlineDropBuilder({
             {drop.publishedAt && (
               <p className="punchline-hint">
                 Published{" "}
-                {new Date(drop.publishedAt).toLocaleDateString(undefined, {
+                {new Date(drop.publishedAt).toLocaleDateString(activeLocale(), {
                   year: "numeric",
                   month: "short",
                   day: "numeric",

@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 import type { Address, PublicClient } from "viem";
 import { addEmailSignInMethod, checkEmailSignInMethod } from "../../lib/api";
 import {
@@ -45,24 +47,26 @@ export type AddEmailSignInViewProps = {
 
 /** Settings → Sign-in methods → Add email sign-in (#2877). */
 export function AddEmailSignInView(props: AddEmailSignInViewProps) {
+  const t = useTranslations("SignInMethods");
+  const say = useKnownText();
+  const tCommon = useTranslations("Common");
   const { ids, step, email, code, sentTo, busy, problem } = props;
   return (
     <div className="email-notices__add" data-step={step}>
       {step === "idle" ? (
         <>
           <p className="email-notices__hint">
-            Add your email as a second way in. If you lose your passkey, a code sent to that address
-            still opens this account.
+            {t("email.lead")}
           </p>
           <div className="email-notices__actions">
-            <Button onClick={props.onStart}>Add email sign-in</Button>
+            <Button onClick={props.onStart}>{t("email.add")}</Button>
           </div>
         </>
       ) : null}
 
       {step === "email" ? (
         <form className="email-notices__form" onSubmit={props.onSendCode}>
-          <label className="email-notices__label" htmlFor={`${ids}-email`}>Email address</label>
+          <label className="email-notices__label" htmlFor={`${ids}-email`}>{t("email.address")}</label>
           <input
             id={`${ids}-email`}
             className="ui-input"
@@ -73,8 +77,8 @@ export function AddEmailSignInView(props: AddEmailSignInViewProps) {
             required
           />
           <div className="email-notices__actions">
-            <Button type="submit" disabled={busy || !email.trim()}>{busy ? "Sending…" : "Send code"}</Button>
-            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>Cancel</Button>
+            <Button type="submit" disabled={busy || !email.trim()}>{busy ? t("email.sending") : t("email.send")}</Button>
+            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>{tCommon("cancel")}</Button>
           </div>
         </form>
       ) : null}
@@ -82,10 +86,9 @@ export function AddEmailSignInView(props: AddEmailSignInViewProps) {
       {step === "code" ? (
         <form className="email-notices__form" onSubmit={props.onCheckCode}>
           <p className="email-notices__hint">
-            Enter the code we sent to <strong>{sentTo}</strong>. Your device will then ask for your
-            passkey once, to approve the new sign-in method.
+            {t.rich("email.enterCode", { sentTo, strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
-          <label className="email-notices__label" htmlFor={`${ids}-code`}>{EMAIL_CODE_LENGTH}-digit code</label>
+          <label className="email-notices__label" htmlFor={`${ids}-code`}>{t("email.codeLabel", { EMAIL_CODE_LENGTH })}</label>
           <input
             id={`${ids}-code`}
             className="ui-input"
@@ -98,28 +101,26 @@ export function AddEmailSignInView(props: AddEmailSignInViewProps) {
           />
           <div className="email-notices__actions">
             <Button type="submit" disabled={busy || code.trim().length !== EMAIL_CODE_LENGTH}>
-              {busy ? "Checking…" : "Continue"}
+              {busy ? t("email.checking") : t("email.continue")}
             </Button>
-            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>Cancel</Button>
+            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>{tCommon("cancel")}</Button>
           </div>
         </form>
       ) : null}
 
       {step === "approving" ? (
         <p className="email-notices__note" role="status">
-          Approve with your passkey when your device asks. Adding the email to your account then
-          takes up to a minute; keep this page open.
+          {t("email.approve")}
         </p>
       ) : null}
 
       {step === "done" ? (
         <p className="email-notices__note" role="status">
-          Done. <strong>{sentTo}</strong> now signs in to this account too: choose Sign in and enter
-          that address to get a code.
+          {t.rich("email.done", { sentTo, strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
       ) : null}
 
-      {problem ? <p className="email-notices__warning" role="alert">{problem}</p> : null}
+      {problem ? <p className="email-notices__warning" role="alert">{say(problem)}</p> : null}
     </div>
   );
 }

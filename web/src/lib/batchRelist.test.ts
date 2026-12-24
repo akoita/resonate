@@ -11,6 +11,9 @@ import {
   type RelistItem,
   type RelistTerms,
 } from "./batchRelist";
+import { testTranslator } from "../i18n/testTranslator";
+
+const t = testTranslator("ListingManager");
 
 const STEM_NFT = getAddress("0x" + "a".repeat(40)) as Address;
 const MARKETPLACE = getAddress("0x" + "b".repeat(40)) as Address;
@@ -187,7 +190,7 @@ describe("describeRelistFailure", () => {
       notSentLabels: ["Vox"],
       reason: "Insufficient balance",
       failingLabel: "Drums",
-    });
+    }, t);
     expect(message).toBe(
       "Group 2 of 3 failed: Drums could not be listed. Insufficient balance. " +
         "None of these stems were relisted: Bass, Drums. " +
@@ -203,7 +206,7 @@ describe("describeRelistFailure", () => {
         failedLabels: ["Bass"],
         succeededLabels: [],
         reason: "User rejected the request.",
-      }),
+      }, t),
     ).toBe("The relist failed: User rejected the request. None of these stems were relisted: Bass.");
   });
 });

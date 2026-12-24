@@ -15,6 +15,7 @@ import {
   type CollectedMomentShareInput,
 } from "../../lib/collectibleShare";
 import "../../styles/punchline.css";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * Collector inventory (#487) — the "Moments" tab in the Library.
@@ -84,7 +85,7 @@ export function formatAcquiredAt(acquiredAt: string | null): string | null {
   if (Number.isNaN(date.getTime())) {
     return null;
   }
-  return `Acquired ${date.toLocaleDateString(undefined, {
+  return `Acquired ${date.toLocaleDateString(activeLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",

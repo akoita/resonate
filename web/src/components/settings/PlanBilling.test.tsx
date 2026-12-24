@@ -16,6 +16,9 @@ import {
   readBillingReturn,
   type PlanBillingViewProps,
 } from "./PlanBilling";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Billing");
 
 const NOW = Date.parse("2026-10-25T12:00:00.000Z");
 
@@ -156,8 +159,8 @@ describe("PlanBillingView (#2407)", () => {
 
   it("builds the price headline per currency", () => {
     const prices = billing().prices;
-    expect(artistProPriceHeadline(prices, "usd")).toBe("Artist Pro — $14.99/month or $149.90/year");
-    expect(artistProPriceHeadline(prices, "eur")).toBe("Artist Pro — €14.99/month or €149.90/year");
+    expect(artistProPriceHeadline(prices, "usd", t)).toBe("Artist Pro — $14.99/month or $149.90/year");
+    expect(artistProPriceHeadline(prices, "eur", t)).toBe("Artist Pro — €14.99/month or €149.90/year");
   });
 
   it("consent step: shows the server wording with an unticked box and a disabled continue", () => {

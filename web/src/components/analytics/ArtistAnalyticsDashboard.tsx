@@ -32,6 +32,7 @@ import {
   salePlatformFeeLabel,
 } from "../../lib/artistNetReceived";
 import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
+import { activeLocale } from "../../i18n/format";
 
 type DashboardState =
   | { status: "loading"; days: number }
@@ -287,7 +288,7 @@ function SceneScoutDjRequests({ data }: { data: ArtistAnalyticsDashboardData }) 
 
 /** "8 people", "1 person". */
 function people(count: number): string {
-  return `${count.toLocaleString()} ${count === 1 ? "person" : "people"}`;
+  return `${count.toLocaleString(activeLocale())} ${count === 1 ? "person" : "people"}`;
 }
 
 /**

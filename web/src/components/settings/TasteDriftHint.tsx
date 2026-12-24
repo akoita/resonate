@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { TasteDrift, TasteSignalControl } from "../../lib/api";
 import { Button } from "../ui/Button";
 
@@ -38,6 +39,7 @@ function uniqueValues(values: string[]): string[] {
  * preview, and removal is an explicit click.
  */
 export default function TasteDriftHint({ drift, controls, onProposeMore, onRemoveBoost, busy = false }: Props) {
+  const t = useTranslations("TasteMemory");
   const controlIds = new Set(controls.map((control) => control.id));
   const staleBoosts = drift.staleBoosts.filter((boost) => controlIds.has(boost.controlId)).slice(0, MAX_SHOWN);
   if (staleBoosts.length === 0) return null;
@@ -57,13 +59,10 @@ export default function TasteDriftHint({ drift, controls, onProposeMore, onRemov
   return (
     <section className="taste-drift" aria-labelledby="taste-drift-title" data-testid="taste-drift-hint">
       <h4 className="taste-edit-title" id="taste-drift-title">
-        Your saved taste and your listening have drifted apart
+        {t("drift.title")}
       </h4>
       <p className="taste-edit-hint">
-        You asked for more {staleText},{" "}
-        {listening.length > 0
-          ? `but lately you mostly play ${listeningText}.`
-          : "but you haven’t played much of it lately."}
+        {t("drift.body", { staleText, isCount: (listening.length > 0) ? "yes" : "no", listeningText })}
       </p>
       <div className="taste-edit-actions">
         {listening.map((entry) => (
@@ -72,7 +71,7 @@ export default function TasteDriftHint({ drift, controls, onProposeMore, onRemov
             onClick={() => onProposeMore(entry.signalType, entry.value)}
             disabled={busy}
           >
-            Show more {entry.value}
+            {t("drift.showMore", { value: entry.value })}
           </Button>
         ))}
         {staleBoosts.map((boost) => (
@@ -82,15 +81,12 @@ export default function TasteDriftHint({ drift, controls, onProposeMore, onRemov
             onClick={() => onRemoveBoost(boost.controlId)}
             disabled={busy}
           >
-            Remove the {boost.value} boost
+            {t("drift.removeBoost", { value: boost.value })}
           </Button>
         ))}
       </div>
       <p className="taste-edit-footnote">
-        {listening.length > 0
-          ? "“Show more” only fills in the preview below — nothing is added until you apply. "
-          : ""}
-        Your boosts never fade on their own.
+        {t("drift.hint", { isCount: (listening.length > 0) ? "yes" : "no" })}
       </p>
     </section>
   );

@@ -14,6 +14,7 @@ import {
 } from "../../lib/stakeConstants";
 import { CONTENT_PROVENANCE_COPY } from "../../lib/verificationSemantics";
 import { API_BASE } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 interface ContentProtectionBadgeProps {
   /** The on-chain tokenId to look up stake / attestation for. */
@@ -173,7 +174,7 @@ export default function ContentProtectionBadge({
           ✓ {inheritedProtection ? `Self-attestation inherited from track #${protectionId.toString()}` : CONTENT_PROVENANCE_COPY.self_attested.label}
           {attestData.timestamp > 0n && (
             <span style={{ opacity: 0.6, marginLeft: "8px" }}>
-              {new Date(Number(attestData.timestamp) * 1000).toLocaleDateString()}
+              {new Date(Number(attestData.timestamp) * 1000).toLocaleDateString(activeLocale())}
             </span>
           )}
         </div>

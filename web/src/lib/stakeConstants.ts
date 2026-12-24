@@ -6,6 +6,7 @@
  */
 
 import { formatUnits } from "viem";
+import { activeLocale } from "../i18n/format";
 
 // ============ Economic Trust Tier Display ============
 
@@ -184,7 +185,7 @@ export function formatOptionalDate(value?: string | null): string {
   const timestamp = Date.parse(value);
   if (Number.isNaN(timestamp)) return "\u2014";
 
-  return new Date(timestamp).toLocaleDateString();
+  return new Date(timestamp).toLocaleDateString(activeLocale());
 }
 
 // ============ Status Derivation ============
@@ -307,11 +308,11 @@ export function deriveStakeClaimAction(stake: StakeClaimInfo, nowMs: number = Da
       label: "On hold: under dispute",
       detail: Number.isNaN(failSafeMs)
         ? "Claimable once the dispute is resolved in your favour."
-        : `Claimable once the dispute is resolved in your favour, and on ${new Date(failSafeMs).toLocaleDateString()} at the latest.`,
+        : `Claimable once the dispute is resolved in your favour, and on ${new Date(failSafeMs).toLocaleDateString(activeLocale())} at the latest.`,
     };
   }
   if (!Number.isNaN(claimableAtMs) && nowMs < claimableAtMs) {
-    return { kind: "scheduled", label: `Claimable on ${new Date(claimableAtMs).toLocaleDateString()}` };
+    return { kind: "scheduled", label: `Claimable on ${new Date(claimableAtMs).toLocaleDateString(activeLocale())}` };
   }
   return {
     kind: "pending",

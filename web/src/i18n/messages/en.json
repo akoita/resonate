@@ -133,7 +133,11 @@
     "processing": "Processing…",
     "contextMenu": "Context menu",
     "closeNamed": "Close {name}",
-    "enterValue": "Enter value…"
+    "enterValue": "Enter value…",
+    "tryAgain": "Try again",
+    "pleaseTryAgain": "Please try again.",
+    "loading": "Loading…",
+    "retry": "Retry"
   },
   "UpdatePrompt": {
     "title": "A new version is available",
@@ -285,7 +289,266 @@
     "fansBackingLabel": "{count, plural, one {Fan backing} other {Fans backing}}"
   },
   "Community": {
-    "collected": "Collected {date}"
+    "collected": "Collected {date}",
+    "page": {
+      "signIn": "Sign in to join your communities.",
+      "kicker": "Communities",
+      "title": "Your listener communities",
+      "lead": "Small groups of people who love the same music as you. Join the ones that fit, then meet and talk in their rooms. Nobody sees you in a group until you join it.",
+      "perks": "Your perks",
+      "communities": "Your communities"
+    },
+    "benefit": {
+      "room_access": "Room access",
+      "discount": "Discount",
+      "early_access": "Early access",
+      "fee_discount": "Fee discount",
+      "drop_priority": "Drop priority",
+      "ticket_priority": "Ticket priority",
+      "remix_eligibility": "Remix eligibility",
+      "other": "Benefit"
+    },
+    "audience": {
+      "artistHolders": "Artist holders",
+      "campaignSupporters": "Campaign supporters",
+      "collectorBadge": "Collector badge",
+      "holderRole": "Holder role"
+    },
+    "access": {
+      "pausedLabel": "Room paused",
+      "pausedReason": "This room is not accepting new activity right now.",
+      "joinedLabel": "Joined",
+      "joinedReason": "You can read and post in this room.",
+      "connectLabel": "Connect to join",
+      "connectHolderReason": "Sign in to privately check your holder proof.",
+      "connectReason": "Sign in to join the conversation.",
+      "holderRequired": "Holder access required",
+      "joinHolder": "Join holder room",
+      "join": "Join room",
+      "holderReason": "Your holder proof is checked privately when you join.",
+      "openReason": "Open artist room."
+    },
+    "kind": {
+      "holder": "Holder room",
+      "public": "Public room",
+      "community": "Community room"
+    },
+    "discord": {
+      "connectedTo": "Connected to {serverName}{isChannelName, select, yes { / {channelName}} other {}}.",
+      "lastFailed": "Last Discord sync failed: {lastFailureReason}",
+      "connectHint": "Connect an official Discord webhook to mirror artist announcements.",
+      "update": "Update Discord",
+      "connect": "Connect Discord",
+      "connected": "Connected",
+      "actionNeeded": "Action needed",
+      "notConnected": "Not connected",
+      "toastConnected": "Discord bridge connected.",
+      "testSent": "Discord test message sent.",
+      "testFailed": "Discord test failed.",
+      "disconnected": "Discord bridge disconnected.",
+      "retryDone": "Discord retry completed.",
+      "retryFailed": "Discord retry failed.",
+      "official": "Official Discord: <link>{serverName}</link>",
+      "eyebrow": "Integration",
+      "title": "Discord bridge",
+      "webhook": "Webhook URL",
+      "webhookKeep": "Stored securely. Leave blank to keep the current webhook.",
+      "webhookWriteOnly": "Write-only — Resonate never displays the saved webhook again.",
+      "invite": "Public invite URL",
+      "serverName": "Server name",
+      "serverPlaceholder": "Official server",
+      "channel": "Announcement channel",
+      "showLink": "Show official Discord link publicly",
+      "showLinkHint": "Displays the invite on this artist's public community tab.",
+      "mirror": "Mirror artist announcements",
+      "mirrorHint": "Posts new announcements to the connected Discord channel.",
+      "test": "Test",
+      "disconnect": "Disconnect",
+      "retryQueue": "Discord retry queue",
+      "failedSyncs": "Failed syncs",
+      "failed": "failed",
+      "retry": "Retry",
+      "joinServer": "Join server",
+      "unknownError": "unknown error"
+    },
+    "reportReason": "Concern for moderator review",
+    "artist": {
+      "loadRoomsFailed": "Could not load artist community rooms.",
+      "loadDiscordFailed": "Could not load Discord bridge settings.",
+      "loadBenefitsFailed": "Could not load holder benefit rules.",
+      "joinToRead": "Join this room to read messages.",
+      "actionFailed": "Community action failed.",
+      "roomsLive": "Artist community rooms are live.",
+      "joined": "Joined {title}.",
+      "left": "Left {title}.",
+      "memberBanned": "Member banned.",
+      "memberRemoved": "Member removed.",
+      "aria": "Artist community",
+      "eyebrow": "Community",
+      "roomsOf": "{displayName} rooms",
+      "lead": "Join the public conversation or enter holder spaces when your wallet qualifies.",
+      "refresh": "Refresh",
+      "enableRooms": "Enable rooms",
+      "loadingRooms": "Loading community rooms…",
+      "noRooms": "No community rooms yet",
+      "noRoomsOwner": "Enable public and holder rooms when this artist is ready to gather listeners.",
+      "noRoomsVisitor": "This artist has not opened community rooms yet.",
+      "roomsAria": "Community rooms",
+      "openRoom": "Open {title}",
+      "member": "member",
+      "leave": "Leave",
+      "announcement": "Artist announcement",
+      "announcementPlaceholder": "Post an update from the artist team",
+      "postAnnouncement": "Post announcement",
+      "connectToEnter": "Connect to enter",
+      "messagesGate": "Community messages are available after you sign in and join the room.",
+      "loadingMessages": "Loading messages…",
+      "firstVoice": "Be the first voice in the room",
+      "firstVoiceBody": "This space is live. Drop a message and kick off the conversation with other supporters.",
+      "memberAuthor": "Member",
+      "messagePlaceholder": "Add to the room",
+      "fallbackName": "Artist"
+    },
+    "rules": {
+      "created": "Holder benefit rule created.",
+      "paused": "Holder benefit rule paused.",
+      "expired": "Holder benefit rule expired.",
+      "eyebrow": "Benefits",
+      "title": "Holder benefit rules",
+      "fieldTitle": "Title",
+      "titlePlaceholder": "Holder room access",
+      "description": "Description",
+      "descriptionPlaceholder": "Private perk copy",
+      "benefit": "Benefit",
+      "audience": "Audience",
+      "campaignId": "Campaign ID",
+      "campaignPlaceholder": "show_campaign_id",
+      "status": "Status",
+      "draft": "Draft",
+      "active": "Active",
+      "create": "Create rule",
+      "loading": "Loading holder benefit rules…",
+      "none": "No holder benefit rules yet",
+      "pause": "Pause",
+      "expire": "Expire"
+    },
+    "msg": {
+      "reportSent": "Report sent for moderator review.",
+      "removed": "Message removed.",
+      "label": "Message",
+      "post": "Post message",
+      "posting": "Posting…",
+      "report": "Report",
+      "deleting": "Deleting…",
+      "delete": "Delete",
+      "removeMember": "Remove member",
+      "ban": "Ban",
+      "reportReason": "Report reason",
+      "sending": "Sending…",
+      "sendReport": "Send report",
+      "cancel": "Cancel"
+    },
+    "cohort": {
+      "you": "You",
+      "member": "Cohort member",
+      "loadFailed": "Could not load cohort room messages.",
+      "postFailed": "Could not post message.",
+      "deleteFailed": "Could not delete message.",
+      "reportFailed": "Could not send report.",
+      "aria": "Cohort room conversation",
+      "readOnly": "Room is read-only",
+      "readOnlyBody": "This cohort room is paused or archived. You can read messages but cannot post right now.",
+      "loading": "Loading conversation…",
+      "unavailable": "Conversation unavailable",
+      "retry": "Retry",
+      "placeholder": "Share something with this cohort"
+    },
+    "perks": {
+      "unlocked": "Unlocked",
+      "unlockedBody": "Your eligibility was checked privately. You can claim this benefit now.",
+      "redeemed": "Redeemed",
+      "redeemedOn": "Redeemed {benefitDate}.",
+      "redeemedBody": "This benefit has already been redeemed.",
+      "locked": "Locked",
+      "lockedBody": "Not currently available for this account. Proof details stay private.",
+      "unavailable": "Unavailable",
+      "unavailableBody": "This benefit is not currently claimable.",
+      "loadFailed": "Could not load your perks. They will load again shortly.",
+      "unavailableTitle": "Perks unavailable",
+      "reloadSoon": "They will load again in a few minutes.",
+      "alreadyClaimed": "Benefit already claimed",
+      "claimed": "Benefit claimed",
+      "alreadyRecorded": "This claim was already recorded for your account.",
+      "recorded": "Your community benefit redemption is recorded.",
+      "claimFailed": "Claim failed",
+      "claimFailedBody": "Your eligibility stays private. Refresh and try again.",
+      "privacyShown": "Claiming stays private. Your profile settings currently show your wallet or collection to others.",
+      "privacyHidden": "Claiming stays private: nobody sees your wallet or what you own.",
+      "checking": "Checking your perks…",
+      "noneTitle": "No perks unlocked yet",
+      "noneBody": "When an artist offers perks to their listeners, the ones you qualify for show up here. {communityBenefitPrivacyNote}",
+      "yours": "Your perks",
+      "ready": "Ready to claim",
+      "claimedGroup": "Claimed",
+      "notClaimable": "Not currently claimable",
+      "artistBenefit": "Artist benefit",
+      "communityBenefit": "Community-wide benefit",
+      "claiming": "Claiming…",
+      "claim": "Claim benefit"
+    },
+    "profile": {
+      "wallet": "Wallet",
+      "ownedItems": "Owned items",
+      "tasteBadges": "Taste badges",
+      "playlists": "Playlists",
+      "supporterBadges": "Supporter badges",
+      "collectorBadges": "Collector badges",
+      "campaignSupport": "Campaign support",
+      "showAttendance": "Show attendance",
+      "eyebrow": "Community profile",
+      "unavailable": "Profile unavailable",
+      "unavailableBody": "This listener has not made a public community profile visible.",
+      "back": "Back to Resonate",
+      "listener": "Listener profile",
+      "noBio": "No public bio yet.",
+      "public": "Public",
+      "visibleSections": "{visibleCount, plural, one {# visible section} other {# visible sections}}",
+      "showcaseAria": "Community showcase",
+      "visible": "Visible",
+      "private": "Private",
+      "momentsAria": "Owned moments showcase",
+      "moments": "Moments showcase",
+      "edition": "Edition #{editionNumber} of {editionSize}",
+      "viewRelease": "View release",
+      "badgesAria": "Supporter and collector badges",
+      "badges": "Badges",
+      "supporter": "Supporter",
+      "collector": "Collector",
+      "until": "Until {badgeDate}",
+      "campaignAria": "Campaign support badges",
+      "noBadges": "{kind, select, supporter {No public supporter badges yet} other {No public collector badges yet}}",
+      "badgeCount": "{kind, select, supporter {{count, plural, one {# public supporter badge} other {# public supporter badges}}} other {{count, plural, one {# public collector badge} other {# public collector badges}}}}",
+      "noCampaignBadges": "No public campaign support badges yet",
+      "campaignBadgeCount": "{count, plural, one {# public campaign supporter badge} other {# public campaign supporter badges}}",
+      "momentsReady": "Ready for future showcase cards",
+      "momentsCount": "{count, plural, one {# owned moment on show} other {# owned moments on show}}",
+      "hidden": "Hidden by listener",
+      "badgesReady": "Ready for future badge cards",
+      "playlistsReady": "Ready for future playlist cards",
+      "attendanceReady": "Ready for future attendance proofs"
+    },
+    "accessKind": {
+      "open": "Open",
+      "consent": "Consent",
+      "holder": "Holder",
+      "support": "Support"
+    },
+    "accessHint": {
+      "open": "Open to everyone — jump in.",
+      "consent": "Turn on community matching in Settings to receive and join these rooms.",
+      "holder": "Reserved for eligible holders. Your holdings stay private.",
+      "support": "Confirm a campaign pledge to unlock. Your pledge and wallet stay private."
+    }
   },
   "ArtistClaim": {
     "charactersNeeded": "{count, plural, one {# more character needed} other {# more characters needed}}",
@@ -452,7 +715,44 @@
     "groupLabelSession": "{when, select, today {Today} yesterday {Yesterday} days {{days, plural, one {# day ago} other {# days ago}}} date {{date}} other {Earlier}} · AI DJ session",
     "sessionOnly": "AI DJ session",
     "followUp": "{followUp, select, saved {Saved} other {Replayed}}",
-    "trackCount": "{count, plural, one {# track} other {# tracks}}"
+    "trackCount": "{count, plural, one {# track} other {# tracks}}",
+    "card": {
+      "playNamed": "Play {title}",
+      "play": "Play",
+      "saveNamed": "Save {title}",
+      "saving": "Saving…",
+      "save": "Save"
+    },
+    "page": {
+      "signInSave": {
+        "title": "Sign in to save",
+        "message": "Connect your account to update your library."
+      },
+      "saved": "Saved",
+      "saveFailed": "Couldn't save",
+      "playFailed": "Couldn't play",
+      "signIn": "Sign in to see your discovery journal.",
+      "title": "Sonic Radar",
+      "lead": "Your discovery journal — the tracks that resonated: you played them through, then replayed or saved them.",
+      "discoveries": "{resonantDiscoveriesThisWeek, plural, one {Resonant discovery this week} other {Resonant discoveries this week}}",
+      "newArtists": "{newArtistsThisWeek, plural, one {New artist this week} other {New artists this week}}",
+      "fromDiscovered": "New from artists you discovered",
+      "fromDiscoveredHint": "Recent releases from artists whose music resonated with you.",
+      "inLibrary": "\"{title}\" is in your library.",
+      "almost": "Almost there",
+      "almostHint": "You played these through this week. Save the ones you liked and they join your journal.",
+      "newToYou": "New to you",
+      "inLibraryAndRadar": "\"{title}\" is in your library and your Sonic Radar.",
+      "loadFailed": "Couldn't load your journal",
+      "quiet": "Your journal is quiet",
+      "quietSave": "Nothing has resonated yet. Save or replay a track above and it will show up here.",
+      "quietNone": "No resonant discoveries yet — tracks you finish and then replay or save show up here.",
+      "start": "Start a session",
+      "addGroup": "Add all tracks in this group to a playlist",
+      "addToPlaylist": "Add to Playlist",
+      "why": "Why this fits you",
+      "addToPlaylistTitle": "Add to playlist"
+    }
   },
   "CrateWatch": {
     "heading": "Watch for new releases",
@@ -4187,6 +4487,2324 @@
         "term": "It never spends your money",
         "description": "Your DJ does not buy anything for you. A purchase only happens when you see the price and approve it yourself."
       }
+    }
+  },
+  "ArtistCatalog": {
+    "readyCount": "{count} ready",
+    "resourceCount": "{count, plural, one {# stem} other {# stems}}",
+    "signIn": "Sign in to see your releases.",
+    "title": "Artist Catalog",
+    "managed": "Your releases",
+    "manageAccess": "Manage access",
+    "upload": "Upload",
+    "analytics": "Analytics",
+    "summary": "Managed catalog summary",
+    "releases": "Releases",
+    "tracks": "Tracks",
+    "rightsReady": "Rights ready",
+    "marketRoute": "can sell stems",
+    "latest": "Latest",
+    "catalogUpdate": "last upload",
+    "controls": "Catalog controls",
+    "search": "Search releases, tracks, status…",
+    "view": "Catalog view",
+    "shownReleases": "{count} shown",
+    "shownTracks": "{count} shown",
+    "noReleases": "No releases match your search.",
+    "column": {
+      "release": "Release",
+      "credit": "Credit",
+      "status": "Status",
+      "tracks": "Tracks",
+      "resources": "Resources",
+      "rights": "Rights",
+      "updated": "Updated",
+      "streaming": "Streaming",
+      "track": "Track"
+    },
+    "unknown": "Unknown",
+    "viewOnly": "View only",
+    "noTracks": "No tracks match your search.",
+    "loading": "Loading your releases…",
+    "unavailableTitle": "We couldn’t load your releases",
+    "noProfileTitle": "Set up your artist profile first",
+    "openSetup": "Set up my profile",
+    "status": {
+      "active": "Active ✓",
+      "failed": "Failed ✕",
+      "blocked": "Blocked ✕"
+    },
+    "none": "None",
+    "unavailableBody": "Your music is safe. Check your connection, then try again.",
+    "noProfileBody": "Your releases appear under your artist name. It takes about a minute.",
+    "emptyTitle": "Your releases will appear here",
+    "emptyBody": "Upload your first song, then come back to follow its status or take it down.",
+    "emptyUpload": "Upload your first release",
+    "withdraw": {
+      "confirm": "Withdraw from streaming",
+      "cancel": "Cancel",
+      "title": "Withdraw “{title}” from streaming?",
+      "p1": "From now on, nobody new can stream “{title}” on Resonate.",
+      "p2": "People who bought it keep it. A purchase is theirs, and withdrawing does not reach it.",
+      "p3": "It stays where listeners saved it — in their libraries and playlists — shown as unavailable, so it does not vanish on them without a word.",
+      "p4": "You can restore it whenever you want, and all of that comes straight back.",
+      "sourceHold": "The original this remix is built on isn't available for remixing right now, so nothing changed.",
+      "signInFirst": "Sign in first",
+      "signInBody": "Connect your account to manage this release.",
+      "done": "Withdrawn from streaming",
+      "doneBody": "“{title}” is no longer streaming. Restore it whenever you want.",
+      "failed": "Couldn't withdraw it",
+      "nothingChanged": "Something went wrong on our side, so nothing changed. Please try again.",
+      "restored": "Back in streaming",
+      "restoredBody": "“{title}” can be streamed again.",
+      "cannotRestoreYet": "Can't restore it yet",
+      "restoreFailed": "Couldn't restore it",
+      "onHold": "On hold",
+      "hiddenSince": "Hidden since {withdrawnOn}.",
+      "buyersKeep": "People who already bought it keep it.",
+      "withdrawn": "Withdrawn",
+      "notStreamingSince": "Not streaming since {withdrawnOn}",
+      "notStreaming": "Not streaming",
+      "yourNote": "Your note: “{note}”",
+      "restoring": "Restoring…",
+      "restore": "Restore to streaming",
+      "withdrawing": "Withdrawing…"
+    }
+  },
+  "ArtistAccess": {
+    "status": {
+      "pending": "pending",
+      "active": "active",
+      "declined": "declined",
+      "revoked": "revoked",
+      "superseded": "superseded",
+      "expired": "expired"
+    },
+    "resourceCount": "{count, plural, one {# resource} other {# resources}}",
+    "scope": {
+      "viewManaged": "View managed release",
+      "editTitle": "Edit release title",
+      "replaceReleaseArtwork": "Replace release artwork",
+      "editTracks": "Edit track titles and explicit labels",
+      "replaceAudio": "Replace track audio",
+      "profile": "Profile details",
+      "view": "View release",
+      "replaceArtwork": "Replace artwork",
+      "editTrackDetails": "Edit track details"
+    },
+    "error": {
+      "transfers": "Unable to load accepted transfers.",
+      "access": "Unable to load management access.",
+      "request": "Management request failed",
+      "tryAgain": "Please try again.",
+      "recovery": "Unable to request a recovery review.",
+      "recoveryTitle": "Recovery request failed"
+    },
+    "done": {
+      "invited": "Invitation sent",
+      "updated": "Access updated",
+      "transferSent": "Transfer invitation sent",
+      "review": "Review requested",
+      "reviewBody": "An operator will review the evidence. Management will not change automatically.",
+      "accepted": "Access accepted",
+      "declined": "Invitation declined",
+      "transferAccepted": "Transfer accepted",
+      "transferDeclined": "Transfer declined",
+      "revoked": "Access revoked",
+      "cancelled": "Transfer cancelled"
+    },
+    "chooseExpiry": "Choose an expiry",
+    "onlyShorten": "Access can only be shortened here.",
+    "signIn": "Sign in to manage artist access.",
+    "kicker": "Artist management",
+    "title": "Profiles and releases",
+    "lead": "Request access to a credited artist profile, or invite someone to manage a profile or release you control. Access requires review or acceptance. Credits, rights, and payouts stay separate.",
+    "loading": "Loading management access…",
+    "tryAgain": "Try again",
+    "requests": "Requests for you",
+    "noRequests": "No invitations waiting for you.",
+    "invitation": "Management invitation",
+    "accept": "Accept",
+    "decline": "Decline",
+    "transferOf": "{isResourceType, select, yes {Profile} other {Release}} management transfer",
+    "transferMeta": "{count, plural, one {# resource} other {# resources}} · existing manager invitations end · rights and payouts stay separate",
+    "acceptedTransfers": "Accepted management transfers",
+    "acceptedLead": "You can request an operator review for an eligible transfer you proposed. Submitting evidence does not automatically reverse management access. Credits, rights, and payouts do not move through this process.",
+    "loadingTransfers": "Loading accepted transfers…",
+    "noTransfers": "No accepted transfers are available for review.",
+    "recovery": {
+      "pending": "A recovery request is pending operator review.",
+      "approved": "An operator approved the recovery request.",
+      "rejected": "An operator rejected the recovery request."
+    },
+    "acceptedOn": "Accepted {value}",
+    "acceptedUnknown": "Acceptance time unavailable",
+    "reviewedOn": " Reviewed {value}.",
+    "newEvidence": "You may submit new evidence while this transfer remains eligible.",
+    "evidence": "Evidence for operator review",
+    "evidenceHint": "Provide 20 to 4,000 characters. An operator reviews the request; this is not an automatic reversion.",
+    "sending": "Sending request…",
+    "requestReview": "Request operator review",
+    "notEligible": "This transfer is not currently eligible for another operator review request.",
+    "yours": "What you manage",
+    "none": "You do not currently own management of a profile or release.",
+    "choose": "Choose a resource",
+    "select": "Select a profile or release",
+    "profile": "Profile",
+    "release": "Release",
+    "invitationScope": "Invitations grant only the selected permissions. A release invitation does not grant access to other releases by the same artist.",
+    "email": "Recipient account email",
+    "emailPlaceholder": "manager@example.com",
+    "profileOnly": "Profile details only",
+    "permissions": "Release permissions",
+    "expires": "Access expires (optional)",
+    "send": "Send invitation",
+    "transfer": "Transfer management",
+    "transferBody": "The recipient must accept. Your management access and existing manager invitations for that resource end then. This does not move rights or payouts.",
+    "transferAll": "Transfer all releases I currently manage",
+    "transferSend": "Invite transfer",
+    "history": "Access history for {name}",
+    "noInvitations": "No invitations yet.",
+    "invitedAccount": "Invited account",
+    "expiresOn": " · Expires {value}",
+    "noExpiry": " · No expiry",
+    "keep": "Keep permissions",
+    "endBy": "End access on or before current expiry",
+    "editNote": "Pending invitations for this manager and resource will end. To add permissions or extend access, send a new invitation. To remove all access, revoke it.",
+    "save": "Save access",
+    "edit": "Edit access",
+    "revoke": "Revoke",
+    "sent": "Transfers you sent",
+    "recipient": "Recipient",
+    "pendingTransfer": "{map} pending",
+    "delegatedLabel": "Delegated access",
+    "delegated": "Access delegated to you",
+    "profileEdit": "· profile edit{isSource, select, yes { · approved claim} other {}}",
+    "access": {
+      "profile": "edit the artist profile",
+      "view": "view the catalog",
+      "details": "edit catalog details",
+      "media": "manage artwork and media",
+      "tracks": "edit track details",
+      "audio": "replace track audio"
+    },
+    "notice": {
+      "invitation": "Management invitation",
+      "transfer": "Management transfer invitation",
+      "invited": "You were invited to manage {name}. Requested access: {access}.",
+      "invitedReview": "You were invited to manage {name}. Review the requested access.",
+      "theProfile": "the artist profile",
+      "theReleases": "the selected releases",
+      "transferBody": "Review the proposed management transfer for {names}."
+    }
+  },
+  "ListingManager": {
+    "filter": {
+      "all": "All",
+      "active": "Active",
+      "expiring": "Expiring",
+      "expired": "Expired",
+      "sold": "Sold",
+      "cancelled": "Cancelled"
+    },
+    "noDate": "No date",
+    "token": "Token #{tokenId}",
+    "stem": "Stem",
+    "loadFailedStatus": "Failed to load listings ({status})",
+    "loadFailed": "Failed to load listings",
+    "updated": "{listingLabel} was updated with one confirmation: the old listing is closed and the new terms are live. The indexer will attach the new listing shortly.",
+    "tierSoon": " Its license tier may take a moment to show.",
+    "submitted": "Listing transaction submitted. The indexer will attach the new listing shortly.",
+    "relisted": "{relistCount} stems relisted with {count, plural, one {one confirmation} other {# confirmations}}. The indexer will attach the new listings shortly.",
+    "tiersSoon": " License tiers may take a moment to show.",
+    "prepareFailed": "Could not prepare the relist: {message}. Nothing was submitted.",
+    "cancelled": "{listingLabel} is no longer for sale. You can relist it whenever you are ready.",
+    "kicker": "Seller workspace",
+    "title": "Listing Manager",
+    "connect": "Connect a wallet to manage your marketplace listings.",
+    "browse": "Browse stems",
+    "lead": "Track active, expiring, expired, sold, and cancelled stem listings from one owner view.",
+    "managing": "Managing",
+    "chain": "Chain {chainId}",
+    "uploadMint": "Upload & mint",
+    "summary": "Listing summary",
+    "total": "Total listings",
+    "readyRelist": "Ready to relist",
+    "filters": "Listing filters",
+    "search": "Search",
+    "searchPlaceholder": "Track, stem, token, status…",
+    "status": "Listing status",
+    "refresh": "Refresh",
+    "batch": "Batch listing actions",
+    "selectAll": "Select relistable stems in this view",
+    "selected": "{count} selected",
+    "clear": "Clear",
+    "relistSelected": "Relist selected",
+    "loading": "Loading listings…",
+    "noneState": "No listings in this state",
+    "noneStateBody": "Switch filters, browse the public marketplace, or mint a new stem listing.",
+    "bought": "Looking for stems you bought? This page is for stems you sell; your purchases live in Library › Stems.",
+    "myPurchases": "My purchased stems",
+    "noMatch": "No matching listings",
+    "noMatchBody": "Try another track, stem type, token ID, or status.",
+    "selectBatch": "Select for batch relist",
+    "notRelistable": "This listing is not relistable",
+    "selectNamed": "Select {title} for batch relist",
+    "unknownTrack": "Unknown track",
+    "byArtist": " by {artist}",
+    "available": "{amount} available",
+    "expiresOn": "Expires {shortDate}",
+    "busy": {
+      "cancelling": "cancelling",
+      "updating": "updating"
+    },
+    "editNamed": "Edit listing for {listingLabel}",
+    "updating": "Updating…",
+    "edit": "Edit listing",
+    "cancelNamed": "Cancel listing for {listingLabel}",
+    "cancelling": "Cancelling…",
+    "cancel": "Cancel listing",
+    "relist": "Relist",
+    "relistNamed": "Relist {title}",
+    "relistMany": "Relist {count} selected stems",
+    "editBody": "Listings cannot be changed in place, so saving closes the current listing and lists the stem again with these terms, with one confirmation. If anything fails, nothing changes and the current listing stays on sale. The new listing keeps the {licenseType} license and starts a fresh duration.",
+    "batchBody": "Apply the same terms to every selected stem; each keeps its license tier. The selected stems are relisted with one confirmation for each group of up to {RELIST_CHUNK_SIZE}.",
+    "more": "+{count} more",
+    "price": "Price",
+    "asset": "Payment asset",
+    "nativeEth": "Native ETH",
+    "quantity": "Quantity",
+    "duration": "Duration",
+    "days1": "1 day",
+    "days3": "3 days",
+    "days7": "7 days",
+    "days14": "14 days",
+    "days30": "30 days",
+    "days90": "90 days",
+    "totalPrice": "{listingPrice} total",
+    "enterPrice": "Enter a price and quantity",
+    "changing": "Changing the {editChanges}.",
+    "sameTerms": "Same terms: saving renews the listing for the chosen duration.",
+    "confirmUpdate": "Updating the listing… Confirm once to continue.",
+    "preparing": "Preparing relist…",
+    "relisting": "Relisting {count, plural, one {# stem} other {# stems}}… Confirm once to continue.",
+    "relistingGroup": "Relisting group {current} of {total} ({count, plural, one {# stem} other {# stems}})… Confirm once to continue.",
+    "submitting": "Submitting…",
+    "save": "Save changes",
+    "create": "Create new listing",
+    "relistCount": "Relist {count} stems",
+    "cancelTitle": "Cancel this listing?",
+    "cancelBody": "{listingLabel} will stop being for sale right away and buyers can no longer purchase it. Editions already sold are not affected. You can relist it later with new terms.",
+    "keep": "Keep listing",
+    "editFailure": {
+      "unchanged": "The listing is still active with its current terms.",
+      "closed": "You closed the confirmation, so nothing was sent.",
+      "declined": "You declined the request, so nothing was sent.",
+      "otherAccount": "This listing was created by a different account, so it cannot be edited from the account you are signed in with.",
+      "unknown": "unknown error",
+      "failed": "Could not update the listing: {reason}. Nothing was changed."
+    },
+    "relistFailure": {
+      "group": "Group {current} of {total} failed:",
+      "all": "The relist failed:",
+      "failing": "{label} could not be listed.",
+      "none": "None of these stems were relisted: {names}.",
+      "already": "Already relisted in earlier groups: {names}.",
+      "notSent": "Not sent yet: {names}."
+    },
+    "change": {
+      "price": "price",
+      "quantity": "quantity",
+      "asset": "payment asset"
+    },
+    "state": {
+      "active": "active",
+      "expiringSoon": "expiring soon",
+      "expired": "expired",
+      "sold": "sold",
+      "cancelled": "cancelled",
+      "stale": "stale"
+    }
+  },
+  "Settings": {
+    "section": {
+      "library": {
+        "label": "Library",
+        "eyebrow": "Local audio",
+        "description": "Folders, scan behavior, and indexed files."
+      },
+      "taste": {
+        "label": "Taste Memory",
+        "eyebrow": "Recommendations",
+        "description": "Signals that guide discovery and AI DJ."
+      },
+      "dj": {
+        "label": "AI DJ",
+        "eyebrow": "Listening sessions",
+        "description": "Your DJ's name and the vibes it starts from."
+      },
+      "assistants": {
+        "label": "Connected assistants",
+        "eyebrow": "Outside assistants",
+        "description": "Assistants you allowed to use Resonate for you, and Disconnect."
+      },
+      "privacy": {
+        "label": "Privacy",
+        "eyebrow": "Your data",
+        "description": "Whether we may measure how you use Resonate, getting a copy of your data, and deleting your account."
+      },
+      "artist": {
+        "label": "Artist",
+        "eyebrow": "Remix Studio",
+        "description": "Catalog-level consent for remix access."
+      },
+      "community": {
+        "label": "Community",
+        "eyebrow": "Public profile",
+        "description": "Visibility, profile identity, and social surfaces."
+      },
+      "cohorts": {
+        "label": "Listener Cohorts",
+        "eyebrow": "Discovery",
+        "description": "Privacy-safe listener groups and shared signals."
+      },
+      "billing": {
+        "label": "Usage & Billing",
+        "eyebrow": "Credits & limits",
+        "description": "Plan, generation credits, usage limits, spend by action, and history."
+      },
+      "getPaid": {
+        "label": "Get paid",
+        "eyebrow": "Earnings",
+        "description": "The identity check our payment provider runs before you can earn money."
+      },
+      "notifications": {
+        "label": "Notifications",
+        "eyebrow": "Alerts",
+        "description": "Disputes, marketplace, and realtime delivery."
+      },
+      "signIn": {
+        "label": "Sign-in methods",
+        "eyebrow": "Account access",
+        "description": "How you sign in, and what to keep safe."
+      },
+      "emailNotices": {
+        "label": "Email notices",
+        "eyebrow": "Platform notices",
+        "description": "An optional address for notices from Resonate. Never marketing."
+      },
+      "language": {
+        "label": "Language",
+        "eyebrow": "This browser",
+        "description": "The language Resonate uses here."
+      },
+      "desktop": {
+        "label": "Desktop app",
+        "eyebrow": "This computer",
+        "description": "How the app behaves on this computer."
+      },
+      "help": {
+        "label": "Help & tips",
+        "eyebrow": "Getting around",
+        "description": "Occasional tips about features that are easy to miss."
+      },
+      "troubleshooting": {
+        "label": "Troubleshooting",
+        "eyebrow": "This browser",
+        "description": "Reset this browser's saved session, or contact support."
+      }
+    },
+    "folderExists": {
+      "title": "Already added",
+      "message": "This folder is already in your library sources."
+    },
+    "folderAdded": {
+      "title": "Folder Added",
+      "message": "\"{name}\" added to library sources."
+    },
+    "folderFailed": {
+      "title": "Error",
+      "message": "Failed to select folder."
+    },
+    "sourceRemoved": {
+      "title": "Source Removed",
+      "message": "Library source removed."
+    },
+    "clearFailed": {
+      "title": "Could not finish clearing",
+      "message": "Reload to check your library, then try again."
+    },
+    "cleared": {
+      "title": "Cleared",
+      "message": "Local library sources and indexed local tracks have been removed. Music you play on all your devices stays."
+    },
+    "denied": {
+      "title": "Permission Denied",
+      "messageNamed": "Please grant access to \"{name}\".",
+      "message": "Please grant access to the folder."
+    },
+    "scanDone": {
+      "title": "Scan Complete",
+      "message": "Added {totalAdded} new tracks. {totalSkipped} skipped."
+    },
+    "scanFailed": "Scan Failed",
+    "signIn": "Sign in to access settings.",
+    "kicker": "Account controls",
+    "title": "Settings",
+    "lead": "Manage the parts of Resonate that shape your local library, recommendations, public community profile, and delivery preferences.",
+    "summary": "Settings summary",
+    "sources": "Sources",
+    "on": "On",
+    "off": "Off",
+    "autoScan": "Auto-scan",
+    "sections": "Settings sections",
+    "noFolders": "This browser can't link folders on your computer.",
+    "noFoldersHint": "Use Chrome, Edge{isDesktopApp, select, yes {, another Chromium-based browser, or the Resonate desktop app} other { or another Chromium-based browser}} to link a folder.",
+    "library": {
+      "lead": "Add local folders, rescan sources, and decide whether Resonate scans automatically when the app opens.",
+      "privacy": "Your files stay on your devices. Resonate links to them and reads them when you press play; nothing is sent to Resonate unless you choose Play on all my devices. Your library list follows your account, so a file also plays on any device where you add the folder that holds it.",
+      "addFolder": "Add Folder",
+      "lastScanned": "Last scanned {value}",
+      "rescan": "Rescan",
+      "remove": "Remove",
+      "none": "No library sources",
+      "noneHint": "Add a folder to index tracks for player and AI DJ sessions.",
+      "scanning": "Scanning...",
+      "rescanAll": "Rescan All",
+      "clearAll": "Clear All",
+      "scanBehavior": "Scan behavior",
+      "autoScan": "Auto-scan on load",
+      "autoScanHint": "Look for new files when the app starts.",
+      "showMissing": "Show files that are not on this device",
+      "showMissingHint": "Your files whose folder is not added here are hidden. Turn on to see them greyed out.",
+      "sourceOf": "Source {scanSourceIndex} of {scanSourceTotal}",
+      "searching": "Scanning for audio files...",
+      "indexing": "Indexing: {filesIndexed}/{filesFound}"
+    },
+    "cohorts": {
+      "lead": "Your cohorts and their conversations now live in Community — a participation surface, not a setting. Privacy and consent controls stay here under Community.",
+      "open": "Open Community",
+      "openHint": "Browse your listener cohorts and pick up the conversation."
+    },
+    "getPaidLead": "Before anyone can earn money on Resonate, our payment provider checks who they are. Listeners who only listen never need this.",
+    "notificationsLead": "Choose which dispute and marketplace events you want to hear about.",
+    "signInLead": "What this account signs in with, when it was added and when it was last used.",
+    "emailLead": "Get important notices from Resonate by email as well as in the app: changes to the terms, incidents, and decisions about your account. Entirely optional.",
+    "helpLead": "Tips are remembered in this browser only; Resonate never records which ones you saw. The full User Guide is always in Help.",
+    "troubleshooting": {
+      "lead": "If sign-in or data looks wrong after an update, reset this browser's saved session and start fresh. This only clears local data on this device — your passkey is never deleted and still controls any account it created, and nothing on-chain is affected.",
+      "reset": "Reset local session",
+      "contact": "Contact support",
+      "contactHint": "Still stuck? Send a message to the Resonate team and get an answer by email."
+    },
+    "noFoldersUpload": "In this browser, choose Add music in your Library to play your own songs."
+  },
+  "AccountClosure": {
+    "banner": "<strong>Your account is scheduled for deletion on {closureDate}</strong> — {describeTimeUntilClosure}. If you did not ask for this, cancel it now. Signing in also cancels it.",
+    "cancelling": "Cancelling...",
+    "cancel": "Cancel deletion",
+    "openSettings": "Open Settings",
+    "proWarning": "Erasing your account ends Artist Pro straight away, and the unused part of your current period is not refunded. If you want to keep using it until {closureDate}, cancel Artist Pro in Manage billing and delete your account after that date.",
+    "confirm": {
+      "yes": "Yes, delete my account",
+      "no": "Keep my account",
+      "title": "Delete your account and your data?",
+      "permanent": "This is permanent. Once it runs it cannot be undone, and we cannot bring your account or your data back.",
+      "wait": "Nothing happens for 30 days. Signing in at any point before then cancels the deletion — that is how you stop this if you change your mind, or if you did not ask for it.",
+      "stays": "Some things stay. We keep the records the law obliges us to keep. Entries written to the blockchain and files stored on IPFS live outside Resonate, are public by design, and stay where they are.",
+      "music": "If you have released music, it stops streaming on Resonate. People who bought something from you keep it.",
+      "passkey": "Next, your passkey will ask you to sign — that is how we know this is really you."
+    },
+    "notScheduled": "Deletion not scheduled",
+    "failedStart": "Something went wrong on our side before we could start. Nothing has changed. Please try again in a moment.",
+    "passkeyFailed": "Your passkey could not confirm this. Nothing has changed. Please try again.",
+    "wrongAccount": {
+      "title": "That is not this account",
+      "message": "The signature was for a different account than the one you are signed in to. Nothing has changed. Sign in as the account you want to delete and try again."
+    },
+    "badSignature": {
+      "title": "We could not verify that signature",
+      "message": "The signature did not check out, so nothing has been scheduled. Please try again."
+    },
+    "scheduled": {
+      "title": "Deletion scheduled",
+      "message": "Your account and your data will be deleted on {closureDate}. Signing in before then cancels it."
+    },
+    "failed": "Something went wrong on our side. Nothing has been scheduled. Please try again in a moment.",
+    "cancelled": {
+      "title": "Deletion cancelled",
+      "message": "Your account is staying. Nothing has been deleted."
+    },
+    "notCancelled": {
+      "title": "Deletion not cancelled",
+      "message": "We could not cancel it just now. Please try again — and remember that simply signing in also cancels it."
+    },
+    "scheduledDate": "the scheduled date",
+    "inDays": "in {days} days",
+    "yourAccount": "Your account",
+    "scheduledTitle": "Your account is scheduled for deletion",
+    "scheduledBody": "Your account and the data we hold about you are due to be deleted on <strong>{closureDate}</strong> — that is {describeTimeUntilClosure}. Until then nothing has been deleted and your account works exactly as it did before.",
+    "notYou": "If you did not ask for this, cancel it now. Signing in also cancels it, so you have not lost anything by being away.",
+    "deleteTitle": "Delete your account",
+    "deleteLead": "You can ask us to delete your Resonate account and the data we hold about you. We will not ask why, and you do not have to give a reason.",
+    "waitingPasskey": "Waiting for your passkey...",
+    "delete": "Delete my account",
+    "deleteWait": "It does not happen straight away. We wait <strong>30 days</strong>, then delete. <strong2>Signing in at any point before then cancels it</strong2> — so a change of mind, or a request you did not make, costs you nothing more than signing in. After that it is permanent and cannot be undone.",
+    "deleteScope": "Deleting removes what Resonate keeps about you in our own systems, apart from the records we are legally obliged to keep. It does not cover files stored on IPFS or entries written to the blockchain: those live outside Resonate, are public by design, and stay where they are.",
+    "deleteMusic": "If you have released music, it stops streaming on Resonate. People who bought something from you keep it — a purchase belongs to the person who made it, and deleting your account does not take it away from them.",
+    "soon": "soon",
+    "today": "today",
+    "tomorrow": "tomorrow"
+  },
+  "SignInMethods": {
+    "email": {
+      "lead": "Add your email as a second way in. If you lose your passkey, a code sent to that address still opens this account.",
+      "add": "Add email sign-in",
+      "address": "Email address",
+      "sending": "Sending…",
+      "send": "Send code",
+      "enterCode": "Enter the code we sent to <strong>{sentTo}</strong>. Your device will then ask for your passkey once, to approve the new sign-in method.",
+      "codeLabel": "{EMAIL_CODE_LENGTH}-digit code",
+      "checking": "Checking…",
+      "continue": "Continue",
+      "approve": "Approve with your passkey when your device asks. Adding the email to your account then takes up to a minute; keep this page open.",
+      "done": "Done. <strong>{sentTo}</strong> now signs in to this account too: choose Sign in and enter that address to get a code.",
+      "already": "This account already has another email sign-in. Removing or replacing it is not available yet."
+    },
+    "passkey": {
+      "lead": "Add a passkey as a second way in. It signs you in with your fingerprint, face or device PIN, without waiting for a code, and still opens this account if you lose access to your mailbox.",
+      "adding": "Adding…",
+      "add": "Add a passkey",
+      "save": "Save the passkey when your device asks. Adding it to your account then takes up to a minute, and your device asks for the passkey once more to confirm it works. Keep this page open.",
+      "done": "Done. Your passkey now signs in to this account too: choose Sign in, then Sign in with a passkey.",
+      "removing": "Removing…",
+      "remove": "Remove the passkey",
+      "removeWait": "Removing the passkey from your account takes up to a minute; keep this page open.",
+      "removed": "The passkey no longer opens this account. You can delete it from your device's password manager.",
+      "already": "This account already has a passkey from an earlier try. Remove it, then add a new one.",
+      "prepareFailed": "The passkey could not be prepared for this account.",
+      "removeTitle": "Remove the passkey?",
+      "removeBody": "The passkey will stop opening this account, and the emailed code becomes your only way in again. This is one transaction on your account."
+    },
+    "loading": "Loading your sign-in methods...",
+    "loadFailed": "We couldn't load your sign-in methods. Please try again.",
+    "google": "Google",
+    "emailCode": "Email code",
+    "googleAccount": "The Google account you signed up with",
+    "sentTo": "Sent to {label}",
+    "sentToSignup": "Sent to the address you signed up with",
+    "passkeyName": "Passkey",
+    "added": "Added {added}",
+    "two": {
+      "google": "You have two ways in: your Google account, or your passkey. Either one can sign in and pay, so keep both safe. If you lose one, sign in with the other.",
+      "email": "You have two ways in: a 6-digit code we email you, or your passkey. Either one can sign in and pay, so keep both safe. If you lose one, sign in with the other.",
+      "passkey": "You have two ways in. If you lose your passkey, choose Sign in, enter your email address and use the code we send. Either method can sign in and pay, so keep both safe."
+    },
+    "one": {
+      "google": "You sign in with your Google account. There is no password here and no passkey on this account. The same Google account always opens this account.",
+      "email": "You sign in with a 6-digit code we email you. There is no password and no passkey on this account. The same address always opens this account.",
+      "passkey": "Your passkey is the only way into this account. If you lose every device that holds it, the account and its wallet cannot be recovered. Keep it in a synced password manager (iCloud Keychain, Google Password Manager or similar) so it follows you to a new device."
+    },
+    "protect": {
+      "google": "Whoever can sign in to that Google account can sign in here, so protect it with a strong password and two-step verification.",
+      "googleOnly": "Whoever can sign in to that Google account can sign in here, so protect it with a strong password and two-step verification. If you lose access to it, you lose the way into this account.",
+      "email": "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification.",
+      "emailOnly": "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification. If you lose access to the mailbox, you lose the way into this account."
+    },
+    "removeFirst": "To remove the passkey, sign in with your email code first.",
+    "noticesGoogle": "Changing your address for notices does not change the Google account you sign in with.",
+    "noticesEmail": "The code always goes to the address you signed up with. Changing your address for notices does not change it.",
+    "manageNotices": "Manage email notices",
+    "passkeyNumber": "Passkey {index}",
+    "lastSignIn": "Last sign-in {lastUsed}",
+    "addedEmail": "Added {added}",
+    "noPasskey": "No passkey is recorded for this account. It signs in with the wallet it was created with.",
+    "noticesNotSignIn": "Your email address for notices is not a way to sign in.",
+    "emailNeedsPasskey": "To change or remove the email, sign in with your passkey first.",
+    "manage": {
+      "removingOld": "Removing the old email…",
+      "useAnother": "Use another email",
+      "removing": "Removing…",
+      "remove": "Remove email sign-in",
+      "approve": "Approve with your passkey when your device asks. Removing the email from your account then takes up to a minute; keep this page open.",
+      "removed": "The email code no longer opens this account. Your passkey is now the only way in.",
+      "replaceTitle": "Use another email?",
+      "removeTitle": "Remove email sign-in?",
+      "replaceBody": "Your passkey first removes the current email, which stops opening this account. You then enter the new address and approve it with your passkey. Until you finish, your passkey is the only way in.",
+      "removeBody": "The email code will stop opening this account, and your passkey becomes the only way in. If you lose it, the account cannot be recovered. This is one transaction on your account.",
+      "removeCurrent": "Remove the current email"
+    }
+  },
+  "DjSettings": {
+    "guide": {
+      "vibes": {
+        "name": "Saved vibes",
+        "what": "The vibes you pick below.",
+        "when": "Your DJ's starting point when you give it no filters."
+      },
+      "taste": {
+        "name": "Taste memory",
+        "what": "What Resonate learned from your listening and what you told it.",
+        "when": "Ranks every session's picks, whatever filters you set."
+      },
+      "mix": {
+        "name": "My Mix",
+        "what": "Your listening habits, grouped into lanes.",
+        "when": "Only when you choose My Mix for a session."
+      },
+      "title": "How saved vibes, Taste memory and My Mix differ",
+      "setting": "Setting",
+      "whatIs": "What it is",
+      "whatDoes": "What it does"
+    },
+    "intros": "Play artist intros",
+    "introsHint": "Some artists record a few words in their own voice before a track. Your DJ plays one now and then, never the same one twice in a session. Intros never count as plays.",
+    "saved": {
+      "title": "DJ Updated",
+      "message": "Your DJ's name and vibes have been saved."
+    },
+    "saveFailed": {
+      "title": "Could not save",
+      "message": "Unable to update your DJ."
+    },
+    "ready": {
+      "title": "DJ Activated",
+      "message": "{name} is ready to curate!"
+    },
+    "kicker": "Listening sessions",
+    "title": "AI DJ",
+    "lead": "Your DJ's name and the vibes it starts from. Start and follow sessions from the AI DJ section on Home.",
+    "loading": "Loading your DJ…",
+    "none": "No DJ yet",
+    "noneHint": "Name your DJ and pick the vibes it should start from. You can change them any time here.",
+    "setUp": "Set up your DJ",
+    "name": "DJ name",
+    "vibes": "Vibes",
+    "clickRemove": "Click to remove",
+    "addGenre": "Add custom genre",
+    "addGenrePlaceholder": "Add custom genre...",
+    "add": "+ Add",
+    "saving": "Saving...",
+    "save": "Save changes"
+  },
+  "UsageConsent": {
+    "changed": {
+      "title": "This has been updated",
+      "message": "What we collect has changed, so we will ask you again with the new wording."
+    },
+    "turnedOn": "Usage measurement on",
+    "turnedOff": "Usage measurement off",
+    "thanks": "Thank you — this helps us see what works.",
+    "notRecorded": "We will not record how you use Resonate.",
+    "notSaved": {
+      "title": "Choice not saved",
+      "message": "We could not save your answer. Please try again."
+    },
+    "current": {
+      "unknown": "Could not be checked",
+      "checking": "Checking...",
+      "unset": "Not chosen yet — nothing is being recorded",
+      "on": "On — thank you",
+      "off": "Off — nothing is being recorded"
+    },
+    "kicker": "Privacy",
+    "title": "Usage measurement",
+    "lead": "With your permission we record which parts of Resonate you use — starting a track, saving to your library, searching, opening a listing — so we can see what helps and fix what does not. It is optional, and Resonate works exactly the same either way. Your purchases, uploads, and payouts are kept whatever you choose here, because they are records of what happened. If you choose to share your city with a show pledge, that city and the confirmed pledge can contribute to aggregate artist demand insights. We do not infer your location from your wallet, IP address or the campaign city. The city declaration expires after 28 days and is removed when you turn measurement off.",
+    "refreshing": "Refreshing...",
+    "refresh": "Refresh",
+    "currentChoice": "Current choice:",
+    "unknownHint": "We couldn't check your choice; nothing is being recorded right now. We keep trying in the background.",
+    "saving": "Saving...",
+    "deny": "Do not measure",
+    "allow": "Measure my use"
+  },
+  "ArtistSettings": {
+    "agreement": {
+      "title": "Agreement and consent",
+      "lead": "The artist participation agreement you accepted, and how your music may be used.",
+      "noProfile": "No artist profile connected",
+      "noProfileHint": "Create an artist profile to read the agreement and set your choices.",
+      "setUp": "Set up an artist profile"
+    },
+    "payouts": {
+      "title": "Your artist payouts",
+      "lead": "Artist earnings go to this address. It was set when you created your artist profile.",
+      "none": "Your artist profile has no payout address yet. Contact support to add one."
+    },
+    "invite": {
+      "failed": "The invitation could not be created.",
+      "used": "Used",
+      "unused": "Not used yet",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "title": "Invite your listeners",
+      "lead": "As a founding artist you can invite {allowance} listeners during the preview. Each code works once and expires after 30 days.",
+      "allUsed": "All invitations used",
+      "creating": "Creating…",
+      "create": "Create an invitation ({remaining} left)",
+      "newCode": "New code: <code>{newCode}</code>. Copy it now; it is shown only once."
+    }
+  },
+  "Billing": {
+    "currency": {
+      "eu": "In the EU — prices in euros, VAT included",
+      "other": "Outside the EU — prices in US dollars, plus any applicable tax",
+      "question": "Where is your billing address?"
+    },
+    "pack": {
+      "name": "{wholeMoney} credit pack",
+      "label": "Credit pack",
+      "credits": "{cents} of credits"
+    },
+    "purchase": {
+      "disputed": "Payment disputed with your bank: on hold until the dispute is closed",
+      "disputedPaused": "Payment disputed with your bank: {cents} of credits paused",
+      "bankRefunded": "Refunded by your bank: {cents} of credits removed",
+      "heldUntil": "On hold until {date}",
+      "held14": "On hold for 14 days",
+      "refunded": "Refunded",
+      "review": "Payment received, under review",
+      "partRefunded": "Added to your balance; {cents} refunded",
+      "added": "Added to your balance"
+    },
+    "buy": {
+      "title": "Buy credits",
+      "testMode": "<strong>Test mode.</strong> Credit purchases run in Stripe’s test environment: no real card is charged.",
+      "loading": "Loading credit packs…",
+      "loadFailed": "Could not load the credit packs.",
+      "unavailable": "Credit packs of $5, $10 and $25. Buying credits is not available on this server yet.",
+      "noExpiry": "{priceNote} Bought credits do not expire.",
+      "needsEmail": "Buying credits needs a confirmed contact email: your receipts are sent there. <link>Add a contact email</link>",
+      "buyAmount": "Buy {money} of credits",
+      "choose": "Choose a pack",
+      "chosen": "You chose the <strong>{creditPackLabel}</strong>: {cents} of generation credits."
+    },
+    "checkout": {
+      "opening": "Opening checkout…",
+      "continue": "Continue to secure checkout",
+      "back": "Back",
+      "tick": "Tick the box to continue. Nothing is ticked for you.",
+      "notStarted": "Checkout not started"
+    },
+    "held": {
+      "title": "<strong>{cents} of credits on hold.</strong> You chose to keep your right to withdraw, so these arrive in your balance automatically when the 14 days end.",
+      "adding": "Adding…",
+      "addNow": "Add them to my balance now",
+      "deliver": "Deliver now",
+      "added": {
+        "title": "Credits added",
+        "message": "Your held credits are in your balance now."
+      },
+      "failed": {
+        "title": "Credits not added",
+        "terms": "The delivery terms changed. Read them again and confirm.",
+        "notHeld": "These credits are not on hold any more.",
+        "disputed": "This payment is disputed with your bank, so its credits stay on hold until the dispute is closed.",
+        "message": "Could not add the credits. Nothing changed; try again."
+      }
+    },
+    "recent": {
+      "title": "Your recent credit purchases"
+    },
+    "column": {
+      "date": "Date",
+      "pack": "Pack",
+      "status": "Status",
+      "receipt": "Receipt reference",
+      "type": "Type",
+      "reason": "Reason",
+      "amount": "Amount",
+      "balance": "Balance"
+    },
+    "return": {
+      "payment": "Thanks! Stripe is confirming your payment; this can take a few seconds.",
+      "canceled": "Checkout canceled. Nothing was charged.",
+      "held": "Payment confirmed. As you chose, your credits are held{isDate, select, yes { until {date}} other { for 14 days}}, then added to your balance.",
+      "review": "Payment received. We are reviewing it before adding the credits.",
+      "done": "Payment confirmed. Your credits are in your balance.",
+      "notYet": "Stripe has not confirmed your payment yet. Refresh in a minute to see your credits.",
+      "subscription": "Thanks! Stripe is confirming your subscription; this can take a few seconds.",
+      "subscribed": "Your Artist Pro subscription is confirmed.",
+      "subscriptionNotYet": "Stripe has not confirmed your subscription yet. Refresh in a minute to see it."
+    },
+    "error": {
+      "email": "Confirm a contact email in Settings → Email first.",
+      "terms": "The delivery terms changed. Read them again and choose.",
+      "unavailable": "Buying credits is not available on this server yet.",
+      "currency": "Prices in this currency are not available yet. Reload and try again.",
+      "checkout": "Could not open the checkout. Please try again.",
+      "planTerms": "The subscription terms changed. Read them again and confirm.",
+      "alreadyPro": "You already have Artist Pro. Use Manage billing.",
+      "noPlans": "Subscriptions are not available on this server yet."
+    },
+    "plan": {
+      "active": "<strong>Artist Pro · {interval}</strong> — active.{hasDate, select, yes { Renews on {date}.} other {}}",
+      "canceled": "<strong>Artist Pro · {interval}</strong> — canceled.{hasDate, select, yes { Pro stays on until {date}, and nothing more is charged.} other {}}",
+      "headline": "Artist Pro — {money}/month or {money2}/year",
+      "opening": "Opening…",
+      "updateCard": "Update your card",
+      "manage": "Manage billing",
+      "testMode": "<strong>Test mode.</strong> Subscriptions run in Stripe’s test environment: no real card is charged.",
+      "disputed": "<strong>A card dispute has paused Artist Pro.</strong> Your bank told us that an Artist Pro payment is disputed, so the period it paid for does not include Pro{isBillingDate, select, yes { (until {billingDate})} other {}}. If the dispute closes in our favour, Pro comes back straight away. A refund through us is faster: see the refund policy for how to ask.",
+      "loading": "Loading subscription…",
+      "loadFailed": "Could not load your subscription.",
+      "unavailable": "{artistProPriceHeadline}. Subscriptions are not available on this server yet.",
+      "paymentFailed": "Your last payment failed — update your card.",
+      "graceUntil": "Artist Pro stays on until {billingDate}; after that your plan returns to Free. Nothing is deleted.",
+      "grace7": "Artist Pro stays on for 7 days; after that your plan returns to Free. Nothing is deleted.",
+      "ended": "<strong>Your payment could not be collected, so Artist Pro has ended.</strong> Update your card in Manage billing to start it again. Nothing was deleted.",
+      "lead": "One plan for artists, producers and DJs. Pro tools are free for everyone for now, so subscribing does not change what you can do yet. {priceNote}",
+      "needsEmail": "Subscribing needs a confirmed contact email: your receipts are sent there. <link>Add a contact email</link>",
+      "monthly": "Subscribe monthly",
+      "yearly": "Subscribe yearly",
+      "chosen": "You chose <strong>Artist Pro · {INTERVAL_LABEL}</strong> — {artistProIntervalPrice}.",
+      "draft": "Draft wording, for legal review before production.",
+      "manageFailed": {
+        "title": "Billing not opened",
+        "message": "Could not open Manage billing. Please try again."
+      },
+      "month": "Monthly",
+      "year": "Yearly",
+      "intervalPrice": "{money}/{interval, select, month {month} other {year}}, {tax}"
+    },
+    "spend": {
+      "unitPrice": "{label}: {price} per {seconds}s",
+      "title": "Spend by action",
+      "lead": "What each kind of AI action cost you in credits over the last {periodDays} days, net of refunds for failed runs. Prices are per 30 seconds of audio.",
+      "action": "Action",
+      "price": "Price",
+      "runs": "Runs",
+      "spent": "Spent",
+      "refunded": "Refunded",
+      "net": "Net",
+      "none": "No credits spent in the last {periodDays} days. {map}."
+    },
+    "tier": {
+      "free": "Free",
+      "freeNote": "Uploading, selling and payouts are always free.",
+      "pro": "Pro",
+      "proNote": "{isDate, select, yes {Artist Pro subscription, paid through {date}} other {Artist Pro subscription}}. Pro tools are free for everyone for now.",
+      "granted": "Pro (granted)",
+      "grantedNote": "{isDate, select, yes {Until {date}} other {No end date}}. Pro tools are free for everyone for now."
+    },
+    "allowance": {
+      "lapsed": "{cents} left unused expired on {utcDate}.",
+      "left": "{cents} of {cents2} Pro allowance left{isResets, select, yes { · resets {resets}} other {}}",
+      "monthly": "{cents} Pro allowance a month · arrives when your next month is paid",
+      "label": "Pro allowance left",
+      "hint": "Spent before your credits. Unused allowance expires at the end of each month and has no cash value.{isNote, select, yes { {note}} other {}}"
+    },
+    "ledger": {
+      "topUp": "Credit pack",
+      "topUpRefund": "Credit pack refund",
+      "fromAllowance": "{label} · {allowanceCents}¢ from Pro allowance"
+    },
+    "usage": {
+      "plan": "Plan",
+      "credits": "Credits",
+      "creditsLead": "A pre-funded balance spent down per AI action. Buy a credit pack, or run out and request a top-up from an operator.",
+      "loading": "Loading usage & billing…",
+      "loadFailed": "Could not load your usage & billing summary.",
+      "title": "Usage & Billing",
+      "lead": "Your plan, generation credits, usage limits, spend by action, and recent activity.",
+      "refreshing": "Refreshing...",
+      "refresh": "Refresh"
+    },
+    "how": {
+      "title": "How credits are added",
+      "welcome": "New accounts can start with a one-time free allowance, when the operator has turned it on.",
+      "request": "An operator can grant more. Use <em>Request credits</em> when you run low and you’ll be notified once they’re added.",
+      "pro": "With an Artist Pro subscription, each paid month adds a generation allowance. It is spent first, then your credits, and it expires at the end of the month.",
+      "failed": "A generation that fails is refunded automatically, to the allowance or credits it came from.",
+      "packs": "Credit packs ($5, $10 or $25) are bought through Stripe, where the server has them set up. Bought credits do not expire. Automatic top-ups are not available yet."
+    },
+    "limits": {
+      "title": "Usage limits",
+      "lead": "Fair-use rate quotas that reset over time — separate from your credit balance. Hitting a limit means waiting for the reset, not topping up.",
+      "none": "No usage limits apply to your account."
+    },
+    "history": {
+      "title": "Usage history",
+      "lead": "Your most recent credit activity.",
+      "none": "No usage yet."
+    },
+    "request": {
+      "sent": {
+        "title": "Operator notified",
+        "message": "You’ll get generation credits soon."
+      },
+      "failed": {
+        "title": "Request failed",
+        "message": "Could not send the request. Please try again."
+      }
+    },
+    "refund": {
+      "pending": "refund starting",
+      "refunded": "refund sent to your card",
+      "failed": "refund being retried",
+      "notNeeded": "nothing to refund"
+    },
+    "withdraw": {
+      "until": "{label}, bought {day}: you can withdraw until {day2}.",
+      "list": "Your withdrawals",
+      "done": "Withdrew from {label} on {day}: {money}, {REFUND_STATUS}.",
+      "failed": {
+        "title": "Withdrawal not recorded",
+        "message": "Something went wrong, so nothing was recorded. Please try again. {fallback}"
+      }
+    },
+    "tax": {
+      "eur": "VAT included",
+      "usd": "plus any applicable tax"
+    },
+    "priceNote": {
+      "eur": "Prices are in euros, VAT included. Stripe’s secure checkout page shows the exact amount before you pay.",
+      "usd": "Prices are in US dollars, plus any applicable tax. Stripe’s secure checkout page shows the exact amount before you pay."
+    }
+  },
+  "CommunityProfileSettings": {
+    "visibility": {
+      "private": {
+        "label": "Private",
+        "description": "Only you can manage the profile."
+      },
+      "community": {
+        "label": "Community",
+        "description": "Prepared for future in-network visibility."
+      },
+      "followers": {
+        "label": "Followers",
+        "description": "Prepared for future follower-scoped visibility."
+      },
+      "public": {
+        "label": "Public",
+        "description": "Anyone with the profile route can view enabled sections."
+      }
+    },
+    "show": {
+      "badges": {
+        "label": "Taste badges",
+        "description": "Allow future badges from governed taste summaries to appear."
+      },
+      "items": {
+        "label": "Owned marketplace items",
+        "description": "Show selected ownership-based profile items without changing benefit eligibility."
+      },
+      "campaigns": {
+        "label": "Campaign support",
+        "description": "Allow future campaign support proofs to appear on your profile."
+      },
+      "supporter": {
+        "label": "Supporter badges",
+        "description": "Show a \"Supporter of\" badge for artists you back. Never shows amounts, refunds, or private rooms."
+      },
+      "collector": {
+        "label": "Collector badges",
+        "description": "Show a \"Collector of\" badge for artists you collect. Never shows your wallet or what you hold."
+      },
+      "attendance": {
+        "label": "Show attendance",
+        "description": "Allow future attendance proofs and city show moments to appear."
+      },
+      "playlists": {
+        "label": "Playlists",
+        "description": "Allow public playlist showcase sections when playlist profiles mature."
+      },
+      "wallet": {
+        "label": "Wallet address",
+        "description": "Expose your wallet address on public profile reads."
+      },
+      "matching": {
+        "label": "Community taste matching",
+        "description": "Allow future community matching to use governed taste summaries."
+      },
+      "city": {
+        "label": "City and scene community",
+        "description": "Allow future scene matching to use declared coarse city or scene preferences."
+      }
+    },
+    "loadFailed": {
+      "title": "Community profile unavailable",
+      "message": "Could not load your community profile controls."
+    },
+    "saved": {
+      "title": "Community profile saved",
+      "message": "Your profile foundation is up to date."
+    },
+    "notSaved": {
+      "title": "Profile not saved",
+      "message": "Check the fields and try again."
+    },
+    "visibilityFailed": "Visibility not saved",
+    "showcaseFailed": "Showcase setting not saved",
+    "title": "Community Profile",
+    "lead": "Shape what future listener, holder, and artist community surfaces may show about you.",
+    "refreshing": "Refreshing...",
+    "refresh": "Refresh",
+    "displayName": "Display name",
+    "displayNamePlaceholder": "Community display name",
+    "bio": "Bio",
+    "bioPlaceholder": "A short listener, collector, or curator note",
+    "avatar": "Avatar URL",
+    "save": "Save profile",
+    "viewPublic": "View public profile"
+  },
+  "ConnectedAssistants": {
+    "disconnected": {
+      "title": "Assistant disconnected",
+      "message": "{clientName} can no longer use Resonate for you."
+    },
+    "disconnectFailed": "Could not disconnect",
+    "sharingFailed": "Could not change taste sharing",
+    "kicker": "Outside assistants",
+    "title": "Connected assistants",
+    "lead": "Assistants you allowed to use Resonate for you, such as searching the catalog, editing your library or playing on a Resonate app you have open. None of them can buy anything, pay or move money. <link>Rules our agents follow</link>",
+    "loadFailed": "Your connected assistants could not be loaded right now.",
+    "none": "No assistant is connected. When an assistant asks to connect, Resonate shows you what it wants to do first.",
+    "unavailable": "Connecting assistants is not available on this server yet.",
+    "meta": "{isRedirectHost, select, yes {{redirectHost} · } other {}}Connected {localeDateString} · {lastUsedLabel}",
+    "disconnect": "Disconnect",
+    "mayDo": "What {clientName} may do",
+    "shareTaste": "Share my taste summary",
+    "preview": "Preview what it sees",
+    "confirmTitle": "Disconnect this assistant?",
+    "confirmBody": "{clientName} will stop working with your Resonate account right away. You can connect it again later.",
+    "taste": {
+      "off": "Off · this assistant stays connected but cannot read your taste",
+      "read": "On · Last read {value}",
+      "unread": "On · Not read yet"
+    },
+    "previewFailed": "The preview could not be loaded right now.",
+    "genres": "Genres",
+    "noneYet": "None yet",
+    "moods": "Moods",
+    "energy": "Energy",
+    "unknownYet": "Not known yet",
+    "discoveries": "New discoveries this week",
+    "neverShared": "Never shared: what you played and when, tracks, playlists, notes you wrote, or anyone else.",
+    "copied": {
+      "title": "Copied",
+      "message": "Paste it into {name}."
+    },
+    "copyFailed": {
+      "title": "Could not copy",
+      "message": "Select the text and copy it yourself."
+    },
+    "connect": "Connect an assistant",
+    "connectLead": "Pick your app for the exact steps. Each one signs you in to Resonate and asks you to Allow; nobody pastes a password or key. <link>Full guide</link>",
+    "app": "Assistant app",
+    "copy": "Copy"
+  },
+  "DataExport": {
+    "tooSoon": {
+      "title": "You asked for this recently",
+      "message": "You can download your data a few times an hour. Please try again a little later."
+    },
+    "browserFailed": "This browser could not start the download.",
+    "started": {
+      "title": "Your data is downloading",
+      "message": "Look for {filename} wherever this browser saves downloads."
+    },
+    "failed": {
+      "title": "Download did not start",
+      "message": "Something went wrong on our side while preparing your file. Please try again in a moment."
+    },
+    "kicker": "Your data",
+    "title": "Download your data",
+    "lead": "Your data is yours. Ask for it here and we will put it into a single file for you: your account and profile, what you have uploaded, bought, sold, and earned, your library and playlists, what you have sent us, and — if you allowed it — the record of how you use Resonate.",
+    "preparing": "Preparing your file...",
+    "download": "Download my data",
+    "wait": "This can take a minute if you have a lot of history. Your file will download on its own when it is ready.",
+    "yours": "The file is yours to keep, read, or take anywhere else. It arrives as a .json file, which any text editor can open.",
+    "scope": "The file holds what Resonate keeps about you in our own systems. It does not include files stored on IPFS or entries written to the blockchain: those live outside Resonate, are public by design, and stay where they are. Where we keep our own copy or record of one of them, that copy is in your file."
+  },
+  "EmailNotices": {
+    "stopped": {
+      "fallback": "We stopped sending to this address.",
+      "bounce": "Emails to this address bounced, so we stopped sending to it. Check it for typos, or use a different address.",
+      "complaint": "This address marked a notice as unwanted, so we stopped sending to it. Use a different address if you still want notices by email."
+    },
+    "address": "Email address",
+    "placeholder": "you@example.com",
+    "sending": "Sending...",
+    "loading": "Loading your email settings...",
+    "unavailable": "Email notices aren't available on this deployment. Notices still reach you in the app, in the notification bell.",
+    "state": {
+      "saved": "Saved",
+      "stopped": "Stopped",
+      "waiting": "Waiting for confirmation",
+      "confirmed": "Confirmed"
+    },
+    "removing": "Removing...",
+    "remove": "Remove address",
+    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Every notice also stays in the app, whether or not you add an address. Your account doesn't need one: adding it links the address to your account, and so to your wallet, in our records only. It is never shown publicly or put on-chain, and removing it deletes it.",
+    "sendConfirmation": "Send confirmation",
+    "confirmHint": "We will email a link to confirm it. Nothing is sent to an address you have not confirmed.",
+    "stoppedLine": "{reason} Notices still reach you in the app.",
+    "mustConfirm": "A new address has to be confirmed. Until you do, notices reach you in the app only.",
+    "checkInbox": "<strong>Check your inbox.</strong> We sent a confirmation link{isSentAt, select, yes { on {sentAt}} other {}}. It works for 24 hours. Until you open it, nothing is emailed to you.",
+    "resend": "Resend confirmation",
+    "change": "Change address",
+    "removeShort": "Remove",
+    "which": "Which notices to email",
+    "whichHint": "Switching one off only stops the email. You still see every notice in the app.",
+    "required": "Required",
+    "already": {
+      "title": "Already confirmed",
+      "message": "That address is already confirmed."
+    },
+    "inbox": {
+      "title": "Check your inbox",
+      "message": "We sent a link to confirm your address."
+    },
+    "resent": {
+      "title": "Confirmation sent",
+      "message": "Check your inbox for the new link."
+    },
+    "removed": {
+      "title": "Address removed",
+      "message": "We will not email you any more."
+    },
+    "removeConfirm": {
+      "title": "Remove your email address?",
+      "message": "We will stop emailing you. Notices keep arriving in the app, and you can add an address again any time."
+    },
+    "keep": "Keep it"
+  },
+  "FeatureTips": {
+    "settings": {
+      "off": "Tips are off.",
+      "on": "Tips are on.",
+      "show": "Show feature tips",
+      "showHint": "Now and then, a small tip points out something that is easy to miss, right where you can use it. Each tip appears once, and never more than one a day.",
+      "again": "Tips you have seen can appear again, one a day.",
+      "showAgain": "Show tips again",
+      "noStorage": "This browser is not keeping site data, so tips stay hidden."
+    }
+  },
+  "GetPaid": {
+    "loading": "Loading your payout setup...",
+    "required": "Required before you can sell stems, open a paid show campaign or receive any earnings.",
+    "notRequired": "Not required yet on this test version: no real money moves here. It will be required before real payments open.",
+    "privacy": "Your legal name, ID document, tax number and bank details go straight to our payment provider. Resonate only keeps whether you're verified and your country. Listening never needs this.",
+    "closed": "Identity checks aren't open on this deployment yet.",
+    "step": {
+      "country": "Choose the country you live in. It can't be changed afterwards.",
+      "documents": "Our payment provider asks for your legal name, an ID document and your tax details.",
+      "back": "You come back here when it's done. Checks usually take a few minutes."
+    },
+    "country": "Country you live in",
+    "chooseCountry": "Choose a country",
+    "opening": "Opening...",
+    "start": "Start identity check",
+    "check": "Identity check{isCountry, select, yes { · {countryName}} other {}}",
+    "verified": "You're verified{isVerifiedOn, select, yes { since {verifiedOn}} other {}}. Nothing else to do.",
+    "unfinished": "You started the check but haven't finished it. Pick up where you left off.",
+    "moreNeeded": "Our payment provider needs a bit more from you before it can verify you. Selling is paused until then.",
+    "rejected": "Our payment provider could not verify this account, so it can't earn money. Contact support from Settings → Troubleshooting to review it.",
+    "continue": "Continue identity check",
+    "loadFailed": "We couldn't load your payout setup."
+  },
+  "Cohorts": {
+    "type": {
+      "taste": "Taste",
+      "artist": "Artist affinity",
+      "city": "City scene",
+      "collector": "Collector",
+      "campaign": "Campaign",
+      "community": "Community"
+    },
+    "membership": {
+      "suggested": "Suggested",
+      "joined": "Joined",
+      "left": "Left",
+      "hidden": "Hidden"
+    },
+    "visibility": {
+      "public": "Public",
+      "community": "Community",
+      "followers": "Followers",
+      "private": "Private"
+    },
+    "unavailable": {
+      "title": "Cohorts unavailable",
+      "message": "Could not load your listener cohort suggestions."
+    },
+    "gone": "This cohort is no longer available for your current visibility settings.",
+    "roomUnavailable": "This cohort room is not currently available.",
+    "joined": {
+      "title": "Cohort joined",
+      "message": "This listener group is now part of your community surface."
+    },
+    "left": {
+      "title": "Cohort left",
+      "message": "You can rejoin while the cohort remains available."
+    },
+    "hidden": {
+      "title": "Cohort hidden",
+      "message": "This suggestion will stay out of your cohort list."
+    },
+    "failed": {
+      "title": "Cohort action failed",
+      "message": "Please refresh and try again."
+    },
+    "roomJoined": {
+      "title": "Cohort room joined",
+      "message": "You can now post in this cohort room."
+    },
+    "roomFailed": "Could not join cohort room",
+    "roomUnavailableNow": "The cohort room is not currently available.",
+    "off": "Community matching is off",
+    "loading": "Loading listener cohorts...",
+    "none": "No cohort suggestions yet",
+    "noneHint": "Suggestions will appear here when enough opted-in listeners share a privacy-safe signal.",
+    "filterLabel": "Show communities by kind",
+    "all": "All",
+    "suggestions": "Listener cohort suggestions",
+    "joinedGroup": "Joined",
+    "joinedHint": "Open one to see who is there and talk in its room.",
+    "suggestedGroup": "Suggested for you",
+    "suggestedHint": "Based on what you play. Nobody sees you here until you join.",
+    "detailLabel": "Listener cohort detail",
+    "fewer": "Show fewer",
+    "showAll": "Show all {count}",
+    "toggleDetails": "{isSelected, select, yes {Hide details} other {Details}}: {title}",
+    "joining": "Joining...",
+    "rejoin": "Rejoin",
+    "join": "Join",
+    "open": "Open",
+    "hiding": "Hiding {title}",
+    "hideNamed": "Hide {title}",
+    "notForMe": "Not for me",
+    "detail": "Cohort detail",
+    "listenerCohort": "Listener cohort",
+    "loadingContext": "Loading privacy-safe cohort context...",
+    "loadingDetail": "Loading cohort detail...",
+    "detailUnavailable": "Cohort detail unavailable",
+    "facts": {
+      "type": "Type",
+      "signal": "Signal",
+      "listeners": "Listeners",
+      "status": "Status"
+    },
+    "nextActions": "Next actions",
+    "useSignal": "Use this signal",
+    "comingSoon": "Coming soon",
+    "membershipTitle": "Membership",
+    "leaving": "Leaving...",
+    "leave": "Leave",
+    "hidingShort": "Hiding...",
+    "hide": "Hide",
+    "privacy": "Privacy boundary",
+    "membersLabel": "Visible cohort members",
+    "memberVisibility": "Member visibility",
+    "youAppear": "You can appear",
+    "youHidden": "You are hidden",
+    "profileKind": "{profileVisibilityLabel} profile",
+    "nobodyVisible": "Nobody has opted in to appear yet",
+    "room": "Cohort room",
+    "joinRequired": "Join required",
+    "joinRequiredHint": "Join this cohort before opening its private room.",
+    "loadingRoom": "Loading cohort room...",
+    "roomUnavailableTitle": "Cohort room unavailable",
+    "roomNotLoaded": "Cohort room not loaded",
+    "roomNotLoadedHint": "Load the privacy-safe room for joined members of this cohort.",
+    "loadRoom": "Load room",
+    "joinToPost": "Join the room to post messages with this cohort.",
+    "membersHidden": "Member list hidden",
+    "membersLimited": "Member list limited",
+    "moderated": "Moderated",
+    "moderationReady": "Moderation ready",
+    "joiningRoom": "Joining room...",
+    "joinRoom": "Join room",
+    "roomReady": "Room ready",
+    "hideTalk": "Hide conversation",
+    "openTalk": "Open conversation"
+  },
+  "TasteMemory": {
+    "drift": {
+      "title": "Your saved taste and your listening have drifted apart",
+      "body": "You asked for more {staleText}, {isCount, select, yes {but lately you mostly play {listeningText}.} other {but you haven’t played much of it lately.}}",
+      "showMore": "Show more {value}",
+      "removeBoost": "Remove the {value} boost",
+      "hint": "{isCount, select, yes {“Show more” only fills in the preview below — nothing is added until you apply. } other {}}Your boosts never fade on their own."
+    },
+    "edit": {
+      "previewFailed": {
+        "title": "Preview unavailable",
+        "message": "We could not read that just now. Nothing was changed. Please try again."
+      },
+      "applied": {
+        "title": "Taste edits applied",
+        "message": "{appliedCount, plural, one {# change} other {# changes}} saved. Remove any of them from the list below."
+      },
+      "failed": {
+        "title": "Edits not applied",
+        "message": "Nothing was changed. Please try again."
+      },
+      "title": "Tell us what you want more or less of",
+      "lead": "Type it in your own words, for example “less drill, more live instruments”. We show exactly what would change, and nothing is saved until you apply it.",
+      "words": "Your words",
+      "placeholder": "Less drill, more live instruments",
+      "reading": "Reading...",
+      "preview": "Preview changes",
+      "nothing": "We could not find anything to change in that. Try something like “less drill” or “more jazz”.",
+      "proposed": "Proposed changes. Untick or remove anything you do not want.",
+      "proposedLabel": "Proposed taste changes",
+      "note": "Saved as a note you can read back. Where music matching is on, it gently nudges recommendations toward music like it.",
+      "from": "From: “{phrase}”",
+      "notSelectable": "Not selectable, so it will not be saved.",
+      "removeNamed": "Remove from this list: {statement}",
+      "remove": "Remove",
+      "applying": "Applying...",
+      "apply": "{selected, plural, one {Apply # selected change} other {Apply # selected changes}}",
+      "discard": "Discard",
+      "footnote": "Changes you apply stay until you remove them, and they count for more than what we have inferred from your listening."
+    },
+    "novelty": {
+      "balanced": "Balanced discovery"
+    },
+    "commerce": {
+      "listening": "Listening first"
+    },
+    "energy": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "tempo": {
+      "slow": "Slow",
+      "medium": "Medium",
+      "fast": "Fast"
+    },
+    "time": {
+      "night": "Nights",
+      "morning": "Mornings",
+      "afternoon": "Afternoons",
+      "evening": "Evenings",
+      "nightWeekday": "Weekday nights",
+      "nightWeekend": "Weekend nights",
+      "morningWeekday": "Weekday mornings",
+      "morningWeekend": "Weekend mornings",
+      "afternoonWeekday": "Weekday afternoons",
+      "afternoonWeekend": "Weekend afternoons",
+      "eveningWeekday": "Weekday evenings",
+      "eveningWeekend": "Weekend evenings"
+    },
+    "summary": {
+      "genres": "Genres",
+      "moods": "Moods",
+      "artists": "Artists",
+      "energy": "Energy",
+      "tempo": "Tempo",
+      "intents": "Recent intents",
+      "novelty": "Novelty",
+      "commerce": "Commerce",
+      "contextGenres": "Genres: {favoredGenres}",
+      "contextMoods": "Moods: {favoredMoods}",
+      "contextLabel": "{LOCAL_HOUR_LABELS} · {isWeekdayKind, select, yes {weekdays} other {weekends}}"
+    },
+    "notEnough": "Not enough signal yet",
+    "lanes": {
+      "title": "Your listening lanes",
+      "lead": "Hide a lane to keep it out of My Mix in the AI DJ. Restore it whenever you want it back.",
+      "none": "More patterns will appear after repeated sessions.",
+      "energy": "Typical energy: {LANE_ENERGY_LABELS}",
+      "restore": "Restore to mixes",
+      "hidden": "Hidden listening lane",
+      "hide": "Hide from mixes",
+      "restoreHidden": "Restore hidden listening lane"
+    },
+    "declared": "Declared by you · stays until you remove it",
+    "noControls": "No taste controls yet.",
+    "unavailable": {
+      "title": "Taste memory unavailable",
+      "message": "Could not load your taste memory controls."
+    },
+    "notSaved": {
+      "title": "Setting not saved"
+    },
+    "updated": {
+      "title": "Taste signal updated",
+      "message": "Recommendations will respect this."
+    },
+    "signalFailed": {
+      "title": "Signal not saved",
+      "message": "Check the value and try again."
+    },
+    "laneFailed": "Lane not hidden",
+    "restoreFailed": "Signal not restored",
+    "reset": {
+      "done": {
+        "title": "Taste memory reset",
+        "message": "New signals will build from here."
+      },
+      "failed": "Reset failed",
+      "title": "Reset taste memory",
+      "lead": "Keep the audit trail, but stop using older signals for recommendations and AI DJ learning.",
+      "button": "Reset",
+      "confirmTitle": "Reset taste memory?",
+      "confirmBody": "Recommendations and AI DJ learning will ignore older taste signals. New listening choices can train a fresh profile."
+    },
+    "title": "Taste Memory",
+    "lead": "Inspect and govern the safe taste signals used for recommendations and AI DJ behavior.",
+    "refreshing": "Refreshing...",
+    "refresh": "Refresh",
+    "option": {
+      "matching": {
+        "label": "Taste-based social matching",
+        "description": "Allow future community matching to use governed taste summaries."
+      },
+      "city": {
+        "label": "City and scene discovery",
+        "description": "Allow recommendations to lean on city or scene discovery when those features mature."
+      },
+      "dj": {
+        "label": "AI DJ playback trains taste",
+        "description": "Let your playback and library activity shape taste when analytics consent is enabled."
+      },
+      "ai": {
+        "label": "Show AI-generated music",
+        "description": "Include fully AI-generated releases in Home and the catalog. The AI DJ, recommendations and charts never pick them."
+      }
+    },
+    "explanations": "Recommendation explanations",
+    "explain": {
+      "compact": "Compact",
+      "balanced": "Balanced",
+      "detailed": "Detailed"
+    },
+    "hide": "Hide",
+    "downrank": "Downrank",
+    "valuePlaceholder": "Signal value, e.g. Techno",
+    "add": "Add",
+    "signal": {
+      "genre": "genre",
+      "mood": "mood",
+      "artist": "artist",
+      "scene": "scene",
+      "intent": "intent"
+    }
+  },
+  "AccountStatus": {
+    "learnMore": "What this means and how to appeal"
+  },
+  "Composition": {
+    "writers": "Writers",
+    "writersHint": "Who wrote the song. Shares are optional; if you enter them, they must add up to 100%.",
+    "noWriters": "No writers listed yet.",
+    "name": "Name",
+    "role": "Role",
+    "share": "Share %",
+    "optional": "optional",
+    "society": "Society",
+    "notGiven": "Not given",
+    "societyNone": "None (not a member)",
+    "societyOther": "Another society",
+    "ipi": "IPI number",
+    "removeWriter": "Remove writer {name}",
+    "remove": "Remove",
+    "addWriter": "Add a writer",
+    "publishing": "Publishing",
+    "selfPublished": "Self-published (no publisher)",
+    "publisher": "Publisher",
+    "workCode": "Work code (ISWC)",
+    "covers": "Covers and samples",
+    "isCover": "This recording is a cover, or contains samples",
+    "coverWhat": "What it covers or samples",
+    "coverPlaceholder": "The original song and its writers, or what is sampled and from where.",
+    "selling": "Selling stems and licences",
+    "allAgree": "Everyone who owns this song agrees to licences for reuse",
+    "coverNote": "Covers and recordings with samples can be played, but their stems and licences are not sold.",
+    "agreeNote": "Tick this only if you own the whole song, or have the written agreement of every co-writer and publisher. It is needed before stems or licences of this track can be sold.",
+    "songwriting": "Songwriting",
+    "writtenBy": "Written by {writerCredits}",
+    "saved": {
+      "title": "Composition saved",
+      "message": "The details are stored with this track."
+    },
+    "notSaved": "Not saved",
+    "copied": {
+      "title": "Copied",
+      "message": "Copied to {copiedTo, plural, one {# other track} other {# other tracks}}. Add each track's own work code."
+    },
+    "notCopied": "Not copied",
+    "title": "Composition",
+    "leadOwner": "Who wrote each song, who publishes it and its work code. Listeners see writer names and roles only. This is what a usage report to a collecting society needs.",
+    "leadManager": "The composition details the artist entered. Listeners see writer names and roles only.",
+    "edit": "Edit",
+    "add": "Add details",
+    "copyAll": "Copy to all tracks",
+    "saving": "Saving...",
+    "save": "Save",
+    "copyConfirm": {
+      "title": "Copy to all tracks?",
+      "message": "The writers, publisher and cover or samples declaration of this track replace those of every other track on the release. Work codes are not copied, because each song has its own.",
+      "confirm": "Copy"
+    },
+    "none": "No composition details yet.",
+    "societyLine": ", {society, select, none {no society} other {{society}}}",
+    "ipiLine": ", IPI {ipi}",
+    "selfPublishedShort": "Self-published",
+    "workCodeShort": "Work code",
+    "coverOrSamples": "Cover or samples",
+    "yes": "Yes",
+    "reuse": "Reuse licences",
+    "allOwnersAgree": "All owners agree",
+    "notConfirmed": "Not confirmed"
+  },
+  "Share": {
+    "copied": "Link copied.",
+    "copyFailed": "Copy failed.",
+    "unsupportedCopy": "Sharing not supported. Copy the link instead.",
+    "shared": "Shared.",
+    "cancelled": "Share cancelled.",
+    "share": "Share",
+    "onX": "Share on X",
+    "onFacebook": "Share on Facebook",
+    "onReddit": "Share on Reddit",
+    "copyLink": "Copy link",
+    "publicOnly": "Sharing is available for tracks with a public Resonate release.",
+    "unsupported": "Sharing not supported."
+  },
+  "Listening": {
+    "window": {
+      "d7": {
+        "label": "7 days",
+        "phrase": "this week"
+      },
+      "d30": {
+        "label": "30 days",
+        "phrase": "this month"
+      },
+      "d90": {
+        "label": "90 days",
+        "phrase": "these 90 days"
+      },
+      "d365": {
+        "label": "Year",
+        "phrase": "this year"
+      }
+    },
+    "count": {
+      "plays": "{count, plural, one {# play} other {# plays}}",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "time": {
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "both": "{hours} h {minutes} min",
+      "bothValue": "{hours} h {minutes}"
+    },
+    "moment": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "night": "Night"
+    },
+    "hours": {
+      "morning": "6am–12pm",
+      "afternoon": "12–6pm",
+      "evening": "6pm–12am",
+      "night": "12–6am"
+    },
+    "barLabel": "{label}: {time}, {plays}",
+    "today": "Today",
+    "loadFailed": "We could not load your listening. Try again in a moment.",
+    "range": "Time range",
+    "change": {
+      "first": "First {period, select, week {week} year {year} other {period}} on record",
+      "same": "Same as the {period, select, week {week} year {year} other {period}} before",
+      "diff": "{isDirection, select, yes {more} other {less}} than the {period, select, week {week} year {year} other {period}} before"
+    },
+    "kicker": "Your listening",
+    "title": "Your sound, {windowPhrase}",
+    "resonance": "Hear your year in Resonance",
+    "listened": "listened",
+    "plays": "Plays",
+    "tracks": "Tracks",
+    "artists": "Artists",
+    "newArtists": "{newArtists} new to you",
+    "streak": "Streak",
+    "bestStreak": "Best here: {pluralize}",
+    "rhythm": "Your rhythm",
+    "minutesPer": "Minutes listened {isWeekly, select, yes {each week} other {each day}}",
+    "activeDays": "Active days",
+    "onListeningDay": "On a listening day",
+    "biggestDay": "Biggest day",
+    "topArtistBadge": "#1 artist",
+    "topArtistMeta": "{pluralize} · {text} · {plays}% of your plays",
+    "topArtists": "Top artists",
+    "topArtistsHint": "Who you came back to most",
+    "playFailed": "Couldn't play",
+    "topTracks": "Top tracks",
+    "topTracksHint": "Your most played",
+    "playThese": "Play these",
+    "playNamed": "Play {title} by {artistName}",
+    "notStreaming": " · no longer streaming",
+    "nothingTagged": "Nothing tagged yet.",
+    "profile": "Your sound profile",
+    "profileHint": "Share of your plays, by the genre and mood artists gave their releases",
+    "genres": "Genres",
+    "genresHint": "What you played",
+    "moods": "Moods",
+    "moodsHint": "How it felt",
+    "playedThrough": "played to the end",
+    "when": "When you listen",
+    "mostly": "Mostly in the {label}",
+    "byDeviceTime": "By the time of day on your device",
+    "weekdays": "Weekdays {value}%",
+    "weekends": "Weekends {weekendShare}%",
+    "saved": "{count, plural, one {# track} other {# tracks}} saved to your library",
+    "onlyYou": "Only you can see this page. It is built from the plays you let Resonate remember, so files from your own device are not counted.",
+    "notRemembered": "New plays are not being remembered right now. You can change that in <link>Privacy settings</link>.",
+    "stopIt": "You can stop it in <link>Privacy settings</link> or start fresh in <link2>Taste Memory</link2>.",
+    "busy": " This range is very busy, so only your most recent plays are counted.",
+    "empty": {
+      "title": "No plays {windowPhrase} yet",
+      "play": "Play something from the catalog and it shows up here: your top artists, tracks, genres and the times you listen.",
+      "off": "This page is empty because usage measurement is off, so Resonate does not remember your plays. Turn it on and your stats start with your next play.",
+      "denied": "Resonate is not remembering your plays, so there is nothing to show. Allow it in Privacy settings to start your stats.",
+      "find": "Find something to play",
+      "privacy": "Open Privacy settings"
+    },
+    "signIn": "Sign in to see your listening.",
+    "insight": {
+      "artist": "{name} led {phrase}.",
+      "moment": "You were {moment, select, morning {an early riser} afternoon {an afternoon listener} evening {an evening listener} other {a night owl}}.",
+      "both": "{name} led {phrase}, and you were {moment, select, morning {an early riser} afternoon {an afternoon listener} evening {an evening listener} other {a night owl}}."
+    },
+    "mostlyIn": "Mostly in the {moment, select, morning {morning} afternoon {afternoon} evening {evening} other {night}}"
+  },
+  "Support": {
+    "title": "Contact support",
+    "lead": "Tell us what went wrong or what you need. A person on the Resonate team reads every message. Many answers are already in the <link>User Guide</link>.",
+    "report": "To report content that uses your work without permission, use the <link>report form</link> instead.",
+    "write": "You can also write to <link>{contact}</link>.",
+    "form": {
+      "sentTitle": "Your message was sent",
+      "reference": "Reference:",
+      "sentEmailed": "We emailed you this reference. We answer by email, usually within a few working days.",
+      "sentKeep": "We answer by email, usually within a few working days. Keep this reference if you write again.",
+      "sentNoEmail": "You did not leave an email address, so we cannot write back. Keep this reference if you contact us again.",
+      "fullReference": "Full reference: {id}",
+      "browseGuide": "Browse the User Guide",
+      "aria": "Contact support",
+      "topic": "What is it about?",
+      "chooseTopic": "Choose a topic",
+      "message": "Your message",
+      "messageHint": "Say what you were trying to do and what happened. Please do not include passwords, recovery phrases or card numbers.",
+      "otherEmail": "Reply to a different address (optional)",
+      "email": "Your email (optional)",
+      "otherEmailHint": "We answer at the email address in your settings. Add one here only if you want the answer somewhere else.",
+      "emailHint": "Leave an address if you would like an answer. We use it only for this request.",
+      "website": "Website",
+      "sending": "Sending…",
+      "send": "Send message",
+      "getReference": "You will get a reference."
+    }
+  },
+  "Notices": {
+    "loadFailed": "Your notices could not be loaded.",
+    "tryAgain": "Try again",
+    "loading": "Loading your notices…",
+    "none": "No one has filed a notice about your tracks.",
+    "explainFirst": "Explain why the content should stay, for example the licence or agreement you hold.",
+    "sendFailed": "The counter-notice could not be sent.",
+    "trackOn": "“{trackTitle}” on <link>{releaseTitle}</link>",
+    "meta": "Reference {reference} · Reason: {takedownCategoryLabel} · Filed {localeDateString}",
+    "reasons": "Reviewer’s reasons: {statementOfReasons}",
+    "yourCounter": "Your counter-notice: {counterNotice}",
+    "counterLabel": "Send a counter-notice",
+    "counterHint": "If you hold the rights, say why the content should stay. An operator reviews it. You can send one counter-notice per notice.",
+    "sending": "Sending…",
+    "send": "Send counter-notice",
+    "title": "Notices about your tracks",
+    "lead": "When someone reports one of your tracks, you see it here with the reason and, once reviewed, the decision and why. The reporter’s identity and words stay with the operator.",
+    "signIn": "Sign in to see notices about your tracks."
+  },
+  "Report": {
+    "sent": {
+      "title": "Your notice was sent",
+      "reference": "Reference:",
+      "body": "An operator reviews every notice. Nothing is removed before that review. If the content is removed, the person who uploaded it is told why and may send a counter-notice.",
+      "emailed": "We also emailed you this reference.",
+      "keep": "Keep this reference: quote it if you write to us about this notice.",
+      "full": "Full reference: {id}",
+      "back": "Back to Resonate"
+    },
+    "aria": "Report content",
+    "content": {
+      "legend": "The content",
+      "link": "Link to the content on Resonate",
+      "linkHint": "Paste the address of the release page. We use it to find the track.",
+      "notFound": "That release could not be found. Check the link.",
+      "track": "Track",
+      "loadingTracks": "Loading tracks…",
+      "chooseTrack": "Choose a track from \"{title}\"",
+      "pasteFirst": "Paste a release link first",
+      "viewedTrack": "The track you were viewing"
+    },
+    "reason": "Reason",
+    "work": "The work concerned",
+    "workHint": "Its title, or a link to where it is published. For impersonation, the name of the person or artist.",
+    "wrong": "What is wrong",
+    "wrongHint": "Explain in your own words. The person who uploaded the content does not see this text or your contact details.",
+    "you": {
+      "legend": "About you",
+      "name": "Your name or organisation",
+      "link": "How you are connected to the work",
+      "email": "Email",
+      "emailHint": "We use it only to handle this notice."
+    },
+    "website": "Website",
+    "goodFaith": "I believe in good faith that this use is not authorised by the rights holder or the law, and the information in this notice is accurate.",
+    "sending": "Sending…",
+    "send": "Send notice",
+    "noAccount": "No account needed. You will get a reference.",
+    "page": {
+      "title": "Report content",
+      "lead": "Tell us about content on Resonate that uses your work without permission, impersonates someone, or is unlawful. You do not need an account. An operator reviews every notice before anything is removed.",
+      "respond": "If you uploaded the content and received a notice about it, answer it from <link>your notices</link>."
+    }
+  },
+  "Wallet": {
+    "signIn": "Sign in to open your wallet.",
+    "unavailable": {
+      "title": "The wallet is not available here",
+      "body": "This version of Resonate does not offer payments, so there is nothing to fund or spend. Your account and your library work as usual.",
+      "settings": "Open settings"
+    },
+    "technical": {
+      "title": "Technical details",
+      "body": "Your wallet is opened with your passkey, so there is no password or secret phrase to keep. You never need these details to use Resonate."
+    },
+    "faucet": {
+      "copyFailed": "Couldn't copy",
+      "copyFailedBody": "Select the address and copy it by hand.",
+      "title": "Get more test dollars, free",
+      "lead": "Need more? Circle, the company behind the USDC dollar, gives out free test dollars every couple of hours.",
+      "step1": "Copy your wallet address.",
+      "copied": "Copied",
+      "copy": "Copy address",
+      "step2": "Open Circle's test faucet.",
+      "open": "Open the test faucet",
+      "step3": "<strong>Pick USDC, then the {networkName} network.</strong> Paste your address under \"Send to\" and press Send.",
+      "step4": "<strong>Come back and refresh.</strong> The dollars arrive within a minute.",
+      "refresh": "Refresh balance"
+    },
+    "stakes": {
+      "claimed": "Stake claimed",
+      "claimedBody": "{stakeAmount} is on its way back to your wallet.",
+      "claimFailed": "Could not claim this stake",
+      "title": "My Stakes",
+      "lead": "Deposits on your releases. Claim yours back once its holding period ends.",
+      "release": "Release",
+      "amount": "Amount",
+      "deposited": "Deposited",
+      "escrow": "Escrow",
+      "status": "Status",
+      "actions": "Actions",
+      "fallbackName": "Stake #{tokenId}…",
+      "claiming": "Claiming…",
+      "claim": "Claim"
+    },
+    "account": {
+      "details": "Account Details",
+      "smartAccount": "Smart Account",
+      "entryPoint": "Entry Point",
+      "factory": "Factory",
+      "paymaster": "Paymaster",
+      "sponsored": "Pimlico (Sponsored)",
+      "selfFunded": "Self-funded",
+      "bundler": "Bundler",
+      "pimlico": "Pimlico"
+    },
+    "hero": {
+      "arrived": "Test money arrived",
+      "testMoney": "Test money",
+      "refresh": "Refresh",
+      "balance": "Your balance",
+      "loading": "Loading…",
+      "testNote": "This is test money on a practice network. It has no real value, so try anything: back a show, then get it back if the show doesn't happen."
+    },
+    "security": {
+      "emailTitle": "Email sign-in",
+      "emailRecovery": "The code we email you is the way into this account, so keep that mailbox secure. If you lose access to the mailbox, the account cannot be recovered yet.",
+      "passkeyTitle": "Passkey Signer",
+      "passkeyRecovery": "Your passkey is the only way into this account. If you lose every device that holds it, the account cannot be recovered yet, so keep passkey sync turned on in your password manager.",
+      "title": "Security & Recovery",
+      "active": "Active",
+      "off": "Off",
+      "kernel": "Kernel Account (ERC-4337)",
+      "deployed": "Deployed on Sepolia — transactions via EntryPoint",
+      "notDeployed": "Not yet deployed on-chain",
+      "live": "Live",
+      "pending": "Pending",
+      "gas": "Gas Sponsorship",
+      "gasSponsored": "Pimlico Paymaster — gas fees are sponsored",
+      "gasNone": "Not configured — transactions require ETH for gas",
+      "sponsored": "Sponsored",
+      "selfPay": "Self-pay"
+    },
+    "address": {
+      "collapse": "Collapse",
+      "showFull": "Show full address",
+      "copy": "Copy to clipboard",
+      "explorer": "View in explorer"
+    },
+    "smart": {
+      "signIn": "Sign in to continue.",
+      "updated": "✓ Updated",
+      "deployed": "Deployed",
+      "address": "Address",
+      "deployTx": "Deploy TX",
+      "enable": "Enable",
+      "deploy": "Deploy",
+      "stablecoins": "Stablecoin balances",
+      "settlement": "Enabled settlement assets",
+      "loadingBalances": "Loading balances…",
+      "balancesFailed": "Could not load stablecoin balances. Refresh and try again.",
+      "noStablecoins": "No stablecoins are enabled for this network."
+    },
+    "welcome": {
+      "dailyLimit": "Today's welcome money has all been handed out. Please try again tomorrow.",
+      "noWallet": "Sign out and sign in again, then try once more.",
+      "alreadyAttempted": "Your welcome money is already on its way.",
+      "onItsWay": "Your test money is on its way",
+      "failed": "That didn't work this time. Please try again in a few minutes.",
+      "nothing": "There's nothing to add right now.",
+      "startHere": "Start here",
+      "added": "Welcome! We added {dollars} to your wallet so you can try everything for free.",
+      "everyAccount": "Every new account gets {dollars} to try Resonate for free.",
+      "feesCovered": "Welcome! We covered your fees with a little test money. Get free test dollars below to back a show.",
+      "feesEvery": "Every new account gets a little test money for fees. Get free test dollars below to back a show.",
+      "step1": "Find a show you'd go to.",
+      "browse": "Browse shows",
+      "step2": "<strong>Back it with a few test dollars.</strong> The artist sees that fans are ready.{needDollars, select, yes { Get them free from the card below.} other {}}",
+      "step3": "<strong>If the show doesn't happen, you get it back.</strong> Nothing is ever taken for good.",
+      "adding": "Adding…",
+      "get": "Get my test money"
+    }
+  },
+  "ShowsList": {
+    "hero": {
+      "sample": "Sample campaign concept",
+      "featured": "Featured Show",
+      "signalAria": "Send your signal — open the campaign",
+      "signal": "Send Your Signal →",
+      "contractAria": "View the verified escrow contract on the block explorer",
+      "contract": "View verified contract ↗",
+      "sampleNote": "Fictional fan-created sample — no artist endorsement, venue hold, or live escrow is implied.",
+      "refundNote": "If the show doesn't reach its goal, every backer can claim their money back. Pledges are held in a public smart contract, not a company bank account.",
+      "notYet": "This campaign isn't taking pledges yet.",
+      "route": "Fan-funded route"
+    },
+    "filter": {
+      "default": "Default",
+      "all": "All",
+      "active": "Active",
+      "funded": "Funded",
+      "cancelled": "Cancelled",
+      "refunds": "Refunds",
+      "released": "Released",
+      "aria": "Campaign status filter"
+    }
+  },
+  "Help": {
+    "surface": {
+      "showsPledging": "pledging to Shows",
+      "paidCollects": "paid collectible editions",
+      "stemPurchases": "buying stems and licences",
+      "wallet": "the wallet",
+      "agentPayments": "agent payments",
+      "aiGeneration": "AI music generation",
+      "community": "community rooms and cohorts",
+      "sceneScout": "Scene Scout cards",
+      "sonicRadar": "Sonic Radar",
+      "desktopApp": "the desktop app",
+      "feedback": "the Tell us button",
+      "personalUploads": "playing your own music on all your devices",
+      "notOffered": "Not offered in this version of Resonate: {map}. This guide describes how it works where it is available.",
+      "disputes": "disputes"
+    }
+  },
+  "Resonance": {
+    "names": {
+      "more": "{names} and {rest, number} more",
+      "and": "{names} and {last}"
+    },
+    "time": {
+      "peakIn": " · peak in {month}",
+      "together": "{text} together",
+      "monthCue": "{month} · {text} ({percentOf}% of your year)",
+      "musicOn": "Music on <strong>{count}</strong>",
+      "run": ", with a run of <strong>{longestStreakDays} days in a row</strong>"
+    },
+    "intro": {
+      "tag": "Your {year}, played back",
+      "startsNow": "Your Resonance starts now",
+      "title": "Your year in resonance",
+      "noPlays": "No plays this year yet. Play something and your story starts writing itself.",
+      "notRemembered": "Resonate isn't remembering your plays, so there is no story to tell yet. You can allow it in Privacy settings.",
+      "lede": "The music you played, the artists it reached, and what you made of it."
+    },
+    "first": {
+      "tag": "{day} · first needle drop",
+      "lede": "Your first song of {year}, by <strong>{artistName}</strong>."
+    },
+    "topArtist": {
+      "tag": "Nº 1 · {text} together",
+      "lede": "Your artist of the year: <strong>{count}</strong> across <strong2>{count2}</strong2>, {share} of your listening time.",
+      "visit": "Visit {name}"
+    },
+    "fair": {
+      "tag": "Where it went · {count}",
+      "title": "Your year reached {count}",
+      "ranked": "Ranked by plays{isRest, select, yes { · and {count}} other {}}"
+    },
+    "tracks": {
+      "tag": "On repeat",
+      "title": "Your songs of {year}"
+    },
+    "playYear": "Play your year",
+    "stems": {
+      "tag": "Taken apart · your #1 in {count}",
+      "by": "by {artistName}",
+      "press": "Press a stem to hear it on its own",
+      "every": "Every song on Resonate opens up into stems you can remix",
+      "see": "See its stems"
+    },
+    "sound": {
+      "peak": "Peak: {moment, select, morning {morning} afternoon {afternoon} evening {evening} other {night}}, {hours} · {percentOf}% of plays",
+      "youWere": "You were {moment, select, morning {an early riser} afternoon {an afternoon listener} evening {an evening listener} other {a night owl}}",
+      "title": "How your year sounded",
+      "genresAria": "Your top genres",
+      "moods": "Moods: {moods}"
+    },
+    "discovery": {
+      "tag": "Discoveries{isReleases, select, yes { · early ear on {count}} other {}}",
+      "one": "One new voice met",
+      "many": "{newArtists} new voices met",
+      "first": "You heard it first",
+      "newArtists": "new artists",
+      "early": "You were one of the first listeners of {count}."
+    },
+    "support": {
+      "tag": "Beyond the play button",
+      "title": "You backed artists directly",
+      "followedOne": "artist followed",
+      "followedMany": "artists followed",
+      "stemOne": "stem bought",
+      "stemMany": "stems bought",
+      "showOne": "live show backed",
+      "showMany": "live shows backed",
+      "following": "Following {listNames}.",
+      "share": "At least 85% of every purchase goes to the artist"
+    },
+    "making": {
+      "tag": "{count} started{isRemixesPublished, select, yes { · {remixesPublished} published} other {}}",
+      "title": "From listener to maker",
+      "kept": "Every stem you reshaped kept its original artist's credit, all the way to your release.",
+      "keeps": "Every stem you reshape keeps its original artist's credit.",
+      "builtOn": "Built on music by {listNames}"
+    },
+    "dj": {
+      "tag": "Your AI DJ · {count}",
+      "one": "One set built around your taste",
+      "many": "{sessions} sets built around your taste",
+      "set": "set",
+      "sets": "sets",
+      "song": "song",
+      "songs": "songs",
+      "next": "Next set",
+      "played": "{count} played, each one counted for its artist",
+      "start": "Start a new set"
+    },
+    "outro": {
+      "yourYear": "Your {year} in Resonance",
+      "emptyTitle": "Your story starts with one song",
+      "emptyBody": "Every play from now on finds its place here: your artists, your sound, and where your listening went.",
+      "allow": "Allow Resonate to remember your plays in Privacy settings, and your year starts filling in.",
+      "find": "Find something to play",
+      "privacy": "Open Privacy settings",
+      "share": "Share your year",
+      "signature": "Sonic signature · {year}",
+      "peak": "{monthShort} peak"
+    },
+    "readout": {
+      "listened": "listened",
+      "artist": "artist reached",
+      "artists": "artists reached",
+      "remix": "remix",
+      "remixes": "remixes",
+      "plays": "plays"
+    },
+    "visual": {
+      "monthsAria": "Months of your year",
+      "peak": "· peak",
+      "play": "play",
+      "plays": "plays",
+      "playCount": "{plays} plays",
+      "stemsAria": "Stems of your top song",
+      "solo": "{name} · solo",
+      "sixAm": "6 AM",
+      "sixPm": "6 PM",
+      "published": "Published",
+      "started": "Started",
+      "blend": "Blend"
+    },
+    "banner": {
+      "name": "Resonance",
+      "ready": "· Ready to play",
+      "title": "Your year in resonance is ready",
+      "body": "The artists your listening reached, your #1 song taken apart into stems, and a card to share. With sound.",
+      "notNow": "Not now"
+    },
+    "shared": {
+      "footer": "A year in music, shared from <link>Resonate</link>, a music streaming app in development."
+    },
+    "page": {
+      "loadFailed": "We couldn't put your year together. Try again in a moment.",
+      "tuning": "Tuning your year…",
+      "signIn": "Sign in to hear your year in Resonance.",
+      "title": "Resonance: your year in music",
+      "tryAgain": "Try again"
+    },
+    "count": {
+      "play": "{count, plural, one {# play} other {# plays}}",
+      "day": "{count, plural, one {# day} other {# days}}",
+      "artist": "{count, plural, one {# artist} other {# artists}}",
+      "song": "{count, plural, one {# song} other {# songs}}",
+      "piece": "{count, plural, one {# piece} other {# pieces}}",
+      "release": "{count, plural, one {# release} other {# releases}}",
+      "newRelease": "{count, plural, one {# new release} other {# new releases}}",
+      "remix": "{count, plural, one {# remix} other {# remixes}}",
+      "moreArtist": "{count, plural, one {# more artist} other {# more artists}}",
+      "set": "{count, plural, one {# set} other {# sets}}",
+      "listener": "{count, plural, one {# listener} other {# listeners}}"
+    },
+    "archetype": {
+      "maker": {
+        "name": "The Studio Hand",
+        "line": "You didn't just listen. You took songs apart and built new ones."
+      },
+      "patron": {
+        "name": "The Patron",
+        "line": "You put your money where your ears are, straight to the artists."
+      },
+      "devotee": {
+        "name": "The Devotee",
+        "line": "One artist had your heart: {name}."
+      },
+      "early-ear": {
+        "name": "The Early Ear",
+        "line": "You heard new music before almost anyone else."
+      },
+      "wayfinder": {
+        "name": "The Wayfinder",
+        "line": "Always looking for the next voice. Most of your artists were new to you."
+      },
+      "steady": {
+        "name": "The Steady Pulse",
+        "line": "Music was part of your days, again and again."
+      },
+      "drifter": {
+        "name": "The Drifter",
+        "line": "A little here, a little there. Your year in music is just getting started."
+      }
+    },
+    "story": {
+      "playing": "Playing your year",
+      "playingBody": "{count, plural, one {# song} other {# songs}}, starting with {title}.",
+      "playFailed": "Couldn't play",
+      "tryAgain": "Please try again.",
+      "soundBlocked": "Sound is blocked by your browser. Press the sound button to try again.",
+      "nowPlaying": "Now playing: {title} by {artistName}",
+      "nowPlayingStems": "Now playing: {title}, stem by stem. {layers}{isStemsIn, select, yes { in.} other {…}}",
+      "saved": "Saved as “{name}”",
+      "savedBody": "{trackCount, plural, one {# song} other {# songs}} in your Library. Resonance keeps the list, so it stays your {year}.",
+      "open": "Open",
+      "saveFailed": "Couldn't save your year",
+      "tryLater": "Try again in a moment.",
+      "openNamed": "Open “{name}”",
+      "updating": "Updating…",
+      "update": "Update with my latest top songs",
+      "saving": "Saving…",
+      "save": "Save as a playlist",
+      "watch": "Watch the story",
+      "keysHint": "Use the arrow keys or the arrows at the bottom to move between cards.",
+      "withSound": "Play with sound",
+      "silent": "Play silently",
+      "seeYours": "See your own year",
+      "again": "Watch again",
+      "back": "Back",
+      "allStats": "All your listening stats",
+      "artistRecap": "Your artist recap",
+      "year": "Year",
+      "sharedAria": "A {year} in Resonance, shared with you",
+      "yourAria": "Your {year} in Resonance",
+      "brand": "Resonance <strong>{year}</strong>",
+      "shareStory": "Share this story",
+      "soundOff": "Turn sound off",
+      "soundOn": "Turn sound on",
+      "soundOffKey": "Sound off (M)",
+      "soundOnKey": "Sound on (M)",
+      "resume": "Resume the story",
+      "pause": "Pause the story",
+      "resumeKey": "Resume (Space)",
+      "pauseKey": "Pause (Space)",
+      "openResonate": "Open Resonate",
+      "close": "Close Resonance",
+      "cardOf": "{index} of {count}: {label}",
+      "previous": "Previous card",
+      "next": "Next card",
+      "cardLive": "Card {index} of {count}: {label}",
+      "pleaseTryLater": "Please try again in a moment."
+    },
+    "share": {
+      "title": "My {year} in Resonance",
+      "imageSaved": "Image saved",
+      "postAnywhere": "Post it wherever you like.",
+      "failed": "Couldn't share",
+      "tryDownload": "Try downloading the image instead.",
+      "imageCopied": "Image copied",
+      "pasteInto": "Paste it into your {name} post.",
+      "attachTo": "Attach it to your {name} post.",
+      "copied": "Copied",
+      "captionReady": "Your caption and link are ready to paste.",
+      "copyFailed": "Couldn't copy",
+      "clipboardBlocked": "Your browser blocked the clipboard.",
+      "shapeAria": "Image shape",
+      "imageAria": "{label} image: {shareText}",
+      "share": "Share",
+      "download": "Download",
+      "copyCaption": "Copy caption",
+      "publicLink": "Public link",
+      "publicLinkAria": "Public link to your year",
+      "linkCopied": "Link copied",
+      "anyoneCanWatch": "Anyone with it can watch your year.",
+      "copy": "Copy",
+      "linkNote": "Anyone with the link can watch this year, never your name or account.",
+      "stopped": "Stopped sharing",
+      "linkDead": "The link no longer works.",
+      "stopFailed": "Couldn't stop sharing",
+      "stop": "Stop sharing",
+      "linkLead": "A link anyone can open to watch your {year}, with your card as its preview. It never shows your name or account, and you can stop sharing at any time.",
+      "linkFailed": "Couldn't make a link",
+      "makeLink": "Make a public link",
+      "postOn": "Post on",
+      "newTab": " (opens in a new tab)",
+      "newTabImage": " (opens in a new tab, with your image copied or saved)"
+    },
+    "clip": {
+      "saved": "Clip saved",
+      "savedBody": "A silent clip, ready to post.",
+      "failed": "Couldn't make the clip",
+      "failedBody": "Please try again, with this tab open.",
+      "imageFailed": "Couldn't make the image",
+      "opensOnStory": "It opens on this story.",
+      "shareNamed": "Share “{label}”",
+      "close": "Close",
+      "download": "Download this story",
+      "making": "Making…",
+      "downloadClip": "Download as a clip",
+      "recording": "Recording… {share}%",
+      "storyClip": "Story clip",
+      "squareClip": "Square clip",
+      "hint": "A 7-second silent video of this story, made in your browser. Keep this tab open while it records.",
+      "link": "Link to this story",
+      "checking": "Checking your link…",
+      "postAria": "Post this story on",
+      "newTab": "(opens in a new tab)",
+      "preview": "The post shows this story as its preview image.",
+      "linkLead": "Make a public link to your {year}. Anyone with it can watch your story; it never shows your name or account, and you can stop sharing at any time."
+    },
+    "artist": {
+      "pasteAnywhere": "Paste it wherever you talk to your listeners.",
+      "signIn": "Sign in to see your artist recap.",
+      "eyebrow": "Resonance for artists",
+      "title": "Your year as an artist",
+      "lead": "How listeners met your music this year. Counts only: listeners are never named.",
+      "artist": "Artist",
+      "loadFailed": "We couldn't load your recap.",
+      "noProfile": "No artist profile on this account",
+      "listenerInstead": "Your listener year is waiting for you instead.",
+      "openYours": "Open your Resonance",
+      "reached": "Listeners reached",
+      "save": "save",
+      "saves": "saves",
+      "noPlays": "No counted plays yet this year. Share a release and your first listeners show up here.",
+      "mostPlayed": "Your most played",
+      "fewListeners": "A few listeners",
+      "community": "Your community",
+      "newFollowers": "New followers",
+      "followersNow": "Followers now",
+      "firstListeners": "First listeners of new releases",
+      "releases": "Releases this year",
+      "reworked": "Your music, reworked",
+      "remixesStarted": "Remixes started",
+      "remixesPublished": "Remixes published",
+      "stemsSold": "Stems sold",
+      "when": "When listeners played you",
+      "thank": "Thank your listeners",
+      "copyMessage": "Copy message and link",
+      "listenerYear": "Your listener year",
+      "note": "Plays count only from listeners who let Resonate remember their listening, and never your own.{isTruncated, select, yes { This year is so busy that only the most recent plays are counted.} other {}}",
+      "underFive": "Under 5",
+      "exactCount": "{count, number}"
+    },
+    "caption": {
+      "opening": "My {year} in music: {archetype}.",
+      "time": "{time} of music",
+      "onTop": "{name} on top",
+      "tagline": "Made on Resonate, a music streaming app in development."
+    },
+    "artistCaption": {
+      "opening": "My {year} on Resonate:",
+      "listeners": "{count, plural, one {# listener played my music} other {# listeners played my music}}",
+      "followers": "{count, plural, one {# new follower} other {# new followers}}",
+      "remixes": "{count, plural, one {# remix of my work} other {# remixes of my work}}",
+      "newMusic": "new music, made to be heard",
+      "sentence": "{opening} {rest}. Thank you!"
+    },
+    "card": {
+      "intro": "Your year",
+      "time": "Time together",
+      "first": "Where it began",
+      "top-artist": "Your artist",
+      "artists": "Your artists",
+      "fair-share": "Where it went",
+      "tracks": "Your songs",
+      "stems": "Taken apart",
+      "sound": "Your sound",
+      "discovery": "Discoveries",
+      "support": "Your support",
+      "making": "You made",
+      "dj": "AI DJ",
+      "outro": "Your Resonance"
+    },
+    "format": {
+      "story": {
+        "label": "Story",
+        "hint": "9:16, for stories and status"
+      },
+      "square": {
+        "label": "Square",
+        "hint": "1:1, for feeds"
+      },
+      "wide": {
+        "label": "Wide",
+        "hint": "For messages and link posts"
+      }
+    },
+    "stem": {
+      "drums": "Drums",
+      "bass": "Bass",
+      "vocals": "Vocals",
+      "piano": "Keys",
+      "guitar": "Guitar",
+      "other": "Melody"
     }
   }
 }
