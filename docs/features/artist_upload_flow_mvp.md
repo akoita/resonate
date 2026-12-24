@@ -52,6 +52,7 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 |-----------|---------|
 | Model | `htdemucs_6s` - 6-stem separation |
 | Output Stems | vocals, drums, bass, guitar, piano, other |
+| Optional model | `SEPARATION_MODEL=scnet_large`: vocals, drums, bass, other; needs a GPU ([#3107](https://github.com/akoita/resonate/issues/3107)) |
 | Output Format | MP3 320kbps, or FLAC (`STEM_OUTPUT_FORMAT=flac`) |
 | Processing | GPU (~45 sec/song, default) or CPU (~10 min/song, fallback) |
 

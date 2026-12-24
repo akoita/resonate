@@ -253,6 +253,7 @@ Separation settings (all optional, read once at startup):
 
 | Variable | Default | Effect |
 | --- | --- | --- |
+| `SEPARATION_MODEL` | `htdemucs_6s` | `htdemucs_6s` (six stems) or `scnet_large` (vocals, drums, bass, other; needs a GPU) |
 | `STEM_OUTPUT_FORMAT` | `mp3` | `mp3` (320 kbps) or `flac` (lossless, 16-bit) |
 | `DEMUCS_SHIFTS` | `1` | Passes averaged per track; separation time grows in proportion, so check the job or HTTP time limit first |
 | `DEMUCS_OVERLAP` | `0.25` | Overlap between windows; higher is slower |
@@ -636,6 +637,8 @@ The `DEBIAN_FRONTEND=noninteractive` env var should prevent this. If stuck, canc
 | `Dockerfile`       | CPU-only build                                     |
 | `Dockerfile.gpu`   | GPU-enabled build with CUDA 12.1                   |
 | `main.py`          | FastAPI + Pub/Sub consumer with progress reporting |
+| `scnet_separate.py` | Runs SCNet-large when `SEPARATION_MODEL=scnet_large` |
+| `scnet/` | SCNet model code, vendored unmodified (MIT, see `scnet/LICENSE`) |
 | `separation_quality.py` | How cleanly a track was split, stored per stem |
 | `tools/score_separation.py` | Scores separations against known parts (dev tool) |
 | `patch_demucs.py`  | Fixes torchaudio 2.x compatibility                 |

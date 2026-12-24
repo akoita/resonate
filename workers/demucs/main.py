@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 import os
+import sys
 import shutil
 import asyncio
 import subprocess
@@ -41,9 +42,22 @@ SUBSCRIPTION_NAME = os.getenv("PUBSUB_SUBSCRIPTION", "stem-separate-worker")
 RESULTS_TOPIC = os.getenv("PUBSUB_RESULTS_TOPIC", "stem-results")
 DEMUCS_MODEL = "htdemucs_6s"
 DEMUCS_DEVICE = os.getenv("DEMUCS_DEVICE", "auto").strip().lower()
-# Name recorded on every separated stem (backend `Stem.separationModel`).
-SEPARATION_MODEL_ID = f"demucs-{DEMUCS_MODEL.replace('_', '-')}"
 
+# Models the worker can separate with: the name recorded on every stem (backend
+# `Stem.separationModel`) and the stems each one produces.
+SEPARATION_MODELS = {
+    DEMUCS_MODEL: ("demucs-htdemucs-6s", ("vocals", "drums", "bass", "other", "piano", "guitar")),
+    "scnet_large": ("scnet-large", ("vocals", "drums", "bass", "other")),
+}
+
+
+def separation_model(raw: Optional[str] = None) -> str:
+    """Model that separates tracks: `htdemucs_6s` (default) or `scnet_large`."""
+    raw = os.getenv("SEPARATION_MODEL", "") if raw is None else raw
+    model = raw.strip().lower().replace("-", "_") or DEMUCS_MODEL
+    if model not in SEPARATION_MODELS:
+        raise ValueError("SEPARATION_MODEL must be htdemucs_6s or scnet_large")
+    return model
 
 def demucs_shifts(raw: Optional[str] = None) -> int:
     """Prediction passes averaged per track (1 = one pass). GPU time grows with it."""
@@ -94,6 +108,8 @@ STEM_ENCODERS = {
 }
 
 # Read once at startup so a wrong value stops the worker, not a track.
+SEPARATION_MODEL = separation_model()
+SEPARATION_MODEL_ID, SEPARATION_STEMS = SEPARATION_MODELS[SEPARATION_MODEL]
 DEMUCS_SHIFTS = demucs_shifts()
 DEMUCS_OVERLAP = demucs_overlap()
 STEM_OUTPUT_FORMAT = stem_output_format()
@@ -246,6 +262,23 @@ def demucs_devices_to_try() -> list[str]:
     return ["cpu"]
 
 
+def separation_devices_to_try() -> list[str]:
+    """Devices for the selected model, in order.
+
+    SCNet-large takes several times the length of a track on CPU, past the time
+    limits around the worker, so it never falls back to CPU: it runs there only
+    when `DEMUCS_DEVICE=cpu` asks for it.
+    """
+    devices = demucs_devices_to_try()
+    if SEPARATION_MODEL != "scnet_large" or DEMUCS_DEVICE == "cpu":
+        return devices
+    if "cuda" not in devices:
+        raise RuntimeError(
+            "SEPARATION_MODEL=scnet_large needs a GPU; set DEMUCS_DEVICE=cpu to run it on CPU anyway"
+        )
+    return ["cuda"]
+
+
 def should_retry_demucs_on_cpu(device: str, stderr: str) -> bool:
     """Retry once on CPU when a CUDA Demucs attempt fails.
 
@@ -286,6 +319,27 @@ def save_upload_capped(upload_file, dest_path: Path) -> None:
             buffer.write(chunk)
 
 
+def separation_command(input_path: Path, output_dir: Path, device: str) -> list[str]:
+    """Command that writes `<output_dir>/<model>/<input name>/<stem>.wav`."""
+    if SEPARATION_MODEL == "scnet_large":
+        return [
+            sys.executable,
+            str(Path(__file__).with_name("scnet_separate.py")),
+            "--device", device,
+            "--out", str(output_dir),
+            str(input_path),
+        ]
+    return [
+        "demucs",
+        "-n", DEMUCS_MODEL,
+        "-d", device,
+        "--shifts", str(DEMUCS_SHIFTS),
+        "--overlap", str(DEMUCS_OVERLAP),
+        "--out", str(output_dir),
+        str(input_path),
+    ]
+
+
 async def run_demucs_attempt(
     input_path: Path,
     temp_dir: str,
@@ -301,15 +355,9 @@ async def run_demucs_attempt(
     audio_revision = validate_audio_revision(audio_revision)
     attempt_output_dir = Path(temp_dir) / f"demucs-{device}"
     attempt_output_dir.mkdir(parents=True, exist_ok=True)
-    logger.info(f"Running Demucs on {input_path} with device={device}")
+    logger.info(f"Running {SEPARATION_MODEL} on {input_path} with device={device}")
     process = await asyncio.create_subprocess_exec(
-        "demucs",
-        "-n", DEMUCS_MODEL,
-        "-d", device,
-        "--shifts", str(DEMUCS_SHIFTS),
-        "--overlap", str(DEMUCS_OVERLAP),
-        "--out", str(attempt_output_dir),
-        str(input_path),
+        *separation_command(input_path, attempt_output_dir, device),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=demucs_attempt_env(device),
@@ -539,7 +587,7 @@ async def run_demucs_separation(
     selected_device: Optional[str] = None
     attempt_errors: list[str] = []
 
-    for device in demucs_devices_to_try():
+    for device in separation_devices_to_try():
         returncode, stderr_str, attempt_output_dir = await run_demucs_attempt(
             input_path=input_path,
             temp_dir=temp_dir,
@@ -572,12 +620,12 @@ async def run_demucs_separation(
 
     # Process output stems
     track_stem = input_path.stem
-    demucs_out_path = selected_output_dir / DEMUCS_MODEL / track_stem
+    demucs_out_path = selected_output_dir / SEPARATION_MODEL / track_stem
 
     if not demucs_out_path.exists():
         raise RuntimeError(f"Demucs output directory {demucs_out_path} not found")
 
-    stems_list = ["vocals.wav", "drums.wav", "bass.wav", "other.wav", "piano.wav", "guitar.wav"]
+    stems_list = [f"{stem}.wav" for stem in SEPARATION_STEMS]
     encoder_args, content_type = STEM_ENCODERS[STEM_OUTPUT_FORMAT]
     results = {}
     stem_features = {}
@@ -1132,6 +1180,7 @@ def health():
         "storage_mode": STORAGE_MODE,
         "processing_mode": PROCESSING_MODE,
         "demucs_device": DEMUCS_DEVICE or "auto",
+        "separation_model": SEPARATION_MODEL_ID,
     }
 
 
