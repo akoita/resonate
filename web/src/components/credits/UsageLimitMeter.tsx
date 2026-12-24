@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 import type { UsageLimit } from "../../lib/api";
 import { formatResetIn, formatWindow } from "../../lib/usage";
 
@@ -29,12 +31,14 @@ export function UsageLimitMeter({
   variant = "row",
   now,
 }: UsageLimitMeterProps) {
+  const t = useTranslations("Credits");
+  const say = useKnownText();
   if (!limit) {
     if (loading && variant === "inline") {
       return (
         <div className="usage-limit-meter-inline text-xs">
-          <span className="text-zinc-500">Usage limit</span>{" "}
-          <span className="text-zinc-400">Loading…</span>
+          <span className="text-zinc-500">{t("limit.title")}</span>{" "}
+          <span className="text-zinc-400">{t("loading")}</span>
         </div>
       );
     }
@@ -43,30 +47,28 @@ export function UsageLimitMeter({
 
   const depleted = limit.remaining <= 0;
   const status = depleted ? "exhausted" : limit.percentLeft <= 20 ? "low" : "ok";
-  const reset = formatResetIn(limit.resetsAt, now);
-  const windowLabel = formatWindow(limit.windowSeconds);
+  const reset = formatResetIn(limit.resetsAt, now, t);
+  const windowLabel = formatWindow(limit.windowSeconds, t);
 
   if (variant === "inline") {
     return (
       <div className="usage-limit-meter-inline text-xs" data-status={status}>
         <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap">
-          <span className="text-zinc-500">{limit.label} limit</span>
+          <span className="text-zinc-500">{t("limit.named", { label: say(limit.label) })}</span>
           <span
             className="usage-limit-meter-value font-mono"
             data-depleted={depleted ? "true" : undefined}
-            title={`${limit.remaining} of ${limit.limit} left per ${windowLabel}`}
+            title={t("limit.leftPer", { remaining: limit.remaining, limit: limit.limit, windowLabel })}
           >
-            {limit.percentLeft}% left
+            {t("limit.percent", { percentLeft: limit.percentLeft })}
           </span>
           <span className="text-zinc-500">
-            · {limit.remaining} of {limit.limit} per {windowLabel}
-            {limit.resetsAt ? ` · ${reset}` : ""}
+            {t("limit.detail", { remaining: limit.remaining, limit: limit.limit, windowLabel, isResetsAt: (limit.resetsAt) ? "yes" : "no", reset })}
           </span>
         </div>
         {depleted && (
           <div className="mt-1 text-zinc-400 usage-limit-meter-note">
-            Limit reached. This is a fair-use limit, not a credit balance: it frees up when the
-            window resets.
+            {t("limit.reached")}
           </div>
         )}
       </div>
@@ -76,9 +78,9 @@ export function UsageLimitMeter({
   return (
     <div className="usage-limit-row" data-status={status}>
       <div className="usage-limit-head">
-        <span className="usage-limit-label">{limit.label}</span>
+        <span className="usage-limit-label">{say(limit.label)}</span>
         <span className="usage-limit-count" data-depleted={depleted ? "true" : undefined}>
-          {limit.percentLeft}% left · {limit.remaining} / {limit.limit} per {windowLabel}
+          {t("limit.row", { percentLeft: limit.percentLeft, remaining: limit.remaining, limit: limit.limit, windowLabel })}
         </span>
       </div>
       <div
@@ -87,7 +89,7 @@ export function UsageLimitMeter({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={limit.percentLeft}
-        aria-label={`${limit.label} remaining`}
+        aria-label={t("limit.remainingAria", { label: say(limit.label) })}
       >
         <div className="usage-limit-bar-fill" style={{ width: `${limit.percentLeft}%` }} />
       </div>

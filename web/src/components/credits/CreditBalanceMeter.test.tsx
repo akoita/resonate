@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GenerationCreditBalance } from "../../lib/api";
-import {
-  CREDIT_METER_EMPTY_NOTE,
-  CREDIT_METER_LOW_NOTE,
-  CreditBalanceMeter,
-  formatPricePer30s,
-} from "./CreditBalanceMeter";
+import { CreditBalanceMeter, formatPricePer30s } from "./CreditBalanceMeter";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Credits");
+const CREDIT_METER_EMPTY_NOTE = t("emptyNote");
+const CREDIT_METER_LOW_NOTE = t("lowNote");
 
 function balance(
   overrides: Partial<GenerationCreditBalance> = {},
@@ -174,11 +174,11 @@ describe("CreditBalanceMeter — inline (Remix Studio Create panel)", () => {
 
 describe("formatPricePer30s", () => {
   it("formats cents per 30 s and rejects unknown prices", () => {
-    expect(formatPricePer30s(10)).toBe("$0.10 per 30 s");
-    expect(formatPricePer30s(0)).toBe("$0.00 per 30 s");
-    expect(formatPricePer30s(null)).toBeNull();
-    expect(formatPricePer30s(undefined)).toBeNull();
-    expect(formatPricePer30s(Number.NaN)).toBeNull();
-    expect(formatPricePer30s(-1)).toBeNull();
+    expect(formatPricePer30s(10, t)).toBe("$0.10 per 30 s");
+    expect(formatPricePer30s(0, t)).toBe("$0.00 per 30 s");
+    expect(formatPricePer30s(null, t)).toBeNull();
+    expect(formatPricePer30s(undefined, t)).toBeNull();
+    expect(formatPricePer30s(Number.NaN, t)).toBeNull();
+    expect(formatPricePer30s(-1, t)).toBeNull();
   });
 });
