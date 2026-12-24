@@ -8,6 +8,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useDisputeNotifications, DisputeNotification } from "../../hooks/useDisputeNotifications";
 import { toManagementInvitationItems, useManagementInvitations } from "../../hooks/useManagementInvitations";
 import { usePlatformNotices } from "../../hooks/usePlatformNotices";
+import { useSurfaceEnabled } from "../../hooks/useProductSurfaces";
 import type { PlatformNotice } from "../../lib/api";
 import PlatformNoticeItems from "./PlatformNoticeItems";
 import EmailPromptCard from "../email/EmailPromptCard";
@@ -177,6 +178,7 @@ export default function NotificationBell() {
   const say = useKnownText();
   const { address, role, status, token, userId } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const disputesOn = useSurfaceEnabled("disputes");
   const isAuthenticated = status === "authenticated" && Boolean(token);
   const { notifications, unreadCount, markAsRead, markAllAsRead, refetch: refetchWalletNotifications } =
     useDisputeNotifications(address ?? undefined, isAuthenticated ? token : null);
@@ -296,9 +298,11 @@ export default function NotificationBell() {
           <div style={dropdownHeaderStyle}>
             <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("title")}</span>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <Link href="/disputes" onClick={() => setOpen(false)} style={openCenterLinkStyle}>
-                {t("openDisputes")}
-              </Link>
+              {disputesOn ? (
+                <Link href="/disputes" onClick={() => setOpen(false)} style={openCenterLinkStyle}>
+                  {t("openDisputes")}
+                </Link>
+              ) : null}
               {walletUnreadCount > 0 && (
                 <button onClick={markAllAsRead} style={markAllBtnStyle}>
                   {t("markAllRead")}

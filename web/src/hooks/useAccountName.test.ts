@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { chosenProfileName } from "./useAccountName";
+import { describe, expect, it, vi } from "vitest";
+import { getArtistMe, getMyCommunityProfile } from "../lib/api";
+import { accountNameFor, chosenProfileName, refreshAccountName } from "./useAccountName";
+
+vi.mock("../lib/api", () => ({ getArtistMe: vi.fn(), getMyCommunityProfile: vi.fn() }));
 
 describe("chosenProfileName (#3030)", () => {
   it("keeps a name the person chose", () => {
@@ -14,5 +17,19 @@ describe("chosenProfileName (#3030)", () => {
     expect(chosenProfileName("Community member")).toBeNull();
     expect(chosenProfileName(" ")).toBeNull();
     expect(chosenProfileName(null)).toBeNull();
+  });
+});
+
+describe("accountNameFor", () => {
+  it("asks once per session, and again after the person chose an artist name", async () => {
+    vi.mocked(getArtistMe).mockResolvedValue(null);
+    vi.mocked(getMyCommunityProfile).mockRejectedValue(new Error("none"));
+    expect(await accountNameFor("token")).toBeNull();
+    expect(await accountNameFor("token")).toBeNull();
+    expect(getArtistMe).toHaveBeenCalledOnce();
+
+    vi.mocked(getArtistMe).mockResolvedValue({ displayName: "Aya Lune" } as Awaited<ReturnType<typeof getArtistMe>>);
+    refreshAccountName();
+    expect(await accountNameFor("token")).toBe("Aya Lune");
   });
 });

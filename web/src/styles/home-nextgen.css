@@ -302,12 +302,14 @@
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0;
-  margin: 16px 0 16px;
+  margin: 16px 0 calc(16px - 0.14em);
   color: var(--r-on-surface);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+  /* The clamp cuts at the line box, which is tighter than the letters: room for y, g and p. */
+  padding-bottom: 0.14em;
 }
 
 .home-ng .ng-hero__body {

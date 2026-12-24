@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { type CommunityCohort, type CommunityCohortMembership } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { ensureWalletUser } from "./ensure_wallet_user";
 import { normalizeUserId } from "../identity/user_id";
 import { EventBus } from "../shared/event_bus";
 
@@ -236,15 +237,7 @@ export class CommunityCohortService {
   }
 
   private async ensureUser(rawUserId: string) {
-    const userId = normalizeUserId(rawUserId);
-    await prisma.user.upsert({
-      where: { id: userId },
-      update: {},
-      create: {
-        id: userId,
-        email: `${userId}@wallet.local`,
-      },
-    });
+    await ensureWalletUser(normalizeUserId(rawUserId));
   }
 
   private async getMemberVisibility(

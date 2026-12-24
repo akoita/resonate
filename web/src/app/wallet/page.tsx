@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../components/auth/AuthProvider";
+import AuthGate from "../../components/auth/AuthGate";
 import VaultHero from "../../components/wallet/VaultHero";
 import VaultSmartAccountCard from "../../components/wallet/VaultSmartAccountCard";
 import VaultSecurityCard from "../../components/wallet/VaultSecurityCard";
@@ -15,7 +16,9 @@ import Link from "next/link";
 export default function WalletPage() {
   return (
     <SurfaceGate surface="wallet" fallback={<WalletUnavailable />}>
-      <WalletContent />
+      <AuthGate title="Sign in to open your wallet.">
+        <WalletContent />
+      </AuthGate>
     </SurfaceGate>
   );
 }

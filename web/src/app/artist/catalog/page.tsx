@@ -33,7 +33,7 @@ type LoadState =
   | { status: "loading" }
   | { status: "ready"; artist: ArtistProfile | null; releases: Release[] }
   | { status: "no-artist" }
-  | { status: "error"; message: string };
+  | { status: "error" };
 
 type CatalogTab = "releases" | "tracks";
 
@@ -82,6 +82,8 @@ export default function ArtistCatalogPage() {
       }),
     [token, addToast, requestGate],
   );
+
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const refreshCatalog = useCallback(async () => {
     if (!token || loadedTokenRef.current !== token) return;
@@ -172,12 +174,8 @@ export default function ArtistCatalogPage() {
         setOwnerReleaseIds(new Set(management?.ownedReleases.map((release) => release.id) ?? []));
         setState({ status: "ready", artist, releases: sortedReleases });
       } catch (error) {
-        if (isCurrentRequest()) {
-          setState({
-            status: "error",
-            message: error instanceof Error ? error.message : "Unable to load catalog.",
-          });
-        }
+        console.error("Failed to load the artist catalog:", error);
+        if (isCurrentRequest()) setState({ status: "error" });
       }
     }
 
@@ -187,7 +185,7 @@ export default function ArtistCatalogPage() {
       requestGate.invalidate();
       if (loadedTokenRef.current === token) loadedTokenRef.current = null;
     };
-  }, [requestGate, token]);
+  }, [requestGate, token, loadAttempt]);
 
   useEffect(() => {
     releasesRef.current = state.status === "ready" ? state.releases : [];
@@ -216,7 +214,7 @@ export default function ArtistCatalogPage() {
   }, [refreshCatalog, state.status, token]);
 
   return (
-    <AuthGate title="Sign in to view artist catalog.">
+    <AuthGate title="Sign in to see your releases.">
       <main className="analytics-container" style={{ padding: "4px 0" }}>
         <header className="analytics-header-section">
           <div className="analytics-title-row">
@@ -225,7 +223,7 @@ export default function ArtistCatalogPage() {
                 Artist Catalog
               </p>
               <h1 style={{ margin: 0 }}>
-                {state.status === "ready" ? state.artist?.displayName ?? "Managed Catalog" : "Managed Catalog"}
+                {state.status === "ready" ? state.artist?.displayName ?? "Your releases" : "Your releases"}
               </h1>
             </div>
             <div className="artist-catalog-actions" style={{ display: "flex", gap: "12px" }}>
@@ -252,9 +250,10 @@ export default function ArtistCatalogPage() {
         </header>
 
         {state.status === "loading" ? <LoadingCatalog /> : null}
-        {state.status === "error" ? <ErrorCatalog message={state.message} /> : null}
+        {state.status === "error" ? <ErrorCatalog onRetry={() => setLoadAttempt((attempt) => attempt + 1)} /> : null}
         {state.status === "no-artist" ? <NoArtistCatalog /> : null}
-        {state.status === "ready" ? (
+        {state.status === "ready" && state.releases.length === 0 ? <EmptyCatalog /> : null}
+        {state.status === "ready" && state.releases.length > 0 ? (
           <ReadyCatalog
             releases={state.releases}
             ownerReleaseIds={ownerReleaseIds}
@@ -320,9 +319,9 @@ function ReadyCatalog({
     <>
       <section className="artist-catalog-summary" aria-label="Managed catalog summary">
         <CatalogMetric label="Releases" value={releases.length} detail={`${readyCount} ready`} />
-        <CatalogMetric label="Tracks" value={tracks.length} detail={`${stemCount} resources`} />
-        <CatalogMetric label="Rights ready" value={countMarketplaceReady(releases)} detail="marketplace route" />
-        <CatalogMetric label="Latest" value={formatRelativeDate(latestReleaseTime(releases))} detail="catalog update" />
+        <CatalogMetric label="Tracks" value={tracks.length} detail={`${stemCount} ${stemCount === 1 ? "stem" : "stems"}`} />
+        <CatalogMetric label="Rights ready" value={countMarketplaceReady(releases)} detail="can sell stems" />
+        <CatalogMetric label="Latest" value={formatRelativeDate(latestReleaseTime(releases))} detail="last upload" />
       </section>
 
       <section className="artist-catalog-controls" aria-label="Catalog controls" style={{ display: "flex", gap: "16px", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", margin: "12px 0 4px" }}>
@@ -459,7 +458,7 @@ function ReleaseInventory({
   onRestore: (release: Release) => void;
 }) {
   if (releases.length === 0) {
-    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>No releases match this search query.</p>;
+    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>No releases match your search.</p>;
   }
 
   return (
@@ -517,7 +516,7 @@ function ReleaseInventory({
 
 function TrackInventory({ rows }: { rows: TrackRow[] }) {
   if (rows.length === 0) {
-    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>No tracks match this search query.</p>;
+    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>No tracks match your search.</p>;
   }
 
   return (
@@ -575,19 +574,32 @@ function LoadingCatalog() {
   return (
     <div className="analytics-skeleton" style={{ padding: "80px", textAlign: "center", opacity: 0.5 }}>
       <span className="aid-spinner" style={{ marginBottom: "16px" }} />
-      <div>Loading managed catalog inventory…</div>
+      <div>Loading your releases…</div>
     </div>
   );
 }
 
-function ErrorCatalog({ message }: { message: string }) {
+/** A new artist's first visit: nothing to search or count yet, one thing to do. */
+function EmptyCatalog() {
+  return (
+    <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>Your releases will appear here</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 0" }}>
+        Upload your first song, then come back to follow its status or take it down.
+      </p>
+      <Link className="wallet-connect-btn" href="/artist/upload" style={{ display: "inline-block", marginTop: "16px", padding: "8px 24px" }}>
+        Upload your first release
+      </Link>
+    </section>
+  );
+}
+
+function ErrorCatalog({ onRetry }: { onRetry: () => void }) {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }} role="alert">
-      <p style={{ color: "var(--r-error)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        Catalog Unavailable
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Could not load managed catalog</h2>
-      <p style={{ opacity: 0.6, fontSize: "13px", margin: "8px 0" }}>{message}</p>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>We couldn&apos;t load your releases</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 16px" }}>Your music is safe. Check your connection, then try again.</p>
+      <button type="button" className="wallet-connect-btn" style={{ padding: "8px 24px" }} onClick={onRetry}>Try again</button>
     </section>
   );
 }
@@ -595,12 +607,10 @@ function ErrorCatalog({ message }: { message: string }) {
 function NoArtistCatalog() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        No Artist Profile
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Create an artist profile to manage releases</h2>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>Set up your artist profile first</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 0" }}>Your releases appear under your artist name. It takes about a minute.</p>
       <Link className="wallet-connect-btn" href="/artist/onboarding" style={{ display: "inline-block", marginTop: "16px", padding: "8px 24px" }}>
-        Open Artist Onboarding
+        Set up my profile
       </Link>
     </section>
   );

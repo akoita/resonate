@@ -613,9 +613,9 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   if (needsArtistProfile) {
     return (
       <section className="shows-create__panel">
-        <h2>Artist onboarding required</h2>
-        <p>Create an artist profile before opening an artist-owned campaign.</p>
-        <Link href="/artist/onboarding?returnUrl=/shows/create">Open artist onboarding</Link>
+        <h2>Set up your artist profile first</h2>
+        <p>A show campaign appears under your artist name. Setting it up takes about a minute.</p>
+        <Link href="/artist/onboarding?returnUrl=/shows/create">Set up my profile</Link>
       </section>
     );
   }
@@ -623,8 +623,8 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   if (needsArtistCatalogContent) {
     return (
       <section className="shows-create__panel">
-        <h2>Catalog release required</h2>
-        <p>Show campaigns open for artists with at least one ready or published release on Resonate.</p>
+        <h2>Publish a release first</h2>
+        <p>Fans back artists they can listen to, so a campaign needs at least one release on Resonate.</p>
         <Link href="/artist/upload">Upload a release</Link>
       </section>
     );
