@@ -17,6 +17,7 @@ import { prisma } from "../db/prisma";
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { PersonalDataResolverService } from "../modules/identity/personal_data_resolver.service";
 import { AlbumLookupService } from "../modules/library/album_lookup.service";
+import { CatalogMatchesService } from "../modules/library/catalog_matches.service";
 import { LibraryController } from "../modules/library/library.controller";
 import { LibraryService } from "../modules/library/library.service";
 import { PERSONAL_UPLOAD_PART_BYTES } from "../modules/library/personal_upload.config";
@@ -96,6 +97,7 @@ describe("personal uploads", () => {
         PersonalUploadService,
         PersonalUploadLinkService,
         { provide: AlbumLookupService, useValue: {} },
+        CatalogMatchesService,
         { provide: StorageProvider, useValue: storage },
       ],
     );
