@@ -31,6 +31,7 @@ import {
   FIRST_LISTENER_WINDOW_MS,
 } from "../modules/recommendations/first_listener.contracts";
 import { FirstListenerDiscoveryService } from "../modules/recommendations/first_listener_discovery.service";
+import { HUMAN_VERIFICATION_RECORD_SELECT } from "../modules/trust/verification-semantics";
 import {
   FirstListenerReceptionService,
   parseDiscoveryMinimumAudience,
@@ -1541,7 +1542,7 @@ async function loadFirstListenerReleaseFacts(
     artistUserId
       ? prisma.curatorReputation.findUnique({
           where: { walletAddress: artistUserId.toLowerCase() },
-          select: { humanVerificationStatus: true, humanVerifiedAt: true },
+          select: HUMAN_VERIFICATION_RECORD_SELECT,
         })
       : Promise.resolve(null),
   ]);
@@ -1551,7 +1552,9 @@ async function loadFirstListenerReleaseFacts(
     tracks: release.tracks.map((track) => ({ ...track, aiDisclosureLevel: String(track.aiDisclosureLevel) })),
     artistUserId,
     humanVerificationStatus: reputation?.humanVerificationStatus,
+    humanVerificationProvider: reputation?.humanVerificationProvider,
     humanVerifiedAt: reputation?.humanVerifiedAt,
+    humanVerificationExpiresAt: reputation?.humanVerificationExpiresAt,
     placementsUsed: Math.max(release.firstListenerPlacementsUsed, exposures),
     placementsNeeded,
   });

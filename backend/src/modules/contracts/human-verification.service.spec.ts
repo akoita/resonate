@@ -112,4 +112,61 @@ describe("HumanVerificationService", () => {
       }),
     ).rejects.toThrow("Gitcoin Passport timed out. Please try again.");
   });
+
+  describe("World ID", () => {
+    const worldEnv = (level?: string) => ({
+      ...originalEnv,
+      HUMAN_VERIFICATION_PROVIDER: "worldcoin",
+      WORLD_ID_APP_ID: "app_test",
+      WORLD_ID_ACTION: "curator",
+      ...(level ? { WORLD_ID_VERIFICATION_LEVEL: level } : {}),
+    });
+    const proof = (extra: Record<string, unknown> = {}) =>
+      JSON.stringify({ proof: "0xproof", merkle_root: "0xroot", nullifier_hash: "0xABC123", verification_level: "orb", ...extra });
+
+    it("returns the nullifier, lowercased, and sends the proof's level", async () => {
+      process.env = worldEnv();
+      const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) } as any);
+      global.fetch = fetchMock as any;
+
+      const result = await new HumanVerificationService().verify({ walletAddress: "0xAbC", proof: proof() });
+
+      expect(result.verified).toBe(true);
+      expect(result.nullifier).toBe("0xabc123");
+      const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sent).toMatchObject({ nullifier_hash: "0xabc123", verification_level: "orb", signal: "0xabc" });
+    });
+
+    it("refuses a proof weaker than the configured level without calling World ID", async () => {
+      process.env = worldEnv("orb");
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock as any;
+
+      await expect(
+        new HumanVerificationService().verify({ walletAddress: "0xabc", proof: proof({ verification_level: "device" }) }),
+      ).rejects.toThrow("orb level is required");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("accepts a stronger proof than the configured level", async () => {
+      process.env = worldEnv("device");
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) } as any) as any;
+
+      const result = await new HumanVerificationService().verify({ walletAddress: "0xabc", proof: proof() });
+      expect(result.verified).toBe(true);
+    });
+
+    it("refuses a proof with no nullifier, or an unknown level", async () => {
+      process.env = worldEnv();
+      global.fetch = jest.fn() as any;
+      const service = new HumanVerificationService();
+
+      await expect(service.verify({ walletAddress: "0xabc", proof: proof({ nullifier_hash: undefined }) })).rejects.toThrow(
+        "nullifier hash",
+      );
+      await expect(
+        service.verify({ walletAddress: "0xabc", proof: proof({ verification_level: "selfie" }) }),
+      ).rejects.toThrow("level is required");
+    });
+  });
 });
