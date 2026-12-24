@@ -40,6 +40,62 @@ SUBSCRIPTION_NAME = os.getenv("PUBSUB_SUBSCRIPTION", "stem-separate-worker")
 RESULTS_TOPIC = os.getenv("PUBSUB_RESULTS_TOPIC", "stem-results")
 DEMUCS_MODEL = "htdemucs_6s"
 DEMUCS_DEVICE = os.getenv("DEMUCS_DEVICE", "auto").strip().lower()
+# Name recorded on every separated stem (backend `Stem.separationModel`).
+SEPARATION_MODEL_ID = f"demucs-{DEMUCS_MODEL.replace('_', '-')}"
+
+
+def demucs_shifts(raw: Optional[str] = None) -> int:
+    """Prediction passes averaged per track (1 = one pass). GPU time grows with it."""
+    raw = os.getenv("DEMUCS_SHIFTS", "") if raw is None else raw
+    if not raw.strip():
+        return 1
+    try:
+        shifts = int(raw)
+    except ValueError:
+        shifts = 0
+    if not 1 <= shifts <= 5:
+        raise ValueError("DEMUCS_SHIFTS must be a whole number from 1 to 5")
+    return shifts
+
+
+def demucs_overlap(raw: Optional[str] = None) -> float:
+    """Overlap between the windows Demucs works on, as a fraction."""
+    raw = os.getenv("DEMUCS_OVERLAP", "") if raw is None else raw
+    if not raw.strip():
+        return 0.25
+    try:
+        overlap = float(raw)
+    except ValueError:
+        overlap = -1.0
+    if not 0 <= overlap <= 0.9:
+        raise ValueError("DEMUCS_OVERLAP must be a number from 0 to 0.9")
+    return overlap
+
+
+def stem_output_format(raw: Optional[str] = None) -> str:
+    """Format stems are stored in: `mp3` (320 kbps) or `flac` (lossless, 16-bit)."""
+    raw = os.getenv("STEM_OUTPUT_FORMAT", "") if raw is None else raw
+    output_format = raw.strip().lower() or "mp3"
+    if output_format not in STEM_ENCODERS:
+        raise ValueError("STEM_OUTPUT_FORMAT must be mp3 or flac")
+    return output_format
+
+
+# ffmpeg output options and Content-Type per stem format. 16-bit FLAC with
+# dither: the separation error is far above the 16-bit noise floor, and 24-bit
+# files would mostly store that error.
+STEM_ENCODERS = {
+    "mp3": (["-b:a", "320k"], "audio/mpeg"),
+    "flac": (
+        ["-af", "aresample=osf=s16:dither_method=triangular", "-c:a", "flac"],
+        "audio/flac",
+    ),
+}
+
+# Read once at startup so a wrong value stops the worker, not a track.
+DEMUCS_SHIFTS = demucs_shifts()
+DEMUCS_OVERLAP = demucs_overlap()
+STEM_OUTPUT_FORMAT = stem_output_format()
 
 # Upload ceiling for /separate and /analyze (#1184 review): librosa/demucs
 # load whole files into memory, so an unbounded upload is an OOM lever even
@@ -55,7 +111,7 @@ AUDIO_REVISION_PATTERN = re.compile(
 OUTPUT_PATH_SEGMENT_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 # Max stems per analysis-only Pub/Sub message (#2013 audio-feature backfill).
 MAX_ANALYSIS_STEMS = 50
-STEM_FILENAME_PATTERN = re.compile(r"(?:vocals|drums|bass|other|piano|guitar)\.mp3")
+STEM_FILENAME_PATTERN = re.compile(r"(?:vocals|drums|bass|other|piano|guitar)\.(?:mp3|flac)")
 
 # Lazy-loaded GCS client (only imported when needed)
 _gcs_client = None
@@ -249,6 +305,8 @@ async def run_demucs_attempt(
         "demucs",
         "-n", DEMUCS_MODEL,
         "-d", device,
+        "--shifts", str(DEMUCS_SHIFTS),
+        "--overlap", str(DEMUCS_OVERLAP),
         "--out", str(attempt_output_dir),
         str(input_path),
         stdout=asyncio.subprocess.PIPE,
@@ -395,12 +453,12 @@ def ensure_output_base_dir() -> None:
         OUTPUT_BASE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def upload_to_gcs(local_path: Path, gcs_key: str) -> str:
+def upload_to_gcs(local_path: Path, gcs_key: str, content_type: str = "audio/mpeg") -> str:
     """Upload a file to GCS and return a public HTTPS URL."""
     client = get_gcs_client()
     bucket = client.bucket(GCS_BUCKET)
     blob = bucket.blob(gcs_key)
-    blob.upload_from_filename(str(local_path), content_type="audio/mpeg")
+    blob.upload_from_filename(str(local_path), content_type=content_type)
     return f"https://storage.googleapis.com/{GCS_BUCKET}/{gcs_key}"
 
 
@@ -505,24 +563,25 @@ async def run_demucs_separation(
         raise RuntimeError(f"Demucs output directory {demucs_out_path} not found")
 
     stems_list = ["vocals.wav", "drums.wav", "bass.wav", "other.wav", "piano.wav", "guitar.wav"]
+    encoder_args, content_type = STEM_ENCODERS[STEM_OUTPUT_FORMAT]
     results = {}
     stem_features = {}
     for stem in stems_list:
         stem_src = demucs_out_path / stem
         if stem_src.exists():
-            mp3_filename = stem.replace(".wav", ".mp3")
-            stem_dest_mp3 = final_output_dir / mp3_filename
+            stem_filename = stem.replace(".wav", f".{STEM_OUTPUT_FORMAT}")
+            stem_dest = final_output_dir / stem_filename
 
-            logger.info(f"Compressing {stem} to MP3...")
+            logger.info(f"Encoding {stem} to {STEM_OUTPUT_FORMAT.upper()}...")
             ffmpeg_proc = await asyncio.create_subprocess_exec(
                 "ffmpeg", "-y", "-i", str(stem_src),
-                "-b:a", "320k", str(stem_dest_mp3),
+                *encoder_args, str(stem_dest),
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL
             )
             await ffmpeg_proc.wait()
 
-            if ffmpeg_proc.returncode == 0 and stem_dest_mp3.exists():
+            if ffmpeg_proc.returncode == 0 and stem_dest.exists():
                 stem_name = stem.replace(".wav", "")
 
                 # Measured musical features from the lossless WAV (#1184).
@@ -542,18 +601,18 @@ async def run_demucs_separation(
 
                 if STORAGE_MODE == "gcs" and GCS_BUCKET:
                     gcs_key = gcs_stem_key(
-                        release_id, track_id, mp3_filename, audio_revision
+                        release_id, track_id, stem_filename, audio_revision
                     )
-                    url = upload_to_gcs(stem_dest_mp3, gcs_key)
+                    url = upload_to_gcs(stem_dest, gcs_key, content_type)
                     results[stem_name] = url
                     logger.info(f"Uploaded stem to GCS: {url}")
                 else:
                     results[stem_name] = local_stem_uri(
-                        release_id, track_id, mp3_filename, audio_revision
+                        release_id, track_id, stem_filename, audio_revision
                     )
-                    logger.info(f"Generated stem: {stem_dest_mp3}")
+                    logger.info(f"Generated stem: {stem_dest}")
             else:
-                logger.warning(f"FFmpeg failed or MP3 missing for {stem}")
+                logger.warning(f"FFmpeg failed or output missing for {stem}")
         else:
             logger.warning(f"Stem {stem} not found in output")
 
@@ -619,6 +678,7 @@ async def separate_audio(
                 "track_id": track_id,
                 "storage_mode": STORAGE_MODE,
                 "stems": results,
+                "separationModel": SEPARATION_MODEL_ID,
                 "stemFeatures": stem_features,
             }
             add_audio_revision(response, audio_revision)
@@ -834,6 +894,7 @@ async def process_pubsub_message(message_data: dict):
             "trackPosition": message_data.get("trackPosition"),
             "status": "completed",
             "stems": results,
+            "separationModel": SEPARATION_MODEL_ID,
             "stemFeatures": stem_features,
             "originalStemMeta": {
                 **original_stem_meta,

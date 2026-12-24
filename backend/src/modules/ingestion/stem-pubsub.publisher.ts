@@ -46,6 +46,8 @@ export interface StemResultMessage {
   status: "completed" | "quarantined" | "failed";
   /** GCS URIs for each separated stem type */
   stems?: Record<string, string>;
+  /** Model that separated the stems; older workers omit it. */
+  separationModel?: string;
   /**
    * Measured musical features per stem type (#1184). Optional for rollout
    * compatibility: old workers omit it, and a per-stem extraction failure

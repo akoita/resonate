@@ -18,7 +18,7 @@ export type X402QuoteInput = {
    * license terms. Omitted for callers that carry no stem row; the source is
    * then reported as unknown (null) rather than guessed.
    */
-  source?: { source?: string | null; separationModel?: string | null } | null;
+  source?: { source?: string | null; separationModel?: string | null; mimeType?: string | null } | null;
   basePlayPriceUsd?: number | null;
   remixLicenseUsd?: number | null;
   commercialLicenseUsd?: number | null;
@@ -144,6 +144,7 @@ function resolveQuoteSource(input: X402QuoteInput): StemSourceFacts | null {
     type: input.type,
     source: input.source.source,
     separationModel: input.source.separationModel,
+    mimeType: input.source.mimeType,
   });
 }
 

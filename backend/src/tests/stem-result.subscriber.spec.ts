@@ -210,6 +210,41 @@ describe("StemResultSubscriber", () => {
     });
   });
 
+  describe("separated stem format", () => {
+    it("stores a FLAC stem as FLAC, an MP3 stem as MP3, and records the worker's model", async () => {
+      mockTopicExists.mockResolvedValue([true]);
+      mockSubExists.mockResolvedValue([true]);
+      await subscriber.onModuleInit();
+      const handler = mockSubscriptionOn.mock.calls.find((call: any[]) => call[0] === "message")?.[1];
+      const processed: any[] = [];
+      eventBus.subscribe("stems.processed", (event: any) => { processed.push(event); });
+
+      const message = {
+        data: Buffer.from(JSON.stringify({
+          jobId: "sep_rel1_trk1",
+          releaseId: "rel_1",
+          artistId: "artist_1",
+          trackId: "trk_1",
+          status: "completed",
+          separationModel: "demucs-htdemucs-ft",
+          stems: { vocals: "gs://bucket/vocals.flac", drums: "gs://bucket/drums.mp3" },
+        })),
+        ack: jest.fn(),
+        nack: jest.fn(),
+      };
+      await handler(message);
+
+      expect(message.ack).toHaveBeenCalled();
+      const uploads = mockStorageProvider.upload.mock.calls.map((call: any[]) => [call[1].split(".").pop(), call[2]]);
+      expect(uploads).toEqual([["flac", "audio/flac"], ["mp3", "audio/mpeg"]]);
+      expect(processed).toHaveLength(1);
+      expect(processed[0].modelVersion).toBe("demucs-htdemucs-ft");
+      const stems = processed[0].tracks[0].stems;
+      expect(stems.map((stem: any) => stem.mimeType)).toEqual(["audio/flac", "audio/mpeg"]);
+      for (const stem of stems) expect(stem).not.toHaveProperty("data");
+    });
+  });
+
   describe("analysis results (#2013)", () => {
     let messageHandler: (message: any) => Promise<void>;
     let separationSpies: jest.SpyInstance[];

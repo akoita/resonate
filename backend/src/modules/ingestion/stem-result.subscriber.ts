@@ -18,6 +18,8 @@ import {
 } from "./stem-audio-features";
 import { resolveContainedPath } from "../storage/path_containment";
 import { resolvePubSubRuntimeConfig } from "./pubsub-runtime";
+import { separatedStemMedia } from "../shared/stem-media";
+import { separationModelFrom } from "../shared/stem-source";
 import { CatalogService } from "../catalog/catalog.service";
 
 const TOPIC_RESULTS = "stem-results";
@@ -341,14 +343,14 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
         }
 
         // Upload encrypted stem
-        const storage = await this.storageProvider.upload(data, `${stemId}.mp3`, "audio/mpeg");
+        const media = separatedStemMedia(stemUri);
+        const storage = await this.storageProvider.upload(data, `${stemId}.${media.extension}`, media.mimeType);
 
         stems.push({
           id: stemId,
           uri: storage.uri,
           type,
-          data,
-          mimeType: "audio/mpeg",
+          mimeType: media.mimeType,
           durationSeconds: result.originalStemMeta?.durationSeconds,
           audioFeatures,
           isEncrypted,
@@ -370,8 +372,8 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
     }
 
     // Publish stems.processed event
-    // IMPORTANT: Do NOT include raw `data` buffers — they cause OOM.
-    // In pubsub mode, stems are already uploaded to GCS; only URIs are needed.
+    // The stems carry URIs only: raw buffers in the event (or kept until here,
+    // six per track) cause OOM.
     const processedEvent = {
       eventName: "stems.processed",
       eventVersion: 1,
@@ -379,13 +381,13 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
       releaseId: result.releaseId,
       artistId: result.artistId,
       audioRevision: result.audioRevision,
-      modelVersion: "demucs-htdemucs-6s",
+      modelVersion: separationModelFrom(result.separationModel),
       tracks: [
         {
           id: result.trackId,
           title: result.trackTitle || result.trackId,
           position: result.trackPosition || 0,
-          stems: stems.map(({ data, ...rest }) => rest),
+          stems,
         },
       ] as any,
     } as const;

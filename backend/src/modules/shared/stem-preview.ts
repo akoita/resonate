@@ -19,7 +19,8 @@ import { MP3_MIME_TYPE, stemFileExtension } from "./stem-media";
  * lossless file, then encoding it) is bounded: concurrent requests for one stem
  * share a single transcode, and at most `MAX_CONCURRENT_TRANSCODES` run at once
  * per instance. Beyond that the request is refused with 503 instead of queueing
- * unbounded work; a player retries.
+ * unbounded work; a player retries. A caller may ask to wait for a free slot
+ * instead (`queue`), up to `MAX_QUEUED_TRANSCODES` requests per instance.
  */
 
 const execFileAsync = promisify(execFile);
@@ -29,9 +30,12 @@ const FFMPEG_TIMEOUT_MS = 120_000;
 const FFMPEG_MAX_OUTPUT_BYTES = 128 * 1024 * 1024;
 const CACHE_MAX_ENTRIES = 16;
 export const MAX_CONCURRENT_TRANSCODES = 2;
+export const MAX_QUEUED_TRANSCODES = 24;
 
 const cache = new Map<string, Buffer>();
 const inFlight = new Map<string, Promise<Buffer>>();
+let running = 0;
+const waiting: Array<() => void> = [];
 
 export type StemAudio = { data: Buffer; mimeType: string | null | undefined };
 
@@ -42,6 +46,7 @@ export type StemAudio = { data: Buffer; mimeType: string | null | undefined };
 export async function lossyPreviewFor(
   stemId: string,
   load: () => Promise<StemAudio>,
+  options: { queue?: boolean } = {},
 ): Promise<{ data: Buffer; mimeType: string }> {
   const cached = cache.get(stemId);
   if (cached) {
@@ -51,18 +56,37 @@ export async function lossyPreviewFor(
   }
   let pending = inFlight.get(stemId);
   if (!pending) {
-    if (inFlight.size >= MAX_CONCURRENT_TRANSCODES) {
+    const busy = running >= MAX_CONCURRENT_TRANSCODES;
+    if (busy && (!options.queue || waiting.length >= MAX_QUEUED_TRANSCODES)) {
       throw new ServiceUnavailableException({
         code: "stem_preview_busy",
         message: "Previews are busy right now. Try again in a moment.",
       });
     }
-    pending = load()
-      .then((audio) => transcode(stemId, audio.data, audio.mimeType))
-      .finally(() => inFlight.delete(stemId));
+    pending = withTranscodeSlot(async () => {
+      const audio = await load();
+      return transcode(stemId, audio.data, audio.mimeType);
+    }).finally(() => inFlight.delete(stemId));
     inFlight.set(stemId, pending);
   }
   return { data: await pending, mimeType: MP3_MIME_TYPE };
+}
+
+/** Runs `work` in one of the transcode slots, first come first served. */
+async function withTranscodeSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= MAX_CONCURRENT_TRANSCODES) {
+    // The finished transcode hands its slot over, so `running` stays as it is.
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  } else {
+    running += 1;
+  }
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running -= 1;
+  }
 }
 
 async function transcode(stemId: string, data: Buffer, mimeType: string | null | undefined): Promise<Buffer> {

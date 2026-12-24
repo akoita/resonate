@@ -1,14 +1,16 @@
+import { isPaidLosslessStem } from "../shared/stem-source";
+
 /**
  * Public catalog responses never carry a storage location (#2661).
  *
  * A stem's `uri` names its archive file. Public reads replace it with the
  * backend route a listener may play: the stem's streaming rendition
- * (`/catalog/stems/<id>/blob`) or, for an official stem, its lossy preview
- * (`/catalog/stems/<id>/preview`). Encrypted stems keep their URI: the bytes
+ * (`/catalog/stems/<id>/blob`) or, for a lossless stem buyers pay for, its lossy
+ * preview (`/catalog/stems/<id>/preview`). Encrypted stems keep their URI: the bytes
  * there are ciphertext, and the purchase flow needs the location.
  */
-export function publicStemUri(stem: { id: string; source?: string | null }): string {
-  return stem.source === "official"
+export function publicStemUri(stem: { id: string; source?: string | null; mimeType?: string | null }): string {
+  return isPaidLosslessStem(stem)
     ? `/catalog/stems/${stem.id}/preview`
     : `/catalog/stems/${stem.id}/blob`;
 }
@@ -38,7 +40,14 @@ function rewriteStem(stem: unknown): unknown {
   const record = stem as Record<string, unknown>;
   if (typeof record.id !== "string" || typeof record.uri !== "string") return stem;
   if (record.isEncrypted === true) return stem;
-  return { ...record, uri: publicStemUri({ id: record.id, source: record.source as string | null }) };
+  return {
+    ...record,
+    uri: publicStemUri({
+      id: record.id,
+      source: record.source as string | null,
+      mimeType: record.mimeType as string | null,
+    }),
+  };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
