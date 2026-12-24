@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { AgentEvent } from "../../hooks/useAgentEvents";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { addDjSetTracks, getDjSet, type DjPickNote } from "../../lib/agentDjSet";
@@ -58,6 +59,7 @@ export function useDjFirstPicks({
     whileWaiting,
 }: Options) {
     const { addToast } = useToast();
+    const t = useTranslations("Dj");
     // The session whose first picks should autoplay once they appear. The ref is the synchronous
     // source of truth so the picks play only once; the state drives the catch-up effect.
     const [awaitingAutoplayId, setAwaitingAutoplayId] = useState<string | null>(null);
@@ -132,15 +134,15 @@ export function useDjFirstPicks({
             clearAwaitingAutoplay();
             addToast({
                 type: "info",
-                title: "The DJ found nothing to play yet",
-                message: "Try other filters, or start a session with another quick start.",
+                title: t("toast.nothingTitle"),
+                message: t("toast.nothingBody"),
             });
         }, AUTOPLAY_MAX_WAIT_MS);
         return () => {
             catchUps.forEach(clearTimeout);
             clearTimeout(giveUp);
         };
-    }, [awaitingAutoplayId, refetchHistory, clearAwaitingAutoplay, addToast]);
+    }, [awaitingAutoplayId, refetchHistory, clearAwaitingAutoplay, addToast, t]);
 
     // Picks recorded, or a DJ decision, for a session the panel is waiting on: fetch the picks, or
     // show that the run failed.

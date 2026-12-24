@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyRequest, NEW_ARTISTS_CHIP_KEY, SEED_CHIP_KEY } from "../../lib/agentSessionRequest";
 import type { AgentMyMixPreferences } from "../../lib/api";
-import { initialSetup, PARSE_FAILED_MESSAGE, reduceSetup, type SetupAction, type SetupState } from "./djSetup";
+import { initialSetup, reduceSetup, type SetupAction, type SetupState } from "./djSetup";
 import { SESSION_PRESETS } from "./sessionPresetData";
 
 const focus = SESSION_PRESETS.find((preset) => preset.intent === "Focus")!;
@@ -30,7 +30,7 @@ describe("reduceSetup", () => {
         );
         expect(parsed).toMatchObject({ parsedSentence: "deep house", isParsing: false, request: { genres: ["House"] } });
         const failed = run([{ type: "parse_failed" }], parsed);
-        expect(failed.parseError).toBe(PARSE_FAILED_MESSAGE);
+        expect(failed.parseError).toBe("prompt.parseFailed");
         expect(failed.request).toEqual(parsed.request);
     });
 

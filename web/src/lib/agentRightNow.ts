@@ -1,6 +1,7 @@
 import { hasFilters } from "./agentSessionRequest";
 import { getMyMixLocalContext } from "./agentMyMix";
 import type { AgentNextPreferences, AgentRightNow, ListeningLaneContextKey } from "./api";
+import type { MessageKey, Translator } from "../i18n/translator";
 
 /**
  * "Right now" (#2245): a session with no filters follows the listener's habits
@@ -11,25 +12,30 @@ import type { AgentNextPreferences, AgentRightNow, ListeningLaneContextKey } fro
  * timestamp or a place.
  */
 
-const WEEKDAY_WORDS = { weekday: "weekday", weekend: "weekend" } as const;
+const PHRASE_KEYS: Record<ListeningLaneContextKey, MessageKey<"Dj">> = {
+  "night:weekday": "when.nightWeekday",
+  "night:weekend": "when.nightWeekend",
+  "morning:weekday": "when.morningWeekday",
+  "morning:weekend": "when.morningWeekend",
+  "afternoon:weekday": "when.afternoonWeekday",
+  "afternoon:weekend": "when.afternoonWeekend",
+  "evening:weekday": "when.eveningWeekday",
+  "evening:weekend": "when.eveningWeekend",
+};
 
 /** "weekday-evening": how the bucket reads in a sentence. */
-export function rightNowPhrase(context: ListeningLaneContextKey): string {
-  const [hour, day] = context.split(":") as [string, keyof typeof WEEKDAY_WORDS];
-  return `${WEEKDAY_WORDS[day]}-${hour}`;
+export function rightNowPhrase(context: ListeningLaneContextKey, t: Translator<"Dj">): string {
+  return t(PHRASE_KEYS[context]);
 }
 
 /** The starter's visible reason. A cold start says so and names the fallback: the saved vibes, if there are any. */
-export function rightNowReason(rightNow: AgentRightNow, hasSavedVibes = true): string {
+export function rightNowReason(rightNow: AgentRightNow, hasSavedVibes: boolean, t: Translator<"Dj">): string {
+  const when = rightNowPhrase(rightNow.context, t);
   if (rightNow.status === "ready") {
-    return `Your usual ${rightNowPhrase(rightNow.context)} mix: ${rightNow.highlights.join(", ")}.`;
+    return t("rightNow.ready", { when, highlights: rightNow.highlights.join(", ") });
   }
-  const fallback = hasSavedVibes
-    ? "Your DJ will start from your saved vibes."
-    : "Your DJ will start from the whole catalog.";
-  return rightNow.reason === "no_context_history"
-    ? `Not enough listening history for a ${rightNowPhrase(rightNow.context)} yet. ${fallback}`
-    : `Not enough listening history yet. ${fallback}`;
+  const why = rightNow.reason === "no_context_history" ? t("rightNow.noContext", { when }) : t("rightNow.noHistory");
+  return `${why} ${t(hasSavedVibes ? "rightNow.fromVibes" : "rightNow.fromCatalog")}`;
 }
 
 /**

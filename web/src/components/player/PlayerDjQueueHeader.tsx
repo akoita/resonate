@@ -30,6 +30,7 @@ type ViewProps = {
 /** The header itself; renders nothing without a set or without any of its tracks in the queue. */
 export function PlayerDjQueueHeaderView({ set, queue }: ViewProps) {
     const t = useTranslations("PlayerDj");
+    const tDj = useTranslations("Dj");
     if (!set || !queueHoldsDjSet(set, queue)) return null;
     return (
         <div className="queue-dj-header" data-testid="queue-dj-header">
@@ -38,7 +39,7 @@ export function PlayerDjQueueHeaderView({ set, queue }: ViewProps) {
             </span>
             <div className="queue-dj-header-text">
                 <span className="queue-dj-header-title">{t("name")}</span>
-                <span className="queue-dj-header-summary">{describeDjSetRequest(set.preferences)}</span>
+                <span className="queue-dj-header-summary">{describeDjSetRequest(set.preferences, tDj)}</span>
             </div>
             <Link
                 href={AI_DJ_HREF}

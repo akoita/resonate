@@ -1,20 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../components/auth/AuthGate";
 import DjMeanwhile from "../../components/agent/DjMeanwhile";
 import DjPickRules from "../../components/agent/DjPickRules";
 import "../../styles/ai-dj-page.css";
 
+function PanelLoading() {
+  const t = useTranslations("Dj");
+  return (
+    <div className="aid-loader-wrap">
+      <span className="aid-spinner" />
+      <span>{t("page.loading")}</span>
+    </div>
+  );
+}
+
 /** Loads its own data with the listener's token, so it is client-only. */
 const AgentSessionPanel = dynamic(() => import("../../components/agent/AgentSessionPanel"), {
   ssr: false,
-  loading: () => (
-    <div className="aid-loader-wrap">
-      <span className="aid-spinner" />
-      <span>Loading your DJ…</span>
-    </div>
-  ),
+  loading: PanelLoading,
 });
 
 /**
@@ -23,18 +29,16 @@ const AgentSessionPanel = dynamic(() => import("../../components/agent/AgentSess
  * card that links here.
  */
 export default function AiDjPage() {
+  const t = useTranslations("Dj");
   return (
     <main className="dj-page" aria-labelledby="dj-page-title">
       <header className="dj-page-head">
-        <p className="dj-page-kicker">Listening sessions</p>
-        <h1 id="dj-page-title" className="dj-page-title">Your AI DJ</h1>
-        <p className="dj-page-lede">
-          Say what the session is for. Your DJ builds the queue from artists in the catalog and tells you why each
-          track was picked.
-        </p>
+        <p className="dj-page-kicker">{t("page.kicker")}</p>
+        <h1 id="dj-page-title" className="dj-page-title">{t("page.title")}</h1>
+        <p className="dj-page-lede">{t("page.lede")}</p>
         <DjPickRules />
       </header>
-      <AuthGate title="Sign in, pick a moment, and your DJ starts playing.">
+      <AuthGate title={t("page.gate")}>
         <AgentSessionPanel />
       </AuthGate>
       <DjMeanwhile />

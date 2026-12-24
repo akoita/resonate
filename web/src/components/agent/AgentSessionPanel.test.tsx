@@ -1,3 +1,4 @@
+import messages from "../../i18n/messages/en.json";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -270,7 +271,14 @@ vi.mock("./DjFirstVisit", () => ({
   },
 }));
 vi.mock("./DjNameOffer", () => ({ default: () => "NAME_OFFER" }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", async (importOriginal) => {
+    const original = await importOriginal<typeof import("next-intl")>();
+    const { default: messages } = await import("../../i18n/messages/en.json");
+    return {
+        ...original,
+        useTranslations: (namespace: "Dj") => original.createTranslator({ locale: "en", messages, namespace }),
+    };
+});
 
 import AgentSessionPanel, { starterAutoStartStep, starterLinkMayStart, toIntentPreferences } from "./AgentSessionPanel";
 import { SESSION_PRESETS } from "./sessionPresetData";
@@ -558,7 +566,7 @@ describe("AgentSessionPanel", () => {
       firstVisit.props = undefined;
       const html = render();
       expect(firstVisit.props).toBeUndefined();
-      expect(html).toContain("loadFailed");
+      expect(html).toContain(messages.DjFirstVisit.loadFailed);
       expect(createConfig).not.toHaveBeenCalled();
     });
 
@@ -604,7 +612,7 @@ describe("AgentSessionPanel", () => {
       "agent.session_started",
       expect.objectContaining({ payload: expect.objectContaining({ surface: "home" }) }),
     );
-    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session Started" }));
+    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session started" }));
   });
 
   it("starts a preset exactly as before, plus its request, without overwriting saved vibes (#2036)", async () => {
@@ -1903,7 +1911,7 @@ describe("AgentSessionPanel", () => {
     await captured.onStop?.();
     expect(stopSession).toHaveBeenCalledTimes(1);
     expect(startSession).not.toHaveBeenCalled();
-    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session Stopped" }));
+    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session stopped" }));
   });
 
   it("refetches config and history when refreshKey bumps, not on first mount", () => {
@@ -2333,7 +2341,7 @@ describe("AgentSessionPanel", () => {
         } as Partial<AgentSession>),
       ];
       render();
-      expect(captured.card?.resume?.label).toBe("Jazz · Energy low");
+      expect(captured.card?.resume?.label).toBe("Jazz · Low energy");
       expect(captured.card?.starting).toBe(false);
 
       captured.card?.resume?.onResume();

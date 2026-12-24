@@ -138,7 +138,7 @@ describe("useDjUpNext (#2243)", () => {
     const hook = mount();
     expect(hook.view.now?.id).toBe("now");
     expect(hook.view.upNext.map((entry) => [entry.id, entry.reason])).toEqual([
-      ["n1", "Selected vibe match"],
+      ["n1", "Matches the vibes you chose"],
       ["n2", null],
       ["n3", null],
     ]);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getTasteMemory,
   removeTasteSignalControl,
@@ -185,6 +186,7 @@ export function ListeningLaneSection({
   onHide: (lane: ListeningLane) => void;
   onRestore: (lane: ListeningLane) => void;
 }) {
+  const tDj = useTranslations("Dj");
   return (
     <section className="taste-memory-lanes" data-testid="listening-lanes">
       <h4>Your listening lanes</h4>
@@ -220,7 +222,7 @@ export function ListeningLaneSection({
         </>
       ) : (
         <p data-testid="listening-lanes-empty" data-reason={emptyReason ?? "unknown"}>
-          {myMixNoLanesMessage(emptyReason)}
+          {myMixNoLanesMessage(emptyReason, tDj)}
         </p>
       )}
     </section>

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { AgentNextPreferences, AgentRightNow } from "./api";
 import { withCurrentMyMixContext } from "./agentMyMix";
 import { rightNowPhrase, rightNowReason, withRightNowContext } from "./agentRightNow";
+import { testTranslator } from "../i18n/testTranslator";
+
+const t = testTranslator("Dj");
 
 const EVENING = new Date(2026, 9, 5, 19, 30); // a Monday evening, local time
 const MORNING = new Date(2026, 9, 3, 8, 0); // a Saturday morning, local time
@@ -14,17 +17,17 @@ describe("Right now reason", () => {
       context: "evening:weekday",
       highlights: ["Deep House", "Jazz"],
     };
-    expect(rightNowReason(ready)).toBe("Your usual weekday-evening mix: Deep House, Jazz.");
-    expect(rightNowPhrase("morning:weekend")).toBe("weekend-morning");
-    expect(rightNowPhrase("night:weekday")).toBe("weekday-night");
+    expect(rightNowReason(ready, true, t)).toBe("Your usual weekday-evening mix: Deep House, Jazz.");
+    expect(rightNowPhrase("morning:weekend", t)).toBe("weekend-morning");
+    expect(rightNowPhrase("night:weekday", t)).toBe("weekday-night");
   });
 
   it("says so on a cold start and names the fallback", () => {
-    expect(rightNowReason({ status: "cold_start", context: "evening:weekday", reason: "no_history" })).toBe(
+    expect(rightNowReason({ status: "cold_start", context: "evening:weekday", reason: "no_history" }, true, t)).toBe(
       "Not enough listening history yet. Your DJ will start from your saved vibes.",
     );
     expect(
-      rightNowReason({ status: "cold_start", context: "morning:weekend", reason: "no_context_history" }),
+      rightNowReason({ status: "cold_start", context: "morning:weekend", reason: "no_context_history" }, true, t),
     ).toBe(
       "Not enough listening history for a weekend-morning yet. Your DJ will start from your saved vibes.",
     );

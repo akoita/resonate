@@ -3,18 +3,20 @@ import { chipsFromRequest } from "./agentSessionRequest";
 import type { AgentNextPickResponse, AgentNextPreferences, AgentSessionLicense } from "./api";
 import type { DjPickNote, DjSet } from "./agentDjSet";
 import type { LocalTrack } from "./localLibrary";
+import { presetNameLabel } from "./djPresetLabels";
+import { pickReasonText } from "./djPickReasonText";
+import type { Translator } from "../i18n/translator";
 
 /** How many upcoming DJ picks the Now & Up next card lists (#2243). */
 export const UP_NEXT_COUNT = 3;
 
-/** Shown for a rule-based pick or a fallback; never claims an AI pick (#2075). */
-export const RULES_PICK_LABEL = "Picked from your filters";
-export const AI_PICK_LABEL = "Picked by the AI curator";
-/** Shown when the client has no note on a pick (the session's first picks arrive through history). */
-export const UNNOTED_PICK_LABEL = "Picked for this session";
-
 /** Sentences of the shared vocabulary that say nothing a listener can use. */
 const UNHELPFUL_REASONS = new Set(["Catalog candidate"]);
+
+/** Whether a sentence of the vocabulary tells the listener anything. */
+export function isUsefulReason(line: string): boolean {
+    return line.trim() !== "" && !UNHELPFUL_REASONS.has(line.trim());
+}
 
 /**
  * One plain reason from the server's explanation vocabulary. The pick's free
@@ -23,7 +25,7 @@ const UNHELPFUL_REASONS = new Set(["Catalog candidate"]);
 export function reasonSentence(explanation?: readonly string[]): string | undefined {
     return explanation
         ?.map((line) => (typeof line === "string" ? line.trim() : ""))
-        .find((line) => line && !UNHELPFUL_REASONS.has(line));
+        .find(isUsefulReason);
 }
 
 /** What to remember about each pick of a next-pick response, keyed by track id. */
@@ -69,10 +71,14 @@ export function pickNotesFromLicenses(
     return notes;
 }
 
-/** The kicker for a pick: who chose it, in words that never overclaim. */
-export function pickSourceLabel(note?: DjPickNote): string {
-    if (!note?.source) return UNNOTED_PICK_LABEL;
-    return note.source === "ai" ? AI_PICK_LABEL : RULES_PICK_LABEL;
+/**
+ * The kicker for a pick: who chose it, in words that never overclaim. A
+ * rule-based pick or a fallback never claims an AI pick (#2075), and a pick the
+ * client has no note on says only that it is part of the session.
+ */
+export function pickSourceLabel(note: DjPickNote | undefined, t: Translator<"Dj">): string {
+    if (!note?.source) return t("upNext.sourceUnknown");
+    return t(note.source === "ai" ? "upNext.sourceAi" : "upNext.sourceRules");
 }
 
 export type UpNextItem = {
@@ -98,13 +104,13 @@ export type UpNextView = {
 
 const setId = (track: LocalTrack) => track.catalogTrackId || track.id;
 
-function toItem(track: LocalTrack, queueIndex: number, set: DjSet): UpNextItem {
+function toItem(track: LocalTrack, queueIndex: number, set: DjSet, t: Translator<"Dj">): UpNextItem {
     const id = setId(track);
     const note = set.picks?.[id] ?? set.picks?.[track.id];
     return {
         id,
         title: track.title,
-        artist: track.artist?.trim() || track.creditedArtistName?.trim() || track.albumArtist?.trim() || "Unknown artist",
+        artist: track.artist?.trim() || track.creditedArtistName?.trim() || track.albumArtist?.trim() || t("upNext.unknownArtist"),
         // `track.artistId` is the release's uploading account, not the artist.
         artistId: creditedProfileId({
             artist: track.artist?.trim() || track.creditedArtistName,
@@ -112,8 +118,8 @@ function toItem(track: LocalTrack, queueIndex: number, set: DjSet): UpNextItem {
             creditedArtistName: track.creditedArtistName,
         }),
         artworkUrl: track.remoteArtworkUrl || null,
-        reason: note?.reason ?? null,
-        sourceLabel: pickSourceLabel(note),
+        reason: note?.reason ? pickReasonText(note.reason, t) : null,
+        sourceLabel: pickSourceLabel(note, t),
         queueIndex,
     };
 }
@@ -127,15 +133,24 @@ function inSet(track: LocalTrack, set: DjSet): boolean {
  * what the client knows: the moment or filters the pick matched, else the
  * server's own reason, else that nothing guided the choice yet.
  */
-export function openingLine(title: string, note: DjPickNote | undefined, preferences: AgentNextPreferences): string {
-    const opened = `Your DJ opened with \u201c${title}\u201d`;
+export function openingLine(
+    title: string,
+    note: DjPickNote | undefined,
+    preferences: AgentNextPreferences,
+    t: Translator<"Dj">,
+): string {
     if (note?.matched) {
-        if (preferences.sessionIntentName) return `${opened} because it fits ${preferences.sessionIntentName}.`;
-        const asked = chipsFromRequest(preferences.request).map((chip) => chip.label);
-        if (asked.length > 0) return `${opened} because it matches what you asked for: ${asked.join(", ")}.`;
+        if (preferences.sessionIntentName) {
+            return t("opening.fits", { title, name: presetNameLabel(preferences.sessionIntentName, t) });
+        }
+        const asked = chipsFromRequest(preferences.request, t).map((chip) => chip.label);
+        if (asked.length > 0) return t("opening.matches", { title, asked: asked.join(", ") });
     }
-    if (note?.reason) return `${opened}: ${note.reason.charAt(0).toLowerCase()}${note.reason.slice(1)}.`;
-    return `${opened} as a first guess. Tell it Not this or More like this, and the next picks follow.`;
+    if (note?.reason) {
+        const reason = pickReasonText(note.reason, t);
+        return t("opening.reason", { title, reason: `${reason.charAt(0).toLowerCase()}${reason.slice(1)}` });
+    }
+    return t("opening.guess", { title });
 }
 
 /**
@@ -146,20 +161,21 @@ export function buildUpNext(
     queue: readonly LocalTrack[],
     currentIndex: number,
     set: DjSet | null,
+    t: Translator<"Dj">,
     count: number = UP_NEXT_COUNT,
 ): UpNextView {
     if (!set) return { now: null, upNext: [] };
     const current = currentIndex >= 0 ? queue[currentIndex] : undefined;
-    const now = current && inSet(current, set) ? toItem(current, currentIndex, set) : null;
+    const now = current && inSet(current, set) ? toItem(current, currentIndex, set, t) : null;
     const upNext: UpNextItem[] = [];
     for (let index = Math.max(currentIndex + 1, 0); index < queue.length && upNext.length < count; index += 1) {
         const track = queue[index];
-        if (inSet(track, set)) upNext.push(toItem(track, index, set));
+        if (inSet(track, set)) upNext.push(toItem(track, index, set, t));
     }
     const opens = current !== undefined && now !== null && now.id === set.trackIds[0];
     return {
         now,
         upNext,
-        ...(opens ? { opening: openingLine(now.title, set.picks?.[now.id] ?? set.picks?.[current.id], set.preferences) } : {}),
+        ...(opens ? { opening: openingLine(now.title, set.picks?.[now.id] ?? set.picks?.[current.id], set.preferences, t) } : {}),
     };
 }

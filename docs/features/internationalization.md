@@ -24,7 +24,7 @@ prices change.
 | 2. Language choice | Done: pilot French (France) catalog `fr.json`, locale from the saved choice (cookie), then `Accept-Language`, then English; switch in Settings → Language and in the page footer. Left: French for screens not yet on the catalog (phase 5), a French User Guide | `partial` | [#2935](https://github.com/akoita/resonate/issues/2935) |
 | 3. Formatting | Done: UTC time zone in the request config, `src/i18n/format.ts` (numbers, prices, dates), listener and artist screens off hard-coded `en-US` (Shows money and backer counts, crate watch, Sonic Radar journal, AI DJ history, community profile, artist claim counter), plurals as ICU messages. Left: files on the ratchet list (operator dashboards, admin tools, campaign hero dates, Home live rail, listening stats, Resonance stories); crate watch panel and Sonic Radar journal labels now come from the catalog | `partial` | [#2936](https://github.com/akoita/resonate/issues/2936) |
 | 4. Shared components | Done: player bar, search, sign-in button, chip and gate, confirm dialog, context menu, toasts, About box, update and signup-email prompts, skip link, Session Dock and phone Session sheet, playlist panel, email confirm and unsubscribe pages; email error codes mapped to messages. Server messages and stored notifications are said through `known/<locale>.json`. Left: sentences not in that table yet | `partial` | [#2937](https://github.com/akoita/resonate/issues/2937) |
-| 5. Feature routes | Page by page, listeners' and artists' first screens first. Done: Home and its shelves, the catalog, catalog cards, sign-in and invitations, notifications, the usage question, the player and its queue, the release page (official stems, prices and tags included), the library and playlists. Staff pages (`/admin`) stay in English | `partial` | [#838](https://github.com/akoita/resonate/issues/838) |
+| 5. Feature routes | Page by page, listeners' and artists' first screens first. Done: Home and its shelves, the catalog, catalog cards, sign-in and invitations, notifications, the usage question, the player and its queue, the release page (official stems, prices and tags included), the library and playlists, the AI DJ page (`/dj`), About this track. Left on the AI DJ: Steer and Ask the DJ read and answer in English only, and Settings → AI DJ. Staff pages (`/admin`) stay in English | `partial` | [#838](https://github.com/akoita/resonate/issues/838) |
 
 English and French (France) ship today. French is a preview: every screen already on the catalog is translated, and the rest still shows English until phase 5 moves it.
 
@@ -69,6 +69,10 @@ English and French (France) ship today. French is a preview: every screen alread
   concatenating translated fragments; put the whole sentence in one message
   with placeholders: `"Signed in as {name}. Account menu."`.
 - Plurals and choices use ICU: `"{count, plural, one {# track} other {# tracks}}"`.
+- A value the server or analytics keeps in English (a starter's name, a pick
+  reason) stays as it is; map it to a message where it is shown
+  (`web/src/lib/djPresetLabels.ts`, `web/src/lib/djPickReasonText.ts`), and show
+  one the map does not know unchanged.
 - Keys are camelCase and describe the meaning, not the English text
   (`account.fallbackName`, not `yourAccount`).
 - Data that carries a label (navigation items, route titles) stores the
