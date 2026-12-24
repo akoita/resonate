@@ -126,7 +126,7 @@ export function AddMusicDialog({ tracks, onClose }: { tracks?: LocalTrack[]; onC
             footer={(
                 <>
                     <button type="button" className="local-file-dialog__btn" onClick={onClose}>{tCommon("cancel")}</button>
-                    <button type="submit" form={`${ids}-form`} className="local-file-dialog__btn local-file-dialog__btn--primary">
+                    <button type="submit" form={`${ids}-form`} className="local-file-dialog__btn local-file-dialog__btn--primary" disabled={overview?.blocked === true}>
                         {t("submit", { count })}
                     </button>
                 </>
@@ -134,6 +134,9 @@ export function AddMusicDialog({ tracks, onClose }: { tracks?: LocalTrack[]; onC
         >
             <form id={`${ids}-form`} className="own-music-form" onSubmit={submit} noValidate>
                 <p className="own-music-form__lede">{t("lede")}</p>
+                {overview?.blocked ? (
+                    <p className="local-file-dialog__note local-file-dialog__note--error" role="alert">{t("blocked")}</p>
+                ) : null}
                 {tracks ? (
                     <p className="local-file-dialog__label">{t("tracksChosen", { count })}</p>
                 ) : (

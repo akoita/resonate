@@ -3959,12 +3959,36 @@ export type PersonalUpload = {
 
 export type PersonalUploadOverview = {
   enabled: boolean;
+  /** An operator stopped this account from adding more. What is online keeps playing. */
+  blocked?: boolean;
   usedSeconds: number;
   limitSeconds: number;
   maxFileBytes: number;
   maxTrackSeconds: number;
   extensions: string[];
   uploads: PersonalUpload[];
+};
+
+/** One listener on the operator's view of listeners' own music (#3081). */
+export type AdminPersonalUploadListener = {
+  userId: string;
+  displayName: string | null;
+  email: string | null;
+  usedSeconds: number;
+  files: number;
+  lastAddedAt: string | null;
+  blockedAt: string | null;
+};
+
+/** Room used by listeners' own music. Never what the music is. */
+export type AdminPersonalUploadReport = {
+  enabled: boolean;
+  usedSeconds: number;
+  totalSeconds: number;
+  perListenerSeconds: number;
+  listenerCount: number;
+  files: { ready: number; sending: number; preparing: number; failed: number; waitingDeletion: number };
+  listeners: AdminPersonalUploadListener[];
 };
 
 /** A MusicBrainz release offered by "Look up details" in Edit album (#2538). */
@@ -4980,6 +5004,9 @@ export type AdminAuditAction =
   | "catalog_visibility.artist_set"
   | "catalog_visibility.all_set"
   | "assistant_client.revoked"
+  | "personal_uploads.viewed"
+  | "personal_uploads.block_set"
+  | "personal_uploads.files_removed"
   | "curation.reports_viewed"
   | "catalog_credit.identity_reviewed"
   | "catalog.artist_note_removed"

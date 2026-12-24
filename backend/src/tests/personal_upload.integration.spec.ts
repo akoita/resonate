@@ -23,16 +23,26 @@ import { LibraryService } from "../modules/library/library.service";
 import { PERSONAL_UPLOAD_PART_BYTES } from "../modules/library/personal_upload.config";
 import { PersonalUploadController } from "../modules/library/personal_upload.controller";
 import { PersonalUploadLinkService } from "../modules/library/personal_upload_link.service";
+import { PersonalUploadAdminController } from "../modules/library/personal_upload_admin.controller";
+import { PersonalUploadAdminService } from "../modules/library/personal_upload_admin.service";
+import { RolesGuard } from "../modules/auth/roles.guard";
+import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";
 import { PersonalUploadService } from "../modules/library/personal_upload.service";
 import { AccountClosureService } from "../modules/privacy/account_closure.service";
 import { PersonalDataErasureService } from "../modules/privacy/personal_data_erasure.service";
 import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
 import { StorageProvider } from "../modules/storage/storage_provider";
-import { authToken, createControllerTestApp } from "./e2e-helpers";
+import { authToken, confirmedBearer, createControllerTestApp, expectStepUpRequired } from "./e2e-helpers";
 
 const TEST_PREFIX = `ownmusic_${Date.now()}_`;
 const OWNER = `${TEST_PREFIX}owner`;
 const OTHER = `${TEST_PREFIX}other`;
+jest.mock("../modules/admin_audit/admin_audit_event", () => ({
+  ...jest.requireActual("../modules/admin_audit/admin_audit_event"),
+  writeAdminAuditEvent: jest.fn().mockResolvedValue(undefined),
+}));
+const mockAudit = writeAdminAuditEvent as jest.Mock;
+
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
@@ -91,8 +101,10 @@ describe("personal uploads", () => {
     process.env.LOCAL_STORAGE_PATH = files;
     storage = new LocalStorageProvider();
     app = await createControllerTestApp(
-      [PersonalUploadController, LibraryController],
+      [PersonalUploadController, LibraryController, PersonalUploadAdminController],
       [
+        PersonalUploadAdminService,
+        RolesGuard,
         LibraryService,
         PersonalUploadService,
         PersonalUploadLinkService,
@@ -111,6 +123,7 @@ describe("personal uploads", () => {
 
   afterEach(async () => {
     process.env.PERSONAL_UPLOAD_HOURS = "10";
+    await prisma.user.updateMany({ where: { id: { in: [OWNER, OTHER] } }, data: { personalUploadsBlockedAt: null } });
     await prisma.personalUpload.updateMany({ where: { userId: { in: [OWNER, OTHER] } }, data: { libraryTrackId: null } });
     await service.runSweep();
     await prisma.libraryTrack.deleteMany({ where: { userId: { in: [OWNER, OTHER] } } });
@@ -128,6 +141,88 @@ describe("personal uploads", () => {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  });
+
+  describe("for the operator", () => {
+    const admin = { Authorization: `Bearer ${authToken("admin-1", "admin")}` };
+    const report = () => request(app.getHttpServer()).get("/admin/personal-uploads").set(admin).expect(200);
+
+    it("is for admins only", async () => {
+      for (const who of [as(OWNER), { Authorization: `Bearer ${authToken("op-1", "operator")}` }]) {
+        await request(app.getHttpServer()).get("/admin/personal-uploads").set(who).expect(403);
+        await request(app.getHttpServer())
+          .put(`/admin/personal-uploads/listeners/${OTHER}/block`).set(who).send({ blocked: true }).expect(403);
+        await request(app.getHttpServer()).delete(`/admin/personal-uploads/listeners/${OTHER}/files`).set(who).expect(403);
+      }
+      await request(app.getHttpServer()).get("/admin/personal-uploads").expect(401);
+      expect((await prisma.user.findUnique({ where: { id: OTHER } }))?.personalUploadsBlockedAt).toBeNull();
+    });
+
+    it("shows the room each listener uses, and nothing about the music", async () => {
+      const id = await send(await saveRow(), shortFlac);
+      await service.runSweep();
+      const { body } = await report();
+      const mine = body.listeners.find((listener: { userId: string }) => listener.userId === OWNER);
+      expect(mine).toEqual({
+        userId: OWNER, displayName: null, email: `${OWNER}@test.resonate`,
+        usedSeconds: (await row(id))?.durationSeconds, files: 1, lastAddedAt: expect.any(String), blockedAt: null,
+      });
+      expect(body.usedSeconds).toBeGreaterThanOrEqual(mine.usedSeconds);
+      expect(body.files.ready).toBeGreaterThanOrEqual(1);
+      expect(JSON.stringify(body)).not.toContain("My song");
+      expect(mockAudit).toHaveBeenLastCalledWith(expect.objectContaining({ action: "personal_uploads.viewed" }));
+    });
+
+    it("stops a blocked listener from adding more, while their music still plays", async () => {
+      const id = await send(await saveRow(), shortFlac);
+      await service.runSweep();
+      const { body: open } = await start(await saveRow(), shortFlac).expect(201);
+      await request(app.getHttpServer())
+        .put(`/admin/personal-uploads/listeners/${OWNER}/block`).set(admin).send({ blocked: "yes" }).expect(400);
+      const { body: blocked } = await request(app.getHttpServer())
+        .put(`/admin/personal-uploads/listeners/${OWNER}/block`).set(admin).send({ blocked: true }).expect(200);
+      expect(mockAudit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ action: "personal_uploads.block_set", targetUserId: OWNER, detail: { blocked: true } }),
+      );
+      // Blocking again keeps the first date.
+      const { body: again } = await request(app.getHttpServer())
+        .put(`/admin/personal-uploads/listeners/${OWNER}/block`).set(admin).send({ blocked: true }).expect(200);
+      expect(again.blockedAt).toBe(blocked.blockedAt);
+
+      const refused = await start(await saveRow(), shortFlac).expect(403);
+      expect(refused.body.code).toBe("blocked");
+      // A file that was on its way stops too.
+      expect((await sendPart(open.id, 0, shortFlac).expect(403)).body.code).toBe("blocked");
+      const { body: overview } = await request(app.getHttpServer()).get("/library/uploads").set(as(OWNER)).expect(200);
+      expect(overview.blocked).toBe(true);
+      await request(app.getHttpServer()).get(`/library/uploads/${id}/link`).set(as(OWNER)).expect(200);
+      await start(await saveRow(OTHER), shortFlac, {}, OTHER).expect(201);
+      expect((await report()).body.listeners.find((l: { userId: string }) => l.userId === OWNER).blockedAt).toBe(blocked.blockedAt);
+
+      await request(app.getHttpServer())
+        .put(`/admin/personal-uploads/listeners/${OWNER}/block`).set(admin).send({ blocked: false }).expect(200);
+      await start(await saveRow(), shortFlac).expect(201);
+      await request(app.getHttpServer())
+        .put("/admin/personal-uploads/listeners/nobody/block").set(admin).send({ blocked: true }).expect(404);
+    });
+
+    it("takes one listener's copies offline and deletes the files, not anyone else's", async () => {
+      const mine = await send(await saveRow(), shortFlac);
+      const { body: theirs } = await start(await saveRow(OTHER), shortFlac, {}, OTHER).expect(201);
+      await service.runSweep();
+      // Deleting someone's copies needs a fresh confirmation, not only an admin session.
+      await expectStepUpRequired(app, "delete", `/admin/personal-uploads/listeners/${OWNER}/files`, { userId: "admin-1", role: "admin" });
+      const { body } = await request(app.getHttpServer())
+        .delete(`/admin/personal-uploads/listeners/${OWNER}/files`).set(confirmedBearer("admin-1", "admin")).expect(200);
+      expect(body).toEqual({ userId: OWNER, removed: 1 });
+      expect(mockAudit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ action: "personal_uploads.files_removed", targetUserId: OWNER, detail: { removed: 1 } }),
+      );
+      await service.runSweep();
+      expect(await row(mine)).toBeNull();
+      expect((await row(theirs.id))?.libraryTrackId).not.toBeNull();
+      expect(await prisma.libraryTrack.count({ where: { userId: OWNER } })).toBe(1);
+    });
   });
 
   it("sends a file in parts, prepares it and plays it from a signed link", async () => {

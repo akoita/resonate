@@ -5,11 +5,13 @@ import { AlbumLookupService } from "./album_lookup.service";
 import { CatalogMatchesService } from "./catalog_matches.service";
 import { PersonalUploadController } from "./personal_upload.controller";
 import { PersonalUploadLinkService } from "./personal_upload_link.service";
+import { PersonalUploadAdminController } from "./personal_upload_admin.controller";
+import { PersonalUploadAdminService } from "./personal_upload_admin.service";
 import { PersonalUploadService } from "./personal_upload.service";
 
 @Module({
-    controllers: [LibraryController, PersonalUploadController],
-    providers: [LibraryService, AlbumLookupService, CatalogMatchesService, PersonalUploadLinkService, PersonalUploadService],
+    controllers: [LibraryController, PersonalUploadController, PersonalUploadAdminController],
+    providers: [LibraryService, AlbumLookupService, CatalogMatchesService, PersonalUploadLinkService, PersonalUploadService, PersonalUploadAdminService],
     exports: [LibraryService],
 })
 export class LibraryModule {}
