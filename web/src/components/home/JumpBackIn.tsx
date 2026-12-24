@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import type { RecentPlayItem } from "../../lib/api";
 import {
   formatRecentAge,
+  jumpBadgeLabel,
   mergeJumpBackIn,
   type JumpBackInIcon,
   type JumpBackInItem,
@@ -43,6 +45,7 @@ const REFRESH_MS = 30_000;
 type PlaysState = { status: "loading" } | { status: "ready"; items: RecentPlayItem[] } | { status: "error" };
 
 export function JumpBackInSkeleton() {
+  const t = useTranslations("JumpBackIn");
   return (
     <section
       className="ng-section ng-shelf ng-shelf--skeleton ng-jump"
@@ -51,8 +54,8 @@ export function JumpBackInSkeleton() {
     >
       <header className="ng-shelf__header">
         <div className="ng-shelf__heading">
-          <span className="ng-kicker ng-kicker--primary">Pick up where you left off</span>
-          <h3 className="ng-section-title">Jump back in</h3>
+          <span className="ng-kicker ng-kicker--primary">{t("kicker")}</span>
+          <h3 className="ng-section-title">{t("title")}</h3>
         </div>
       </header>
       <div className="ng-shelf__track">
@@ -125,12 +128,14 @@ export function JumpBackInCard({
   busy: boolean;
   onPlay?: (item: JumpBackInItem) => void;
 }) {
+  const t = useTranslations("JumpBackIn");
   const resumable = item.last === "played" && item.play && "resumeTrackId" in item.play && item.play.resumeTrackId;
-  const verb = item.last === "played" ? "Played" : "Opened";
-  const playLabel = `${resumable ? "Resume" : "Play"} ${item.title}`;
+  const subtitle = item.subtitleKey ? t(item.subtitleKey) : item.subtitle;
+  const verb = item.last === "played" ? t("played") : t("opened");
+  const playLabel = t("playNamed", { resume: resumable ? "yes" : "no", title: item.title });
   return (
     <article className={`ng-jump-card ng-jump-card--${item.kind}`} data-testid="jump-back-in-card">
-      <Link href={item.href} className="ng-jump-card__link" aria-label={`Open ${item.title}, ${item.badge}`}>
+      <Link href={item.href} className="ng-jump-card__link" aria-label={t("openNamed", { title: item.title, badge: jumpBadgeLabel(item.badge, t) })}>
         <span className={`ng-jump-card__art${item.kind === "artist" ? " ng-jump-card__art--round" : ""}`}>
           <JumpBackInArt item={item} />
         </span>
@@ -139,12 +144,12 @@ export function JumpBackInCard({
           <span className="ng-jump-card__meta">
             <span className="ng-jump-card__type">
               <KindIcon icon={item.icon} />
-              {item.badge}
+              {jumpBadgeLabel(item.badge, t)}
             </span>
-            {item.subtitle ? <span className="ng-jump-card__subtitle">{item.subtitle}</span> : null}
+            {subtitle ? <span className="ng-jump-card__subtitle">{subtitle}</span> : null}
           </span>
           <span className="ng-jump-card__age">
-            {verb} {formatRecentAge(item.at, now)}
+            {verb} {formatRecentAge(item.at, now, t)}
             {item.aiDisclosure ? (
               <AiDisclosureBadge disclosure={item.aiDisclosure} aiOnly compact className="ng-jump-card__ai" />
             ) : null}
@@ -156,7 +161,7 @@ export function JumpBackInCard({
           type="button"
           className="ng-jump-card__play"
           aria-label={playLabel}
-          title={resumable ? "Resume where you left off" : "Play"}
+          title={resumable ? t("resumeHint") : t("play")}
           onClick={() => onPlay(item)}
           disabled={busy}
         >
@@ -170,6 +175,7 @@ export function JumpBackInCard({
 }
 
 export function JumpBackIn() {
+  const t = useTranslations("JumpBackIn");
   const { status, sessionChecked, token, userId } = useAuth();
   const { playQueue } = usePlayer();
   const { addToast } = useToast();
@@ -231,17 +237,17 @@ export function JumpBackIn() {
       try {
         const { tracks, startIndex, options } = await resolveJumpBackInPlay(item.play, token);
         if (tracks.length === 0) {
-          addToast({ type: "info", title: "Nothing to play", message: `${item.title} has no playable tracks right now.` });
+          addToast({ type: "info", title: t("nothingTitle"), message: t("nothingMessage", { title: item.title }) });
           return;
         }
         await playQueue(tracks, startIndex, options);
       } catch {
-        addToast({ type: "error", title: "Couldn't start playback", message: `Try opening ${item.title} instead.` });
+        addToast({ type: "error", title: t("failedTitle"), message: t("failedMessage", { title: item.title }) });
       } finally {
         setBusyKey(null);
       }
     },
-    [addToast, playQueue, token],
+    [addToast, playQueue, token, t],
   );
 
   if (!signedIn) {
@@ -261,18 +267,18 @@ export function JumpBackIn() {
   return (
     <>
       <HomeShelf
-        kicker="Pick up where you left off"
+        kicker={t("kicker")}
         kickerTone="primary"
-        title="Jump back in"
+        title={t("title")}
         itemWidth={JUMP_ITEM_WIDTH}
         testId="jump-back-in"
         className="ng-jump"
         meta={
           <button type="button" className="ng-jump__clear" onClick={() => setConfirmClear(true)}>
-            Clear
+            {t("clear")}
           </button>
         }
-        action={{ href: "/listening", label: "Your listening" }}
+        action={{ href: "/listening", label: t("yourListening") }}
       >
         {items.map((item) => (
           <JumpBackInCard
@@ -286,9 +292,9 @@ export function JumpBackIn() {
       </HomeShelf>
       <ConfirmDialog
         isOpen={confirmClear}
-        title="Clear Jump back in?"
-        message="This empties the row on all your devices. Your play history and Your listening stay as they are; to forget plays everywhere, reset taste memory in Settings."
-        confirmLabel="Clear"
+        title={t("clearTitle")}
+        message={t("clearMessage")}
+        confirmLabel={t("clear")}
         onConfirm={async () => {
           setConfirmClear(false);
           if (!token || !userId) return;
@@ -297,8 +303,8 @@ export function JumpBackIn() {
           } catch {
             addToast({
               type: "error",
-              title: "Couldn't clear Jump back in",
-              message: "Nothing was removed. Try again in a moment.",
+              title: t("clearFailedTitle"),
+              message: t("clearFailedMessage"),
             });
           }
         }}

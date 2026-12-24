@@ -24,7 +24,7 @@ prices change.
 | 2. Language choice | Done: pilot French (France) catalog `fr.json`, locale from the saved choice (cookie), then `Accept-Language`, then English; switch in Settings → Language and in the page footer. Left: French for screens not yet on the catalog (phase 5), a French User Guide | `partial` | [#2935](https://github.com/akoita/resonate/issues/2935) |
 | 3. Formatting | Done: UTC time zone in the request config, `src/i18n/format.ts` (numbers, prices, dates), listener and artist screens off hard-coded `en-US` (Shows money and backer counts, crate watch, Sonic Radar journal, AI DJ history, community profile, artist claim counter), plurals as ICU messages. Left: files on the ratchet list (operator dashboards, admin tools, campaign hero dates, Home live rail, listening stats, Resonance stories); crate watch panel and Sonic Radar journal labels now come from the catalog | `partial` | [#2936](https://github.com/akoita/resonate/issues/2936) |
 | 4. Shared components | Done: player bar, search, sign-in button, chip and gate, confirm dialog, context menu, toasts, About box, update and signup-email prompts, skip link, Session Dock and phone Session sheet, playlist panel, email confirm and unsubscribe pages; email error codes mapped to messages. Left: other backend error families and `lib/api.ts` client messages, the notice category names (`NOTICE_CATEGORY_LABELS`) | `partial` | [#2937](https://github.com/akoita/resonate/issues/2937) |
-| 5. Feature routes | Page by page, after phase 4 | `planned` | [#838](https://github.com/akoita/resonate/issues/838) |
+| 5. Feature routes | Page by page, listeners' and artists' first screens first. Done: Home and its shelves, the catalog, catalog cards. Staff pages (`/admin`) stay in English | `partial` | [#838](https://github.com/akoita/resonate/issues/838) |
 
 English and French (France) ship today. French is a preview: every screen already on the catalog is translated, and the rest still shows English until phase 5 moves it.
 
@@ -54,6 +54,9 @@ English and French (France) ship today. French is a preview: every screen alread
 | `web/src/i18n/format.ts` | `formatNumber`, `formatCurrency`, `formatDate` with the active locale; cached `Intl` formatters. |
 | `web/src/i18n/hardcodedLocale.test.ts` | Ratchet: no new hard-coded `en-US`; the legacy list may only shrink. |
 | `web/src/i18n/errors.ts` | `ErrorMessage` (what to say), `useErrorText` (say it in the reader's language); `errorsEnglish.ts` has `englishErrorText` for tests. |
+| `web/src/i18n/useLabels.ts` | Words the whole app shares: release and stem types, short ages ("3h ago"). Counts live under `Labels.count`. |
+| `web/src/i18n/translator.ts` | `Translator<"Home">` for a helper that words something, `MessageKey<"Home">` for a constant that stores a key. |
+| `web/src/i18n/testTranslator.ts` | A namespace's translator for unit tests of those helpers. |
 | `web/src/i18n/testSetup.ts` | Vitest setup: a component rendered without the provider falls back to the English catalog. |
 
 ## Writing messages
@@ -83,6 +86,12 @@ English and French (France) ship today. French is a preview: every screen alread
   as `{ text }`.
 - Catalog, user and model text (track titles, artist names) is never
   translated: it renders as is.
+- A helper outside a component takes the translator as its last argument
+  (`formatStatus(status, t)`); a constant with a label stores `labelKey`.
+- Genre and mood names on catalog music are data and stay as stored. Home's
+  own mood filters are translated.
+- The personalized feed's rails come worded from the server; `HomeFeedRails`
+  says the known kinds from the catalog.
 - When a file is fully migrated, add it to `MIGRATED_FILES` in
   `hardcodedStrings.test.ts`.
 

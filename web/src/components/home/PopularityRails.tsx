@@ -2,12 +2,14 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { type TopArtistItem, type TrendingTrackItem } from "../../lib/api";
 import { artistProfileHref, catalogArtistHref, publicReleaseHref } from "../../lib/artistRoutes";
 import { HomeReleaseArtwork } from "./HomeReleaseArtwork";
 import { HomeShelf, type ShelfTone } from "./HomeShelf";
 import { HomeTile } from "./HomeTile";
 import type { RailState } from "./railState";
+import type { Translator } from "../../i18n/translator";
 
 export type { RailState } from "./railState";
 
@@ -27,30 +29,24 @@ export type { RailState } from "./railState";
 /** User Guide entry explaining which listens count toward the charts (#2229). */
 export const CHARTS_HELP_HREF = "/help/discover-music#charts-listens";
 
-function listenersLabel(count: number) {
-  return `${count} ${count === 1 ? "listener" : "listeners"}`;
+function listenersLabel(count: number, tLabels: Translator<"Labels">) {
+  return tLabels("count.listeners", { count });
 }
 
 function LowDataNotice({ subject, genreLabel }: { subject: string; genreLabel?: string }) {
+  const t = useTranslations("HomeShelves");
   return (
     <p className="ng-play-card__artist ng-popularity-empty" style={{ opacity: 0.75 }}>
-      Not enough listening yet{genreLabel ? ` in ${genreLabel}` : ""} to rank {subject}{" "}
-      honestly — charts appear once more people press play.{" "}
-      <Link
-        href={CHARTS_HELP_HREF}
-        className="ng-popularity-empty__why"
-        aria-label="Why? Which listens count toward the charts"
-      >
-        Why?
-      </Link>
+      {t.rich("charts.lowData", { hasGenre: genreLabel ? "yes" : "no", genreLabel: genreLabel ?? "", subject, why: (chunks) => (<Link href={CHARTS_HELP_HREF} className="ng-popularity-empty__why" aria-label={t("charts.whyLabel")}>{chunks}</Link>) })}
     </p>
   );
 }
 
 function UnavailableNotice() {
+  const t = useTranslations("HomeShelves");
   return (
     <p className="ng-play-card__artist ng-popularity-empty" style={{ opacity: 0.75 }} role="status">
-      Charts are unavailable right now.
+      {t("charts.unavailable")}
     </p>
   );
 }
@@ -84,7 +80,8 @@ function LowDataSection({
 }
 
 function RankBadge({ rank }: { rank: number }) {
-  return <span aria-label={`Rank ${rank}`}>#{rank}</span>;
+  const t = useTranslations("HomeShelves");
+  return <span aria-label={t("charts.rank", { rank })}>#{rank}</span>;
 }
 
 export function TrendingNowRail({
@@ -97,11 +94,13 @@ export function TrendingNowRail({
   /** Offer Play Next / Add to Queue on each tile. Needs the player provider. */
   queueable?: boolean;
 }) {
+  const t = useTranslations("HomeShelves");
+  const tLabels = useTranslations("Labels");
   if (state.status === "loading") return null;
-  const meta = <span className="ng-shelf__meta">Last 7 days</span>;
+  const meta = <span className="ng-shelf__meta">{t("charts.last7Days")}</span>;
   if (state.status === "error") {
     return (
-      <LowDataSection kicker="What listeners play" kickerTone="tertiary" title="Trending Now" meta={meta}>
+      <LowDataSection kicker={t("feed.listenersPlay")} kickerTone="tertiary" title={t("charts.trending")} meta={meta}>
         <UnavailableNotice />
       </LowDataSection>
     );
@@ -109,16 +108,16 @@ export function TrendingNowRail({
   const { items } = state;
   if (items.length === 0) {
     return (
-      <LowDataSection kicker="What listeners play" kickerTone="tertiary" title="Trending Now" meta={meta}>
+      <LowDataSection kicker={t("feed.listenersPlay")} kickerTone="tertiary" title={t("charts.trending")} meta={meta}>
         <LowDataNotice subject="tracks" genreLabel={genreLabel} />
       </LowDataSection>
     );
   }
   return (
     <HomeShelf
-      kicker="What listeners play"
+      kicker={t("feed.listenersPlay")}
       kickerTone="tertiary"
-      title="Trending Now"
+      title={t("charts.trending")}
       meta={meta}
       itemWidth={196}
     >
@@ -145,8 +144,8 @@ export function TrendingNowRail({
             )
           }
           title={item.title}
-          subtitle={item.artist ?? "Unknown"}
-          meta={listenersLabel(item.uniqueListeners)}
+          subtitle={item.artist ?? t("charts.unknown")}
+          meta={listenersLabel(item.uniqueListeners, tLabels)}
           badge={<RankBadge rank={item.rank} />}
           aiDisclosure={item.aiDisclosure}
           queueTarget={
@@ -180,10 +179,12 @@ export function TopArtistsRail({
   /** Newest release cover per artist id, used when `imageUrl` is missing. */
   coverFallbacks?: Record<string, ArtistCoverFallback>;
 }) {
+  const t = useTranslations("HomeShelves");
+  const tLabels = useTranslations("Labels");
   if (state.status === "loading") return null;
   if (state.status === "error") {
     return (
-      <LowDataSection kicker="Most listened, last 7 days" kickerTone="violet" title="Top Artists">
+      <LowDataSection kicker={t("charts.mostListened")} kickerTone="violet" title={t("charts.topArtists")}>
         <UnavailableNotice />
       </LowDataSection>
     );
@@ -191,16 +192,16 @@ export function TopArtistsRail({
   const { items } = state;
   if (items.length === 0) {
     return (
-      <LowDataSection kicker="Most listened, last 7 days" kickerTone="violet" title="Top Artists">
+      <LowDataSection kicker={t("charts.mostListened")} kickerTone="violet" title={t("charts.topArtists")}>
         <LowDataNotice subject="artists" genreLabel={genreLabel} />
       </LowDataSection>
     );
   }
   return (
     <HomeShelf
-      kicker="Most listened, last 7 days"
+      kicker={t("charts.mostListened")}
       kickerTone="violet"
-      title="Top Artists"
+      title={t("charts.topArtists")}
       itemWidth={148}
     >
       {items.map((a) => (
@@ -209,7 +210,7 @@ export function TopArtistsRail({
           shape="round"
           showAiDisclosure={false}
           href={a.artistId ? artistProfileHref(a.artistId) : catalogArtistHref(a.name)}
-          ariaLabel={`Open ${a.name}`}
+          ariaLabel={t("openName", { name: a.name })}
           art={
             <span className="ng-tile__portrait" aria-hidden>
               <span className="ng-tile__initial">{a.name[0]?.toUpperCase() ?? "?"}</span>
@@ -234,7 +235,7 @@ export function TopArtistsRail({
             </span>
           }
           title={a.name}
-          meta={listenersLabel(a.uniqueListeners)}
+          meta={listenersLabel(a.uniqueListeners, tLabels)}
           badge={<RankBadge rank={a.rank} />}
           queueTarget={
             queueable ? { kind: "artistRef", title: a.name, artistId: a.artistId, name: a.name } : undefined

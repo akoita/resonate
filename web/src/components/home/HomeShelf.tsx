@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { useTranslations } from "next-intl";
 
 /*
  * Home v3 shelf — the one section chrome every Home rail uses.
@@ -67,6 +68,7 @@ export function HomeShelf({
   railKind?: string;
   className?: string;
 }) {
+  const t = useTranslations("HomeShelves");
   const trackRef = useRef<HTMLDivElement | null>(null);
   // Set once the visitor scrolls the row themselves; until then the shelf
   // stays pinned to its first tile (see the item-signature effect below).
@@ -171,7 +173,7 @@ export function HomeShelf({
             <button
               type="button"
               className="ng-shelf__nav"
-              aria-label={`Scroll ${title} back`}
+              aria-label={t("scrollBack", { title })}
               onClick={() => scrollByPage(-1)}
               disabled={state.atStart}
             >
@@ -180,7 +182,7 @@ export function HomeShelf({
             <button
               type="button"
               className="ng-shelf__nav"
-              aria-label={`Scroll ${title} forward`}
+              aria-label={t("scrollForward", { title })}
               onClick={() => scrollByPage(1)}
               disabled={state.atEnd}
             >
