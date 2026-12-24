@@ -111,11 +111,11 @@ function getRelativeTime(dateStr: string, tLabels: Translator<"Labels">): string
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
     if (mins < 1) return tLabels("age.now");
-    if (mins < 60) return `${mins}m ago`;
+    if (mins < 60) return tLabels("age.minutes", { count: mins });
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return tLabels("age.hours");
+    if (hrs < 24) return tLabels("age.hours", { count: hrs });
     const days = Math.floor(hrs / 24);
-    if (days < 30) return tLabels("age.days");
+    if (days < 30) return tLabels("age.days", { count: days });
     return new Date(dateStr).toLocaleDateString();
 }
 
