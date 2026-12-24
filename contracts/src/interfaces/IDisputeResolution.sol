@@ -41,4 +41,7 @@ interface IDisputeResolution is IDisputeResolutionEvents {
     function getAssignedJurors(uint256 disputeId) external view returns (address[] memory);
 
     function disputeCount() external view returns (uint256);
+
+    /// @notice True once a resolved ruling can no longer be appealed.
+    function isFinal(uint256 disputeId) external view returns (bool);
 }

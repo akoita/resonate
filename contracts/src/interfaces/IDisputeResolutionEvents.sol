@@ -84,6 +84,7 @@ interface IDisputeResolutionEvents is IAddressGuard, IDisputeGuards {
     error ActiveDisputeExists();
     error AlreadyReported();
     error MaxAppealsReached();
+    error AppealWindowClosed(uint256 disputeId, uint256 closedAt);
     error NotLosingParty();
     error InvalidDisputeStatus();
     error JurorAlreadyRegistered();
