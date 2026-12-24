@@ -8,6 +8,8 @@ import type {
     AgentSessionRequest,
     AgentSessionRequestIgnoredKey,
 } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
+import { presetNameLabel } from "../../lib/djPresetLabels";
 import type { DjSeed } from "../../lib/djSeed";
 import type { SessionPreset } from "./sessionPresetData";
 import { buildSessionPreferences } from "./sessionPreferences";
@@ -56,7 +58,7 @@ export type SessionStartPlan = {
 };
 
 /** How a session starts from the setup: what it sends, what it records and what it says (#2752). */
-export function planSessionStart(setup: SessionSetup): SessionStartPlan {
+export function planSessionStart(setup: SessionSetup, t: Translator<"Dj">): SessionStartPlan {
     const { preset, request, myMix } = setup;
     const starter: StarterOrigin | null = myMix
         ? { row: "for_you", id: "my_mix", edited: false }
@@ -121,16 +123,16 @@ export function planSessionStart(setup: SessionSetup): SessionStartPlan {
             },
         },
         toast: {
-            title: "Session Started",
+            title: t("toast.startedTitle"),
             message: preset
-                ? `${preset.name} is now guiding the queue.`
+                ? t("toast.startedPreset", { name: presetNameLabel(preset.name, t) })
                 : startedFrom === "my_mix"
-                  ? "My Mix is now guiding the queue."
+                  ? t("toast.startedMix")
                   : startedFrom === "right_now"
-                    ? "Your DJ is following your habits for this time of day."
+                    ? t("toast.startedRightNow")
                     : startedFrom === "prompt"
-                      ? "Your DJ is following your filters and will start playing shortly."
-                      : "Your DJ is picking tracks and will start playing shortly.",
+                      ? t("toast.startedPrompt")
+                      : t("toast.startedPlain"),
         },
     };
 }

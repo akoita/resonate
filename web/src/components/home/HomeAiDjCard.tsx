@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { SESSION_PRESETS } from "../agent/sessionPresetData";
+import { presetNameLabel } from "../../lib/djPresetLabels";
 import { AI_DJ_HREF, aiDjStarterHref } from "../../lib/aiDjRoute";
 
 /** The Moments starters (a feel across every genre) fit everyone, so Home offers those. */
@@ -14,6 +15,7 @@ const HOME_STARTERS = SESSION_PRESETS.filter((preset) => preset.group === "mood"
  */
 export default function HomeAiDjCard() {
   const t = useTranslations("HomeShelves");
+  const tDj = useTranslations("Dj");
   return (
     <div className="ng-aidj-card" data-testid="home-ai-dj-card">
       <div className="ng-aidj-card__copy">
@@ -33,7 +35,7 @@ export default function HomeAiDjCard() {
             style={{ "--starter-tone": preset.tone } as CSSProperties}
           >
             <span className="ng-aidj-card__swatch" aria-hidden="true" />
-            <span>{preset.name}</span>
+            <span>{presetNameLabel(preset.name, tDj)}</span>
           </Link>
         ))}
       </nav>

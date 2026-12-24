@@ -49,7 +49,7 @@ import { RemixCta } from "../../../components/remix/RemixCta";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { usePlayer } from "../../../lib/playerContext";
 import { AddToPlaylistModal } from "../../../components/library/AddToPlaylistModal";
-import { START_DJ_FROM_SEED_LABEL, useStartDjFromSeed } from "../../../components/agent/StartDjFromSeedButton";
+import { useStartDjFromSeed } from "../../../components/agent/StartDjFromSeedButton";
 import { MixerConsole } from "../../../components/player/MixerConsole";
 import { QueueActionsButton } from "../../../components/player/QueueActionsButton";
 import { ArtistCampaignLink } from "../../../components/shows/ArtistCampaignLink";
@@ -454,6 +454,7 @@ function ReleaseDetailsContent() {
   const { addToast } = useToast();
   const { token, userId, openAccount, role } = useAuth();
   const t = useTranslations("Release");
+  const tDj = useTranslations("Dj");
   const { releaseType, stemType } = useLabels();
   const locale = useLocale();
   const { surfaces } = useProductSurfaces();
@@ -3103,7 +3104,7 @@ function ReleaseDetailsContent() {
                             },
                             // Seeded AI DJ session (#2244): the DJ starts from this track.
                             {
-                              label: START_DJ_FROM_SEED_LABEL,
+                              label: tDj("startFrom"),
                               icon: "🎧",
                               onClick: () => startDjFromSeed({ kind: "track", id: track.id, label: track.title }),
                             },

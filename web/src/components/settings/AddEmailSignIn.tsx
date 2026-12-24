@@ -6,6 +6,7 @@ import { addEmailSignInMethod, checkEmailSignInMethod } from "../../lib/api";
 import {
   addEmailProblem,
   emailSignerInstallData,
+  emailSignerRemoveData,
   installedEmailSigner,
   passkeyRecordFields,
   waitForEmailSigner,
@@ -127,13 +128,15 @@ type Props = {
   token: string;
   /** Called once the email is recorded, so the list can reload. */
   onAdded: () => void;
+  /** Opens on the address form: the person just removed the old email to replace it. */
+  replacing?: boolean;
 };
 
-export default function AddEmailSignIn({ token, onAdded }: Props) {
+export default function AddEmailSignIn({ token, onAdded, replacing = false }: Props) {
   const ids = useId();
   const { address, kernelAccount } = useAuth();
   const { publicClient, chainId } = useZeroDev();
-  const [step, setStep] = useState<AddEmailStep>("idle");
+  const [step, setStep] = useState<AddEmailStep>(replacing ? "email" : "idle");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<EmailCodeChallenge | null>(null);
@@ -192,9 +195,15 @@ export default function AddEmailSignIn({ token, onAdded }: Props) {
           const validator = await hostedSignerValidator(client, chainId, signer);
           const current = await installedEmailSigner(client, validator.address, account);
           if (current && current.toLowerCase() !== signer.address.toLowerCase()) {
-            throw new Error("This account already has another email sign-in. Removing or replacing it is not available yet.");
+            // An email the list does not show (this block appears only while
+            // none is listed): an earlier try or a removal that stopped half
+            // way. The passkey removes it first, so it cannot stay a hidden
+            // way in.
+            await sendContractTransaction(client, chainId, account, emailSignerRemoveData(validator.address), BigInt(0), account, kernelAccount ?? undefined);
+            const gone = await waitForEmailSigner(client, validator.address, account, null);
+            if (!gone) throw Object.assign(new Error("still_installed"), { code: "still_installed" });
           }
-          if (!current) {
+          if (current?.toLowerCase() !== signer.address.toLowerCase()) {
             const data = await emailSignerInstallData(validator, account);
             await sendContractTransaction(client, chainId, account, data, BigInt(0), account, kernelAccount ?? undefined);
             const installed = await waitForEmailSigner(client, validator.address, account, signer.address);

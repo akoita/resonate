@@ -237,16 +237,17 @@ const ENERGY_RANGES: Record<string, CrateNumberRange> = {
 
 const NUMBER = String.raw`\d{1,3}(?:\.\d+)?`;
 const BPM_RANGE_AFTER = new RegExp(
-  String.raw`(?:\bbetween\s+)?\b(${NUMBER})\s*(?:bpm)?\s*(?:-|to|and)\s*(${NUMBER})\s*bpm\b`,
+  String.raw`(?:\b(?:between|entre|de)\s+)?\b(${NUMBER})\s*(?:bpm)?\s*(?:-|to|and|et|à)\s*(${NUMBER})\s*bpm\b`,
   "gi",
 );
 const BPM_RANGE_BEFORE = new RegExp(
   String.raw`\b(?:bpm|tempo)\s*(?:of|:|=|at|between)?\s*(${NUMBER})\s*(?:-|to|and)\s*(${NUMBER})\b`,
   "gi",
 );
-const BPM_UPPER_CUES = String.raw`under|below|max(?:imum)?|up\s+to|at\s+most|no\s+more\s+than|less\s+than`;
-const BPM_LOWER_CUES = String.raw`over|above|at\s+least|min(?:imum)?|more\s+than|faster\s+than`;
-const BPM_APPROX_CUES = String.raw`around|about|approx(?:imately)?|roughly|circa`;
+// French too: the French AI DJ page words a tempo this way ("moins de 120 BPM").
+const BPM_UPPER_CUES = String.raw`under|below|max(?:imum)?|up\s+to|at\s+most|no\s+more\s+than|less\s+than|pas\s+plus\s+de|moins\s+de|jusqu['’]à|au\s+plus`;
+const BPM_LOWER_CUES = String.raw`over|above|at\s+least|min(?:imum)?|more\s+than|faster\s+than|pas\s+moins\s+de|plus\s+de|au\s+moins|partir\s+de`;
+const BPM_APPROX_CUES = String.raw`around|about|approx(?:imately)?|roughly|circa|autour\s+de|environ|vers`;
 const BPM_SINGLE = new RegExp(
   String.raw`(?:(?:\b(${BPM_UPPER_CUES})|\b(${BPM_LOWER_CUES})|\b(${BPM_APPROX_CUES})|(~))\s*)?\b(${NUMBER})\s*bpm\b`,
   "gi",

@@ -166,7 +166,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English.",
+            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English, and Steer the DJ and Ask the DJ understand English only.",
           },
           {
             kind: "steps",
@@ -980,11 +980,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "sign-in-and-lost-device",
     title: "Sign in on any device, and if you lose one",
     summary:
-      "How the sign-in window works, how to keep several accounts apart, how to add email sign-in to a passkey account, and what to do when a device is lost.",
+      "How the sign-in window works, how to keep several accounts apart, how to add, change or remove email sign-in on a passkey account, and what to do when a device is lost.",
     category: "account",
     audiences: ["everyone"],
     status: "partial",
-    keywords: ["sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
+    keywords: ["change email sign-in", "remove email sign-in", "replace email", "lost mailbox", "sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
     sections: [
       {
         id: "ways-in",
@@ -1103,6 +1103,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "change-email",
+        heading: "Change or remove the email way in",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "On a passkey account, your passkey approves any change to the email way in. Sign in with your passkey first, then open Settings → Sign-in methods.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Use another email", description: "Your passkey removes the current address, then you add the new one as in Add email sign-in. Until you finish, your passkey is the only way in." },
+              { term: "Remove email sign-in", description: "The code stops opening your account and your passkey becomes the only way in." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Each change takes one approval with your passkey and up to a minute. Keep the page open.",
+              "We send you a notice for every change, so you would notice one you did not make.",
+              "Lost the mailbox? Sign in with your passkey and choose Use another email.",
+            ],
+          },
+        ],
+      },
+      {
         id: "new-device",
         heading: "Signing in on a new device",
         blocks: [
@@ -1147,7 +1172,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Replacing a lost passkey, or removing or changing the email way in. These will come with a waiting period and a notice, so nobody can swap your ways in unnoticed.",
+              "A waiting period before a change to your ways in takes effect, with a way to cancel it. For now a change applies at once, and you get a notice.",
               "Signing out other devices from Settings.",
               "Google sign-in.",
               "Quick checkout when signed in with email. The standard checkout works.",
@@ -1157,7 +1182,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     appLinks: [
-      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in and add email sign-in." },
+      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in, and add, change or remove email sign-in." },
       { label: "Email notices", href: "/settings?section=email", description: "The address for required notices, separate from sign-in." },
     ],
     related: ["getting-started", "smart-wallet", "troubleshooting"],
@@ -2025,7 +2050,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "The first time, tap a moment, such as Discover something new, Focus or Late night, or type a few words and press Play. The music starts, with nothing to set up.",
               "After that, tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
               "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
-              "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
+              "Press Stop session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
             ],
           },
           { kind: "subheading", text: "Good to know" },
@@ -2040,7 +2065,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
               "Once a session is live, Start session becomes Update session.",
               "Before a session starts, Resume restarts your last session's starter or filters in one tap. It is not offered for My Mix or a session started from a track, artist or playlist.",
-              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session History shows it as ended. A session left open in a closed tab never blocks you.",
+              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session history shows it as ended. A session left open in a closed tab never blocks you.",
               "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
             ],
           },
@@ -2076,7 +2101,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               ["How your DJ picks", "Under the title", "The rules your DJ follows."],
               ["What's this session for?", "Left column", "Starters, the session box, filter chips and Fine-tune."],
               ["Now & Up next", "Right column, stays in view as you scroll", "Your DJ's status, the track playing, the next picks, Ask the DJ and About this track."],
-              ["Session History", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
+              ["Session history", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
             ],
           },
           { kind: "paragraph", text: "On a phone the columns stack." },
@@ -2540,11 +2565,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       {
         id: "session-history",
-        heading: "Session History",
+        heading: "Session history",
         blocks: [
           {
             kind: "paragraph",
-            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
+            text: "Session history on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
           },
           {
             kind: "list",
