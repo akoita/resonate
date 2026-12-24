@@ -1,10 +1,13 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import type { MouseEvent, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { formatDraftCost } from "../../lib/remixFormat";
 import { provenanceChip } from "../../lib/remixIntent";
 import { peaksToSvgPath } from "./RemixSessionLanes";
 import { activeLocale } from "../../i18n/format";
+import type { Translator } from "../../i18n/translator";
 
 export type RemixDraftStatus = "queued" | "failed" | "completed" | "no_output";
 
@@ -41,9 +44,9 @@ export type RemixCurrentDraft = {
  * It must stay true to the code: the mark is a random token that points at
  * the render record of this project, and holds no name, wallet or email.
  */
-export const WATERMARK_DISCLOSURE =
-  "This draft carries an inaudible Resonate mark. Every export and the published track keep it. The mark identifies this remix project and the license it was made under, not you: it holds no name, wallet or email.";
-export const WATERMARK_DISCLOSURE_LINK_LABEL = "How the mark works";
+export const WATERMARK_DISCLOSURE: Parameters<Translator<"Remix">>[0] =
+  "drafts.watermark";
+export const WATERMARK_DISCLOSURE_LINK_LABEL: Parameters<Translator<"Remix">>[0] = "drafts.watermarkLink";
 export const WATERMARK_DISCLOSURE_HREF = "/help/remix-studio";
 
 export type RemixDraftVersion = {
@@ -106,8 +109,8 @@ export type RemixDraftsPanelProps = {
 };
 
 /** Delete-version confirm copy (#1910). */
-export const DELETE_VERSION_CONFIRM_TITLE = "Delete this version?";
-export const DELETE_VERSION_CONFIRM_MESSAGE = "This can't be undone.";
+export const DELETE_VERSION_CONFIRM_TITLE: Parameters<Translator<"Remix">>[0] = "drafts.deleteAsk";
+export const DELETE_VERSION_CONFIRM_MESSAGE: Parameters<Translator<"Remix">>[0] = "drafts.deleteBody";
 
 /**
  * Optimistic version deletes (#1910): job ids whose delete is in flight.
@@ -143,12 +146,13 @@ export function visibleDraftVersions<T extends { jobId: string }>(
 /** The delete button's accessible name: when the version was made. */
 export function deleteVersionLabel(
   version: Pick<RemixDraftVersion, "label" | "completedAt">,
+  t: Translator<"Remix">,
   now?: number,
 ): string {
-  const when = formatCompletedAt(version.completedAt, now);
+  const when = formatCompletedAt(version.completedAt, now, t);
   return when
-    ? `Delete version from ${when}`
-    : `Delete version: ${version.label}`;
+    ? t("drafts.deleteFrom", { when })
+    : t("drafts.deleteLabel", { label: version.label });
 }
 
 /**
@@ -157,16 +161,16 @@ export function deleteVersionLabel(
  */
 export function formatCompletedAt(
   iso: string | null | undefined,
-  now: number = Date.now(),
+  now: number = Date.now(), t: Translator<"Remix">,
 ): string | null {
   if (!iso) return null;
   const at = new Date(iso);
   const time = at.getTime();
   if (!Number.isFinite(time)) return null;
   const elapsedSec = (now - time) / 1000;
-  if (elapsedSec < 60) return "just now";
-  if (elapsedSec < 3600) return `${Math.floor(elapsedSec / 60)} min ago`;
-  if (elapsedSec < 86400) return `${Math.floor(elapsedSec / 3600)} h ago`;
+  if (elapsedSec < 60) return t("justNow");
+  if (elapsedSec < 3600) return t("minAgo", { elapsedSec: Math.floor(elapsedSec / 60) });
+  if (elapsedSec < 86400) return t("hoursAgo", { elapsedSec: Math.floor(elapsedSec / 3600) });
   return at.toLocaleString(activeLocale(), {
     month: "short",
     day: "numeric",
@@ -195,9 +199,9 @@ export function gatedClickHandler(action: {
   };
 }
 
-function playLabel(state: { playing: boolean; loading: boolean }): string {
-  if (state.loading) return "Loading…";
-  return state.playing ? "Stop" : "Play";
+function playLabel(state: { playing: boolean; loading: boolean }, t: Translator<"Remix">): string {
+  if (state.loading) return t("loading");
+  return state.playing ? t("stop") : t("playWord");
 }
 
 /**
@@ -207,11 +211,12 @@ function playLabel(state: { playing: boolean; loading: boolean }): string {
  */
 export function draftProvenanceChip(
   grounding: string | null | undefined,
+  t: Translator<"Remix">,
   addedParts?: readonly string[] | null,
 ): ReturnType<typeof provenanceChip> {
   const chip = provenanceChip(grounding);
   if (chip && grounding === "stem_audio" && addedParts?.includes("beat")) {
-    return { ...chip, label: "Your stems + your beat" };
+    return { ...chip, label: t("drafts.yourStems") };
   }
   return chip;
 }
@@ -223,7 +228,9 @@ function ProvenanceChip({
   grounding: string | null;
   addedParts?: readonly string[] | null;
 }) {
-  const chip = draftProvenanceChip(grounding, addedParts);
+  const t = useTranslations("Remix");
+  const say = useKnownText();
+  const chip = draftProvenanceChip(grounding, t, addedParts);
   if (!chip) return null;
   return (
     <span
@@ -233,7 +240,7 @@ function ProvenanceChip({
           : "border-ds-primary/40 bg-ds-primary-container/10 text-ds-primary"
       }`}
     >
-      {chip.label}
+      {say(chip.label)}
     </span>
   );
 }
@@ -266,9 +273,10 @@ function CurrentDraftCard({
   /** Publish/Export row, rendered as the card footer. */
   footer: ReactNode;
 }) {
+  const t = useTranslations("Remix");
   const settled = draft.status === "completed" || draft.status === "no_output";
   const cost = settled ? formatDraftCost(draft.costUsd) : null;
-  const when = settled ? formatCompletedAt(draft.completedAt, now) : null;
+  const when = settled ? formatCompletedAt(draft.completedAt, now, t) : null;
   return (
     <div
       className={`rounded-md border border-zinc-800 bg-zinc-950 p-4 remix-current-draft remix-current-draft--${draft.status}`}
@@ -291,20 +299,20 @@ function CurrentDraftCard({
           {draft.status === "queued" && (
             <p role="status" className="mt-2 text-sm text-zinc-300 remix-draft-queued">
               <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-neutral-300 align-middle" />
-              In progress — your draft appears here when it&apos;s ready.
+              {t("drafts.inProgress")}
             </p>
           )}
           {draft.status === "failed" && (
             <div className="mt-2 text-sm remix-draft-failed">
               <p className="text-red-300">
-                {draft.failureMessage ?? "Generation failed. Please try again later."}
+                {draft.failureMessage ?? t("drafts.failed")}
               </p>
-              <p className="mt-1 text-xs text-zinc-500">Retry from the Create panel.</p>
+              <p className="mt-1 text-xs text-zinc-500">{t("drafts.retry")}</p>
             </div>
           )}
           {draft.status === "no_output" && (
             <p className="mt-2 text-xs text-zinc-500 remix-draft-no-output">
-              This draft has no playable output yet.
+              {t("drafts.noOutput")}
             </p>
           )}
 
@@ -316,7 +324,7 @@ function CurrentDraftCard({
           {settled && draft.groundingDetail && (
             <details className="mt-2 text-xs remix-generation-grounding">
               <summary className="cursor-pointer text-zinc-500 hover:text-zinc-300">
-                How this draft was made
+                {t("drafts.how")}
               </summary>
               <p className="mt-1 text-zinc-400">{draft.groundingDetail}</p>
             </details>
@@ -326,11 +334,11 @@ function CurrentDraftCard({
           <button
             type="button"
             className="ui-btn ui-btn-ghost shrink-0 self-start remix-draft-playback-btn"
-            aria-label={draft.playing ? "Stop draft" : "Play draft"}
+            aria-label={draft.playing ? t("drafts.stopAria") : t("drafts.playAria")}
             aria-busy={draft.loading || undefined}
             onClick={onPlay}
           >
-            {playLabel(draft)}
+            {playLabel(draft, t)}
           </button>
         )}
       </div>
@@ -345,6 +353,7 @@ function CurrentDraftCard({
 }
 
 export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
+  const t = useTranslations("Remix");
   const {
     current,
     versions,
@@ -362,9 +371,9 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
   return (
     <section
       className="bg-zinc-900 border border-zinc-800 rounded-lg p-5 remix-drafts-panel"
-      aria-label="Drafts"
+      aria-label={t("drafts.title")}
     >
-      <h2 className="text-lg font-semibold text-white mb-3">Drafts</h2>
+      <h2 className="text-lg font-semibold text-white mb-3">{t("drafts.title")}</h2>
 
       {current ? (
         <CurrentDraftCard
@@ -385,7 +394,7 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
                     data-reason-code={publish.enabled ? undefined : publish.reasonCode}
                     onClick={gatedClickHandler(publish)}
                   >
-                    {publish.busy ? "Publishing..." : "Publish on Resonate"}
+                    {publish.busy ? t("drafts.publishing") : t("drafts.publish")}
                   </button>
                   {exportAction.enabled ? (
                     <button
@@ -394,7 +403,7 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
                       aria-busy={exportAction.busy || undefined}
                       onClick={gatedClickHandler(exportAction)}
                     >
-                      {exportAction.busy ? "Exporting..." : "Export audio"}
+                      {exportAction.busy ? t("exporting") : t("drafts.exportAudio")}
                     </button>
                   ) : (
                     // Honest locked state (#1323): the click records the demand
@@ -407,7 +416,7 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
                       className="ui-btn ui-btn-ghost ui-btn-sm opacity-60 cursor-not-allowed remix-action-unavailable remix-action-unavailable--export"
                       onClick={gatedClickHandler(exportAction)}
                     >
-                      {exportAction.busy ? "Exporting..." : "Export audio"}
+                      {exportAction.busy ? t("exporting") : t("drafts.exportAudio")}
                       {exportAction.reason && (
                         <span className="sr-only"> — {exportAction.reason}</span>
                       )}
@@ -424,7 +433,7 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
                       title={stemsExport.enabled ? undefined : (stemsExport.reason ?? undefined)}
                       onClick={gatedClickHandler(stemsExport)}
                     >
-                      {stemsExport.busy ? "Exporting..." : "Export stems"}
+                      {stemsExport.busy ? t("exporting") : t("drafts.exportStems")}
                       {!stemsExport.enabled && stemsExport.reason && (
                         <span className="sr-only"> — {stemsExport.reason}</span>
                       )}
@@ -436,9 +445,9 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
                     className="mt-2 text-xs text-zinc-500 remix-watermark-disclosure"
                     role="note"
                   >
-                    {WATERMARK_DISCLOSURE}{" "}
+                    {t(WATERMARK_DISCLOSURE)}{" "}
                     <a className="underline" href={WATERMARK_DISCLOSURE_HREF}>
-                      {WATERMARK_DISCLOSURE_LINK_LABEL}
+                      {t(WATERMARK_DISCLOSURE_LINK_LABEL)}
                     </a>
                   </p>
                 )}
@@ -464,11 +473,11 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
 
       {versions.length > 0 && (
         <div className="mt-5 remix-draft-versions">
-          <div className="text-xs text-zinc-500 mb-2">Previous versions</div>
+          <div className="text-xs text-zinc-500 mb-2">{t("drafts.previous")}</div>
           <ul className="space-y-1.5">
             {versions.map((version) => {
               const cost = formatDraftCost(version.costUsd);
-              const when = formatCompletedAt(version.completedAt, now);
+              const when = formatCompletedAt(version.completedAt, now, t);
               return (
                 <li
                   key={version.jobId}
@@ -493,18 +502,18 @@ export function RemixDraftsPanel(props: RemixDraftsPanelProps) {
                   <button
                     type="button"
                     className="ui-btn ui-btn-ghost ui-btn-sm shrink-0 remix-draft-version-btn"
-                    aria-label={`${version.playing ? "Stop" : "Play"} ${version.label}`}
+                    aria-label={t("drafts.versionAria", { isPlaying: (version.playing) ? "yes" : "no", label: version.label })}
                     aria-busy={version.loading || undefined}
                     onClick={() => onPlayVersion(version.jobId)}
                   >
-                    {playLabel(version)}
+                    {playLabel(version, t)}
                   </button>
                   {onRequestDeleteVersion && !published && (
                     <button
                       type="button"
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-transparent text-zinc-500 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 remix-draft-version-delete"
-                      aria-label={deleteVersionLabel(version, now)}
-                      title="Delete this version"
+                      aria-label={deleteVersionLabel(version, t, now)}
+                      title={t("drafts.deleteTitle")}
                       onClick={() => onRequestDeleteVersion(version.jobId)}
                     >
                       <svg

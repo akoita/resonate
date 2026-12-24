@@ -24,6 +24,9 @@ import {
   type TierListingInput,
 } from "./multiTierListing";
 import type { PaymentAsset } from "./payments";
+import { testTranslator } from "../i18n/testTranslator";
+
+const tListing = testTranslator("Listing");
 
 const USDC = {
   assetId: "usdc",
@@ -299,13 +302,13 @@ describe("buildTierNotifyPayload", () => {
 
 describe("describeTierPlan", () => {
   it("states tiers, editions and minting in plain words", () => {
-    expect(describeTierPlan({ tierCount: 2, totalAmount: 2n, mintAmount: 1n, mode: "list" })).toBe(
+    expect(describeTierPlan({ tierCount: 2, totalAmount: 2n, mintAmount: 1n, mode: "list" }, tListing)).toBe(
       "Lists 2 license tiers (2 editions); mints 1 more edition to cover them, in one confirmation.",
     );
-    expect(describeTierPlan({ tierCount: 1, totalAmount: 1n, mintAmount: 0n, mode: "list" })).toBe(
+    expect(describeTierPlan({ tierCount: 1, totalAmount: 1n, mintAmount: 0n, mode: "list" }, tListing)).toBe(
       "Lists 1 license tier (1 edition) in one confirmation.",
     );
-    expect(describeTierPlan({ tierCount: 3, totalAmount: 3n, mintAmount: 3n, mode: "mint" })).toBe(
+    expect(describeTierPlan({ tierCount: 3, totalAmount: 3n, mintAmount: 3n, mode: "mint" }, tListing)).toBe(
       "Mints 3 editions and lists 3 license tiers in one confirmation.",
     );
   });

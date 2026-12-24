@@ -1,7 +1,9 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { peaksToSvgPath } from "./RemixSessionLanes";
 import {
   MOOD_KEY_STEP,
@@ -15,6 +17,7 @@ import {
 } from "../../lib/remixPlay";
 import type { RemixVibeId } from "../../lib/remixFx";
 import "../../styles/remix-play.css";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * Remix Studio Play view (Vision Sprint 69, #2944): one screen to play with
@@ -27,9 +30,9 @@ import "../../styles/remix-play.css";
 // ---------------------------------------------------------------------------
 // Hold to hear the original (#2947): shared with the Studio view.
 
-export const HOLD_ORIGINAL_LABEL = "Hold to hear the original";
-export const HOLD_ORIGINAL_UNAVAILABLE =
-  "The original full mix isn't in this session, so there's nothing to compare with.";
+export const HOLD_ORIGINAL_LABEL: Parameters<Translator<"Remix">>[0] = "play.holdOriginal";
+export const HOLD_ORIGINAL_UNAVAILABLE: Parameters<Translator<"Remix">>[0] =
+  "play.holdUnavailable";
 
 export type HoldOriginalButtonProps = {
   available: boolean;
@@ -49,6 +52,7 @@ export function HoldOriginalButton({
   onHoldChange,
   className = "",
 }: HoldOriginalButtonProps) {
+  const t = useTranslations("Remix");
   const release = () => {
     if (holding) onHoldChange(false);
   };
@@ -57,7 +61,7 @@ export function HoldOriginalButton({
       type="button"
       aria-pressed={holding}
       aria-disabled={!available || undefined}
-      title={available ? `${HOLD_ORIGINAL_LABEL} (or hold O)` : HOLD_ORIGINAL_UNAVAILABLE}
+      title={available ? t("play.holdTitle", { HOLD_ORIGINAL_LABEL: t(HOLD_ORIGINAL_LABEL) }) : t(HOLD_ORIGINAL_UNAVAILABLE)}
       className={`remix-hold-original ${holding ? "is-holding" : ""} ${
         available ? "" : "opacity-50 cursor-not-allowed"
       } ${className}`}
@@ -87,16 +91,16 @@ export function HoldOriginalButton({
     >
       <span aria-hidden="true" className="remix-hold-original-dot" />
       {holding ? (
-        "Hearing the original"
+        t("play.hearingOriginal")
       ) : (
         <>
-          <span className="remix-hold-long">{HOLD_ORIGINAL_LABEL}</span>
+          <span className="remix-hold-long">{t(HOLD_ORIGINAL_LABEL)}</span>
           <span className="remix-hold-short" aria-hidden="true">
-            Hold for original
+            {t("play.holdShort")}
           </span>
         </>
       )}
-      {!available && <span className="sr-only"> — {HOLD_ORIGINAL_UNAVAILABLE}</span>}
+      {!available && <span className="sr-only"> — {t(HOLD_ORIGINAL_UNAVAILABLE)}</span>}
     </button>
   );
 }
@@ -211,6 +215,8 @@ function VibeCards({
   onAudition(vibeId: RemixVibeId | null, canStart?: boolean): void;
   onApply(vibeId: RemixVibeId): void;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const hoverTimer = useRef<number | null>(null);
   const clearHover = () => {
     if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
@@ -218,7 +224,7 @@ function VibeCards({
   };
   useEffect(() => clearHover, []);
   return (
-    <ul className="remix-play-vibes" aria-label="Vibes">
+    <ul className="remix-play-vibes" aria-label={t("play.vibesAria")}>
       {PLAY_VIBES.map((vibe) => {
         const active = vibe.id === activeVibeId;
         const suggested = !activeVibeId && vibe.id === suggestedVibeId;
@@ -264,12 +270,12 @@ function VibeCards({
                 onApply(vibe.id);
               }}
             >
-              <span className="remix-play-vibe-name">{vibe.label}</span>
+              <span className="remix-play-vibe-name">{say(vibe.label)}</span>
               <span className="remix-play-vibe-desc">{vibe.description}</span>
-              {suggested && <span className="remix-play-vibe-badge">Try this first</span>}
-              {active && <span className="remix-play-vibe-badge">On</span>}
+              {suggested && <span className="remix-play-vibe-badge">{t("play.tryFirst")}</span>}
+              {active && <span className="remix-play-vibe-badge">{t("play.on")}</span>}
               {auditioning && !active && (
-                <span className="remix-play-vibe-badge">Listening…</span>
+                <span className="remix-play-vibe-badge">{t("play.listening")}</span>
               )}
             </button>
           </li>
@@ -295,6 +301,7 @@ export function MoodPad({
   /** The drag or key press ended. */
   onCommit?(point: MoodPoint): void;
 }) {
+  const t = useTranslations("Remix");
   const padRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const labelId = useId();
@@ -333,7 +340,7 @@ export function MoodPad({
   return (
     <div className="remix-mood">
       <div id={labelId} className="remix-mood-title">
-        Mood pad <span className="remix-mood-value">{text}</span>
+        {t("play.moodPad")}{" "}<span className="remix-mood-value">{text}</span>
       </div>
       <div
         ref={padRef}
@@ -369,10 +376,10 @@ export function MoodPad({
         onLostPointerCapture={() => setDragging(false)}
         onKeyDown={handleKey}
       >
-        <span className="remix-mood-axis remix-mood-axis--left">Chill</span>
-        <span className="remix-mood-axis remix-mood-axis--right">Hype</span>
-        <span className="remix-mood-axis remix-mood-axis--top">Bright</span>
-        <span className="remix-mood-axis remix-mood-axis--bottom">Dark</span>
+        <span className="remix-mood-axis remix-mood-axis--left">{t("play.chill")}</span>
+        <span className="remix-mood-axis remix-mood-axis--right">{t("play.hype")}</span>
+        <span className="remix-mood-axis remix-mood-axis--top">{t("play.bright")}</span>
+        <span className="remix-mood-axis remix-mood-axis--bottom">{t("play.dark")}</span>
         <span aria-hidden="true" className="remix-mood-cross" />
         <span aria-hidden="true" className="remix-mood-thumb" style={{ left, top }} />
       </div>
@@ -390,13 +397,14 @@ export function SurpriseMeButton({
   locked: boolean;
   onRoll(): void;
 }) {
+  const t = useTranslations("Remix");
   return (
     <button type="button" disabled={locked} className="remix-surprise-roll" onClick={onRoll}>
       <span aria-hidden="true" className="remix-surprise-die">
         ⚄
       </span>
       <span>
-        Surprise<span className="remix-surprise-word"> me</span>
+        {t("play.surprise")}<span className="remix-surprise-word">{" "}{t("play.me")}</span>
       </span>
     </button>
   );
@@ -412,17 +420,18 @@ export function SurpriseHistory({
   locked: boolean;
   onReturn(roll: SurpriseRoll): void;
 }) {
+  const t = useTranslations("Remix");
   const [latest, ...earlier] = history;
   return (
     <div className="remix-surprise">
       <div aria-live="polite" className="remix-surprise-latest">
         {latest
-          ? `Rolled: ${surpriseLabel(latest)}`
-          : "Surprise me rolls a vibe, and sometimes a new song shape or a beat."}
+          ? t("play.rolled", { surpriseLabel: surpriseLabel(latest) })
+          : t("play.surpriseHint")}
       </div>
       {earlier.length > 0 && (
         <details className="remix-surprise-history">
-          <summary>Earlier rolls ({earlier.length})</summary>
+          <summary>{t("play.earlier", { count: earlier.length })}</summary>
           <ul>
             {earlier.map((roll, index) => (
               <li key={`${surpriseLabel(roll)}-${index}`}>
@@ -473,17 +482,18 @@ export type RemixPlayViewProps = {
 };
 
 export function RemixPlayView(props: RemixPlayViewProps) {
+  const t = useTranslations("Remix");
   const playing = props.status === "playing";
   const playLabel =
     props.status === "loading"
-      ? "Loading…"
+      ? t("loading")
       : playing
-        ? "Pause"
+        ? t("pause")
         : !props.activeVibeId && props.suggestedVibeId
-          ? "Play with the suggested vibe"
-          : "Play";
+          ? t("play.playSuggested")
+          : t("playWord");
   return (
-    <section className="remix-play" aria-label="Play">
+    <section className="remix-play" aria-label={t("playWord")}>
       <div className="remix-play-stage">
         <PlayWaveform
           peaks={props.peaks}
@@ -510,12 +520,12 @@ export function RemixPlayView(props: RemixPlayViewProps) {
 
       <div className="remix-play-body">
         <div className="remix-play-vibes-wrap">
-          <h2 className="remix-play-heading">Pick a vibe</h2>
+          <h2 className="remix-play-heading">{t("play.pick")}</h2>
           <p className="remix-play-hint">
             <span className="remix-play-hint-pointer">
-              Hover or focus a card to hear it, click to keep it.
+              {t("play.hoverHint")}
             </span>
-            <span className="remix-play-hint-touch">Tap a card to hear it and keep it.</span>
+            <span className="remix-play-hint-touch">{t("play.tapHint")}</span>
           </p>
           <VibeCards
             activeVibeId={props.activeVibeId}
@@ -536,7 +546,7 @@ export function RemixPlayView(props: RemixPlayViewProps) {
           <MoodPad value={props.mood} locked={props.locked} onChange={props.onMoodChange} />
           <div className="remix-play-primary">{props.primary}</div>
           <button type="button" className="remix-play-open-studio" onClick={props.onOpenStudio}>
-            Want more control? Open the Studio view
+            {t("play.moreControl")}
           </button>
         </div>
       </div>

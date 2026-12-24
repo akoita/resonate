@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { AgentConfig, AgentWalletStatus, AgentTransaction } from "../../lib/api";
 
 type Props = {
@@ -42,6 +43,7 @@ export default function AgentBudgetCard({
     sessionKeyExplorerUrl,
     sessionKeyPermissions,
 }: Props) {
+    const t = useTranslations("DjSetup");
     const [txLimit, setTxLimit] = useState(5);
 
     const pct = config.monthlyCapUsd > 0 ? Math.min((spentUsd / config.monthlyCapUsd) * 100, 100) : 0;
@@ -60,10 +62,10 @@ export default function AgentBudgetCard({
     };
 
     const alertLabels: Record<string, string> = {
-        none: "Healthy",
-        warning: "80% spent",
-        critical: "95% spent",
-        exhausted: "Budget exhausted",
+        none: t("budget.healthy"),
+        warning: t("budget.warning"),
+        critical: t("budget.critical"),
+        exhausted: t("budget.exhausted"),
     };
 
     const formatAddress = (addr: string | null) => {
@@ -77,7 +79,7 @@ export default function AgentBudgetCard({
     const formatExpiry = (ts: number | null) => {
         if (!ts) return "\u2014";
         const diff = ts - now;
-        if (diff <= 0) return "Expired";
+        if (diff <= 0) return t("budget.expired");
         const hours = Math.floor(diff / 3600000);
         const mins = Math.floor((diff % 3600000) / 60000);
         return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
@@ -85,10 +87,10 @@ export default function AgentBudgetCard({
 
     const formatRelativeTime = (dateStr: string) => {
         const diff = now - new Date(dateStr).getTime();
-        if (diff < 60000) return "just now";
+        if (diff < 60000) return t("budget.justNow");
         if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-        if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-        return `${Math.floor(diff / 86400000)}d ago`;
+        if (diff < 86400000) return t("budget.hoursAgo", { diff: Math.floor(diff / 3600000) });
+        return t("budget.daysAgo", { diff: Math.floor(diff / 86400000) });
     };
 
     return (
@@ -98,7 +100,7 @@ export default function AgentBudgetCard({
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                     </svg>
-                    <span className="aid-card-title">Finance</span>
+                    <span className="aid-card-title">{t("budget.finance")}</span>
                 </div>
             </div>
 
@@ -124,7 +126,7 @@ export default function AgentBudgetCard({
                     </svg>
                     <div className="aid-fin-donut-center">
                         <span className="aid-fin-donut-amount">${spentUsd.toFixed(2)}</span>
-                        <span className="aid-fin-donut-cap">of ${config.monthlyCapUsd}/mo</span>
+                        <span className="aid-fin-donut-cap">{t("budget.ofCap", { monthlyCapUsd: config.monthlyCapUsd })}</span>
                     </div>
                 </div>
                 <div className="aid-fin-budget-detail">
@@ -138,10 +140,10 @@ export default function AgentBudgetCard({
                         />
                     </div>
                     <div className="aid-fin-bar-meta">
-                        <span>${remaining.toFixed(2)} remaining</span>
+                        <span>{t("budget.remaining", { remaining: remaining.toFixed(2) })}</span>
                         <span>{pct.toFixed(0)}%</span>
                     </div>
-                    <button className="aid-ghost-btn" onClick={onEdit}>Edit Budget</button>
+                    <button className="aid-ghost-btn" onClick={onEdit}>{t("budget.edit")}</button>
                 </div>
             </div>
 
@@ -152,7 +154,7 @@ export default function AgentBudgetCard({
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                         </svg>
-                        <span>Smart Wallet not enabled</span>
+                        <span>{t("budget.walletOff")}</span>
                     </div>
                     <button
                         className="aid-enable-btn"
@@ -160,9 +162,9 @@ export default function AgentBudgetCard({
                         disabled={isEnabling}
                     >
                         {isEnabling ? (
-                            <><span className="aid-spinner" /> Enabling&hellip;</>
+                            <><span className="aid-spinner" />{" "}{t("budget.enabling")}</>
                         ) : (
-                            "Enable Wallet"
+                            t("budget.enable")
                         )}
                     </button>
                 </div>
@@ -171,19 +173,19 @@ export default function AgentBudgetCard({
                     {/* Account Details */}
                     <div className="aid-wallet-grid">
                         <div className="aid-wallet-row">
-                            <span className="aid-wallet-lbl">Address</span>
+                            <span className="aid-wallet-lbl">{t("budget.address")}</span>
                             <span className="aid-wallet-val mono">
                                 {formatAddress(walletStatus?.walletAddress ?? null)}
                             </span>
                         </div>
                         <div className="aid-wallet-row">
-                            <span className="aid-wallet-lbl">Account Type</span>
+                            <span className="aid-wallet-lbl">{t("budget.accountType")}</span>
                             <span className={`aid-wallet-badge ${walletStatus?.accountType === "erc4337" ? "smart" : "local"}`}>
-                                {walletStatus?.accountType === "erc4337" ? "Smart Account" : "Local"}
+                                {walletStatus?.accountType === "erc4337" ? t("budget.smartAccount") : t("budget.local")}
                             </span>
                         </div>
                         <div className="aid-wallet-row">
-                            <span className="aid-wallet-lbl">Session Key</span>
+                            <span className="aid-wallet-lbl">{t("budget.sessionKey")}</span>
                             <span className={`aid-wallet-val ${walletStatus?.sessionKeyValid ? "valid" : "invalid"}`}>
                                 {walletStatus?.sessionKeyValid ? (
                                     <>
@@ -193,13 +195,13 @@ export default function AgentBudgetCard({
                                 ) : (
                                     <>
                                         <span className="aid-dot" />
-                                        Inactive
+                                        {t("budget.inactive")}
                                     </>
                                 )}
                             </span>
                         </div>
                         <div className="aid-wallet-row">
-                            <span className="aid-wallet-lbl">Budget Alert</span>
+                            <span className="aid-wallet-lbl">{t("budget.alert")}</span>
                             <span className="aid-wallet-val" style={{ color: alertColors[alertLevel] }}>
                                 {alertLabels[alertLevel]}
                             </span>
@@ -210,7 +212,7 @@ export default function AgentBudgetCard({
                     {(sessionKeyTxHash || walletStatus?.sessionKeyTxHash) && (
                         <div className="aid-session-key-info">
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                                <span className="aid-wallet-lbl">Session Key Tx</span>
+                                <span className="aid-wallet-lbl">{t("budget.sessionTx")}</span>
                                 {(sessionKeyExplorerUrl || walletStatus?.sessionKeyExplorerUrl) ? (
                                     <a
                                         href={sessionKeyExplorerUrl || walletStatus?.sessionKeyExplorerUrl || "#"}
@@ -232,10 +234,10 @@ export default function AgentBudgetCard({
                             {(sessionKeyPermissions || walletStatus?.sessionKeyPermissions) && (
                                 <div className="aid-sk-tags">
                                     <span className="aid-sk-tag">
-                                        fn: {(sessionKeyPermissions || walletStatus?.sessionKeyPermissions)?.function}
+                                        {t("budget.fn", { function: (sessionKeyPermissions || walletStatus?.sessionKeyPermissions)?.function ?? "" })}
                                     </span>
                                     <span className="aid-sk-tag">
-                                        rate: {(sessionKeyPermissions || walletStatus?.sessionKeyPermissions)?.rateLimit} tx/hr
+                                        {t("budget.rate", { rateLimit: (sessionKeyPermissions || walletStatus?.sessionKeyPermissions)?.rateLimit ?? 0 })}
                                     </span>
                                 </div>
                             )}
@@ -245,8 +247,8 @@ export default function AgentBudgetCard({
                     {/* Transactions */}
                     <div className="aid-tx-section">
                         <div className="aid-tx-header">
-                            <span className="aid-tx-title">Recent Transactions</span>
-                            <button className="aid-icon-btn" onClick={onRefreshTransactions} title="Refresh">
+                            <span className="aid-tx-title">{t("budget.recent")}</span>
+                            <button className="aid-icon-btn" onClick={onRefreshTransactions} title={t("budget.refresh")}>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M21 2v6h-6" />
                                     <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
@@ -256,7 +258,7 @@ export default function AgentBudgetCard({
                             </button>
                         </div>
                         {transactions.length === 0 ? (
-                            <p className="aid-tx-empty">No transactions yet.</p>
+                            <p className="aid-tx-empty">{t("budget.noTx")}</p>
                         ) : (
                             <>
                                 <div className="aid-tx-list">
@@ -267,11 +269,11 @@ export default function AgentBudgetCard({
                                             </span>
                                             <span className="aid-tx-price">${tx.priceUsd.toFixed(2)}</span>
                                             <span className={`aid-tx-mode ${tx.status === "curated" ? "curated" : "onchain"}`}>
-                                                {tx.status === "curated" ? "curated" : "on-chain"}
+                                                {tx.status === "curated" ? t("budget.curated") : "on-chain"}
                                             </span>
                                             {(tx.stemName || tx.trackTitle) && (
                                                 <span className="aid-tx-stem" title={`${tx.stemName ?? "Stem"} \u00B7 ${tx.trackTitle ?? "Unknown"}`}>
-                                                    {tx.stemName ?? "Stem"}
+                                                    {tx.stemName ?? t("budget.stem")}
                                                     {tx.trackTitle && <span className="aid-tx-track"> &middot; {tx.trackTitle}</span>}
                                                 </span>
                                             )}
@@ -282,7 +284,7 @@ export default function AgentBudgetCard({
                                                 {tx.txHash
                                                     ? `${tx.txHash.slice(0, 10)}\u2026`
                                                     : tx.status === "failed"
-                                                        ? "failed"
+                                                        ? t("budget.failed")
                                                         : tx.status}
                                             </span>
                                         </div>
@@ -293,7 +295,7 @@ export default function AgentBudgetCard({
                                         className="aid-tx-more"
                                         onClick={() => setTxLimit((prev) => prev + 5)}
                                     >
-                                        Show more ({transactions.length - txLimit} remaining)
+                                        {t("budget.showMore", { count: transactions.length - txLimit })}
                                     </button>
                                 )}
                             </>
@@ -307,7 +309,7 @@ export default function AgentBudgetCard({
                             onClick={onDisable}
                             disabled={isDisabling}
                         >
-                            {isDisabling ? "Revoking\u2026" : "Revoke Key"}
+                            {isDisabling ? t("budget.revoking") : t("budget.revoke")}
                         </button>
                     </div>
                 </div>

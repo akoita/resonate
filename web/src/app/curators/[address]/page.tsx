@@ -3,12 +3,14 @@
 import { Suspense, useCallback, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import HumanVerificationCard from "../../../components/disputes/HumanVerificationCard";
 import { getCuratorProfile, type CuratorProfile } from "../../../lib/api";
 import { activeLocale } from "../../../i18n/format";
 
 function CuratorProfilePageContent() {
+  const t = useTranslations("Curators");
   const params = useParams<{ address: string }>();
   const searchParams = useSearchParams();
   const { address: connectedAddress } = useAuth();
@@ -26,77 +28,77 @@ function CuratorProfilePageContent() {
       const next = await getCuratorProfile(walletAddress);
       setProfile(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load curator profile.");
+      setError(err instanceof Error ? err.message : t("profile.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [walletAddress]);
+  }, [walletAddress, t]);
 
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
 
   if (loading) {
-    return <div style={{ padding: "48px 24px", textAlign: "center", opacity: 0.65 }}>Loading curator profile...</div>;
+    return <div style={{ padding: "48px 24px", textAlign: "center", opacity: 0.65 }}>{t("profile.loading")}</div>;
   }
 
   if (!profile) {
-    return <div style={{ padding: "48px 24px", textAlign: "center", opacity: 0.65 }}>{error || "Curator profile unavailable."}</div>;
+    return <div style={{ padding: "48px 24px", textAlign: "center", opacity: 0.65 }}>{error || t("profile.unavailable")}</div>;
   }
 
   return (
     <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "32px 20px 64px" }}>
       <div style={{ marginBottom: "28px" }}>
-        <div style={{ fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.55 }}>Curator Reputation</div>
-        <h1 style={{ margin: "8px 0 10px", fontSize: "36px" }}>Curator Profile</h1>
+        <div style={{ fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.55 }}>{t("profile.eyebrow")}</div>
+        <h1 style={{ margin: "8px 0 10px", fontSize: "36px" }}>{t("profile.title")}</h1>
         <p style={{ margin: 0, opacity: 0.72, maxWidth: "760px", lineHeight: 1.6 }}>
-          Reporting reputation, counter-stake tier, proof-of-humanity state, and dispute quality signals for {walletAddress}.
+          {t("profile.lead", { walletAddress })}
         </p>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px", marginBottom: "24px" }}>
-        <StatCard label="Raw Score" value={String(profile.score)} accent={profile.score >= 0 ? "#10b981" : "#ef4444"} />
-        <StatCard label="Effective Score" value={String(profile.effectiveScore)} accent="#60a5fa" />
-        <StatCard label="Reports Filed" value={String(profile.reportsFiled)} accent="#f59e0b" />
-        <StatCard label="Counter-Stake Tier" value={profile.stakeTier.label} accent="#f472b6" />
+        <StatCard label={t("profile.rawScore")} value={String(profile.score)} accent={profile.score >= 0 ? "#10b981" : "#ef4444"} />
+        <StatCard label={t("profile.effectiveScore")} value={String(profile.effectiveScore)} accent="#60a5fa" />
+        <StatCard label={t("profile.reportsFiled")} value={String(profile.reportsFiled)} accent="#f59e0b" />
+        <StatCard label={t("profile.tier")} value={profile.stakeTier.label} accent="#f472b6" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(320px, 0.85fr)", gap: "20px" }}>
         <div style={{ display: "grid", gap: "20px" }}>
           <section style={panelStyle}>
-            <h2 style={sectionTitleStyle}>Performance</h2>
+            <h2 style={sectionTitleStyle}>{t("profile.performance")}</h2>
             <div style={metricRowStyle}>
-              <span>Successful Reports</span>
+              <span>{t("profile.successful")}</span>
               <strong>{profile.successfulFlags}</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>Rejected Reports</span>
+              <span>{t("profile.rejected")}</span>
               <strong>{profile.rejectedFlags}</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>Active Reports</span>
+              <span>{t("profile.active")}</span>
               <strong>{profile.activeReports}</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>Claimed Bounties</span>
+              <span>{t("profile.bounties")}</span>
               <strong>{profile.totalBounties}</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>Decay Penalty</span>
+              <span>{t("profile.decay")}</span>
               <strong>{profile.decayPenalty}</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>Resolution Rate</span>
+              <span>{t("profile.resolution")}</span>
               <strong>{profile.resolutionRate == null ? "—" : `${Math.round(profile.resolutionRate * 100)}%`}</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>Last Active</span>
+              <span>{t("profile.lastActive")}</span>
               <strong>{profile.lastActiveAt ? new Date(profile.lastActiveAt).toLocaleDateString(activeLocale()) : "—"}</strong>
             </div>
           </section>
 
           <section style={panelStyle}>
-            <h2 style={sectionTitleStyle}>Badges</h2>
+            <h2 style={sectionTitleStyle}>{t("profile.badges")}</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
               {profile.badges.map((badge) => (
                 <div key={badge.key} style={{
@@ -121,15 +123,15 @@ function CuratorProfilePageContent() {
 
         <div style={{ display: "grid", gap: "20px" }}>
           <section style={panelStyle}>
-            <h2 style={sectionTitleStyle}>Current Policy</h2>
+            <h2 style={sectionTitleStyle}>{t("profile.policy")}</h2>
             <p style={{ marginTop: 0, opacity: 0.78, lineHeight: 1.55 }}>{profile.stakeTier.description}</p>
             <div style={metricRowStyle}>
-              <span>Counter-Stake Multiplier</span>
+              <span>{t("profile.multiplier")}</span>
               <strong>{profile.stakeTier.multiplierBps / 100}%</strong>
             </div>
             <div style={metricRowStyle}>
-              <span>PoH Requirement</span>
-              <strong>{profile.requiresHumanVerification ? "Required now" : "Not required yet"}</strong>
+              <span>{t("profile.poh")}</span>
+              <strong>{profile.requiresHumanVerification ? t("profile.requiredNow") : t("profile.notRequired")}</strong>
             </div>
           </section>
 
@@ -137,17 +139,17 @@ function CuratorProfilePageContent() {
             <HumanVerificationCard walletAddress={walletAddress} onVerified={loadProfile} />
           ) : showVerify ? (
             <section style={panelStyle}>
-              <h2 style={sectionTitleStyle}>Verification</h2>
+              <h2 style={sectionTitleStyle}>{t("profile.verification")}</h2>
               <p style={{ margin: 0, opacity: 0.72, lineHeight: 1.6 }}>
-                Connect the matching wallet if you want to manage proof-of-humanity for this curator profile.
+                {t("profile.connectMatching")}
               </p>
             </section>
           ) : null}
 
           <section style={panelStyle}>
-            <h2 style={sectionTitleStyle}>Related</h2>
+            <h2 style={sectionTitleStyle}>{t("profile.related")}</h2>
             <div style={{ display: "grid", gap: "10px" }}>
-              <Link href="/disputes" style={linkStyle}>Open dispute dashboard</Link>
+              <Link href="/disputes" style={linkStyle}>{t("profile.openDashboard")}</Link>
             </div>
           </section>
         </div>

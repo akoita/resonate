@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { useTranslations } from "next-intl";
 import type { AgentConfig } from "../../lib/api";
 
 export const PRESET_VIBES = [
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, onAttestReputation }: Props) {
+    const t = useTranslations("DjSetup");
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState<string[]>(config.vibes);
     const [saving, setSaving] = useState(false);
@@ -71,7 +73,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
     const learnedTaste = config.learnedTasteProfile;
     const reputation = config.reputationSnapshot;
     const score = Math.max(0, Math.min(100, config.tasteScore ?? learnedTaste?.score ?? config.reputationScore ?? reputation?.score ?? 0));
-    const tier = learnedTaste?.tier ?? reputation?.tier ?? "New";
+    const tier = learnedTaste?.tier ?? reputation?.tier ?? t("taste.new");
     const exploredGenres = learnedTaste?.genresExplored?.length
         ? learnedTaste.genresExplored
         : (reputation?.genresExplored?.length ? reputation.genresExplored : config.vibes);
@@ -121,7 +123,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
                     </svg>
-                    <span className="aid-card-title">Taste Profile</span>
+                    <span className="aid-card-title">{t("taste.title")}</span>
                 </div>
             </div>
 
@@ -130,14 +132,14 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                 <div className="aid-taste-col">
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <div className="aid-taste-col-header">
-                            <span className="aid-taste-lbl">Selected Vibes</span>
+                            <span className="aid-taste-lbl">{t("taste.selected")}</span>
                             {onUpdateVibes && !editing && (
                                 <button className="aid-ghost-btn" onClick={handleEdit}>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                                         <path d="m15 5 4 4" />
                                     </svg>
-                                    Edit
+                                    {t("taste.edit")}
                                 </button>
                             )}
                         </div>
@@ -160,7 +162,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                                             key={vibe}
                                             className="aid-vibe-chip aid-vibe-chip--active aid-vibe-chip--custom"
                                             onClick={() => toggleVibe(vibe)}
-                                            title="Click to remove"
+                                            title={t("clickRemove")}
                                         >
                                             {vibe} &times;
                                         </button>
@@ -170,7 +172,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                                     <input
                                         className="aid-custom-input"
                                         type="text"
-                                        placeholder="Add custom genre..."
+                                        placeholder={t("customPlaceholder")}
                                         value={customInput}
                                         onChange={(e) => setCustomInput(e.target.value)}
                                         onKeyDown={handleKeyDown}
@@ -180,19 +182,19 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                                         onClick={addCustomGenre}
                                         disabled={!customInput.trim()}
                                     >
-                                        + Add
+                                        {t("add")}
                                     </button>
                                 </div>
                                 <div className="aid-edit-actions">
                                     <button className="aid-ghost-btn" onClick={handleCancel}>
-                                        Cancel
+                                        {t("cancel")}
                                     </button>
                                     <button
                                         className="aid-primary-btn"
                                         onClick={handleSave}
                                         disabled={saving || draft.length === 0}
                                     >
-                                        {saving ? "Saving..." : "Save Vibes"}
+                                        {saving ? t("saving") : t("taste.save")}
                                     </button>
                                 </div>
                             </>
@@ -209,7 +211,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                 {/* ── Side column: Score + Genres + Identity ── */}
                 <div className="aid-taste-col">
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        <span className="aid-taste-lbl">Taste Score</span>
+                        <span className="aid-taste-lbl">{t("taste.score")}</span>
                         <div className="aid-score-bar-wrap">
                             <div className="aid-score-bar-track">
                                 <div className="aid-score-bar-fill" style={{ width: `${score}%` }} />
@@ -222,15 +224,15 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                         </div>
                         <p className="aid-taste-hint">
                             {learnedTaste
-                                ? `${signalCount} signals learned, ${acceptanceRate}% positive.`
+                                ? t("taste.signals", { signalCount, acceptanceRate })
                                 : reputation
-                                    ? `${reputation.tracksCurated} tracks curated across ${reputation.sessions} sessions.`
-                                    : "Start a session to build your score."}
+                                    ? t("taste.curated", { tracksCurated: reputation.tracksCurated, sessions: reputation.sessions })
+                                    : t("taste.start")}
                         </p>
                     </div>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        <span className="aid-taste-lbl">Genres Explored</span>
+                        <span className="aid-taste-lbl">{t("taste.explored")}</span>
                         <div className="aid-genre-tags">
                             {exploredGenres.map((genre) => (
                                 <span key={genre} className="aid-genre-tag">{genre}</span>
@@ -238,7 +240,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                         </div>
                         {learnedTaste?.favoredGenres?.length ? (
                             <p className="aid-taste-hint">
-                                Favors {learnedTaste.favoredGenres.slice(0, 3).join(", ")}.
+                                {t("taste.favors", { favoredGenres: learnedTaste.favoredGenres.slice(0, 3).join(", ") })}
                             </p>
                         ) : null}
                     </div>
@@ -246,7 +248,7 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                     {showIdentity && (
                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                             <div className="aid-taste-col-header">
-                                <span className="aid-taste-lbl">Portable Identity</span>
+                                <span className="aid-taste-lbl">{t("taste.identity")}</span>
                                 <button
                                     className="aid-ghost-btn"
                                     onClick={handleCredentialExport}
@@ -262,8 +264,8 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                             </div>
                             <p className="aid-taste-hint">
                                 {config.identityTokenId
-                                    ? `ERC-8004 token ${config.identityTokenId}`
-                                    : "Local identity ready for ERC-8004 minting."}
+                                    ? t("taste.token", { identityTokenId: config.identityTokenId })
+                                    : t("taste.localIdentity")}
                             </p>
                             <div className="aid-identity-actions">
                                 <button
@@ -271,14 +273,14 @@ export default function AgentTasteCard({ config, onUpdateVibes, onMintIdentity, 
                                     onClick={handleMintIdentity}
                                     disabled={!onMintIdentity || mintingIdentity || config.identityStatus === "minted" || config.identityStatus === "attested"}
                                 >
-                                    {mintingIdentity ? "Minting..." : "Mint"}
+                                    {mintingIdentity ? t("taste.minting") : t("taste.mint")}
                                 </button>
                                 <button
                                     className="aid-ghost-btn"
                                     onClick={handleAttestReputation}
                                     disabled={!onAttestReputation || attestingReputation || !config.identityTokenId}
                                 >
-                                    {attestingReputation ? "Attesting..." : "Attest"}
+                                    {attestingReputation ? t("taste.attesting") : t("taste.attest")}
                                 </button>
                             </div>
                         </div>

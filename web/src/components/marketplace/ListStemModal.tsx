@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useListStemTiers, useProtocolFee, useStemBalance, useStemData } from "../../hooks/useContracts";
 import { usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { useStemTierPricing } from "../../hooks/useStemTierPricing";
@@ -92,6 +93,7 @@ function useCommittedEditions(input: {
 }
 
 export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: ListStemModalProps) {
+  const t = useTranslations("Listing");
   const { balance } = useStemBalance(tokenId);
   const { data: stemData } = useStemData(tokenId);
   const { feeBps: protocolFeeBps, loading: protocolFeeLoading } = useProtocolFee();
@@ -168,7 +170,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
       const warnTierDelayed = () => {
         addToast({
           type: "warning",
-          title: "Listing created",
+          title: t("created"),
           message: NOTIFY_LISTING_DELAYED_MESSAGE,
         });
       };
@@ -219,16 +221,16 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
         totalAmount: planReady.totalAmount,
         mintAmount: planReady.mintAmount,
         mode: "list",
-      })}
+      }, t)}
     </p>
   ) : planError ? (
     <p className="listing-tier-plan listing-tier-plan--error text-red-400">{planError}</p>
   ) : null;
   const committedNote =
     committed.status === "ok" && committed.amount > 0n
-      ? `${committed.amount} of your editions are already in active listings, so they are not counted as free to list.`
+      ? t("list.committed", { amount: committed.amount.toString() })
       : committed.status === "unknown" && stemId
-        ? "We couldn't check your active listings for this stem; make sure you hold enough editions for every tier."
+        ? t("list.cantCheck")
         : null;
   const selectedTierNames = validated.tiers.map((tier) => TIER_LABELS[tier.licenseType]).join(", ");
 
@@ -252,15 +254,15 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
           </svg>
         </button>
 
-        <h2 className="text-xl font-semibold text-white mb-4">List Stem for Sale</h2>
+        <h2 className="text-xl font-semibold text-white mb-4">{t("list.title")}</h2>
 
         <div className="space-y-4">
           {/* Token Info */}
           <div className="bg-zinc-800 rounded-lg p-4">
-            <p className="text-sm text-zinc-400">Token ID</p>
+            <p className="text-sm text-zinc-400">{t("list.tokenId")}</p>
             <p className="text-white font-mono">{tokenId.toString()}</p>
-            <p className="text-sm text-zinc-400 mt-2">Your Balance</p>
-            <p className="text-white">{balance.toString()} editions</p>
+            <p className="text-sm text-zinc-400 mt-2">{t("list.balance")}</p>
+            <p className="text-white">{t("list.editions", { balance: balance.toString() })}</p>
           </div>
 
           {/* License tiers: one or more, each with its own price and editions */}
@@ -282,30 +284,30 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
           {/* Duration Select */}
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1">
-              Listing Duration
+              {t("duration")}
             </label>
             <select
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               className="w-full bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-white"
             >
-              <option value="1">1 day</option>
-              <option value="3">3 days</option>
-              <option value="7">7 days</option>
-              <option value="14">14 days</option>
-              <option value="30">30 days</option>
-              <option value="90">90 days</option>
+              <option value="1">{t("days1")}</option>
+              <option value="3">{t("days3")}</option>
+              <option value="7">{t("days7")}</option>
+              <option value="14">{t("days14")}</option>
+              <option value="30">{t("days30")}</option>
+              <option value="90">{t("days90")}</option>
             </select>
           </div>
 
           {/* Summary */}
           <div className="bg-zinc-800 rounded-lg p-4 space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-zinc-400">License tiers</span>
-              <span className="text-white">{selectedTierNames || "None"}</span>
+              <span className="text-zinc-400">{t("list.tiers")}</span>
+              <span className="text-white">{selectedTierNames || t("list.none")}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-zinc-400">Total Value</span>
+              <span className="text-zinc-400">{t("list.totalValue")}</span>
               <span className="text-white">
                 {formatListingPrice({
                   priceUnits: totalValueUnits,
@@ -314,16 +316,16 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-zinc-400">Settlement Asset</span>
+              <span className="text-zinc-400">{t("list.asset")}</span>
               <span className="text-white">
-                {listingAsset ? `${listingAsset.name} (${listingSymbol})` : "Native ETH"}
+                {listingAsset ? `${listingAsset.name} (${listingSymbol})` : t("list.nativeEth")}
               </span>
             </div>
             {proceedsLine && (
               <p className="text-xs text-zinc-400 pt-1">{proceedsLine}</p>
             )}
             <div className="flex justify-between text-sm">
-              <span className="text-zinc-400">Expires</span>
+              <span className="text-zinc-400">{t("list.expires")}</span>
               <span className="text-white">
                 {new Date(
                   Date.now() + parseInt(duration) * 24 * 60 * 60 * 1000
@@ -334,9 +336,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
 
           {/* Info */}
           <p className="text-xs text-zinc-500">
-            Listings default to the configured marketplace stablecoin when available. Native ETH
-            remains a fallback for local or legacy deployments. Royalties and protocol fees are
-            automatically deducted from sales in the listing asset.
+            {t("list.note")}
           </p>
 
           {/* Error */}
@@ -350,7 +350,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
           {txHash && (
             <div className="bg-emerald-900/20 border border-emerald-800 rounded-md p-3">
               <p className="text-sm text-emerald-400">
-                Listed successfully!{" "}
+                {t("list.success")}{" "}
                 {txExplorerUrl && (
                   <a
                     href={txExplorerUrl}
@@ -358,7 +358,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
                     rel="noopener noreferrer"
                     className="underline"
                   >
-                    View transaction
+                    {t("viewTx")}
                   </a>
                 )}
               </p>
@@ -371,7 +371,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
               onClick={onClose}
               className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white py-3 rounded-md transition-colors"
             >
-              Cancel
+              {t("cancel")}
             </button>
             <button
               onClick={handleList}
@@ -379,14 +379,14 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
               className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white py-3 rounded-md transition-colors"
             >
               {paymentAssetsLoading
-                ? "Loading asset..."
+                ? t("loadingAsset")
                 : committed.status === "loading"
-                  ? "Checking editions..."
+                  ? t("list.checking")
                   : pending
-                    ? "Listing..."
+                    ? t("listing")
                     : planReady && planReady.tiers.length > 1
-                      ? `List ${planReady.tiers.length} tiers`
-                      : "List for Sale"}
+                      ? t("list.listTiers", { count: planReady.tiers.length })
+                      : t("listForSale")}
             </button>
           </div>
         </div>
