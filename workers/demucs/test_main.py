@@ -230,6 +230,23 @@ class DemucsCpuFallbackTest(unittest.TestCase):
 
 
 class SeparationSettingsTest(unittest.TestCase):
+    def test_default_model_is_todays_and_the_other_one_is_opt_in(self):
+        self.assertEqual(main.separation_model(""), "htdemucs_6s")
+        self.assertEqual(main.separation_model(" SCNet-Large "), "scnet_large")
+        with self.assertRaises(ValueError):
+            main.separation_model("htdemucs_ft")
+        self.assertEqual(main.SEPARATION_MODEL, "htdemucs_6s")
+        self.assertEqual(main.SEPARATION_MODELS["scnet_large"], ("scnet-large", ("vocals", "drums", "bass", "other")))
+
+    def test_separation_command_per_model(self):
+        demucs = main.separation_command(Path("/in/track.wav"), Path("/out"), "cpu")
+        self.assertEqual(demucs[:5], ["demucs", "-n", "htdemucs_6s", "-d", "cpu"])
+        with patch.object(main, "SEPARATION_MODEL", "scnet_large"):
+            scnet = main.separation_command(Path("/in/track.wav"), Path("/out"), "cuda")
+        self.assertTrue(scnet[1].endswith("scnet_separate.py"))
+        self.assertEqual(scnet[2:], ["--device", "cuda", "--out", "/out", "/in/track.wav"])
+        self.assertNotIn("--shifts", scnet)
+
     def test_defaults_match_the_demucs_command_line(self):
         self.assertEqual(main.demucs_shifts(""), 1)
         self.assertEqual(main.demucs_overlap(""), 0.25)
