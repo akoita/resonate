@@ -2165,6 +2165,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Fine-tune also holds Tempo, Discovery, Include explicit tracks and Fill with similar sounds (see below).",
               "While a session is live, editing a chip re-plans your DJ's unplayed picks. Tracks you heard, the one playing and anything you queued yourself stay. Rapid edits re-plan once; Update session applies what you typed straight away.",
               "Didn't catch lists words your DJ couldn't turn into a filter, including artists who aren't on Resonate. Rephrase them, or name a genre.",
+              "You can name a region or a style, such as african music, salsa or songs from Senegal. A country widens to its region: Senegal plays African music.",
               "Not used for listening lists things that don't apply to a session, such as a key, stems, a license, a price or verified human artists only. They have no effect.",
             ],
           },
@@ -2298,6 +2299,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Your DJ adds more picks as the queue runs low. If it has run out or can't be reached, a message says so, and it tries again after a connection problem.",
+              "If the music ran out first, new picks start by themselves. After five minutes of silence a message tells you they are ready instead: press Next.",
               "Your reactions count from the next pick. Your DJ leans away from the genres and artists you skip or reject, and toward what you save or play to the end. The pull fades a little with each pick.",
               "A pick shaped this way says so: Less like the tracks you skipped, or More like what you saved.",
               "The buttons pause briefly while your DJ answers. Press too fast and a short note appears; your music keeps playing.",

@@ -195,6 +195,12 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > online. When the DJ has run out, or cannot be reached after the first four
 > tries, a toast and the Now & Up next card say so (`agentDjRefill.ts`). New
 > filters, a steer or a new set ask again.
+> If the queue ran out before new picks arrived, the player starts the first of
+> them by itself (`continueAfterEnd` in `playerContext`), and never when the
+> listener paused, stopped or sought. A background refill does this for five
+> minutes after the music ended; later it only shows a toast, so a forgotten tab
+> does not start playing. Not this, More like this, a steer and a filter change
+> are the listener's own action, so they have no limit.
 
 ## Status
 
@@ -1389,6 +1395,38 @@ parser.
 - In the selection stage, the `typed` group's contradicting picks fell from
   174 to 18. Overall they fell from 376 to 220, and silent leaks from 978 to
   820.
+
+## Regions, places and regional styles in the session sentence
+
+Vision-neutral quality (ADR-BM-6). "African music" named no genre the session
+knew, so it started an unfiltered session of the newest uploads. The listener
+layer now also reads, in English and French:
+
+- **African music** ("musique africaine", "afro music") as the African family.
+- **Regional and other styles** under their own name: salsa, soukous, mbalax,
+  zouk, cumbia, flamenco, fado, celtic, bebop and others
+  (`LISTENER_STYLE_WORDS`). "Salsa" asks for salsa, not all Latin music.
+- **Places and peoples** ("songs from Senegal", "musique malienne") as African,
+  Latin or World, from the lexicon that already describes releases
+  (`place_lexicon.ts`).
+
+A place sets a genre only when the sentence names no other. "House from South
+Africa" stays House, and the place is listed under "Didn't catch". It must also
+sit next to a music word ("indian music", "songs from Senegal") or be all the
+phrase says ("african"), so "mexican dinner" and "Africa by Toto" set nothing.
+Names that double as common words (Chad, Jordan) are not read.
+
+A region or style the listener rules out ("no salsa", "sans musique africaine")
+is never played; it stays under "Didn't catch". Main genres do not do this yet:
+"no jazz" still reads as Jazz.
+
+These are session genres only. The upload form, taste lanes and Crate Digger
+keep their vocabulary: adding "African" there would move existing listening
+lanes. A request for a country is only as precise as its family, so "songs from
+Senegal" plays African music, not only Senegalese music.
+
+**Measured:** 12 `region` cases joined the parser suite, and all its cases with
+an expected parse are exact (93/93).
 
 ## Exact-first genre matching (#2453)
 

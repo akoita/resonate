@@ -266,6 +266,7 @@ export function useDjUpNext({
                             : latest.addTracksToQueue(replacement);
                     const added = (batch?.added ?? replacement).map((track) => track.catalogTrackId || track.id);
                     replaceDjSetTracks([], added, pickNotesFromResponse(picked.result));
+                    latest.continueAfterEnd();
                     recordNextPick(picked.result);
                 } else if (picked?.unloaded) {
                     // The DJ had a pick, but it could not be loaded.
@@ -307,6 +308,7 @@ export function useDjUpNext({
                 const batch = current.addTracksToQueue(picked.tracks);
                 const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
                 replaceDjSetTracks(Array.from(removed), added, pickNotesFromResponse(picked.result));
+                current.continueAfterEnd();
                 recordNextPick(picked.result);
                 record("more_like_this", item.id, { added: added.length });
             });
@@ -369,6 +371,7 @@ export function useDjUpNext({
                 const batch = current.addTracksToQueue(picked.tracks);
                 const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
                 replaceDjSetTracks(Array.from(removed), added, pickNotesFromResponse(picked.result));
+                current.continueAfterEnd();
                 undoRef.current = { steer: steerRef.current, removed: removedTracks, added };
                 setCanUndo(true);
                 storeSteer(response.steer);
@@ -394,13 +397,18 @@ export function useDjUpNext({
         if (!undo || busyRef.current) return;
         const current = playerRef.current;
         const added = new Set(undo.added);
+        // A pick that already started stays in the set, or the DJ would stop after it.
+        const taken: string[] = [];
         for (let index = current.queue.length - 1; index > current.currentIndex; index -= 1) {
             const track = current.queue[index];
-            if (added.has(track.catalogTrackId || track.id)) current.removeFromQueue(index);
+            const id = track.catalogTrackId || track.id;
+            if (!added.has(id)) continue;
+            current.removeFromQueue(index);
+            taken.push(id);
         }
         const batch = undo.removed.length > 0 ? current.addTracksToQueue(undo.removed) : null;
         const restored = (batch?.added ?? undo.removed).map((track) => track.catalogTrackId || track.id);
-        replaceDjSetTracks(undo.added, restored);
+        replaceDjSetTracks(taken, restored);
         storeSteer(undo.steer);
         undoRef.current = null;
         setCanUndo(false);
