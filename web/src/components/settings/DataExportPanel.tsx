@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { requestPersonalDataExport, saveBlobAsDownload } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -21,6 +23,7 @@ type Props = {
  * and stays disabled until the file is in the browser's hands.
  */
 export default function DataExportPanel({ token, addToast }: Props) {
+  const t = useTranslations("DataExport");
   const [downloading, setDownloading] = useState(false);
 
   const download = async () => {
@@ -30,7 +33,7 @@ export default function DataExportPanel({ token, addToast }: Props) {
     if (!token || downloading) return;
     setDownloading(true);
     try {
-      await downloadPersonalDataExport(token, addToast);
+      await downloadPersonalDataExport(token, addToast, t);
     } finally {
       setDownloading(false);
     }
@@ -50,7 +53,7 @@ export default function DataExportPanel({ token, addToast }: Props) {
  * three outcomes happened. Kept out of the component so the rate-limited case
  * can be asserted as its own message rather than as a generic failure.
  */
-export async function downloadPersonalDataExport(token: string, addToast: ToastFn): Promise<void> {
+export async function downloadPersonalDataExport(token: string, addToast: ToastFn, t: Translator<"DataExport">): Promise<void> {
   try {
     const result = await requestPersonalDataExport(token);
 
@@ -59,26 +62,26 @@ export async function downloadPersonalDataExport(token: string, addToast: ToastF
       // copy. Saying "error" here would read as data loss.
       addToast({
         type: "info",
-        title: "You asked for this recently",
-        message: "You can download your data a few times an hour. Please try again a little later.",
+        title: t("tooSoon.title"),
+        message: t("tooSoon.message"),
       });
       return;
     }
 
     if (!saveBlobAsDownload(result.blob, result.filename)) {
-      throw new Error("This browser could not start the download.");
+      throw new Error(t("browserFailed"));
     }
 
     addToast({
       type: "success",
-      title: "Your data is downloading",
-      message: `Look for ${result.filename} wherever this browser saves downloads.`,
+      title: t("started.title"),
+      message: t("started.message", { filename: result.filename }),
     });
   } catch {
     addToast({
       type: "error",
-      title: "Download did not start",
-      message: "Something went wrong on our side while preparing your file. Please try again in a moment.",
+      title: t("failed.title"),
+      message: t("failed.message"),
     });
   }
 }
@@ -96,17 +99,15 @@ export function DataExportCard({
   signedIn: boolean;
   onDownload: () => void;
 }) {
+  const t = useTranslations("DataExport");
   return (
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <span className="settings-kicker">Your data</span>
-          <h2 className="settings-section-title">Download your data</h2>
+          <span className="settings-kicker">{t("kicker")}</span>
+          <h2 className="settings-section-title">{t("title")}</h2>
           <p className="settings-copy">
-            Your data is yours. Ask for it here and we will put it into a single file for you: your
-            account and profile, what you have uploaded, bought, sold, and earned, your library and
-            playlists, what you have sent us, and — if you allowed it — the record of how you use
-            Resonate.
+            {t("lead")}
           </p>
         </div>
       </div>
@@ -119,19 +120,16 @@ export function DataExportCard({
             onClick={onDownload}
             disabled={!signedIn || downloading}
           >
-            {downloading ? "Preparing your file..." : "Download my data"}
+            {downloading ? t("preparing") : t("download")}
           </button>
         </div>
         <p className="settings-copy">
           {downloading
-            ? "This can take a minute if you have a lot of history. Your file will download on its own when it is ready."
-            : "The file is yours to keep, read, or take anywhere else. It arrives as a .json file, which any text editor can open."}
+            ? t("wait")
+            : t("yours")}
         </p>
         <p className="settings-copy">
-          The file holds what Resonate keeps about you in our own systems. It does not include files
-          stored on IPFS or entries written to the blockchain: those live outside Resonate, are
-          public by design, and stay where they are. Where we keep our own copy or record of one of
-          them, that copy is in your file.
+          {t("scope")}
         </p>
       </div>
     </div>

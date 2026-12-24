@@ -5,6 +5,7 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { useAuth } from "../auth/AuthProvider";
 import { getHumanVerificationStatus, submitHumanVerification, type HumanVerificationStatus } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 type Props = {
   walletAddress: string;
@@ -362,7 +363,7 @@ export default function HumanVerificationCard({ walletAddress, onVerified, compa
               <div style={statCardStyle}>
                 <span style={statLabelStyle}>Human Verified</span>
                 <span style={{ fontSize: "13px", fontWeight: 600, color: "#60a5fa" }}>
-                  {new Date(status.verifiedAt).toLocaleDateString()}
+                  {new Date(status.verifiedAt).toLocaleDateString(activeLocale())}
                 </span>
               </div>
             )}

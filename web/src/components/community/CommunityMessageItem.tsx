@@ -2,6 +2,7 @@
 
 import type { CommunityMessage } from "../../lib/api";
 import { Button } from "../ui/Button";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * Shared message bubble for every community surface (listener cohorts, artist
@@ -22,7 +23,7 @@ export function communityMessageRemoved(message: CommunityMessage) {
 
 export function formatCommunityMessageTime(value: string) {
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(activeLocale(), {
       month: "short",
       day: "numeric",
       hour: "2-digit",

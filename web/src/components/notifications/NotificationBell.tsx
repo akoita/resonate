@@ -172,6 +172,7 @@ export function getNotificationActionHint(notification: DisputeNotification, rol
 
 export default function NotificationBell() {
   const t = useTranslations("Notifications");
+  const tAccess = useTranslations("ArtistAccess");
   const locale = useLocale();
   const { shortAge } = useLabels();
   // Notifications are stored in English; the known ones have a translation.
@@ -187,8 +188,8 @@ export default function NotificationBell() {
     userId,
   );
   const managementInvitationItems = useMemo(
-    () => toManagementInvitationItems(invitations),
-    [invitations],
+    () => toManagementInvitationItems(invitations, tAccess),
+    [invitations, tAccess],
   );
   const walletNotifications = address ? notifications : [];
   const walletUnreadCount = address ? unreadCount : 0;

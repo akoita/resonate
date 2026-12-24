@@ -30,6 +30,7 @@ import {
   formatRightsEvidenceVerificationStatusLabel,
   getRightsEvidenceVerificationTone,
 } from "../../lib/rightsEvidence";
+import { activeLocale } from "../../i18n/format";
 
 interface Dispute {
   id: string;
@@ -506,7 +507,7 @@ export default function AdminDisputeQueue() {
                     </div>
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(request.createdAt).toLocaleDateString()}
+                    {new Date(request.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 
@@ -564,7 +565,7 @@ export default function AdminDisputeQueue() {
                             </span>
                           </div>
                           <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
-                            {new Date(bundle.createdAt).toLocaleString()}
+                            {new Date(bundle.createdAt).toLocaleString(activeLocale())}
                           </span>
                         </div>
 
@@ -728,7 +729,7 @@ export default function AdminDisputeQueue() {
                     </div>
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(request.createdAt).toLocaleDateString()}
+                    {new Date(request.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 
@@ -771,7 +772,7 @@ export default function AdminDisputeQueue() {
                             </span>
                           </div>
                           <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
-                            {new Date(bundle.createdAt).toLocaleString()}
+                            {new Date(bundle.createdAt).toLocaleString(activeLocale())}
                           </span>
                         </div>
 
@@ -845,7 +846,7 @@ export default function AdminDisputeQueue() {
                                     <div style={evidenceMetaItemStyle}>
                                       <span style={evidenceMetaLabelStyle}>Published</span>
                                       <span style={evidenceMetaValueStyle}>
-                                        {new Date(evidence.publicationDate).toLocaleDateString()}
+                                        {new Date(evidence.publicationDate).toLocaleDateString(activeLocale())}
                                       </span>
                                     </div>
                                   )}
@@ -1028,7 +1029,7 @@ export default function AdminDisputeQueue() {
                     <PriorityBadge createdAt={d.createdAt} />
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(d.createdAt).toLocaleDateString()}
+                    {new Date(d.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 

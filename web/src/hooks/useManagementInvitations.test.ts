@@ -5,6 +5,9 @@ import {
   toManagementInvitationItems,
 } from "./useManagementInvitations";
 import type { PendingManagementInvitations } from "../lib/api";
+import { testTranslator } from "../i18n/testTranslator";
+
+const t = testTranslator("ArtistAccess");
 
 describe("management invitation notifications", () => {
   it("keeps requested grant scope and transfer resources actionable in the bell", () => {
@@ -25,7 +28,7 @@ describe("management invitation notifications", () => {
       }],
     };
 
-    expect(toManagementInvitationItems(invitations)).toEqual([
+    expect(toManagementInvitationItems(invitations, t)).toEqual([
       {
         id: "management-grant-grant-1",
         kind: "grant",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   getCommunityCohortDetail,
   getCommunityCohortRoom,
@@ -32,6 +33,7 @@ import {
   type CohortKind,
 } from "../community/cohortPresentation";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
+import type { Translator } from "../../i18n/translator";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -65,15 +67,15 @@ type ListenerCohortsContentProps = {
   onHide: (cohort: CommunityCohort) => void;
 };
 
-export function cohortTypeLabel(type: string) {
+export function cohortTypeLabel(type: string, t: Translator<"Cohorts">) {
   const labels: Record<string, string> = {
-    taste: "Taste",
-    artist_affinity: "Artist affinity",
-    city_scene: "City scene",
-    collector: "Collector",
-    campaign: "Campaign",
+    taste: t("type.taste"),
+    artist_affinity: t("type.artist"),
+    city_scene: t("type.city"),
+    collector: t("type.collector"),
+    campaign: t("type.campaign"),
   };
-  return labels[type] ?? "Community";
+  return labels[type] ?? t("type.community");
 }
 
 export function cohortPrimaryAction(cohort: CommunityCohort): CohortAction | null {
@@ -82,21 +84,21 @@ export function cohortPrimaryAction(cohort: CommunityCohort): CohortAction | nul
   return null;
 }
 
-export function cohortStatusLabel(status: string) {
+export function cohortStatusLabel(status: string, t: Translator<"Cohorts">) {
   const labels: Record<string, string> = {
-    suggested: "Suggested",
-    joined: "Joined",
-    left: "Left",
-    hidden: "Hidden",
+    suggested: t("membership.suggested"),
+    joined: t("membership.joined"),
+    left: t("membership.left"),
+    hidden: t("membership.hidden"),
   };
   return labels[status] ?? `${status.charAt(0).toUpperCase()}${status.slice(1)}`;
 }
 
-function profileVisibilityLabel(visibility: string) {
-  if (visibility === "public") return "Public";
-  if (visibility === "community") return "Community";
-  if (visibility === "followers") return "Followers";
-  return "Private";
+function profileVisibilityLabel(visibility: string, t: Translator<"Cohorts">) {
+  if (visibility === "public") return t("visibility.public");
+  if (visibility === "community") return t("visibility.community");
+  if (visibility === "followers") return t("visibility.followers");
+  return t("visibility.private");
 }
 
 function replaceCohort(cohorts: CommunityCohort[], next: CommunityCohort) {
@@ -109,6 +111,7 @@ export function hasVisibleSelectedCohort(cohorts: CommunityCohort[], selectedCoh
 }
 
 export default function ListenerCohortsPanel({ token, addToast }: Props) {
+  const t = useTranslations("Cohorts");
   const [suggestions, setSuggestions] = useState<CommunityCohortSuggestionsResponse | null>(null);
   const [visibility, setVisibility] = useState<CommunityVisibilitySettings | null>(null);
   const [selectedCohortId, setSelectedCohortId] = useState<string | null>(null);
@@ -156,8 +159,8 @@ export default function ListenerCohortsPanel({ token, addToast }: Props) {
       if (quiet) return;
       addToast({
         type: "error",
-        title: "Cohorts unavailable",
-        message: "Could not load your listener cohort suggestions.",
+        title: t("unavailable.title"),
+        message: t("unavailable.message"),
       });
     } finally {
       setLoading(false);
@@ -195,7 +198,7 @@ export default function ListenerCohortsPanel({ token, addToast }: Props) {
     } catch {
       if (detailRequestIdRef.current !== requestId) return;
       setDetail(null);
-      setDetailError("This cohort is no longer available for your current visibility settings.");
+      setDetailError(t("gone"));
     } finally {
       if (detailRequestIdRef.current === requestId) {
         setDetailLoading(false);
@@ -216,7 +219,7 @@ export default function ListenerCohortsPanel({ token, addToast }: Props) {
     } catch (error) {
       if (roomRequestIdRef.current !== requestId) return;
       setCohortRoom(null);
-      setRoomError(error instanceof Error ? error.message : "This cohort room is not currently available.");
+      setRoomError(error instanceof Error ? error.message : t("roomUnavailable"));
     } finally {
       if (roomRequestIdRef.current === requestId) {
         setRoomLoading(false);
@@ -234,24 +237,24 @@ export default function ListenerCohortsPanel({ token, addToast }: Props) {
         if (selectedCohortId === cohort.id) {
           void loadDetail(cohort.id);
         }
-        addToast({ type: "success", title: "Cohort joined", message: "This listener group is now part of your community surface." });
+        addToast({ type: "success", title: t("joined.title"), message: t("joined.message") });
       } else if (action === "leave") {
         const response = await leaveCommunityCohort(token, cohort.id);
         setSuggestions((current) => current ? { ...current, cohorts: replaceCohort(current.cohorts, response.cohort) } : current);
         if (selectedCohortId === cohort.id) {
           clearDetailSelection();
         }
-        addToast({ type: "info", title: "Cohort left", message: "You can rejoin while the cohort remains available." });
+        addToast({ type: "info", title: t("left.title"), message: t("left.message") });
       } else {
         await hideCommunityCohort(token, cohort.id);
         setSuggestions((current) => current ? { ...current, cohorts: current.cohorts.filter((item) => item.id !== cohort.id) } : current);
         if (selectedCohortId === cohort.id) {
           clearDetailSelection();
         }
-        addToast({ type: "info", title: "Cohort hidden", message: "This suggestion will stay out of your cohort list." });
+        addToast({ type: "info", title: t("hidden.title"), message: t("hidden.message") });
       }
     } catch {
-      addToast({ type: "error", title: "Cohort action failed", message: "Please refresh and try again." });
+      addToast({ type: "error", title: t("failed.title"), message: t("failed.message") });
     } finally {
       setActionId(null);
     }
@@ -263,12 +266,12 @@ export default function ListenerCohortsPanel({ token, addToast }: Props) {
     try {
       const response = await joinCommunityCohortRoom(token, cohort.id);
       setCohortRoom((current) => current ? { ...current, room: response.room } : current);
-      addToast({ type: "success", title: "Cohort room joined", message: "You can now post in this cohort room." });
+      addToast({ type: "success", title: t("roomJoined.title"), message: t("roomJoined.message") });
     } catch (error) {
       addToast({
         type: "error",
-        title: "Could not join cohort room",
-        message: error instanceof Error ? error.message : "The cohort room is not currently available.",
+        title: t("roomFailed"),
+        message: error instanceof Error ? error.message : t("roomUnavailableNow"),
       });
     } finally {
       setActionId(null);
@@ -333,6 +336,7 @@ export function ListenerCohortsContent({
   onLeave,
   onHide,
 }: ListenerCohortsContentProps) {
+  const t = useTranslations("Cohorts");
   const cohorts = useMemo(
     () => suggestions?.cohorts.filter((cohort) => cohort.membership.status !== "hidden") ?? [],
     [suggestions],
@@ -384,14 +388,14 @@ export function ListenerCohortsContent({
     <div className="cohorts">
       {!consentEnabled && !loading ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Community matching is off</strong>
+          <strong>{t("off")}</strong>
           <p>{roomAccessLockedReason("consent")}</p>
         </div>
       ) : null}
 
       {consentEnabled && loading && !suggestions ? (
         <div className="cohort-grid cohort-grid--loading" aria-busy="true">
-          <span className="visually-hidden">Loading listener cohorts...</span>
+          <span className="visually-hidden">{t("loading")}</span>
           {Array.from({ length: 4 }, (_, index) => (
             <div key={index} className="cohort-tile cohort-tile--skeleton" aria-hidden>
               <span className="cohort-tile__art" />
@@ -404,22 +408,22 @@ export function ListenerCohortsContent({
 
       {consentEnabled && suggestions && cohorts.length === 0 ? (
         <div className="listener-cohorts-state">
-          <strong>No cohort suggestions yet</strong>
-          <p>Suggestions will appear here when enough opted-in listeners share a privacy-safe signal.</p>
+          <strong>{t("none")}</strong>
+          <p>{t("noneHint")}</p>
         </div>
       ) : null}
 
       {consentEnabled && cohorts.length > 0 ? (
         <>
           {kinds.length > 1 ? (
-            <div className="cohort-filters" role="group" aria-label="Show communities by kind">
+            <div className="cohort-filters" role="group" aria-label={t("filterLabel")}>
               <button
                 type="button"
                 className="cohort-filter"
                 aria-pressed={activeFilter === "all"}
                 onClick={() => setKindFilter("all")}
               >
-                All <span className="cohort-filter__count">{cohorts.length}</span>
+                {t("all")}{" "}<span className="cohort-filter__count">{cohorts.length}</span>
               </button>
               {kinds.map(({ kind, count }) => (
                 <button
@@ -436,12 +440,12 @@ export function ListenerCohortsContent({
             </div>
           ) : null}
 
-          <div className="listener-cohort-list" aria-label="Listener cohort suggestions">
+          <div className="listener-cohort-list" aria-label={t("suggestions")}>
             {groups.joined.length > 0 ? (
               <CohortGroup
                 id="cohorts-joined"
-                title="Joined"
-                hint="Open one to see who is there and talk in its room."
+                title={t("joinedGroup")}
+                hint={t("joinedHint")}
                 cohorts={groups.joined}
                 resetKey={activeFilter}
                 {...tileHandlers}
@@ -450,8 +454,8 @@ export function ListenerCohortsContent({
             {groups.suggested.length > 0 ? (
               <CohortGroup
                 id="cohorts-suggested"
-                title="Suggested for you"
-                hint="Based on what you play. Nobody sees you here until you join."
+                title={t("suggestedGroup")}
+                hint={t("suggestedHint")}
                 cohorts={groups.suggested}
                 resetKey={activeFilter}
                 {...tileHandlers}
@@ -465,7 +469,7 @@ export function ListenerCohortsContent({
         ref={dialogRef}
         id="listener-cohort-detail"
         className="cohort-sheet"
-        aria-label="Listener cohort detail"
+        aria-label={t("detailLabel")}
         onClose={() => {
           if (selectedCohortId) onCloseDetail();
         }}
@@ -517,6 +521,7 @@ function CohortGroup({
   cohorts: CommunityCohort[];
   resetKey: string;
 }) {
+  const t = useTranslations("Cohorts");
   const [expandedFor, setExpandedFor] = useState<string | null>(null);
   const expanded = expandedFor === resetKey;
   const overflow = cohorts.length > COHORT_PREVIEW_COUNT;
@@ -550,7 +555,7 @@ function CohortGroup({
           aria-controls={`${id}-grid`}
           onClick={() => setExpandedFor(expanded ? null : resetKey)}
         >
-          {expanded ? "Show fewer" : `Show all ${cohorts.length}`}
+          {expanded ? t("fewer") : t("showAll", { count: cohorts.length })}
           <span className="ms-icon" aria-hidden>expand_more</span>
         </button>
       ) : null}
@@ -586,6 +591,7 @@ function ListenerCohortCard({
   cohort: CommunityCohort;
   selected: boolean;
 }) {
+  const t = useTranslations("Cohorts");
   const kind = cohortKind(cohort.cohortType);
   const status = cohort.membership.status;
   const primaryAction = cohortPrimaryAction(cohort);
@@ -606,7 +612,7 @@ function ListenerCohortCard({
           onClick={toggleDetail}
           aria-expanded={selected}
           aria-controls="listener-cohort-detail"
-          aria-label={`${selected ? "Hide details" : "Details"}: ${cohort.title}`}
+          aria-label={t("toggleDetails", { isSelected: (selected) ? "yes" : "no", title: cohort.title })}
         >
           <CohortCover cohort={cohort} />
         </button>
@@ -614,7 +620,7 @@ function ListenerCohortCard({
         {status === "joined" || status === "left" ? (
           <span className={`cohort-tile__status listener-cohort-card__status--${status}`}>
             {status === "joined" ? <span className="ms-icon" aria-hidden>check</span> : null}
-            {cohortStatusLabel(status)}
+            {cohortStatusLabel(status, t)}
           </span>
         ) : null}
       </div>
@@ -636,12 +642,12 @@ function ListenerCohortCard({
         {primaryAction === "join" ? (
           <Button className="ui-btn-sm" onClick={() => onJoin(cohort)} disabled={cohortPending}>
             {joinPending ? null : <span className="ms-icon" aria-hidden>add</span>}
-            {joinPending ? "Joining..." : status === "left" ? "Rejoin" : "Join"}
+            {joinPending ? t("joining") : status === "left" ? t("rejoin") : t("join")}
           </Button>
         ) : (
           <Button variant="ghost" className="ui-btn-sm" onClick={toggleDetail} disabled={cohortPending}>
             <span className="ms-icon" aria-hidden>forum</span>
-            Open
+            {t("open")}
           </Button>
         )}
         {status !== "joined" ? (
@@ -650,8 +656,8 @@ function ListenerCohortCard({
             className="cohort-tile__icon-btn"
             onClick={() => onHide(cohort)}
             disabled={cohortPending}
-            aria-label={hidePending ? `Hiding ${cohort.title}` : `Hide ${cohort.title}`}
-            title="Not for me"
+            aria-label={hidePending ? t("hiding", { title: cohort.title }) : t("hideNamed", { title: cohort.title })}
+            title={t("notForMe")}
           >
             <span className="ms-icon" aria-hidden>visibility_off</span>
           </button>
@@ -692,6 +698,8 @@ function ListenerCohortDetailPanel({
   onLeave: (cohort: CommunityCohort) => void;
   onHide: (cohort: CommunityCohort) => void;
 }) {
+  const t = useTranslations("Cohorts");
+  const tErrorDetails = useTranslations("ErrorDetails");
   const primaryAction = cohort ? cohortPrimaryAction(cohort) : null;
   const cohortPending = cohort ? actionId?.endsWith(`:${cohort.id}`) ?? false : false;
   const primaryPending = cohort && primaryAction ? actionId === `${primaryAction}:${cohort.id}` : false;
@@ -706,22 +714,22 @@ function ListenerCohortDetailPanel({
           </span>
         ) : null}
         <div>
-          <span className="settings-kicker">Cohort detail</span>
-          <h4>{detail?.cohort.title ?? cohort?.title ?? "Listener cohort"}</h4>
-          <p>{detail?.cohort.safeExplanation ?? "Loading privacy-safe cohort context..."}</p>
+          <span className="settings-kicker">{t("detail")}</span>
+          <h4>{detail?.cohort.title ?? cohort?.title ?? t("listenerCohort")}</h4>
+          <p>{detail?.cohort.safeExplanation ?? t("loadingContext")}</p>
         </div>
-        <button type="button" className="cohort-sheet__close" onClick={onClose} aria-label="Close">
+        <button type="button" className="cohort-sheet__close" onClick={onClose} aria-label={tErrorDetails("close")}>
           <span className="ms-icon" aria-hidden>close</span>
         </button>
       </div>
 
       {loading ? (
-        <div className="listener-cohorts-state">Loading cohort detail...</div>
+        <div className="listener-cohorts-state">{t("loadingDetail")}</div>
       ) : null}
 
       {!loading && error ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Cohort detail unavailable</strong>
+          <strong>{t("detailUnavailable")}</strong>
           <p>{error}</p>
         </div>
       ) : null}
@@ -730,20 +738,20 @@ function ListenerCohortDetailPanel({
         <>
           <div className="listener-cohort-detail__summary">
             <div>
-              <span>Type</span>
-              <strong>{cohortTypeLabel(detail.cohort.cohortType)}</strong>
+              <span>{t("facts.type")}</span>
+              <strong>{cohortTypeLabel(detail.cohort.cohortType, t)}</strong>
             </div>
             <div>
-              <span>Signal</span>
+              <span>{t("facts.signal")}</span>
               <strong>{detail.context.signalLabel}</strong>
             </div>
             <div>
-              <span>Listeners</span>
+              <span>{t("facts.listeners")}</span>
               <strong>{detail.context.memberCountLabel}</strong>
             </div>
             <div>
-              <span>Status</span>
-              <strong>{cohortStatusLabel(detail.cohort.membership.status)}</strong>
+              <span>{t("facts.status")}</span>
+              <strong>{cohortStatusLabel(detail.cohort.membership.status, t)}</strong>
             </div>
           </div>
 
@@ -753,8 +761,8 @@ function ListenerCohortDetailPanel({
 
           <div className="listener-cohort-detail__actions">
             <div>
-              <span className="settings-kicker">Next actions</span>
-              <h5>Use this signal</h5>
+              <span className="settings-kicker">{t("nextActions")}</span>
+              <h5>{t("useSignal")}</h5>
             </div>
             <div className="listener-cohort-detail__action-grid">
               {detail.actions.map((action) => {
@@ -767,7 +775,7 @@ function ListenerCohortDetailPanel({
                     >
                       <strong>{action.label}</strong>
                       <span>{action.description}</span>
-                      <span className="listener-cohort-detail__action-badge">Coming soon</span>
+                      <span className="listener-cohort-detail__action-badge">{t("comingSoon")}</span>
                     </div>
                   );
                 }
@@ -783,21 +791,21 @@ function ListenerCohortDetailPanel({
 
           {cohort ? (
             <div className="listener-cohort-detail__membership">
-              <span className="settings-kicker">Membership</span>
+              <span className="settings-kicker">{t("membershipTitle")}</span>
               <div className="listener-cohort-detail__membership-actions">
                 {primaryAction === "join" ? (
                   <Button onClick={() => onJoin(cohort)} disabled={cohortPending}>
-                    {primaryPending ? "Joining..." : cohort.membership.status === "left" ? "Rejoin" : "Join"}
+                    {primaryPending ? t("joining") : cohort.membership.status === "left" ? t("rejoin") : t("join")}
                   </Button>
                 ) : null}
                 {primaryAction === "leave" ? (
                   <Button variant="ghost" onClick={() => onLeave(cohort)} disabled={cohortPending}>
-                    {primaryPending ? "Leaving..." : "Leave"}
+                    {primaryPending ? t("leaving") : t("leave")}
                   </Button>
                 ) : null}
                 {cohort.membership.status !== "joined" && cohort.membership.status !== "hidden" ? (
                   <Button variant="ghost" onClick={() => onHide(cohort)} disabled={cohortPending}>
-                    {hidePending ? "Hiding..." : "Hide"}
+                    {hidePending ? t("hidingShort") : t("hide")}
                   </Button>
                 ) : null}
               </div>
@@ -817,7 +825,7 @@ function ListenerCohortDetailPanel({
           ) : null}
 
           <div className="listener-cohort-detail__privacy">
-            <span className="settings-kicker">Privacy boundary</span>
+            <span className="settings-kicker">{t("privacy")}</span>
             <ul>
               {detail.redactions.map((redaction) => (
                 <li key={redaction}>{redaction}</li>
@@ -835,16 +843,17 @@ function CohortMemberVisibilityBlock({
 }: {
   memberVisibility: CommunityCohortMemberVisibility;
 }) {
+  const t = useTranslations("Cohorts");
   const visibleMembers = memberVisibility.visibleMembers;
   return (
-    <section className="listener-cohort-detail__members" aria-label="Visible cohort members">
+    <section className="listener-cohort-detail__members" aria-label={t("membersLabel")}>
       <div className="listener-cohort-detail__members-header">
         <div>
-          <span className="settings-kicker">Member visibility</span>
+          <span className="settings-kicker">{t("memberVisibility")}</span>
           <h5>{memberVisibility.memberListLabel}</h5>
         </div>
         <span className={`listener-cohort-detail__viewer-state ${memberVisibility.currentViewer.canAppear ? "is-visible" : ""}`}>
-          {memberVisibility.currentViewer.canAppear ? "You can appear" : "You are hidden"}
+          {memberVisibility.currentViewer.canAppear ? t("youAppear") : t("youHidden")}
         </span>
       </div>
 
@@ -866,7 +875,7 @@ function CohortMemberVisibilityBlock({
                 </span>
                 <span className="listener-cohort-detail__member-copy">
                   <strong>{member.displayName}</strong>
-                  <small>{profileVisibilityLabel(member.profileVisibility)} profile</small>
+                  <small>{t("profileKind", { profileVisibilityLabel: profileVisibilityLabel(member.profileVisibility, t) })}</small>
                 </span>
               </>
             );
@@ -886,7 +895,7 @@ function CohortMemberVisibilityBlock({
         </div>
       ) : (
         <div className="listener-cohorts-state">
-          <strong>Nobody has opted in to appear yet</strong>
+          <strong>{t("nobodyVisible")}</strong>
           <p>{memberVisibility.anonymousMemberLabel}</p>
         </div>
       )}
@@ -915,6 +924,8 @@ function CohortRoomBlock({
   onLoadRoom: (cohort: CommunityCohort) => void;
   onJoinRoom: (cohort: CommunityCohort) => void;
 }) {
+  const t = useTranslations("Cohorts");
+  const tCommon = useTranslations("Common");
   const isJoined = cohort.membership.status === "joined";
   const roomMembershipActive = cohortRoom?.room.membership?.status === "active";
   const roomPending = actionId === `join-room:${cohort.id}`;
@@ -922,48 +933,48 @@ function CohortRoomBlock({
 
   return (
     <div className="listener-cohort-detail__room">
-      <span className="settings-kicker">Cohort room</span>
+      <span className="settings-kicker">{t("room")}</span>
       {!isJoined ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Join required</strong>
-          <p>Join this cohort before opening its private room.</p>
+          <strong>{t("joinRequired")}</strong>
+          <p>{t("joinRequiredHint")}</p>
         </div>
       ) : null}
       {isJoined && loading ? (
-        <div className="listener-cohorts-state">Loading cohort room...</div>
+        <div className="listener-cohorts-state">{t("loadingRoom")}</div>
       ) : null}
       {isJoined && !loading && error ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Cohort room unavailable</strong>
+          <strong>{t("roomUnavailableTitle")}</strong>
           <p>{error}</p>
-          <Button variant="ghost" onClick={() => onLoadRoom(cohort)}>Retry</Button>
+          <Button variant="ghost" onClick={() => onLoadRoom(cohort)}>{tCommon("retry")}</Button>
         </div>
       ) : null}
       {isJoined && !loading && !error && !cohortRoom ? (
         <div className="listener-cohorts-state">
-          <strong>Cohort room not loaded</strong>
-          <p>Load the privacy-safe room for joined members of this cohort.</p>
-          <Button variant="ghost" onClick={() => onLoadRoom(cohort)}>Load room</Button>
+          <strong>{t("roomNotLoaded")}</strong>
+          <p>{t("roomNotLoadedHint")}</p>
+          <Button variant="ghost" onClick={() => onLoadRoom(cohort)}>{t("loadRoom")}</Button>
         </div>
       ) : null}
       {isJoined && !loading && cohortRoom ? (
         <div className="listener-cohort-detail__room-card">
           <div className="listener-cohort-detail__room-info">
             <h5>{cohortRoom.room.title}</h5>
-            <p>{roomMembershipActive ? cohortRoom.emptyState.description : "Join the room to post messages with this cohort."}</p>
+            <p>{roomMembershipActive ? cohortRoom.emptyState.description : t("joinToPost")}</p>
             <div className="listener-cohort-detail__room-meta">
               <span>{cohortRoom.cohort.memberCountLabel}</span>
-              <span>{cohortRoom.privacy.memberList === "not_exposed" ? "Member list hidden" : "Member list limited"}</span>
-              <span>{cohortRoom.privacy.moderation === "community_moderation_queue" ? "Moderated" : "Moderation ready"}</span>
+              <span>{cohortRoom.privacy.memberList === "not_exposed" ? t("membersHidden") : t("membersLimited")}</span>
+              <span>{cohortRoom.privacy.moderation === "community_moderation_queue" ? t("moderated") : t("moderationReady")}</span>
             </div>
           </div>
           {!roomMembershipActive ? (
             <Button onClick={() => onJoinRoom(cohort)} disabled={roomPending}>
-              {roomPending ? "Joining room..." : "Join room"}
+              {roomPending ? t("joiningRoom") : t("joinRoom")}
             </Button>
           ) : (
             <span className="listener-cohort-detail__room-status" role="status">
-              <span aria-hidden="true">✓</span> Room ready
+              <span aria-hidden="true">✓</span>{" "}{t("roomReady")}
             </span>
           )}
         </div>
@@ -976,7 +987,7 @@ function CohortRoomBlock({
             aria-expanded={conversationOpen}
             aria-controls="cohort-room-conversation"
           >
-            {conversationOpen ? "Hide conversation" : "Open conversation"}
+            {conversationOpen ? t("hideTalk") : t("openTalk")}
           </Button>
           {conversationOpen ? (
             <div id="cohort-room-conversation">

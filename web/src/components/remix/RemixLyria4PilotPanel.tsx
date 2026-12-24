@@ -17,6 +17,7 @@ import {
   type Lyria4AuditionMode,
   type Lyria4SectionSelection,
 } from "../../lib/lyria4Comparison";
+import { activeLocale } from "../../i18n/format";
 
 export type RemixLyria4PilotSectionOption = {
   index: number;
@@ -563,7 +564,7 @@ export function RemixLyria4PilotPanel({
                       } remix-lyria4-preservation-status`}
                     >
                       {model.preservation.report.intact
-                        ? `Source unchanged outside edit fades (${model.preservation.report.checkedSamples.toLocaleString()} samples verified)`
+                        ? `Source unchanged outside edit fades (${model.preservation.report.checkedSamples.toLocaleString(activeLocale())} samples verified)`
                         : `Source mismatch detected (${model.preservation.report.mismatchedSamples} samples)`}
                     </span>
                   )}

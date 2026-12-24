@@ -3,6 +3,7 @@ import { formatDate } from "../../i18n/format";
 import Link from "next/link";
 import type { PublicCommunityProfileResponse } from "../../lib/api";
 import { PunchlineCollectibleCard } from "../punchline/PunchlineCollectibleCard";
+import { activeLocale } from "../../i18n/format";
 
 type OwnedMoment = NonNullable<PublicCommunityProfileResponse["showcase"]["ownedMoments"]>[number];
 
@@ -227,7 +228,7 @@ function badgeSummary(count: number, kind: "supporter" | "collector") {
 function formatBadgeDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric" });
 }
 
 function campaignSupportSummary(count: number) {

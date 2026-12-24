@@ -48,6 +48,8 @@ import { useTranslations } from "next-intl";
 import DesktopSettingsPanel from "../../components/settings/DesktopSettingsPanel";
 import LanguageSettingsPanel from "../../components/settings/LanguageSettingsPanel";
 import { desktopHas } from "../../lib/desktopApp";
+import type { Translator } from "../../i18n/translator";
+import { activeLocale } from "../../i18n/format";
 
 type SettingsSectionId = "library" | "artist" | "taste" | "dj" | "assistants" | "privacy" | "community" | "cohorts" | "usage" | "get-paid" | "notifications" | "sign-in" | "email" | "language" | "desktop" | "tips" | "troubleshooting";
 
@@ -56,117 +58,118 @@ const hasDesktopSettings = () => desktopHas("now-playing");
 
 const SETTINGS_SECTIONS: Array<{
     id: SettingsSectionId;
-    label: string;
-    eyebrow: string;
-    description: string;
+    labelKey: Parameters<Translator<"Settings">>[0];
+    eyebrowKey: Parameters<Translator<"Settings">>[0];
+    descriptionKey: Parameters<Translator<"Settings">>[0];
 }> = [
     {
         id: "library",
-        label: "Library",
-        eyebrow: "Local audio",
-        description: "Folders, scan behavior, and indexed files.",
+        labelKey: "section.library.label",
+        eyebrowKey: "section.library.eyebrow",
+        descriptionKey: "section.library.description",
     },
     {
         id: "taste",
-        label: "Taste Memory",
-        eyebrow: "Recommendations",
-        description: "Signals that guide discovery and AI DJ.",
+        labelKey: "section.taste.label",
+        eyebrowKey: "section.taste.eyebrow",
+        descriptionKey: "section.taste.description",
     },
     {
         id: "dj",
-        label: "AI DJ",
-        eyebrow: "Listening sessions",
-        description: "Your DJ's name and the vibes it starts from.",
+        labelKey: "section.dj.label",
+        eyebrowKey: "section.dj.eyebrow",
+        descriptionKey: "section.dj.description",
     },
     {
         id: "assistants",
-        label: "Connected assistants",
-        eyebrow: "Outside assistants",
-        description: "Assistants you allowed to use Resonate for you, and Disconnect.",
+        labelKey: "section.assistants.label",
+        eyebrowKey: "section.assistants.eyebrow",
+        descriptionKey: "section.assistants.description",
     },
     {
         id: "privacy",
-        label: "Privacy",
-        eyebrow: "Your data",
-        description: "Whether we may measure how you use Resonate, getting a copy of your data, and deleting your account.",
+        labelKey: "section.privacy.label",
+        eyebrowKey: "section.privacy.eyebrow",
+        descriptionKey: "section.privacy.description",
     },
     {
         id: "artist",
-        label: "Artist",
-        eyebrow: "Remix Studio",
-        description: "Catalog-level consent for remix access.",
+        labelKey: "section.artist.label",
+        eyebrowKey: "section.artist.eyebrow",
+        descriptionKey: "section.artist.description",
     },
     {
         id: "community",
-        label: "Community",
-        eyebrow: "Public profile",
-        description: "Visibility, profile identity, and social surfaces.",
+        labelKey: "section.community.label",
+        eyebrowKey: "section.community.eyebrow",
+        descriptionKey: "section.community.description",
     },
     {
         id: "cohorts",
-        label: "Listener Cohorts",
-        eyebrow: "Discovery",
-        description: "Privacy-safe listener groups and shared signals.",
+        labelKey: "section.cohorts.label",
+        eyebrowKey: "section.cohorts.eyebrow",
+        descriptionKey: "section.cohorts.description",
     },
     {
         id: "usage",
-        label: "Usage & Billing",
-        eyebrow: "Credits & limits",
-        description: "Plan, generation credits, usage limits, spend by action, and history.",
+        labelKey: "section.billing.label",
+        eyebrowKey: "section.billing.eyebrow",
+        descriptionKey: "section.billing.description",
     },
     {
         id: "get-paid",
-        label: "Get paid",
-        eyebrow: "Earnings",
-        description: "The identity check our payment provider runs before you can earn money.",
+        labelKey: "section.getPaid.label",
+        eyebrowKey: "section.getPaid.eyebrow",
+        descriptionKey: "section.getPaid.description",
     },
     {
         id: "notifications",
-        label: "Notifications",
-        eyebrow: "Alerts",
-        description: "Disputes, marketplace, and realtime delivery.",
+        labelKey: "section.notifications.label",
+        eyebrowKey: "section.notifications.eyebrow",
+        descriptionKey: "section.notifications.description",
     },
     {
         id: "sign-in",
-        label: "Sign-in methods",
-        eyebrow: "Account access",
-        description: "How you sign in, and what to keep safe.",
+        labelKey: "section.signIn.label",
+        eyebrowKey: "section.signIn.eyebrow",
+        descriptionKey: "section.signIn.description",
     },
     {
         id: "email",
-        label: "Email notices",
-        eyebrow: "Platform notices",
-        description: "An optional address for notices from Resonate. Never marketing.",
+        labelKey: "section.emailNotices.label",
+        eyebrowKey: "section.emailNotices.eyebrow",
+        descriptionKey: "section.emailNotices.description",
     },
     {
         // Shown from the Language messages, so it reads in the chosen language.
         id: "language",
-        label: "Language",
-        eyebrow: "This browser",
-        description: "The language Resonate uses here.",
+        labelKey: "section.language.label",
+        eyebrowKey: "section.language.eyebrow",
+        descriptionKey: "section.language.description",
     },
     {
         // Only inside the desktop app; shown from the DesktopSettings messages.
         id: "desktop",
-        label: "Desktop app",
-        eyebrow: "This computer",
-        description: "How the app behaves on this computer.",
+        labelKey: "section.desktop.label",
+        eyebrowKey: "section.desktop.eyebrow",
+        descriptionKey: "section.desktop.description",
     },
     {
         id: "tips",
-        label: "Help & tips",
-        eyebrow: "Getting around",
-        description: "Occasional tips about features that are easy to miss.",
+        labelKey: "section.help.label",
+        eyebrowKey: "section.help.eyebrow",
+        descriptionKey: "section.help.description",
     },
     {
         id: "troubleshooting",
-        label: "Troubleshooting",
-        eyebrow: "This browser",
-        description: "Reset this browser's saved session, or contact support.",
+        labelKey: "section.troubleshooting.label",
+        eyebrowKey: "section.troubleshooting.eyebrow",
+        descriptionKey: "section.troubleshooting.description",
     },
 ];
 
 export default function SettingsPage() {
+    const t = useTranslations("Settings");
     const { addToast } = useToast();
     const { surfaces } = useProductSurfaces();
     const { token, disconnect } = useAuth();
@@ -230,8 +233,8 @@ export default function SettingsPage() {
             if (!added) {
                 addToast({
                     type: "warning",
-                    title: "Already added",
-                    message: "This folder is already in your library sources.",
+                    title: t("folderExists.title"),
+                    message: t("folderExists.message"),
                 });
                 return;
             }
@@ -247,15 +250,15 @@ export default function SettingsPage() {
             });
             addToast({
                 type: "success",
-                title: "Folder Added",
-                message: `"${handle.name}" added to library sources.`,
+                title: t("folderAdded.title"),
+                message: t("folderAdded.message", { name: handle.name }),
             });
         } catch (error) {
             if ((error as Error).name !== "AbortError") {
                 addToast({
                     type: "error",
-                    title: "Error",
-                    message: "Failed to select folder.",
+                    title: t("folderFailed.title"),
+                    message: t("folderFailed.message"),
                 });
             }
         }
@@ -275,8 +278,8 @@ export default function SettingsPage() {
         });
         addToast({
             type: "info",
-            title: "Source Removed",
-            message: "Library source removed.",
+            title: t("sourceRemoved.title"),
+            message: t("sourceRemoved.message"),
         });
     };
 
@@ -286,7 +289,7 @@ export default function SettingsPage() {
             await clearLibrarySourceHandles();
             await loadState();
         } catch {
-            addToast({ type: "error", title: "Could not finish clearing", message: "Reload to check your library, then try again." });
+            addToast({ type: "error", title: t("clearFailed.title"), message: t("clearFailed.message") });
             return;
         }
         void recordProductAnalytics(token, "settings.updated", {
@@ -300,8 +303,8 @@ export default function SettingsPage() {
         });
         addToast({
             type: "info",
-            title: "Cleared",
-            message: "Local library sources and indexed local tracks have been removed. Music you play on all your devices stays.",
+            title: t("cleared.title"),
+            message: t("cleared.message"),
         });
     };
 
@@ -324,8 +327,8 @@ export default function SettingsPage() {
                 if (!hasPermission) {
                     addToast({
                         type: "error",
-                        title: "Permission Denied",
-                        message: `Please grant access to "${handle.name}".`,
+                        title: t("denied.title"),
+                        message: t("denied.messageNamed", { name: handle.name }),
                     });
                     continue;
                 }
@@ -337,13 +340,13 @@ export default function SettingsPage() {
             await loadState();
             addToast({
                 type: "success",
-                title: "Scan Complete",
-                message: `Added ${totalAdded} new tracks. ${totalSkipped} skipped.`,
+                title: t("scanDone.title"),
+                message: t("scanDone.message", { totalAdded, totalSkipped }),
             });
         } catch (error) {
             addToast({
                 type: "error",
-                title: "Scan Failed",
+                title: t("scanFailed"),
                 message: (error as Error).message,
             });
         } finally {
@@ -361,8 +364,8 @@ export default function SettingsPage() {
         if (!hasPermission) {
             addToast({
                 type: "error",
-                title: "Permission Denied",
-                message: "Please grant access to the folder.",
+                title: t("denied.title"),
+                message: t("denied.message"),
             });
             return;
         }
@@ -378,13 +381,13 @@ export default function SettingsPage() {
             await loadState();
             addToast({
                 type: "success",
-                title: "Scan Complete",
-                message: `Added ${result.added} new tracks. ${result.skipped} skipped.`,
+                title: t("scanDone.title"),
+                message: t("scanDone.message", { totalAdded: result.added, totalSkipped: result.skipped }),
             });
         } catch (error) {
             addToast({
                 type: "error",
-                title: "Scan Failed",
+                title: t("scanFailed"),
                 message: (error as Error).message,
             });
         } finally {
@@ -417,31 +420,30 @@ export default function SettingsPage() {
     const hasSources = sourceNames.length > 0;
 
     return (
-        <AuthGate title="Sign in to access settings.">
+        <AuthGate title={t("signIn")}>
             <main className="settings-workspace">
                 <header className="settings-hero">
                     <div>
-                        <span className="settings-kicker">Account controls</span>
-                        <h1>Settings</h1>
+                        <span className="settings-kicker">{t("kicker")}</span>
+                        <h1>{t("title")}</h1>
                         <p>
-                            Manage the parts of Resonate that shape your local library, recommendations,
-                            public community profile, and delivery preferences.
+                            {t("lead")}
                         </p>
                     </div>
-                    <div className="settings-hero-metrics" aria-label="Settings summary">
+                    <div className="settings-hero-metrics" aria-label={t("summary")}>
                         <div>
                             <strong>{sourceNames.length}</strong>
-                            <span>Sources</span>
+                            <span>{t("sources")}</span>
                         </div>
                         <div>
-                            <strong>{settings?.autoScanOnLoad ?? true ? "On" : "Off"}</strong>
-                            <span>Auto-scan</span>
+                            <strong>{settings?.autoScanOnLoad ?? true ? t("on") : t("off")}</strong>
+                            <span>{t("autoScan")}</span>
                         </div>
                     </div>
                 </header>
 
                 <div className="settings-layout">
-                    <nav className="settings-nav" aria-label="Settings sections">
+                    <nav className="settings-nav" aria-label={t("sections")}>
                         {SETTINGS_SECTIONS.filter((section) => section.id !== "desktop" || inDesktopApp).map((section) => (
                             <button
                                 key={section.id}
@@ -449,9 +451,9 @@ export default function SettingsPage() {
                                 className={activeSection === section.id ? "active" : ""}
                                 onClick={() => setActiveSection(section.id)}
                             >
-                                <span>{translated[section.id]?.("sectionEyebrow") ?? section.eyebrow}</span>
-                                <strong>{translated[section.id]?.("sectionLabel") ?? section.label}</strong>
-                                <small>{translated[section.id]?.("sectionDescription") ?? section.description}</small>
+                                <span>{translated[section.id]?.("sectionEyebrow") ?? t(section.eyebrowKey)}</span>
+                                <strong>{translated[section.id]?.("sectionLabel") ?? t(section.labelKey)}</strong>
+                                <small>{translated[section.id]?.("sectionDescription") ?? t(section.descriptionKey)}</small>
                             </button>
                         ))}
                     </nav>
@@ -465,10 +467,9 @@ export default function SettingsPage() {
                             // every other section works in any browser.
                             <div className="settings-section">
                                 <div className="settings-unsupported">
-                                    <strong>This browser can&apos;t link folders on your computer.</strong>
+                                    <strong>{t("noFolders")}</strong>
                                     <p>
-                                        Use Chrome, Edge{surfaces.desktopApp ? ", another Chromium-based browser, or the Resonate desktop app" : " or another Chromium-based browser"}{" "}
-                                        to link a folder.{surfaces.personalUploads ? " In this browser, choose Add music in your Library to play your own songs." : ""}
+                                        {t("noFoldersHint", { isDesktopApp: (surfaces.desktopApp) ? "yes" : "no" })}{surfaces.personalUploads ? ` ${t("noFoldersUpload")}` : ""}
                                     </p>
                                 </div>
                             </div>
@@ -478,21 +479,17 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Local audio</span>
-                                        <h2 className="settings-section-title">Library</h2>
+                                        <span className="settings-kicker">{t("section.library.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.library.label")}</h2>
                                         <p className="settings-copy">
-                                            Add local folders, rescan sources, and decide whether Resonate scans
-                                            automatically when the app opens.
+                                            {t("library.lead")}
                                         </p>
                                         <p className="settings-copy">
-                                            Your files stay on your devices. Resonate links to them and reads them
-                                            when you press play; nothing is sent to Resonate unless you choose Play on
-                                            all my devices. Your library list follows your account, so a file also plays
-                                            on any device where you add the folder that holds it.
+                                            {t("library.privacy")}
                                         </p>
                                     </div>
                                     <Button variant="primary" onClick={handleAddFolder} disabled={scanning}>
-                                        Add Folder
+                                        {t("library.addFolder")}
                                     </Button>
                                 </div>
 
@@ -506,9 +503,9 @@ export default function SettingsPage() {
                                 <div className="settings-library-grid">
                                     <div className="settings-source">
                                         <div className="settings-subheader">
-                                            <h3>Sources</h3>
+                                            <h3>{t("sources")}</h3>
                                             {settings?.lastScanTime && hasSources ? (
-                                                <span>Last scanned {new Date(settings.lastScanTime).toLocaleString()}</span>
+                                                <span>{t("library.lastScanned", { value: new Date(settings.lastScanTime).toLocaleString(activeLocale()) })}</span>
                                             ) : null}
                                         </div>
 
@@ -525,14 +522,14 @@ export default function SettingsPage() {
                                                                 onClick={() => handleRescanOne(index)}
                                                                 disabled={scanning}
                                                             >
-                                                                Rescan
+                                                                {t("library.rescan")}
                                                             </Button>
                                                             <Button
                                                                 variant="ghost"
                                                                 onClick={() => handleRemoveFolder(index)}
                                                                 disabled={scanning}
                                                             >
-                                                                Remove
+                                                                {t("library.remove")}
                                                             </Button>
                                                         </div>
                                                     </li>
@@ -540,25 +537,25 @@ export default function SettingsPage() {
                                             </ul>
                                         ) : (
                                             <div className="settings-source-empty">
-                                                <strong>No library sources</strong>
-                                                <span>Add a folder to index tracks for player and AI DJ sessions.</span>
+                                                <strong>{t("library.none")}</strong>
+                                                <span>{t("library.noneHint")}</span>
                                             </div>
                                         )}
 
                                         {hasSources ? (
                                             <div className="settings-source-actions">
                                                 <Button variant="ghost" onClick={handleRescanAll} disabled={scanning}>
-                                                    {scanning ? "Scanning..." : "Rescan All"}
+                                                    {scanning ? t("library.scanning") : t("library.rescanAll")}
                                                 </Button>
                                                 <Button variant="ghost" onClick={handleClearAll} disabled={scanning}>
-                                                    Clear All
+                                                    {t("library.clearAll")}
                                                 </Button>
                                             </div>
                                         ) : null}
                                     </div>
 
                                     <aside className="settings-compact-panel">
-                                        <h3>Scan behavior</h3>
+                                        <h3>{t("library.scanBehavior")}</h3>
                                         <label className="settings-toggle">
                                             <input
                                                 type="checkbox"
@@ -566,8 +563,8 @@ export default function SettingsPage() {
                                                 onChange={handleToggleAutoScan}
                                             />
                                             <span>
-                                                <strong>Auto-scan on load</strong>
-                                                <small>Look for new files when the app starts.</small>
+                                                <strong>{t("library.autoScan")}</strong>
+                                                <small>{t("library.autoScanHint")}</small>
                                             </span>
                                         </label>
                                         <label className="settings-toggle">
@@ -577,8 +574,8 @@ export default function SettingsPage() {
                                                 onChange={handleToggleOtherDeviceTracks}
                                             />
                                             <span>
-                                                <strong>Show files that are not on this device</strong>
-                                                <small>Your files whose folder is not added here are hidden. Turn on to see them greyed out.</small>
+                                                <strong>{t("library.showMissing")}</strong>
+                                                <small>{t("library.showMissingHint")}</small>
                                             </span>
                                         </label>
                                     </aside>
@@ -588,13 +585,13 @@ export default function SettingsPage() {
                                     <div className="settings-scan-progress">
                                         {scanSourceTotal > 1 && (
                                             <p>
-                                                Source {scanSourceIndex} of {scanSourceTotal}
+                                                {t("library.sourceOf", { scanSourceIndex, scanSourceTotal })}
                                             </p>
                                         )}
                                         <p>
                                             {scanProgress.phase === "scanning"
-                                                ? "Scanning for audio files..."
-                                                : `Indexing: ${scanProgress.filesIndexed}/${scanProgress.filesFound}`}
+                                                ? t("library.searching")
+                                                : t("library.indexing", { filesIndexed: scanProgress.filesIndexed, filesFound: scanProgress.filesFound })}
                                         </p>
                                         {scanProgress.currentFile && (
                                             <p className="settings-scan-file">{scanProgress.currentFile}</p>
@@ -650,19 +647,18 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Discovery</span>
-                                        <h2 className="settings-section-title">Listener Cohorts</h2>
+                                        <span className="settings-kicker">{t("section.cohorts.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.cohorts.label")}</h2>
                                         <p className="settings-copy">
-                                            Your cohorts and their conversations now live in Community — a participation
-                                            surface, not a setting. Privacy and consent controls stay here under Community.
+                                            {t("cohorts.lead")}
                                         </p>
                                     </div>
                                 </div>
                                 {surfaces.community ? (
                                 <Link href="/community" className="settings-pointer-card">
                                     <div>
-                                        <strong>Open Community</strong>
-                                        <span>Browse your listener cohorts and pick up the conversation.</span>
+                                        <strong>{t("cohorts.open")}</strong>
+                                        <span>{t("cohorts.openHint")}</span>
                                     </div>
                                     <span className="settings-pointer-card__arrow" aria-hidden="true">→</span>
                                 </Link>
@@ -678,11 +674,10 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Earnings</span>
-                                        <h2 className="settings-section-title">Get paid</h2>
+                                        <span className="settings-kicker">{t("section.getPaid.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.getPaid.label")}</h2>
                                         <p className="settings-copy">
-                                            Before anyone can earn money on Resonate, our payment provider checks who
-                                            they are. Listeners who only listen never need this.
+                                            {t("getPaidLead")}
                                         </p>
                                     </div>
                                 </div>
@@ -695,10 +690,10 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Alerts</span>
-                                        <h2 className="settings-section-title">Notifications</h2>
+                                        <span className="settings-kicker">{t("section.notifications.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.notifications.label")}</h2>
                                         <p className="settings-copy">
-                                            Choose which dispute and marketplace events you want to hear about.
+                                            {t("notificationsLead")}
                                         </p>
                                     </div>
                                 </div>
@@ -710,10 +705,10 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Account access</span>
-                                        <h2 className="settings-section-title">Sign-in methods</h2>
+                                        <span className="settings-kicker">{t("section.signIn.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.signIn.label")}</h2>
                                         <p className="settings-copy">
-                                            What this account signs in with, when it was added and when it was last used.
+                                            {t("signInLead")}
                                         </p>
                                     </div>
                                 </div>
@@ -725,12 +720,10 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Platform notices</span>
-                                        <h2 className="settings-section-title">Email notices</h2>
+                                        <span className="settings-kicker">{t("section.emailNotices.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.emailNotices.label")}</h2>
                                         <p className="settings-copy">
-                                            Get important notices from Resonate by email as well as in the app:
-                                            changes to the terms, incidents, and decisions about your account.
-                                            Entirely optional.
+                                            {t("emailLead")}
                                         </p>
                                     </div>
                                 </div>
@@ -767,11 +760,10 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">Getting around</span>
-                                        <h2 className="settings-section-title">Help &amp; tips</h2>
+                                        <span className="settings-kicker">{t("section.help.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.help.label")}</h2>
                                         <p className="settings-copy">
-                                            Tips are remembered in this browser only; Resonate never records which
-                                            ones you saw. The full User Guide is always in Help.
+                                            {t("helpLead")}
                                         </p>
                                     </div>
                                 </div>
@@ -784,14 +776,10 @@ export default function SettingsPage() {
                             <div className="settings-section">
                                 <div className="settings-section-header">
                                     <div>
-                                        <span className="settings-kicker">This browser</span>
-                                        <h2 className="settings-section-title">Troubleshooting</h2>
+                                        <span className="settings-kicker">{t("section.troubleshooting.eyebrow")}</span>
+                                        <h2 className="settings-section-title">{t("section.troubleshooting.label")}</h2>
                                         <p className="settings-copy">
-                                            If sign-in or data looks wrong after an update, reset this
-                                            browser&apos;s saved session and start fresh. This only clears
-                                            local data on this device — your passkey is never deleted and
-                                            still controls any account it created, and nothing on-chain is
-                                            affected.
+                                            {t("troubleshooting.lead")}
                                         </p>
                                     </div>
                                 </div>
@@ -800,13 +788,13 @@ export default function SettingsPage() {
                                         variant="ghost"
                                         onClick={() => setResetConfirmOpen(true)}
                                     >
-                                        Reset local session
+                                        {t("troubleshooting.reset")}
                                     </Button>
                                 </div>
                                 <Link href="/support" className="settings-pointer-card">
                                     <div>
-                                        <strong>Contact support</strong>
-                                        <span>Still stuck? Send a message to the Resonate team and get an answer by email.</span>
+                                        <strong>{t("troubleshooting.contact")}</strong>
+                                        <span>{t("troubleshooting.contactHint")}</span>
                                     </div>
                                     <span className="settings-pointer-card__arrow" aria-hidden="true">→</span>
                                 </Link>

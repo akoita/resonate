@@ -9,6 +9,7 @@ import {
 } from "../../lib/api";
 import { Button } from "../ui/Button";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
+import { activeLocale } from "../../i18n/format";
 
 const BENEFITS_REFRESH_MS = 5 * 60_000;
 
@@ -90,7 +91,7 @@ export function partitionCommunityBenefits(benefits: CommunityBenefit[]) {
 function formatBenefitDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(activeLocale(), { month: "short", day: "numeric", year: "numeric" }).format(date);
 }
 
 export function applyCommunityBenefitRedemption(benefits: CommunityBenefit[], next: CommunityBenefit) {

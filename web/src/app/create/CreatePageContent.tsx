@@ -30,6 +30,7 @@ import { DuplicatePublishWarningModal } from "../../components/create/DuplicateP
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { useToast } from "../../components/ui/Toast";
 import "../../styles/create.css";
+import { activeLocale } from "../../i18n/format";
 
 const STYLE_PRESETS = [
   { label: "Lo-fi Chill", prompt: "Lo-fi chill beat, relaxed, warm vinyl crackle" },
@@ -630,7 +631,7 @@ export default function CreatePageContent() {
                   <div className="create-analytics-divider" />
                   <div className="create-analytics-item">
                     <span className="create-analytics-label">Resets</span>
-                    <span className="create-analytics-value">{new Date(analytics.rateLimit.resetsAt).toLocaleTimeString()}</span>
+                    <span className="create-analytics-value">{new Date(analytics.rateLimit.resetsAt).toLocaleTimeString(activeLocale())}</span>
                   </div>
                 </>
               )}

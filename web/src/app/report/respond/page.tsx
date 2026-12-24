@@ -17,6 +17,7 @@ import {
   takedownCategoryLabel,
 } from "../../../lib/takedownForm";
 import styles from "../../../components/takedown/TakedownReportForm.module.css";
+import { activeLocale } from "../../../i18n/format";
 
 /**
  * Notices filed about the signed-in creator's tracks, with the decision and
@@ -123,7 +124,7 @@ function NoticeCard({
       </h2>
       <p className={styles.hint}>
         Reference {shortReference(notice.id)} · Reason: {takedownCategoryLabel(notice.category)} · Filed{" "}
-        {new Date(notice.createdAt).toLocaleDateString()}
+        {new Date(notice.createdAt).toLocaleDateString(activeLocale())}
       </p>
       <p>
         <strong>{TAKEDOWN_STATUS_LABELS[notice.status] ?? notice.status}</strong>

@@ -4,6 +4,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { formatDraftCost } from "../../lib/remixFormat";
 import { provenanceChip } from "../../lib/remixIntent";
 import { peaksToSvgPath } from "./RemixSessionLanes";
+import { activeLocale } from "../../i18n/format";
 
 export type RemixDraftStatus = "queued" | "failed" | "completed" | "no_output";
 
@@ -166,7 +167,7 @@ export function formatCompletedAt(
   if (elapsedSec < 60) return "just now";
   if (elapsedSec < 3600) return `${Math.floor(elapsedSec / 60)} min ago`;
   if (elapsedSec < 86400) return `${Math.floor(elapsedSec / 3600)} h ago`;
-  return at.toLocaleString(undefined, {
+  return at.toLocaleString(activeLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",

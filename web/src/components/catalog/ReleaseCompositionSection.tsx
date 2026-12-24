@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
@@ -22,11 +23,12 @@ import {
 } from "../../lib/composition";
 import { CompositionEditor } from "./CompositionEditor";
 import "../../styles/composition.css";
+import type { Translator } from "../../i18n/translator";
 
 type FullTrack = Extract<ReleaseComposition, { access: "full" }>["tracks"][number];
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "Something went wrong. Please try again.";
+function errorMessage(error: unknown, tErrors: Translator<"Errors">): string {
+  return error instanceof Error && error.message ? error.message : tErrors("generic");
 }
 
 /**
@@ -37,6 +39,9 @@ function errorMessage(error: unknown): string {
  * roles. Renders nothing for a visitor when no writers are listed.
  */
 export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) {
+  const t = useTranslations("Composition");
+  const tCommon = useTranslations("Common");
+  const tErrors = useTranslations("Errors");
   const { token, sessionChecked } = useAuth();
   const { addToast } = useToast();
   const [data, setData] = useState<ReleaseComposition | null>(null);
@@ -66,12 +71,12 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
     if (credited.length === 0) return null;
     return (
       <section className="composition-section glass-panel" aria-labelledby="composition-title">
-        <h2 id="composition-title">Songwriting</h2>
+        <h2 id="composition-title">{t("songwriting")}</h2>
         <ul className="composition-section__credits">
           {credited.map((track) => (
             <li key={track.trackId}>
               <span className="composition-section__track">{track.title}</span>
-              <span>Written by {formatWriterCredits(track.writers)}</span>
+              <span>{t("writtenBy", { writerCredits: formatWriterCredits(track.writers) })}</span>
             </li>
           ))}
         </ul>
@@ -99,11 +104,11 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
     setSaving(true);
     try {
       await saveTrackComposition(releaseId, editingTrackId, token, toCompositionInput(draft));
-      addToast({ type: "success", title: "Composition saved", message: "The details are stored with this track." });
+      addToast({ type: "success", title: t("saved.title"), message: t("saved.message") });
       cancelEdit();
       await load();
     } catch (error) {
-      addToast({ type: "error", title: "Not saved", message: errorMessage(error) });
+      addToast({ type: "error", title: t("notSaved"), message: errorMessage(error, tErrors) });
     } finally {
       setSaving(false);
     }
@@ -117,12 +122,12 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
       const result = await copyCompositionToRelease(releaseId, source, token);
       addToast({
         type: "success",
-        title: "Copied",
-        message: `Copied to ${result.copiedTo} other ${result.copiedTo === 1 ? "track" : "tracks"}. Add each track's own work code.`,
+        title: t("copied.title"),
+        message: t("copied.message", { copiedTo: result.copiedTo }),
       });
       await load();
     } catch (error) {
-      addToast({ type: "error", title: "Not copied", message: errorMessage(error) });
+      addToast({ type: "error", title: t("notCopied"), message: errorMessage(error, tErrors) });
     }
   };
 
@@ -130,11 +135,11 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
 
   return (
     <section className="composition-section glass-panel" aria-labelledby="composition-title">
-      <h2 id="composition-title">Composition</h2>
+      <h2 id="composition-title">{t("title")}</h2>
       <p className="composition-section__intro">
         {data.canEdit
-          ? "Who wrote each song, who publishes it and its work code. Listeners see writer names and roles only. This is what a usage report to a collecting society needs."
-          : "The composition details the artist entered. Listeners see writer names and roles only."}
+          ? t("leadOwner")
+          : t("leadManager")}
       </p>
       <ol className="composition-section__tracks">
         {data.tracks.map((track) => (
@@ -146,11 +151,11 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
               {data.canEdit && editingTrackId !== track.trackId && (
                 <span className="composition-section__actions">
                   <button type="button" className="ui-btn ui-btn-ghost" onClick={() => startEdit(track)}>
-                    {track.composition ? "Edit" : "Add details"}
+                    {track.composition ? t("edit") : t("add")}
                   </button>
                   {multiTrack && track.composition && (
                     <button type="button" className="ui-btn ui-btn-ghost" onClick={() => setCopySourceId(track.trackId)}>
-                      Copy to all tracks
+                      {t("copyAll")}
                     </button>
                   )}
                 </span>
@@ -167,10 +172,10 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
                 />
                 <div className="composition-section__buttons">
                   <button type="button" className="ui-btn ui-btn-primary" onClick={() => void save()} disabled={saving}>
-                    {saving ? "Saving..." : "Save"}
+                    {saving ? t("saving") : t("save")}
                   </button>
                   <button type="button" className="ui-btn ui-btn-ghost" onClick={cancelEdit} disabled={saving}>
-                    Cancel
+                    {tCommon("cancel")}
                   </button>
                 </div>
               </div>
@@ -182,9 +187,9 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
       </ol>
       <ConfirmDialog
         isOpen={copySourceId !== null}
-        title="Copy to all tracks?"
-        message="The writers, publisher and cover or samples declaration of this track replace those of every other track on the release. Work codes are not copied, because each song has its own."
-        confirmLabel="Copy"
+        title={t("copyConfirm.title")}
+        message={t("copyConfirm.message")}
+        confirmLabel={t("copyConfirm.confirm")}
         variant="warning"
         onConfirm={() => void copy()}
         onCancel={() => setCopySourceId(null)}
@@ -194,20 +199,21 @@ export function ReleaseCompositionSection({ releaseId }: { releaseId: string }) 
 }
 
 export function CompositionSummary({ composition }: { composition: Composition | null }) {
-  if (!composition) return <p className="composition-section__empty">No composition details yet.</p>;
+  const t = useTranslations("Composition");
+  if (!composition) return <p className="composition-section__empty">{t("none")}</p>;
   return (
     <dl className="composition-section__summary">
       {composition.writers.length > 0 && (
         <>
-          <dt>Writers</dt>
+          <dt>{t("writers")}</dt>
           <dd>
             <ul>
               {composition.writers.map((writer, index) => (
                 <li key={index}>
                   {writer.name} ({WRITER_ROLE_LABELS[writer.role].toLowerCase()}
                   {writer.share !== undefined ? `, ${writer.share}%` : ""}
-                  {writer.society ? `, ${writer.society === "none" ? "no society" : writer.society}` : ""}
-                  {writer.ipi ? `, IPI ${writer.ipi}` : ""})
+                  {writer.society ? t("societyLine", { society: writer.society }) : ""}
+                  {writer.ipi ? t("ipiLine", { ipi: writer.ipi }) : ""})
                 </li>
               ))}
             </ul>
@@ -216,24 +222,24 @@ export function CompositionSummary({ composition }: { composition: Composition |
       )}
       {(composition.selfPublished || composition.publisher) && (
         <>
-          <dt>Publisher</dt>
-          <dd>{composition.selfPublished ? "Self-published" : composition.publisher}</dd>
+          <dt>{t("publisher")}</dt>
+          <dd>{composition.selfPublished ? t("selfPublishedShort") : composition.publisher}</dd>
         </>
       )}
       {composition.iswc && (
         <>
-          <dt>Work code</dt>
+          <dt>{t("workCodeShort")}</dt>
           <dd>{formatIswc(composition.iswc)}</dd>
         </>
       )}
       {composition.coverOrSamples && (
         <>
-          <dt>Cover or samples</dt>
-          <dd>{composition.coverNote || "Yes"}</dd>
+          <dt>{t("coverOrSamples")}</dt>
+          <dd>{composition.coverNote || t("yes")}</dd>
         </>
       )}
-      <dt>Reuse licences</dt>
-      <dd>{composition.reuseAuthorized ? "All owners agree" : "Not confirmed"}</dd>
+      <dt>{t("reuse")}</dt>
+      <dd>{composition.reuseAuthorized ? t("allOwnersAgree") : t("notConfirmed")}</dd>
     </dl>
   );
 }

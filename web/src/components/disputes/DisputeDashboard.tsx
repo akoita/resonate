@@ -8,6 +8,7 @@ import AuthGate from "../auth/AuthGate";
 import { castDisputeJuryVote } from "../../lib/api";
 import { useDisputeNotifications } from "../../hooks/useDisputeNotifications";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { activeLocale } from "../../i18n/format";
 
 interface DisputeEvidence {
   id: string;
@@ -503,7 +504,7 @@ export default function DisputeDashboard() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
               <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.75)", fontWeight: 500 }}>{event.label}</span>
               <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", whiteSpace: "nowrap" }}>
-                {new Date(event.date).toLocaleString()}
+                {new Date(event.date).toLocaleString(activeLocale())}
               </span>
             </div>
           </div>
@@ -817,7 +818,7 @@ export default function DisputeDashboard() {
                     )}
                   </div>
                   <span style={{ fontSize: "12px", opacity: 0.35, whiteSpace: "nowrap" }}>
-                    {new Date(d.createdAt).toLocaleDateString()}
+                    {new Date(d.createdAt).toLocaleDateString(activeLocale())}
                   </span>
                 </div>
 

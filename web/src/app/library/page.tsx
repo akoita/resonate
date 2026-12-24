@@ -109,6 +109,7 @@ import { stemFileExtension } from "../../lib/stemSource";
 import { FULLY_AI_GENERATED, isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
 import type { Translator } from "../../i18n/translator";
 import { useKnownText } from "../../i18n/CatalogProvider";
+import { activeLocale } from "../../i18n/format";
 
 type ViewTab = "tracks" | "artists" | "albums" | "playlists" | "stems" | "ai_creations" | "moments";
 
@@ -121,7 +122,7 @@ function getRelativeTime(dateStr: string, tLabels: Translator<"Labels">): string
     if (hrs < 24) return tLabels("age.hours", { count: hrs });
     const days = Math.floor(hrs / 24);
     if (days < 30) return tLabels("age.days", { count: days });
-    return new Date(dateStr).toLocaleDateString();
+    return new Date(dateStr).toLocaleDateString(activeLocale());
 }
 
 function LibraryPageContent() {
@@ -1736,7 +1737,7 @@ function LibraryPageContent() {
                                                         </div>
                                                         <div className="ai-detail-field">
                                                             <span className="ai-detail-label">{tLibraryPage("ai.generated")}</span>
-                                                            <span className="ai-detail-value">{new Date(selectedGeneration.generatedAt).toLocaleString()}</span>
+                                                            <span className="ai-detail-value">{new Date(selectedGeneration.generatedAt).toLocaleString(activeLocale())}</span>
                                                         </div>
                                                         <div className="ai-detail-actions">
                                                             <button

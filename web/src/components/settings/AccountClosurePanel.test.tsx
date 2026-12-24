@@ -12,7 +12,6 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   AccountClosureCard,
-  CLOSURE_CONFIRM_MESSAGE,
   cancelScheduledAccountClosure,
   closureConfirmMessage,
   erasureProWarning,
@@ -27,6 +26,10 @@ import {
   subscribeToAccountClosure,
 } from "./accountClosureState";
 import { API_BASE } from "../../lib/api";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("AccountClosure");
+const CLOSURE_CONFIRM_MESSAGE = closureConfirmMessage(null, undefined, t);
 
 type Toast = { type: string; title: string; message: string };
 
@@ -91,7 +94,7 @@ describe("scheduling an account deletion (#1771)", () => {
     const signMessage = vi.fn(async () => "0xsignature");
     const { toasts, addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", signMessage, addToast);
+    await scheduleAccountClosure("jwt-token", signMessage, addToast, t);
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(mockFetch.mock.calls[0][0]).toBe(`${API_BASE}/privacy/account/closure/challenge`);
@@ -113,7 +116,7 @@ describe("scheduling an account deletion (#1771)", () => {
     const signMessage = vi.fn(async () => "0xsignature");
     const { addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", signMessage, addToast);
+    await scheduleAccountClosure("jwt-token", signMessage, addToast, t);
 
     // Exactly the server's bytes: the server verifies against its own
     // reconstruction, and a client that rewrites the text could also show one
@@ -132,7 +135,7 @@ describe("scheduling an account deletion (#1771)", () => {
     const unsubscribe = subscribeToAccountClosure((state) => seen.push(state.request?.id ?? null));
     const { addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast, t);
     unsubscribe();
 
     expect(seen).toContain("closure-1");
@@ -147,7 +150,7 @@ describe("scheduling an account deletion (#1771)", () => {
     );
     const { toasts, addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => { throw cancelled; }), addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => { throw cancelled; }), addToast, t);
 
     // Only the challenge was fetched — nothing was scheduled.
     expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -161,14 +164,14 @@ describe("scheduling an account deletion (#1771)", () => {
       .mockResolvedValueOnce(jsonResponse(CHALLENGE))
       .mockResolvedValueOnce(errorResponse(403, { message: "forbidden" }));
     const forbidden = collectToasts();
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), forbidden.addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), forbidden.addToast, t);
 
     mockFetch.mockReset();
     mockFetch
       .mockResolvedValueOnce(jsonResponse(CHALLENGE))
       .mockResolvedValueOnce(errorResponse(400, { message: "bad signature" }));
     const refused = collectToasts();
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), refused.addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), refused.addToast, t);
 
     expect(forbidden.toasts).toHaveLength(1);
     expect(refused.toasts).toHaveLength(1);
@@ -189,11 +192,11 @@ describe("scheduling an account deletion (#1771)", () => {
       .mockResolvedValueOnce(jsonResponse({ request: PENDING, windowDays: 30 }));
     const { toasts, addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast, t);
 
     expect(getAccountClosureState().request?.dueAt).toBe(PENDING.dueAt);
     expect(toasts[0].type).toBe("success");
-    expect(toasts[0].message).toContain(formatClosureDate(PENDING.dueAt));
+    expect(toasts[0].message).toContain(formatClosureDate(PENDING.dueAt, t));
   });
 
   it("treats a 401 from the signature check the same as a 400 — a retry, not a sign-out", async () => {
@@ -202,7 +205,7 @@ describe("scheduling an account deletion (#1771)", () => {
       .mockResolvedValueOnce(errorResponse(401, { message: "that signature does not match" }));
     const { toasts, addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast, t);
 
     // The request reached the signature check, so the session that carried it
     // is still good; the thing that failed is the signature.
@@ -217,7 +220,7 @@ describe("scheduling an account deletion (#1771)", () => {
       .mockResolvedValueOnce(jsonResponse({ windowDays: 30 }));
     const { toasts, addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast);
+    await scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast, t);
 
     // Better to say it did not work than to claim a deadline we cannot show.
     expect(toasts[0].type).toBe("error");
@@ -231,7 +234,7 @@ describe("scheduling an account deletion (#1771)", () => {
     const { toasts, addToast } = collectToasts();
 
     await expect(
-      scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast),
+      scheduleAccountClosure("jwt-token", vi.fn(async () => "0xsignature"), addToast, t),
     ).resolves.toBeUndefined();
 
     expect(toasts[0].type).toBe("error");
@@ -243,7 +246,7 @@ describe("scheduling an account deletion (#1771)", () => {
     const signMessage = vi.fn(async () => "0xsignature");
     const { toasts, addToast } = collectToasts();
 
-    await scheduleAccountClosure("jwt-token", signMessage, addToast);
+    await scheduleAccountClosure("jwt-token", signMessage, addToast, t);
 
     expect(signMessage).not.toHaveBeenCalled();
     expect(toasts[0].type).toBe("error");
@@ -265,7 +268,7 @@ describe("cancelling a scheduled deletion (#1771)", () => {
     mockFetch.mockResolvedValueOnce({ ok: true, status: 204, statusText: "No Content" });
     const { toasts, addToast } = collectToasts();
 
-    await cancelScheduledAccountClosure("jwt-token", addToast);
+    await cancelScheduledAccountClosure("jwt-token", addToast, t);
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch.mock.calls[0][0]).toBe(`${API_BASE}/privacy/account/closure`);
@@ -280,7 +283,7 @@ describe("cancelling a scheduled deletion (#1771)", () => {
     mockFetch.mockResolvedValueOnce(errorResponse(500, { message: "boom" }));
     const { toasts, addToast } = collectToasts();
 
-    await cancelScheduledAccountClosure("jwt-token", addToast);
+    await cancelScheduledAccountClosure("jwt-token", addToast, t);
 
     expect(toasts[0].type).toBe("error");
     expect(toasts[0].message.toLowerCase()).toContain("signing in also cancels it");
@@ -365,7 +368,7 @@ describe("account deletion panel (#1771)", () => {
     );
 
     expect(html).toContain("scheduled for deletion");
-    expect(html).toContain(formatClosureDate(PENDING.dueAt));
+    expect(html).toContain(formatClosureDate(PENDING.dueAt, t));
     expect(html).toContain("in 6 days");
     expect(html).toContain("Cancel deletion");
     expect(html).toContain("Signing in also cancels it");
@@ -396,19 +399,19 @@ describe("account deletion copy and helpers (#1771)", () => {
 
   it("counts the remaining days the way a person would say them", () => {
     const due = "2026-10-18T10:00:00.000Z";
-    expect(describeTimeUntilClosure(due, new Date("2026-09-18T10:00:00.000Z"))).toBe("in 30 days");
+    expect(describeTimeUntilClosure(due, new Date("2026-09-18T10:00:00.000Z"), t)).toBe("in 30 days");
     // Rounded up: something happening in twenty hours is "tomorrow", not "today".
-    expect(describeTimeUntilClosure(due, new Date("2026-10-17T14:00:00.000Z"))).toBe("tomorrow");
+    expect(describeTimeUntilClosure(due, new Date("2026-10-17T14:00:00.000Z"), t)).toBe("tomorrow");
     // But an hour away is today — "tomorrow" would promise time that is gone.
-    expect(describeTimeUntilClosure(due, new Date("2026-10-18T09:00:00.000Z"))).toBe("today");
+    expect(describeTimeUntilClosure(due, new Date("2026-10-18T09:00:00.000Z"), t)).toBe("today");
     // Never a negative countdown if the job is running late.
-    expect(describeTimeUntilClosure(due, new Date("2026-10-19T10:00:00.000Z"))).toBe("today");
+    expect(describeTimeUntilClosure(due, new Date("2026-10-19T10:00:00.000Z"), t)).toBe("today");
   });
 
   it("never renders an unreadable date, whatever the server sent", () => {
-    expect(formatClosureDate("2026-10-18T10:00:00.000Z")).toContain("2026");
-    expect(formatClosureDate("not-a-date")).toBe("the scheduled date");
-    expect(describeTimeUntilClosure("not-a-date")).toBe("soon");
+    expect(formatClosureDate("2026-10-18T10:00:00.000Z", t)).toContain("2026");
+    expect(formatClosureDate("not-a-date", t)).toBe("the scheduled date");
+    expect(describeTimeUntilClosure("not-a-date", undefined, t)).toBe("soon");
   });
 
   it("recognises a dismissed passkey prompt, and only that", () => {
@@ -435,21 +438,21 @@ describe("the Artist Pro warning before erasure (#2595)", () => {
     }) as Parameters<typeof erasureProWarning>[0];
 
   it("states the owner's wording with the period end while a period runs", () => {
-    const warning = erasureProWarning(sub(), now)!;
+    const warning = erasureProWarning(sub(), now, t)!;
     expect(warning).toBe(
       "Erasing your account ends Artist Pro straight away, and the unused part of your current period is not refunded. " +
-        `If you want to keep using it until ${formatClosureDate("2026-12-10T08:00:00.000Z")}, cancel Artist Pro in Manage billing and ` +
+        `If you want to keep using it until ${formatClosureDate("2026-12-10T08:00:00.000Z", t)}, cancel Artist Pro in Manage billing and ` +
         "delete your account after that date.",
     );
-    const message = closureConfirmMessage(sub(), now).split("\n\n");
+    const message = closureConfirmMessage(sub(), now, t).split("\n\n");
     expect(message[1]).toBe(warning);
     expect(message).toHaveLength(CLOSURE_CONFIRM_MESSAGE.split("\n\n").length + 1);
   });
 
   it("says nothing without a running period", () => {
-    expect(erasureProWarning(null, now)).toBeNull();
-    expect(erasureProWarning(sub({ status: "canceled" }), now)).toBeNull();
-    expect(erasureProWarning(sub({ currentPeriodEnd: "2026-11-01T00:00:00Z" }), now)).toBeNull();
-    expect(closureConfirmMessage(null, now)).toBe(CLOSURE_CONFIRM_MESSAGE);
+    expect(erasureProWarning(null, now, t)).toBeNull();
+    expect(erasureProWarning(sub({ status: "canceled" }), now, t)).toBeNull();
+    expect(erasureProWarning(sub({ currentPeriodEnd: "2026-11-01T00:00:00Z" }), now, t)).toBeNull();
+    expect(closureConfirmMessage(null, now, t)).toBe(CLOSURE_CONFIRM_MESSAGE);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
+import { activeLocale } from "../../i18n/format";
 
 interface ExpiryBadgeProps {
     expiresAt: string;
@@ -33,7 +34,7 @@ export function ExpiryBadge({ expiresAt }: ExpiryBadgeProps) {
     }, [expiresAt]);
 
     return (
-        <span className={`expiry-badge expiry-badge--${time.urgency}`} title={`Expires: ${new Date(expiresAt).toLocaleString()}`}>
+        <span className={`expiry-badge expiry-badge--${time.urgency}`} title={`Expires: ${new Date(expiresAt).toLocaleString(activeLocale())}`}>
             ⏱ {time.label}
         </span>
     );

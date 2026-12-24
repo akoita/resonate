@@ -4,6 +4,7 @@ import { planRelistChunks, type RelistChunk, type RelistItem, type RelistTerms }
 import { isListingCancellable, type CancellableListing } from "./listingCancellation";
 import type { BatchCall } from "./multiTierListing";
 import { isPasskeyDismissal } from "./passkeyDismissal";
+import type { Translator } from "../i18n/translator";
 
 /**
  * One-step listing edit (#2480).
@@ -73,31 +74,33 @@ export type ListingEditFields = {
   paymentToken: string;
 };
 
+export type ListingEditChange = "price" | "quantity" | "asset";
+
 /**
- * Fields the edit changes, as short labels for the dialog. Duration is not
+ * Fields the edit changes, for the dialog to name. Duration is not
  * compared: every edit starts a fresh listing, so the expiry always restarts.
  */
-export function listingEditChanges(current: ListingEditFields, next: ListingEditFields): string[] {
-  const changes: string[] = [];
+export function listingEditChanges(current: ListingEditFields, next: ListingEditFields): ListingEditChange[] {
+  const changes: ListingEditChange[] = [];
   if (current.pricePerUnit !== next.pricePerUnit) changes.push("price");
   if (current.amount !== next.amount) changes.push("quantity");
-  if (current.paymentToken.toLowerCase() !== next.paymentToken.toLowerCase()) changes.push("payment asset");
+  if (current.paymentToken.toLowerCase() !== next.paymentToken.toLowerCase()) changes.push("asset");
   return changes;
 }
 
 /** Plain-language message for an edit that did not go through; nothing changed on-chain. */
-export function describeEditFailure(error: unknown): string {
-  const unchanged = "The listing is still active with its current terms.";
+export function describeEditFailure(error: unknown, t: Translator<"ListingManager">): string {
+  const unchanged = t("editFailure.unchanged");
   if (isPasskeyDismissal(error)) {
-    return `You closed the confirmation, so nothing was sent. ${unchanged}`;
+    return `${t("editFailure.closed")} ${unchanged}`;
   }
   const message = error instanceof Error ? error.message : String(error);
   if (/user (rejected|denied)|rejected the request/i.test(message)) {
-    return `You declined the request, so nothing was sent. ${unchanged}`;
+    return `${t("editFailure.declined")} ${unchanged}`;
   }
   if (/notseller/i.test(message)) {
-    return `This listing was created by a different account, so it cannot be edited from the account you are signed in with. ${unchanged}`;
+    return `${t("editFailure.otherAccount")} ${unchanged}`;
   }
-  const reason = (message || "unknown error").trim().replace(/\.$/, "");
-  return `Could not update the listing: ${reason}. Nothing was changed. ${unchanged}`;
+  const reason = (message || t("editFailure.unknown")).trim().replace(/\.$/, "");
+  return `${t("editFailure.failed", { reason })} ${unchanged}`;
 }

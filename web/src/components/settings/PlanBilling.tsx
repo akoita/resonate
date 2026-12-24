@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ApiRequestError,
   getBillingState,
@@ -11,13 +12,14 @@ import {
 } from "../../lib/api";
 import {
   formatMoney,
-  priceNote,
   resolveBillingCurrency,
   taxLabel,
   type BillingCurrency,
 } from "../../lib/billingCurrency";
 import { Button } from "../ui/Button";
 import { BillingCurrencyChoice, useBillingCurrencyPreference } from "./BillingCurrencyChoice";
+import type { Translator } from "../../i18n/translator";
+import { activeLocale } from "../../i18n/format";
 
 type ToastFn = (toast: {
   type: "success" | "error" | "info" | "warning";
@@ -44,8 +46,8 @@ export const DEFAULT_ARTIST_PRO_PRICES: BillingState["prices"] = {
 };
 
 /** "Artist Pro — €14.99/month or €149.90/year", in the currency the person will be charged in (#2496). */
-export function artistProPriceHeadline(prices: BillingState["prices"], currency: BillingCurrency): string {
-  return `Artist Pro — ${formatMoney(prices.month[currency], currency)}/month or ${formatMoney(prices.year[currency], currency)}/year`;
+export function artistProPriceHeadline(prices: BillingState["prices"], currency: BillingCurrency, t: Translator<"Billing">): string {
+  return t("plan.headline", { money: formatMoney(prices.month[currency], currency), money2: formatMoney(prices.year[currency], currency) });
 }
 
 /** The price of one interval with its tax wording: "€14.99/month, VAT included". */
@@ -53,8 +55,9 @@ export function artistProIntervalPrice(
   prices: BillingState["prices"],
   interval: BillingInterval,
   currency: BillingCurrency,
+  t: Translator<"Billing">,
 ): string {
-  return `${formatMoney(prices[interval][currency], currency)}/${interval}, ${taxLabel(currency)}`;
+  return t("plan.intervalPrice", { interval, money: formatMoney(prices[interval][currency], currency), tax: t(`tax.${currency}`) });
 }
 
 /**
@@ -73,13 +76,13 @@ export function artistProRenewalTerms(
   return template.replaceAll("{interval}", interval).replaceAll("{price}", price);
 }
 
-const INTERVAL_LABEL: Record<BillingInterval, string> = { month: "Monthly", year: "Yearly" };
+const INTERVAL_LABEL = { month: "plan.month", year: "plan.year" } as const satisfies Record<BillingInterval, string>;
 
 export function formatBillingDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export function planBillingKind(
@@ -150,6 +153,8 @@ export function PlanBillingView({
   onManage,
   onRetry,
 }: PlanBillingViewProps) {
+  const t = useTranslations("Billing");
+  const tCommon = useTranslations("Common");
   const sub = billing?.subscription ?? null;
   const canManage = Boolean(billing?.available && billing.hasBillingAccount);
   const periodEnd = formatBillingDate(sub?.currentPeriodEnd);
@@ -158,7 +163,7 @@ export function PlanBillingView({
     billing && chosenInterval ? artistProRenewalTerms(billing.consent.renewal, prices, chosenInterval, currency) : null;
   const manageButton = canManage ? (
     <Button variant="ghost" onClick={onManage} disabled={busy}>
-      {busy ? "Opening…" : kind === "past_due" || kind === "unpaid" ? "Update your card" : "Manage billing"}
+      {busy ? t("plan.opening") : kind === "past_due" || kind === "unpaid" ? t("plan.updateCard") : t("plan.manage")}
     </Button>
   ) : null;
 
@@ -172,45 +177,39 @@ export function PlanBillingView({
 
       {billing?.available && billing.testMode && kind !== "granted" ? (
         <p className="plan-billing-test-mode">
-          <strong>Test mode.</strong> Subscriptions run in Stripe&rsquo;s test environment: no real card is
-          charged.
+          {t.rich("plan.testMode", { strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
       ) : null}
 
       {sub?.disputeHoldUntil ? (
         <div className="plan-billing-alert" role="alert">
           <p>
-            <strong>A card dispute has paused Artist Pro.</strong> Your bank told us that an Artist Pro payment is
-            disputed, so the period it paid for does not include Pro
-            {formatBillingDate(sub.disputeHoldUntil) ? ` (until ${formatBillingDate(sub.disputeHoldUntil)})` : ""}.
-            If the dispute closes in our favour, Pro comes back straight away. A refund through us is faster: see the
-            refund policy for how to ask.
+            {t.rich("plan.disputed", { isBillingDate: (formatBillingDate(sub.disputeHoldUntil)) ? "yes" : "no", billingDate: formatBillingDate(sub.disputeHoldUntil) ?? "", strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
       ) : null}
 
-      {kind === "loading" ? <p className="usage-muted-note">Loading subscription…</p> : null}
+      {kind === "loading" ? <p className="usage-muted-note">{t("plan.loading")}</p> : null}
 
       {kind === "error" ? (
         <div className="usage-error" role="alert">
-          <p>Could not load your subscription.</p>
+          <p>{t("plan.loadFailed")}</p>
           <Button variant="ghost" onClick={onRetry}>
-            Retry
+            {tCommon("retry")}
           </Button>
         </div>
       ) : null}
 
       {kind === "unavailable" ? (
         <p className="usage-muted-note">
-          {artistProPriceHeadline(prices, "usd")}. Subscriptions are not available on this server yet.
+          {t("plan.unavailable", { artistProPriceHeadline: artistProPriceHeadline(prices, "usd", t) })}
         </p>
       ) : null}
 
       {kind === "active" && sub ? (
         <div className="plan-billing-status">
           <p>
-            <strong>Artist Pro · {INTERVAL_LABEL[sub.interval]}</strong> — active.
-            {periodEnd ? ` Renews on ${periodEnd}.` : null}
+            {t.rich("plan.active", { strong: (chunks) => <strong>{chunks}</strong>, interval: t(INTERVAL_LABEL[sub.interval]), hasDate: periodEnd ? "yes" : "no", date: periodEnd ?? "" })}
           </p>
           {manageButton}
         </div>
@@ -219,8 +218,7 @@ export function PlanBillingView({
       {kind === "ending" && sub ? (
         <div className="plan-billing-status">
           <p>
-            <strong>Artist Pro · {INTERVAL_LABEL[sub.interval]}</strong> — canceled.
-            {periodEnd ? ` Pro stays on until ${periodEnd}, and nothing more is charged.` : null}
+            {t.rich("plan.canceled", { strong: (chunks) => <strong>{chunks}</strong>, interval: t(INTERVAL_LABEL[sub.interval]), hasDate: periodEnd ? "yes" : "no", date: periodEnd ?? "" })}
           </p>
           {manageButton}
         </div>
@@ -229,10 +227,10 @@ export function PlanBillingView({
       {kind === "past_due" && sub ? (
         <div className="plan-billing-alert" role="alert">
           <p>
-            <strong>Your last payment failed — update your card.</strong>{" "}
+            <strong>{t("plan.paymentFailed")}</strong>{" "}
             {formatBillingDate(sub.graceEndsAt)
-              ? `Artist Pro stays on until ${formatBillingDate(sub.graceEndsAt)}; after that your plan returns to Free. Nothing is deleted.`
-              : "Artist Pro stays on for 7 days; after that your plan returns to Free. Nothing is deleted."}
+              ? t("plan.graceUntil", { billingDate: formatBillingDate(sub.graceEndsAt) ?? "" })
+              : t("plan.grace7")}
           </p>
           {manageButton}
         </div>
@@ -241,8 +239,7 @@ export function PlanBillingView({
       {kind === "unpaid" ? (
         <div className="plan-billing-alert" role="alert">
           <p>
-            <strong>Your payment could not be collected, so Artist Pro has ended.</strong> Update your card in
-            Manage billing to start it again. Nothing was deleted.
+            {t.rich("plan.ended", { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
           {manageButton}
         </div>
@@ -251,11 +248,10 @@ export function PlanBillingView({
       {kind === "subscribe" && billing ? (
         <div className="plan-billing-offer">
           <p className="plan-billing-headline">
-            <strong>{artistProPriceHeadline(prices, currency)}</strong>
+            <strong>{artistProPriceHeadline(prices, currency, t)}</strong>
           </p>
           <p className="usage-muted-note">
-            One plan for artists, producers and DJs. Pro tools are free for everyone for now, so subscribing does not
-            change what you can do yet. {priceNote(currency)}
+            {t("plan.lead", { priceNote: t(`priceNote.${currency}`) })}
           </p>
 
           <BillingCurrencyChoice
@@ -267,22 +263,20 @@ export function PlanBillingView({
 
           {!billing.contactEmailConfirmed ? (
             <p className="plan-billing-email-gate">
-              Subscribing needs a confirmed contact email: your receipts are sent there.{" "}
-              <a href="/settings?section=email">Add a contact email</a>
+              {t.rich("plan.needsEmail", { link: (chunks) => <a href="/settings?section=email">{chunks}</a> })}
             </p>
           ) : chosenInterval === null ? (
             <div className="plan-billing-actions">
-              <Button onClick={() => onChoose?.("month")}>Subscribe monthly</Button>
+              <Button onClick={() => onChoose?.("month")}>{t("plan.monthly")}</Button>
               <Button variant="ghost" onClick={() => onChoose?.("year")}>
-                Subscribe yearly
+                {t("plan.yearly")}
               </Button>
             </div>
           ) : (
             <fieldset className="plan-billing-consent">
               <legend>{billing.consent.heading}</legend>
               <p>
-                You chose <strong>Artist Pro · {INTERVAL_LABEL[chosenInterval]}</strong> —{" "}
-                {artistProIntervalPrice(prices, chosenInterval, currency)}.
+                {t.rich("plan.chosen", { INTERVAL_LABEL: t(INTERVAL_LABEL[chosenInterval]), artistProIntervalPrice: artistProIntervalPrice(prices, chosenInterval, currency, t), strong: (chunks) => <strong>{chunks}</strong> })}
               </p>
               <p>{billing.consent.intro}</p>
               {renewalTerms ? (
@@ -301,18 +295,18 @@ export function PlanBillingView({
               <p className="usage-muted-note">{billing.consent.cancellation}</p>
               <p className="usage-muted-note">{billing.consent.confirmation}</p>
               {billing.consent.reviewStatus === "for_legal_review_before_production" ? (
-                <p className="usage-muted-note">Draft wording, for legal review before production.</p>
+                <p className="usage-muted-note">{t("plan.draft")}</p>
               ) : null}
               <div className="plan-billing-actions">
                 <Button onClick={onContinue} disabled={!acknowledged || busy}>
-                  {busy ? "Opening checkout…" : "Continue to secure checkout"}
+                  {busy ? t("checkout.opening") : t("checkout.continue")}
                 </Button>
                 <Button variant="ghost" onClick={onBack} disabled={busy}>
-                  Back
+                  {t("checkout.back")}
                 </Button>
               </div>
               {!acknowledged ? (
-                <p className="usage-muted-note">Tick the box to continue. Nothing is ticked for you.</p>
+                <p className="usage-muted-note">{t("checkout.tick")}</p>
               ) : null}
             </fieldset>
           )}
@@ -329,8 +323,8 @@ function errorCode(error: unknown): string | null {
 }
 
 const RETURN_NOTICES = {
-  success: "Thanks! Stripe is confirming your subscription; this can take a few seconds.",
-  cancel: "Checkout canceled. Nothing was charged.",
+  success: "return.subscription",
+  cancel: "return.canceled",
   portal: null,
 } as const;
 
@@ -361,6 +355,7 @@ export function PlanBillingSection({
   currencyPreference?: BillingCurrency | null;
   onCurrencyChange?: (currency: BillingCurrency) => void;
 }) {
+  const t = useTranslations("Billing");
   const [ownPreference, setOwnPreference] = useBillingCurrencyPreference();
   const preference = currencyPreference !== undefined ? currencyPreference : ownPreference;
   const changeCurrency = onCurrencyChange ?? setOwnPreference;
@@ -397,7 +392,8 @@ export function PlanBillingSection({
     const url = new URL(window.location.href);
     url.searchParams.delete("billing");
     window.history.replaceState(null, "", url.toString());
-    setReturnNotice(RETURN_NOTICES[result]);
+    const notice = RETURN_NOTICES[result];
+    setReturnNotice(notice ? t(notice) : null);
     if (result === "cancel") return;
     let tries = 0;
     const poll = async () => {
@@ -406,13 +402,13 @@ export function PlanBillingSection({
       onPlanChanged?.();
       const settled = next?.subscription && next.subscription.status !== "incomplete";
       if (result === "success" && settled) {
-        setReturnNotice("Your Artist Pro subscription is confirmed.");
+        setReturnNotice(t("return.subscribed"));
         return;
       }
       if (result === "success" && tries < CONFIRM_POLL_TRIES) {
         pollRef.current = setTimeout(poll, CONFIRM_POLL_MS);
       } else if (result === "success") {
-        setReturnNotice("Stripe has not confirmed your subscription yet. Refresh in a minute to see it.");
+        setReturnNotice(t("return.subscriptionNotYet"));
       }
     };
     void poll();
@@ -420,7 +416,7 @@ export function PlanBillingSection({
       if (pollRef.current) clearTimeout(pollRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read the return once per token.
-  }, [token]);
+  }, [token, t]);
 
   const currency = resolveBillingCurrency(billing?.currencies ?? ["usd"], preference);
 
@@ -440,17 +436,17 @@ export function PlanBillingSection({
       const code = errorCode(err);
       const message =
         code === "contact_email_required"
-          ? "Confirm a contact email in Settings → Email first."
+          ? t("error.email")
           : code === "consent_text_outdated"
-            ? "The subscription terms changed. Read them again and confirm."
+            ? t("error.planTerms")
             : code === "already_subscribed"
-              ? "You already have Artist Pro. Use Manage billing."
+              ? t("error.alreadyPro")
               : code === "billing_unavailable"
-                ? "Subscriptions are not available on this server yet."
+                ? t("error.noPlans")
                 : code === "currency_unavailable"
-                  ? "Prices in this currency are not available yet. Reload and try again."
-                  : "Could not open the checkout. Please try again.";
-      addToast({ type: "error", title: "Checkout not started", message });
+                  ? t("error.currency")
+                  : t("error.checkout");
+      addToast({ type: "error", title: t("checkout.notStarted"), message });
       setAcknowledged(false);
       void load();
     }
@@ -464,7 +460,7 @@ export function PlanBillingSection({
       window.location.assign(url);
     } catch {
       setBusy(false);
-      addToast({ type: "error", title: "Billing not opened", message: "Could not open Manage billing. Please try again." });
+      addToast({ type: "error", title: t("plan.manageFailed.title"), message: t("plan.manageFailed.message") });
     }
   };
 

@@ -133,7 +133,11 @@
     "processing": "Traitement…",
     "contextMenu": "Menu contextuel",
     "closeNamed": "Fermer {name}",
-    "enterValue": "Saisissez une valeur…"
+    "enterValue": "Saisissez une valeur…",
+    "tryAgain": "Réessayer",
+    "pleaseTryAgain": "Réessayez.",
+    "loading": "Chargement…",
+    "retry": "Réessayer"
   },
   "UpdatePrompt": {
     "title": "Une nouvelle version est disponible",
@@ -285,7 +289,15 @@
     "fansBackingLabel": "{count, plural, one {Fan qui soutient} other {Fans qui soutiennent}}"
   },
   "Community": {
-    "collected": "Collectionné le {date}"
+    "collected": "Collectionné le {date}",
+    "page": {
+      "signIn": "Connectez-vous pour rejoindre vos communautés.",
+      "kicker": "Communautés",
+      "title": "Vos communautés d’auditeurs",
+      "lead": "De petits groupes de personnes qui aiment la même musique que vous. Rejoignez ceux qui vous correspondent, puis discutez dans leurs salons. Personne ne vous voit dans un groupe avant que vous le rejoigniez.",
+      "perks": "Vos avantages",
+      "communities": "Vos communautés"
+    }
   },
   "ArtistClaim": {
     "charactersNeeded": "{count, plural, one {Encore # caractère nécessaire} other {Encore # caractères nécessaires}}",
@@ -452,7 +464,44 @@
     "groupLabelSession": "{when, select, today {Aujourd’hui} yesterday {Hier} days {Il y a {days, plural, one {# jour} other {# jours}}} date {{date}} other {Plus tôt}} · session DJ IA",
     "sessionOnly": "Session DJ IA",
     "followUp": "{followUp, select, saved {Enregistré} other {Réécouté}}",
-    "trackCount": "{count, plural, one {# titre} other {# titres}}"
+    "trackCount": "{count, plural, one {# titre} other {# titres}}",
+    "card": {
+      "playNamed": "Écouter {title}",
+      "play": "Écouter",
+      "saveNamed": "Ajouter {title} à la bibliothèque",
+      "saving": "Ajout…",
+      "save": "Ajouter"
+    },
+    "page": {
+      "signInSave": {
+        "title": "Connectez-vous pour ajouter",
+        "message": "Connectez votre compte pour mettre à jour votre bibliothèque."
+      },
+      "saved": "Ajouté",
+      "saveFailed": "Ajout impossible",
+      "playFailed": "Lecture impossible",
+      "signIn": "Connectez-vous pour voir votre journal de découvertes.",
+      "title": "Sonic Radar",
+      "lead": "Votre journal de découvertes : les titres qui vous ont marqué. Vous les avez écoutés jusqu’au bout, puis réécoutés ou ajoutés.",
+      "discoveries": "{resonantDiscoveriesThisWeek, plural, one {Découverte marquante cette semaine} other {Découvertes marquantes cette semaine}}",
+      "newArtists": "{newArtistsThisWeek, plural, one {Nouvel artiste cette semaine} other {Nouveaux artistes cette semaine}}",
+      "fromDiscovered": "Nouveautés des artistes que vous avez découverts",
+      "fromDiscoveredHint": "Les sorties récentes d’artistes dont la musique vous a marqué.",
+      "inLibrary": "« {title} » est dans votre bibliothèque.",
+      "almost": "Presque",
+      "almostHint": "Vous avez écouté ces titres jusqu’au bout cette semaine. Ajoutez ceux que vous avez aimés et ils rejoindront votre journal.",
+      "newToYou": "Nouveau pour vous",
+      "inLibraryAndRadar": "« {title} » est dans votre bibliothèque et votre Sonic Radar.",
+      "loadFailed": "Impossible de charger votre journal",
+      "quiet": "Votre journal est calme",
+      "quietSave": "Rien ne vous a encore marqué. Ajoutez ou réécoutez un titre ci-dessus et il apparaîtra ici.",
+      "quietNone": "Pas encore de découverte marquante. Les titres que vous finissez puis réécoutez ou ajoutez apparaissent ici.",
+      "start": "Lancer une session",
+      "addGroup": "Ajouter tous les titres de ce groupe à une playlist",
+      "addToPlaylist": "Ajouter à une playlist",
+      "why": "Pourquoi ce titre vous correspond",
+      "addToPlaylistTitle": "Ajouter à une playlist"
+    }
   },
   "CrateWatch": {
     "heading": "Surveiller les nouvelles sorties",
@@ -4188,5 +4237,1668 @@
         "description": "Votre DJ n’achète rien pour vous. Un achat n’a lieu que si vous voyez le prix et l’approuvez vous-même."
       }
     }
+  },
+  "ArtistCatalog": {
+    "readyCount": "{count, plural, one {# prête} other {# prêtes}}",
+    "resourceCount": "{count, plural, one {# stem} other {# stems}}",
+    "signIn": "Connectez-vous pour voir vos sorties.",
+    "title": "Catalogue de l’artiste",
+    "managed": "Vos sorties",
+    "manageAccess": "Gérer les accès",
+    "upload": "Mettre en ligne",
+    "analytics": "Statistiques",
+    "summary": "Résumé du catalogue géré",
+    "releases": "Sorties",
+    "tracks": "Titres",
+    "rightsReady": "Droits validés",
+    "marketRoute": "stems vendables",
+    "latest": "Dernière",
+    "catalogUpdate": "dernière mise en ligne",
+    "controls": "Commandes du catalogue",
+    "search": "Rechercher une sortie, un titre, un état…",
+    "view": "Affichage du catalogue",
+    "shownReleases": "{count, plural, one {# affichée} other {# affichées}}",
+    "shownTracks": "{count, plural, one {# affiché} other {# affichés}}",
+    "noReleases": "Aucune sortie ne correspond à votre recherche.",
+    "column": {
+      "release": "Sortie",
+      "credit": "Crédit",
+      "status": "État",
+      "tracks": "Titres",
+      "resources": "Fichiers",
+      "rights": "Droits",
+      "updated": "Mise à jour",
+      "streaming": "Écoute",
+      "track": "Titre"
+    },
+    "unknown": "Inconnu",
+    "viewOnly": "Lecture seule",
+    "noTracks": "Aucun titre ne correspond à votre recherche.",
+    "loading": "Chargement de vos sorties…",
+    "unavailableTitle": "Impossible de charger vos sorties",
+    "noProfileTitle": "Créez d’abord votre profil d’artiste",
+    "openSetup": "Créer mon profil",
+    "status": {
+      "active": "Active ✓",
+      "failed": "Échec ✕",
+      "blocked": "Bloquée ✕"
+    },
+    "none": "Aucune",
+    "unavailableBody": "Votre musique est en sécurité. Vérifiez votre connexion, puis réessayez.",
+    "noProfileBody": "Vos sorties paraissent sous votre nom d’artiste. Comptez environ une minute.",
+    "emptyTitle": "Vos sorties apparaîtront ici",
+    "emptyBody": "Mettez en ligne votre premier morceau, puis revenez ici pour suivre son état ou le retirer.",
+    "emptyUpload": "Mettre en ligne ma première sortie"
+  },
+  "ArtistAccess": {
+    "status": {
+      "pending": "en attente",
+      "active": "actif",
+      "declined": "refusé",
+      "revoked": "révoqué",
+      "superseded": "remplacé",
+      "expired": "expiré"
+    },
+    "resourceCount": "{count, plural, one {# élément} other {# éléments}}",
+    "scope": {
+      "viewManaged": "Voir la sortie gérée",
+      "editTitle": "Modifier le titre de la sortie",
+      "replaceReleaseArtwork": "Remplacer la pochette de la sortie",
+      "editTracks": "Modifier les noms des titres et la mention explicite",
+      "replaceAudio": "Remplacer l’audio d’un titre",
+      "profile": "Détails du profil",
+      "view": "Voir la sortie",
+      "replaceArtwork": "Remplacer la pochette",
+      "editTrackDetails": "Modifier les détails des titres"
+    },
+    "error": {
+      "transfers": "Impossible de charger les transferts acceptés.",
+      "access": "Impossible de charger les accès.",
+      "request": "La demande a échoué",
+      "tryAgain": "Réessayez.",
+      "recovery": "Impossible de demander une vérification.",
+      "recoveryTitle": "La demande de récupération a échoué"
+    },
+    "done": {
+      "invited": "Invitation envoyée",
+      "updated": "Accès mis à jour",
+      "transferSent": "Invitation de transfert envoyée",
+      "review": "Vérification demandée",
+      "reviewBody": "L’équipe Resonate examinera les preuves. La gestion ne change pas automatiquement.",
+      "accepted": "Accès accepté",
+      "declined": "Invitation refusée",
+      "transferAccepted": "Transfert accepté",
+      "transferDeclined": "Transfert refusé",
+      "revoked": "Accès révoqué",
+      "cancelled": "Transfert annulé"
+    },
+    "chooseExpiry": "Choisissez une date de fin",
+    "onlyShorten": "Ici, l’accès peut seulement être raccourci.",
+    "signIn": "Connectez-vous pour gérer les accès de l’artiste.",
+    "kicker": "Gestion d’artiste",
+    "title": "Profils et sorties",
+    "lead": "Demandez l’accès à un profil d’artiste crédité, ou invitez quelqu’un à gérer un profil ou une sortie que vous contrôlez. L’accès demande une vérification ou une acceptation. Les crédits, les droits et les versements restent séparés.",
+    "loading": "Chargement des accès…",
+    "tryAgain": "Réessayer",
+    "requests": "Demandes pour vous",
+    "noRequests": "Aucune invitation ne vous attend.",
+    "invitation": "Invitation à gérer",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "transferOf": "Transfert de gestion {isResourceType, select, yes {d’un profil} other {d’une sortie}}",
+    "transferMeta": "{count, plural, one {# élément} other {# éléments}} · les invitations de gestion existantes prennent fin · les droits et les versements restent séparés",
+    "acceptedTransfers": "Transferts de gestion acceptés",
+    "acceptedLead": "Vous pouvez demander à l’équipe Resonate de vérifier un transfert que vous avez proposé. L’envoi de preuves n’annule pas automatiquement la gestion transférée. Les crédits, les droits et les versements ne sont pas concernés.",
+    "loadingTransfers": "Chargement des transferts acceptés…",
+    "noTransfers": "Aucun transfert accepté ne peut être vérifié.",
+    "recovery": {
+      "pending": "Une demande de récupération attend la vérification de l’équipe.",
+      "approved": "L’équipe a approuvé la demande de récupération.",
+      "rejected": "L’équipe a refusé la demande de récupération."
+    },
+    "acceptedOn": "Accepté le {value}",
+    "acceptedUnknown": "Date d’acceptation non disponible",
+    "reviewedOn": "Vérifié le {value}.",
+    "newEvidence": "Vous pouvez envoyer de nouvelles preuves tant que ce transfert reste éligible.",
+    "evidence": "Preuves pour la vérification",
+    "evidenceHint": "Écrivez entre 20 et 4 000 caractères. L’équipe examine la demande ; ce n’est pas une annulation automatique.",
+    "sending": "Envoi de la demande…",
+    "requestReview": "Demander une vérification",
+    "notEligible": "Ce transfert ne permet pas d’autre demande de vérification pour le moment.",
+    "yours": "Ce que vous gérez",
+    "none": "Vous ne contrôlez actuellement aucun profil ni aucune sortie.",
+    "choose": "Choisissez un élément",
+    "select": "Sélectionnez un profil ou une sortie",
+    "profile": "Profil",
+    "release": "Sortie",
+    "invitationScope": "Une invitation ne donne que les autorisations choisies. Une invitation pour une sortie ne donne pas accès aux autres sorties du même artiste.",
+    "email": "E-mail du compte à inviter",
+    "emailPlaceholder": "gestion@exemple.com",
+    "profileOnly": "Détails du profil seulement",
+    "permissions": "Autorisations sur la sortie",
+    "expires": "Fin de l’accès (facultatif)",
+    "send": "Envoyer l’invitation",
+    "transfer": "Transférer la gestion",
+    "transferBody": "Le destinataire doit accepter. Votre accès de gestion et les invitations existantes pour cet élément prennent alors fin. Cela ne transfère ni les droits ni les versements.",
+    "transferAll": "Transférer toutes les sorties que je gère actuellement",
+    "transferSend": "Proposer le transfert",
+    "history": "Historique des accès pour {name}",
+    "noInvitations": "Pas encore d’invitation.",
+    "invitedAccount": "Compte invité",
+    "expiresOn": "· Fin le {value}",
+    "noExpiry": "· Sans date de fin",
+    "keep": "Autorisations conservées",
+    "endBy": "Terminer l’accès au plus tard à la date de fin actuelle",
+    "editNote": "Les invitations en attente pour cette personne et cet élément prendront fin. Pour ajouter des autorisations ou prolonger l’accès, envoyez une nouvelle invitation. Pour retirer tout accès, révoquez-le.",
+    "save": "Enregistrer l’accès",
+    "edit": "Modifier l’accès",
+    "revoke": "Révoquer",
+    "sent": "Transferts envoyés",
+    "recipient": "Destinataire",
+    "pendingTransfer": "{map} en attente",
+    "delegatedLabel": "Accès délégués",
+    "delegated": "Accès qui vous sont délégués",
+    "profileEdit": "· modification du profil{isSource, select, yes { · demande approuvée} other {}}",
+    "access": {
+      "profile": "modifier le profil d’artiste",
+      "view": "voir le catalogue",
+      "details": "modifier les détails du catalogue",
+      "media": "gérer les pochettes et les médias",
+      "tracks": "modifier les détails des titres",
+      "audio": "remplacer l’audio des titres"
+    },
+    "notice": {
+      "invitation": "Invitation à gérer",
+      "transfer": "Proposition de transfert de gestion",
+      "invited": "On vous invite à gérer {name}. Accès demandés : {access}.",
+      "invitedReview": "On vous invite à gérer {name}. Vérifiez les accès demandés.",
+      "theProfile": "le profil d’artiste",
+      "theReleases": "les sorties sélectionnées",
+      "transferBody": "Vérifiez le transfert de gestion proposé pour {names}."
+    }
+  },
+  "ListingManager": {
+    "filter": {
+      "all": "Toutes",
+      "active": "Actives",
+      "expiring": "Bientôt expirées",
+      "expired": "Expirées",
+      "sold": "Vendues",
+      "cancelled": "Annulées"
+    },
+    "noDate": "Sans date",
+    "token": "Jeton nº {tokenId}",
+    "stem": "Stem",
+    "loadFailedStatus": "Impossible de charger les annonces ({status})",
+    "loadFailed": "Impossible de charger les annonces",
+    "updated": "« {listingLabel} » a été mis à jour en une confirmation : l’ancienne annonce est fermée et les nouvelles conditions sont actives. La nouvelle annonce apparaîtra bientôt.",
+    "tierSoon": "Son type de licence peut mettre un moment à s’afficher.",
+    "submitted": "Transaction envoyée. La nouvelle annonce apparaîtra bientôt.",
+    "relisted": "{relistCount, plural, one {# stem remis} other {# stems remis}} en vente en {count, plural, one {une confirmation} other {# confirmations}}. Les nouvelles annonces apparaîtront bientôt.",
+    "tiersSoon": "Les types de licence peuvent mettre un moment à s’afficher.",
+    "prepareFailed": "Impossible de préparer la remise en vente : {message}. Rien n’a été envoyé.",
+    "cancelled": "« {listingLabel} » n’est plus en vente. Vous pouvez le remettre en vente quand vous voulez.",
+    "kicker": "Espace vendeur",
+    "title": "Mes annonces",
+    "connect": "Connectez un portefeuille pour gérer vos annonces.",
+    "browse": "Parcourir les stems",
+    "lead": "Suivez en un seul endroit vos annonces de stems actives, bientôt expirées, expirées, vendues et annulées.",
+    "managing": "Compte",
+    "chain": "Chaîne {chainId}",
+    "uploadMint": "Mettre en ligne et créer",
+    "summary": "Résumé des annonces",
+    "total": "Total des annonces",
+    "readyRelist": "À remettre en vente",
+    "filters": "Filtres des annonces",
+    "search": "Rechercher",
+    "searchPlaceholder": "Titre, stem, jeton, état…",
+    "status": "État de l’annonce",
+    "refresh": "Actualiser",
+    "batch": "Actions groupées",
+    "selectAll": "Sélectionner les stems à remettre en vente dans cette vue",
+    "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+    "clear": "Effacer",
+    "relistSelected": "Remettre la sélection en vente",
+    "loading": "Chargement des annonces…",
+    "noneState": "Aucune annonce dans cet état",
+    "noneStateBody": "Changez de filtre, parcourez la marketplace ou créez une nouvelle annonce de stem.",
+    "bought": "Vous cherchez des stems achetés ? Cette page montre les stems que vous vendez ; vos achats sont dans Bibliothèque › Stems.",
+    "myPurchases": "Mes stems achetés",
+    "noMatch": "Aucune annonce ne correspond",
+    "noMatchBody": "Essayez un autre titre, type de stem, identifiant de jeton ou état.",
+    "selectBatch": "Sélectionner pour la remise en vente groupée",
+    "notRelistable": "Cette annonce ne peut pas être remise en vente",
+    "selectNamed": "Sélectionner {title} pour la remise en vente groupée",
+    "unknownTrack": "Titre inconnu",
+    "byArtist": "de {artist}",
+    "available": "{amount} disponibles",
+    "expiresOn": "Expire le {shortDate}",
+    "busy": {
+      "cancelling": "annulation",
+      "updating": "mise à jour"
+    },
+    "editNamed": "Modifier l’annonce de {listingLabel}",
+    "updating": "Mise à jour…",
+    "edit": "Modifier l’annonce",
+    "cancelNamed": "Annuler l’annonce de {listingLabel}",
+    "cancelling": "Annulation…",
+    "cancel": "Annuler l’annonce",
+    "relist": "Remettre en vente",
+    "relistNamed": "Remettre {title} en vente",
+    "relistMany": "Remettre {count} stems en vente",
+    "editBody": "Une annonce ne se modifie pas directement : enregistrer ferme l’annonce actuelle et remet le stem en vente avec ces conditions, en une confirmation. En cas d’échec, rien ne change et l’annonce actuelle reste en vente. La nouvelle annonce garde la licence {licenseType} et repart pour une nouvelle durée.",
+    "batchBody": "Les mêmes conditions s’appliquent à tous les stems choisis ; chacun garde son type de licence. Une confirmation suffit pour chaque groupe de {RELIST_CHUNK_SIZE} stems au maximum.",
+    "more": "+{count} autres",
+    "price": "Prix",
+    "asset": "Monnaie de paiement",
+    "nativeEth": "ETH natif",
+    "quantity": "Quantité",
+    "duration": "Durée",
+    "days1": "1 jour",
+    "days3": "3 jours",
+    "days7": "7 jours",
+    "days14": "14 jours",
+    "days30": "30 jours",
+    "days90": "90 jours",
+    "totalPrice": "{listingPrice} au total",
+    "enterPrice": "Saisissez un prix et une quantité",
+    "changing": "Changement : {editChanges}.",
+    "sameTerms": "Mêmes conditions : enregistrer renouvelle l’annonce pour la durée choisie.",
+    "confirmUpdate": "Mise à jour de l’annonce… Confirmez une fois pour continuer.",
+    "preparing": "Préparation…",
+    "relisting": "Remise en vente de {count, plural, one {# stem} other {# stems}}… Confirmez une fois pour continuer.",
+    "relistingGroup": "Remise en vente du groupe {current} sur {total} ({count, plural, one {# stem} other {# stems}})… Confirmez une fois pour continuer.",
+    "submitting": "Envoi…",
+    "save": "Enregistrer",
+    "create": "Créer l’annonce",
+    "relistCount": "Remettre {count} stems en vente",
+    "cancelTitle": "Annuler cette annonce ?",
+    "cancelBody": "« {listingLabel} » ne sera plus en vente tout de suite et personne ne pourra plus l’acheter. Les exemplaires déjà vendus ne changent pas. Vous pourrez le remettre en vente plus tard avec de nouvelles conditions.",
+    "keep": "Garder l’annonce",
+    "editFailure": {
+      "unchanged": "L’annonce reste active avec ses conditions actuelles.",
+      "closed": "Vous avez fermé la confirmation, donc rien n’a été envoyé.",
+      "declined": "Vous avez refusé la demande, donc rien n’a été envoyé.",
+      "otherAccount": "Cette annonce a été créée par un autre compte : vous ne pouvez pas la modifier depuis le compte connecté.",
+      "unknown": "erreur inconnue",
+      "failed": "Impossible de modifier l’annonce : {reason}. Rien n’a changé."
+    },
+    "relistFailure": {
+      "group": "Échec du groupe {current} sur {total} :",
+      "all": "Échec de la remise en vente :",
+      "failing": "« {label} » n’a pas pu être mis en vente.",
+      "none": "Aucun de ces stems n’a été remis en vente : {names}.",
+      "already": "Déjà remis en vente dans les groupes précédents : {names}.",
+      "notSent": "Pas encore envoyés : {names}."
+    },
+    "change": {
+      "price": "prix",
+      "quantity": "quantité",
+      "asset": "monnaie de paiement"
+    },
+    "state": {
+      "active": "active",
+      "expiringSoon": "expire bientôt",
+      "expired": "expirée",
+      "sold": "vendue",
+      "cancelled": "annulée",
+      "stale": "obsolète"
+    }
+  },
+  "Settings": {
+    "section": {
+      "library": {
+        "label": "Bibliothèque",
+        "eyebrow": "Audio local",
+        "description": "Dossiers, analyse et fichiers indexés."
+      },
+      "taste": {
+        "label": "Mémoire de goûts",
+        "eyebrow": "Recommandations",
+        "description": "Les signaux qui guident les découvertes et le DJ IA."
+      },
+      "dj": {
+        "label": "DJ IA",
+        "eyebrow": "Sessions d’écoute",
+        "description": "Le nom de votre DJ et les ambiances dont il part."
+      },
+      "assistants": {
+        "label": "Assistants connectés",
+        "eyebrow": "Assistants externes",
+        "description": "Les assistants autorisés à utiliser Resonate pour vous, et comment les déconnecter."
+      },
+      "privacy": {
+        "label": "Confidentialité",
+        "eyebrow": "Vos données",
+        "description": "Mesure de votre utilisation de Resonate, copie de vos données et suppression du compte."
+      },
+      "artist": {
+        "label": "Artiste",
+        "eyebrow": "Remix Studio",
+        "description": "Votre accord sur les remix, pour tout votre catalogue."
+      },
+      "community": {
+        "label": "Communauté",
+        "eyebrow": "Profil public",
+        "description": "Visibilité, identité du profil et espaces communautaires."
+      },
+      "cohorts": {
+        "label": "Groupes d’auditeurs",
+        "eyebrow": "Découverte",
+        "description": "Des groupes d’auditeurs respectueux de la vie privée, réunis par des signaux communs."
+      },
+      "billing": {
+        "label": "Utilisation et facturation",
+        "eyebrow": "Crédits et limites",
+        "description": "Offre, crédits de création, limites d’utilisation, dépenses par action et historique."
+      },
+      "getPaid": {
+        "label": "Être payé",
+        "eyebrow": "Revenus",
+        "description": "La vérification d’identité faite par notre prestataire de paiement avant que vous puissiez gagner de l’argent."
+      },
+      "notifications": {
+        "label": "Notifications",
+        "eyebrow": "Alertes",
+        "description": "Litiges, marketplace et envoi en temps réel."
+      },
+      "signIn": {
+        "label": "Méthodes de connexion",
+        "eyebrow": "Accès au compte",
+        "description": "Comment vous vous connectez, et ce qu’il faut protéger."
+      },
+      "emailNotices": {
+        "label": "Avis par e-mail",
+        "eyebrow": "Avis de la plateforme",
+        "description": "Une adresse facultative pour les avis de Resonate. Jamais de publicité."
+      },
+      "language": {
+        "label": "Langue",
+        "eyebrow": "Ce navigateur",
+        "description": "La langue utilisée ici par Resonate."
+      },
+      "desktop": {
+        "label": "Application de bureau",
+        "eyebrow": "Cet ordinateur",
+        "description": "Le comportement de l’application sur cet ordinateur."
+      },
+      "help": {
+        "label": "Aide et astuces",
+        "eyebrow": "S’y retrouver",
+        "description": "Quelques astuces sur des fonctions faciles à manquer."
+      },
+      "troubleshooting": {
+        "label": "Dépannage",
+        "eyebrow": "Ce navigateur",
+        "description": "Réinitialisez la session enregistrée dans ce navigateur, ou contactez l’assistance."
+      }
+    },
+    "folderExists": {
+      "title": "Déjà ajouté",
+      "message": "Ce dossier fait déjà partie de vos sources."
+    },
+    "folderAdded": {
+      "title": "Dossier ajouté",
+      "message": "« {name} » a été ajouté à vos sources."
+    },
+    "folderFailed": {
+      "title": "Erreur",
+      "message": "Impossible de choisir ce dossier."
+    },
+    "sourceRemoved": {
+      "title": "Source retirée",
+      "message": "La source a été retirée de la bibliothèque."
+    },
+    "clearFailed": {
+      "title": "Suppression incomplète",
+      "message": "Rechargez la page pour vérifier votre bibliothèque, puis réessayez."
+    },
+    "cleared": {
+      "title": "Tout est effacé",
+      "message": "Les sources locales et les titres locaux indexés ont été retirés. La musique que vous écoutez sur tous vos appareils est conservée."
+    },
+    "denied": {
+      "title": "Autorisation refusée",
+      "messageNamed": "Autorisez l’accès à « {name} ».",
+      "message": "Autorisez l’accès à ce dossier."
+    },
+    "scanDone": {
+      "title": "Analyse terminée",
+      "message": "{totalAdded, plural, one {# nouveau titre ajouté} other {# nouveaux titres ajoutés}}. {totalSkipped, plural, one {# ignoré} other {# ignorés}}."
+    },
+    "scanFailed": "Échec de l’analyse",
+    "signIn": "Connectez-vous pour accéder aux paramètres.",
+    "kicker": "Gestion du compte",
+    "title": "Paramètres",
+    "lead": "Gérez ce qui façonne votre bibliothèque locale, vos recommandations, votre profil public et vos notifications.",
+    "summary": "Résumé des paramètres",
+    "sources": "Sources",
+    "on": "Oui",
+    "off": "Non",
+    "autoScan": "Analyse automatique",
+    "sections": "Rubriques des paramètres",
+    "noFolders": "Ce navigateur ne peut pas lier les dossiers de votre ordinateur.",
+    "noFoldersHint": "Utilisez Chrome, Edge{isDesktopApp, select, yes {, un autre navigateur basé sur Chromium ou l’application de bureau Resonate} other { ou un autre navigateur basé sur Chromium}} pour lier un dossier.",
+    "library": {
+      "lead": "Ajoutez des dossiers locaux, relancez leur analyse et choisissez si Resonate les analyse à l’ouverture.",
+      "privacy": "Vos fichiers restent sur vos appareils. Resonate crée un lien vers eux et les lit quand vous lancez la lecture ; rien n’est envoyé à Resonate sauf si vous choisissez Écouter sur tous mes appareils. Votre liste suit votre compte : un fichier se lit donc aussi sur tout appareil où vous ajoutez le dossier qui le contient.",
+      "addFolder": "Ajouter un dossier",
+      "lastScanned": "Dernière analyse : {value}",
+      "rescan": "Relancer l’analyse",
+      "remove": "Retirer",
+      "none": "Aucune source",
+      "noneHint": "Ajoutez un dossier pour indexer des titres pour le lecteur et le DJ IA.",
+      "scanning": "Analyse…",
+      "rescanAll": "Tout analyser",
+      "clearAll": "Tout effacer",
+      "scanBehavior": "Analyse des dossiers",
+      "autoScan": "Analyser à l’ouverture",
+      "autoScanHint": "Chercher de nouveaux fichiers au démarrage de l’application.",
+      "showMissing": "Afficher les fichiers absents de cet appareil",
+      "showMissingHint": "Vos fichiers dont le dossier n’est pas ajouté ici sont masqués. Activez cette option pour les voir grisés.",
+      "sourceOf": "Source {scanSourceIndex} sur {scanSourceTotal}",
+      "searching": "Recherche de fichiers audio…",
+      "indexing": "Indexation : {filesIndexed}/{filesFound}"
+    },
+    "cohorts": {
+      "lead": "Vos groupes et leurs conversations se trouvent maintenant dans Communauté : c’est un lieu d’échange, pas un réglage. Les choix de confidentialité restent ici, sous Communauté.",
+      "open": "Ouvrir Communauté",
+      "openHint": "Parcourez vos groupes d’auditeurs et rejoignez la conversation."
+    },
+    "getPaidLead": "Avant que quelqu’un puisse gagner de l’argent sur Resonate, notre prestataire de paiement vérifie son identité. Si vous venez seulement écouter, vous n’en avez jamais besoin.",
+    "notificationsLead": "Choisissez les litiges et les événements de la marketplace dont vous voulez être informé.",
+    "signInLead": "Ce qui permet de se connecter à ce compte, la date d’ajout et la dernière utilisation.",
+    "emailLead": "Recevez aussi par e-mail les avis importants de Resonate : changements de conditions, incidents et décisions sur votre compte. C’est entièrement facultatif.",
+    "helpLead": "Les astuces sont retenues dans ce navigateur seulement ; Resonate n’enregistre jamais celles que vous avez vues. Le guide complet est toujours dans Aide.",
+    "troubleshooting": {
+      "lead": "Si la connexion ou les données semblent incorrectes après une mise à jour, réinitialisez la session enregistrée dans ce navigateur. Seules les données locales de cet appareil sont effacées : votre clé d’accès n’est jamais supprimée et contrôle toujours les comptes qu’elle a créés, et rien ne change sur la blockchain.",
+      "reset": "Réinitialiser la session locale",
+      "contact": "Contacter l’assistance",
+      "contactHint": "Toujours bloqué ? Écrivez à l’équipe Resonate, qui vous répondra par e-mail."
+    },
+    "noFoldersUpload": "Dans ce navigateur, choisissez Ajouter ma musique dans votre bibliothèque pour écouter vos propres morceaux."
+  },
+  "AccountClosure": {
+    "banner": "<strong>Votre compte sera supprimé le {closureDate}</strong> ({describeTimeUntilClosure}). Si vous ne l’avez pas demandé, annulez maintenant. Se connecter annule aussi la suppression.",
+    "cancelling": "Annulation…",
+    "cancel": "Annuler la suppression",
+    "openSettings": "Ouvrir les paramètres",
+    "proWarning": "Supprimer votre compte met fin à Artist Pro immédiatement, et la partie non utilisée de la période en cours n’est pas remboursée. Pour l’utiliser jusqu’au {closureDate}, annulez Artist Pro dans Gérer la facturation et supprimez votre compte après cette date.",
+    "confirm": {
+      "yes": "Oui, supprimer mon compte",
+      "no": "Garder mon compte",
+      "title": "Supprimer votre compte et vos données ?",
+      "permanent": "C’est définitif. Une fois la suppression faite, elle ne peut pas être annulée et nous ne pouvons pas récupérer votre compte ni vos données.",
+      "wait": "Rien ne se passe pendant 30 jours. Se connecter à tout moment avant cette date annule la suppression : c’est ainsi que vous l’arrêtez si vous changez d’avis, ou si vous ne l’avez pas demandée.",
+      "stays": "Certaines choses restent. Nous gardons les documents que la loi nous oblige à conserver. Les écritures sur la blockchain et les fichiers stockés sur IPFS sont en dehors de Resonate, publics par nature, et restent où ils sont.",
+      "music": "Si vous avez publié de la musique, elle ne sera plus diffusée sur Resonate. Les personnes qui vous ont acheté quelque chose le gardent.",
+      "passkey": "Ensuite, votre clé d’accès vous demandera de signer : c’est ainsi que nous savons que c’est bien vous."
+    },
+    "notScheduled": "Suppression non programmée",
+    "failedStart": "Un problème est survenu de notre côté avant de commencer. Rien n’a changé. Réessayez dans un instant.",
+    "passkeyFailed": "Votre clé d’accès n’a pas pu confirmer. Rien n’a changé. Réessayez.",
+    "wrongAccount": {
+      "title": "Ce n’est pas ce compte",
+      "message": "La signature vient d’un autre compte que celui auquel vous êtes connecté. Rien n’a changé. Connectez-vous avec le compte à supprimer et réessayez."
+    },
+    "badSignature": {
+      "title": "Signature non vérifiée",
+      "message": "La signature n’est pas valide, donc rien n’est programmé. Réessayez."
+    },
+    "scheduled": {
+      "title": "Suppression programmée",
+      "message": "Votre compte et vos données seront supprimés le {closureDate}. Se connecter avant cette date annule la suppression."
+    },
+    "failed": "Un problème est survenu de notre côté. Rien n’est programmé. Réessayez dans un instant.",
+    "cancelled": {
+      "title": "Suppression annulée",
+      "message": "Votre compte est conservé. Rien n’a été supprimé."
+    },
+    "notCancelled": {
+      "title": "Suppression non annulée",
+      "message": "Impossible d’annuler pour le moment. Réessayez, et rappelez-vous que se connecter annule aussi la suppression."
+    },
+    "scheduledDate": "la date prévue",
+    "inDays": "{days, plural, one {dans # jour} other {dans # jours}}",
+    "yourAccount": "Votre compte",
+    "scheduledTitle": "Votre compte va être supprimé",
+    "scheduledBody": "Votre compte et les données que nous avons sur vous seront supprimés le <strong>{closureDate}</strong>, c’est-à-dire {describeTimeUntilClosure}. D’ici là, rien n’est supprimé et votre compte fonctionne comme avant.",
+    "notYou": "Si vous ne l’avez pas demandé, annulez maintenant. Se connecter annule aussi la suppression : vous n’avez donc rien perdu en votre absence.",
+    "deleteTitle": "Supprimer votre compte",
+    "deleteLead": "Vous pouvez nous demander de supprimer votre compte Resonate et les données que nous avons sur vous. Nous ne demanderons pas pourquoi, et vous n’avez pas à donner de raison.",
+    "waitingPasskey": "En attente de votre clé d’accès…",
+    "delete": "Supprimer mon compte",
+    "deleteWait": "Ce n’est pas immédiat. Nous attendons <strong>30 jours</strong>, puis nous supprimons. <strong2>Se connecter à tout moment avant cette date annule la suppression</strong2> : changer d’avis, ou arrêter une demande que vous n’avez pas faite, ne demande rien de plus. Ensuite, c’est définitif.",
+    "deleteScope": "La suppression retire ce que Resonate garde sur vous dans ses propres systèmes, sauf les documents que la loi nous oblige à conserver. Elle ne concerne pas les fichiers stockés sur IPFS ni les écritures sur la blockchain : ils sont en dehors de Resonate, publics par nature, et restent où ils sont.",
+    "deleteMusic": "Si vous avez publié de la musique, elle ne sera plus diffusée sur Resonate. Les personnes qui vous ont acheté quelque chose le gardent : un achat appartient à la personne qui l’a fait, et supprimer votre compte ne le lui retire pas.",
+    "soon": "bientôt",
+    "today": "aujourd’hui",
+    "tomorrow": "demain"
+  },
+  "SignInMethods": {
+    "email": {
+      "lead": "Ajoutez votre e-mail comme deuxième moyen de connexion. Si vous perdez votre clé d’accès, un code envoyé à cette adresse ouvrira toujours ce compte.",
+      "add": "Ajouter la connexion par e-mail",
+      "address": "Adresse e-mail",
+      "sending": "Envoi…",
+      "send": "Envoyer le code",
+      "enterCode": "Saisissez le code envoyé à <strong>{sentTo}</strong>. Votre appareil demandera ensuite une fois votre clé d’accès, pour approuver cette nouvelle méthode.",
+      "codeLabel": "Code à {EMAIL_CODE_LENGTH} chiffres",
+      "checking": "Vérification…",
+      "continue": "Continuer",
+      "approve": "Approuvez avec votre clé d’accès quand votre appareil le demande. L’ajout de l’e-mail prend ensuite jusqu’à une minute ; gardez cette page ouverte.",
+      "done": "C’est fait. <strong>{sentTo}</strong> permet aussi d’ouvrir ce compte : choisissez Se connecter et saisissez cette adresse pour recevoir un code.",
+      "already": "Ce compte a déjà une autre connexion par e-mail. Il n’est pas encore possible de la retirer ou de la remplacer."
+    },
+    "passkey": {
+      "lead": "Ajoutez une clé d’accès comme deuxième moyen de connexion. Elle vous connecte avec votre empreinte, votre visage ou le code de votre appareil, sans attendre un code, et ouvre toujours ce compte si vous n’avez plus accès à votre messagerie.",
+      "adding": "Ajout…",
+      "add": "Ajouter une clé d’accès",
+      "save": "Enregistrez la clé d’accès quand votre appareil le demande. L’ajout prend ensuite jusqu’à une minute, et votre appareil demande encore une fois la clé d’accès pour confirmer qu’elle fonctionne. Gardez cette page ouverte.",
+      "done": "C’est fait. Votre clé d’accès ouvre aussi ce compte : choisissez Se connecter, puis Se connecter avec une clé d’accès.",
+      "removing": "Retrait…",
+      "remove": "Retirer la clé d’accès",
+      "removeWait": "Retirer la clé d’accès de votre compte prend jusqu’à une minute ; gardez cette page ouverte.",
+      "removed": "La clé d’accès n’ouvre plus ce compte. Vous pouvez la supprimer du gestionnaire de mots de passe de votre appareil.",
+      "already": "Ce compte a déjà une clé d’accès d’un essai précédent. Retirez-la, puis ajoutez-en une nouvelle.",
+      "prepareFailed": "Impossible de préparer la clé d’accès pour ce compte.",
+      "removeTitle": "Retirer la clé d’accès ?",
+      "removeBody": "La clé d’accès n’ouvrira plus ce compte, et le code envoyé par e-mail redeviendra votre seul moyen de connexion. C’est une transaction sur votre compte."
+    },
+    "loading": "Chargement de vos méthodes de connexion…",
+    "loadFailed": "Impossible de charger vos méthodes de connexion. Réessayez.",
+    "google": "Google",
+    "emailCode": "Code par e-mail",
+    "googleAccount": "Le compte Google utilisé à l’inscription",
+    "sentTo": "Envoyé à {label}",
+    "sentToSignup": "Envoyé à l’adresse utilisée à l’inscription",
+    "passkeyName": "Clé d’accès",
+    "added": "Ajoutée le {added}",
+    "two": {
+      "google": "Vous avez deux moyens de connexion : votre compte Google ou votre clé d’accès. Chacun permet de se connecter et de payer, protégez donc les deux. Si vous perdez l’un, connectez-vous avec l’autre.",
+      "email": "Vous avez deux moyens de connexion : un code à 6 chiffres envoyé par e-mail, ou votre clé d’accès. Chacun permet de se connecter et de payer, protégez donc les deux. Si vous perdez l’un, connectez-vous avec l’autre.",
+      "passkey": "Vous avez deux moyens de connexion. Si vous perdez votre clé d’accès, choisissez Se connecter, saisissez votre adresse e-mail et utilisez le code que nous envoyons. Chacun permet de se connecter et de payer, protégez donc les deux."
+    },
+    "one": {
+      "google": "Vous vous connectez avec votre compte Google. Il n’y a ni mot de passe ni clé d’accès sur ce compte. Le même compte Google ouvre toujours ce compte.",
+      "email": "Vous vous connectez avec un code à 6 chiffres envoyé par e-mail. Il n’y a ni mot de passe ni clé d’accès sur ce compte. La même adresse ouvre toujours ce compte.",
+      "passkey": "Votre clé d’accès est le seul moyen d’ouvrir ce compte. Si vous perdez tous les appareils qui la contiennent, le compte et son portefeuille ne pourront pas être récupérés. Gardez-la dans un gestionnaire de mots de passe synchronisé (trousseau iCloud, Gestionnaire de mots de passe de Google ou similaire) pour la retrouver sur un nouvel appareil."
+    },
+    "protect": {
+      "google": "Toute personne qui peut ouvrir ce compte Google peut se connecter ici. Protégez-le avec un mot de passe solide et la validation en deux étapes.",
+      "googleOnly": "Toute personne qui peut ouvrir ce compte Google peut se connecter ici. Protégez-le avec un mot de passe solide et la validation en deux étapes. Si vous n’y avez plus accès, vous perdez l’accès à ce compte.",
+      "email": "Toute personne qui peut lire cette messagerie peut se connecter ici. Protégez-la avec un mot de passe solide et la validation en deux étapes.",
+      "emailOnly": "Toute personne qui peut lire cette messagerie peut se connecter ici. Protégez-la avec un mot de passe solide et la validation en deux étapes. Si vous n’y avez plus accès, vous perdez l’accès à ce compte."
+    },
+    "removeFirst": "Pour retirer la clé d’accès, connectez-vous d’abord avec votre code par e-mail.",
+    "noticesGoogle": "Changer votre adresse pour les avis ne change pas le compte Google de connexion.",
+    "noticesEmail": "Le code est toujours envoyé à l’adresse utilisée à l’inscription. Changer votre adresse pour les avis ne la change pas.",
+    "manageNotices": "Gérer les avis par e-mail",
+    "passkeyNumber": "Clé d’accès {index}",
+    "lastSignIn": "Dernière connexion : {lastUsed}",
+    "addedEmail": "Ajouté le {added}",
+    "noPasskey": "Aucune clé d’accès n’est enregistrée pour ce compte. Il se connecte avec le portefeuille qui l’a créé.",
+    "noticesNotSignIn": "Votre adresse e-mail pour les avis ne permet pas de se connecter.",
+    "emailNeedsPasskey": "Pour changer ou retirer l’e-mail, connectez-vous d’abord avec votre clé d’accès.",
+    "manage": {
+      "removingOld": "Retrait de l’ancien e-mail…",
+      "useAnother": "Utiliser un autre e-mail",
+      "removing": "Retrait…",
+      "remove": "Retirer la connexion par e-mail",
+      "approve": "Approuvez avec votre clé d’accès quand votre appareil le demande. Retirer l’e-mail de votre compte prend ensuite jusqu’à une minute ; gardez cette page ouverte.",
+      "removed": "Le code par e-mail n’ouvre plus ce compte. Votre clé d’accès est maintenant le seul moyen de connexion.",
+      "replaceTitle": "Utiliser un autre e-mail ?",
+      "removeTitle": "Retirer la connexion par e-mail ?",
+      "replaceBody": "Votre clé d’accès retire d’abord l’e-mail actuel, qui n’ouvre plus ce compte. Vous saisissez ensuite la nouvelle adresse et l’approuvez avec votre clé d’accès. Tant que ce n’est pas terminé, votre clé d’accès est le seul moyen de connexion.",
+      "removeBody": "Le code par e-mail n’ouvrira plus ce compte, et votre clé d’accès deviendra le seul moyen de connexion. Si vous la perdez, le compte ne pourra pas être récupéré. C’est une transaction sur votre compte.",
+      "removeCurrent": "Retirer l’e-mail actuel"
+    }
+  },
+  "DjSettings": {
+    "guide": {
+      "vibes": {
+        "name": "Ambiances enregistrées",
+        "what": "Les ambiances que vous choisissez ci-dessous.",
+        "when": "Le point de départ de votre DJ quand vous ne donnez aucun filtre."
+      },
+      "taste": {
+        "name": "Mémoire de goûts",
+        "what": "Ce que Resonate a appris de vos écoutes et ce que vous lui avez dit.",
+        "when": "Classe les choix de chaque session, quels que soient vos filtres."
+      },
+      "mix": {
+        "name": "My Mix",
+        "what": "Vos habitudes d’écoute, regroupées en univers.",
+        "when": "Seulement quand vous choisissez My Mix pour une session."
+      },
+      "title": "Ambiances enregistrées, Mémoire de goûts et My Mix : les différences",
+      "setting": "Réglage",
+      "whatIs": "Ce que c’est",
+      "whatDoes": "Ce que ça fait"
+    },
+    "intros": "Jouer les introductions d’artiste",
+    "introsHint": "Certains artistes enregistrent quelques mots de leur propre voix avant un titre. Votre DJ en joue une de temps en temps, jamais deux fois la même dans une session. Une introduction ne compte jamais comme une écoute.",
+    "saved": {
+      "title": "DJ mis à jour",
+      "message": "Le nom et les ambiances de votre DJ sont enregistrés."
+    },
+    "saveFailed": {
+      "title": "Enregistrement impossible",
+      "message": "Impossible de mettre à jour votre DJ."
+    },
+    "ready": {
+      "title": "DJ activé",
+      "message": "{name} est prêt à choisir vos titres !"
+    },
+    "kicker": "Sessions d’écoute",
+    "title": "DJ IA",
+    "lead": "Le nom de votre DJ et les ambiances dont il part. Lancez et suivez les sessions depuis la section DJ IA de l’accueil.",
+    "loading": "Chargement de votre DJ…",
+    "none": "Pas encore de DJ",
+    "noneHint": "Donnez un nom à votre DJ et choisissez les ambiances dont il doit partir. Vous pourrez les changer ici à tout moment.",
+    "setUp": "Configurer votre DJ",
+    "name": "Nom du DJ",
+    "vibes": "Ambiances",
+    "clickRemove": "Cliquer pour retirer",
+    "addGenre": "Ajouter un genre",
+    "addGenrePlaceholder": "Ajouter un genre…",
+    "add": "+ Ajouter",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer"
+  },
+  "UsageConsent": {
+    "changed": {
+      "title": "Le texte a changé",
+      "message": "Ce que nous collectons a changé. Nous vous poserons donc à nouveau la question avec le nouveau texte."
+    },
+    "turnedOn": "Mesure d’utilisation activée",
+    "turnedOff": "Mesure d’utilisation désactivée",
+    "thanks": "Merci, cela nous aide à voir ce qui fonctionne.",
+    "notRecorded": "Nous n’enregistrerons pas votre utilisation de Resonate.",
+    "notSaved": {
+      "title": "Choix non enregistré",
+      "message": "Impossible d’enregistrer votre réponse. Réessayez."
+    },
+    "current": {
+      "unknown": "Vérification impossible",
+      "checking": "Vérification…",
+      "unset": "Pas encore choisi : rien n’est enregistré",
+      "on": "Activée, merci",
+      "off": "Désactivée : rien n’est enregistré"
+    },
+    "kicker": "Confidentialité",
+    "title": "Mesure d’utilisation",
+    "lead": "Avec votre accord, nous enregistrons les parties de Resonate que vous utilisez (lancer un titre, ajouter à votre bibliothèque, chercher, ouvrir une annonce) pour voir ce qui aide et corriger le reste. C’est facultatif, et Resonate fonctionne exactement pareil dans les deux cas. Vos achats, vos envois et vos versements sont conservés quel que soit votre choix ici, car ils gardent la trace de ce qui s’est passé. Si vous choisissez d’indiquer votre ville avec un soutien à un concert, cette ville et le soutien confirmé peuvent contribuer à des statistiques globales sur la demande pour un artiste. Nous ne déduisons pas votre position de votre portefeuille, de votre adresse IP ni de la ville de la campagne. La ville indiquée expire après 28 jours et elle est supprimée quand vous désactivez la mesure.",
+    "refreshing": "Actualisation…",
+    "refresh": "Actualiser",
+    "currentChoice": "Choix actuel :",
+    "unknownHint": "Impossible de vérifier votre choix ; rien n’est enregistré pour l’instant. Nous continuons d’essayer en arrière-plan.",
+    "saving": "Enregistrement…",
+    "deny": "Ne pas mesurer",
+    "allow": "Mesurer mon utilisation"
+  },
+  "ArtistSettings": {
+    "agreement": {
+      "title": "Accord et consentement",
+      "lead": "L’accord de participation artiste que vous avez accepté, et la façon dont votre musique peut être utilisée.",
+      "noProfile": "Aucun profil d’artiste relié",
+      "noProfileHint": "Créez un profil d’artiste pour lire l’accord et faire vos choix.",
+      "setUp": "Créer un profil d’artiste"
+    },
+    "payouts": {
+      "title": "Vos versements d’artiste",
+      "lead": "Vos revenus d’artiste vont à cette adresse. Elle a été définie à la création de votre profil d’artiste.",
+      "none": "Votre profil d’artiste n’a pas encore d’adresse de versement. Contactez l’assistance pour en ajouter une."
+    },
+    "invite": {
+      "failed": "Impossible de créer l’invitation.",
+      "used": "Utilisé",
+      "unused": "Pas encore utilisé",
+      "expired": "Expiré",
+      "revoked": "Révoqué",
+      "title": "Invitez vos auditeurs",
+      "lead": "En tant qu’artiste fondateur, vous pouvez inviter {allowance, plural, one {# auditeur} other {# auditeurs}} pendant l’avant-première. Chaque code sert une fois et expire après 30 jours.",
+      "allUsed": "Toutes les invitations sont utilisées",
+      "creating": "Création…",
+      "create": "Créer une invitation ({remaining, plural, one {# restante} other {# restantes}})",
+      "newCode": "Nouveau code : <code>{newCode}</code>. Copiez-le maintenant, il ne s’affiche qu’une fois."
+    }
+  },
+  "Billing": {
+    "currency": {
+      "eu": "Dans l’UE : prix en euros, TVA comprise",
+      "other": "Hors de l’UE : prix en dollars américains, plus les taxes applicables",
+      "question": "Où se trouve votre adresse de facturation ?"
+    },
+    "pack": {
+      "name": "Pack de crédits de {wholeMoney}",
+      "label": "Pack de crédits",
+      "credits": "{cents} de crédits"
+    },
+    "purchase": {
+      "disputed": "Paiement contesté auprès de votre banque : en attente de la fin de la contestation",
+      "disputedPaused": "Paiement contesté auprès de votre banque : {cents} de crédits suspendus",
+      "bankRefunded": "Remboursé par votre banque : {cents} de crédits retirés",
+      "heldUntil": "En attente jusqu’au {date}",
+      "held14": "En attente pendant 14 jours",
+      "refunded": "Remboursé",
+      "review": "Paiement reçu, en cours de vérification",
+      "partRefunded": "Ajouté à votre solde ; {cents} remboursés",
+      "added": "Ajouté à votre solde"
+    },
+    "buy": {
+      "title": "Acheter des crédits",
+      "testMode": "<strong>Mode test.</strong> Les achats de crédits passent par l’environnement de test de Stripe : aucune vraie carte n’est débitée.",
+      "loading": "Chargement des packs de crédits…",
+      "loadFailed": "Impossible de charger les packs de crédits.",
+      "unavailable": "Packs de crédits de 5 $, 10 $ et 25 $. L’achat de crédits n’est pas encore disponible sur ce serveur.",
+      "noExpiry": "{priceNote} Les crédits achetés n’expirent pas.",
+      "needsEmail": "Pour acheter des crédits, il faut un e-mail de contact confirmé : vos reçus y sont envoyés. <link>Ajouter un e-mail de contact</link>",
+      "buyAmount": "Acheter pour {money} de crédits",
+      "choose": "Choisir un pack",
+      "chosen": "Vous avez choisi : <strong>{creditPackLabel}</strong>, soit {cents} de crédits de création."
+    },
+    "checkout": {
+      "opening": "Ouverture du paiement…",
+      "continue": "Continuer vers le paiement sécurisé",
+      "back": "Retour",
+      "tick": "Cochez la case pour continuer. Rien n’est coché à votre place.",
+      "notStarted": "Paiement non commencé"
+    },
+    "held": {
+      "title": "<strong>{cents} de crédits en attente.</strong> Vous avez choisi de garder votre droit de rétractation : ils arrivent donc automatiquement dans votre solde à la fin des 14 jours.",
+      "adding": "Ajout…",
+      "addNow": "Les ajouter à mon solde maintenant",
+      "deliver": "Livrer maintenant",
+      "added": {
+        "title": "Crédits ajoutés",
+        "message": "Vos crédits en attente sont maintenant dans votre solde."
+      },
+      "failed": {
+        "title": "Crédits non ajoutés",
+        "terms": "Les conditions de livraison ont changé. Relisez-les et confirmez à nouveau.",
+        "notHeld": "Ces crédits ne sont plus en attente.",
+        "disputed": "Ce paiement est contesté auprès de votre banque : ses crédits restent en attente jusqu’à la fin de la contestation.",
+        "message": "Impossible d’ajouter les crédits. Rien n’a changé ; réessayez."
+      }
+    },
+    "recent": {
+      "title": "Vos derniers achats de crédits"
+    },
+    "column": {
+      "date": "Date",
+      "pack": "Pack",
+      "status": "État",
+      "receipt": "Référence du reçu",
+      "type": "Type",
+      "reason": "Motif",
+      "amount": "Montant",
+      "balance": "Solde"
+    },
+    "return": {
+      "payment": "Merci ! Stripe confirme votre paiement ; cela peut prendre quelques secondes.",
+      "canceled": "Paiement annulé. Rien n’a été débité.",
+      "held": "Paiement confirmé. Comme vous l’avez choisi, vos crédits sont en attente{isDate, select, yes { jusqu’au {date}} other { pendant 14 jours}}, puis ajoutés à votre solde.",
+      "review": "Paiement reçu. Nous le vérifions avant d’ajouter les crédits.",
+      "done": "Paiement confirmé. Vos crédits sont dans votre solde.",
+      "notYet": "Stripe n’a pas encore confirmé votre paiement. Actualisez dans une minute pour voir vos crédits.",
+      "subscription": "Merci ! Stripe confirme votre abonnement ; cela peut prendre quelques secondes.",
+      "subscribed": "Votre abonnement Artist Pro est confirmé.",
+      "subscriptionNotYet": "Stripe n’a pas encore confirmé votre abonnement. Actualisez dans une minute pour le voir."
+    },
+    "error": {
+      "email": "Confirmez d’abord un e-mail de contact dans Paramètres → E-mail.",
+      "terms": "Les conditions de livraison ont changé. Relisez-les et choisissez à nouveau.",
+      "unavailable": "L’achat de crédits n’est pas encore disponible sur ce serveur.",
+      "currency": "Les prix dans cette devise ne sont pas encore disponibles. Rechargez la page et réessayez.",
+      "checkout": "Impossible d’ouvrir le paiement. Réessayez.",
+      "planTerms": "Les conditions d’abonnement ont changé. Relisez-les et confirmez à nouveau.",
+      "alreadyPro": "Vous avez déjà Artist Pro. Utilisez Gérer la facturation.",
+      "noPlans": "Les abonnements ne sont pas encore disponibles sur ce serveur."
+    },
+    "plan": {
+      "active": "<strong>Artist Pro · {interval}</strong> : actif.{hasDate, select, yes { Renouvellement le {date}.} other {}}",
+      "canceled": "<strong>Artist Pro · {interval}</strong> : annulé.{hasDate, select, yes { Pro reste actif jusqu’au {date}, et rien d’autre ne sera débité.} other {}}",
+      "headline": "Artist Pro : {money}/mois ou {money2}/an",
+      "opening": "Ouverture…",
+      "updateCard": "Mettre à jour votre carte",
+      "manage": "Gérer la facturation",
+      "testMode": "<strong>Mode test.</strong> Les abonnements passent par l’environnement de test de Stripe : aucune vraie carte n’est débitée.",
+      "disputed": "<strong>Une contestation de paiement a suspendu Artist Pro.</strong> Votre banque nous a signalé qu’un paiement Artist Pro est contesté : la période qu’il a payée n’inclut donc pas Pro{isBillingDate, select, yes { (jusqu’au {billingDate})} other {}}. Si la contestation se termine en notre faveur, Pro revient aussitôt. Un remboursement par nous est plus rapide : consultez la politique de remboursement pour savoir comment le demander.",
+      "loading": "Chargement de l’abonnement…",
+      "loadFailed": "Impossible de charger votre abonnement.",
+      "unavailable": "{artistProPriceHeadline}. Les abonnements ne sont pas encore disponibles sur ce serveur.",
+      "paymentFailed": "Votre dernier paiement a échoué : mettez votre carte à jour.",
+      "graceUntil": "Artist Pro reste actif jusqu’au {billingDate} ; ensuite, votre offre redevient Gratuite. Rien n’est supprimé.",
+      "grace7": "Artist Pro reste actif pendant 7 jours ; ensuite, votre offre redevient Gratuite. Rien n’est supprimé.",
+      "ended": "<strong>Votre paiement n’a pas pu être prélevé, Artist Pro est donc terminé.</strong> Mettez votre carte à jour dans Gérer la facturation pour le relancer. Rien n’a été supprimé.",
+      "lead": "Une seule offre pour les artistes, les producteurs et les DJ. Les outils Pro sont gratuits pour tous pour le moment : s’abonner ne change donc pas encore ce que vous pouvez faire. {priceNote}",
+      "needsEmail": "Pour s’abonner, il faut un e-mail de contact confirmé : vos reçus y sont envoyés. <link>Ajouter un e-mail de contact</link>",
+      "monthly": "S’abonner au mois",
+      "yearly": "S’abonner à l’année",
+      "chosen": "Vous avez choisi <strong>Artist Pro · {INTERVAL_LABEL}</strong> : {artistProIntervalPrice}.",
+      "draft": "Texte provisoire, à faire valider par un juriste avant la production.",
+      "manageFailed": {
+        "title": "Facturation non ouverte",
+        "message": "Impossible d’ouvrir Gérer la facturation. Réessayez."
+      },
+      "month": "Mensuel",
+      "year": "Annuel",
+      "intervalPrice": "{money}/{interval, select, month {mois} other {an}}, {tax}"
+    },
+    "spend": {
+      "unitPrice": "{label} : {price} par {seconds} s",
+      "title": "Dépenses par action",
+      "lead": "Ce que chaque type d’action de l’IA vous a coûté en crédits ces {periodDays} derniers jours, après remboursement des échecs. Les prix sont donnés pour 30 secondes d’audio.",
+      "action": "Action",
+      "price": "Prix",
+      "runs": "Utilisations",
+      "spent": "Dépensé",
+      "refunded": "Remboursé",
+      "net": "Net",
+      "none": "Aucun crédit dépensé ces {periodDays} derniers jours. {map}."
+    },
+    "tier": {
+      "free": "Gratuite",
+      "freeNote": "Mettre en ligne, vendre et recevoir ses versements est toujours gratuit.",
+      "pro": "Pro",
+      "proNote": "Abonnement Artist Pro{isDate, select, yes {, payé jusqu’au {date}} other {}}. Les outils Pro sont gratuits pour tous pour le moment.",
+      "granted": "Pro (offert)",
+      "grantedNote": "{isDate, select, yes {Jusqu’au {date}} other {Sans date de fin}}. Les outils Pro sont gratuits pour tous pour le moment."
+    },
+    "allowance": {
+      "lapsed": "{cents} non utilisés ont expiré le {utcDate}.",
+      "left": "Il reste {cents} sur {cents2} d’allocation Pro{isResets, select, yes { · remise à zéro le {resets}} other {}}",
+      "monthly": "{cents} d’allocation Pro par mois · arrive au paiement de votre prochain mois",
+      "label": "Allocation Pro restante",
+      "hint": "Dépensée avant vos crédits. L’allocation non utilisée expire à la fin de chaque mois et n’a pas de valeur en argent.{isNote, select, yes { {note}} other {}}"
+    },
+    "ledger": {
+      "topUp": "Pack de crédits",
+      "topUpRefund": "Remboursement d’un pack de crédits",
+      "fromAllowance": "{label} · {allowanceCents} ¢ de l’allocation Pro"
+    },
+    "usage": {
+      "plan": "Offre",
+      "credits": "Crédits",
+      "creditsLead": "Un solde prépayé, dépensé à chaque action de l’IA. Achetez un pack de crédits, ou demandez une recharge à l’équipe Resonate quand il est vide.",
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger votre utilisation et votre facturation.",
+      "title": "Utilisation et facturation",
+      "lead": "Votre offre, vos crédits de création, les limites d’utilisation, les dépenses par action et l’activité récente.",
+      "refreshing": "Actualisation…",
+      "refresh": "Actualiser"
+    },
+    "how": {
+      "title": "Comment les crédits sont ajoutés",
+      "welcome": "Un nouveau compte peut commencer avec une allocation gratuite unique, si l’équipe Resonate l’a activée.",
+      "request": "L’équipe Resonate peut en accorder plus. Utilisez <em>Demander des crédits</em> quand il vous en reste peu, et vous serez prévenu quand ils seront ajoutés.",
+      "pro": "Avec un abonnement Artist Pro, chaque mois payé ajoute une allocation de création. Elle est dépensée d’abord, puis vos crédits, et elle expire à la fin du mois.",
+      "failed": "Une création qui échoue est remboursée automatiquement, sur l’allocation ou les crédits d’origine.",
+      "packs": "Les packs de crédits (5 $, 10 $ ou 25 $) s’achètent avec Stripe, quand le serveur les propose. Les crédits achetés n’expirent pas. Les recharges automatiques ne sont pas encore disponibles."
+    },
+    "limits": {
+      "title": "Limites d’utilisation",
+      "lead": "Des quotas d’usage raisonnable qui se réinitialisent avec le temps, séparés de votre solde de crédits. Quand vous atteignez une limite, il faut attendre la réinitialisation ; recharger ne change rien.",
+      "none": "Aucune limite d’utilisation ne s’applique à votre compte."
+    },
+    "history": {
+      "title": "Historique",
+      "lead": "Vos derniers mouvements de crédits.",
+      "none": "Aucune utilisation pour l’instant."
+    },
+    "request": {
+      "sent": {
+        "title": "L’équipe Resonate est prévenue",
+        "message": "Vous recevrez bientôt des crédits de création."
+      },
+      "failed": {
+        "title": "Échec de la demande",
+        "message": "Impossible d’envoyer la demande. Réessayez."
+      }
+    },
+    "refund": {
+      "pending": "remboursement en cours de lancement",
+      "refunded": "remboursement envoyé sur votre carte",
+      "failed": "nouvel essai de remboursement en cours",
+      "notNeeded": "rien à rembourser"
+    },
+    "withdraw": {
+      "until": "{label}, acheté le {day} : vous pouvez vous rétracter jusqu’au {day2}.",
+      "list": "Vos rétractations",
+      "done": "Rétractation de {label} le {day} : {money}, {REFUND_STATUS}.",
+      "failed": {
+        "title": "Rétractation non enregistrée",
+        "message": "Un problème est survenu, rien n’a été enregistré. Réessayez. {fallback}"
+      }
+    },
+    "tax": {
+      "eur": "TVA comprise",
+      "usd": "plus les taxes applicables"
+    },
+    "priceNote": {
+      "eur": "Les prix sont en euros, TVA comprise. La page de paiement sécurisée de Stripe affiche le montant exact avant que vous payiez.",
+      "usd": "Les prix sont en dollars américains, plus les taxes applicables. La page de paiement sécurisée de Stripe affiche le montant exact avant que vous payiez."
+    }
+  },
+  "CommunityProfileSettings": {
+    "visibility": {
+      "private": {
+        "label": "Privé",
+        "description": "Vous seul pouvez gérer le profil."
+      },
+      "community": {
+        "label": "Communauté",
+        "description": "Prévu pour une future visibilité au sein du réseau."
+      },
+      "followers": {
+        "label": "Abonnés",
+        "description": "Prévu pour une future visibilité limitée aux abonnés."
+      },
+      "public": {
+        "label": "Public",
+        "description": "Toute personne ayant le lien du profil voit les sections activées."
+      }
+    },
+    "show": {
+      "badges": {
+        "label": "Badges de goûts",
+        "description": "Autoriser l’affichage de futurs badges tirés de vos résumés de goûts."
+      },
+      "items": {
+        "label": "Objets possédés de la marketplace",
+        "description": "Afficher certains objets que vous possédez, sans changer vos droits aux avantages."
+      },
+      "campaigns": {
+        "label": "Soutien aux campagnes",
+        "description": "Autoriser l’affichage de vos futures preuves de soutien sur votre profil."
+      },
+      "supporter": {
+        "label": "Badges de soutien",
+        "description": "Afficher un badge « Soutient » pour les artistes que vous soutenez. Jamais les montants, les remboursements ni les salons privés."
+      },
+      "collector": {
+        "label": "Badges de collection",
+        "description": "Afficher un badge « Collectionne » pour les artistes que vous collectionnez. Jamais votre portefeuille ni ce que vous possédez."
+      },
+      "attendance": {
+        "label": "Présence aux concerts",
+        "description": "Autoriser l’affichage de futures preuves de présence et de moments de concert par ville."
+      },
+      "playlists": {
+        "label": "Playlists",
+        "description": "Autoriser une section publique de playlists quand les profils de playlists seront prêts."
+      },
+      "wallet": {
+        "label": "Adresse du portefeuille",
+        "description": "Rendre l’adresse de votre portefeuille visible sur votre profil public."
+      },
+      "matching": {
+        "label": "Rapprochement par goûts",
+        "description": "Autoriser de futurs rapprochements dans la communauté à partir de vos résumés de goûts."
+      },
+      "city": {
+        "label": "Communauté de ville et de scène",
+        "description": "Autoriser de futurs rapprochements à partir de la ville ou de la scène que vous indiquez."
+      }
+    },
+    "loadFailed": {
+      "title": "Profil communautaire indisponible",
+      "message": "Impossible de charger les réglages de votre profil communautaire."
+    },
+    "saved": {
+      "title": "Profil communautaire enregistré",
+      "message": "Votre profil est à jour."
+    },
+    "notSaved": {
+      "title": "Profil non enregistré",
+      "message": "Vérifiez les champs et réessayez."
+    },
+    "visibilityFailed": "Visibilité non enregistrée",
+    "showcaseFailed": "Réglage d’affichage non enregistré",
+    "title": "Profil communautaire",
+    "lead": "Choisissez ce que les futurs espaces des auditeurs, collectionneurs et artistes peuvent montrer de vous.",
+    "refreshing": "Actualisation…",
+    "refresh": "Actualiser",
+    "displayName": "Nom affiché",
+    "displayNamePlaceholder": "Nom dans la communauté",
+    "bio": "Bio",
+    "bioPlaceholder": "Quelques mots sur vos écoutes ou votre collection",
+    "avatar": "URL de l’avatar",
+    "save": "Enregistrer le profil",
+    "viewPublic": "Voir le profil public"
+  },
+  "ConnectedAssistants": {
+    "disconnected": {
+      "title": "Assistant déconnecté",
+      "message": "{clientName} ne peut plus utiliser Resonate pour vous."
+    },
+    "disconnectFailed": "Déconnexion impossible",
+    "sharingFailed": "Impossible de changer le partage des goûts",
+    "kicker": "Assistants externes",
+    "title": "Assistants connectés",
+    "lead": "Les assistants que vous avez autorisés à utiliser Resonate pour vous, par exemple pour chercher dans le catalogue, modifier votre bibliothèque ou lancer la lecture dans une application Resonate ouverte. Aucun ne peut acheter, payer ni déplacer de l’argent. <link>Les règles que suivent nos agents</link>",
+    "loadFailed": "Impossible de charger vos assistants connectés pour le moment.",
+    "none": "Aucun assistant n’est connecté. Quand un assistant demande à se connecter, Resonate vous montre d’abord ce qu’il veut faire.",
+    "unavailable": "La connexion d’assistants n’est pas encore disponible sur ce serveur.",
+    "meta": "{isRedirectHost, select, yes {{redirectHost} · } other {}}Connecté le {localeDateString} · {lastUsedLabel}",
+    "disconnect": "Déconnecter",
+    "mayDo": "Ce que {clientName} peut faire",
+    "shareTaste": "Partager le résumé de mes goûts",
+    "preview": "Voir ce qu’il reçoit",
+    "confirmTitle": "Déconnecter cet assistant ?",
+    "confirmBody": "{clientName} n’aura plus accès à votre compte Resonate dès maintenant. Vous pourrez le reconnecter plus tard.",
+    "taste": {
+      "off": "Désactivé · cet assistant reste connecté mais ne peut pas lire vos goûts",
+      "read": "Activé · dernière lecture : {value}",
+      "unread": "Activé · pas encore lu"
+    },
+    "previewFailed": "Impossible de charger l’aperçu pour le moment.",
+    "genres": "Genres",
+    "noneYet": "Aucun pour l’instant",
+    "moods": "Ambiances",
+    "energy": "Énergie",
+    "unknownYet": "Pas encore connue",
+    "discoveries": "Nouvelles découvertes cette semaine",
+    "neverShared": "Jamais partagé : ce que vous avez écouté et quand, les titres, les playlists, vos notes, ni rien sur d’autres personnes.",
+    "copied": {
+      "title": "Copié",
+      "message": "Collez-le dans {name}."
+    },
+    "copyFailed": {
+      "title": "Copie impossible",
+      "message": "Sélectionnez le texte et copiez-le vous-même."
+    },
+    "connect": "Connecter un assistant",
+    "connectLead": "Choisissez votre application pour voir les étapes. Chacune vous connecte à Resonate et vous demande d’autoriser l’accès ; personne n’a à coller de mot de passe ni de clé. <link>Guide complet</link>",
+    "app": "Application d’assistant",
+    "copy": "Copier"
+  },
+  "DataExport": {
+    "tooSoon": {
+      "title": "Vous l’avez demandé récemment",
+      "message": "Vous pouvez télécharger vos données quelques fois par heure. Réessayez un peu plus tard."
+    },
+    "browserFailed": "Ce navigateur n’a pas pu lancer le téléchargement.",
+    "started": {
+      "title": "Téléchargement de vos données",
+      "message": "Cherchez {filename} dans le dossier des téléchargements de ce navigateur."
+    },
+    "failed": {
+      "title": "Le téléchargement n’a pas commencé",
+      "message": "Un problème est survenu de notre côté pendant la préparation du fichier. Réessayez dans un instant."
+    },
+    "kicker": "Vos données",
+    "title": "Télécharger vos données",
+    "lead": "Vos données vous appartiennent. Demandez-les ici et nous les réunirons dans un seul fichier : votre compte et votre profil, ce que vous avez mis en ligne, acheté, vendu et gagné, votre bibliothèque et vos playlists, ce que vous nous avez envoyé et, si vous l’avez autorisé, l’historique de votre utilisation de Resonate.",
+    "preparing": "Préparation du fichier…",
+    "download": "Télécharger mes données",
+    "wait": "Cela peut prendre une minute si votre historique est long. Le téléchargement commence tout seul quand le fichier est prêt.",
+    "yours": "Vous pouvez garder ce fichier, le lire ou l’emporter ailleurs. C’est un fichier .json, qu’un éditeur de texte peut ouvrir.",
+    "scope": "Le fichier contient ce que Resonate garde sur vous dans ses propres systèmes. Il ne contient pas les fichiers stockés sur IPFS ni les écritures sur la blockchain : ils sont en dehors de Resonate, publics par nature, et restent où ils sont. Quand nous en gardons une copie ou une trace, elle est dans votre fichier."
+  },
+  "EmailNotices": {
+    "stopped": {
+      "fallback": "Nous avons arrêté les envois à cette adresse.",
+      "bounce": "Les e-mails envoyés à cette adresse sont revenus, nous avons donc arrêté. Vérifiez qu’elle est bien écrite, ou utilisez-en une autre.",
+      "complaint": "Cette adresse a signalé un avis comme indésirable, nous avons donc arrêté. Utilisez une autre adresse si vous voulez toujours recevoir les avis par e-mail."
+    },
+    "address": "Adresse e-mail",
+    "placeholder": "vous@exemple.com",
+    "sending": "Envoi…",
+    "loading": "Chargement de vos réglages d’e-mail…",
+    "unavailable": "Les avis par e-mail ne sont pas disponibles sur ce serveur. Les avis vous parviennent toujours dans l’application, sous la cloche de notifications.",
+    "state": {
+      "saved": "Enregistrée",
+      "stopped": "Arrêtée",
+      "waiting": "En attente de confirmation",
+      "confirmed": "Confirmée"
+    },
+    "removing": "Retrait…",
+    "remove": "Retirer l’adresse",
+    "lead": "<strong>{CONTACT_EMAIL_PROMISE}</strong> Chaque avis reste aussi dans l’application, avec ou sans adresse. Votre compte n’en a pas besoin : l’ajouter relie l’adresse à votre compte, et donc à votre portefeuille, dans nos registres seulement. Elle n’est jamais affichée publiquement ni écrite sur la blockchain, et la retirer la supprime.",
+    "sendConfirmation": "Envoyer la confirmation",
+    "confirmHint": "Nous enverrons un lien pour la confirmer. Rien n’est envoyé à une adresse non confirmée.",
+    "stoppedLine": "{reason} Les avis vous parviennent toujours dans l’application.",
+    "mustConfirm": "Une nouvelle adresse doit être confirmée. D’ici là, les avis vous parviennent seulement dans l’application.",
+    "checkInbox": "<strong>Consultez votre messagerie.</strong> Nous avons envoyé un lien de confirmation{isSentAt, select, yes { le {sentAt}} other {}}. Il est valable 24 heures. Tant que vous ne l’avez pas ouvert, rien ne vous est envoyé par e-mail.",
+    "resend": "Renvoyer la confirmation",
+    "change": "Changer d’adresse",
+    "removeShort": "Retirer",
+    "which": "Avis à recevoir par e-mail",
+    "whichHint": "Désactiver un avis arrête seulement l’e-mail. Vous voyez toujours tous les avis dans l’application.",
+    "required": "Obligatoire",
+    "already": {
+      "title": "Déjà confirmée",
+      "message": "Cette adresse est déjà confirmée."
+    },
+    "inbox": {
+      "title": "Consultez votre messagerie",
+      "message": "Nous avons envoyé un lien pour confirmer votre adresse."
+    },
+    "resent": {
+      "title": "Confirmation envoyée",
+      "message": "Le nouveau lien est dans votre messagerie."
+    },
+    "removed": {
+      "title": "Adresse retirée",
+      "message": "Nous ne vous enverrons plus d’e-mails."
+    },
+    "removeConfirm": {
+      "title": "Retirer votre adresse e-mail ?",
+      "message": "Nous ne vous enverrons plus d’e-mails. Les avis continuent d’arriver dans l’application, et vous pouvez remettre une adresse à tout moment."
+    },
+    "keep": "La garder"
+  },
+  "FeatureTips": {
+    "settings": {
+      "off": "Les astuces sont désactivées.",
+      "on": "Les astuces sont activées.",
+      "show": "Afficher les astuces",
+      "showHint": "De temps en temps, une petite astuce signale une fonction facile à manquer, là où vous pouvez l’utiliser. Chaque astuce apparaît une seule fois, et jamais plus d’une par jour.",
+      "again": "Les astuces déjà vues peuvent réapparaître, une par jour.",
+      "showAgain": "Revoir les astuces",
+      "noStorage": "Ce navigateur ne garde pas les données du site, les astuces restent donc masquées."
+    }
+  },
+  "GetPaid": {
+    "loading": "Chargement de vos versements…",
+    "required": "Nécessaire avant de vendre des stems, d’ouvrir une campagne de concert payante ou de recevoir des revenus.",
+    "notRequired": "Pas encore nécessaire dans cette version de test : aucun argent réel ne circule ici. Ce sera nécessaire avant l’ouverture des vrais paiements.",
+    "privacy": "Votre nom légal, votre pièce d’identité, votre numéro fiscal et vos coordonnées bancaires vont directement à notre prestataire de paiement. Resonate garde seulement votre pays et le fait que vous soyez vérifié ou non. Écouter ne le demande jamais.",
+    "closed": "Les vérifications d’identité ne sont pas encore ouvertes sur ce serveur.",
+    "step": {
+      "country": "Choisissez votre pays de résidence. Il ne pourra pas être changé ensuite.",
+      "documents": "Notre prestataire de paiement demande votre nom légal, une pièce d’identité et vos informations fiscales.",
+      "back": "Vous revenez ici quand c’est terminé. La vérification prend généralement quelques minutes."
+    },
+    "country": "Pays de résidence",
+    "chooseCountry": "Choisissez un pays",
+    "opening": "Ouverture…",
+    "start": "Commencer la vérification d’identité",
+    "check": "Vérification d’identité{isCountry, select, yes { · {countryName}} other {}}",
+    "verified": "Votre identité est vérifiée{isVerifiedOn, select, yes { depuis le {verifiedOn}} other {}}. Il n’y a rien d’autre à faire.",
+    "unfinished": "Vous avez commencé la vérification sans la terminer. Reprenez où vous en étiez.",
+    "moreNeeded": "Notre prestataire de paiement a besoin d’autres informations pour vous vérifier. Les ventes sont suspendues d’ici là.",
+    "rejected": "Notre prestataire de paiement n’a pas pu vérifier ce compte, qui ne peut donc pas gagner d’argent. Contactez l’assistance depuis Paramètres → Dépannage pour revoir la situation.",
+    "continue": "Continuer la vérification d’identité",
+    "loadFailed": "Impossible de charger vos versements."
+  },
+  "Cohorts": {
+    "type": {
+      "taste": "Goûts",
+      "artist": "Affinité avec un artiste",
+      "city": "Scène d’une ville",
+      "collector": "Collection",
+      "campaign": "Campagne",
+      "community": "Communauté"
+    },
+    "membership": {
+      "suggested": "Suggéré",
+      "joined": "Rejoint",
+      "left": "Quitté",
+      "hidden": "Masqué"
+    },
+    "visibility": {
+      "public": "Public",
+      "community": "Communauté",
+      "followers": "Abonnés",
+      "private": "Privé"
+    },
+    "unavailable": {
+      "title": "Groupes indisponibles",
+      "message": "Impossible de charger vos suggestions de groupes d’auditeurs."
+    },
+    "gone": "Ce groupe n’est plus disponible avec vos réglages de visibilité actuels.",
+    "roomUnavailable": "Le salon de ce groupe n’est pas disponible pour le moment.",
+    "joined": {
+      "title": "Groupe rejoint",
+      "message": "Ce groupe d’auditeurs fait maintenant partie de votre communauté."
+    },
+    "left": {
+      "title": "Groupe quitté",
+      "message": "Vous pouvez y revenir tant qu’il reste disponible."
+    },
+    "hidden": {
+      "title": "Groupe masqué",
+      "message": "Cette suggestion n’apparaîtra plus dans votre liste."
+    },
+    "failed": {
+      "title": "L’action a échoué",
+      "message": "Actualisez et réessayez."
+    },
+    "roomJoined": {
+      "title": "Salon rejoint",
+      "message": "Vous pouvez maintenant publier dans le salon de ce groupe."
+    },
+    "roomFailed": "Impossible de rejoindre le salon",
+    "roomUnavailableNow": "Le salon de ce groupe n’est pas disponible pour le moment.",
+    "off": "Le rapprochement de la communauté est désactivé",
+    "loading": "Chargement des groupes d’auditeurs…",
+    "none": "Pas encore de suggestion de groupe",
+    "noneHint": "Les suggestions apparaîtront ici quand assez d’auditeurs volontaires partageront un signal respectueux de la vie privée.",
+    "filterLabel": "Afficher les groupes par type",
+    "all": "Tous",
+    "suggestions": "Suggestions de groupes d’auditeurs",
+    "joinedGroup": "Rejoints",
+    "joinedHint": "Ouvrez un groupe pour voir qui s’y trouve et parler dans son salon.",
+    "suggestedGroup": "Suggérés pour vous",
+    "suggestedHint": "D’après ce que vous écoutez. Personne ne vous y voit avant que vous rejoigniez le groupe.",
+    "detailLabel": "Détail du groupe d’auditeurs",
+    "fewer": "Afficher moins",
+    "showAll": "Tout afficher ({count})",
+    "toggleDetails": "{isSelected, select, yes {Masquer les détails} other {Détails}} : {title}",
+    "joining": "Entrée…",
+    "rejoin": "Revenir",
+    "join": "Rejoindre",
+    "open": "Ouvrir",
+    "hiding": "Masquage de {title}",
+    "hideNamed": "Masquer {title}",
+    "notForMe": "Pas pour moi",
+    "detail": "Détail du groupe",
+    "listenerCohort": "Groupe d’auditeurs",
+    "loadingContext": "Chargement du groupe…",
+    "loadingDetail": "Chargement du détail…",
+    "detailUnavailable": "Détail du groupe indisponible",
+    "facts": {
+      "type": "Type",
+      "signal": "Signal",
+      "listeners": "Auditeurs",
+      "status": "État"
+    },
+    "nextActions": "Et ensuite",
+    "useSignal": "Utiliser ce signal",
+    "comingSoon": "Bientôt disponible",
+    "membershipTitle": "Participation",
+    "leaving": "Sortie…",
+    "leave": "Quitter",
+    "hidingShort": "Masquage…",
+    "hide": "Masquer",
+    "privacy": "Limites de confidentialité",
+    "membersLabel": "Membres visibles du groupe",
+    "memberVisibility": "Visibilité des membres",
+    "youAppear": "Vous pouvez apparaître",
+    "youHidden": "Vous êtes masqué",
+    "profileKind": "Profil : {profileVisibilityLabel}",
+    "nobodyVisible": "Personne n’a encore choisi d’apparaître",
+    "room": "Salon du groupe",
+    "joinRequired": "Il faut rejoindre le groupe",
+    "joinRequiredHint": "Rejoignez ce groupe avant d’ouvrir son salon privé.",
+    "loadingRoom": "Chargement du salon…",
+    "roomUnavailableTitle": "Salon indisponible",
+    "roomNotLoaded": "Salon non chargé",
+    "roomNotLoadedHint": "Chargez le salon réservé aux membres de ce groupe.",
+    "loadRoom": "Charger le salon",
+    "joinToPost": "Rejoignez le salon pour publier des messages dans ce groupe.",
+    "membersHidden": "Liste des membres masquée",
+    "membersLimited": "Liste des membres limitée",
+    "moderated": "Modéré",
+    "moderationReady": "Modération prête",
+    "joiningRoom": "Entrée dans le salon…",
+    "joinRoom": "Rejoindre le salon",
+    "roomReady": "Salon prêt",
+    "hideTalk": "Masquer la conversation",
+    "openTalk": "Ouvrir la conversation"
+  },
+  "TasteMemory": {
+    "drift": {
+      "title": "Vos goûts enregistrés et vos écoutes se sont éloignés",
+      "body": "Vous avez demandé plus de {staleText}, {isCount, select, yes {mais ces derniers temps vous écoutez surtout {listeningText}.} other {mais vous n’en avez pas beaucoup écouté ces derniers temps.}}",
+      "showMore": "Plus de {value}",
+      "removeBoost": "Retirer la préférence pour {value}",
+      "hint": "{isCount, select, yes {« Plus de » remplit seulement l’aperçu ci-dessous : rien n’est ajouté avant que vous l’appliquiez. } other {}}Vos préférences ne s’effacent jamais toutes seules."
+    },
+    "edit": {
+      "previewFailed": {
+        "title": "Aperçu indisponible",
+        "message": "Impossible de lire cela pour le moment. Rien n’a changé. Réessayez."
+      },
+      "applied": {
+        "title": "Goûts mis à jour",
+        "message": "{appliedCount, plural, one {# changement enregistré} other {# changements enregistrés}}. Vous pouvez les retirer dans la liste ci-dessous."
+      },
+      "failed": {
+        "title": "Changements non appliqués",
+        "message": "Rien n’a changé. Réessayez."
+      },
+      "title": "Dites-nous ce que vous voulez plus ou moins entendre",
+      "lead": "Écrivez-le avec vos mots, par exemple « moins de drill, plus d’instruments joués ». Nous montrons exactement ce qui changerait, et rien n’est enregistré avant que vous l’appliquiez.",
+      "words": "Vos mots",
+      "placeholder": "Moins de drill, plus d’instruments joués",
+      "reading": "Lecture…",
+      "preview": "Voir les changements",
+      "nothing": "Nous n’avons rien trouvé à changer. Essayez par exemple « moins de drill » ou « plus de jazz ».",
+      "proposed": "Changements proposés. Décochez ou retirez ce que vous ne voulez pas.",
+      "proposedLabel": "Changements de goûts proposés",
+      "note": "Enregistré comme une note que vous pouvez relire. Quand le rapprochement musical est activé, elle oriente légèrement les recommandations vers une musique proche.",
+      "from": "D’après : « {phrase} »",
+      "notSelectable": "Non sélectionnable, donc non enregistré.",
+      "removeNamed": "Retirer de cette liste : {statement}",
+      "remove": "Retirer",
+      "applying": "Application…",
+      "apply": "{selected, plural, one {Appliquer # changement sélectionné} other {Appliquer # changements sélectionnés}}",
+      "discard": "Abandonner",
+      "footnote": "Les changements appliqués restent jusqu’à ce que vous les retiriez, et ils comptent plus que ce que nous avons déduit de vos écoutes."
+    },
+    "novelty": {
+      "balanced": "Découverte équilibrée"
+    },
+    "commerce": {
+      "listening": "L’écoute d’abord"
+    },
+    "energy": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Forte"
+    },
+    "tempo": {
+      "slow": "Lent",
+      "medium": "Moyen",
+      "fast": "Rapide"
+    },
+    "time": {
+      "night": "La nuit",
+      "morning": "Le matin",
+      "afternoon": "L’après-midi",
+      "evening": "Le soir",
+      "nightWeekday": "Les nuits de semaine",
+      "nightWeekend": "Les nuits du week-end",
+      "morningWeekday": "Les matins de semaine",
+      "morningWeekend": "Les matins du week-end",
+      "afternoonWeekday": "Les après-midi de semaine",
+      "afternoonWeekend": "Les après-midi du week-end",
+      "eveningWeekday": "Les soirs de semaine",
+      "eveningWeekend": "Les soirs du week-end"
+    },
+    "summary": {
+      "genres": "Genres",
+      "moods": "Ambiances",
+      "artists": "Artistes",
+      "energy": "Énergie",
+      "tempo": "Tempo",
+      "intents": "Demandes récentes",
+      "novelty": "Nouveauté",
+      "commerce": "Achats",
+      "contextGenres": "Genres : {favoredGenres}",
+      "contextMoods": "Ambiances : {favoredMoods}",
+      "contextLabel": "{LOCAL_HOUR_LABELS} · {isWeekdayKind, select, yes {en semaine} other {le week-end}}"
+    },
+    "notEnough": "Pas encore assez de signaux",
+    "lanes": {
+      "title": "Vos univers d’écoute",
+      "lead": "Masquez un univers pour l’exclure de My Mix dans le DJ IA. Vous pouvez le remettre à tout moment.",
+      "none": "D’autres habitudes apparaîtront après plusieurs sessions.",
+      "energy": "Énergie habituelle : {LANE_ENERGY_LABELS}",
+      "restore": "Remettre dans les mix",
+      "hidden": "Univers d’écoute masqué",
+      "hide": "Exclure des mix",
+      "restoreHidden": "Remettre l’univers d’écoute masqué"
+    },
+    "declared": "Indiqué par vous · reste jusqu’à ce que vous le retiriez",
+    "noControls": "Pas encore de réglage de goûts.",
+    "unavailable": {
+      "title": "Mémoire de goûts indisponible",
+      "message": "Impossible de charger les réglages de votre mémoire de goûts."
+    },
+    "notSaved": {
+      "title": "Réglage non enregistré"
+    },
+    "updated": {
+      "title": "Goût mis à jour",
+      "message": "Les recommandations en tiendront compte."
+    },
+    "signalFailed": {
+      "title": "Goût non enregistré",
+      "message": "Vérifiez la valeur et réessayez."
+    },
+    "laneFailed": "Univers non masqué",
+    "restoreFailed": "Goût non rétabli",
+    "reset": {
+      "done": {
+        "title": "Mémoire de goûts réinitialisée",
+        "message": "Les nouveaux goûts se construiront à partir d’ici."
+      },
+      "failed": "Échec de la réinitialisation",
+      "title": "Réinitialiser la mémoire de goûts",
+      "lead": "Garder l’historique, mais ne plus utiliser les anciens goûts pour les recommandations et le DJ IA.",
+      "button": "Réinitialiser",
+      "confirmTitle": "Réinitialiser la mémoire de goûts ?",
+      "confirmBody": "Les recommandations et le DJ IA ignoreront les anciens goûts. Vos nouvelles écoutes pourront construire un nouveau profil."
+    },
+    "title": "Mémoire de goûts",
+    "lead": "Consultez et gérez les goûts utilisés pour les recommandations et le DJ IA.",
+    "refreshing": "Actualisation…",
+    "refresh": "Actualiser",
+    "option": {
+      "matching": {
+        "label": "Rapprochement par goûts",
+        "description": "Autoriser de futurs rapprochements dans la communauté à partir de vos résumés de goûts."
+      },
+      "city": {
+        "label": "Découverte par ville et par scène",
+        "description": "Autoriser les recommandations à tenir compte de la ville ou de la scène quand ces fonctions seront prêtes."
+      },
+      "dj": {
+        "label": "Les écoutes du DJ IA influencent vos goûts",
+        "description": "Laisser vos écoutes et votre bibliothèque façonner vos goûts quand la mesure d’utilisation est autorisée."
+      },
+      "ai": {
+        "label": "Afficher la musique générée par IA",
+        "description": "Inclure les sorties entièrement générées par IA dans l’accueil et le catalogue. Le DJ IA, les recommandations et les classements ne les choisissent jamais."
+      }
+    },
+    "explanations": "Explications des recommandations",
+    "explain": {
+      "compact": "Courtes",
+      "balanced": "Équilibrées",
+      "detailed": "Détaillées"
+    },
+    "hide": "Masquer",
+    "downrank": "Moins souvent",
+    "valuePlaceholder": "Valeur, par exemple Techno",
+    "add": "Ajouter",
+    "signal": {
+      "genre": "genre",
+      "mood": "ambiance",
+      "artist": "artiste",
+      "scene": "scène",
+      "intent": "demande"
+    }
+  },
+  "AccountStatus": {
+    "learnMore": "Ce que cela signifie et comment contester"
+  },
+  "Composition": {
+    "writers": "Auteurs et compositeurs",
+    "writersHint": "Qui a écrit le morceau. Les parts sont facultatives ; si vous les indiquez, leur total doit faire 100 %.",
+    "noWriters": "Aucun auteur indiqué pour l’instant.",
+    "name": "Nom",
+    "role": "Rôle",
+    "share": "Part en %",
+    "optional": "facultatif",
+    "society": "Société de gestion",
+    "notGiven": "Non indiquée",
+    "societyNone": "Aucune (non membre)",
+    "societyOther": "Une autre société",
+    "ipi": "Numéro IPI",
+    "removeWriter": "Retirer l’auteur {name}",
+    "remove": "Retirer",
+    "addWriter": "Ajouter un auteur",
+    "publishing": "Édition",
+    "selfPublished": "Auto-édité (pas d’éditeur)",
+    "publisher": "Éditeur",
+    "workCode": "Code de l’œuvre (ISWC)",
+    "covers": "Reprises et samples",
+    "isCover": "Cet enregistrement est une reprise, ou contient des samples",
+    "coverWhat": "Ce qui est repris ou samplé",
+    "coverPlaceholder": "Le morceau d’origine et ses auteurs, ou ce qui est samplé et d’où.",
+    "selling": "Vente de stems et de licences",
+    "allAgree": "Tous les ayants droit de ce morceau acceptent les licences de réutilisation",
+    "coverNote": "Les reprises et les enregistrements avec samples peuvent être écoutés, mais leurs stems et licences ne sont pas vendus.",
+    "agreeNote": "Cochez seulement si le morceau vous appartient en entier, ou si vous avez l’accord écrit de chaque coauteur et éditeur. C’est nécessaire avant de vendre des stems ou des licences de ce titre.",
+    "songwriting": "Écriture",
+    "writtenBy": "Écrit par {writerCredits}",
+    "saved": {
+      "title": "Composition enregistrée",
+      "message": "Les informations sont enregistrées avec ce titre."
+    },
+    "notSaved": "Non enregistré",
+    "copied": {
+      "title": "Copié",
+      "message": "{copiedTo, plural, one {Copié sur # autre titre} other {Copié sur # autres titres}}. Ajoutez le code d’œuvre propre à chaque titre."
+    },
+    "notCopied": "Non copié",
+    "title": "Composition",
+    "leadOwner": "Qui a écrit chaque morceau, qui l’édite et son code d’œuvre. Les auditeurs voient seulement les noms et les rôles des auteurs. C’est ce qu’il faut pour une déclaration à une société de gestion.",
+    "leadManager": "Les informations de composition saisies par l’artiste. Les auditeurs voient seulement les noms et les rôles des auteurs.",
+    "edit": "Modifier",
+    "add": "Ajouter les informations",
+    "copyAll": "Copier sur tous les titres",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer",
+    "copyConfirm": {
+      "title": "Copier sur tous les titres ?",
+      "message": "Les auteurs, l’éditeur et la déclaration de reprise ou de samples de ce titre remplacent ceux de tous les autres titres de la sortie. Les codes d’œuvre ne sont pas copiés, car chaque morceau a le sien.",
+      "confirm": "Copier"
+    },
+    "none": "Pas encore d’informations de composition.",
+    "societyLine": ", {society, select, none {sans société} other {{society}}}",
+    "ipiLine": ", IPI {ipi}",
+    "selfPublishedShort": "Auto-édité",
+    "workCodeShort": "Code de l’œuvre",
+    "coverOrSamples": "Reprise ou samples",
+    "yes": "Oui",
+    "reuse": "Licences de réutilisation",
+    "allOwnersAgree": "Tous les ayants droit sont d’accord",
+    "notConfirmed": "Non confirmé"
+  },
+  "Share": {
+    "copied": "Lien copié.",
+    "copyFailed": "La copie a échoué.",
+    "unsupportedCopy": "Le partage n’est pas disponible ici. Copiez le lien à la place.",
+    "shared": "Partagé.",
+    "cancelled": "Partage annulé.",
+    "share": "Partager",
+    "onX": "Partager sur X",
+    "onFacebook": "Partager sur Facebook",
+    "onReddit": "Partager sur Reddit",
+    "copyLink": "Copier le lien",
+    "publicOnly": "Le partage est disponible pour les titres d’une sortie publique sur Resonate.",
+    "unsupported": "Le partage n’est pas disponible ici."
+  },
+  "Listening": {
+    "window": {
+      "d7": {
+        "label": "7 jours",
+        "phrase": "cette semaine"
+      },
+      "d30": {
+        "label": "30 jours",
+        "phrase": "ce mois-ci"
+      },
+      "d90": {
+        "label": "90 jours",
+        "phrase": "ces 90 derniers jours"
+      },
+      "d365": {
+        "label": "Année",
+        "phrase": "cette année"
+      }
+    },
+    "count": {
+      "plays": "{count, plural, one {# écoute} other {# écoutes}}",
+      "days": "{count, plural, one {# jour} other {# jours}}"
+    },
+    "time": {
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "both": "{hours} h {minutes} min",
+      "bothValue": "{hours} h {minutes}"
+    },
+    "moment": {
+      "morning": "Matin",
+      "afternoon": "Après-midi",
+      "evening": "Soir",
+      "night": "Nuit"
+    },
+    "hours": {
+      "morning": "6 h – 12 h",
+      "afternoon": "12 h – 18 h",
+      "evening": "18 h – 0 h",
+      "night": "0 h – 6 h"
+    },
+    "barLabel": "{label} : {time}, {plays}",
+    "today": "Aujourd’hui",
+    "loadFailed": "Impossible de charger vos écoutes. Réessayez dans un instant.",
+    "range": "Période",
+    "change": {
+      "first": "Première période enregistrée",
+      "same": "Comme la période précédente",
+      "diff": "{isDirection, select, yes {de plus} other {de moins}} que la période précédente"
+    },
+    "kicker": "Vos écoutes",
+    "title": "Votre son, {windowPhrase}",
+    "resonance": "Écouter votre année dans Resonance",
+    "listened": "d’écoute",
+    "plays": "Écoutes",
+    "tracks": "Titres",
+    "artists": "Artistes",
+    "newArtists": "{newArtists, plural, one {# nouveau pour vous} other {# nouveaux pour vous}}",
+    "streak": "Série",
+    "bestStreak": "Record ici : {pluralize}",
+    "rhythm": "Votre rythme",
+    "minutesPer": "Minutes d’écoute {isWeekly, select, yes {par semaine} other {par jour}}",
+    "activeDays": "Jours d’écoute",
+    "onListeningDay": "Un jour d’écoute",
+    "biggestDay": "Plus grosse journée",
+    "topArtistBadge": "Artiste nº 1",
+    "topArtistMeta": "{pluralize} · {text} · {plays} % de vos écoutes",
+    "topArtists": "Artistes les plus écoutés",
+    "topArtistsHint": "Ceux vers qui vous êtes le plus revenu",
+    "playFailed": "Lecture impossible",
+    "topTracks": "Titres les plus écoutés",
+    "topTracksHint": "Vos titres les plus joués",
+    "playThese": "Écouter ces titres",
+    "playNamed": "Écouter {title} de {artistName}",
+    "notStreaming": "· plus diffusé",
+    "nothingTagged": "Rien d’étiqueté pour l’instant.",
+    "profile": "Votre profil sonore",
+    "profileHint": "Part de vos écoutes, selon le genre et l’ambiance donnés par les artistes à leurs sorties",
+    "genres": "Genres",
+    "genresHint": "Ce que vous avez écouté",
+    "moods": "Ambiances",
+    "moodsHint": "Ce que ça faisait",
+    "playedThrough": "écoutés jusqu’au bout",
+    "when": "Quand vous écoutez",
+    "mostly": "Surtout : {label}",
+    "byDeviceTime": "Selon l’heure de votre appareil",
+    "weekdays": "Semaine {value} %",
+    "weekends": "Week-end {weekendShare} %",
+    "saved": "{count, plural, one {# titre ajouté} other {# titres ajoutés}} à votre bibliothèque",
+    "onlyYou": "Seul vous pouvez voir cette page. Elle repose sur les écoutes que vous laissez Resonate retenir : les fichiers de votre appareil ne sont donc pas comptés.",
+    "notRemembered": "Les nouvelles écoutes ne sont pas retenues pour le moment. Vous pouvez changer cela dans les <link>paramètres de confidentialité</link>.",
+    "stopIt": "Vous pouvez l’arrêter dans les <link>paramètres de confidentialité</link> ou repartir de zéro dans <link2>Mémoire de goûts</link2>.",
+    "busy": "Cette période est très chargée : seules vos écoutes les plus récentes sont comptées.",
+    "empty": {
+      "title": "Pas encore d’écoute {windowPhrase}",
+      "play": "Écoutez un titre du catalogue et il apparaîtra ici : vos artistes, titres et genres préférés, et vos moments d’écoute.",
+      "off": "Cette page est vide parce que la mesure d’utilisation est désactivée : Resonate ne retient donc pas vos écoutes. Activez-la et vos statistiques commenceront à votre prochaine écoute.",
+      "denied": "Resonate ne retient pas vos écoutes, il n’y a donc rien à afficher. Autorisez-le dans les paramètres de confidentialité pour commencer vos statistiques.",
+      "find": "Trouver quelque chose à écouter",
+      "privacy": "Ouvrir les paramètres de confidentialité"
+    },
+    "signIn": "Connectez-vous pour voir vos écoutes.",
+    "insight": {
+      "artist": "{name} a dominé {phrase}.",
+      "moment": "Vous avez surtout écouté {moment, select, morning {le matin} afternoon {l’après-midi} evening {le soir} other {la nuit}}.",
+      "both": "{name} a dominé {phrase}, et vous avez surtout écouté {moment, select, morning {le matin} afternoon {l’après-midi} evening {le soir} other {la nuit}}."
+    },
+    "mostlyIn": "Surtout {moment, select, morning {le matin} afternoon {l’après-midi} evening {le soir} other {la nuit}}"
+  },
+  "Support": {
+    "title": "Contacter l’assistance",
+    "lead": "Dites-nous ce qui ne va pas ou ce dont vous avez besoin. Une personne de l’équipe Resonate lit chaque message. Beaucoup de réponses sont déjà dans le <link>guide d’utilisation</link>.",
+    "report": "Pour signaler un contenu qui utilise votre œuvre sans autorisation, utilisez plutôt le <link>formulaire de signalement</link>.",
+    "write": "Vous pouvez aussi écrire à <link>{contact}</link>."
   }
 }

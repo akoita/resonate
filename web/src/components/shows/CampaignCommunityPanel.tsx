@@ -21,6 +21,7 @@ import {
 } from "../../lib/shows";
 import type { Translator } from "../../i18n/translator";
 import { useKnownText } from "../../i18n/CatalogProvider";
+import { activeLocale } from "../../i18n/format";
 
 type Notice = { type: "success" | "error"; message: string } | null;
 
@@ -383,7 +384,7 @@ function MessageLine({ message }: { message: CommunityMessage }) {
   return (
     <article className={`show-community-message show-community-message--${message.messageType}`}>
       <p>{message.body}</p>
-      <span>{new Date(message.createdAt).toLocaleString()}</span>
+      <span>{new Date(message.createdAt).toLocaleString(activeLocale())}</span>
     </article>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ArtistDjRequestRow, ArtistDjRequests } from "../../shared/api/types";
+import { activeLocale } from "../../i18n/format";
 
 const ENERGY_LABEL: Record<NonNullable<ArtistDjRequestRow["energy"]>, string> = {
   low: "low energy",
@@ -28,7 +29,7 @@ export function djRequestLabel(row: ArtistDjRequestRow): string {
 }
 
 function times(count: number): string {
-  return count === 1 ? "once" : `${count.toLocaleString()} times`;
+  return count === 1 ? "once" : `${count.toLocaleString(activeLocale())} times`;
 }
 
 /**
@@ -69,7 +70,7 @@ export function DjRequestsPanel({ state }: { state?: ArtistDjRequests }) {
             <li key={djRequestLabel(row)}>
               <strong>{djRequestLabel(row)}</strong>
               <span>
-                {row.listeners.toLocaleString()} listeners asked
+                {row.listeners.toLocaleString(activeLocale())} listeners asked
                 {row.nothingFits > 0 ? `; nothing in the catalog fit ${times(row.nothingFits)}` : "; the catalog had tracks for it"}
               </span>
             </li>

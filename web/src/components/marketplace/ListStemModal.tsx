@@ -26,6 +26,7 @@ import {
 import { TierPicker, useTierDrafts } from "./TierPicker";
 import { sellerNetProceedsLine } from "../../lib/marketplaceProceeds";
 import { NOTIFY_LISTING_DELAYED_MESSAGE, postNotifyListing } from "../../lib/listingTiers";
+import { activeLocale } from "../../i18n/format";
 
 interface ListStemModalProps {
   tokenId: bigint;
@@ -326,7 +327,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
               <span className="text-white">
                 {new Date(
                   Date.now() + parseInt(duration) * 24 * 60 * 60 * 1000
-                ).toLocaleDateString()}
+                ).toLocaleDateString(activeLocale())}
               </span>
             </div>
           </div>

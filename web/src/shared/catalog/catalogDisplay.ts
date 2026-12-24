@@ -1,4 +1,5 @@
 import type { PublicPlaylistSummary, Release, ReleaseArtworkUrlOptions, Track } from "../api/types";
+import { activeLocale } from "../../i18n/format";
 
 /** Builds a release's artwork URL; on the web, `getReleaseArtworkUrl` from the API client. */
 export type ReleaseArtworkUrlBuilder = (releaseId: string, options?: ReleaseArtworkUrlOptions) => string;
@@ -223,7 +224,7 @@ export function formatCatalogAge(time: number, now: number = Date.now()) {
   if (diffMs < hour) return `${Math.max(1, Math.round(diffMs / minute))}m ago`;
   if (diffMs < day) return `${Math.round(diffMs / hour)}h ago`;
   if (diffMs < 30 * day) return `${Math.round(diffMs / day)}d ago`;
-  return new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return new Date(time).toLocaleDateString(activeLocale(), { month: "short", day: "numeric", year: "numeric" });
 }
 
 /** Release type for display: `single` → `Single`, `ep` → `EP`, missing → `Release`. */
