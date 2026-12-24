@@ -4519,6 +4519,14 @@ export function checkEmailSignInMethod(token: string, record: EmailSignerRecord)
   );
 }
 
+/**
+ * Forgets the email sign-in once the passkey has removed it from the account.
+ * Fails with code `still_installed`.
+ */
+export function removeEmailSignInMethod(token: string) {
+  return apiRequest<{ removed: boolean }>("/me/sign-in-methods/email", { method: "DELETE" }, token);
+}
+
 /** The passkey account an email signer was added to, or null. Public; grants nothing. */
 export async function lookupEmailSigner(signerAddress: string) {
   const result = await apiRequest<{

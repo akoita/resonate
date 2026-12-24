@@ -59,12 +59,17 @@ const WEBAUTHN_VALIDATOR_ABI = [
 ] as const;
 
 /** The call the account makes on itself so `validator` stops signing for it. */
-export function passkeyRemoveData(validator: Address = ADDED_PASSKEY_VALIDATOR): Hex {
+export function validatorRemoveData(validator: Address): Hex {
   return encodeFunctionData({
     abi: UNINSTALL_VALIDATION_ABI,
     functionName: "uninstallValidation",
     args: [validatorId(validator), "0x", "0x"],
   });
+}
+
+/** The call that removes the added passkey from the account. */
+export function passkeyRemoveData(validator: Address = ADDED_PASSKEY_VALIDATOR): Hex {
+  return validatorRemoveData(validator);
 }
 
 /** The passkey public key the validator holds for `account` today, or null. */
