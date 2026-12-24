@@ -1,3 +1,4 @@
+import type { MessageKey } from "../../i18n/translator";
 import type { AgentNextPreferences, AgentSessionRequest } from "../../lib/api";
 
 /**
@@ -7,6 +8,10 @@ import type { AgentNextPreferences, AgentSessionRequest } from "../../lib/api";
  * the sentence reads as (`request`); the listener can edit either. A starter in
  * the Moments row sets mood, energy and tempo only, never genres: it searches
  * every genre, ranked by taste. A starter in the Sounds row sets genres only.
+ *
+ * The texts here are English and `name` is what a session records. The page shows
+ * them in the listener's language through `lib/djPresetLabels.ts`; a test keeps
+ * the English messages equal to these.
  */
 export type SessionPreset = {
   /** Stable id used in analytics and session history. Never renamed (#2249). */
@@ -423,15 +428,15 @@ export function plainPresetLabel(storedName: string): string {
 export const LEGACY_PRESET_NAMES: ReadonlyArray<readonly [string, string]> = Object.entries(LEGACY_PRESET_LABELS);
 
 /**
- * Real sentences the prompt cycles through as its placeholder, so the box shows
+ * Real sentences, as `Dj` messages, the prompt cycles through as its placeholder, so the box shows
  * what the DJ can read. Each one parses with nothing left over (checked in
- * `sessionPresetData.test.ts`); words the parser does not know yet, such as
+ * `sessionPresetData.test.ts` for each language); words the parser does not know yet, such as
  * activities ("for cooking"), stay out until it reads them.
  */
-export const SESSION_PROMPT_EXAMPLES: readonly string[] = [
-  "Warm deep house around 122 BPM",
-  "Afrobeat around 110 BPM, chill",
-  "Late night jazz, low energy",
-  "Hip-hop, high energy",
-  "Club, around 124 BPM",
-];
+export const SESSION_PROMPT_EXAMPLE_KEYS = [
+  "example.e1",
+  "example.e2",
+  "example.e3",
+  "example.e4",
+  "example.e5",
+] as const satisfies readonly MessageKey<"Dj">[];

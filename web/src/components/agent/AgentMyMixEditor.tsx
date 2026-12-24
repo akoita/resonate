@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type {
     AgentMixCoverage,
     AgentMixVocabulary,
@@ -19,6 +20,7 @@ import {
     setMyMixLaneBoost,
     setMyMixLaneIncluded,
 } from "../../lib/agentMyMix";
+import type { Translator } from "../../i18n/translator";
 
 type Props = {
     lanes: readonly ListeningLane[];
@@ -32,8 +34,8 @@ type Props = {
     onSave: () => void;
 };
 
-function additionLabel(addition: AgentMyMixAddition): string {
-    return addition.genre ? `Genre · ${addition.genre}` : `Mood · ${addition.mood}`;
+function additionLabel(addition: AgentMyMixAddition, t: Translator<"Dj">): string {
+    return addition.genre ? t("mix.genre", { name: addition.genre }) : t("mix.mood", { name: addition.mood ?? "" });
 }
 
 export default function AgentMyMixEditor({
@@ -47,14 +49,15 @@ export default function AgentMyMixEditor({
     onChange,
     onSave,
 }: Props) {
+    const t = useTranslations("Dj");
     const [additionSelection, setAdditionSelection] = useState("");
     const visibleLanes = lanes.filter((lane) => !lane.hidden);
     const selected = selectedMyMixLanes(preferences, visibleLanes);
     const selectedIds = new Set(selected.map((lane) => lane.id));
     const boostedIds = new Set(selected.filter((lane) => lane.boost).map((lane) => lane.id));
     const options = myMixAdditionOptions(vocabulary);
-    const notes = myMixCoverageNotes(coverage);
-    const contextLabel = myMixContextLabel(preferences.context);
+    const notes = myMixCoverageNotes(coverage, t);
+    const contextLabel = myMixContextLabel(preferences.context, t);
 
     const addSelectedFilter = () => {
         const separator = additionSelection.indexOf(":");
@@ -70,13 +73,13 @@ export default function AgentMyMixEditor({
     };
 
     return (
-        <section className="aid-my-mix" aria-label="My Mix session controls">
+        <section className="aid-my-mix" aria-label={t("mix.section")}>
             <div className="aid-my-mix-intro">
-                <p>Shape this session with your listening lanes. Changes stay here unless you save them.</p>
-                {contextLabel ? <p className="aid-my-mix-context">Tuned for {contextLabel}</p> : null}
+                <p>{t("mix.intro")}</p>
+                {contextLabel ? <p className="aid-my-mix-context">{t("mix.tuned", { context: contextLabel })}</p> : null}
             </div>
 
-            <ul className="aid-my-mix-lanes" aria-label="Listening lanes">
+            <ul className="aid-my-mix-lanes" aria-label={t("mix.lanes")}>
                 {visibleLanes.map((lane) => {
                     const included = selectedIds.has(lane.id);
                     const boosted = boostedIds.has(lane.id);
@@ -86,7 +89,7 @@ export default function AgentMyMixEditor({
                                 <input
                                     type="checkbox"
                                     checked={included}
-                                    aria-label={`Include lane ${lane.label}`}
+                                    aria-label={t("mix.include", { lane: lane.label })}
                                     onChange={(event) =>
                                         onChange(setMyMixLaneIncluded(preferences, visibleLanes, lane.id, event.target.checked))
                                     }
@@ -97,11 +100,11 @@ export default function AgentMyMixEditor({
                                 className={`aid-my-mix-boost ${boosted ? "active" : ""}`}
                                 type="button"
                                 aria-pressed={boosted}
-                                aria-label={`${boosted ? "Unboost" : "Boost"} lane ${lane.label}`}
+                                aria-label={t(boosted ? "mix.unboostLane" : "mix.boostLane", { lane: lane.label })}
                                 disabled={!included}
                                 onClick={() => onChange(setMyMixLaneBoost(preferences, visibleLanes, lane.id, !boosted))}
                             >
-                                {boosted ? "Boosted" : "Boost"}
+                                {t(boosted ? "mix.boosted" : "mix.boost")}
                             </button>
                         </li>
                     );
@@ -109,20 +112,20 @@ export default function AgentMyMixEditor({
             </ul>
 
             <div className="aid-my-mix-additions">
-                <label htmlFor="aid-my-mix-addition">Add a catalog genre or mood</label>
+                <label htmlFor="aid-my-mix-addition">{t("mix.addLabel")}</label>
                 <div className="aid-my-mix-add-row">
                     <select
                         id="aid-my-mix-addition"
-                        aria-label="Add a genre or mood"
+                        aria-label={t("mix.addSelect")}
                         value={additionSelection}
                         onChange={(event) => setAdditionSelection(event.target.value)}
                     >
-                        <option value="">Choose a genre or mood</option>
+                        <option value="">{t("mix.choose")}</option>
                         {options.genres.map((genre) => (
-                            <option key={`genre:${genre}`} value={`genre:${genre}`}>Genre · {genre}</option>
+                            <option key={`genre:${genre}`} value={`genre:${genre}`}>{t("mix.genre", { name: genre })}</option>
                         ))}
                         {options.moods.map((mood) => (
-                            <option key={`mood:${mood}`} value={`mood:${mood}`}>Mood · {mood}</option>
+                            <option key={`mood:${mood}`} value={`mood:${mood}`}>{t("mix.mood", { name: mood })}</option>
                         ))}
                     </select>
                     <button
@@ -131,21 +134,21 @@ export default function AgentMyMixEditor({
                         disabled={!additionSelection || (preferences.additions?.length ?? 0) >= MAX_MY_MIX_ADDITIONS}
                         onClick={addSelectedFilter}
                     >
-                        Add filter
+                        {t("mix.add")}
                     </button>
                 </div>
-                <p className="aid-my-mix-hint">Up to {MAX_MY_MIX_ADDITIONS} extra filters for this session.</p>
+                <p className="aid-my-mix-hint">{t("mix.limit", { max: MAX_MY_MIX_ADDITIONS })}</p>
                 {(preferences.additions?.length ?? 0) > 0 ? (
-                    <ul className="aid-my-mix-added" aria-label="Added session filters">
+                    <ul className="aid-my-mix-added" aria-label={t("mix.added")}>
                         {preferences.additions?.map((addition) => (
                             <li key={addition.genre ? `genre:${addition.genre}` : `mood:${addition.mood}`}>
-                                <span>{additionLabel(addition)}</span>
+                                <span>{additionLabel(addition, t)}</span>
                                 <button
                                     type="button"
-                                    aria-label={`Remove added filter ${additionLabel(addition)}`}
+                                    aria-label={t("mix.removeNamed", { label: additionLabel(addition, t) })}
                                     onClick={() => onChange(removeMyMixAddition(preferences, addition))}
                                 >
-                                    Remove
+                                    {t("mix.remove")}
                                 </button>
                             </li>
                         ))}
@@ -154,15 +157,15 @@ export default function AgentMyMixEditor({
             </div>
 
             {notes.length > 0 ? (
-                <div className="aid-my-mix-coverage" role="status" aria-label="My Mix availability">
+                <div className="aid-my-mix-coverage" role="status" aria-label={t("upNext.mixAvailability")}>
                     {notes.map((note) => <p key={note}>{note}</p>)}
                 </div>
             ) : null}
 
             <div className="aid-my-mix-save">
-                <p>Save boosted and added preferences for future recommendations.</p>
+                <p>{t("mix.saveHint")}</p>
                 <button type="button" disabled={!canSave || isSaving} onClick={onSave}>
-                    {isSaving ? "Saving…" : "Save to Taste Memory"}
+                    {t(isSaving ? "mix.saving" : "mix.save")}
                 </button>
                 {saveMessage ? <p role="status">{saveMessage}</p> : null}
             </div>

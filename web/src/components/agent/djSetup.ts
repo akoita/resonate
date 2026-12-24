@@ -15,6 +15,7 @@ import type {
     AgentSessionRequest,
     AgentSessionRequestIgnoredKey,
 } from "../../lib/api";
+import type { MessageKey } from "../../i18n/translator";
 import type { DjSeed } from "../../lib/djSeed";
 import type { ResumePlan } from "./djResume";
 import { starterRowOf, type StarterOrigin } from "./djSessionStart";
@@ -43,7 +44,8 @@ export type SetupState = {
     unparsed: string[];
     ignored: AgentSessionRequestIgnoredKey[];
     isParsing: boolean;
-    parseError: string | null;
+    /** What went wrong with the sentence, as a message the panel words. */
+    parseError: MessageKey<"Dj"> | null;
     activePreset: SessionPreset | null;
     myMix: AgentMyMixPreferences | null;
     /** The listener picked the "Right now" starter (#2245). */
@@ -87,8 +89,6 @@ export type SetupAction =
     | { type: "more_like_selected"; seed: DjSeed }
     | { type: "resumed"; plan: ResumePlan }
     | { type: "seed_arrived"; seed: DjSeed };
-
-export const PARSE_FAILED_MESSAGE = "Couldn't read that just now. Your filters are unchanged.";
 
 export function initialSetup(
     stored: { fillSimilar?: boolean; discovery?: AgentDiscoveryLevel } = {},
@@ -236,7 +236,7 @@ export function reduceSetup(state: SetupState, action: SetupAction): SetupState 
             };
         case "parse_failed":
             // Keep the previous chips; the sentence itself is never echoed into the message.
-            return { ...state, parseError: PARSE_FAILED_MESSAGE };
+            return { ...state, parseError: "prompt.parseFailed" };
         case "parse_stopped":
             return state.isParsing ? { ...state, isParsing: false } : state;
         case "chip_removed": {

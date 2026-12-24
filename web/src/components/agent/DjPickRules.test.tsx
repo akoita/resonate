@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import DjPickRules from "./DjPickRules";
 import { DJ_PICK_RULES, DJ_PICK_RULES_HREF, DJ_PICK_RULES_ID, openDjPickRules } from "../../lib/djPickRules";
+import { DJ_PICK_RULES_INTRO, DJ_PICK_RULES_TITLE } from "../../lib/djPickRules";
+import { testTranslator } from "../../i18n/testTranslator";
 import { HELP_ARTICLES } from "../../lib/help/content";
 
 describe("How your DJ picks (#2775)", () => {
@@ -12,6 +14,16 @@ describe("How your DJ picks (#2775)", () => {
     for (const rule of DJ_PICK_RULES) expect(html).toContain(`<dt>${rule.term}</dt>`);
     expect(html).toContain('href="/help/how-recommendations-work"');
     expect(DJ_PICK_RULES_HREF).toBe("/dj#how-your-dj-picks");
+  });
+
+  it("says on the page exactly what the User Guide says", () => {
+    const t = testTranslator("Dj");
+    expect(t("rules.title")).toBe(DJ_PICK_RULES_TITLE);
+    expect(t("rules.intro")).toBe(DJ_PICK_RULES_INTRO);
+    for (const rule of DJ_PICK_RULES) {
+      expect(t(`rules.${rule.messageKey}.term`)).toBe(rule.term);
+      expect(t(`rules.${rule.messageKey}.description`)).toBe(rule.description);
+    }
   });
 
   it("states the decisions it rests on", () => {

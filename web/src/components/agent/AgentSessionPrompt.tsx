@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type {
     AgentDiscoveryLevel,
     AgentMixCoverage,
@@ -26,16 +27,17 @@ import {
     SESSION_TEMPO_MAX_BPM,
     SESSION_TEMPO_MIN_BPM,
 } from "../../lib/agentSessionRequest";
-import { SESSION_PRESETS, SESSION_PROMPT_EXAMPLES, soundCountLabel, type SessionPreset } from "./sessionPresetData";
+import { SESSION_PRESETS, SESSION_PROMPT_EXAMPLE_KEYS, soundCountLabel, type SessionPreset } from "./sessionPresetData";
 import AgentMyMixEditor from "./AgentMyMixEditor";
 import {
-    MY_MIX_UNAVAILABLE_MESSAGE,
     myMixNoLanesMessage,
     selectedMyMixLanes,
     type MyMixLanesStatus,
 } from "../../lib/agentMyMix";
 import { rightNowPhrase, rightNowReason } from "../../lib/agentRightNow";
-import { DJ_PICK_RULES_HREF, DJ_PICK_RULES_TITLE, openDjPickRules } from "../../lib/djPickRules";
+import { DJ_PICK_RULES_HREF, openDjPickRules } from "../../lib/djPickRules";
+import { presetText } from "../../lib/djPresetLabels";
+import type { MessageKey, Translator } from "../../i18n/translator";
 
 /** Where the DJ's saved vibes are edited. */
 export const DJ_SETTINGS_HREF = "/settings?section=dj";
@@ -55,8 +57,6 @@ function truncateTitle(title: string): string {
     return clean.length > MORE_LIKE_TITLE_MAX ? `${clean.slice(0, MORE_LIKE_TITLE_MAX - 1).trimEnd()}…` : clean;
 }
 
-/** The first real example; the placeholder then cycles through all of them (#2249). */
-export const SESSION_PROMPT_PLACEHOLDER = SESSION_PROMPT_EXAMPLES[0];
 const PLACEHOLDER_ROTATE_MS = 5000;
 
 /**
@@ -64,9 +64,9 @@ const PLACEHOLDER_ROTATE_MS = 5000;
  * genres; Sounds set everyday genre families. A "For you" row sits above them
  * and shows only what works today: "Right now" (#2245, with its reason) and My Mix.
  */
-const PRESET_ROWS: Array<{ key: SessionPreset["group"]; label: string }> = [
-    { key: "mood", label: "Moments" },
-    { key: "genre", label: "Sounds" },
+const PRESET_ROWS: Array<{ key: SessionPreset["group"]; labelKey: MessageKey<"Dj"> }> = [
+    { key: "mood", labelKey: "prompt.moments" },
+    { key: "genre", labelKey: "prompt.sounds" },
 ];
 
 const ENERGY_OPTIONS: AgentSessionEnergy[] = ["low", "medium", "high"];
@@ -75,27 +75,35 @@ const ENERGY_OPTIONS: AgentSessionEnergy[] = ["low", "medium", "high"];
  * The Discovery control's three steps (#2327), with what each one does in plain words. Mixed is
  * today's behaviour and the default; the hint under the control follows the chosen step.
  */
-const DISCOVERY_STEPS: Array<{ level: AgentDiscoveryLevel; label: string; hint: string }> = [
+const DISCOVERY_STEPS: Array<{
+    level: AgentDiscoveryLevel;
+    labelKey: MessageKey<"Dj">;
+    hintKey: MessageKey<"Dj">;
+}> = [
     {
         level: "familiar",
-        label: "Familiar",
-        hint: "Familiar: the DJ plays what fits your taste and your request. No picks are kept for artists you haven't played.",
+        labelKey: "prompt.familiar",
+        hintKey: "prompt.familiarHint",
     },
     {
         level: "mixed",
-        label: "Mixed",
-        hint: "Mixed (the default): a few picks are verified artists you haven't played yet, ranked by how well they fit.",
+        labelKey: "prompt.mixed",
+        hintKey: "prompt.mixedHint",
     },
     {
         level: "new",
-        label: "New",
-        hint: "New: about two in five picks are verified artists you haven't played yet. They still have to match your request.",
+        labelKey: "prompt.new",
+        hintKey: "prompt.newHint",
     },
 ];
 
-/** Plain-words summary of a preset, for screen readers and the visible note. */
-function presetSummary(preset: SessionPreset): string {
-    return `${preset.description} You'll hear: ${preset.output}.`;
+/** A starter's words in the listener's language; its own English when no message names it. */
+function presetWords(preset: SessionPreset, t: Translator<"Dj">) {
+    return {
+        name: presetText(preset.intent, "name", t) ?? preset.name,
+        description: presetText(preset.intent, "description", t) ?? preset.description,
+        hear: t("prompt.hear", { output: presetText(preset.intent, "output", t) ?? preset.output }),
+    };
 }
 
 type Props = {
@@ -256,6 +264,7 @@ export default function AgentSessionPrompt({
     myMix,
     onSubmit,
 }: Props) {
+    const t = useTranslations("Dj");
     const id = useId();
     const textId = `${id}-text`;
     const explicitId = `${id}-explicit`;
@@ -287,28 +296,32 @@ export default function AgentSessionPrompt({
         discovery: discovery?.value ?? null,
         explicit: explicit?.enabled === true,
         fillSimilar: fillSimilar?.enabled === true && !myMix?.preferences,
-    });
+    }, t);
     // The placeholder cycles through real examples while the box is empty.
     const [exampleIndex, setExampleIndex] = useState(0);
     const boxIsEmpty = text.length === 0;
     useEffect(() => {
         if (!boxIsEmpty) return;
         const timer = setInterval(
-            () => setExampleIndex((index) => (index + 1) % SESSION_PROMPT_EXAMPLES.length),
+            () => setExampleIndex((index) => (index + 1) % SESSION_PROMPT_EXAMPLE_KEYS.length),
             PLACEHOLDER_ROTATE_MS,
         );
         return () => clearInterval(timer);
     }, [boxIsEmpty]);
+    const tasteTags = {
+        strong: (chunks: ReactNode) => <strong>{chunks}</strong>,
+        link: (chunks: ReactNode) => <Link href={DJ_SETTINGS_HREF}>{chunks}</Link>,
+    };
     const presetDescriptionId = (preset: SessionPreset) =>
         `${id}-preset-${preset.intent.replace(/[^a-zA-Z0-9_-]/g, "")}`;
     const chips = [
-        ...seedChips(seed),
-        ...newArtistsChips(newArtistsOnly),
-        ...artistChips(artists),
-        ...chipsFromRequest(request),
+        ...seedChips(seed, t),
+        ...newArtistsChips(newArtistsOnly, t),
+        ...artistChips(artists, t),
+        ...chipsFromRequest(request, t),
     ];
-    const ignoredLabels = ignoredKeyLabels(ignored);
-    const coverageSummary = coverageLine(coverage, request);
+    const ignoredLabels = ignoredKeyLabels(ignored, t);
+    const coverageSummary = coverageLine(coverage, request, t);
     const myMixHasInputs = myMix?.preferences
         ? selectedMyMixLanes(myMix.preferences, myMix.lanes).length > 0 || (myMix.preferences.additions?.length ?? 0) > 0
         : false;
@@ -318,22 +331,25 @@ export default function AgentSessionPrompt({
     const myMixNote =
         myMix && !hasMyMixLanes && myMix.lanes.length === 0
             ? myMix.lanesStatus?.state === "unavailable"
-                ? { kind: "unavailable", text: MY_MIX_UNAVAILABLE_MESSAGE }
+                ? { kind: "unavailable", text: t("mix.unavailable") }
                 : myMix.lanesStatus?.state === "none"
-                    ? { kind: "none", text: myMixNoLanesMessage(myMix.lanesStatus.reason) }
+                    ? { kind: "none", text: myMixNoLanesMessage(myMix.lanesStatus.reason, t) }
                     : null
             : null;
     const submitDisabled = isParsing || isBusy;
-    const submitLabel = isBusy
-        ? isLive ? "Updating…" : "Starting…"
-        : isParsing
-            ? "Reading…"
-            : isLive ? "Update session" : "Start session";
+    const submitLabel = t(
+        isBusy
+            ? isLive ? "prompt.updating" : "prompt.starting"
+            : isParsing
+                ? "prompt.reading"
+                : isLive ? "prompt.update" : "prompt.start",
+    );
+    const describedWords = describedPreset ? presetWords(describedPreset, t) : null;
 
     return (
         <section className="aid-prompt" aria-labelledby={`${id}-label`} data-testid="agent-session-prompt">
             <label id={`${id}-label`} htmlFor={textId} className="aid-prompt-label">
-                What&apos;s this session for?
+                {t("prompt.label")}
             </label>
             {/* #2747: Start sits next to the sentence; Enter starts, Shift+Enter adds a line. */}
             <div className="aid-prompt-entry">
@@ -343,7 +359,7 @@ export default function AgentSessionPrompt({
                     value={text}
                     rows={2}
                     maxLength={SESSION_REQUEST_MAX_TEXT_LENGTH}
-                    placeholder={SESSION_PROMPT_EXAMPLES[exampleIndex]}
+                    placeholder={t(SESSION_PROMPT_EXAMPLE_KEYS[exampleIndex])}
                     aria-describedby={`${id}-hint`}
                     onChange={(event) => onTextChange(event.target.value)}
                     onKeyDown={(event) => {
@@ -357,21 +373,25 @@ export default function AgentSessionPrompt({
                 </button>
             </div>
             <p id={`${id}-hint`} className="aid-prompt-hint">
-                Not saved. Enter {isLive ? "updates" : "starts"} the session, Shift+Enter adds a line.
+                {t("prompt.hint", { live: isLive ? "yes" : "no" })}
             </p>
 
             {tip ? (
                 <p className="aid-prompt-tip" data-testid="agent-first-session-tip">
                     <span>
-                        Tip: you can combine. Try{" "}
-                        <button type="button" className="aid-prompt-tip-try" onClick={tip.onTry}>
-                            {tip.example}
-                        </button>
+                        {t.rich("prompt.tip", {
+                            example: tip.example,
+                            try: (chunks) => (
+                                <button type="button" className="aid-prompt-tip-try" onClick={tip.onTry}>
+                                    {chunks}
+                                </button>
+                            ),
+                        })}
                     </span>
                     <button
                         type="button"
                         className="aid-prompt-chip-remove"
-                        aria-label="Dismiss this tip"
+                        aria-label={t("prompt.tipDismiss")}
                         onClick={tip.onDismiss}
                     >
                         <span aria-hidden="true">×</span>
@@ -384,7 +404,7 @@ export default function AgentSessionPrompt({
                 {rightNow || moreLike || newArtists || hasMyMixLanes || myMixNote ? (
                     <div className="aid-prompt-preset-group aid-my-mix-choice">
                         <span id={`${id}-presets-for-you`} className="aid-prompt-preset-group-label">
-                            For you
+                            {t("prompt.forYou")}
                         </span>
                         <div className="aid-prompt-presets" role="group" aria-labelledby={`${id}-presets-for-you`}>
                             {rightNow ? (
@@ -395,7 +415,7 @@ export default function AgentSessionPrompt({
                                     aria-describedby={`${id}-right-now-reason`}
                                     onClick={rightNow.onSelect}
                                 >
-                                    Right now
+                                    {t("rightNow.name")}
                                 </button>
                             ) : null}
                             {moreLike ? (
@@ -403,11 +423,11 @@ export default function AgentSessionPrompt({
                                     type="button"
                                     className={`aid-prompt-preset ${moreLike.selected ? "active" : ""}`}
                                     aria-pressed={moreLike.selected}
-                                    title={`More like ${moreLike.title}`}
-                                    aria-label={`More like ${moreLike.title}`}
+                                    title={t("prompt.moreLike", { title: moreLike.title })}
+                                    aria-label={t("prompt.moreLike", { title: moreLike.title })}
                                     onClick={moreLike.onSelect}
                                 >
-                                    More like {truncateTitle(moreLike.title)}
+                                    {t("prompt.moreLike", { title: truncateTitle(moreLike.title) })}
                                 </button>
                             ) : null}
                             {newArtists ? (
@@ -417,7 +437,7 @@ export default function AgentSessionPrompt({
                                     aria-pressed={newArtists.selected}
                                     onClick={newArtists.onSelect}
                                 >
-                                    New artists in {newArtists.familyName}
+                                    {t("prompt.newArtistsIn", { family: newArtists.familyName })}
                                 </button>
                             ) : null}
                             {hasMyMixLanes && myMix ? (
@@ -427,7 +447,7 @@ export default function AgentSessionPrompt({
                                     aria-pressed={Boolean(myMix.preferences)}
                                     onClick={myMix.onSelect}
                                 >
-                                    My Mix
+                                    {t("prompt.myMix")}
                                 </button>
                             ) : null}
                         </div>
@@ -438,7 +458,7 @@ export default function AgentSessionPrompt({
                                 className="aid-prompt-hint"
                                 data-testid="agent-right-now-reason"
                             >
-                                {rightNowReason(rightNow.summary, savedVibes?.length !== 0)}
+                                {rightNowReason(rightNow.summary, savedVibes?.length !== 0, t)}
                             </p>
                         ) : null}
                         {myMixNote ? (
@@ -468,7 +488,7 @@ export default function AgentSessionPrompt({
 
                 {/* #2748: one row of starters at a time; the switch picks Moments or Sounds. */}
                 {availableRows.length > 1 ? (
-                    <div className="aid-prompt-row-switch" role="group" aria-label="Starters">
+                    <div className="aid-prompt-row-switch" role="group" aria-label={t("prompt.starters")}>
                         {availableRows.map((row) => (
                             <button
                                 key={row.key}
@@ -478,7 +498,7 @@ export default function AgentSessionPrompt({
                                 aria-controls={`${id}-presets-${row.key}-group`}
                                 onClick={() => setChosenRow(row.key)}
                             >
-                                {row.label}
+                                {t(row.labelKey)}
                             </button>
                         ))}
                     </div>
@@ -495,7 +515,7 @@ export default function AgentSessionPrompt({
                             hidden={shownRow !== row.key}
                         >
                             <span id={rowLabelId} className="aid-prompt-preset-group-label visually-hidden">
-                                {row.label}
+                                {t(row.labelKey)}
                             </span>
                             <div className="aid-prompt-presets" role="group" aria-labelledby={rowLabelId}>
                                 {rowPresets.map((preset) => (
@@ -507,12 +527,12 @@ export default function AgentSessionPrompt({
                                         aria-describedby={presetDescriptionId(preset)}
                                         onClick={() => onSelectPreset(preset)}
                                     >
-                                        {preset.name}
+                                        {presetWords(preset, t).name}
                                         {preset.group === "genre" && soundCounts?.[preset.intent] !== undefined ? (
                                             <span className="aid-prompt-preset-count" data-testid="agent-sound-count">
                                                 {"· "}
                                                 {soundCountLabel(soundCounts[preset.intent])}
-                                                <span className="visually-hidden"> tracks</span>
+                                                <span className="visually-hidden"> {t("prompt.tracks")}</span>
                                             </span>
                                         ) : null}
                                     </button>
@@ -522,7 +542,7 @@ export default function AgentSessionPrompt({
                             <div className="visually-hidden">
                                 {rowPresets.map((preset) => (
                                     <span key={preset.name} id={presetDescriptionId(preset)}>
-                                        {presetSummary(preset)}
+                                        {presetWords(preset, t).description} {presetWords(preset, t).hear}
                                     </span>
                                 ))}
                             </div>
@@ -530,33 +550,31 @@ export default function AgentSessionPrompt({
                     );
                 })}
             </div>
-            {describedPreset ? (
+            {describedWords ? (
                 <p className="aid-prompt-preset-about" data-testid="agent-session-preset-about">
-                    <strong>{describedPreset.name}.</strong> {describedPreset.description}{" "}
-                    <span className="aid-prompt-preset-expect">You&apos;ll hear: {describedPreset.output}.</span>
+                    <strong>{describedWords.name}.</strong> {describedWords.description}{" "}
+                    <span className="aid-prompt-preset-expect">{describedWords.hear}</span>
                 </p>
             ) : rightNow?.selected ? (
                 <p className="aid-prompt-hint" data-testid="agent-right-now-about">
-                    Right now sets no filters. Pick a starter or type a sentence to ask for something specific.
+                    {t("rightNow.about")}
                 </p>
             ) : myMix?.preferences ? (
                 <p className="aid-prompt-hint">
-                    {myMixHasInputs
-                        ? "My Mix will blend your selected listening lanes."
-                        : "No lanes selected; the DJ will use your usual taste."}
+                    {t(myMixHasInputs ? "prompt.mixBlend" : "prompt.mixNone")}
                 </p>
             ) : null}
 
             <div className="aid-prompt-filters" aria-live="polite">
                 {chips.length > 0 ? (
-                    <ul className="aid-prompt-chips" aria-label="Session filters">
+                    <ul className="aid-prompt-chips" aria-label={t("prompt.filters")}>
                         {chips.map((chip) => (
                             <li key={chip.key} className={`aid-prompt-chip aid-prompt-chip--${chip.kind}`}>
                                 <span>{chip.label}</span>
                                 <button
                                     type="button"
                                     className="aid-prompt-chip-remove"
-                                    aria-label={`Remove filter ${chip.label}`}
+                                    aria-label={t("prompt.removeFilter", { label: chip.label })}
                                     onClick={() => onRemoveChip(chip.key)}
                                 >
                                     <span aria-hidden="true">×</span>
@@ -567,20 +585,17 @@ export default function AgentSessionPrompt({
                 ) : myMix?.preferences ? null : (
                     <p className="aid-prompt-hint" data-testid="agent-dj-starting-taste">
                         {isParsing ? (
-                            "Reading what you wrote…"
+                            t("prompt.readingText")
                         ) : savedVibes === undefined ? null : savedVibes.length > 0 ? (
-                            <>
-                                {rightNow?.summary.status === "ready"
-                                    ? `With no filters, your DJ follows your usual ${rightNowPhrase(rightNow.summary.context)} mix. Your saved vibes are the fallback: `
-                                    : "With no filters, your DJ starts from: "}
-                                <strong>{startingTasteSummary(savedVibes)}</strong>
-                                {" · "}
-                                <Link href={DJ_SETTINGS_HREF}>Edit</Link>
-                            </>
+                            rightNow?.summary.status === "ready"
+                                ? t.rich("prompt.startsFromHabit", {
+                                    when: rightNowPhrase(rightNow.summary.context, t),
+                                    vibes: startingTasteSummary(savedVibes),
+                                    ...tasteTags,
+                                })
+                                : t.rich("prompt.startsFrom", { vibes: startingTasteSummary(savedVibes), ...tasteTags })
                         ) : (
-                            <>
-                                No saved vibes · <Link href={DJ_SETTINGS_HREF}>Set them</Link>
-                            </>
+                            t.rich("prompt.noVibes", tasteTags)
                         )}
                     </p>
                 )}
@@ -600,7 +615,7 @@ export default function AgentSessionPrompt({
                                 if (openDjPickRules()) event.preventDefault();
                             }}
                         >
-                            {DJ_PICK_RULES_TITLE}
+                            {t("rules.title")}
                         </a>
                     </p>
                 ) : null}
@@ -611,11 +626,13 @@ export default function AgentSessionPrompt({
                 ) : null}
                 {unparsed.length > 0 ? (
                     <p className="aid-prompt-note">
-                        Didn&apos;t catch: {unparsed.map((phrase) => `“${phrase}”`).join(", ")}
+                        {t("prompt.unread", {
+                            phrases: unparsed.map((phrase) => t("prompt.quoted", { phrase })).join(", "),
+                        })}
                     </p>
                 ) : null}
                 {ignoredLabels.length > 0 ? (
-                    <p className="aid-prompt-note">Not used for listening: {ignoredLabels.join(", ")}</p>
+                    <p className="aid-prompt-note">{t("prompt.ignored", { labels: ignoredLabels.join(", ") })}</p>
                 ) : null}
             </div>
 
@@ -623,16 +640,16 @@ export default function AgentSessionPrompt({
                 sentence, folded away until wanted. The summary names what is set, so nothing set is hidden. */}
             <details className="aid-finetune" data-testid="agent-session-adjust">
                 <summary className="aid-finetune-summary">
-                    <span id={`${id}-adjust`} className="aid-finetune-title">Fine-tune</span>
+                    <span id={`${id}-adjust`} className="aid-finetune-title">{t("prompt.fineTune")}</span>
                     <span className="aid-finetune-set" data-testid="agent-finetune-summary">
-                        {fineTuneSummary.length > 0 ? fineTuneSummary.join(" · ") : "Energy, tempo, discovery, explicit"}
+                        {fineTuneSummary.length > 0 ? fineTuneSummary.join(" · ") : t("prompt.fineTuneEmpty")}
                     </span>
                 </summary>
                 <div className="aid-prompt-adjust-row" role="group" aria-labelledby={`${id}-adjust`}>
                     {myMix?.preferences ? null : (
                         <div className="aid-prompt-adjust-energy">
                             <label className="aid-prompt-chip-label" htmlFor={energyId}>
-                                Energy
+                                {t("prompt.energy")}
                             </label>
                             <select
                                 id={energyId}
@@ -642,10 +659,10 @@ export default function AgentSessionPrompt({
                                     onEnergyChange(event.target.value === "" ? null : (event.target.value as AgentSessionEnergy))
                                 }
                             >
-                                <option value="">Any (the DJ decides)</option>
+                                <option value="">{t("prompt.energyAny")}</option>
                                 {ENERGY_OPTIONS.map((band) => (
                                     <option key={band} value={band}>
-                                        {band[0].toUpperCase() + band.slice(1)}
+                                        {t("prompt.energyBand", { energy: band })}
                                     </option>
                                 ))}
                             </select>
@@ -665,10 +682,10 @@ export default function AgentSessionPrompt({
                                     aria-describedby={`${explicitId}-hint`}
                                     onChange={(event) => explicit.onChange(event.target.checked)}
                                 />
-                                <span>Include explicit tracks</span>
+                                <span>{t("prompt.explicit")}</span>
                             </label>
                             <p id={`${explicitId}-hint`} className="aid-prompt-hint">
-                                Applies from the next pick.
+                                {t("prompt.explicitHint")}
                             </p>
                             {explicit.error ? (
                                 <p className="aid-prompt-note aid-prompt-note--error" role="status">
@@ -688,12 +705,10 @@ export default function AgentSessionPrompt({
                                     aria-describedby={`${fillSimilarId}-hint`}
                                     onChange={(event) => fillSimilar.onChange(event.target.checked)}
                                 />
-                                <span>Fill with similar sounds</span>
+                                <span>{t("prompt.fill")}</span>
                             </label>
                             <p id={`${fillSimilarId}-hint`} className="aid-prompt-hint">
-                                {fillSimilar.enabled
-                                    ? "When the catalog runs short, the DJ adds similar tracks and marks them as outside your request."
-                                    : "Off: the DJ plays only what matches your request, even if that means a shorter set."}
+                                {t(fillSimilar.enabled ? "prompt.fillOn" : "prompt.fillOff")}
                             </p>
                         </div>
                     ) : null}
@@ -701,7 +716,7 @@ export default function AgentSessionPrompt({
                 {discovery ? (
                     <div className="aid-prompt-discovery" data-testid="agent-session-discovery">
                         <span id={discoveryId} className="aid-prompt-chip-label">
-                            Discovery
+                            {t("prompt.discovery")}
                         </span>
                         <div className="aid-prompt-presets" role="group" aria-labelledby={discoveryId}>
                             {DISCOVERY_STEPS.map((step) => (
@@ -713,12 +728,12 @@ export default function AgentSessionPrompt({
                                     aria-describedby={`${discoveryId}-hint`}
                                     onClick={() => discovery.onChange(step.level)}
                                 >
-                                    {step.label}
+                                    {t(step.labelKey)}
                                 </button>
                             ))}
                         </div>
                         <p id={`${discoveryId}-hint`} className="aid-prompt-hint">
-                            {DISCOVERY_STEPS.find((step) => step.level === discovery.value)?.hint}
+                            {DISCOVERY_STEPS.filter((step) => step.level === discovery.value).map((step) => t(step.hintKey))}
                         </p>
                     </div>
                 ) : null}
@@ -735,17 +750,19 @@ export function fineTuneSummaryOf(input: {
     discovery: AgentDiscoveryLevel | null;
     explicit: boolean;
     fillSimilar: boolean;
-}): string[] {
+}, t: Translator<"Dj">): string[] {
     const items: string[] = [];
-    if (input.energy) items.push(`${input.energy[0].toUpperCase()}${input.energy.slice(1)} energy`);
+    if (input.energy) items.push(t("filter.energy", { energy: input.energy }));
     if (input.bpm && (input.bpm.min !== null || input.bpm.max !== null)) {
         const { min, max } = input.bpm;
-        items.push(min !== null && max !== null ? `${min}–${max} BPM` : min !== null ? `${min}+ BPM` : `Up to ${max} BPM`);
+        if (min !== null && max !== null) items.push(t("filter.bpmRange", { min, max }));
+        else if (min !== null) items.push(t("prompt.sumBpmFrom", { min }));
+        else if (max !== null) items.push(t("prompt.sumBpmTo", { max }));
     }
-    if (input.discovery === "familiar") items.push("Familiar");
-    if (input.discovery === "new") items.push("New artists");
-    if (input.explicit) items.push("Explicit on");
-    if (input.fillSimilar) items.push("Fill with similar");
+    if (input.discovery === "familiar") items.push(t("prompt.familiar"));
+    if (input.discovery === "new") items.push(t("prompt.sumNewArtists"));
+    if (input.explicit) items.push(t("prompt.sumExplicit"));
+    if (input.fillSimilar) items.push(t("prompt.sumFill"));
     return items;
 }
 
@@ -767,9 +784,6 @@ export function isSubmitKey(event: {
     return true;
 }
 
-const TEMPO_MESSAGE_NOTE =
-    "Only tracks with a measured tempo can match. A track without one never counts as a match; it comes after the matches.";
-
 /**
  * The Tempo filter (#2327): a BPM range in the Adjust row. It edits the request's own tempo, the
  * same one a sentence like "around 122 BPM" sets, so it combines with any starter or sentence and
@@ -782,6 +796,7 @@ function TempoFilter({
     bpm: NonNullable<AgentSessionRequest["bpm"]> | null;
     onChange: (next: NonNullable<AgentSessionRequest["bpm"]> | null) => void;
 }) {
+    const t = useTranslations("Dj");
     const id = useId();
     const propMin = bpm?.min ?? null;
     const propMax = bpm?.max ?? null;
@@ -789,7 +804,7 @@ function TempoFilter({
         min: propMin === null ? "" : String(propMin),
         max: propMax === null ? "" : String(propMax),
     });
-    const reading = readTempoDraft(draft.min, draft.max);
+    const reading = readTempoDraft(draft.min, draft.max, t);
 
     // A change made elsewhere (the BPM chip, a new sentence, a starter) replaces what is typed here.
     // Adjusted during render, from the props last seen, so no effect or ref is needed.
@@ -807,7 +822,7 @@ function TempoFilter({
 
     const edit = (next: { min: string; max: string }) => {
         setDraft(next);
-        const read = readTempoDraft(next.min, next.max);
+        const read = readTempoDraft(next.min, next.max, t);
         if (read.kind === "range") onChange(read.bpm);
         else if (read.kind === "clear") onChange(null);
     };
@@ -817,27 +832,27 @@ function TempoFilter({
         <div className="aid-prompt-adjust-tempo" data-testid="agent-session-tempo" role="group" aria-labelledby={`${id}-label`}>
             <div className="aid-prompt-adjust-tempo-fields">
                 <span id={`${id}-label`} className="aid-prompt-chip-label">
-                    Tempo (BPM)
+                    {t("prompt.tempo")}
                 </span>
                 <input
                     type="text"
                     inputMode="numeric"
                     className="aid-prompt-tempo-input"
-                    aria-label="Lowest tempo in BPM"
+                    aria-label={t("prompt.tempoLow")}
                     aria-describedby={`${id}-note`}
-                    placeholder={`${SESSION_TEMPO_MIN_BPM}+`}
+                    placeholder={t("prompt.tempoFrom", { min: SESSION_TEMPO_MIN_BPM })}
                     maxLength={6}
                     value={draft.min}
                     onChange={(event) => edit({ ...draft, min: event.target.value })}
                 />
-                <span aria-hidden="true">to</span>
+                <span aria-hidden="true">{t("prompt.tempoTo")}</span>
                 <input
                     type="text"
                     inputMode="numeric"
                     className="aid-prompt-tempo-input"
-                    aria-label="Highest tempo in BPM"
+                    aria-label={t("prompt.tempoHigh")}
                     aria-describedby={`${id}-note`}
-                    placeholder={`up to ${SESSION_TEMPO_MAX_BPM}`}
+                    placeholder={t("prompt.tempoUpTo", { max: SESSION_TEMPO_MAX_BPM })}
                     maxLength={6}
                     value={draft.max}
                     onChange={(event) => edit({ ...draft, max: event.target.value })}
@@ -851,7 +866,7 @@ function TempoFilter({
                             onChange(null);
                         }}
                     >
-                        Clear tempo
+                        {t("prompt.tempoClear")}
                     </button>
                 ) : null}
             </div>
@@ -861,7 +876,7 @@ function TempoFilter({
                 </p>
             ) : null}
             <p id={`${id}-note`} className="aid-prompt-hint">
-                {TEMPO_MESSAGE_NOTE}
+                {t("prompt.tempoNote")}
             </p>
         </div>
     );

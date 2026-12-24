@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 type Props = {
     name: string;
     isLive: boolean;
@@ -15,6 +17,7 @@ type Props = {
  * listener typed or picked travels with it.
  */
 export default function AgentCommandBar({ name, isLive, stopping = false, onStop }: Props) {
+    const t = useTranslations("Dj");
     return (
         <div className="aid-command" data-testid="agent-command-bar">
             <div className="aid-orb">
@@ -23,7 +26,7 @@ export default function AgentCommandBar({ name, isLive, stopping = false, onStop
             <div className="aid-command-info">
                 <span className="aid-command-name">{name}</span>
                 <span className={`aid-command-status ${isLive ? "active" : ""}`}>
-                    {isLive ? "● Live" : "○ Inactive"}
+                    {isLive ? "●" : "○"} {t(isLive ? "bar.live" : "bar.off")}
                 </span>
             </div>
             {isLive ? (
@@ -35,7 +38,7 @@ export default function AgentCommandBar({ name, isLive, stopping = false, onStop
                         disabled={stopping}
                         aria-busy={stopping || undefined}
                     >
-                        {stopping ? "Stopping\u2026" : "Stop Session"}
+                        {t(stopping ? "bar.stopping" : "bar.stop")}
                     </button>
                 </div>
             ) : null}

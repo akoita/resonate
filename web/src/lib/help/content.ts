@@ -166,7 +166,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English.",
+            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English, and Steer the DJ and Ask the DJ understand English only.",
           },
           {
             kind: "steps",
@@ -2025,7 +2025,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "The first time, tap a moment, such as Discover something new, Focus or Late night, or type a few words and press Play. The music starts, with nothing to set up.",
               "After that, tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
               "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
-              "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
+              "Press Stop session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
             ],
           },
           { kind: "subheading", text: "Good to know" },
@@ -2040,7 +2040,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
               "Once a session is live, Start session becomes Update session.",
               "Before a session starts, Resume restarts your last session's starter or filters in one tap. It is not offered for My Mix or a session started from a track, artist or playlist.",
-              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session History shows it as ended. A session left open in a closed tab never blocks you.",
+              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session history shows it as ended. A session left open in a closed tab never blocks you.",
               "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
             ],
           },
@@ -2076,7 +2076,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               ["How your DJ picks", "Under the title", "The rules your DJ follows."],
               ["What's this session for?", "Left column", "Starters, the session box, filter chips and Fine-tune."],
               ["Now & Up next", "Right column, stays in view as you scroll", "Your DJ's status, the track playing, the next picks, Ask the DJ and About this track."],
-              ["Session History", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
+              ["Session history", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
             ],
           },
           { kind: "paragraph", text: "On a phone the columns stack." },
@@ -2540,11 +2540,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       {
         id: "session-history",
-        heading: "Session History",
+        heading: "Session history",
         blocks: [
           {
             kind: "paragraph",
-            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
+            text: "Session history on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
           },
           {
             kind: "list",

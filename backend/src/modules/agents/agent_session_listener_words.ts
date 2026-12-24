@@ -146,6 +146,11 @@ export const LISTENER_LOW_ENERGY_WORDS: readonly string[] = [
   "dormir",
   "sommeil",
   "berceuse",
+  // As the French AI DJ page names the band.
+  "energie faible",
+  "faible energie",
+  "energie basse",
+  "basse energie",
 ];
 
 /**
@@ -171,10 +176,21 @@ export const LISTENER_HIGH_ENERGY_WORDS: readonly string[] = [
   "dynamiques",
   "entrainant",
   "entrainante",
+  // As the French AI DJ page names the band.
+  "energie forte",
+  "forte energie",
+  "energie haute",
+  "haute energie",
+  "energie elevee",
+  "pleine energie",
 ];
 
 /** Explicit MEDIUM energy (the taste-edit words). */
-export const LISTENER_MEDIUM_ENERGY_WORDS: readonly string[] = [...TASTE_EDIT_MEDIUM_ENERGY_WORDS];
+export const LISTENER_MEDIUM_ENERGY_WORDS: readonly string[] = [
+  ...TASTE_EDIT_MEDIUM_ENERGY_WORDS,
+  "energie moyenne",
+  "energie moderee",
+];
 
 /**
  * Words for each catalog mood. "Chill" is energy, never a mood. Hype and Club
@@ -551,7 +567,7 @@ const GLUE_WORDS: ReadonlySet<string> = new Set([
   "de", "du", "des", "la", "le", "les", "un", "une", "et", "ou", "en", "sur", "dans", "au", "aux",
   "pour", "faire", "avec", "quelque", "quelques", "chose", "choses", "truc", "mets", "moi", "veux", "voudrais",
   "jai", "jaimerais", "envie", "dun", "dune", "qui", "que", "musique", "musiques", "morceaux",
-  "titres", "chansons", "d", "l", "sons",
+  "titre", "titres", "chansons", "d", "l", "sons", "energie", "ambiance", "ambiances", "autour", "environ",
 ]);
 
 // ---------------------------------------------------------------------------

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { emptyRequest } from "../../lib/agentSessionRequest";
 import { planSessionStart, starterRowOf, type SessionSetup } from "./djSessionStart";
 import { SESSION_PRESETS } from "./sessionPresetData";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Dj");
 
 function setup(overrides: Partial<SessionSetup> = {}): SessionSetup {
     return {
@@ -27,7 +30,7 @@ function setup(overrides: Partial<SessionSetup> = {}): SessionSetup {
 
 describe("planSessionStart", () => {
     it("starts a plain session with no filters and says the DJ is picking", () => {
-        const plan = planSessionStart(setup());
+        const plan = planSessionStart(setup(), t);
         expect(plan.startedFrom).toBe("plain");
         expect(plan.analytics.source).toBe("agent_session_prompt");
         expect(plan.analytics.payload.optionalFilters).toEqual([]);
@@ -37,8 +40,7 @@ describe("planSessionStart", () => {
     it("starts from a starter with its row, and names it in the toast", () => {
         const preset = SESSION_PRESETS[0];
         const plan = planSessionStart(
-            setup({ preset, starter: { row: starterRowOf(preset), id: preset.intent, edited: true } }),
-        );
+            setup({ preset, starter: { row: starterRowOf(preset), id: preset.intent, edited: true } }), t);
         expect(plan.startedFrom).toBe("preset");
         expect(plan.analytics.source).toBe("agent_session_intent_panel");
         expect(plan.analytics.payload).toMatchObject({ intent: preset.intent, starterId: preset.intent, starterEdited: true });
@@ -48,8 +50,7 @@ describe("planSessionStart", () => {
     it("lets My Mix stand for the session and sends only a changed Discovery with it", () => {
         const myMix = { lanes: [] } as unknown as NonNullable<SessionSetup["myMix"]>;
         const plan = planSessionStart(
-            setup({ myMix, discovery: "new", newArtists: true, energyAdjusted: true, request: { ...emptyRequest(), energy: "high" } }),
-        );
+            setup({ myMix, discovery: "new", newArtists: true, energyAdjusted: true, request: { ...emptyRequest(), energy: "high" } }), t);
         expect(plan.startedFrom).toBe("my_mix");
         expect(plan.preferences).toMatchObject({ myMix: { lanes: [] }, discovery: "new" });
         expect(plan.analytics.payload).toMatchObject({ starterRow: "for_you", starterId: "my_mix" });
@@ -69,8 +70,7 @@ describe("planSessionStart", () => {
                 newArtists: true,
                 discovery: "familiar",
                 sentence: "deep house",
-            }),
-        );
+            }), t);
         expect(plan.startedFrom).toBe("prompt");
         expect(plan.analytics.payload.optionalFilters).toEqual([
             "energy",
@@ -84,7 +84,7 @@ describe("planSessionStart", () => {
     });
 
     it("starts from Right now when nothing else steers the session", () => {
-        const plan = planSessionStart(setup({ rightNowActive: true }));
+        const plan = planSessionStart(setup({ rightNowActive: true }), t);
         expect(plan.startedFrom).toBe("right_now");
         expect(plan.analytics.payload).toMatchObject({ starterRow: "for_you", starterId: "right_now" });
     });

@@ -342,6 +342,13 @@ const NOISE: ParserCase[] = [
     note: "La salle de sport is the gym.",
   },
   { id: "holdout-french-jazz-tranquille", group: "french", text: "jazz tranquille", expect: want({ genres: ["Jazz"], energy: "low" }) },
+  { id: "french-chip-low-energy", group: "french", text: "house, énergie faible", expect: want({ genres: ["House"], energy: "low" }) },
+  { id: "french-chip-medium-energy", group: "french", text: "Concentration, énergie moyenne", expect: want({ moods: ["Focus"], energy: "medium" }) },
+  { id: "french-chip-high-energy", group: "french", text: "pleine énergie", expect: want({ energy: "high" }) },
+  { id: "french-chip-under-bpm", group: "french", text: "moins de 120 BPM", expect: want({ bpm: { min: null, max: 120 } }) },
+  { id: "french-chip-over-bpm", group: "french", text: "house à partir de 110 BPM", expect: want({ genres: ["House"], bpm: { min: 110, max: null } }) },
+  { id: "french-chip-bpm-range", group: "french", text: "house entre 110 et 120 BPM", expect: want({ genres: ["House"], bpm: { min: 110, max: 120 } }) },
+  { id: "french-around-bpm", group: "french", text: "autour de 122 BPM", expect: want({ bpm: { min: 119, max: 125 } }) },
   { id: "holdout-french-fete", group: "french", text: "fête", expect: want({ moods: ["Club"], energy: "high" }) },
   {
     id: "holdout-phrase-sunday-morning",

@@ -1,11 +1,12 @@
 import { useTranslations } from "next-intl";
 import type { DjPickNote } from "../../lib/agentDjSet";
+import { pickReasonText } from "../../lib/djPickReasonText";
 import type { Translator } from "../../i18n/translator";
 
 /** The accessible name and hover text of the DJ glyph: the pick's reason when there is one. */
-export function djPickLabel(note: DjPickNote | undefined, t: Translator<"PlayerDj">): string {
+export function djPickLabel(note: DjPickNote | undefined, t: Translator<"PlayerDj">, tDj: Translator<"Dj">): string {
     const reason = note?.reason?.trim();
-    return reason ? t("pickedReason", { reason }) : t("picked");
+    return reason ? t("pickedReason", { reason: pickReasonText(reason, tDj) }) : t("picked");
 }
 
 type Props = {
@@ -23,7 +24,7 @@ type Props = {
  */
 export function PlayerQueueDjMark({ note }: Props) {
     const t = useTranslations("PlayerDj");
-    const label = djPickLabel(note, t);
+    const label = djPickLabel(note, t, useTranslations("Dj"));
     return (
         <>
             <span

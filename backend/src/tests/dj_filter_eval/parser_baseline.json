@@ -421,6 +421,41 @@
       "missing": 0,
       "spurious": 0
     },
+    "french-chip-low-energy": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-medium-energy": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-high-energy": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-under-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-over-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-bpm-range": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-around-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
     "holdout-french-fete": {
       "verdict": "exact",
       "missing": 0,

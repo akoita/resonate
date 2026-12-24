@@ -1894,7 +1894,7 @@ listener typed or picked.
 
 - The prompt's button is the only start action ("Start session", then "Update
   session" while live). The command bar (`AgentCommandBar`) shows the DJ name
-  and live state, plus **Stop Session** only while a session is live.
+  and live state, plus **Stop session** only while a session is live.
 - `AgentStatusCard` (name, status, saved-vibes chips, Start/Stop, counts) and the
   unused `AgentDashboard` copy are deleted. The saved vibes now appear as the
   labelled line in the prompt (#2239). The lifetime session and track counts
@@ -3739,9 +3739,32 @@ in `web/src/lib/djPickRules.ts` so the page and the User Guide cannot drift.
 - **Related list.** `/help/how-recommendations-work` keeps the six
   engine-wide rules for Home and the DJ (including variety); this list is the
   DJ's view of the same decisions plus ADR-TE-1, 4 and 8.
-- **Changing a rule.** Edit the list only when the decision behind it changes.
+- **Changing a rule.** Edit the list only when the decision behind it changes,
+  and its messages under `Dj.rules` with it (a test keeps the English equal).
   The taste export promised by ADR-TE-5.3 is not offered yet, so the list does
   not mention it.
 - **Tests.** `web/src/components/agent/DjPickRules.test.tsx` (closed by default,
   every rule present, the decisions stated, opening from a link, the same terms
   in the User Guide) and the coverage-line link in `AgentSessionPrompt.test.tsx`.
+
+## The AI DJ page in French, and plainer words (#838)
+
+Vision-neutral quality (ADR-BM-6): text only, no change to what the DJ picks.
+
+- **Every card reads its text from the message catalog** (`Dj` and `TrackAbout`
+  in `web/src/i18n/messages/`), so the page is in French from its title to its
+  notices. Starters keep their English name in history, in analytics and in what
+  the DJ is sent; `djPresetLabels.ts` words them on screen, and a tapped starter
+  writes its sentence in the listener's language.
+- **Pick reasons are plain words in both languages.** The server's bounded
+  sentences (`discovery-explanations.ts`) and history's reason codes map to
+  messages in `djPickReasonText.ts`: "Selected vibe match" reads "Matches the
+  vibes you chose". A test covers every sentence the server can send. A stored
+  code such as `taste_match` and the numeric score are no longer shown.
+- **Stopping says what happens.** "Session stopped. Your DJ won't add more
+  tracks. What's queued keeps playing."
+- **The DJ reads its own French.** The words the page uses for a filter
+  ("énergie faible", "moins de 120 BPM", "entre 110 et 120 BPM") are understood
+  when typed; the cases are in `dj_filter_eval/parser_cases.ts`.
+- **Still in English.** Steer the DJ and Ask the DJ read English only, and the
+  French hints say so. Settings → AI DJ is not translated yet.
