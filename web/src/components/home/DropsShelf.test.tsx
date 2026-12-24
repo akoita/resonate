@@ -8,6 +8,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DropsShelfView, formatPrice, shelfMoment } from "./DropsShelf";
 import type { FeaturedDrop, PunchlineMoment } from "../../lib/api";
+import { testTranslator } from "../../i18n/testTranslator";
 
 function moment(overrides: Partial<PunchlineMoment> = {}): PunchlineMoment {
   return {
@@ -136,7 +137,7 @@ describe("DropsShelfView", () => {
   });
 
   it("formats price as dollars or the free-claim label", () => {
-    expect(formatPrice(0)).toBe("Free to collect");
-    expect(formatPrice(250)).toBe("$2.50");
+    expect(formatPrice(0, testTranslator("HomeShelves"))).toBe("Free to collect");
+    expect(formatPrice(250, testTranslator("HomeShelves"))).toBe("$2.50");
   });
 });

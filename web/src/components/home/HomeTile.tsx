@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { AiDisclosure } from "../../lib/api";
 import type { CardQueueTarget } from "../../lib/cardQueue";
 import { CardQueueButton } from "../ui/CardQueueButton";
@@ -48,6 +49,7 @@ export function HomeTile({
   queueTarget?: CardQueueTarget;
   shape?: "square" | "round";
 }) {
+  const t = useTranslations("HomeShelves");
   return (
     <article
       className={`ng-tile ng-tile--${shape}${queueTarget ? " ng-tile--queueable" : ""}`}
@@ -57,7 +59,7 @@ export function HomeTile({
         <Link
           href={href}
           className="ng-tile__art-link"
-          aria-label={ariaLabel ?? `Open ${title}`}
+          aria-label={ariaLabel ?? t("openNamed", { title })}
           onClick={onOpen}
         >
           <span className="ng-tile__media">{art}</span>

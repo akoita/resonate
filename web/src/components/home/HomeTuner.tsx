@@ -3,7 +3,9 @@
 import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
+import type { MessageKey, Translator } from "../../i18n/translator";
 
 /*
  * Home v3 Tuner — the genre/mood filter and the one-tap vibe session in one
@@ -25,10 +27,10 @@ export type TunerFilter = {
   energy?: "low" | "medium" | "high";
 };
 
-const ENERGY_LABEL: Record<"low" | "medium" | "high", string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
+const ENERGY_LABEL: Record<"low" | "medium" | "high", MessageKey<"HomeTuner">> = {
+  low: "energy.low",
+  medium: "energy.medium",
+  high: "energy.high",
 };
 
 const EQ_BARS = [0, 1, 2, 3, 4, 5, 6];
@@ -49,11 +51,11 @@ function readServerHour(): null {
   return null;
 }
 
-export function greetingForHour(hour: number): string {
-  if (hour >= 5 && hour < 12) return "Good morning";
-  if (hour >= 12 && hour < 18) return "Good afternoon";
-  if (hour >= 18 && hour < 23) return "Good evening";
-  return "Late night";
+export function greetingForHour(hour: number, t: Translator<"HomeTuner">): string {
+  if (hour >= 5 && hour < 12) return t("greeting.morning");
+  if (hour >= 12 && hour < 18) return t("greeting.afternoon");
+  if (hour >= 18 && hour < 23) return t("greeting.evening");
+  return t("greeting.night");
 }
 
 export function HomeTuner({
@@ -71,10 +73,11 @@ export function HomeTuner({
   starting: boolean;
   onStartSession: () => void;
 }) {
+  const t = useTranslations("HomeTuner");
   // Server snapshot is null, so SSR and hydration render "Tune your home";
   // the client then switches to the local-time greeting (no mismatch).
   const hour = useSyncExternalStore(subscribeToClock, readLocalHour, readServerHour);
-  const greeting = hour === null ? "Tune your home" : greetingForHour(hour);
+  const greeting = hour === null ? t("title") : greetingForHour(hour, t);
 
   const active = filters.find((filter) => filter.id === activeId) ?? filters[0];
   const isAll = !active || active.kind === "all";
@@ -99,28 +102,28 @@ export function HomeTuner({
   };
 
   return (
-    <section className="ng-tuner" aria-label="Tune your home">
+    <section className="ng-tuner" aria-label={t("title")}>
       <div className="ng-tuner__intro">
-        <span className="ng-kicker ng-kicker--primary">Tune in</span>
+        <span className="ng-kicker ng-kicker--primary">{t("kicker")}</span>
         <h2 className="ng-tuner__title">{greeting}</h2>
         <p className="ng-tuner__sub" aria-live="polite">
           {isAll
-            ? "Pick a genre or mood — the shelves below retune to match."
-            : `${matchCount} catalog match${matchCount === 1 ? "" : "es"} for ${active.label}.`}
+            ? t("hint")
+            : t("matches", { matchCount, label: active.label })}
         </p>
       </div>
 
-      <div className="ng-tuner__groups" role="group" aria-label="Filter trending">
+      <div className="ng-tuner__groups" role="group" aria-label={t("filterLabel")}>
         {allFilters.length + genreFilters.length > 0 ? (
           <div className="ng-tuner__row">
-            <span className="ng-tuner__label">Genre</span>
+            <span className="ng-tuner__label">{t("genre")}</span>
             {/* "All" resets both groups; it leads the first row. */}
             <div className="ng-tuner__chips">{[...allFilters, ...genreFilters].map(renderChip)}</div>
           </div>
         ) : null}
         {moodFilters.length > 0 ? (
           <div className="ng-tuner__row">
-            <span className="ng-tuner__label">Mood</span>
+            <span className="ng-tuner__label">{t("mood")}</span>
             <div className="ng-tuner__chips">{moodFilters.map(renderChip)}</div>
           </div>
         ) : null}
@@ -133,12 +136,12 @@ export function HomeTuner({
               <span key={bar} />
             ))}
           </div>
-          <span className="ng-tuner__energy">Energy · {ENERGY_LABEL[energy]}</span>
+          <span className="ng-tuner__energy">{t("energyLine", { level: t(ENERGY_LABEL[energy]) })}</span>
         </div>
         {isAll ? (
           <Link href={AI_DJ_HREF} className="ng-btn ng-btn--glass ng-tuner__action">
             <span className="ms-icon" aria-hidden>auto_awesome</span>
-            Go to your AI DJ
+            {t("goToDj")}
           </Link>
         ) : (
           <button
@@ -150,7 +153,7 @@ export function HomeTuner({
             <span className="ms-icon" data-fill="1" aria-hidden>
               {starting ? "hourglass_top" : "play_arrow"}
             </span>
-            {starting ? "Starting…" : `Start ${active.label} session`}
+            {starting ? t("starting") : t("start", { label: active.label })}
           </button>
         )}
       </div>

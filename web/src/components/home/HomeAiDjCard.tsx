@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import { SESSION_PRESETS } from "../agent/sessionPresetData";
 import { AI_DJ_HREF, aiDjStarterHref } from "../../lib/aiDjRoute";
 
@@ -12,18 +13,18 @@ const HOME_STARTERS = SESSION_PRESETS.filter((preset) => preset.group === "mood"
  * requests. Static, so it renders on the server for everyone.
  */
 export default function HomeAiDjCard() {
+  const t = useTranslations("HomeShelves");
   return (
     <div className="ng-aidj-card" data-testid="home-ai-dj-card">
       <div className="ng-aidj-card__copy">
         <p className="ng-aidj-card__lede">
-          Tell your DJ what the session is for. It builds the queue from artists in the catalog and tells you why each
-          track was picked.
+          {t("dj.lede")}
         </p>
         <Link href={AI_DJ_HREF} className="ng-btn ng-btn--primary ng-aidj-card__open">
-          Open AI DJ
+          {t("dj.open")}
         </Link>
       </div>
-      <nav className="ng-aidj-card__starters" aria-label="Start from a moment">
+      <nav className="ng-aidj-card__starters" aria-label={t("dj.moments")}>
         {HOME_STARTERS.map((preset) => (
           <Link
             key={preset.intent}

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { AiDisclosure, Release } from "../../lib/api";
 import { getArtistName } from "../../lib/catalogDisplay";
 import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { HomeShelf } from "./HomeShelf";
+import { useLabels } from "../../i18n/useLabels";
 
 /*
  * Home v3 Stem Lab — real stems only.
@@ -82,11 +84,10 @@ export function selectStemLabEntries(
   return entries;
 }
 
-function stemLabel(type: string): string {
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
-
 function StemLabCard({ entry }: { entry: StemLabEntry }) {
+  const t = useTranslations("HomeShelves");
+  const tLabels = useTranslations("Labels");
+  const { stemType } = useLabels();
   const mixerHref = `/release/${entry.releaseId}?mixer=true`;
   return (
     <article className="ng-stemlab-card">
@@ -94,7 +95,7 @@ function StemLabCard({ entry }: { entry: StemLabEntry }) {
         <Link
           href={mixerHref}
           className="ng-stemlab-card__art"
-          aria-label={`Open ${entry.title} in the mixer`}
+          aria-label={t("stemLab.openNamed", { title: entry.title })}
         >
           {entry.artwork}
         </Link>
@@ -106,7 +107,7 @@ function StemLabCard({ entry }: { entry: StemLabEntry }) {
       </div>
       <div className="ng-stemlab-card__channels">
         {entry.stems.map((stem) => {
-          const label = stemLabel(stem.type);
+          const label = stemType(stem.type);
           const accent = STEM_ACCENTS[stem.type as MixerStemType] ?? STEM_ACCENTS.other;
           return (
             <Link
@@ -114,7 +115,7 @@ function StemLabCard({ entry }: { entry: StemLabEntry }) {
               href={`${mixerHref}&stem=${stem.type}`}
               className="ng-stemlab-channel"
               data-stem={stem.type}
-              aria-label={`Solo ${label} of ${entry.title} in the mixer`}
+              aria-label={t("stemLab.solo", { label, title: entry.title })}
               style={{ "--stem-accent": accent } as CSSProperties}
             >
               {/* A channel fader, not a level meter: the catalog carries no
@@ -131,10 +132,10 @@ function StemLabCard({ entry }: { entry: StemLabEntry }) {
       </div>
       <footer className="ng-stemlab-card__footer">
         <span>
-          {entry.stems.length} stem{entry.stems.length === 1 ? "" : "s"}
+          {tLabels("count.stems", { count: entry.stems.length })}
         </span>
         <Link href={mixerHref} className="ng-stemlab-card__open">
-          Open mixer
+          {t("stemLab.open")}
           <span className="ms-icon" aria-hidden>arrow_forward</span>
         </Link>
       </footer>
@@ -143,16 +144,17 @@ function StemLabCard({ entry }: { entry: StemLabEntry }) {
 }
 
 export function StemLab({ entries }: { entries: StemLabEntry[] }) {
+  const t = useTranslations("HomeShelves");
   if (entries.length === 0) return null;
   return (
     <HomeShelf
-      kicker="Pull a song apart"
+      kicker={t("stemLab.kicker")}
       kickerTone="tertiary"
-      title="Stem Lab"
-      description="Solo any layer of a real release in the mixer — vocals, drums, bass and more."
+      title={t("stemLab.title")}
+      description={t("stemLab.description")}
       itemWidth={320}
       className="ng-shelf--fill"
-      action={{ href: "/catalog", label: "Browse catalog" }}
+      action={{ href: "/catalog", label: t("stemLab.browse") }}
       testId="stem-lab"
     >
       {entries.map((entry) => (
