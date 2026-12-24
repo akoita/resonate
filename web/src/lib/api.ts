@@ -434,6 +434,11 @@ export const {
   clearLocalLibraryAPI,
   lookupAlbumReleasesAPI,
   lookupAlbumReleaseDetailsAPI,
+  getPersonalUploadsAPI,
+  startPersonalUploadAPI,
+  completePersonalUploadAPI,
+  deletePersonalUploadAPI,
+  getPersonalUploadLinkAPI,
 } = sharedApi.library;
 
 

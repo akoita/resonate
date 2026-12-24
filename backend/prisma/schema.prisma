@@ -3069,6 +3069,10 @@ model PersonalUpload {
   // Replaced or refused files storage has not deleted yet; the sweep tries again.
   discardedUris String[] @default([])
 
+  // The library row was made for this upload and plays nowhere without it, so
+  // an upload that is never finished takes the row with it.
+  newTrack Boolean @default(false)
+
   // When the listener confirmed they may keep a personal copy of this file.
   rightsConfirmedAt DateTime
   attempts          Int       @default(0)

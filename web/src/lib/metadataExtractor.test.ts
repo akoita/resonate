@@ -79,6 +79,11 @@ describe('tagsFromCommon', () => {
     });
   });
 
+  it('shortens tags the library has no room for', () => {
+    const tags = tagsFromCommon({ copyright: 'c'.repeat(400), label: ['l'.repeat(300)], isrc: ['i'.repeat(40)], composer: ['p'.repeat(600)] }, 'x.mp3');
+    expect([tags.copyright, tags.label, tags.isrc, tags.composer].map((tag) => tag?.length)).toEqual([255, 255, 32, 500]);
+  });
+
   it('falls back to the release and original dates for the year', () => {
     expect(tagsFromCommon({ date: '2022-07-08' }, 'x.mp3').year).toBe(2022);
     expect(tagsFromCommon({ releasedate: '2021-01-01' }, 'x.mp3').year).toBe(2021);

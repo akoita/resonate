@@ -22,6 +22,7 @@ export function OtherDeviceFilesNotice({
     onToggleShowing,
     onLinked,
     showToggle = true,
+    putOnlineHint,
 }: {
     folders: OtherDeviceFolder[];
     showing: boolean;
@@ -29,6 +30,8 @@ export function OtherDeviceFilesNotice({
     /** Called after a folder was added and scanned, to reload the library. */
     onLinked?: () => void | Promise<void>;
     showToggle?: boolean;
+    /** How to hear them here without the folder, where the listener can put files online (#3081). */
+    putOnlineHint?: string;
 }) {
     const t = useTranslations("OtherDevice");
     const { addToast } = useToast();
@@ -79,9 +82,10 @@ export function OtherDeviceFilesNotice({
                 ) : (
                     t("addedElsewhere")
                 )}{" "}
+                {putOnlineHint ? `${putOnlineHint} ` : null}
                 {canAddFolders
                     ? t("addHere")
-                    : t("useOther")}
+                    : putOnlineHint ? null : t("useOther")}
             </p>
             <div className="other-device-files__actions">
                 {canAddFolders ? (

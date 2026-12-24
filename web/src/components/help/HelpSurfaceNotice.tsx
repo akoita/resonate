@@ -16,6 +16,7 @@ const SURFACE_LABELS: Record<ProductSurface, string> = {
   sonicRadar: "Sonic Radar",
   desktopApp: "the desktop app",
   feedback: "the Tell us button",
+  personalUploads: "playing your own music on all your devices",
 };
 
 /**

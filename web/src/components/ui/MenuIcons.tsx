@@ -200,3 +200,24 @@ export function SaveToLibraryIcon() {
     </Glyph>
   );
 }
+
+/** A song that plays on every device. */
+export function DevicesIcon() {
+  return (
+    <Glyph>
+      <path d="M4 15V6a1 1 0 0 1 1-1h13" />
+      <path d="M2 19h11" />
+      <rect x="16" y="9" width="6" height="11" rx="1" />
+    </Glyph>
+  );
+}
+
+/** A song kept on this device only. */
+export function DeviceOnlyIcon() {
+  return (
+    <Glyph>
+      <rect x="3" y="5" width="18" height="11" rx="1" />
+      <path d="M8 20h8" />
+    </Glyph>
+  );
+}

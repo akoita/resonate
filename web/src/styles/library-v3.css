@@ -696,11 +696,12 @@
 
   .library-v3 .library-header-actions {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: flex-start;
   }
 
   .library-v3 .library-search {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     width: auto;
     max-width: none;
   }
@@ -713,6 +714,28 @@
   .library-v3 .library-grid-view {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 16px;
+  }
+}
+
+/* In a narrow row the song title needs the width: the badge keeps its icon and
+ * its spoken text. Rows, not the screen, since the session dock narrows them. */
+.library-v3 .library-item {
+  container-type: inline-size;
+  container-name: library-row;
+}
+
+@container library-row (max-width: 900px) {
+  .library-v3 .library-origin-badge {
+    padding: 3px 5px;
+  }
+
+  .library-v3 .library-origin-badge__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

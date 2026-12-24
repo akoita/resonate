@@ -3,7 +3,7 @@
  * or a file on the device. Platform-neutral; each client stores and plays it
  * its own way.
  */
-import type { AiDisclosure } from "../api/types";
+import type { AiDisclosure, PersonalUpload } from "../api/types";
 
 export interface LocalTrack {
   id: string;
@@ -82,7 +82,14 @@ export interface LocalTrack {
   isOwned?: boolean;
   previewUrl?: string; // For remote preview which might differ from full track
 
-  // Availability (set at runtime for local tracks on other devices)
+  /**
+   * Local files only: the listener's private online copy, which plays on all
+   * their devices. Null when the account has none, undefined when not known.
+   */
+  onlineCopy?: PersonalUpload | null;
+  /** Local files only, set at runtime: this device can reach the file itself. */
+  onThisDevice?: boolean;
+  /** Set at runtime: it plays here, from this device or from the online copy. */
   available?: boolean;
 }
 
@@ -93,6 +100,10 @@ export type LocalPlaybackProblem =
   /** Linked on this device, but the browser has not been allowed to read it. */
   | "needs_permission"
   /** Linked on this device, but the file was moved, renamed or deleted. */
-  | "missing";
+  | "missing"
+  /** Its online copy is still being sent or prepared. */
+  | "preparing"
+  /** Its online copy exists, but Resonate could not be reached. */
+  | "unreachable";
 
 export type TrackPlayback = { url: string; problem: null } | { url: null; problem: LocalPlaybackProblem | "no_audio" };

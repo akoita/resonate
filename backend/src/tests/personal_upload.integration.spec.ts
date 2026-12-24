@@ -338,6 +338,24 @@ describe("personal uploads", () => {
     expect(stored()).toHaveLength(0);
   });
 
+  it("takes back a song made for an upload that was never finished, and no other", async () => {
+    const [made, older, found] = [await saveRow(), await saveRow(), await saveRow()];
+    await start(made, shortFlac, { newTrack: true }).expect(201);
+    await start(older, shortFlac).expect(201);
+    await start(found, shortFlac, { newTrack: true }).expect(201);
+    await prisma.libraryTrack.updateMany({ where: { userId: OWNER, clientKey: found }, data: { sourceFolder: "Music" } });
+    await service.runSweep();
+    expect(await prisma.libraryTrack.count({ where: { userId: OWNER, clientKey: made } })).toBe(1);
+
+    await prisma.$executeRaw`UPDATE "PersonalUpload" SET "updatedAt" = now() - interval '25 hours' WHERE "userId" = ${OWNER}`;
+    await service.runSweep();
+    const left = await prisma.libraryTrack.findMany({
+      where: { userId: OWNER, clientKey: { in: [made, older, found] } }, select: { clientKey: true },
+    });
+    expect(left.map((track) => track.clientKey).sort()).toEqual([older, found].sort());
+    expect(await prisma.personalUpload.count({ where: { userId: OWNER } })).toBe(0);
+  });
+
   it("tries again after a storage failure, then gives up and says so", async () => {
     const id = await send(await saveRow(), shortFlac);
     const broken = jest.spyOn(storage, "uploadFile").mockRejectedValue(new Error("storage is down"));
