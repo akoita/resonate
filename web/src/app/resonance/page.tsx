@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { ResonanceStory } from "../../components/resonance/ResonanceStory";
@@ -10,6 +11,7 @@ import { resonanceSerif } from "../../lib/resonanceFont";
 import "../../styles/resonance.css";
 
 function useYearRecap(year: number | null) {
+  const t = useTranslations("Resonance");
   const { status, token, sessionChecked } = useAuth();
   const [recap, setRecap] = useState<YearRecap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,9 +28,9 @@ function useYearRecap(year: number | null) {
       setError(null);
     } catch {
       if (id !== request.current) return;
-      setError("We couldn't put your year together. Try again in a moment.");
+      setError(t("page.loadFailed"));
     }
-  }, [sessionChecked, status, token, year]);
+  }, [sessionChecked, status, token, year, t]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on session/choice change; state is set after the await
@@ -38,13 +40,14 @@ function useYearRecap(year: number | null) {
 }
 
 function Loading() {
+  const t = useTranslations("Resonance");
   return (
     <div className="rz-shell" aria-busy="true">
       <div className="rz-stage is-loading">
         <div className="rz-stage-glow" aria-hidden="true" />
         <div className="rz-loading">
           <span className="rz-loading-ring" aria-hidden="true" />
-          <p>Tuning your year…</p>
+          <p>{t("page.tuning")}</p>
         </div>
       </div>
     </div>
@@ -52,6 +55,7 @@ function Loading() {
 }
 
 export default function ResonancePage() {
+  const t = useTranslations("Resonance");
   const { userId } = useAuth();
   const [year, setYear] = useState<number | null>(null);
   const { recap, error, retry } = useYearRecap(year);
@@ -63,14 +67,14 @@ export default function ResonancePage() {
   }, [recap]);
 
   return (
-    <AuthGate title="Sign in to hear your year in Resonance.">
+    <AuthGate title={t("page.signIn")}>
       <main className={`rz-page ${resonanceSerif.variable}`}>
-        <h1 className="visually-hidden">Resonance: your year in music</h1>
+        <h1 className="visually-hidden">{t("page.title")}</h1>
         {error && (
           <div className="rz-error" role="alert">
             <span>{error}</span>
             <button type="button" className="rz-button" onClick={() => void retry()}>
-              Try again
+              {t("page.tryAgain")}
             </button>
           </div>
         )}

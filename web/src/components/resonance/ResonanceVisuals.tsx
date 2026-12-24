@@ -7,9 +7,12 @@
  * while sound plays (web/AGENTS.md animation budget).
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { YearRecap } from "../../lib/api";
 import { formatListeningTime, MOMENT_LABELS, MOMENT_ORDER } from "../../lib/listeningStats";
-import { MONTH_NAMES, stemLabel } from "../../lib/resonance";
+
+const MONTH_INDEXES = Array.from({ length: 12 }, (_, index) => index);
+import { useResonanceWords } from "./useResonanceWords";
 
 const GREY = "#8C8C8C";
 const GREY_SOFT = "#C8C8C8";
@@ -118,6 +121,7 @@ export function MonthDial({
   centre: string;
   year: number;
 }) {
+  const words = useResonanceWords();
   const max = Math.max(...months, 1);
   const gradient = `rz-dial-${year}`;
   return (
@@ -153,18 +157,18 @@ export function MonthDial({
             />
           );
         })}
-        {MONTH_NAMES.map((name, index) => {
+        {MONTH_INDEXES.map((index) => {
           const spot = polar(200, 200, 168, index * 30);
           return (
             <text
-              key={name}
+              key={index}
               x={spot.x}
               y={spot.y}
               className={`rz-dial-month${index === peak ? " is-peak" : ""}${index === selected ? " is-selected" : ""}`}
               textAnchor="middle"
               dominantBaseline="middle"
             >
-              {name.slice(0, 3).toUpperCase()}
+              {words.monthShort(index).replace(".", "").toUpperCase()}
             </text>
           );
         })}
@@ -190,10 +194,12 @@ export function MonthChips({
   selected: number;
   onSelect: (index: number) => void;
 }) {
+  const t = useTranslations("Resonance");
+  const words = useResonanceWords();
   const start = Math.max(0, Math.min(12 - 5, peak - 2));
   const shown = Array.from({ length: 5 }, (_, i) => start + i);
   return (
-    <div className="rz-chips" role="group" aria-label="Months of your year">
+    <div className="rz-chips" role="group" aria-label={t("visual.monthsAria")}>
       {shown.map((index) => (
         <button
           key={index}
@@ -203,8 +209,8 @@ export function MonthChips({
           onClick={() => onSelect(index)}
           disabled={months[index] === undefined}
         >
-          {MONTH_NAMES[index].slice(0, 3)}
-          {index === peak ? <span className="rz-chip-peak"> · peak</span> : null}
+          {words.monthShort(index)}
+          {index === peak ? <span className="rz-chip-peak">{" "}{t("visual.peak")}</span> : null}
         </button>
       ))}
     </div>
@@ -246,6 +252,8 @@ export function StagePoster({ name, cover, children }: { name: string; cover: st
 
 /** Where the listening went: the top artists as records, ranked and sized by plays. */
 export function RecordRow({ artists }: { artists: YearRecap["listening"]["topArtists"] }) {
+  const words = useResonanceWords();
+  const t = useTranslations("Resonance");
   const max = Math.max(...artists.map((artist) => artist.plays), 1);
   return (
     <ol className="rz-record-row">
@@ -258,7 +266,7 @@ export function RecordRow({ artists }: { artists: YearRecap["listening"]["topArt
           />
           <span className="rz-record-name">{artist.name}</span>
           <span className="rz-record-meta">
-            {artist.plays.toLocaleString("en")} {artist.plays === 1 ? "play" : "plays"}
+            {artist.plays.toLocaleString(words.locale)} {artist.plays === 1 ? t("visual.play") : t("visual.plays")}
           </span>
           <span className="rz-record-meta is-time">{formatListeningTime(artist.minutes).text}</span>
         </li>
@@ -269,6 +277,8 @@ export function RecordRow({ artists }: { artists: YearRecap["listening"]["topArt
 
 /** The top songs as a crate of sleeves (wide) or a cue sheet (narrow). */
 export function Crate({ tracks }: { tracks: YearRecap["listening"]["topTracks"] }) {
+  const words = useResonanceWords();
+  const t = useTranslations("Resonance");
   return (
     <ol className="rz-crate">
       {tracks.map((track, index) => (
@@ -279,7 +289,7 @@ export function Crate({ tracks }: { tracks: YearRecap["listening"]["topTracks"] 
             <span className="rz-crate-title">{track.title}</span>
             <span className="rz-crate-artist">{track.artistName}</span>
           </span>
-          <span className="rz-crate-plays">{track.plays.toLocaleString("en")} plays</span>
+          <span className="rz-crate-plays">{t("visual.playCount", { plays: track.plays.toLocaleString(words.locale) })}</span>
         </li>
       ))}
     </ol>
@@ -312,6 +322,8 @@ export function Turntable({
   solo: number | null;
   onSolo?: (index: number | null) => void;
 }) {
+  const words = useResonanceWords();
+  const t = useTranslations("Resonance");
   const audible = (index: number) => (solo !== null ? index === solo : soundOn ? index < stemsIn : true);
   return (
     <div className="rz-turntable">
@@ -342,9 +354,9 @@ export function Turntable({
         </span>
         <span className="rz-tonearm is-deck" />
       </div>
-      <ul className="rz-stem-chips" aria-label="Stems of your top song">
+      <ul className="rz-stem-chips" aria-label={t("visual.stemsAria")}>
         {stems.map((stem, index) => {
-          const name = stemLabel(stem.type);
+          const name = words.stem(stem.type);
           const on = audible(index);
           const swatch = { "--rz-swatch": STEM_COLORS[index % STEM_COLORS.length] } as CSSProperties;
           return (
@@ -357,7 +369,7 @@ export function Turntable({
                   aria-pressed={solo === index}
                   onClick={() => onSolo(solo === index ? null : index)}
                 >
-                  {solo === index ? `${name} · solo` : name}
+                  {solo === index ? t("visual.solo", { name }) : name}
                 </button>
               ) : (
                 <span className={`rz-stem-chip${on ? " is-on" : ""}`} style={swatch}>
@@ -374,6 +386,8 @@ export function Turntable({
 
 /** The day as a dial: when in the day the plays came, the busiest part lit. */
 export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["moments"]; top: string | null }) {
+  const tListening = useTranslations("Listening");
+  const t = useTranslations("Resonance");
   const total = MOMENT_ORDER.reduce((sum, moment) => sum + (moments[moment] ?? 0), 0) || 1;
   // Morning 6–12, afternoon 12–18, evening 18–24, night 0–6, on a 24 h clock with midnight on top.
   const START: Record<string, number> = { night: 0, morning: 90, afternoon: 180, evening: 270 };
@@ -408,9 +422,9 @@ export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["
         })}
         {[
           ["MIDNIGHT", 0],
-          ["6 AM", 90],
+          [t("visual.sixAm"), 90],
           ["NOON", 180],
-          ["6 PM", 270],
+          [t("visual.sixPm"), 270],
         ].map(([label, angle]) => {
           const spot = polar(200, 200, 190, Number(angle));
           return (
@@ -423,7 +437,7 @@ export function MomentDial({ moments, top }: { moments: YearRecap["listening"]["
       </svg>
       {top && (
         <span className="rz-dial-centre">
-          <span className="rz-dial-year">{MOMENT_LABELS[top as keyof typeof MOMENT_LABELS].label}</span>
+          <span className="rz-dial-year">{tListening(`moment.${top as keyof typeof MOMENT_LABELS}`)}</span>
           <span className="rz-dial-value">{topShare}%</span>
         </span>
       )}
@@ -457,6 +471,8 @@ export function Orbit({ count, seedValue, children }: { count: number; seedValue
 
 /** From listener to maker: stems patched into the remixes you started and published. */
 export function Patchbay({ started, published }: { started: number; published: number }) {
+  const words = useResonanceWords();
+  const t = useTranslations("Resonance");
   const inputs = Math.min(5, Math.max(1, started));
   const drafts = Math.max(0, started - published);
   return (
@@ -483,8 +499,8 @@ export function Patchbay({ started, published }: { started: number; published: n
         <circle cx="340" cy="110" r="50" fill="none" stroke={CORAL} strokeOpacity="0.35" />
       </svg>
       <span className="rz-patch-out">
-        <span className="rz-dial-year">{published > 0 ? "Published" : "Started"}</span>
-        <span className="rz-dial-value">{(published > 0 ? published : started).toLocaleString("en")}</span>
+        <span className="rz-dial-year">{published > 0 ? t("visual.published") : t("visual.started")}</span>
+        <span className="rz-dial-value">{(published > 0 ? published : started).toLocaleString(words.locale)}</span>
       </span>
     </div>
   );
@@ -492,12 +508,13 @@ export function Patchbay({ started, published }: { started: number; published: n
 
 /** Two decks and a crossfader: the AI DJ's sets. */
 export function Decks({ left, right, spinning }: { left: ReactNode; right: ReactNode; spinning: boolean }) {
+  const t = useTranslations("Resonance");
   return (
     <div className="rz-decks" aria-hidden="true">
       <Disc size="md" ring="grey" spinning={spinning} label={null} readout={left} />
       <span className="rz-fader">
         <span className="rz-fader-track">
-          <span className="rz-fader-knob">Blend</span>
+          <span className="rz-fader-knob">{t("visual.blend")}</span>
         </span>
         <span className="rz-fader-ends">
           <span>A</span>

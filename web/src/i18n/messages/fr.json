@@ -6428,5 +6428,383 @@
       "notOffered": "Non proposé dans cette version de Resonate : {map}. Ce guide décrit le fonctionnement là où c’est disponible.",
       "disputes": "les litiges"
     }
+  },
+  "Resonance": {
+    "names": {
+      "more": "{names} et {rest, number} de plus",
+      "and": "{names} et {last}"
+    },
+    "time": {
+      "peakIn": "· sommet en {month}",
+      "together": "{text} ensemble",
+      "monthCue": "{month} · {text} ({percentOf} % de votre année)",
+      "musicOn": "De la musique pendant <strong>{count}</strong>",
+      "run": ", dont <strong>{longestStreakDays} jours d’affilée</strong>"
+    },
+    "intro": {
+      "tag": "Votre année {year}, rejouée",
+      "startsNow": "Votre Resonance commence maintenant",
+      "title": "Votre année en résonance",
+      "noPlays": "Pas encore d’écoute cette année. Lancez un titre et votre histoire commence à s’écrire.",
+      "notRemembered": "Resonate ne mémorise pas vos écoutes : il n’y a donc pas encore d’histoire à raconter. Vous pouvez l’autoriser dans les paramètres de confidentialité.",
+      "lede": "La musique que vous avez écoutée, les artistes qu’elle a touchés, et ce que vous en avez fait."
+    },
+    "first": {
+      "tag": "{day} · premier titre de l’année",
+      "lede": "Votre premier titre de {year}, par <strong>{artistName}</strong>."
+    },
+    "topArtist": {
+      "tag": "Nº 1 · {text} ensemble",
+      "lede": "Votre artiste de l’année : <strong>{count}</strong> sur <strong2>{count2}</strong2>, soit {share} de votre temps d’écoute.",
+      "visit": "Voir la page de {name}"
+    },
+    "fair": {
+      "tag": "Où c’est allé · {count}",
+      "title": "Votre année a touché {count}",
+      "ranked": "Classés par écoutes{isRest, select, yes { · et {count}} other {}}"
+    },
+    "tracks": {
+      "tag": "En boucle",
+      "title": "Vos titres de {year}"
+    },
+    "playYear": "Écouter votre année",
+    "stems": {
+      "tag": "Démonté · votre nº 1 en {count}",
+      "by": "par {artistName}",
+      "press": "Appuyez sur un stem pour l’écouter seul",
+      "every": "Sur Resonate, chaque titre s’ouvre en stems que vous pouvez remixer",
+      "see": "Voir ses stems"
+    },
+    "sound": {
+      "peak": "Sommet : {moment, select, morning {le matin} afternoon {l’après-midi} evening {le soir} other {la nuit}}, {hours} · {percentOf} % des écoutes",
+      "youWere": "Vous étiez {moment, select, morning {du matin} afternoon {de l’après-midi} evening {du soir} other {un oiseau de nuit}}",
+      "title": "Le son de votre année",
+      "genresAria": "Vos genres préférés",
+      "moods": "Ambiances : {moods}"
+    },
+    "discovery": {
+      "tag": "Découvertes{isReleases, select, yes { · parmi les premiers sur {count}} other {}}",
+      "one": "Une nouvelle voix rencontrée",
+      "many": "{newArtists} nouvelles voix rencontrées",
+      "first": "Vous l’avez entendu en premier",
+      "newArtists": "nouveaux artistes",
+      "early": "Vous avez fait partie des premiers auditeurs de {count}."
+    },
+    "support": {
+      "tag": "Au-delà du bouton lecture",
+      "title": "Vous avez soutenu des artistes directement",
+      "followedOne": "artiste suivi",
+      "followedMany": "artistes suivis",
+      "stemOne": "stem acheté",
+      "stemMany": "stems achetés",
+      "showOne": "concert soutenu",
+      "showMany": "concerts soutenus",
+      "following": "Vous suivez {listNames}.",
+      "share": "Au moins 85 % de chaque achat revient à l’artiste"
+    },
+    "making": {
+      "tag": "{count} commencés{isRemixesPublished, select, yes { · {remixesPublished} publiés} other {}}",
+      "title": "D’auditeur à créateur",
+      "kept": "Chaque stem que vous avez transformé a gardé le crédit de son artiste d’origine, jusqu’à votre sortie.",
+      "keeps": "Chaque stem que vous transformez garde le crédit de son artiste d’origine.",
+      "builtOn": "Construit sur la musique de {listNames}"
+    },
+    "dj": {
+      "tag": "Votre DJ IA · {count}",
+      "one": "Un set construit autour de vos goûts",
+      "many": "{sessions} sets construits autour de vos goûts",
+      "set": "set",
+      "sets": "sets",
+      "song": "titre",
+      "songs": "titres",
+      "next": "Set suivant",
+      "played": "{count} joués, chacun compté pour son artiste",
+      "start": "Lancer un nouveau set"
+    },
+    "outro": {
+      "yourYear": "Votre année {year} en Resonance",
+      "emptyTitle": "Votre histoire commence par un titre",
+      "emptyBody": "Chaque écoute trouve désormais sa place ici : vos artistes, votre son, et là où votre écoute est allée.",
+      "allow": "Autorisez Resonate à mémoriser vos écoutes dans les paramètres de confidentialité, et votre année commence à se remplir.",
+      "find": "Trouver de la musique",
+      "privacy": "Ouvrir les paramètres de confidentialité",
+      "share": "Partager votre année",
+      "signature": "Signature sonore · {year}",
+      "peak": "Sommet : {monthShort}"
+    },
+    "readout": {
+      "listened": "d’écoute",
+      "artist": "artiste touché",
+      "artists": "artistes touchés",
+      "remix": "remix",
+      "remixes": "remix",
+      "plays": "écoutes"
+    },
+    "visual": {
+      "monthsAria": "Les mois de votre année",
+      "peak": "· sommet",
+      "play": "écoute",
+      "plays": "écoutes",
+      "playCount": "{plays} écoutes",
+      "stemsAria": "Les stems de votre titre préféré",
+      "solo": "{name} · seul",
+      "sixAm": "6 h",
+      "sixPm": "18 h",
+      "published": "Publiés",
+      "started": "Commencés",
+      "blend": "Mélange"
+    },
+    "banner": {
+      "name": "Resonance",
+      "ready": "· Prêt à écouter",
+      "title": "Votre année en résonance est prête",
+      "body": "Les artistes touchés par votre écoute, votre titre nº 1 démonté en stems, et une carte à partager. Avec le son.",
+      "notNow": "Plus tard"
+    },
+    "shared": {
+      "footer": "Une année en musique, partagée depuis <link>Resonate</link>, une application de streaming musical en développement."
+    },
+    "page": {
+      "loadFailed": "Impossible de reconstituer votre année. Réessayez dans un instant.",
+      "tuning": "Accordage de votre année…",
+      "signIn": "Connectez-vous pour écouter votre année en Resonance.",
+      "title": "Resonance : votre année en musique",
+      "tryAgain": "Réessayer"
+    },
+    "count": {
+      "play": "{count, plural, one {# écoute} other {# écoutes}}",
+      "day": "{count, plural, one {# jour} other {# jours}}",
+      "artist": "{count, plural, one {# artiste} other {# artistes}}",
+      "song": "{count, plural, one {# titre} other {# titres}}",
+      "piece": "{count, plural, one {# partie} other {# parties}}",
+      "release": "{count, plural, one {# sortie} other {# sorties}}",
+      "newRelease": "{count, plural, one {# nouvelle sortie} other {# nouvelles sorties}}",
+      "remix": "{count, plural, one {# remix} other {# remix}}",
+      "moreArtist": "{count, plural, one {# autre artiste} other {# autres artistes}}",
+      "set": "{count, plural, one {# set} other {# sets}}",
+      "listener": "{count, plural, one {# auditeur} other {# auditeurs}}"
+    },
+    "archetype": {
+      "maker": {
+        "name": "La Main de studio",
+        "line": "Vous n’avez pas fait qu’écouter. Vous avez démonté des morceaux pour en construire de nouveaux."
+      },
+      "patron": {
+        "name": "Le Mécène",
+        "line": "Vous avez mis votre argent là où vont vos oreilles : directement chez les artistes."
+      },
+      "devotee": {
+        "name": "L’Inconditionnel",
+        "line": "Un artiste a eu votre cœur : {name}."
+      },
+      "early-ear": {
+        "name": "L’Oreille en avance",
+        "line": "Vous avez entendu de nouvelles musiques avant presque tout le monde."
+      },
+      "wayfinder": {
+        "name": "L’Éclaireur",
+        "line": "Toujours en quête de la prochaine voix. La plupart de vos artistes étaient nouveaux pour vous."
+      },
+      "steady": {
+        "name": "Le Pouls régulier",
+        "line": "La musique a fait partie de vos journées, encore et encore."
+      },
+      "drifter": {
+        "name": "Le Flâneur",
+        "line": "Un peu ici, un peu là. Votre année en musique ne fait que commencer."
+      }
+    },
+    "story": {
+      "playing": "Lecture de votre année",
+      "playingBody": "{count, plural, one {# titre} other {# titres}}, en commençant par {title}.",
+      "playFailed": "Lecture impossible",
+      "tryAgain": "Veuillez réessayer.",
+      "soundBlocked": "Le son est bloqué par votre navigateur. Appuyez sur le bouton du son pour réessayer.",
+      "nowPlaying": "En cours : {title} par {artistName}",
+      "nowPlayingStems": "En cours : {title}, stem par stem. {layers}{isStemsIn, select, yes {.} other {…}}",
+      "saved": "Enregistré sous « {name} »",
+      "savedBody": "{trackCount, plural, one {# titre} other {# titres}} dans votre bibliothèque. Resonance conserve la liste : elle reste donc votre année {year}.",
+      "open": "Ouvrir",
+      "saveFailed": "Impossible d’enregistrer votre année",
+      "tryLater": "Réessayez dans un instant.",
+      "openNamed": "Ouvrir « {name} »",
+      "updating": "Mise à jour…",
+      "update": "Mettre à jour avec mes derniers titres préférés",
+      "saving": "Enregistrement…",
+      "save": "Enregistrer comme playlist",
+      "watch": "Regarder l’histoire",
+      "keysHint": "Utilisez les flèches du clavier ou celles du bas pour passer d’une carte à l’autre.",
+      "withSound": "Lire avec le son",
+      "silent": "Lire sans le son",
+      "seeYours": "Voir votre propre année",
+      "again": "Revoir",
+      "back": "Retour",
+      "allStats": "Toutes vos statistiques d’écoute",
+      "artistRecap": "Votre bilan d’artiste",
+      "year": "Année",
+      "sharedAria": "Une année {year} en Resonance, partagée avec vous",
+      "yourAria": "Votre année {year} en Resonance",
+      "brand": "Resonance <strong>{year}</strong>",
+      "shareStory": "Partager cette carte",
+      "soundOff": "Couper le son",
+      "soundOn": "Activer le son",
+      "soundOffKey": "Son coupé (M)",
+      "soundOnKey": "Son activé (M)",
+      "resume": "Reprendre l’histoire",
+      "pause": "Mettre l’histoire en pause",
+      "resumeKey": "Reprendre (Espace)",
+      "pauseKey": "Pause (Espace)",
+      "openResonate": "Ouvrir Resonate",
+      "close": "Fermer Resonance",
+      "cardOf": "{index} sur {count} : {label}",
+      "previous": "Carte précédente",
+      "next": "Carte suivante",
+      "cardLive": "Carte {index} sur {count} : {label}",
+      "pleaseTryLater": "Veuillez réessayer dans un instant."
+    },
+    "share": {
+      "title": "Mon année {year} en Resonance",
+      "imageSaved": "Image enregistrée",
+      "postAnywhere": "Publiez-la où vous voulez.",
+      "failed": "Partage impossible",
+      "tryDownload": "Essayez plutôt de télécharger l’image.",
+      "imageCopied": "Image copiée",
+      "pasteInto": "Collez-la dans votre publication {name}.",
+      "attachTo": "Joignez-la à votre publication {name}.",
+      "copied": "Copié",
+      "captionReady": "Votre légende et votre lien sont prêts à coller.",
+      "copyFailed": "Copie impossible",
+      "clipboardBlocked": "Votre navigateur a bloqué le presse-papiers.",
+      "shapeAria": "Format de l’image",
+      "imageAria": "Image {label} : {shareText}",
+      "share": "Partager",
+      "download": "Télécharger",
+      "copyCaption": "Copier la légende",
+      "publicLink": "Lien public",
+      "publicLinkAria": "Lien public vers votre année",
+      "linkCopied": "Lien copié",
+      "anyoneCanWatch": "Toute personne qui l’a peut regarder votre année.",
+      "copy": "Copier",
+      "linkNote": "Toute personne qui a le lien peut regarder cette année, jamais votre nom ni votre compte.",
+      "stopped": "Partage arrêté",
+      "linkDead": "Le lien ne fonctionne plus.",
+      "stopFailed": "Impossible d’arrêter le partage",
+      "stop": "Arrêter le partage",
+      "linkLead": "Un lien que tout le monde peut ouvrir pour regarder votre année {year}, avec votre carte en aperçu. Il ne montre jamais votre nom ni votre compte, et vous pouvez arrêter le partage à tout moment.",
+      "linkFailed": "Impossible de créer un lien",
+      "makeLink": "Créer un lien public",
+      "postOn": "Publier sur",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "newTabImage": "(s’ouvre dans un nouvel onglet, avec votre image copiée ou enregistrée)"
+    },
+    "clip": {
+      "saved": "Clip enregistré",
+      "savedBody": "Un clip sans son, prêt à publier.",
+      "failed": "Impossible de créer le clip",
+      "failedBody": "Réessayez en gardant cet onglet ouvert.",
+      "imageFailed": "Impossible de créer l’image",
+      "opensOnStory": "Il s’ouvre sur cette carte.",
+      "shareNamed": "Partager « {label} »",
+      "close": "Fermer",
+      "download": "Télécharger cette carte",
+      "making": "Création…",
+      "downloadClip": "Télécharger en clip",
+      "recording": "Enregistrement… {share} %",
+      "storyClip": "Clip vertical",
+      "squareClip": "Clip carré",
+      "hint": "Une vidéo sans son de 7 secondes de cette carte, créée dans votre navigateur. Gardez cet onglet ouvert pendant l’enregistrement.",
+      "link": "Lien vers cette carte",
+      "checking": "Vérification de votre lien…",
+      "postAria": "Publier cette carte sur",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "preview": "La publication affiche cette carte comme image d’aperçu.",
+      "linkLead": "Créez un lien public vers votre année {year}. Toute personne qui l’a peut regarder votre histoire ; il ne montre jamais votre nom ni votre compte, et vous pouvez arrêter le partage à tout moment."
+    },
+    "artist": {
+      "pasteAnywhere": "Collez-le là où vous parlez à vos auditeurs.",
+      "signIn": "Connectez-vous pour voir votre bilan d’artiste.",
+      "eyebrow": "Resonance pour les artistes",
+      "title": "Votre année d’artiste",
+      "lead": "Comment les auditeurs ont rencontré votre musique cette année. Des chiffres seulement : les auditeurs ne sont jamais nommés.",
+      "artist": "Artiste",
+      "loadFailed": "Impossible de charger votre bilan.",
+      "noProfile": "Pas de profil d’artiste sur ce compte",
+      "listenerInstead": "Votre année d’auditeur vous attend à la place.",
+      "openYours": "Ouvrir votre Resonance",
+      "reached": "Auditeurs touchés",
+      "save": "enregistrement",
+      "saves": "enregistrements",
+      "noPlays": "Pas encore d’écoute comptée cette année. Partagez une sortie et vos premiers auditeurs apparaîtront ici.",
+      "mostPlayed": "Vos titres les plus écoutés",
+      "fewListeners": "Quelques auditeurs",
+      "community": "Votre communauté",
+      "newFollowers": "Nouveaux abonnés",
+      "followersNow": "Abonnés aujourd’hui",
+      "firstListeners": "Premiers auditeurs des nouvelles sorties",
+      "releases": "Sorties cette année",
+      "reworked": "Votre musique, retravaillée",
+      "remixesStarted": "Remix commencés",
+      "remixesPublished": "Remix publiés",
+      "stemsSold": "Stems vendus",
+      "when": "Quand les auditeurs vous ont écouté",
+      "thank": "Remerciez vos auditeurs",
+      "copyMessage": "Copier le message et le lien",
+      "listenerYear": "Votre année d’auditeur",
+      "note": "Les écoutes ne comptent que pour les auditeurs qui laissent Resonate mémoriser leur écoute, et jamais les vôtres.{isTruncated, select, yes { Cette année est si chargée que seules les écoutes les plus récentes sont comptées.} other {}}",
+      "underFive": "Moins de 5",
+      "exactCount": "{count, number}"
+    },
+    "caption": {
+      "opening": "Mon année {year} en musique : {archetype}.",
+      "time": "{time} de musique",
+      "onTop": "{name} en tête",
+      "tagline": "Créé sur Resonate, une application de streaming musical en développement."
+    },
+    "artistCaption": {
+      "opening": "Mon année {year} sur Resonate :",
+      "listeners": "{count, plural, one {# auditeur a écouté ma musique} other {# auditeurs ont écouté ma musique}}",
+      "followers": "{count, plural, one {# nouvel abonné} other {# nouveaux abonnés}}",
+      "remixes": "{count, plural, one {# remix de mon travail} other {# remix de mon travail}}",
+      "newMusic": "de la nouvelle musique, faite pour être écoutée",
+      "sentence": "{opening} {rest}. Merci !"
+    },
+    "card": {
+      "intro": "Votre année",
+      "time": "Du temps ensemble",
+      "first": "Là où tout a commencé",
+      "top-artist": "Votre artiste",
+      "artists": "Vos artistes",
+      "fair-share": "Où c’est allé",
+      "tracks": "Vos titres",
+      "stems": "Démonté",
+      "sound": "Votre son",
+      "discovery": "Découvertes",
+      "support": "Votre soutien",
+      "making": "Vos créations",
+      "dj": "DJ IA",
+      "outro": "Votre Resonance"
+    },
+    "format": {
+      "story": {
+        "label": "Vertical",
+        "hint": "9:16, pour les stories et les statuts"
+      },
+      "square": {
+        "label": "Carré",
+        "hint": "1:1, pour les fils d’actualité"
+      },
+      "wide": {
+        "label": "Large",
+        "hint": "Pour les messages et les publications avec lien"
+      }
+    },
+    "stem": {
+      "drums": "Batterie",
+      "bass": "Basse",
+      "vocals": "Voix",
+      "piano": "Claviers",
+      "guitar": "Guitare",
+      "other": "Mélodie"
+    }
   }
 }

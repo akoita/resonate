@@ -6428,5 +6428,383 @@
       "notOffered": "Not offered in this version of Resonate: {map}. This guide describes how it works where it is available.",
       "disputes": "disputes"
     }
+  },
+  "Resonance": {
+    "names": {
+      "more": "{names} and {rest, number} more",
+      "and": "{names} and {last}"
+    },
+    "time": {
+      "peakIn": " · peak in {month}",
+      "together": "{text} together",
+      "monthCue": "{month} · {text} ({percentOf}% of your year)",
+      "musicOn": "Music on <strong>{count}</strong>",
+      "run": ", with a run of <strong>{longestStreakDays} days in a row</strong>"
+    },
+    "intro": {
+      "tag": "Your {year}, played back",
+      "startsNow": "Your Resonance starts now",
+      "title": "Your year in resonance",
+      "noPlays": "No plays this year yet. Play something and your story starts writing itself.",
+      "notRemembered": "Resonate isn't remembering your plays, so there is no story to tell yet. You can allow it in Privacy settings.",
+      "lede": "The music you played, the artists it reached, and what you made of it."
+    },
+    "first": {
+      "tag": "{day} · first needle drop",
+      "lede": "Your first song of {year}, by <strong>{artistName}</strong>."
+    },
+    "topArtist": {
+      "tag": "Nº 1 · {text} together",
+      "lede": "Your artist of the year: <strong>{count}</strong> across <strong2>{count2}</strong2>, {share} of your listening time.",
+      "visit": "Visit {name}"
+    },
+    "fair": {
+      "tag": "Where it went · {count}",
+      "title": "Your year reached {count}",
+      "ranked": "Ranked by plays{isRest, select, yes { · and {count}} other {}}"
+    },
+    "tracks": {
+      "tag": "On repeat",
+      "title": "Your songs of {year}"
+    },
+    "playYear": "Play your year",
+    "stems": {
+      "tag": "Taken apart · your #1 in {count}",
+      "by": "by {artistName}",
+      "press": "Press a stem to hear it on its own",
+      "every": "Every song on Resonate opens up into stems you can remix",
+      "see": "See its stems"
+    },
+    "sound": {
+      "peak": "Peak: {moment, select, morning {morning} afternoon {afternoon} evening {evening} other {night}}, {hours} · {percentOf}% of plays",
+      "youWere": "You were {moment, select, morning {an early riser} afternoon {an afternoon listener} evening {an evening listener} other {a night owl}}",
+      "title": "How your year sounded",
+      "genresAria": "Your top genres",
+      "moods": "Moods: {moods}"
+    },
+    "discovery": {
+      "tag": "Discoveries{isReleases, select, yes { · early ear on {count}} other {}}",
+      "one": "One new voice met",
+      "many": "{newArtists} new voices met",
+      "first": "You heard it first",
+      "newArtists": "new artists",
+      "early": "You were one of the first listeners of {count}."
+    },
+    "support": {
+      "tag": "Beyond the play button",
+      "title": "You backed artists directly",
+      "followedOne": "artist followed",
+      "followedMany": "artists followed",
+      "stemOne": "stem bought",
+      "stemMany": "stems bought",
+      "showOne": "live show backed",
+      "showMany": "live shows backed",
+      "following": "Following {listNames}.",
+      "share": "At least 85% of every purchase goes to the artist"
+    },
+    "making": {
+      "tag": "{count} started{isRemixesPublished, select, yes { · {remixesPublished} published} other {}}",
+      "title": "From listener to maker",
+      "kept": "Every stem you reshaped kept its original artist's credit, all the way to your release.",
+      "keeps": "Every stem you reshape keeps its original artist's credit.",
+      "builtOn": "Built on music by {listNames}"
+    },
+    "dj": {
+      "tag": "Your AI DJ · {count}",
+      "one": "One set built around your taste",
+      "many": "{sessions} sets built around your taste",
+      "set": "set",
+      "sets": "sets",
+      "song": "song",
+      "songs": "songs",
+      "next": "Next set",
+      "played": "{count} played, each one counted for its artist",
+      "start": "Start a new set"
+    },
+    "outro": {
+      "yourYear": "Your {year} in Resonance",
+      "emptyTitle": "Your story starts with one song",
+      "emptyBody": "Every play from now on finds its place here: your artists, your sound, and where your listening went.",
+      "allow": "Allow Resonate to remember your plays in Privacy settings, and your year starts filling in.",
+      "find": "Find something to play",
+      "privacy": "Open Privacy settings",
+      "share": "Share your year",
+      "signature": "Sonic signature · {year}",
+      "peak": "{monthShort} peak"
+    },
+    "readout": {
+      "listened": "listened",
+      "artist": "artist reached",
+      "artists": "artists reached",
+      "remix": "remix",
+      "remixes": "remixes",
+      "plays": "plays"
+    },
+    "visual": {
+      "monthsAria": "Months of your year",
+      "peak": "· peak",
+      "play": "play",
+      "plays": "plays",
+      "playCount": "{plays} plays",
+      "stemsAria": "Stems of your top song",
+      "solo": "{name} · solo",
+      "sixAm": "6 AM",
+      "sixPm": "6 PM",
+      "published": "Published",
+      "started": "Started",
+      "blend": "Blend"
+    },
+    "banner": {
+      "name": "Resonance",
+      "ready": "· Ready to play",
+      "title": "Your year in resonance is ready",
+      "body": "The artists your listening reached, your #1 song taken apart into stems, and a card to share. With sound.",
+      "notNow": "Not now"
+    },
+    "shared": {
+      "footer": "A year in music, shared from <link>Resonate</link>, a music streaming app in development."
+    },
+    "page": {
+      "loadFailed": "We couldn't put your year together. Try again in a moment.",
+      "tuning": "Tuning your year…",
+      "signIn": "Sign in to hear your year in Resonance.",
+      "title": "Resonance: your year in music",
+      "tryAgain": "Try again"
+    },
+    "count": {
+      "play": "{count, plural, one {# play} other {# plays}}",
+      "day": "{count, plural, one {# day} other {# days}}",
+      "artist": "{count, plural, one {# artist} other {# artists}}",
+      "song": "{count, plural, one {# song} other {# songs}}",
+      "piece": "{count, plural, one {# piece} other {# pieces}}",
+      "release": "{count, plural, one {# release} other {# releases}}",
+      "newRelease": "{count, plural, one {# new release} other {# new releases}}",
+      "remix": "{count, plural, one {# remix} other {# remixes}}",
+      "moreArtist": "{count, plural, one {# more artist} other {# more artists}}",
+      "set": "{count, plural, one {# set} other {# sets}}",
+      "listener": "{count, plural, one {# listener} other {# listeners}}"
+    },
+    "archetype": {
+      "maker": {
+        "name": "The Studio Hand",
+        "line": "You didn't just listen. You took songs apart and built new ones."
+      },
+      "patron": {
+        "name": "The Patron",
+        "line": "You put your money where your ears are, straight to the artists."
+      },
+      "devotee": {
+        "name": "The Devotee",
+        "line": "One artist had your heart: {name}."
+      },
+      "early-ear": {
+        "name": "The Early Ear",
+        "line": "You heard new music before almost anyone else."
+      },
+      "wayfinder": {
+        "name": "The Wayfinder",
+        "line": "Always looking for the next voice. Most of your artists were new to you."
+      },
+      "steady": {
+        "name": "The Steady Pulse",
+        "line": "Music was part of your days, again and again."
+      },
+      "drifter": {
+        "name": "The Drifter",
+        "line": "A little here, a little there. Your year in music is just getting started."
+      }
+    },
+    "story": {
+      "playing": "Playing your year",
+      "playingBody": "{count, plural, one {# song} other {# songs}}, starting with {title}.",
+      "playFailed": "Couldn't play",
+      "tryAgain": "Please try again.",
+      "soundBlocked": "Sound is blocked by your browser. Press the sound button to try again.",
+      "nowPlaying": "Now playing: {title} by {artistName}",
+      "nowPlayingStems": "Now playing: {title}, stem by stem. {layers}{isStemsIn, select, yes { in.} other {…}}",
+      "saved": "Saved as “{name}”",
+      "savedBody": "{trackCount, plural, one {# song} other {# songs}} in your Library. Resonance keeps the list, so it stays your {year}.",
+      "open": "Open",
+      "saveFailed": "Couldn't save your year",
+      "tryLater": "Try again in a moment.",
+      "openNamed": "Open “{name}”",
+      "updating": "Updating…",
+      "update": "Update with my latest top songs",
+      "saving": "Saving…",
+      "save": "Save as a playlist",
+      "watch": "Watch the story",
+      "keysHint": "Use the arrow keys or the arrows at the bottom to move between cards.",
+      "withSound": "Play with sound",
+      "silent": "Play silently",
+      "seeYours": "See your own year",
+      "again": "Watch again",
+      "back": "Back",
+      "allStats": "All your listening stats",
+      "artistRecap": "Your artist recap",
+      "year": "Year",
+      "sharedAria": "A {year} in Resonance, shared with you",
+      "yourAria": "Your {year} in Resonance",
+      "brand": "Resonance <strong>{year}</strong>",
+      "shareStory": "Share this story",
+      "soundOff": "Turn sound off",
+      "soundOn": "Turn sound on",
+      "soundOffKey": "Sound off (M)",
+      "soundOnKey": "Sound on (M)",
+      "resume": "Resume the story",
+      "pause": "Pause the story",
+      "resumeKey": "Resume (Space)",
+      "pauseKey": "Pause (Space)",
+      "openResonate": "Open Resonate",
+      "close": "Close Resonance",
+      "cardOf": "{index} of {count}: {label}",
+      "previous": "Previous card",
+      "next": "Next card",
+      "cardLive": "Card {index} of {count}: {label}",
+      "pleaseTryLater": "Please try again in a moment."
+    },
+    "share": {
+      "title": "My {year} in Resonance",
+      "imageSaved": "Image saved",
+      "postAnywhere": "Post it wherever you like.",
+      "failed": "Couldn't share",
+      "tryDownload": "Try downloading the image instead.",
+      "imageCopied": "Image copied",
+      "pasteInto": "Paste it into your {name} post.",
+      "attachTo": "Attach it to your {name} post.",
+      "copied": "Copied",
+      "captionReady": "Your caption and link are ready to paste.",
+      "copyFailed": "Couldn't copy",
+      "clipboardBlocked": "Your browser blocked the clipboard.",
+      "shapeAria": "Image shape",
+      "imageAria": "{label} image: {shareText}",
+      "share": "Share",
+      "download": "Download",
+      "copyCaption": "Copy caption",
+      "publicLink": "Public link",
+      "publicLinkAria": "Public link to your year",
+      "linkCopied": "Link copied",
+      "anyoneCanWatch": "Anyone with it can watch your year.",
+      "copy": "Copy",
+      "linkNote": "Anyone with the link can watch this year, never your name or account.",
+      "stopped": "Stopped sharing",
+      "linkDead": "The link no longer works.",
+      "stopFailed": "Couldn't stop sharing",
+      "stop": "Stop sharing",
+      "linkLead": "A link anyone can open to watch your {year}, with your card as its preview. It never shows your name or account, and you can stop sharing at any time.",
+      "linkFailed": "Couldn't make a link",
+      "makeLink": "Make a public link",
+      "postOn": "Post on",
+      "newTab": " (opens in a new tab)",
+      "newTabImage": " (opens in a new tab, with your image copied or saved)"
+    },
+    "clip": {
+      "saved": "Clip saved",
+      "savedBody": "A silent clip, ready to post.",
+      "failed": "Couldn't make the clip",
+      "failedBody": "Please try again, with this tab open.",
+      "imageFailed": "Couldn't make the image",
+      "opensOnStory": "It opens on this story.",
+      "shareNamed": "Share “{label}”",
+      "close": "Close",
+      "download": "Download this story",
+      "making": "Making…",
+      "downloadClip": "Download as a clip",
+      "recording": "Recording… {share}%",
+      "storyClip": "Story clip",
+      "squareClip": "Square clip",
+      "hint": "A 7-second silent video of this story, made in your browser. Keep this tab open while it records.",
+      "link": "Link to this story",
+      "checking": "Checking your link…",
+      "postAria": "Post this story on",
+      "newTab": "(opens in a new tab)",
+      "preview": "The post shows this story as its preview image.",
+      "linkLead": "Make a public link to your {year}. Anyone with it can watch your story; it never shows your name or account, and you can stop sharing at any time."
+    },
+    "artist": {
+      "pasteAnywhere": "Paste it wherever you talk to your listeners.",
+      "signIn": "Sign in to see your artist recap.",
+      "eyebrow": "Resonance for artists",
+      "title": "Your year as an artist",
+      "lead": "How listeners met your music this year. Counts only: listeners are never named.",
+      "artist": "Artist",
+      "loadFailed": "We couldn't load your recap.",
+      "noProfile": "No artist profile on this account",
+      "listenerInstead": "Your listener year is waiting for you instead.",
+      "openYours": "Open your Resonance",
+      "reached": "Listeners reached",
+      "save": "save",
+      "saves": "saves",
+      "noPlays": "No counted plays yet this year. Share a release and your first listeners show up here.",
+      "mostPlayed": "Your most played",
+      "fewListeners": "A few listeners",
+      "community": "Your community",
+      "newFollowers": "New followers",
+      "followersNow": "Followers now",
+      "firstListeners": "First listeners of new releases",
+      "releases": "Releases this year",
+      "reworked": "Your music, reworked",
+      "remixesStarted": "Remixes started",
+      "remixesPublished": "Remixes published",
+      "stemsSold": "Stems sold",
+      "when": "When listeners played you",
+      "thank": "Thank your listeners",
+      "copyMessage": "Copy message and link",
+      "listenerYear": "Your listener year",
+      "note": "Plays count only from listeners who let Resonate remember their listening, and never your own.{isTruncated, select, yes { This year is so busy that only the most recent plays are counted.} other {}}",
+      "underFive": "Under 5",
+      "exactCount": "{count, number}"
+    },
+    "caption": {
+      "opening": "My {year} in music: {archetype}.",
+      "time": "{time} of music",
+      "onTop": "{name} on top",
+      "tagline": "Made on Resonate, a music streaming app in development."
+    },
+    "artistCaption": {
+      "opening": "My {year} on Resonate:",
+      "listeners": "{count, plural, one {# listener played my music} other {# listeners played my music}}",
+      "followers": "{count, plural, one {# new follower} other {# new followers}}",
+      "remixes": "{count, plural, one {# remix of my work} other {# remixes of my work}}",
+      "newMusic": "new music, made to be heard",
+      "sentence": "{opening} {rest}. Thank you!"
+    },
+    "card": {
+      "intro": "Your year",
+      "time": "Time together",
+      "first": "Where it began",
+      "top-artist": "Your artist",
+      "artists": "Your artists",
+      "fair-share": "Where it went",
+      "tracks": "Your songs",
+      "stems": "Taken apart",
+      "sound": "Your sound",
+      "discovery": "Discoveries",
+      "support": "Your support",
+      "making": "You made",
+      "dj": "AI DJ",
+      "outro": "Your Resonance"
+    },
+    "format": {
+      "story": {
+        "label": "Story",
+        "hint": "9:16, for stories and status"
+      },
+      "square": {
+        "label": "Square",
+        "hint": "1:1, for feeds"
+      },
+      "wide": {
+        "label": "Wide",
+        "hint": "For messages and link posts"
+      }
+    },
+    "stem": {
+      "drums": "Drums",
+      "bass": "Bass",
+      "vocals": "Vocals",
+      "piano": "Keys",
+      "guitar": "Guitar",
+      "other": "Melody"
+    }
   }
 }
