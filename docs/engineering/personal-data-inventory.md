@@ -349,11 +349,19 @@ Full list: `GenerationCreditAccount`, `GenerationCreditTransaction`,
 `AgentSignal`, `AgentPickNote`, `FirstListenerExposure`, `ListenerTasteMemorySettings`,
 `ListenerRecentPages`, `ListenerTasteSignalControl`,
 `Playlist`, `SavedPlaylist`, `Folder`, `AgentConfig`,
-`AgentReputationFeedback`, `SessionKey`, `LibraryTrack`, `ShowCampaignDispute`,
+`AgentReputationFeedback`, `SessionKey`, `LibraryTrack`, `PersonalUpload`, `ShowCampaignDispute`,
 `ShowPledge`, `ShowPledgeDemandContext`, `ArtistFollow`, `ShowCampaignEvent`, `PunchlineCollectible`,
 `RecommendationProfile`, `PunchlineUnlockGrant`, `PurchaseConsent`, `Crate`, `CrateItem`,
 `CrateRequest`, `DemandObservation`, `CrateQuote`, `CrateQuoteLine`,
 `CrateWatchMatch`, `EntitlementGrant`, `Subscription`, `CreditTopUp`.
+
+A listener's own music kept online (#3081) adds `PersonalUpload`: the length
+and size of each file, when the listener confirmed they may keep a copy, and
+where the streaming copy and its cover are stored. The copy carries no tags or
+pictures from the original file, its stored name is random, and the original is
+not kept. Exported without the storage locations. On erasure the files are
+**deleted** with their rows; if storage refuses, the detached row is kept until
+the sweep has deleted the file.
 
 Immediate-delivery consent (#1776) adds `PurchaseConsent`: for each consumer
 digital purchase, the buyer's recorded choice made before paying (asked for

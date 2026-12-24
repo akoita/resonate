@@ -602,9 +602,18 @@ export class LibraryService {
         });
     }
 
+    /**
+     * Forgets this account's device files. Music kept online stays (#3081): it
+     * plays on the listener's other devices and may be their only copy, so it
+     * goes only when they remove it by name.
+     */
     async clearLocalTracks(userId: string) {
         return prisma.libraryTrack.deleteMany({
-            where: { userId, source: "local" },
+            where: {
+                userId,
+                source: "local",
+                OR: [{ personalUpload: null }, { personalUpload: { status: "failed" } }],
+            },
         });
     }
 }
@@ -667,7 +676,7 @@ function withAvailability<
  * Frontend callers may still pass a catalog id for tracks added before the
  * per-user-row fix, so accept all three — always scoped to the owner.
  */
-async function findOwnedLibraryTrack(userId: string, id: string) {
+export async function findOwnedLibraryTrack(userId: string, id: string) {
     const track = await prisma.libraryTrack.findFirst({
         where: { userId, OR: [{ id }, { clientKey: id }, { catalogTrackId: id }] },
     });

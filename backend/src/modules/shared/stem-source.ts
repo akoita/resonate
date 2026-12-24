@@ -2,13 +2,16 @@
  * Where a stem's audio comes from (#1976, ADR-TE-7, docs/features/official_stems.md).
  *
  * - `separated`: the ingestion worker split the uploaded mix (Demucs
- *   `htdemucs_6s`) and stored the result as MP3 320 kbps.
+ *   `htdemucs_6s`) and stored the result as MP3 320 kbps, or as FLAC when the
+ *   worker keeps lossless files.
  * - `official`: the artist uploaded their own lossless (WAV or FLAC) part,
  *   aligned with the published mix.
  *
  * The full-mix rows (`original`, remix `master`) are not stems a buyer
  * licenses: they have no source. Pure; no I/O.
  */
+
+import { isLosslessStemMime, stemFileExtension } from "./stem-media";
 
 export const STEM_SOURCES = ["separated", "official"] as const;
 export type StemSourceValue = (typeof STEM_SOURCES)[number];
@@ -25,8 +28,15 @@ export const STEM_SOURCE_LABELS: Readonly<Record<StemSourceValue, string>> = {
 /** One plain sentence per source, for listings, quotes and receipts. */
 export const STEM_SOURCE_DESCRIPTIONS: Readonly<Record<StemSourceValue, string>> = {
   official: "Lossless audio uploaded by the artist, aligned with the published mix.",
-  separated: "Separated from the published mix by an AI model and stored as MP3 320 kbps.",
+  separated: "Separated from the published mix by an AI model.",
 };
+
+/** The model a worker says it used, or the default for a worker that does not say. */
+export function separationModelFrom(reported: unknown): string {
+  return typeof reported === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(reported)
+    ? reported
+    : DEFAULT_SEPARATION_MODEL;
+}
 
 /** Stem types that are the full mix, not a stem a buyer licenses. */
 export const MIX_STEM_TYPES: ReadonlySet<string> = new Set(["original", "master"]);
@@ -68,6 +78,7 @@ export type StemSourceFacts = {
   label: string;
   description: string;
   separationModel: string | null;
+  /** The artist's own lossless audio. A separated stem is never this, even stored as FLAC. */
   lossless: boolean;
 };
 
@@ -75,17 +86,37 @@ export function stemSourceFacts(row: {
   type?: string | null;
   source?: string | null;
   separationModel?: string | null;
+  mimeType?: string | null;
 }): StemSourceFacts | null {
   const source = resolveStemSource(row);
   if (!source) return null;
   return {
     source,
     label: STEM_SOURCE_LABELS[source],
-    description: STEM_SOURCE_DESCRIPTIONS[source],
+    description:
+      source === "separated"
+        ? `${STEM_SOURCE_DESCRIPTIONS.separated} ${separatedStemFormat(row.mimeType)}`
+        : STEM_SOURCE_DESCRIPTIONS.official,
     separationModel:
       source === "separated" ? row.separationModel?.trim() || DEFAULT_SEPARATION_MODEL : null,
     lossless: source === "official",
   };
+}
+
+/**
+ * A lossless file buyers pay for: an official stem, or a separated stem stored
+ * as FLAC. Public routes send a lossy copy of it, never the file itself. A
+ * full-mix row is not a stem a buyer licenses and follows its own rules.
+ */
+export function isPaidLosslessStem(row: { source?: string | null; mimeType?: string | null }): boolean {
+  return row.source === "official" || (row.source === "separated" && isLosslessStemMime(row.mimeType));
+}
+
+/** Separated stems are MP3 320 kbps unless the stored file says otherwise. */
+function separatedStemFormat(mimeType: string | null | undefined): string {
+  return isLosslessStemMime(mimeType)
+    ? `Delivered as ${stemFileExtension(mimeType).toUpperCase()}.`
+    : "Delivered as MP3 320 kbps.";
 }
 
 /**

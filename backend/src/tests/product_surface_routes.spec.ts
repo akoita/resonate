@@ -9,6 +9,7 @@ import { PurchaseConsentController } from "../modules/purchase_consent/purchase_
 import { WalletController } from "../modules/identity/wallet.controller";
 import { GenerationController } from "../modules/generation/generation.controller";
 import { SupportController } from "../modules/support/support.controller";
+import { PersonalUploadController } from "../modules/library/personal_upload.controller";
 import { WelcomeFundsController } from "../modules/auth/welcome_funds.controller";
 
 /**
@@ -31,6 +32,7 @@ const GATED_ROUTES: Array<[string, any, string, ProductSurface]> = [
   ["POST /generation/complementary", GenerationController, "generateComplementary", "aiGeneration"],
   ["POST /generation/artwork", GenerationController, "generateArtwork", "aiGeneration"],
   ["POST /support/feedback", SupportController, "createFeedback", "feedback"],
+  ["POST /library/uploads", PersonalUploadController, "start", "personalUploads"],
 ];
 
 describe("product surface route gates (#2658)", () => {

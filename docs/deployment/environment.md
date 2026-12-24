@@ -143,6 +143,9 @@ When adding a new environment variable:
 | `APP_VERSION` | Backend | Deployed build version surfaced by `GET /health` for client version-skew detection (#1199). Falls back to the backend package version |
 | `DEMUCS_WORKER_URL` | Backend | Demucs worker base URL for separation requests and the HTTP transport of the stem feature backfill (`POST /admin/stems/backfill-audio-features` → worker `/analyze`). Separation defaults to `http://localhost:8000`. When it is unset, the backfill dispatches through Pub/Sub (job mode, #2013) or reports `worker_unavailable`; it never falls back to `localhost` |
 | `WORKER_MAX_UPLOAD_BYTES` | Demucs worker | Optional upload ceiling for the worker's `/separate` and `/analyze` endpoints (default `209715200` = 200 MiB). Oversized uploads are refused with HTTP 413 before touching disk-backed processing (#1184) |
+| `STEM_OUTPUT_FORMAT` | Demucs worker | Optional. Format separated stems are stored and delivered in: `mp3` (320 kbps, default) or `flac` (lossless, 16-bit, several times larger). Applies to tracks separated from then on. Deploy a backend that reads FLAC stems before setting `flac` |
+| `DEMUCS_SHIFTS` | Demucs worker | Optional. Prediction passes averaged per track, whole number 1 to 5 (default `1`). Separation time grows in proportion, and the limits around the worker do not: the HTTP transport gives a track 10 minutes, and a job has its own task timeout. Check both before raising it, above all on CPU |
+| `DEMUCS_OVERLAP` | Demucs worker | Optional. Overlap between the windows Demucs works on, 0 to 0.9 (default `0.25`). A higher value is slower |
 | `DEMUCS_CLOUD_RUN_JOB_NAME` | Backend | Cloud Run Job name to execute after publishing each `stem-separate` message |
 | `GCP_BILLING_QUOTA_PROJECT` | Release image publisher | Optional quota/billing project for Cloud Build submission; release publication defaults it to `GCP_PROJECT_ID` |
 | `GCP_CLOUD_BUILD_SOURCE_STAGING_DIR` | Release image publisher | Optional Cloud Storage prefix for `gcloud builds submit` source archives; release publication defaults it from `GCP_PROJECT_ID` |
@@ -543,6 +546,7 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 | `AGENT_PAYMENTS_ENABLED` | Agent payments and the agent storefront purchase tools | `POST /wallet/agent/enable`, `POST /wallet/agent/session-key/activate`, `POST /wallet/agent/purchase`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `AI_GENERATION_ENABLED` | AI generation and prompted remix drafts. Stem-mix renders (no AI) stay available | `POST /generation/create`, `/generation/complementary`, `/generation/artwork`; prompted remix drafts and AI parts answer `provider_disabled` (also requires `REMIX_GENERATION_ENABLED=true`) |
 | `FEEDBACK_ENABLED` | "Tell us" feedback from signed-in people (#3034) | `POST /support/feedback` |
+| `PERSONAL_UPLOADS_ENABLED` | Uploading your own music (#3081). Copies already online still play and can be removed | `POST /library/uploads` |
 | `DISPUTES_ENABLED` | Navigation only (#2663): the Disputes item in the artist group | None; the page stays reachable by link |
 | `COMMUNITY_ENABLED` | Navigation only (#2663): the artist Community tab and the Settings card | None |
 | `SCENE_SCOUT_ENABLED` | Navigation only (#2663): Scene Scout cards in artist analytics | None |
@@ -552,6 +556,21 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 Routes that complete something already paid (pledge confirm and refund, paid
 collect and x402 smart-account settlement, crate quote settle) stay open so an
 in-flight payment is never stranded when a switch is turned off.
+
+## Listeners' Own Music
+
+Limits of [personal uploads](../features/personal_uploads.md) (#3081). Counted
+in hours of music; about 86 MB of storage per hour at the streaming quality.
+Lowering a value never deletes anything: listeners above it keep what they have
+and cannot add more.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PERSONAL_UPLOAD_HOURS` | `10` | Hours of their own music one listener can keep online |
+| `PERSONAL_UPLOAD_TOTAL_HOURS` | `500` | Hours kept online for all listeners together; above it new uploads answer `503 service_full` |
+
+The files live in the stems bucket under the `personal/` prefix, which must
+stay private like the rest of that bucket.
 
 ## Release-Gated Deployment Workflows
 

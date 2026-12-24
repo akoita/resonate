@@ -249,6 +249,14 @@ docker run --rm -d \
 retries once on CPU for GPU runtime failures such as `cuFFT`/CUDA/cuDNN errors. Set
 `DEMUCS_DEVICE=cpu` to bypass CUDA entirely when a staging GPU node is unhealthy.
 
+Separation settings (all optional, read once at startup):
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `STEM_OUTPUT_FORMAT` | `mp3` | `mp3` (320 kbps) or `flac` (lossless, 16-bit) |
+| `DEMUCS_SHIFTS` | `1` | Passes averaged per track; separation time grows in proportion, so check the job or HTTP time limit first |
+| `DEMUCS_OVERLAP` | `0.25` | Overlap between windows; higher is slower |
+
 ### 5. Verify the worker
 
 ```bash

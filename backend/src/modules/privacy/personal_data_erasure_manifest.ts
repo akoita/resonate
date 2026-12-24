@@ -1081,6 +1081,17 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "and its stored audio are deleted, and the releases are withdrawn on erasure anyway.",
   },
   {
+    model: "PersonalUpload",
+    disposition: "retain",
+    reason:
+      "Private online copies of the person's own music files (#3081). The files are deleted right after the commit "
+      + "and each row goes with them. A row is kept only while storage still refuses to delete a file, because it is "
+      + "the only record of what is left to delete.",
+    note:
+      "Detached from the library row in the erasure transaction; it then holds sizes, dates and storage locations "
+      + "under the rotated user id, no title or name.",
+  },
+  {
     model: "SupportRequest",
     disposition: "delete",
     reason:

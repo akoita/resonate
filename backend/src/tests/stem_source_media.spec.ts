@@ -7,6 +7,7 @@ import {
   knownStemFileExtension,
   mimeTypeForExtension,
   rekordboxKind,
+  separatedStemMedia,
   stemContentType,
   stemDownloadFileName,
   stemFileExtension,
@@ -16,6 +17,7 @@ import {
   isMixStemType,
   isStemSource,
   resolveStemSource,
+  separationModelFrom,
   stemSourceFacts,
   stemSourceFields,
   stemSourceLabel,
@@ -46,6 +48,20 @@ describe("stem source", () => {
       expect.objectContaining({ source: "official", separationModel: null, lossless: true, label: "Official" }),
     );
     expect(stemSourceFacts({ type: "original" })).toBeNull();
+  });
+
+  it("says which format a separated stem is delivered in, and never calls it the artist's lossless audio", () => {
+    const flac = stemSourceFacts({ type: "bass", source: "separated", mimeType: "audio/flac" });
+    expect(flac?.description).toMatch(/Delivered as FLAC\.$/);
+    expect(flac?.lossless).toBe(false);
+    expect(stemSourceFacts({ type: "bass", source: "separated" })?.description).toMatch(/Delivered as MP3 320 kbps\.$/);
+  });
+
+  it("records the model the worker reports and ignores a malformed one", () => {
+    expect(separationModelFrom("demucs-htdemucs-ft")).toBe("demucs-htdemucs-ft");
+    for (const bad of [undefined, null, 3, "", "a b", "<x>", "x".repeat(65)]) {
+      expect(separationModelFrom(bad)).toBe(DEFAULT_SEPARATION_MODEL);
+    }
   });
 
   it("flattens the source for listings and stem pages", () => {
@@ -90,6 +106,18 @@ describe("stem media", () => {
     expect(rekordboxKind(null)).toBe("MP3 File");
     expect(isLosslessStemMime("audio/wav")).toBe(true);
     expect(isLosslessStemMime("audio/mpeg")).toBe(false);
+  });
+});
+
+describe("separated stem files", () => {
+  it("reads the format from the worker's file name, MP3 by default", () => {
+    const flac = { extension: "flac", mimeType: "audio/flac" };
+    const mp3 = { extension: "mp3", mimeType: "audio/mpeg" };
+    expect(separatedStemMedia("https://storage.example/stems/r/t/vocals.flac")).toEqual(flac);
+    expect(separatedStemMedia("https://storage.example/vocals.FLAC?generation=1")).toEqual(flac);
+    expect(separatedStemMedia("rel_1/trk_1/vocals.mp3")).toEqual(mp3);
+    expect(separatedStemMedia("rel.flac/trk/vocals.mp3")).toEqual(mp3);
+    expect(separatedStemMedia("gs://bucket/vocals")).toEqual(mp3);
   });
 });
 

@@ -83,6 +83,10 @@ export const BACKGROUND_LOOPS = {
     kind: "reconciler",
     description: "Loudness curves of new and existing stems (#3033)",
   },
+  personalUploadSweep: {
+    kind: "reconciler",
+    description: "Listeners' own uploads: prepares streaming copies and deletes abandoned files",
+  },
   x402RefundWatchdog: { kind: "reconciler", description: "Stale x402 refund_due sweep" },
   agentReputationScheduler: { kind: "reconciler", description: "ERC-8004 reputation attestation sweep" },
   discoveryPopularityRefresh: { kind: "refresher", description: "Local discovery popularity refresh timer" },
