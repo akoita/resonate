@@ -208,6 +208,8 @@ describe("useDjUpNext (#2243)", () => {
       },
     });
     expect(nextPickEvents()).toHaveLength(1);
+    // Playing is not saving: the replacement stays out of the library.
+    expect(saveTracksMetadata).not.toHaveBeenCalled();
   });
 
   it("Not this reports a swap, so the match line keeps describing the batch", async () => {

@@ -2107,7 +2107,8 @@ describe("AgentSessionPanel", () => {
       const [queue, startIndex] = playQueue.mock.calls[0] as unknown as [LocalTrack[], number];
       expect(queue.map((entry) => entry.id)).toEqual(["t-main", "t-extra"]);
       expect(startIndex).toBe(0);
-      expect(saveTracksMetadata).toHaveBeenCalledWith(queue, "remote");
+      // Playing is not saving: the library holds only what the listener chose to keep.
+      expect(saveTracksMetadata).not.toHaveBeenCalled();
     });
 
     it("gives the first picks their reasons from Session History", async () => {

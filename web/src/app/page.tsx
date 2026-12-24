@@ -65,7 +65,7 @@ import { HomePlayHero } from "../components/home/HomePlayHero";
 import { dayNumber, firstListenSet } from "../lib/firstListen";
 import EmailPromptCard from "../components/email/EmailPromptCard";
 import { DeferredMount } from "../components/system/DeferredMount";
-import { type LocalTrack, saveTracksMetadata } from "../lib/localLibrary";
+import type { LocalTrack } from "../lib/localLibrary";
 import { usePlayer } from "../lib/playerContext";
 import { rememberHomeAttribution } from "../lib/homeAttribution";
 import {
@@ -794,7 +794,6 @@ export default function Home() {
     try {
       const queue = buildVibeQueue(feedRecommendations, filteredReleases);
       if (queue.length > 0) {
-        await saveTracksMetadata(queue, "remote");
         await playQueue(queue, 0);
       }
 
