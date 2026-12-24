@@ -362,10 +362,10 @@ export class StemResultSubscriber implements OnModuleInit, OnModuleDestroy {
     }
 
     // Emit 'complete' stage
-    // A result that names stems but stores none is a failure, for a first
+    // A result that stores no separated stem is a failure, for a first
     // upload as for a replacement: publishing the track with the original
     // alone hides the fault until someone opens the stems.
-    if (totalStems > 0 && !stems.some((stem) => stem.type !== "original")) {
+    if (!stems.some((stem) => stem.type !== "original")) {
       await this.processFailedSeparation({ ...result, status: "failed", error: "No separated stems could be stored" });
       return;
     }
