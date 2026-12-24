@@ -1,5 +1,6 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,6 +38,7 @@ type CatalogActionItem = DiscoveryJournalPendingItem | DiscoveryJournalNewReleas
 export default function SonicRadarPage() {
     const tCommon = useTranslations("Common");
     const tJournal = useTranslations("Journal");
+    const say = useKnownText();
     const locale = useLocale();
     const { journal, isLoading, error, refetch } = useDiscoveryJournal();
     const router = useRouter();
@@ -209,7 +211,7 @@ export default function SonicRadarPage() {
                 ) : error && !journal ? (
                     <section className="sonic-radar-empty">
                         <h2>{tJournal("page.loadFailed")}</h2>
-                        <p>{error}</p>
+                        <p>{say(error)}</p>
                         <button type="button" className="ui-btn ui-btn-primary" onClick={() => void refetch()}>
                             {tCommon("tryAgain")}
                         </button>

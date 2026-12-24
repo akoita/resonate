@@ -1,6 +1,6 @@
-import { privateMetadata } from "../../lib/seo";
+import { privatePageMetadata } from "../../i18n/pageMetadata";
 
-export const metadata = privateMetadata({ title: "Sonic Radar" });
+export const generateMetadata = privatePageMetadata("sonicRadar");
 
 export default function SonicRadarLayout({ children }: { children: React.ReactNode }) {
   return children;

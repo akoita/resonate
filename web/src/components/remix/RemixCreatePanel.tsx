@@ -516,7 +516,7 @@ export function BeatMakerView({
                     type="button"
                     aria-pressed={beat ? active : undefined}
                     disabled={locked}
-                    title={preset.description}
+                    title={say(preset.description)}
                     className={`rounded-md border px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-beat-preset remix-beat-preset-${preset.id} ${
                       active
                         ? "border-ds-primary/60 bg-ds-primary-container/15 text-ds-primary"
@@ -1428,7 +1428,7 @@ function CreateCards(props: CreateCardsProps) {
                   onClick={() => onApplyRecipe(recipe.id)}
                 >
                   <span className="block text-sm text-zinc-200">{say(recipe.label)}</span>
-                  <span className="block text-xs text-zinc-500">{recipe.description}</span>
+                  <span className="block text-xs text-zinc-500">{say(recipe.description)}</span>
                 </button>
               ))}
             </div>
@@ -1492,7 +1492,7 @@ function VibeStarters({
               type="button"
               disabled={locked}
               aria-pressed={active}
-              title={vibe.description}
+              title={say(vibe.description)}
               className={`rounded-md border px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-vibe-btn remix-vibe-${vibe.id} ${
                 active
                   ? "border-ds-primary/60 bg-ds-primary-container/15 text-ds-primary"
@@ -1719,7 +1719,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                   id={intentDescriptionId}
                   className="mt-2 text-xs text-zinc-500 remix-intent-description"
                 >
-                  {activeIntent.description}
+                  {say(activeIntent.description)}
                 </p>
               )}
 

@@ -271,7 +271,7 @@ function VibeCards({
               }}
             >
               <span className="remix-play-vibe-name">{say(vibe.label)}</span>
-              <span className="remix-play-vibe-desc">{vibe.description}</span>
+              <span className="remix-play-vibe-desc">{say(vibe.description)}</span>
               {suggested && <span className="remix-play-vibe-badge">{t("play.tryFirst")}</span>}
               {active && <span className="remix-play-vibe-badge">{t("play.on")}</span>}
               {auditioning && !active && (
@@ -302,6 +302,7 @@ export function MoodPad({
   onCommit?(point: MoodPoint): void;
 }) {
   const t = useTranslations("Remix");
+  const say = useKnownText();
   const padRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const labelId = useId();
@@ -336,7 +337,7 @@ export function MoodPad({
   };
   const left = `${Number((((value.x + 1) / 2) * 100).toFixed(2))}%`;
   const top = `${Number((((1 - value.y) / 2) * 100).toFixed(2))}%`;
-  const text = moodLabel(value);
+  const text = say(moodLabel(value));
   return (
     <div className="remix-mood">
       <div id={labelId} className="remix-mood-title">
