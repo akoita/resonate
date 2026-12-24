@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import { summarizeProcessingFailure } from "./processingFailure";
 
@@ -16,6 +17,7 @@ export function ProcessingFailureCallout({
   onRetry,
   onViewDiagnostics,
 }: ProcessingFailureCalloutProps) {
+  const t = useTranslations("ReleasePage");
   const failure = summarizeProcessingFailure(error);
 
   return (
@@ -33,11 +35,11 @@ export function ProcessingFailureCallout({
       <div className="processing-failure-callout__actions">
         {canRetry && (
           <Button className="processing-failure-callout__retry" onClick={onRetry}>
-            Retry Processing
+            {t("retryProcessing")}
           </Button>
         )}
         <Button variant="ghost" className="processing-failure-callout__diagnostics" onClick={onViewDiagnostics}>
-          View Diagnostics
+          {t("viewDiagnostics")}
         </Button>
       </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { HTMLAttributes, MouseEvent, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { formatDuration } from "../../lib/metadataExtractor";
 
 /**
@@ -34,6 +35,7 @@ export function PlaylistHero({
     /** Owner only: the title becomes a button that renames the playlist. */
     onRename?: () => void;
 }) {
+    const t = useTranslations("PlaylistDetail");
     return (
         <div className="pl-hero glass-panel">
             <div className="pl-hero-art">
@@ -48,7 +50,7 @@ export function PlaylistHero({
                 <div className="pl-hero-label">{label}</div>
                 <h1 className="pl-hero-title">
                     {onRename ? (
-                        <button type="button" className="pl-hero-rename" onClick={onRename} title="Rename playlist">
+                        <button type="button" className="pl-hero-rename" onClick={onRename} title={t("rename")}>
                             {name}
                         </button>
                     ) : (
@@ -103,12 +105,13 @@ export function RowMenuButton({
      */
     tabbable?: boolean;
 }) {
+    const t = useTranslations("PlaylistDetail");
     return (
         <button
             type="button"
             className={`pl-track-menu-btn${expanded ? " is-open" : ""}`}
             aria-label={label}
-            title="More options"
+            title={t("moreOptions")}
             aria-haspopup="menu"
             aria-expanded={expanded}
             tabIndex={tabbable ? undefined : -1}

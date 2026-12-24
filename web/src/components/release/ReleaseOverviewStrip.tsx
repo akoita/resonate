@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 type ReleaseOverviewItem = {
   label: string;
   value: string;
@@ -13,8 +15,9 @@ type ReleaseOverviewStripProps = {
 };
 
 export function ReleaseOverviewStrip({ items }: ReleaseOverviewStripProps) {
+  const t = useTranslations("ReleasePage");
   return (
-    <div className="release-overview-strip" aria-label="Release summary">
+    <div className="release-overview-strip" aria-label={t("summary")}>
       {items.map((item) =>
         item.onClick ? (
           <button

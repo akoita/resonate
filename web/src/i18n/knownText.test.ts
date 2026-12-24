@@ -57,7 +57,8 @@ describe("known sentences", () => {
     // The code may build a sentence from parts, so a few words in a row are enough.
     const lost = Object.keys(knownFr).filter((english) => {
       const words = english.replace(/’/g, "'").split(/\s+/);
-      const run = words.length <= 2 ? 1 : words.length > 8 ? 4 : 2;
+      const literal = Math.max(...english.replace(/\{\w+\}\S*/g, "|").split("|").map((part) => part.trim().split(/\s+/).length));
+      const run = Math.min(literal, words.length <= 2 ? 1 : words.length > 8 ? 4 : 2);
       return !words.some((_, start) => {
         const part = words.slice(start, start + run);
         return part.length === run && !part.some((word) => /[{}]/.test(word)) && source.includes(part.join(" ").replace(/\.$/, ""));
