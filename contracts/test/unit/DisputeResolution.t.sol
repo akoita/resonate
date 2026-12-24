@@ -381,6 +381,55 @@ contract DisputeResolutionTest is Test, IDisputeResolutionEvents {
         dr.appeal(1, creator);
     }
 
+    function test_Appeal_AllowedUntilWindowEnds() public {
+        dr.fileDispute(42, reporter, creator, "ipfs://e1");
+        vm.prank(admin);
+        dr.resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+
+        vm.warp(block.timestamp + dr.APPEAL_WINDOW());
+        assertFalse(dr.isFinal(1));
+        dr.appeal(1, reporter);
+        assertEq(dr.getDispute(1).appealCount, 1);
+    }
+
+    function test_Appeal_RevertAfterWindow() public {
+        dr.fileDispute(42, reporter, creator, "ipfs://e1");
+        vm.prank(admin);
+        dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        uint256 closesAt = block.timestamp + dr.APPEAL_WINDOW();
+
+        vm.warp(closesAt + 1);
+        assertTrue(dr.isFinal(1));
+        vm.expectRevert(abi.encodeWithSelector(IDisputeResolutionEvents.AppealWindowClosed.selector, 1, closesAt));
+        dr.appeal(1, creator);
+    }
+
+    function test_IsFinal_States() public {
+        dr.fileDispute(42, reporter, creator, "ipfs://e1");
+        assertFalse(dr.isFinal(1)); // not resolved
+
+        vm.prank(admin);
+        dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        assertFalse(dr.isFinal(1)); // window open
+
+        dr.appeal(1, creator);
+        assertFalse(dr.isFinal(1)); // appealed, pending
+
+        vm.prank(admin);
+        dr.resolve(1, IDisputeResolutionEvents.Outcome.Rejected);
+        assertFalse(dr.isFinal(1)); // one appeal left
+
+        dr.appeal(1, reporter);
+        vm.prank(admin);
+        dr.resolve(1, IDisputeResolutionEvents.Outcome.Upheld);
+        assertTrue(dr.isFinal(1)); // appeals used up
+
+        dr.fileDispute(43, reporter, creator, "ipfs://e2");
+        vm.prank(admin);
+        dr.resolve(2, IDisputeResolutionEvents.Outcome.Inconclusive);
+        assertTrue(dr.isFinal(2)); // cannot be appealed
+    }
+
     function test_Appeal_RevertNotLosingParty() public {
         dr.fileDispute(42, reporter, creator, "ipfs://e1");
         vm.prank(admin);
