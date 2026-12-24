@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { useFocusContainment } from "../ui/useFocusContainment";
 import {
     getArtworkUrl,
@@ -18,6 +19,7 @@ import { getLocalFileLocation, revealInFilePicker, type LocalFileLocation } from
 import { describeFilled, fillEmptyFields } from "../../lib/albumLookup";
 import { AlbumLookup } from "./AlbumLookup";
 import "../../styles/local-file-dialogs.css";
+import type { Translator } from "../../i18n/translator";
 
 /** The frame shared by the dialogs about the listener's own files. */
 export function DialogShell({
@@ -67,6 +69,8 @@ export function DialogShell({
 
 /** "File location": the path inside the added folder, and a way to open that folder. */
 export function FileLocationDialog({ track, onClose }: { track: LocalTrack; onClose: () => void }) {
+    const t = useTranslations("LocalFile");
+    const tErrorDetails = useTranslations("ErrorDetails");
     const [location, setLocation] = useState<LocalFileLocation | null>(null);
     const [note, setNote] = useState<string | null>(null);
 
@@ -80,9 +84,9 @@ export function FileLocationDialog({ track, onClose }: { track: LocalTrack; onCl
         if (!location) return;
         try {
             await navigator.clipboard.writeText(location.displayPath);
-            setNote("Path copied.");
+            setNote(t("copied"));
         } catch {
-            setNote("Your browser blocked copying. Select the path and copy it instead.");
+            setNote(t("copyBlocked"));
         }
     };
 
@@ -90,43 +94,40 @@ export function FileLocationDialog({ track, onClose }: { track: LocalTrack; onCl
         if (!location?.handle) return;
         try {
             const opened = await revealInFilePicker(location.handle);
-            if (!opened) setNote("This browser can't open the folder. Use the path above.");
+            if (!opened) setNote(t("cannotOpen"));
         } catch {
-            setNote("The browser couldn't open that folder. The file may have moved.");
+            setNote(t("moved"));
         }
     };
 
     return (
         <DialogShell
-            title="File location"
+            title={t("location")}
             onClose={onClose}
             footer={(
                 <>
-                    <button type="button" className="local-file-dialog__btn" onClick={onClose}>Close</button>
+                    <button type="button" className="local-file-dialog__btn" onClick={onClose}>{tErrorDetails("close")}</button>
                     <button type="button" className="local-file-dialog__btn" onClick={copyPath} disabled={!location}>
-                        Copy path
+                        {t("copyPath")}
                     </button>
                     {location?.handle && (
                         <button type="button" className="local-file-dialog__btn local-file-dialog__btn--primary" onClick={openFolder}>
-                            Open folder
+                            {t("openFolder")}
                         </button>
                     )}
                 </>
             )}
         >
             <p className="local-file-dialog__label">{track.title}</p>
-            <code className="local-file-dialog__path">{location ? location.displayPath : "Looking for the file…"}</code>
+            <code className="local-file-dialog__path">{location ? location.displayPath : t("looking")}</code>
             {location && !location.handle && (
                 <p className="local-file-dialog__hint">
-                    This file is on another device. The path is inside the folder you added there.
+                    {t("otherDevice")}
                 </p>
             )}
             {location?.handle && (
                 <p className="local-file-dialog__hint">
-                    {location.folderName
-                        ? `The path starts at "${location.folderName}", the folder you added. Browsers don't show the drive or the folders above it.`
-                        : "Browsers don't show the drive or the folders above the one you added."}
-                    {" "}Open folder shows it in your system file picker.
+                    {t("pathNote", { isFolderName: (location.folderName) ? "yes" : "no", folderName: location.folderName ?? "" })}
                 </p>
             )}
             {note && <p className="local-file-dialog__note" role="status">{note}</p>}
@@ -136,43 +137,45 @@ export function FileLocationDialog({ track, onClose }: { track: LocalTrack; onCl
 
 export type EditMode = "track" | "tracks" | "album";
 
+type FormKey = Parameters<Translator<"LocalFile">>[0];
+
 type FieldSpec = {
     key: EditableLocalField;
-    label: string;
+    labelKey: FormKey;
     modes: EditMode[];
     numeric?: { min: number; max: number };
     /** Columns out of 6 on a wide screen; full width when unset. Per mode when it differs. */
     span?: number | Partial<Record<EditMode, number>>;
-    placeholder?: string;
+    placeholderKey?: FormKey;
 };
 
-const SECTIONS: Array<{ title: string; fields: FieldSpec[] }> = [
+const SECTIONS: Array<{ titleKey: FormKey; fields: FieldSpec[] }> = [
     {
-        title: "Track",
+        titleKey: "group.track",
         fields: [
-            { key: "title", label: "Title", modes: ["track"] },
-            { key: "artist", label: "Artist", modes: ["track", "tracks"], span: { tracks: 4 }, placeholder: "Main artist, feat. guests" },
-            { key: "trackNumber", label: "Track no.", modes: ["track"], numeric: { min: 1, max: 999 }, span: 2 },
-            { key: "discNumber", label: "Disc", modes: ["track", "tracks"], numeric: { min: 1, max: 99 }, span: 2 },
-            { key: "isrc", label: "ISRC", modes: ["track"], span: 2 },
+            { key: "title", labelKey: "field.title", modes: ["track"] },
+            { key: "artist", labelKey: "field.artist", modes: ["track", "tracks"], span: { tracks: 4 }, placeholderKey: "field.artistPlaceholder" },
+            { key: "trackNumber", labelKey: "field.trackNo", modes: ["track"], numeric: { min: 1, max: 999 }, span: 2 },
+            { key: "discNumber", labelKey: "field.disc", modes: ["track", "tracks"], numeric: { min: 1, max: 99 }, span: 2 },
+            { key: "isrc", labelKey: "field.isrc", modes: ["track"], span: 2 },
         ],
     },
     {
-        title: "Album",
+        titleKey: "group.album",
         fields: [
-            { key: "album", label: "Album", modes: ["track", "tracks", "album"] },
-            { key: "albumArtist", label: "Album artist", modes: ["track", "tracks", "album"] },
-            { key: "year", label: "Year", modes: ["track", "tracks", "album"], numeric: { min: 1000, max: 2999 }, span: 2, placeholder: "e.g. 2022" },
-            { key: "genre", label: "Genre", modes: ["track", "tracks", "album"], span: 4 },
+            { key: "album", labelKey: "field.album", modes: ["track", "tracks", "album"] },
+            { key: "albumArtist", labelKey: "field.albumArtist", modes: ["track", "tracks", "album"] },
+            { key: "year", labelKey: "field.year", modes: ["track", "tracks", "album"], numeric: { min: 1000, max: 2999 }, span: 2, placeholderKey: "field.yearPlaceholder" },
+            { key: "genre", labelKey: "field.genre", modes: ["track", "tracks", "album"], span: 4 },
         ],
     },
     {
-        title: "Credits",
+        titleKey: "group.credits",
         fields: [
-            { key: "composer", label: "Composer", modes: ["track", "tracks"], span: 3 },
-            { key: "producer", label: "Producer", modes: ["track", "tracks"], span: 3 },
-            { key: "label", label: "Label", modes: ["track", "tracks", "album"], span: 3 },
-            { key: "copyright", label: "℗ / © line", modes: ["track", "tracks", "album"], span: 3, placeholder: "℗ 2022 Label name" },
+            { key: "composer", labelKey: "field.composer", modes: ["track", "tracks"], span: 3 },
+            { key: "producer", labelKey: "field.producer", modes: ["track", "tracks"], span: 3 },
+            { key: "label", labelKey: "field.label", modes: ["track", "tracks", "album"], span: 3 },
+            { key: "copyright", labelKey: "field.copyright", modes: ["track", "tracks", "album"], span: 3, placeholderKey: "field.copyrightPlaceholder" },
         ],
     },
 ];
@@ -213,6 +216,7 @@ export function editFromForm(
     values: Record<string, string>,
     states: Record<string, FieldState>,
     mode: EditMode,
+    t: Translator<"LocalFile">,
 ): { edit: LocalTrackEdit } | { error: string } {
     const edit: Record<string, unknown> = {};
     for (const field of SECTIONS.flatMap((section) => section.fields)) {
@@ -224,7 +228,7 @@ export function editFromForm(
         if (field.numeric && value !== "") {
             const n = Number(value);
             if (!Number.isInteger(n) || n < field.numeric.min || n > field.numeric.max) {
-                return { error: `${field.label} must be a whole number from ${field.numeric.min} to ${field.numeric.max}.` };
+                return { error: t("wholeNumber", { label: t(field.labelKey), min: field.numeric.min, max: field.numeric.max }) };
             }
             edit[field.key] = n;
         } else {
@@ -261,6 +265,8 @@ export function EditLocalDetailsDialog({
     onClose: () => void;
     onSaved: (updated: LocalTrack[]) => void;
 }) {
+    const t = useTranslations("LocalFile");
+    const tCommon = useTranslations("Common");
     const first = tracks[0];
     const [states] = useState(() => initialFieldStates(tracks, mode));
     const [values, setValues] = useState<Record<string, string>>(
@@ -305,17 +311,17 @@ export function EditLocalDetailsDialog({
             () => {
                 if (cancelled) return;
                 setArtwork(null);
-                setError("That file isn't an image this browser can read.");
+                setError(t("notImage"));
             },
         );
         return () => { cancelled = true; };
-    }, [artwork]);
+    }, [artwork, t]);
 
     if (!first) return null;
 
     const count = tracks.length;
-    const files = `${count} file${count === 1 ? "" : "s"}`;
-    const heading = mode === "album" ? "Edit album" : mode === "tracks" ? `Edit ${count} tracks` : "Edit track";
+    const files = t("files", { count });
+    const heading = mode === "album" ? t("editAlbum") : mode === "tracks" ? t("editTracks", { count }) : t("editTrack");
     const subtitle = mode === "album"
         ? `${values.album || first.album || "Untitled album"} · ${files}`
         : mode === "tracks"
@@ -328,13 +334,13 @@ export function EditLocalDetailsDialog({
     ));
 
     const save = async () => {
-        const result = editFromForm(values, states, mode);
+        const result = editFromForm(values, states, mode, t);
         if ("error" in result) {
             setError(result.error);
             return;
         }
         if (mode === "track" && !values.title?.trim()) {
-            setError("A track needs a title.");
+            setError(t("needTitle"));
             return;
         }
         setBusy(true);
@@ -345,7 +351,7 @@ export function EditLocalDetailsDialog({
             onClose();
         } catch (err) {
             console.error("[Library] Failed to edit local file details:", err);
-            setError("Couldn't save. Check your connection and try again.");
+            setError(t("saveFailed"));
             setBusy(false);
         }
     };
@@ -360,26 +366,26 @@ export function EditLocalDetailsDialog({
             footer={(
                 <>
                     <p className="local-file-dialog__footnote">
-                        Saved in Resonate for your account, on every device. Your files on disk are not changed.
+                        {t("savedNote")}
                     </p>
-                    <button type="button" className="local-file-dialog__btn" onClick={onClose} disabled={busy}>Cancel</button>
+                    <button type="button" className="local-file-dialog__btn" onClick={onClose} disabled={busy}>{tCommon("cancel")}</button>
                     <button
                         type="button"
                         className="local-file-dialog__btn local-file-dialog__btn--primary"
                         onClick={save}
                         disabled={busy}
                     >
-                        {busy ? "Saving…" : mode === "track" ? "Save" : `Save ${files}`}
+                        {busy ? t("saving") : mode === "track" ? t("save") : t("saveFiles", { files })}
                     </button>
                 </>
             )}
         >
             <div className="local-file-dialog__header">
                 <div className="local-file-dialog__cover">
-                    <canvas ref={previewRef} role="img" aria-label="New cover" hidden={!showNewCover} />
+                    <canvas ref={previewRef} role="img" aria-label={t("newCover")} hidden={!showNewCover} />
                     {!showNewCover && currentCover && (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={currentCover} alt="Current cover" />
+                        <img src={currentCover} alt={t("currentCover")} />
                     )}
                     {!showNewCover && !currentCover && <CoverPlaceholder />}
                 </div>
@@ -397,16 +403,16 @@ export function EditLocalDetailsDialog({
                         }}
                     />
                     <label className="local-file-dialog__btn local-file-dialog__btn--small" htmlFor={`${ids}-art`}>
-                        {artwork || currentCover ? "Change cover" : "Add cover"}
+                        {artwork || currentCover ? t("changeCover") : t("addCover")}
                     </label>
-                    <span className="local-file-dialog__hint">The cover is kept on this device.</span>
+                    <span className="local-file-dialog__hint">{t("coverNote")}</span>
                 </div>
             </div>
             {visibleSections.map((section) => {
                 const fields = section.fields.filter((field) => field.modes.includes(mode));
                 return (
-                    <fieldset key={section.title} className="local-file-dialog__section">
-                        <legend>{section.title}</legend>
+                    <fieldset key={section.titleKey} className="local-file-dialog__section">
+                        <legend>{t(section.titleKey)}</legend>
                         <div className="local-file-dialog__grid">
                             {fields.map((field, index) => {
                                 const mixed = states[field.key]?.mixed;
@@ -416,12 +422,12 @@ export function EditLocalDetailsDialog({
                                         className="local-file-dialog__field"
                                         style={{ "--span": spanFor(field, mode) } as CSSProperties}
                                     >
-                                        <span>{field.label}</span>
+                                        <span>{t(field.labelKey)}</span>
                                         <input
                                             ref={section === visibleSections[0] && index === 0 ? firstFieldRef : undefined}
                                             value={values[field.key] ?? ""}
                                             inputMode={field.numeric ? "numeric" : undefined}
-                                            placeholder={mixed ? "Mixed" : field.placeholder}
+                                            placeholder={mixed ? t("mixed") : field.placeholderKey && t(field.placeholderKey)}
                                             required={field.key === "title"}
                                             disabled={busy}
                                             onChange={(e) => {
@@ -433,7 +439,7 @@ export function EditLocalDetailsDialog({
                                 );
                             })}
                         </div>
-                        {mode === "album" && section.title === "Album" && (
+                        {mode === "album" && section.titleKey === "group.album" && (
                             <AlbumLookup
                                 artist={values.albumArtist || first.artist || ""}
                                 album={values.album ?? ""}
@@ -443,8 +449,8 @@ export function EditLocalDetailsDialog({
                                     const result = fillEmptyFields(values, (key) => Boolean(states[key]?.mixed), details);
                                     setValues(result.values);
                                     return result.filled.length > 0
-                                        ? `${describeFilled(result.filled)} Check it, then save.`
-                                        : "Nothing to fill: year, genre and label already have values, or MusicBrainz has none.";
+                                        ? t("checkThenSave", { describeFilled: describeFilled(result.filled, t) })
+                                        : t("nothingToFill");
                                 }}
                             />
                         )}
@@ -453,7 +459,7 @@ export function EditLocalDetailsDialog({
             })}
             {anyMixed && (
                 <p className="local-file-dialog__hint">
-                    Fields marked Mixed differ between these tracks. Leave them empty to keep each track&apos;s own value.
+                    {t("mixedNote")}
                 </p>
             )}
             {error && <p className="local-file-dialog__note local-file-dialog__note--error" role="alert">{error}</p>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     Playlist,
     PlaylistFolder,
@@ -29,6 +30,7 @@ export function PlaylistSidebar({
     onSelectPlaylist,
     activePlaylistId,
 }: PlaylistSidebarProps) {
+    const t = useTranslations("Playlists");
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [folders, setFolders] = useState<PlaylistFolder[]>([]);
     const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -68,11 +70,11 @@ export function PlaylistSidebar({
     };
 
     const handleCreateFolder = () => {
-        setNamingState({ isOpen: true, title: "New Folder", type: "folder" });
+        setNamingState({ isOpen: true, title: t("newFolder"), type: "folder" });
     };
 
     const handleCreatePlaylist = () => {
-        setNamingState({ isOpen: true, title: "New Playlist", type: "playlist" });
+        setNamingState({ isOpen: true, title: t("newPlaylist"), type: "playlist" });
     };
 
     const handleNamingConfirm = async (name: string) => {
@@ -83,21 +85,21 @@ export function PlaylistSidebar({
         try {
             if (currentType === "folder") {
                 await createFolder(name);
-                addToast({ type: "success", title: "Folder Created", message: `Folder "${name}" created` });
+                addToast({ type: "success", title: t("folderCreated"), message: t("folderCreatedBody", { name }) });
             } else if (currentType === "playlist") {
                 await createPlaylist(name);
-                addToast({ type: "success", title: "Playlist Created", message: `Playlist "${name}" created` });
+                addToast({ type: "success", title: t("created"), message: t("createdBody", { name }) });
             } else if (currentType === "rename-folder" && namingState.id) {
                 await renameFolder(namingState.id, name);
-                addToast({ type: "success", title: "Folder Renamed", message: `Folder renamed to "${name}"` });
+                addToast({ type: "success", title: t("folderRenamed"), message: t("folderRenamedBody", { name }) });
             } else if (currentType === "rename-playlist" && namingState.id) {
                 await renamePlaylist(namingState.id, name);
-                addToast({ type: "success", title: "Playlist Renamed", message: `Playlist renamed to "${name}"` });
+                addToast({ type: "success", title: t("renamed"), message: t("renamedBody", { name }) });
             }
             await loadData();
         } catch (error) {
             console.error("Action failed:", error);
-            addToast({ type: "error", title: "Error", message: "Action failed" });
+            addToast({ type: "error", title: t("error"), message: t("actionFailed") });
         }
     };
 
@@ -105,7 +107,7 @@ export function PlaylistSidebar({
         e.stopPropagation();
         setNamingState({
             isOpen: true,
-            title: "Rename Folder",
+            title: t("renameFolder"),
             type: "rename-folder",
             id: folderId,
             initialValue: currentName
@@ -114,7 +116,7 @@ export function PlaylistSidebar({
 
     const handleDeleteFolder = async (e: React.MouseEvent, folderId: string, name: string) => {
         e.stopPropagation();
-        if (confirm(`Delete folder "${name}"? Playlists will be moved to the root level.`)) {
+        if (confirm(t("deleteFolder", { name }))) {
             await deleteFolder(folderId, true);
             await loadData();
         }
@@ -124,7 +126,7 @@ export function PlaylistSidebar({
         e.stopPropagation();
         setNamingState({
             isOpen: true,
-            title: "Rename Playlist",
+            title: t("renamePlaylist"),
             type: "rename-playlist",
             id: p.id,
             initialValue: p.name
@@ -133,7 +135,7 @@ export function PlaylistSidebar({
 
     const handleDeletePlaylist = async (e: React.MouseEvent, p: Playlist) => {
         e.stopPropagation();
-        if (confirm(`Delete playlist "${p.name}"?`)) {
+        if (confirm(t("deletePlaylist", { name: p.name }))) {
             await deletePlaylist(p.id);
             await loadData();
         }
@@ -158,8 +160,8 @@ export function PlaylistSidebar({
             if (result) {
                 addToast({
                     type: "success",
-                    title: "Tracks Added",
-                    message: `Added to ${result.name}`,
+                    title: t("tracksAdded"),
+                    message: t("tracksAddedBody", { name: result.name }),
                 });
                 await loadData();
             }
@@ -171,19 +173,19 @@ export function PlaylistSidebar({
     return (
         <div className="playlist-sidebar">
             <div className="sidebar-header">
-                <h3 className="sidebar-title">Your Playlists</h3>
+                <h3 className="sidebar-title">{t("yours")}</h3>
                 <div className="sidebar-header-actions">
-                    <button className="sidebar-action-btn" onClick={handleCreatePlaylist} title="New Playlist">
+                    <button className="sidebar-action-btn" onClick={handleCreatePlaylist} title={t("newPlaylist")}>
                         🎶+
                     </button>
-                    <button className="sidebar-action-btn" onClick={handleCreateFolder} title="New Folder">
+                    <button className="sidebar-action-btn" onClick={handleCreateFolder} title={t("newFolder")}>
                         📁+
                     </button>
                 </div>
             </div>
             <div className="sidebar-list custom-scrollbar">
                 {playlists.length === 0 && folders.length === 0 ? (
-                    <div className="sidebar-empty">No playlists</div>
+                    <div className="sidebar-empty">{t("none")}</div>
                 ) : (
                     <>
                         {/* Folders */}
@@ -201,8 +203,8 @@ export function PlaylistSidebar({
                                         <span className="sidebar-item-icon">{isExpanded ? "📂" : "📁"}</span>
                                         <span className="sidebar-item-name">{folder.name}</span>
                                         <div className="sidebar-item-actions ml-auto">
-                                            <button onClick={(e) => handleRenameFolder(e, folder.id, folder.name)} title="Rename">✏️</button>
-                                            <button onClick={(e) => handleDeleteFolder(e, folder.id, folder.name)} title="Delete">🗑️</button>
+                                            <button onClick={(e) => handleRenameFolder(e, folder.id, folder.name)} title={t("rename")}>✏️</button>
+                                            <button onClick={(e) => handleDeleteFolder(e, folder.id, folder.name)} title={t("delete")}>🗑️</button>
                                         </div>
                                         <span className="sidebar-item-count">{folderPlaylists.length}</span>
                                     </div>
@@ -226,8 +228,8 @@ export function PlaylistSidebar({
                                                     <span className="sidebar-item-icon">🎶</span>
                                                     <span className="sidebar-item-name">{p.name}</span>
                                                     <div className="sidebar-item-actions ml-auto">
-                                                        {!isReadOnlyPlaylist(p) && <button onClick={(e) => handleRenamePlaylist(e, p)} title="Rename">✏️</button>}
-                                                        <button onClick={(e) => handleDeletePlaylist(e, p)} title="Delete">🗑️</button>
+                                                        {!isReadOnlyPlaylist(p) && <button onClick={(e) => handleRenamePlaylist(e, p)} title={t("rename")}>✏️</button>}
+                                                        <button onClick={(e) => handleDeletePlaylist(e, p)} title={t("delete")}>🗑️</button>
                                                     </div>
                                                 </div>
                                             ))}
@@ -255,8 +257,8 @@ export function PlaylistSidebar({
                                 <span className="sidebar-item-icon">🎶</span>
                                 <span className="sidebar-item-name">{p.name}</span>
                                 <div className="sidebar-item-actions ml-auto">
-                                    {!isReadOnlyPlaylist(p) && <button onClick={(e) => handleRenamePlaylist(e, p)} title="Rename">✏️</button>}
-                                    <button onClick={(e) => handleDeletePlaylist(e, p)} title="Delete">🗑️</button>
+                                    {!isReadOnlyPlaylist(p) && <button onClick={(e) => handleRenamePlaylist(e, p)} title={t("rename")}>✏️</button>}
+                                    <button onClick={(e) => handleDeletePlaylist(e, p)} title={t("delete")}>🗑️</button>
                                 </div>
                             </div>
                         ))}
@@ -268,7 +270,7 @@ export function PlaylistSidebar({
                 isOpen={namingState.isOpen}
                 title={namingState.title}
                 initialValue={namingState.initialValue}
-                placeholder="Enter name..."
+                placeholder={t("enterName")}
                 onConfirm={handleNamingConfirm}
                 onCancel={() => setNamingState(prev => ({ ...prev, isOpen: false }))}
             />

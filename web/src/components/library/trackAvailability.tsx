@@ -1,6 +1,7 @@
 "use client";
 
 import type { TrackAvailability } from "../../lib/api";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * #1793 — what a listener sees when a track they saved cannot be streamed.
@@ -174,16 +175,17 @@ export function queueableTracks<T extends AvailabilityBearing>(entries: readonly
  * it survives a screen reader and a high-contrast theme.
  */
 export function TrackUnavailableNote({ availability }: { availability: ResolvedAvailability }) {
+  const say = useKnownText();
   if (availability.playable || !availability.label) return null;
   return (
     <span className="track-unavailable-note">
-      <span className="pl-public-unplayable-tag">{availability.label}</span>
+      <span className="pl-public-unplayable-tag">{say(availability.label)}</span>
       {availability.reason ? (
         <span
           className="track-unavailable-reason"
           style={{ marginLeft: "0.4rem", fontSize: "0.78em", opacity: 0.75 }}
         >
-          {availability.reason}
+          {say(availability.reason)}
         </span>
       ) : null}
     </span>

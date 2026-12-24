@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { PricingTemplates, PricingTemplate } from "./PricingTemplates";
 import { PayoutSplitPreview } from "./PayoutSplitPreview";
 import { useAuth } from "../auth/AuthProvider";
@@ -43,10 +44,10 @@ const STEM_EMOJI: Record<string, string> = {
 };
 
 const DURATION_OPTIONS = [
-  { label: "7 days", value: 7 },
-  { label: "30 days", value: 30 },
-  { label: "90 days", value: 90 },
-  { label: "Permanent", value: 0 },
+  { labelKey: "days7" as const, value: 7 },
+  { labelKey: "days30" as const, value: 30 },
+  { labelKey: "days90" as const, value: 90 },
+  { labelKey: "permanent" as const, value: 0 },
 ];
 
 const DEFAULT_PRICING: StemPricingState = {
@@ -64,6 +65,8 @@ interface StemPricingPanelProps {
 }
 
 export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
+  const tStemPricing = useTranslations("StemPricing");
+  const tLabels = useTranslations("Labels");
   const { token } = useAuth();
   const { addToast } = useToast();
 
@@ -193,8 +196,8 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
           const data = await res.json();
           addToast({
             type: "success",
-            title: "Pricing Saved",
-            message: `Updated pricing for ${data.updated} stems`,
+            title: tStemPricing("saved"),
+            message: tStemPricing("savedBody", { count: data.updated }),
           });
         }
       } catch {
@@ -216,11 +219,11 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
           ),
         );
         const allOk = results.every((r) => r.ok);
-        if (!allOk) throw new Error("Some stems failed to save");
+        if (!allOk) throw new Error(tStemPricing("someFailed"));
         addToast({
           type: "success",
-          title: "Pricing Saved",
-          message: `Updated pricing for ${results.length} stems`,
+          title: tStemPricing("saved"),
+          message: tStemPricing("savedBody", { count: results.length }),
         });
       }
 
@@ -229,14 +232,14 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
       console.error(err);
       addToast({
         type: "error",
-        title: "Save Failed",
-        message: "Could not save pricing. Please try again.",
+        title: tStemPricing("saveFailed"),
+        message: tStemPricing("saveFailedBody"),
       });
     } finally {
       setSaving(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, stemPricing, tracks, releaseId, addToast]);
+  }, [token, stemPricing, tracks, releaseId, addToast, tStemPricing]);
 
   const toggleTrack = useCallback((trackId: string) => {
     setExpandedTracks((prev) => {
@@ -257,8 +260,8 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
     <section className="stem-pricing-section glass-panel">
       <div className="stem-pricing-header">
         <div>
-          <h3>💰 Stem Pricing &amp; Licensing</h3>
-          <p>Set per-play pricing and one-time license fees for remix &amp; commercial use</p>
+          <h3>{tStemPricing("title")}</h3>
+          <p>{tStemPricing("lead")}</p>
         </div>
       </div>
 
@@ -292,7 +295,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                   </span>
                 </div>
                 <span className="stem-pricing-track-count">
-                  {track.stems.length} stems
+                  {tLabels("count.stems", { count: track.stems.length })}
                 </span>
               </button>
 
@@ -301,7 +304,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                   {/* Per-track template quick-apply */}
                   {tracks.length > 1 && templates.length > 0 && (
                     <div className="stem-pricing-track-templates">
-                      <span className="track-template-label">Apply template:</span>
+                      <span className="track-template-label">{tStemPricing("template")}</span>
                       {templates.map((t) => (
                         <button
                           key={t.id}
@@ -337,7 +340,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                           </div>
 
                           <div className="pricing-control">
-                            <label>Per-Play (USD)</label>
+                            <label>{tStemPricing("perPlay")}</label>
                             <input
                               type="number"
                               min={0}
@@ -365,7 +368,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                           </div>
 
                           <div className="pricing-control">
-                            <label>Remix License (USD)</label>
+                            <label>{tStemPricing("remix")}</label>
                             <input
                               type="number"
                               min={0}
@@ -381,7 +384,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                           </div>
 
                           <div className="pricing-control">
-                            <label>Commercial License (USD)</label>
+                            <label>{tStemPricing("commercial")}</label>
                             <input
                               type="number"
                               min={0}
@@ -422,7 +425,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
       <div className="duration-control-wrapper">
         <span className="duration-icon">⏱️</span>
         <div className="pricing-control" style={{ flex: 1, maxWidth: 260 }}>
-          <label>Listing Duration</label>
+          <label>{tStemPricing("duration")}</label>
           <select
             value={previewPricing.listingDurationDays ?? 0}
             onChange={(e) => {
@@ -434,7 +437,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
             }}
           >
             {DURATION_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
+              <option key={opt.value} value={opt.value}>{tStemPricing(opt.labelKey)}</option>
             ))}
           </select>
         </div>
@@ -456,7 +459,7 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
           disabled={!dirty || saving}
           onClick={saveAll}
         >
-          {saving ? "Saving..." : "Save Pricing"}
+          {saving ? tStemPricing("saving") : tStemPricing("save")}
         </button>
       </div>
     </section>
