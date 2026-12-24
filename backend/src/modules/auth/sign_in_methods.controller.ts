@@ -44,6 +44,14 @@ export class SignInMethodsController {
     return this.emailSigners.add(req.user.userId, body);
   }
 
+  /** Forgets the email sign-in once the chain shows the account removed it. */
+  @Delete("me/sign-in-methods/email")
+  @UseGuards(AuthGuard("jwt"))
+  @Throttle({ default: { limit: 10, ttl: seconds(60) } })
+  removeEmail(@Req() req: { user: { userId: string } }) {
+    return this.emailSigners.remove(req.user.userId);
+  }
+
   /**
    * Public, for the sign-in window: which account an email signer was added
    * to. It grants nothing; sign-in still proves a signature against the account.

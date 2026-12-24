@@ -980,11 +980,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "sign-in-and-lost-device",
     title: "Sign in on any device, and if you lose one",
     summary:
-      "How the sign-in window works, how to keep several accounts apart, how to add email sign-in to a passkey account, and what to do when a device is lost.",
+      "How the sign-in window works, how to keep several accounts apart, how to add, change or remove email sign-in on a passkey account, and what to do when a device is lost.",
     category: "account",
     audiences: ["everyone"],
     status: "partial",
-    keywords: ["sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
+    keywords: ["change email sign-in", "remove email sign-in", "replace email", "lost mailbox", "sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
     sections: [
       {
         id: "ways-in",
@@ -1103,6 +1103,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "change-email",
+        heading: "Change or remove the email way in",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "On a passkey account, your passkey approves any change to the email way in. Sign in with your passkey first, then open Settings → Sign-in methods.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Use another email", description: "Your passkey removes the current address, then you add the new one as in Add email sign-in. Until you finish, your passkey is the only way in." },
+              { term: "Remove email sign-in", description: "The code stops opening your account and your passkey becomes the only way in." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Each change takes one approval with your passkey and up to a minute. Keep the page open.",
+              "We send you a notice for every change, so you would notice one you did not make.",
+              "Lost the mailbox? Sign in with your passkey and choose Use another email.",
+            ],
+          },
+        ],
+      },
+      {
         id: "new-device",
         heading: "Signing in on a new device",
         blocks: [
@@ -1147,7 +1172,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Replacing a lost passkey, or removing or changing the email way in. These will come with a waiting period and a notice, so nobody can swap your ways in unnoticed.",
+              "A waiting period before a change to your ways in takes effect, with a way to cancel it. For now a change applies at once, and you get a notice.",
               "Signing out other devices from Settings.",
               "Google sign-in.",
               "Quick checkout when signed in with email. The standard checkout works.",
@@ -1157,7 +1182,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     appLinks: [
-      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in and add email sign-in." },
+      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in, and add, change or remove email sign-in." },
       { label: "Email notices", href: "/settings?section=email", description: "The address for required notices, separate from sign-in." },
     ],
     related: ["getting-started", "smart-wallet", "troubleshooting"],

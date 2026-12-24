@@ -56,6 +56,29 @@ payout or price changes.
   waiting period for changes are tracked in #2878 and #2879 and come before
   real money.
 
+## Replace or remove the email on a passkey account
+
+- **Use another email / Remove email sign-in** (Settings → Sign-in methods,
+  in a session opened with the passkey, after a confirmation): the passkey
+  approves one transaction, Kernel `uninstallValidation` of the ECDSA
+  validator (`emailSignerRemoveData` in `web/src/lib/addEmailSignIn.ts`), and
+  the email code stops opening the account. Replacing then opens the add form
+  for the new address, which the passkey approves as before. A lost mailbox is
+  replaced this way.
+- `DELETE /me/sign-in-methods/email` forgets the method only after the
+  validator's storage on chain no longer shows a recorded signer
+  (`still_installed` otherwise); a chain that cannot be read leaves it listed.
+  It is audited as `auth.sign_in_method_removed` and sends the removal notice.
+- An email signer the chain shows but the list does not (an earlier try that
+  stopped half way) is removed by the passkey before a new email is installed,
+  so it cannot stay a hidden way in.
+- A session opened with the emailed code is told to sign in with the passkey
+  to change the email. The email validator is the root key of accounts created
+  with email, which Kernel refuses to uninstall, so this only removes a second
+  key.
+- Tests: `email_sign_in_signer.integration.spec.ts`, `addEmailSignIn.test.ts`,
+  `ManageEmailSignIn.test.tsx`, `SignInMethodsPanel.test.tsx`.
+
 ## A passkey on an account created with email
 
 - **Add a passkey** (Settings → Sign-in methods, in a session opened with the
@@ -100,7 +123,7 @@ payout or price changes.
 
 ## A notice for every change (#2878)
 
-Adding an email sign-in, and adding or removing a passkey, sends the person a
+Adding or removing an email sign-in or a passkey sends the person a
 service notice: in the app and, as a required category, to their confirmed
 email address (`NoticeService.notifySignInMethodChange`, see
 [Platform notices](platform_notices.md)). It says what changed and what to do
@@ -130,8 +153,9 @@ after losing a device. Screenshots come from the sign-in capture pass
 
 ## Not yet (tracked in #2877 and the sprint plan)
 
-- Removing or replacing the email method, and renaming a passkey. Removal
-  comes with the waiting period for changes (#2878).
+- Renaming a passkey (#2875).
+- The waiting period and cancel option for changes (#2878). Until then a
+  removal applies as soon as the chain shows it, with a notice.
 - Quick checkout when signed in with email (standard checkout works).
 - Showing which device holds a passkey.
 
