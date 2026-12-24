@@ -128,6 +128,10 @@ contract CurationRewardsHandler is Test {
         try cr.processAppealOutcome(id) {} catch {}
     }
 
+    function warp(uint256 secondsForward) external {
+        vm.warp(block.timestamp + bound(secondsForward, 1 hours, 20 days));
+    }
+
     function _dispute(uint256 seed) internal view returns (uint256 id, bool ok) {
         uint256 count = dr.disputeCount();
         if (count == 0) return (0, false);

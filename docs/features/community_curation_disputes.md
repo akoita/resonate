@@ -92,7 +92,7 @@ Orchestrates the economic layer:
 | `processRejection()`    | Slashes counter-stake → creator after `Rejected` |
 | `processInconclusive()` | Refunds counter-stake after `Inconclusive`       |
 
-A counter-stake is paid out at most once per dispute (`counterStakeSettled`). After an appeal, the payout call for the new outcome still records the outcome and the reputation change, but it pays zero for a counter-stake that an earlier ruling already paid. A new appeal first settles any appeal stake still pending from the previous round against the current ruling, so each appeal stake goes back to, or is taken from, the party that deposited it.
+The losing party can appeal a ruling within **14 days** of it (`DisputeResolution.APPEAL_WINDOW`); after that `appeal()` reverts with `AppealWindowClosed`. Counter-stake payouts (`claimBounty`, `processRejection`, `processInconclusive`) wait until the ruling is final (`DisputeResolution.isFinal`): the appeal window has closed, both appeals are used, or the outcome is `Inconclusive`, which cannot be appealed. Before that they revert with `AppealWindowOpen`, so a reporter or creator waits up to 14 days after an `Upheld` or `Rejected` ruling to be paid, and an appeal that overturns a ruling pays the side that won the final one. A counter-stake is still paid at most once per dispute (`counterStakeSettled`). A new appeal first settles any appeal stake still pending from the previous round against the current ruling, so each appeal stake goes back to, or is taken from, the party that deposited it.
 
 Counter-stake starts at **20% of the creator's stake** (`counterStakeBps = 2000`, admin-configurable), then shifts by curator reputation tier:
 
@@ -170,7 +170,7 @@ The table below captures the historical verification for the shipped slices. Pro
 
 ## Sprint 2 (Complete)
 
-- ✅ Appeal process (max 2 appeals, 2× stake, losing-party-only)
+- ✅ Appeal process (max 2 appeals, 2× stake, losing-party-only, 14-day window; payouts wait for a final ruling)
 - ✅ Indexer integration for `DisputeFiled`/`DisputeResolved`/`DisputeAppealed`/`BountyClaimed`
 - ✅ Admin dispute queue (`GET /disputes/pending`, `PATCH /:id/review`)
 - ✅ Curator leaderboard (`/disputes/leaderboard`)

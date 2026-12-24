@@ -20,10 +20,12 @@ import {ICurationRewards} from "../interfaces/ICurationRewards.sol";
  *   - Multiple flags on same tokenId consolidated into one dispute
  *   - On upheld: creator's stake slashed via ContentProtection, bounty to reporter
  *   - On rejected: counter-stake sent to creator as compensation
+ *   - Counter-stake payouts wait until DisputeResolution.isFinal (appeal window
+ *     closed, appeals used up, or Inconclusive); each is paid at most once
  *   - Bounty split: 60% reporter, 30% treasury, 10% burned
  *     (matches ContentProtection.slash() distribution)
  *
- * @custom:version 2.1.0
+ * @custom:version 2.2.0
  */
 contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -175,6 +177,7 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
             revert DisputeNotResolved();
         }
         if (d.outcome != IDisputeResolutionEvents.Outcome.Upheld) revert NotUpheld();
+        _requireFinal(disputeId);
 
         bountyClaimed[disputeId] = true;
 
@@ -210,6 +213,7 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
         if (d.outcome != IDisputeResolutionEvents.Outcome.Rejected) {
             revert NotUpheld();
         }
+        _requireFinal(disputeId);
         if (bountyClaimed[disputeId]) revert AlreadyClaimed();
 
         bountyClaimed[disputeId] = true; // prevent double-processing
@@ -245,6 +249,7 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
         if (d.outcome != IDisputeResolutionEvents.Outcome.Inconclusive) {
             revert NotUpheld();
         }
+        _requireFinal(disputeId);
         if (bountyClaimed[disputeId]) revert AlreadyClaimed();
 
         bountyClaimed[disputeId] = true;
@@ -328,6 +333,11 @@ contract CurationRewards is ICurationRewards, Ownable, ReentrancyGuard {
     }
 
     // ============ Internal ============
+
+    /// @dev Counter-stake payouts wait until the ruling can no longer be appealed.
+    function _requireFinal(uint256 disputeId) internal view {
+        if (!disputeResolution.isFinal(disputeId)) revert AppealWindowOpen(disputeId);
+    }
 
     /// @dev Returns the counter-stake still owed for `disputeId` and marks it paid.
     ///      Returns zero once the counter-stake has been paid on an earlier outcome.
