@@ -8,7 +8,7 @@ import { addDjSetTracks, getDjSet, setDjSet, useDjSet, type DjSet } from "../../
 import { noMorePicksReason } from "../../lib/agentPickReason";
 import { setDjRefillNotice } from "../../lib/agentDjRefill";
 import { getAgentNextPick, type AgentNextPickResponse } from "../../lib/api";
-import { saveTracksMetadata, type LocalTrack } from "../../lib/localLibrary";
+import type { LocalTrack } from "../../lib/localLibrary";
 import { usePlayer } from "../../lib/playerContext";
 import { pickNotesFromResponse } from "../../lib/agentUpNext";
 import { useToast } from "../ui/Toast";
@@ -193,7 +193,6 @@ export default function AgentDjContinuation() {
                 if (isStale()) return;
                 // The DJ had picks, but none could be loaded.
                 if (resolved.length === 0) throw new Error("none of the picks could be loaded");
-                await saveTracksMetadata(resolved, "remote");
                 const added = addTracksToQueue(resolved);
                 if (added && added.added.length === 0) {
                     ranOut("no_tracks");

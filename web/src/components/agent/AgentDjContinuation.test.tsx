@@ -170,7 +170,8 @@ describe("AgentDjContinuation", () => {
     expect(getAgentNextPick).toHaveBeenCalledTimes(1);
     expect(getAgentNextPick).toHaveBeenCalledWith("tok", { sessionId: "s-1", preferences: PREFERENCES });
     expect(resolveDjQueue).toHaveBeenCalledWith(["d", "e"], "tok");
-    expect(saveTracksMetadata).toHaveBeenCalledWith(expect.any(Array), "remote");
+    // Playing is not saving: a pick the DJ queued stays out of the library.
+    expect(saveTracksMetadata).not.toHaveBeenCalled();
     expect(addTracksToQueue).toHaveBeenCalledTimes(1);
     expect((addTracksToQueue.mock.calls[0][0] as LocalTrack[]).map((t) => t.id)).toEqual(["d", "e"]);
     expect(addDjSetTracks).toHaveBeenCalledWith(["d", "e"]);

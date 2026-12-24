@@ -499,6 +499,18 @@ The player feeds bounded feedback through analytics instrumentation into
 | Library save / removal | `save` / `unsave` | +3 / −2 |
 | Track added to playlist | `add_to_playlist` | +3 |
 
+Playing is not saving. Tracks the DJ queues, and a vibe started from Home, are
+not written to the listener's library: a library row means the listener chose
+to keep the track, and it feeds the save signal above, the saved mark, Sonic
+Radar and community groups. Until 24 December 2026 the web app wrote every
+queued pick there; rows written that way cannot be told from real saves and
+were left in place.
+
+A playlist is read back through its owner's library rows, so the server writes
+the row when a catalog track joins a playlist (`PlaylistService.createPlaylist`
+and `updatePlaylist`). Saving a DJ session as a playlist therefore still keeps
+its tracks; playing them does not.
+
 A replay replaces the completion signal for that occurrence. Repeat-one cycles
 qualify through their preceding completion; merely enabling repeat-one does not
 make the first play a replay. Replay history is scoped to the listener and track

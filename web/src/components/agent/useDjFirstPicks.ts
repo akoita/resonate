@@ -5,7 +5,6 @@ import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { addDjSetTracks, getDjSet, type DjPickNote } from "../../lib/agentDjSet";
 import { pickNotesFromLicenses } from "../../lib/agentUpNext";
 import type { AgentSession } from "../../lib/api";
-import { saveTracksMetadata } from "../../lib/localLibrary";
 import type { usePlayer } from "../../lib/playerContext";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import { useToast } from "../ui/Toast";
@@ -197,7 +196,6 @@ export function useDjFirstPicks({
             const live = getDjSet();
             const current = currentPlayer();
             if (resolved.length === 0 || !live || live.sessionId !== refinement.sessionId || !current) return;
-            await saveTracksMetadata(resolved, "remote");
             const batch = current.addTracksToQueue(resolved);
             const added = (batch?.added ?? resolved).map((track) => track.catalogTrackId || track.id);
             addDjSetTracks(added, pickNotesFromLicenses(session.licenses));

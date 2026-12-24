@@ -18,7 +18,6 @@ import {
     type AgentSessionSteer,
 } from "../../lib/api";
 import type { LocalTrack } from "../../lib/localLibrary";
-import { saveTracksMetadata } from "../../lib/localLibrary";
 import { steerChipLabel } from "../../lib/agentSteer";
 import { usePlayer } from "../../lib/playerContext";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
@@ -148,7 +147,6 @@ export function useDjUpNext({
                 playerRef.current.queue,
             ).filter((id) => !rejectedRef.current.has(id));
             const tracks = ids.length > 0 ? await resolveDjQueue(ids, token) : [];
-            if (tracks.length > 0) await saveTracksMetadata(tracks, "remote");
             return { result, tracks, unloaded: ids.length > 0 && tracks.length === 0 };
         },
         [token, sessionId, buildPreferences, onPicks],

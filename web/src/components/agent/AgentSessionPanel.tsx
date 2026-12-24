@@ -44,7 +44,6 @@ import {
 import { dismissFirstSessionTip, isFirstSessionTipDismissed } from "../../lib/agentFirstSessionTip";
 import { DJ_SEED_EVENT, takeDjSeed } from "../../lib/djSeed";
 import { AI_DJ_STARTER_PARAM, starterIntentFrom } from "../../lib/aiDjRoute";
-import { saveTracksMetadata } from "../../lib/localLibrary";
 import { usePlayer } from "../../lib/playerContext";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import { latestResonantItem, sonicRadarSessionLine } from "../../lib/sonicRadarSummary";
@@ -304,7 +303,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             try {
                 const queue = await resolveDjQueue(trackIds, token);
                 if (queue.length === 0) return 0;
-                await saveTracksMetadata(queue, "remote");
                 const previousSet = getDjSet();
                 // Let the DJ keep adding picks as this queue runs out (AgentDjContinuation).
                 setDjSet({
@@ -461,7 +459,6 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 });
                 return;
             }
-            await saveTracksMetadata(resolved, "remote");
             const live = getDjSet();
             const current = latestRef.current?.player;
             if (!isCurrent() || !live || live.sessionId !== openSessionId || !current) return;
