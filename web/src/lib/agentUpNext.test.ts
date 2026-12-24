@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { LocalTrack } from "./localLibrary";
 import type { DjSet } from "./agentDjSet";
 import {
-    AI_PICK_LABEL,
-    RULES_PICK_LABEL,
-    UNNOTED_PICK_LABEL,
     buildUpNext,
     openingLine,
     pickNotesFromLicenses,
     pickNotesFromResponse,
     reasonSentence,
 } from "./agentUpNext";
+import { testTranslator } from "../i18n/testTranslator";
+
+const t = testTranslator("Dj");
 
 const track = (id: string, extra: Partial<LocalTrack> = {}): LocalTrack => ({
     id,
@@ -81,23 +81,23 @@ describe("pickNotesFromResponse", () => {
 
 describe("openingLine (#3028)", () => {
     it("names the moment, else the filters, the opening track matched", () => {
-        expect(openingLine("Return", { matched: true, reason: "Nearby vibe match" }, { sessionIntentName: "Focus" }))
+        expect(openingLine("Return", { matched: true, reason: "Nearby vibe match" }, { sessionIntentName: "Focus" }, t))
             .toBe("Your DJ opened with \u201cReturn\u201d because it fits Focus.");
-        expect(openingLine("Return", { matched: true }, { request: { genres: ["House"], moods: ["Warm"], energy: null, bpm: null } }))
+        expect(openingLine("Return", { matched: true }, { request: { genres: ["House"], moods: ["Warm"], energy: null, bpm: null } }, t))
             .toBe("Your DJ opened with \u201cReturn\u201d because it matches what you asked for: House, Warm mood.");
     });
 
     it("never claims a match the server did not report", () => {
-        expect(openingLine("Return", { matched: false, reason: "Sounds close to your taste" }, { sessionIntentName: "Focus" }))
+        expect(openingLine("Return", { matched: false, reason: "Sounds close to your taste" }, { sessionIntentName: "Focus" }, t))
             .toBe("Your DJ opened with \u201cReturn\u201d: sounds close to your taste.");
-        expect(openingLine("Return", undefined, {})).toContain("as a first guess");
+        expect(openingLine("Return", undefined, {}, t)).toContain("as a first guess");
     });
 
     it("shows only while the set's first track plays", () => {
         const queue = [{ id: "a", title: "A" }, { id: "b", title: "B" }] as LocalTrack[];
         const set = { sessionId: "s", preferences: {}, trackIds: ["a", "b"] };
-        expect(buildUpNext(queue, 0, set).opening).toContain("\u201cA\u201d");
-        expect(buildUpNext(queue, 1, set)).not.toHaveProperty("opening");
+        expect(buildUpNext(queue, 0, set, t).opening).toContain("\u201cA\u201d");
+        expect(buildUpNext(queue, 1, set, t)).not.toHaveProperty("opening");
     });
 });
 
@@ -115,28 +115,28 @@ describe("buildUpNext", () => {
     };
 
     it("is empty without a DJ set", () => {
-        expect(buildUpNext(queue, 1, null)).toEqual({ now: null, upNext: [] });
+        expect(buildUpNext(queue, 1, null, t)).toEqual({ now: null, upNext: [] });
     });
 
     it("lists the playing DJ track and the next three DJ picks, skipping the listener's own queue entries", () => {
-        const view = buildUpNext(queue, 1, set);
-        expect(view.now).toMatchObject({ id: "now", title: "Title now", artist: "Artist now", artworkUrl: "/art/now.jpg", reason: "Fits this session intent", queueIndex: 1 });
+        const view = buildUpNext(queue, 1, set, t);
+        expect(view.now).toMatchObject({ id: "now", title: "Title now", artist: "Artist now", artworkUrl: "/art/now.jpg", reason: "Fits this session", queueIndex: 1 });
         expect(view.upNext.map((item) => item.id)).toEqual(["n1", "n2", "n3"]);
-        expect(view.upNext[0]).toMatchObject({ reason: "Selected vibe match", sourceLabel: RULES_PICK_LABEL, queueIndex: 3 });
-        expect(view.upNext[1]).toMatchObject({ reason: null, sourceLabel: RULES_PICK_LABEL });
-        expect(view.upNext[2]).toMatchObject({ reason: null, sourceLabel: UNNOTED_PICK_LABEL });
-        expect(view.now?.sourceLabel).toBe(AI_PICK_LABEL);
+        expect(view.upNext[0]).toMatchObject({ reason: "Matches the vibes you chose", sourceLabel: t("upNext.sourceRules"), queueIndex: 3 });
+        expect(view.upNext[1]).toMatchObject({ reason: null, sourceLabel: t("upNext.sourceRules") });
+        expect(view.upNext[2]).toMatchObject({ reason: null, sourceLabel: t("upNext.sourceUnknown") });
+        expect(view.now?.sourceLabel).toBe(t("upNext.sourceAi"));
     });
 
     it("has no now item when the player is on a track the DJ did not pick", () => {
-        const view = buildUpNext(queue, 2, set);
+        const view = buildUpNext(queue, 2, set, t);
         expect(view.now).toBeNull();
         expect(view.upNext.map((item) => item.id)).toEqual(["n1", "n2", "n3"]);
     });
 
     it("falls back to the credited artist, then a plain label", () => {
         const credited = [track("a", { artist: null, creditedArtistName: "Credited" }), track("b", { artist: null })];
-        const view = buildUpNext(credited, 0, { sessionId: "s", preferences: {}, trackIds: ["a", "b"] });
+        const view = buildUpNext(credited, 0, { sessionId: "s", preferences: {}, trackIds: ["a", "b"] }, t);
         expect(view.now?.artist).toBe("Credited");
         expect(view.upNext[0].artist).toBe("Unknown artist");
     });

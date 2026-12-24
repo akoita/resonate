@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { addDjSetTracks, getDjSet, setDjSet, useDjSet, type DjSet } from "../../lib/agentDjSet";
@@ -57,10 +58,6 @@ export const REFILL_MAX_RETRIES = 32;
  */
 export const RESUME_WITHIN_MS = 5 * 60_000;
 
-const RETRYING_NOTICE = "Couldn't reach the DJ just now. Trying again, and your queue keeps playing.";
-const READY_NOTICE = "New picks are queued. Press Next to carry on.";
-const UNREACHABLE_NOTICE = "Couldn't reach the DJ, so nothing new is queued. Check your connection.";
-
 /**
  * What a refill asks for. Appended picks keep it; a newly played set, new filters
  * or a steer change it, so a DJ that had run out is asked again.
@@ -76,6 +73,7 @@ function requestKey(set: DjSet): string {
  * says so, here as a toast and on the AI DJ card. Renders nothing.
  */
 export default function AgentDjContinuation() {
+    const t = useTranslations("Dj");
     const { token } = useAuth();
     const { addToast } = useToast();
     const set = useDjSet();
@@ -141,7 +139,7 @@ export default function AgentDjContinuation() {
         const ranOut = (status: string, result?: AgentNextPickResponse) => {
             exhaustedKeyRef.current = asked;
             failuresRef.current = 0;
-            say(noMorePicksReason(status, result?.reason, result?.mixCoverage), "Your AI DJ has nothing new to add");
+            say(noMorePicksReason(status, result?.reason, result?.mixCoverage, t), t("refill.ranOutTitle"));
         };
         const failed = (error: unknown) => {
             console.warn("AI DJ could not fetch more picks", error);
@@ -149,10 +147,10 @@ export default function AgentDjContinuation() {
             const delay = REFILL_RETRY_DELAYS_MS[Math.min(failuresRef.current, steps - 1)];
             failuresRef.current += 1;
             if (failuresRef.current <= steps) {
-                say(RETRYING_NOTICE);
+                say(t("refill.retrying"));
             } else {
                 // One toast, once it has been unreachable for a few minutes; later tries stay quiet.
-                say(UNREACHABLE_NOTICE, failuresRef.current === steps + 1 ? "Your AI DJ can't be reached" : undefined);
+                say(t("refill.unreachable"), failuresRef.current === steps + 1 ? t("refill.unreachableTitle") : undefined);
             }
             if (failuresRef.current > REFILL_MAX_RETRIES) return;
             retryTimerRef.current = setTimeout(() => {
@@ -206,7 +204,7 @@ export default function AgentDjContinuation() {
                 addDjSetTracks(resolved.map((track) => track.catalogTrackId || track.id), pickNotesFromResponse(result));
                 // The music ran out while the DJ was still asking: play on without a tap.
                 if (continueAfterEnd(RESUME_WITHIN_MS) === "too_late") {
-                    addToast({ type: "info", title: "Your AI DJ is back", message: READY_NOTICE });
+                    addToast({ type: "info", title: t("refill.backTitle"), message: t("refill.backBody") });
                 }
             } catch (error) {
                 if (!isStale()) failed(error);
@@ -217,7 +215,7 @@ export default function AgentDjContinuation() {
             }
         };
         void refill();
-    }, [set, token, queue, currentIndex, currentTrackId, addTracksToQueue, continueAfterEnd, addToast, retryTick]);
+    }, [set, token, queue, currentIndex, currentTrackId, addTracksToQueue, continueAfterEnd, addToast, retryTick, t]);
 
     // New filters, a steer or a new set make the last notice out of date.
     const asking = set ? requestKey(set) : null;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DJ_SEED_EVENT, djSeedChipLabel, parseDjSeed, queueDjSeed, takeDjSeed } from "./djSeed";
+import { DJ_SEED_EVENT, parseDjSeed, queueDjSeed, takeDjSeed } from "./djSeed";
 
 function stubBrowser() {
   const store = new Map<string, string>();
@@ -60,9 +60,5 @@ describe("djSeed (#2244)", () => {
   it("does nothing without a browser", () => {
     expect(queueDjSeed({ kind: "track", id: "t1", label: "A" })).toBe(false);
     expect(takeDjSeed()).toBeNull();
-  });
-
-  it("labels the chip", () => {
-    expect(djSeedChipLabel({ label: "Late night" })).toBe("From: Late night");
   });
 });

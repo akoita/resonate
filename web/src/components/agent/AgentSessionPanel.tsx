@@ -41,11 +41,7 @@ import {
     trackIdsAt,
     upcomingDjIndices,
 } from "../../lib/agentSessionRequest";
-import {
-    FIRST_SESSION_TIP_EXAMPLE,
-    dismissFirstSessionTip,
-    isFirstSessionTipDismissed,
-} from "../../lib/agentFirstSessionTip";
+import { dismissFirstSessionTip, isFirstSessionTipDismissed } from "../../lib/agentFirstSessionTip";
 import { DJ_SEED_EVENT, takeDjSeed } from "../../lib/djSeed";
 import { AI_DJ_STARTER_PARAM, starterIntentFrom } from "../../lib/aiDjRoute";
 import { saveTracksMetadata } from "../../lib/localLibrary";
@@ -54,6 +50,7 @@ import { recordProductAnalytics } from "../../lib/productAnalytics";
 import { latestResonantItem, sonicRadarSessionLine } from "../../lib/sonicRadarSummary";
 import { useToast } from "../ui/Toast";
 import AgentHistoryCard from "./AgentHistoryCard";
+import { presetText } from "../../lib/djPresetLabels";
 import { humanPickReason } from "../../lib/agentPickReason";
 import AgentUpNextCard from "./AgentUpNextCard";
 import { useDjUpNext } from "./useDjUpNext";
@@ -120,6 +117,7 @@ export function starterLinkMayStart(nav: { userActivation?: { hasBeenActive?: bo
 
 export default function AgentSessionPanel({ refreshKey }: Props) {
     const { token } = useAuth();
+    const t = useTranslations("Dj");
     const tFirst = useTranslations("DjFirstVisit");
     const { config, isLoading, loadFailed, createConfig, updateConfig, startSession, stopSession, refetch: refetchConfig } =
         useAgentConfig({ fromPage: true });
@@ -328,13 +326,13 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             } catch (error) {
                 addToast({
                     type: "error",
-                    title: "Couldn't play the DJ's picks",
-                    message: error instanceof Error ? error.message : "Unable to start playback.",
+                    title: t("toast.playFailedTitle"),
+                    message: error instanceof Error ? error.message : t("toast.playFailedBody"),
                 });
                 return 0;
             }
         },
-        [token, playQueue, addToast, buildNextPickPreferences],
+        [token, playQueue, addToast, buildNextPickPreferences, t],
     );
 
     // A just-started session's first picks, the picks that follow them, and a failed run (#2749).
@@ -436,10 +434,10 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 }
                 addToast({
                     type: "info",
-                    title: "No new picks for those filters",
+                    title: t("toast.noNewTitle"),
                     message: idle
-                        ? humanPickReason(result.status, result.reason, myMixPreferences ? result.mixCoverage ?? null : null)
-                        : result.reason ?? "The DJ kept your upcoming tracks.",
+                        ? humanPickReason(result.status, result.reason, myMixPreferences ? result.mixCoverage ?? null : null, t)
+                        : t("toast.noNewBody"),
                 });
                 return;
             }
@@ -458,8 +456,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             if (resolved.length === 0) {
                 addToast({
                     type: "info",
-                    title: "No new picks for those filters",
-                    message: "The DJ kept your upcoming tracks.",
+                    title: t("toast.noNewTitle"),
+                    message: t("toast.noNewBody"),
                 });
                 return;
             }
@@ -484,15 +482,15 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             void refetchHistory();
             addToast({
                 type: "success",
-                title: "DJ updated",
-                message: "Your upcoming picks now follow these filters.",
+                title: t("toast.updatedTitle"),
+                message: t("toast.updatedBody"),
             });
         } catch (error) {
             if (!isCurrent()) return;
             addToast({
                 type: "error",
-                title: "Couldn't update the DJ",
-                message: error instanceof Error ? error.message : "Unable to re-plan the upcoming picks.",
+                title: t("toast.updateFailedTitle"),
+                message: error instanceof Error ? error.message : t("toast.updateFailedBody"),
             });
         } finally {
             if (isCurrent()) dispatchFlow({ type: "replan_settled" });
@@ -563,8 +561,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         handleToggle().catch((error: unknown) => {
             addToast({
                 type: "error",
-                title: "Couldn't start the DJ",
-                message: error instanceof Error ? error.message : "Press Start session to try again.",
+                title: t("toast.startFailedTitle"),
+                message: error instanceof Error ? error.message : t("toast.startFailedBody"),
             });
         });
         // handleToggle is rebuilt every render and reads that render's state; these are what gate it.
@@ -695,7 +693,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     };
 
     const handleTryTip = () => {
-        handleTextChange(FIRST_SESSION_TIP_EXAMPLE);
+        handleTextChange(t("example.tip"));
         handleDismissTip();
     };
 
@@ -718,14 +716,14 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
     const handleResume = (plan: ResumePlan) => {
         if (config?.isActive || isStarting) return;
         if (plan.preset) {
-            handleSelectPreset(plan.preset, { type: "resumed", plan });
+            handleSelectPreset(plan.preset, { type: "resumed", plan: { ...plan, preset: withSentence(plan.preset) } });
             return;
         }
         cancelParseTimer();
         changeSetup({ type: "resumed", plan });
         setStarterAutoStart(true);
     };
-    const resumePlan = config?.isActive ? null : resumePlanFrom(sessions);
+    const resumePlan = config?.isActive ? null : resumePlanFrom(sessions, t);
     /** Play again (#2751): the same start as Resume, then back to the top where it plays. */
     const handlePlayAgain = (plan: ResumePlan) => {
         handleResume(plan);
@@ -733,6 +731,12 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     };
+
+    /** The starter with its sentence in the listener's language; its name and filters stay as recorded. */
+    const withSentence = (preset: SessionPreset): SessionPreset => ({
+        ...preset,
+        sentence: presetText(preset.intent, "sentence", t) ?? preset.sentence,
+    });
 
     /**
      * "Right now" (#2245): a session with no filters, weighted by the habits of this time of
@@ -795,18 +799,18 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             const result = await applyTasteEdits(token, myMixTasteEdits);
             const { appliedCount, ignoredCount } = result.edits;
             const message = ignoredCount > 0
-                ? `Saved ${appliedCount} preferences; ${ignoredCount} were not accepted.`
-                : `Saved ${appliedCount} preferences for future recommendations.`;
+                ? t("mix.savedPartly", { count: appliedCount, ignored: ignoredCount })
+                : t("mix.saved", { count: appliedCount });
             setMyMixSaveMessage(message);
             addToast({
                 type: ignoredCount > 0 ? "info" : "success",
-                title: ignoredCount > 0 ? "Some preferences were not saved" : "Taste Memory updated",
+                title: t(ignoredCount > 0 ? "mix.savedPartlyTitle" : "mix.savedTitle"),
                 message,
             });
         } catch (error) {
-            const message = error instanceof Error ? error.message : "Unable to save these preferences.";
-            setMyMixSaveMessage(`Couldn't save these preferences. ${message}`);
-            addToast({ type: "error", title: "Couldn't save to Taste Memory", message });
+            const message = error instanceof Error ? error.message : t("mix.saveFailedBody");
+            setMyMixSaveMessage(error instanceof Error ? `${t("mix.saveFailed")} ${message}` : message);
+            addToast({ type: "error", title: t("mix.saveFailedTitle"), message });
         } finally {
             setIsSavingMyMix(false);
         }
@@ -820,8 +824,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             // The server resolves this setting on every pick, so it applies from the next one.
             await updateConfig({ allowExplicit: next });
         } catch (error) {
-            const message = error instanceof Error ? error.message : "Unable to save this setting.";
-            setExplicitError(`Couldn't save this setting. ${message}`);
+            const failed = t("toast.settingFailed");
+            setExplicitError(error instanceof Error ? `${failed} ${error.message}` : failed);
         } finally {
             setExplicitPending(null);
         }
@@ -873,8 +877,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         } catch (error) {
             addToast({
                 type: "error",
-                title: "Couldn't start the DJ",
-                message: error instanceof Error ? error.message : "Please try again.",
+                title: t("toast.startFailedTitle"),
+                message: error instanceof Error ? error.message : t("toast.tryAgain"),
             });
         } finally {
             setFirstStart(null);
@@ -926,8 +930,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             });
             addToast({
                 type: "info",
-                title: "Session Stopped",
-                message: "Your DJ has paused.",
+                title: t("toast.stoppedTitle"),
+                message: t("toast.stoppedBody"),
             });
             offerFeedbackMoment("dj_session");
             // Refetch history to show the completed session
@@ -952,7 +956,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                 discovery,
                 unparsedCount: unparsed.length,
                 ignored,
-            });
+            }, t);
             const { preferences } = plan;
             try {
                 dispatchFlow({ type: "start" });
@@ -971,8 +975,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                         // The run worked and nothing matched: the same guidance as before, at once.
                         addToast({
                             type: "info",
-                            title: "The DJ found nothing to play yet",
-                            message: "Try other filters, or start a session with another quick start.",
+                            title: t("toast.nothingTitle"),
+                            message: t("toast.nothingBody"),
                         });
                     }
                     // The first picks are already recorded: fetch them now, no polling (#2749).
@@ -1010,8 +1014,8 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         handleToggle().catch((error: unknown) => {
             addToast({
                 type: "error",
-                title: "Couldn't start the DJ",
-                message: error instanceof Error ? error.message : "Press Start session to try again.",
+                title: t("toast.startFailedTitle"),
+                message: error instanceof Error ? error.message : t("toast.startFailedBody"),
             });
         });
         // handleToggle is rebuilt every render and reads that render's state; these are what gate it.
@@ -1022,7 +1026,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
         // A starter writes its sentence into the prompt and shows the filters that sentence
         // reads as, without waiting for the parser. The listener can edit either.
         cancelParseTimer();
-        changeSetup(action);
+        changeSetup("preset" in action ? { ...action, preset: withSentence(preset) } : action);
         // With no DJ yet, the first session starts once its default DJ exists (#3028).
         if (config && !config.isActive && !isStarting) setStarterAutoStart(true);
         scheduleReplan();
@@ -1089,7 +1093,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
             {showConfigLoader ? (
                 <div className="aid-loader-wrap">
                     <span className="aid-spinner" />
-                    <span>Loading your DJ…</span>
+                    <span>{t("page.loading")}</span>
                 </div>
             ) : !config && loadFailed ? (
                 <div className="aid-empty">
@@ -1149,14 +1153,14 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                 discovery={{ value: discovery, onChange: handleDiscoveryChange }}
                                 tip={
                                     !tipDismissed && !config.isActive && sessions.some((session) => session.endedAt)
-                                        ? { example: FIRST_SESSION_TIP_EXAMPLE, onTry: handleTryTip, onDismiss: handleDismissTip }
+                                        ? { example: t("example.tip"), onTry: handleTryTip, onDismiss: handleDismissTip }
                                         : undefined
                                 }
                                 unparsed={unparsed}
                                 ignored={ignored}
                                 coverage={config.isActive ? coverage : null}
                                 isParsing={isParsing}
-                                parseError={parseError}
+                                parseError={parseError ? t(parseError) : null}
                                 savedVibes={config.vibes}
                                 isLive={config.isActive}
                                 isBusy={isStarting || isReplanning}
@@ -1181,7 +1185,7 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                                 newArtists={
                                     newArtistsPreset
                                         ? {
-                                            familyName: newArtistsPreset.name,
+                                            familyName: presetText(newArtistsPreset.intent, "name", t) ?? newArtistsPreset.name,
                                             selected: newArtistsOnly && activePreset?.intent === newArtistsPreset.intent,
                                             onSelect: handleSelectNewArtists,
                                         }
@@ -1267,14 +1271,15 @@ export default function AgentSessionPanel({ refreshKey }: Props) {
                         isLoading={showHistoryLoader}
                         playAgainFor={(session) => {
                             if (config?.isActive || isStarting) return null;
-                            const plan = replayPlanFor(session);
+                            const plan = replayPlanFor(session, t);
                             return plan ? () => handlePlayAgain(plan) : null;
                         }}
                     />
 
                     <p className="aid-taste-hint">
-                        Rename your DJ or change its vibes in{" "}
-                        <Link href="/settings?section=dj">Settings → AI DJ</Link>.
+                        {t.rich("page.settingsHint", {
+                            link: (chunks) => <Link href="/settings?section=dj">{chunks}</Link>,
+                        })}
                     </p>
                 </>
             )}

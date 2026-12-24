@@ -151,6 +151,38 @@ export class EmailSignInSignerService {
     return { id: row.id, addedAt: row.createdAt.toISOString() };
   }
 
+  /**
+   * Forgets the email sign-in once the chain shows the account no longer
+   * accepts it. The removal itself is the account's own transaction, approved
+   * by the passkey. Replacing the email is this, then `add` with the new one.
+   */
+  async remove(rawUserId: string) {
+    const userId = rawUserId.toLowerCase();
+    const rows = await prisma.emailSignInSigner.findMany({ where: { userId } });
+    if (rows.length === 0) return { removed: false };
+    // Fail closed: when the chain cannot be read, the directory stays.
+    const owner = await this.publicClient.readContract({
+      address: KERNEL_ECDSA_VALIDATOR,
+      abi: ECDSA_VALIDATOR_ABI,
+      functionName: "ecdsaValidatorStorage",
+      args: [getAddress(rows[0].accountAddress)],
+    });
+    const installed = owner.toLowerCase();
+    if (rows.some((row) => row.signerAddress === installed)) {
+      refuse(ConflictException, "still_installed", "The email sign-in is still on the account.");
+    }
+    await prisma.emailSignInSigner.deleteMany({ where: { id: { in: rows.map((row) => row.id) } } });
+    this.auditService.log({
+      action: "auth.sign_in_method_removed",
+      actorId: userId,
+      resource: "auth",
+      metadata: { method: "email" },
+    });
+    // #2878: the person hears about every change to their ways in.
+    await this.notices?.notifySignInMethodChange(userId, { method: "email", change: "removed" }).catch(() => undefined);
+    return { removed: true };
+  }
+
   /** The account an email signer was added to, for the sign-in window. Null when none. */
   async lookup(rawSigner: unknown): Promise<EmailSignerAccount | null> {
     if (typeof rawSigner !== "string" || !isAddress(rawSigner)) return null;

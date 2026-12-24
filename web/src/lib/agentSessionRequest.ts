@@ -15,6 +15,7 @@ import type {
   AgentSessionRequest,
   AgentSessionRequestIgnoredKey,
 } from "./api";
+import type { MessageKey, Translator } from "../i18n/translator";
 
 export const SESSION_REQUEST_MAX_TEXT_LENGTH = 500;
 export const SESSION_ENERGY_BANDS: readonly AgentSessionEnergy[] = ["low", "medium", "high"];
@@ -40,52 +41,59 @@ function titleCase(value: string): string {
   return value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
 }
 
-function formatBpm(bpm: NonNullable<AgentSessionRequest["bpm"]>): string | null {
+function formatBpm(bpm: NonNullable<AgentSessionRequest["bpm"]>, t: Translator<"Dj">): string | null {
   const { min, max } = bpm;
-  if (min !== null && max !== null) return `${min}–${max} BPM`;
-  if (max !== null) return `under ${max} BPM`;
-  if (min !== null) return `over ${min} BPM`;
+  if (min !== null && max !== null) return t("filter.bpmRange", { min, max });
+  if (max !== null) return t("filter.bpmUnder", { max });
+  if (min !== null) return t("filter.bpmOver", { min });
   return null;
 }
 
 /** The editable chips for a request: genres, moods, energy, then tempo. */
-export function chipsFromRequest(request: AgentSessionRequest | null | undefined): RequestChip[] {
+export function chipsFromRequest(
+  request: AgentSessionRequest | null | undefined,
+  t: Translator<"Dj">,
+): RequestChip[] {
   if (!request) return [];
   const chips: RequestChip[] = [];
   for (const genre of request.genres) {
     chips.push({ key: `genre:${genre}`, kind: "genre", label: titleCase(genre) });
   }
   for (const mood of request.moods) {
-    chips.push({ key: `mood:${mood}`, kind: "mood", label: `${titleCase(mood)} mood` });
+    chips.push({ key: `mood:${mood}`, kind: "mood", label: t("filter.mood", { mood: titleCase(mood) }) });
   }
   if (request.energy) {
-    chips.push({ key: "energy", kind: "energy", label: `${titleCase(request.energy)} energy` });
+    chips.push({ key: "energy", kind: "energy", label: t("filter.energy", { energy: request.energy }) });
   }
   if (request.bpm) {
-    const label = formatBpm(request.bpm);
+    const label = formatBpm(request.bpm, t);
     if (label) chips.push({ key: "bpm", kind: "bpm", label });
   }
   return chips;
 }
 
 /** The "Like: <Artist>" chips for the catalog artists the sentence named (#2241). */
-export function artistChips(artists: readonly string[] | null | undefined): RequestChip[] {
-  return (artists ?? []).map((artist) => ({ key: `artist:${artist}`, kind: "artist", label: `Like: ${artist}` }));
+export function artistChips(artists: readonly string[] | null | undefined, t: Translator<"Dj">): RequestChip[] {
+  return (artists ?? []).map((artist) => ({
+    key: `artist:${artist}`,
+    kind: "artist",
+    label: t("filter.like", { artist }),
+  }));
 }
 
 /** The key of the seed chip (#2244); removing it drops the seed. */
 export const SEED_CHIP_KEY = "seed";
 
 /** The "From: <label>" chip for a session seed (#2244). */
-export function seedChips(seed: { label: string } | null | undefined): RequestChip[] {
-  return seed ? [{ key: SEED_CHIP_KEY, kind: "seed", label: `From: ${seed.label}` }] : [];
+export function seedChips(seed: { label: string } | null | undefined, t: Translator<"Dj">): RequestChip[] {
+  return seed ? [{ key: SEED_CHIP_KEY, kind: "seed", label: t("filter.from", { label: seed.label }) }] : [];
 }
 
 export const NEW_ARTISTS_CHIP_KEY = "new-artists";
 
 /** The "New artists only" chip (#2249): the session plays artists the listener has never played. */
-export function newArtistsChips(on: boolean | null | undefined): RequestChip[] {
-  return on ? [{ key: NEW_ARTISTS_CHIP_KEY, kind: "new-artists", label: "New artists only" }] : [];
+export function newArtistsChips(on: boolean | null | undefined, t: Translator<"Dj">): RequestChip[] {
+  return on ? [{ key: NEW_ARTISTS_CHIP_KEY, kind: "new-artists", label: t("filter.newArtists") }] : [];
 }
 
 /** The artists left after removing an artist chip; other keys leave them unchanged. */
@@ -140,7 +148,7 @@ export type TempoDraft =
  * ("over 120", "under 100"); a typed value outside the supported range, or a minimum above the
  * maximum, is invalid and is not applied, so a half-typed number never changes the session.
  */
-export function readTempoDraft(minText: string, maxText: string): TempoDraft {
+export function readTempoDraft(minText: string, maxText: string, t: Translator<"Dj">): TempoDraft {
   const bound = (text: string): number | null | "invalid" => {
     const trimmed = text.trim();
     if (trimmed === "") return null;
@@ -151,11 +159,11 @@ export function readTempoDraft(minText: string, maxText: string): TempoDraft {
   const min = bound(minText);
   const max = bound(maxText);
   if (min === "invalid" || max === "invalid") {
-    return { kind: "invalid", message: `Enter a tempo from ${SESSION_TEMPO_MIN_BPM} to ${SESSION_TEMPO_MAX_BPM} BPM.` };
+    return { kind: "invalid", message: t("prompt.tempoRange", { min: SESSION_TEMPO_MIN_BPM, max: SESSION_TEMPO_MAX_BPM }) };
   }
   if (min === null && max === null) return { kind: "clear" };
   if (min !== null && max !== null && min > max) {
-    return { kind: "invalid", message: "The lowest tempo is above the highest." };
+    return { kind: "invalid", message: t("prompt.tempoOrder") };
   }
   return { kind: "range", bpm: { min, max } };
 }
@@ -202,20 +210,21 @@ export function requestFilterKeys(request: AgentSessionRequest | null | undefine
   return keys;
 }
 
-const IGNORED_LABELS: Record<AgentSessionRequestIgnoredKey, string> = {
-  keys: "key",
-  requiredStems: "stems",
-  licenseType: "license",
-  maxTotalUsd: "price",
-  maxPerItemUsd: "price",
-  verifiedHumanOnly: "verified human only",
+const IGNORED_LABEL_KEYS: Record<AgentSessionRequestIgnoredKey, MessageKey<"Dj">> = {
+  keys: "ignored.key",
+  requiredStems: "ignored.stems",
+  licenseType: "ignored.license",
+  maxTotalUsd: "ignored.price",
+  maxPerItemUsd: "ignored.price",
+  verifiedHumanOnly: "ignored.human",
 };
 
 /** Plain-language names for the filters a listening session ignores, de-duplicated. */
-export function ignoredKeyLabels(keys: readonly AgentSessionRequestIgnoredKey[]): string[] {
+export function ignoredKeyLabels(keys: readonly AgentSessionRequestIgnoredKey[], t: Translator<"Dj">): string[] {
   const labels: string[] = [];
   for (const key of keys) {
-    const label = IGNORED_LABELS[key];
+    const labelKey = IGNORED_LABEL_KEYS[key];
+    const label = labelKey ? t(labelKey) : null;
     if (label && !labels.includes(label)) labels.push(label);
   }
   return labels;
@@ -224,13 +233,14 @@ export function ignoredKeyLabels(keys: readonly AgentSessionRequestIgnoredKey[])
 function coverageSubject(
   filter: AgentRequestCoverage["gaps"][number]["filter"],
   request: AgentSessionRequest | null | undefined,
+  t: Translator<"Dj">,
 ): string | null {
   if (!request) return null;
   switch (filter) {
     case "bpm":
-      return request.bpm ? formatBpm(request.bpm) : null;
+      return request.bpm ? formatBpm(request.bpm, t) : null;
     case "energy":
-      return request.energy ? `${request.energy} energy` : null;
+      return request.energy ? t("filter.energyInline", { energy: request.energy }) : null;
     case "genres":
       return request.genres.length > 0 ? request.genres.join(", ") : null;
     case "moods":
@@ -267,28 +277,31 @@ export type CoverageLine = { kind: "full" | "partial" | "none"; text: string };
 export function coverageLine(
   coverage: AgentRequestCoverage | null | undefined,
   request: AgentSessionRequest | null | undefined,
+  t: Translator<"Dj">,
 ): CoverageLine | null {
   if (!coverage || coverage.picks <= 0) return null;
-  const shortSet = coverage.shortfallReason === "catalog_short" ? shortSetText(coverage.picks) : null;
-  const capNote = capRelaxedText(coverage.capRelaxed);
+  const shortSet = coverage.shortfallReason === "catalog_short" ? t("coverage.short", { picks: coverage.picks }) : null;
+  const capNote = capRelaxedText(coverage.capRelaxed, t);
   if (!hasFilters(request) && !shortSet && !capNote) return null;
-  const heldBack = heldBackText(coverage.heldBack);
+  const heldBack = heldBackText(coverage.heldBack, t);
   const withNotes = (text: string, { leadsWithShortSet = false } = {}) =>
     [leadsWithShortSet && shortSet ? shortSet : text, ...(!leadsWithShortSet && shortSet ? [shortSet] : []), ...(capNote ? [capNote] : []), ...(heldBack ? [heldBack] : [])].join(" \u00B7 ");
   const gaps = coverage.gaps.flatMap((gap) => {
     if (gap.matched >= coverage.picks) return [];
-    const subject = coverageSubject(gap.filter, request);
+    const subject = coverageSubject(gap.filter, request, t);
     return subject ? [{ matched: gap.matched, subject }] : [];
   });
   // A short set is not "all picks matched": the line says how many tracks do.
   if (gaps.length === 0) {
-    return { kind: "full", text: withNotes("All picks matched your request", { leadsWithShortSet: true }) };
+    return { kind: "full", text: withNotes(t("coverage.full"), { leadsWithShortSet: true }) };
   }
   if (gaps.length >= requestFilterKeys(request).length && gaps.every((gap) => gap.matched <= 0)) {
     return {
       kind: "none",
       text: withNotes(
-        `Nothing in the catalog matched ${gaps.map((gap) => gap.subject).join(" and ")} yet \u2014 playing the closest picks`,
+        t("coverage.none", {
+          subject: gaps.map((gap) => gap.subject).reduce((first, second) => t("coverage.and", { first, second })),
+        }),
       ),
     };
   }
@@ -298,33 +311,32 @@ export function coverageLine(
       gaps
         .map((gap) =>
           gap.matched <= 0
-            ? `None of the ${coverage.picks} picks matched ${gap.subject}`
-            : `Only ${gap.matched} of ${coverage.picks} picks matched ${gap.subject}`,
+            ? t("coverage.partNone", { picks: coverage.picks, subject: gap.subject })
+            : t("coverage.partSome", { matched: gap.matched, picks: coverage.picks, subject: gap.subject }),
         )
         .join(" \u00B7 "),
     ),
   };
 }
 
-function shortSetText(picks: number): string {
-  return `${picks === 1 ? "1 new track matches" : `${picks} new tracks match`} your request`;
-}
-
 /** `3 from Fabolous: the catalog has few matches`: the DJ let an artist repeat because nothing else matched (#2316). */
-function capRelaxedText(relaxed: AgentRequestCoverage["capRelaxed"]): string | null {
+function capRelaxedText(relaxed: AgentRequestCoverage["capRelaxed"], t: Translator<"Dj">): string | null {
   if (!relaxed || relaxed.artists <= 0) return null;
   return relaxed.top
-    ? `${relaxed.top.tracks} from ${relaxed.top.artist}: the catalog has few matches`
-    : "Some artists repeat: the catalog has few matches";
+    ? t("coverage.capTop", { tracks: relaxed.top.tracks, artist: relaxed.top.artist })
+    : t("coverage.cap");
 }
 
 /** `2 more held back: 1 for variety, 1 explicit`; undefined when nothing was held back. */
-function heldBackText(heldBack: AgentRequestCoverage["heldBack"]): string | undefined {
+function heldBackText(heldBack: AgentRequestCoverage["heldBack"], t: Translator<"Dj">): string | undefined {
   const variety = Math.max(0, Math.floor(heldBack?.variety ?? 0));
   const explicit = Math.max(0, Math.floor(heldBack?.explicit ?? 0));
   if (variety + explicit <= 0) return undefined;
-  const reasons = [variety > 0 ? `${variety} for variety` : null, explicit > 0 ? `${explicit} explicit` : null];
-  return `${variety + explicit} more held back: ${reasons.filter(Boolean).join(", ")}`;
+  const reasons = [
+    variety > 0 ? t("coverage.heldVariety", { count: variety }) : null,
+    explicit > 0 ? t("coverage.heldExplicit", { count: explicit }) : null,
+  ];
+  return t("coverage.held", { total: variety + explicit, reasons: reasons.filter(Boolean).join(", ") });
 }
 
 type QueuedTrackLike = { id: string; catalogTrackId?: string | null };

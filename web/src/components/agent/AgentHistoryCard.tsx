@@ -1,12 +1,15 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
-import { DEFAULT_LOCALE } from "../../i18n/config";
 import { formatDate } from "../../i18n/format";
+import type { Translator } from "../../i18n/translator";
 
 import Link from "next/link";
 import { useState } from "react";
 import type { AgentSession, AgentSessionFilters } from "../../lib/api";
+import { isUsefulReason } from "../../lib/agentUpNext";
 import { createSessionPlaylist } from "../../lib/playlistStore";
+import { presetNameLabel } from "../../lib/djPresetLabels";
+import { pickReasonCodeText, pickReasonText } from "../../lib/djPickReasonText";
 import { plainPresetLabel } from "./sessionPresetData";
 
 type Props = {
@@ -35,20 +38,20 @@ function formatStartedAt(iso: string, locale: string) {
  * #2751: listening time, not the gap to the next session's start. Null when it is unknown, so the
  * row leaves it out instead of guessing.
  */
-export function formatListened(ms: number | null | undefined): string | null {
+export function formatListened(ms: number | null | undefined, t: Translator<"Dj">): string | null {
     if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0) return null;
     const mins = Math.floor(ms / 60000);
-    if (mins < 1) return "Under a minute listened";
-    if (mins < 60) return `${mins}m listened`;
-    return `${Math.floor(mins / 60)}h ${mins % 60}m listened`;
+    if (mins < 1) return t("history.underMinute");
+    if (mins < 60) return t("history.minutes", { count: mins });
+    return t("history.hours", { hours: Math.floor(mins / 60), minutes: mins % 60 });
 }
 
 /** The row title: the starter's name, else the first filter, else "Saved taste". */
-export function sessionTitle(filters: AgentSession["filters"]): string {
-    if (filters?.myMix) return "My Mix";
-    const summary = describeSessionFilters(filters);
-    if (!summary) return "AI DJ session";
-    return summary.preset ?? summary.rest[0] ?? "Saved taste";
+export function sessionTitle(filters: AgentSession["filters"], t: Translator<"Dj">): string {
+    if (filters?.myMix) return t("history.myMix");
+    const summary = describeSessionFilters(filters, t);
+    if (!summary) return t("history.sessionFallback");
+    return summary.preset ?? summary.rest[0] ?? t("history.savedTaste");
 }
 
 /** The session's picks in the order they played (My Mix keeps its ordered batch). */
@@ -60,58 +63,62 @@ export function sessionTrackIds(session: AgentSession): string[] {
 }
 
 /** The name a saved session playlist gets, e.g. "AI DJ: Late night (Nov 30)". */
-export function sessionPlaylistName(session: AgentSession, locale: string = DEFAULT_LOCALE): string {
+export function sessionPlaylistName(session: AgentSession, locale: string, t: Translator<"Dj">): string {
     const day = formatDate(session.startedAt, { month: "short", day: "numeric" }, locale);
-    return `AI DJ: ${sessionTitle(session.filters)} (${day})`;
+    return t("history.playlistName", { title: sessionTitle(session.filters, t), day });
 }
 
-function describeTempo(tempo: NonNullable<AgentSessionFilters["tempoBpm"]>) {
+function describeTempo(tempo: NonNullable<AgentSessionFilters["tempoBpm"]>, t: Translator<"Dj">) {
     const { min, max } = tempo;
-    if (min !== null && max !== null) return min === max ? `${min} BPM` : `${min}\u2013${max} BPM`;
-    if (min !== null) return `from ${min} BPM`;
-    if (max !== null) return `up to ${max} BPM`;
+    if (min !== null && max !== null) return min === max ? `${min} BPM` : t("filter.bpmRange", { min, max });
+    if (min !== null) return t("history.bpmFrom", { min });
+    if (max !== null) return t("history.bpmTo", { max });
     return null;
 }
 
 /** The one-line summary of a session's own filters; null for sessions that predate them. */
 export function describeSessionFilters(
     filters: AgentSessionFilters | null | undefined,
+    t: Translator<"Dj">,
 ): { preset: string | null; rest: string[]; text: string } | null {
     if (!filters) return null;
     // Sessions recorded under an earlier brand name show today's plain label (#2249).
     const storedPreset = filters.presetName?.trim() || null;
-    const preset = storedPreset ? plainPresetLabel(storedPreset) : null;
+    const preset = storedPreset ? presetNameLabel(plainPresetLabel(storedPreset), t) : null;
     const rest: string[] = [];
     if (filters.genres?.length) rest.push(filters.genres.join(" \u00B7 "));
     if (filters.moods?.length) rest.push(filters.moods.join(" \u00B7 "));
-    if (filters.energy) rest.push(`Energy ${filters.energy}`);
-    const tempo = filters.tempoBpm ? describeTempo(filters.tempoBpm) : null;
+    if (filters.energy) rest.push(t("filter.energy", { energy: filters.energy }));
+    const tempo = filters.tempoBpm ? describeTempo(filters.tempoBpm, t) : null;
     if (tempo) rest.push(tempo);
-    if (filters.myMix) rest.push("My Mix");
+    if (filters.myMix) rest.push(t("history.myMix"));
     // What the session was seeded from (#2244): kind and label as stored.
-    if (filters.seed?.label) rest.unshift(`From ${filters.seed.kind}: ${filters.seed.label}`);
-    if (!preset && rest.length === 0) rest.push("Saved taste");
-    if (filters.explicit) rest.push("Explicit on");
+    if (filters.seed?.label) rest.unshift(t("history.seededFrom", { kind: filters.seed.kind, label: filters.seed.label }));
+    if (!preset && rest.length === 0) rest.push(t("history.savedTaste"));
+    if (filters.explicit) rest.push(t("history.explicit"));
     const text = [...(preset ? [preset] : []), ...rest].join(" \u00B7 ");
     return { preset, rest, text };
 }
 
-function recommendationText(recommendation: AgentSession["licenses"][number]["recommendation"]) {
-    const summary = recommendation?.recommendation;
-    if (summary?.explanation?.length) {
-        return summary.explanation.slice(0, 2).join(" \u00B7 ");
-    }
-    if (recommendation?.reason) {
-        return recommendation.reason.replace(/_/g, " ");
-    }
-    if (recommendation?.runtime === "llm") {
-        return "LLM-curated pick";
-    }
-    return "Curated within session policy";
+/** Why a track was picked, in plain words; who chose it when no reason was kept. */
+export function recommendationText(
+    recommendation: AgentSession["licenses"][number]["recommendation"],
+    t: Translator<"Dj">,
+): string {
+    const reasons = (recommendation?.recommendation?.explanation ?? [])
+        .filter(isUsefulReason)
+        .slice(0, 2)
+        .map((line) => pickReasonText(line, t));
+    if (reasons.length > 0) return reasons.join(" \u00B7 ");
+    return (
+        pickReasonCodeText(recommendation?.reason, t) ??
+        t(recommendation?.runtime === "llm" ? "upNext.sourceAi" : "upNext.sourceUnknown")
+    );
 }
 
 function SessionFiltersLine({ filters }: { filters: AgentSession["filters"] }) {
-    const summary = describeSessionFilters(filters);
+    const t = useTranslations("Dj");
+    const summary = describeSessionFilters(filters, t);
     if (!summary) return null;
     return (
         <span className="aid-history-filters" title={summary.text}>
@@ -143,6 +150,7 @@ function CoverMosaic({ session }: { session: AgentSession }) {
 type SaveState = { status: "saving" } | { status: "saved"; playlistId: string } | { status: "error"; message: string };
 
 function HistoryHeader({ totalCount }: { totalCount: number }) {
+    const t = useTranslations("Dj");
     return (
         <div className="aid-card-header">
             <div className="aid-card-title-row">
@@ -150,7 +158,7 @@ function HistoryHeader({ totalCount }: { totalCount: number }) {
                     <circle cx="12" cy="12" r="10" />
                     <polyline points="12 6 12 12 16 14" />
                 </svg>
-                <span className="aid-card-title">Session History</span>
+                <span className="aid-card-title">{t("history.title")}</span>
             </div>
             {totalCount > 0 && <span className="aid-count-badge">{totalCount}</span>}
         </div>
@@ -159,7 +167,8 @@ function HistoryHeader({ totalCount }: { totalCount: number }) {
 
 export default function AgentHistoryCard({ sessions, totalCount, totalTracks, isLoading, playAgainFor }: Props) {
     const locale = useLocale();
-    const t = useTranslations("AgentHistory");
+    const t = useTranslations("Dj");
+    const tHistory = useTranslations("AgentHistory");
     const [showAll, setShowAll] = useState(false);
     const [saves, setSaves] = useState<Record<string, SaveState>>({});
 
@@ -179,10 +188,10 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
         if (saves[session.id]?.status === "saving") return;
         setSaves((current) => ({ ...current, [session.id]: { status: "saving" } }));
         try {
-            const playlist = await createSessionPlaylist(sessionPlaylistName(session, locale), sessionTrackIds(session));
+            const playlist = await createSessionPlaylist(sessionPlaylistName(session, locale, t), sessionTrackIds(session));
             setSaves((current) => ({ ...current, [session.id]: { status: "saved", playlistId: playlist.id } }));
         } catch (error) {
-            const message = error instanceof Error && error.message ? error.message : "Could not save. Please try again.";
+            const message = error instanceof Error && error.message ? error.message : t("history.saveFailed");
             setSaves((current) => ({ ...current, [session.id]: { status: "error", message } }));
         }
     };
@@ -195,22 +204,22 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
 
             {totalCount > 0 && totalTracks !== undefined && (
                 <p className="aid-history-window-note" data-testid="agent-history-lifetime">
-                    {totalCount} session{totalCount !== 1 ? "s" : ""} · {totalTracks} track{totalTracks !== 1 ? "s" : ""} picked
+                    {t("history.lifetime", { sessions: totalCount, tracks: totalTracks })}
                 </p>
             )}
 
             {sessions.length === 0 ? (
                 <div className="aid-history-empty">
                     <div className="aid-history-empty-icon">{"\u{1F3B5}"}</div>
-                    <p>No sessions yet. Start your DJ to begin!</p>
+                    <p>{t("history.empty")}</p>
                 </div>
             ) : (
                 <>
                     <ul className="aid-history-list" data-testid="agent-history-list">
                         {visible.map((session) => {
-                            const title = sessionTitle(session.filters);
+                            const title = sessionTitle(session.filters, t);
                             const trackCount = session.licenses.length;
-                            const listened = formatListened(session.listenedMs);
+                            const listened = formatListened(session.listenedMs, t);
                             const live = !session.endedAt;
                             const playAgain = live ? null : playAgainFor?.(session) ?? null;
                             const save = saves[session.id];
@@ -222,12 +231,12 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                         <div className="aid-history-info">
                                             <span className="aid-history-title">
                                                 {title}
-                                                {live && <span className="aid-live-badge">LIVE</span>}
+                                                {live && <span className="aid-live-badge">{t("history.live")}</span>}
                                             </span>
                                             <span className="aid-history-meta">
                                                 {[
                                                     formatStartedAt(session.startedAt, locale),
-                                                    t("trackCount", { count: trackCount }),
+                                                    tHistory("trackCount", { count: trackCount }),
                                                     ...(listened ? [listened] : []),
                                                 ].join(" \u00B7 ")}
                                             </span>
@@ -239,9 +248,9 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                                         type="button"
                                                         className="aid-history-action aid-history-action--primary"
                                                         onClick={playAgain}
-                                                        aria-label={`Play again: ${title}`}
+                                                        aria-label={t("history.playAgainNamed", { title })}
                                                     >
-                                                        Play again
+                                                        {t("history.playAgain")}
                                                     </button>
                                                 )}
                                                 {canSave && (
@@ -250,9 +259,9 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                                         className="aid-history-action"
                                                         onClick={() => void saveAsPlaylist(session)}
                                                         disabled={save?.status === "saving"}
-                                                        aria-label={`Save as playlist: ${title}`}
+                                                        aria-label={t("history.saveNamed", { title })}
                                                     >
-                                                        {save?.status === "saving" ? "Saving\u2026" : "Save as playlist"}
+                                                        {t(save?.status === "saving" ? "history.saving" : "history.save")}
                                                     </button>
                                                 )}
                                             </div>
@@ -260,9 +269,9 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                     </div>
                                     {save?.status === "saved" && (
                                         <p className="aid-history-status" role="status">
-                                            Saved to your playlists.{" "}
+                                            {t("history.saved")}{" "}
                                             <Link href={`/library?tab=playlists&playlist=${encodeURIComponent(save.playlistId)}`}>
-                                                Open playlist
+                                                {t("history.openPlaylist")}
                                             </Link>
                                         </p>
                                     )}
@@ -273,7 +282,7 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                     )}
                                     {(trackCount > 0 || session.filters) && (
                                         <details className="aid-history-more">
-                                            <summary>Tracks and filters</summary>
+                                            <summary>{t("history.details")}</summary>
                                             <SessionFiltersLine filters={session.filters} />
                                             {trackCount > 0 && (
                                                 <div className="aid-history-details">
@@ -294,16 +303,9 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                                                             <div className="aid-history-lic-info">
                                                                 <span className="aid-history-lic-track">{lic.track.title}</span>
                                                                 <span className="aid-history-lic-artist">
-                                                                    {lic.track.artist || lic.track.release?.title || "Unknown Artist"}
+                                                                    {lic.track.artist || lic.track.release?.title || t("history.unknownArtist")}
                                                                 </span>
-                                                                <span className="aid-taste-hint">{recommendationText(lic.recommendation)}</span>
-                                                            </div>
-                                                            <div className="aid-history-lic-meta">
-                                                                {typeof lic.recommendation?.recommendation?.score === "number" && (
-                                                                    <span className="aid-lic-badge">
-                                                                        score {lic.recommendation.recommendation.score}
-                                                                    </span>
-                                                                )}
+                                                                <span className="aid-taste-hint">{recommendationText(lic.recommendation, t)}</span>
                                                             </div>
                                                         </Link>
                                                     ))}
@@ -322,12 +324,12 @@ export default function AgentHistoryCard({ sessions, totalCount, totalTracks, is
                             aria-expanded={showAll}
                             onClick={() => setShowAll((value) => !value)}
                         >
-                            {showAll ? "Show fewer" : `See all ${sessions.length}`}
+                            {showAll ? t("history.showFewer") : t("history.seeAll", { count: sessions.length })}
                         </button>
                     )}
                     {totalCount > sessions.length && (
                         <p className="aid-history-window-note">
-                            Your history keeps your {sessions.length} most recent of {totalCount} sessions.
+                            {t("history.window", { shown: sessions.length, total: totalCount })}
                         </p>
                     )}
                 </>

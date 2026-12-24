@@ -5,6 +5,7 @@ import { emailSignInEnabled, signedInWithEmail } from "../../lib/hostedKernelAcc
 import { rememberedAccount } from "../../lib/rememberedAccount";
 import AddEmailSignIn from "./AddEmailSignIn";
 import AddPasskeySignIn from "./AddPasskeySignIn";
+import ManageEmailSignIn from "./ManageEmailSignIn";
 import { getSignInMethods, type SignInMethodsState } from "../../lib/api";
 import { Button } from "../ui/Button";
 
@@ -32,6 +33,8 @@ export type SignInMethodsViewProps = {
   emailAccount?: { label: string | null; google?: boolean };
   /** The "Add a passkey" block (or its removal), for an account that signs in with email. */
   addPasskey?: ReactNode;
+  /** Replace or remove the email sign-in of a passkey account, offered in a passkey session. */
+  manageEmail?: ReactNode;
 };
 
 export function formatSignInDate(iso: string, withTime = false): string | null {
@@ -41,7 +44,15 @@ export function formatSignInDate(iso: string, withTime = false): string | null {
 }
 
 /** Settings → Sign-in methods (#2877): what this account signs in with today. */
-export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailAccount, addPasskey }: SignInMethodsViewProps) {
+export function SignInMethodsView({
+  load,
+  onRetry,
+  onOpenEmail,
+  addEmail,
+  emailAccount,
+  addPasskey,
+  manageEmail,
+}: SignInMethodsViewProps) {
   if (load.status === "loading") {
     return (
       <div className="usage-empty" role="status">
@@ -179,6 +190,10 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
         </p>
       )}
       {emails.length === 0 ? addEmail : null}
+      {emails.length > 0 ? manageEmail : null}
+      {emails.length > 0 && !manageEmail && emailAccount ? (
+        <p className="email-notices__hint">To change or remove the email, sign in with your passkey first.</p>
+      ) : null}
       {emails.length === 0 ? (
         <p className="email-notices__hint">Your email address for notices is not a way to sign in.</p>
       ) : null}
@@ -196,6 +211,8 @@ const subscribeNothing = () => () => {};
 export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
   const [load, setLoad] = useState<SignInMethodsLoad>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // Set after the old email was removed to replace it: the add form opens at once.
+  const [replacingEmail, setReplacingEmail] = useState(false);
   const emailEnabled = useSyncExternalStore(subscribeNothing, () => emailSignInEnabled(), () => false);
   // Read as a string so the snapshot is stable between renders.
   const emailSession = useSyncExternalStore(
@@ -232,6 +249,11 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
   const canAddEmail =
     emailEnabled && Boolean(token) && load.status === "ready" && load.methods.passkeys.length > 0;
 
+  // Replacing or removing the email is approved by the passkey, so it is
+  // offered only in a session opened with the passkey.
+  const canManageEmail =
+    Boolean(token) && !emailSession && load.status === "ready" && load.methods.passkeys.length > 0;
+
   // Adding or removing a passkey is approved by the email key, so it is
   // offered only in a session opened with the emailed code.
   const canManagePasskey =
@@ -256,7 +278,30 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
           />
         ) : undefined
       }
-      addEmail={canAddEmail && token ? <AddEmailSignIn token={token} onAdded={() => setAttempt((n) => n + 1)} /> : undefined}
+      addEmail={
+        canAddEmail && token ? (
+          <AddEmailSignIn
+            token={token}
+            replacing={replacingEmail}
+            onAdded={() => {
+              setReplacingEmail(false);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : undefined
+      }
+      manageEmail={
+        canManageEmail && token ? (
+          <ManageEmailSignIn
+            token={token}
+            canReplace={emailEnabled}
+            onChanged={(replace) => {
+              setReplacingEmail(replace);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : undefined
+      }
     />
   );
 }
