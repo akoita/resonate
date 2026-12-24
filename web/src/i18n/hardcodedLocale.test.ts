@@ -20,7 +20,6 @@ const LEGACY_FILES = new Set([
   "components/admin/CommunityCohortOperationsPanel.tsx",
   "components/admin/CommunityModerationDashboard.tsx",
   "components/analytics/AgentQualityDashboard.tsx",
-  "components/analytics/ArtistAnalyticsDashboard.tsx",
   "components/home/LiveEventRail.tsx",
   "components/shows/CampaignDetailHero.tsx",
   "components/shows/CampaignHero.tsx",

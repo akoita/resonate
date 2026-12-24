@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { LICENSE_OPTIONS, type LicenseType } from "./LicenseTypeSelector";
 import {
   TIER_ORDER,
@@ -109,16 +110,16 @@ export function TierPicker({
   disabled = false,
   summary,
 }: TierPickerProps) {
+  const t = useTranslations("Marketplace");
   const update = (tier: LicenseType, patch: Partial<TierDrafts[LicenseType]>) => {
     onChange({ ...value, [tier]: { ...value[tier], ...patch } });
   };
 
   return (
     <fieldset className="tier-picker space-y-2" disabled={disabled}>
-      <legend className="block text-sm font-medium text-zinc-300 mb-1">License tiers</legend>
+      <legend className="block text-sm font-medium text-zinc-300 mb-1">{t("tiers.title")}</legend>
       <p className="text-xs text-zinc-500">
-        Offer one or more tiers. Each tier is its own listing with its own price
-        and number of editions; buyers get the rights of the tier they buy.
+        {t("tiers.lead")}
       </p>
       {TIER_ORDER.map((tier) => {
         const option = LICENSE_OPTIONS.find((o) => o.type === tier);
@@ -143,10 +144,10 @@ export function TierPicker({
                 onChange={(e) => update(tier, { selected: e.target.checked })}
               />
               <span className="flex-1">
-                <span className="block text-sm font-medium text-white">{option?.label ?? tier}</span>
-                <span className="block text-xs text-zinc-400">{option?.desc}</span>
+                <span className="block text-sm font-medium text-white">{option ? t(option.labelKey) : tier}</span>
+                <span className="block text-xs text-zinc-400">{option ? t(option.desc) : null}</span>
                 {option?.includes && (
-                  <span className="block text-xs text-zinc-500">✓ {option.includes}</span>
+                  <span className="block text-xs text-zinc-500">✓ {t(option.includes)}</span>
                 )}
               </span>
             </label>
@@ -154,7 +155,7 @@ export function TierPicker({
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={priceId} className="block text-xs text-zinc-400 mb-1">
-                    {assetSymbol} per edition
+                    {t("tiers.perEdition", { assetSymbol })}
                   </label>
                   <input
                     id={priceId}
@@ -173,7 +174,7 @@ export function TierPicker({
                 </div>
                 <div>
                   <label htmlFor={amountId} className="block text-xs text-zinc-400 mb-1">
-                    Editions
+                    {t("tiers.editions")}
                   </label>
                   <input
                     id={amountId}
@@ -198,7 +199,7 @@ export function TierPicker({
       {formError && <p className="tier-picker__error text-xs text-red-400">{formError}</p>}
       {summary && <div className="tier-picker__summary text-xs text-zinc-300">{summary}</div>}
       <p className="text-xs text-zinc-500">
-        A remix license is what unlocks Remix Studio for this stem.
+        {t("tiers.remixNote")}
       </p>
     </fieldset>
   );

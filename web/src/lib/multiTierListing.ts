@@ -19,6 +19,7 @@ import {
 } from "./listingPricing";
 import { resolveStakeSafeListingPriceUnits } from "./stakeSafeListingPrice";
 import type { ReleaseContentProtectionData, TrustTier } from "./api";
+import type { Translator } from "../i18n/translator";
 
 /**
  * Multi-tier listing planner (#2041).
@@ -362,21 +363,19 @@ export function buildTierNotifyPayload(
 }
 
 /** One plain-language line describing what the confirmation will do. */
-export function describeTierPlan(input: {
-  tierCount: number;
-  totalAmount: bigint;
-  mintAmount: bigint;
-  mode: "list" | "mint";
-}): string {
-  const tiers = `${input.tierCount} license tier${input.tierCount === 1 ? "" : "s"}`;
-  const editions = (n: bigint) => `${n} edition${n === 1n ? "" : "s"}`;
-  if (input.mode === "mint") {
-    return `Mints ${editions(input.totalAmount)} and lists ${tiers} in one confirmation.`;
-  }
-  if (input.mintAmount > 0n) {
-    return `Lists ${tiers} (${editions(input.totalAmount)}); mints ${input.mintAmount} more edition${input.mintAmount === 1n ? "" : "s"} to cover them, in one confirmation.`;
-  }
-  return `Lists ${tiers} (${editions(input.totalAmount)}) in one confirmation.`;
+export function describeTierPlan(
+  input: {
+    tierCount: number;
+    totalAmount: bigint;
+    mintAmount: bigint;
+    mode: "list" | "mint";
+  },
+  t: Translator<"Listing">,
+): string {
+  const values = { tiers: input.tierCount, editions: Number(input.totalAmount), minted: Number(input.mintAmount) };
+  if (input.mode === "mint") return t("plan.mint", values);
+  if (input.mintAmount > 0n) return t("plan.listAndMint", values);
+  return t("plan.list", values);
 }
 
 // ---------------------------------------------------------------------------

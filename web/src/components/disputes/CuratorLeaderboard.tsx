@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 interface Curator {
@@ -52,6 +53,7 @@ const MEDAL_CONFIG = [
 ];
 
 export default function CuratorLeaderboard() {
+  const t = useTranslations("Curators");
   const [curators, setCurators] = useState<Curator[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedAddr, setCopiedAddr] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export default function CuratorLeaderboard() {
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
             <div style={{ color: "#fbbf24" }}><IconTrophy /></div>
             <h1 style={{ margin: 0, fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px" }}>
-              Curator Leaderboard
+              {t("board.title")}
             </h1>
             {curators.length > 0 && (
               <span style={{
@@ -118,12 +120,12 @@ export default function CuratorLeaderboard() {
                 fontWeight: 600,
                 color: "var(--r-on-surface-muted)",
               }}>
-                {curators.length} curators
+                {t("board.count", { count: curators.length })}
               </span>
             )}
           </div>
           <p style={{ margin: 0, fontSize: "13px", color: "var(--r-on-surface-muted)" }}>
-            Top curators protecting the platform from stolen content
+            {t("board.lead")}
           </p>
         </div>
       </div>
@@ -143,8 +145,8 @@ export default function CuratorLeaderboard() {
           }}>
             <IconTrophy size={36} />
           </div>
-          <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>No curators yet</div>
-          <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>Be the first to flag stolen content and earn your place here</div>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--r-on-surface-muted)" }}>{t("board.none")}</div>
+          <div style={{ fontSize: "13px", color: "var(--r-on-surface-muted)" }}>{t("board.noneBody")}</div>
         </div>
       ) : (
         <>
@@ -192,17 +194,17 @@ export default function CuratorLeaderboard() {
                       <span style={{ fontFamily: "monospace", fontSize: "12px", opacity: 0.6 }}>
                         {curator.walletAddress.slice(0, 6)}...{curator.walletAddress.slice(-4)}
                       </span>
-                      <button onClick={() => copyAddress(curator.walletAddress)} style={copyBtnStyle} title="Copy address">
+                      <button onClick={() => copyAddress(curator.walletAddress)} style={copyBtnStyle} title={t("copyAddress")}>
                         {copiedAddr === curator.walletAddress ? <IconCheck /> : <IconCopy />}
                       </button>
                     </div>
                     <div style={{ display: "flex", gap: "12px", marginTop: "10px", fontSize: "11px" }}>
-                      <span style={{ color: "#10b981" }}>{curator.successfulFlags} upheld</span>
-                      <span style={{ color: "#ef4444" }}>{curator.rejectedFlags} rejected</span>
+                      <span style={{ color: "#10b981" }}>{t("upheld", { successfulFlags: curator.successfulFlags })}</span>
+                      <span style={{ color: "#ef4444" }}>{t("rejected", { rejectedFlags: curator.rejectedFlags })}</span>
                     </div>
                     {curator.totalBounties > 0 && (
                       <div style={{ fontSize: "11px", color: medal.color, marginTop: "4px", fontWeight: 600 }}>
-                        {curator.totalBounties} bounties
+                        {t("board.bounties", { totalBounties: curator.totalBounties })}
                       </div>
                     )}
                   </div>
@@ -235,7 +237,7 @@ export default function CuratorLeaderboard() {
                       <span style={{ fontFamily: "monospace", fontSize: "13px", opacity: 0.7 }}>
                         {c.walletAddress.slice(0, 6)}...{c.walletAddress.slice(-4)}
                       </span>
-                      <button onClick={() => copyAddress(c.walletAddress)} style={copyBtnStyle} title="Copy address">
+                      <button onClick={() => copyAddress(c.walletAddress)} style={copyBtnStyle} title={t("copyAddress")}>
                         {copiedAddr === c.walletAddress ? <IconCheck /> : <IconCopy />}
                       </button>
                     </div>
@@ -264,8 +266,8 @@ export default function CuratorLeaderboard() {
                     </div>
 
                     <div style={{ display: "flex", gap: isPhone ? "10px" : "12px", alignItems: "center", fontSize: "12px", minWidth: isPhone ? "100%" : "140px", justifyContent: isPhone ? "flex-start" : "flex-end", paddingLeft: isPhone ? "40px" : 0 }}>
-                      <span style={{ color: "rgba(16,185,129,0.7)" }}>{c.successfulFlags} upheld</span>
-                      <span style={{ color: "rgba(239,68,68,0.7)" }}>{c.rejectedFlags} rejected</span>
+                      <span style={{ color: "rgba(16,185,129,0.7)" }}>{t("upheld", { successfulFlags: c.successfulFlags })}</span>
+                      <span style={{ color: "rgba(239,68,68,0.7)" }}>{t("rejected", { rejectedFlags: c.rejectedFlags })}</span>
                     </div>
                   </div>
                 );

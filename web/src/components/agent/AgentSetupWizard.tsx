@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { useTranslations } from "next-intl";
 
 const PRESET_VIBES = [
     "Deep House", "Lo-fi", "Focus", "Ambient", "Jazz", "Electronic",
@@ -19,6 +20,7 @@ type WizardProps = {
 };
 
 export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
+    const t = useTranslations("DjSetup");
     const [step, setStep] = useState(0);
     const [name, setName] = useState("");
     const [selectedVibes, setSelectedVibes] = useState<string[]>(["Focus"]);
@@ -50,7 +52,7 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
         setSubmitting(true);
         try {
             await onComplete({
-                name: name || "My DJ",
+                name: name || t("defaultName"),
                 vibes: selectedVibes.length > 0 ? selectedVibes : ["Focus"],
                 monthlyCapUsd: DEFAULT_MONTHLY_CAP_USD,
             });
@@ -75,15 +77,14 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                 {step === 0 && (
                     <div className="agent-wizard-step fade-in-up">
                         <div className="agent-wizard-emoji">🤖</div>
-                        <h2 className="agent-wizard-title">Name Your DJ</h2>
+                        <h2 className="agent-wizard-title">{t("nameTitle")}</h2>
                         <p className="agent-wizard-desc">
-                            Your DJ picks tracks by Resonate artists and plays them for you, live.
-                            Not now? You can set it up any time in Settings, under AI DJ.
+                            {t("nameLead")}
                         </p>
                         <input
                             className="agent-wizard-input"
                             type="text"
-                            placeholder="My DJ"
+                            placeholder={t("defaultName")}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             autoFocus
@@ -94,9 +95,9 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                 {step === 1 && (
                     <div className="agent-wizard-step fade-in-up">
                         <div className="agent-wizard-emoji">🎵</div>
-                        <h2 className="agent-wizard-title">Choose Your Vibe</h2>
+                        <h2 className="agent-wizard-title">{t("vibeTitle")}</h2>
                         <p className="agent-wizard-desc">
-                            Tell your DJ what kind of music to look for. Pick one or more, or add your own.
+                            {t("vibeLead")}
                         </p>
                         <div className="agent-wizard-vibes">
                             {PRESET_VIBES.map((vibe) => (
@@ -113,7 +114,7 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                                     key={vibe}
                                     className="vibe-chip selected custom"
                                     onClick={() => toggleVibe(vibe)}
-                                    title="Click to remove"
+                                    title={t("clickRemove")}
                                 >
                                     {vibe} ×
                                 </button>
@@ -123,7 +124,7 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                             <input
                                 className="agent-custom-genre-input"
                                 type="text"
-                                placeholder="Add custom genre..."
+                                placeholder={t("customPlaceholder")}
                                 value={customInput}
                                 onChange={(e) => setCustomInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
@@ -133,7 +134,7 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                                 onClick={addCustomGenre}
                                 disabled={!customInput.trim()}
                             >
-                                + Add
+                                {t("add")}
                             </button>
                         </div>
                     </div>
@@ -142,12 +143,12 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                 <div className="agent-wizard-actions">
                     {step === 0 && (
                         <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose}>
-                            Not now
+                            {t("notNow")}
                         </button>
                     )}
                     {step > 0 && (
                         <button className="ui-btn ui-btn-ghost" onClick={() => setStep(step - 1)}>
-                            Back
+                            {t("back")}
                         </button>
                     )}
                     {step < LAST_STEP ? (
@@ -156,7 +157,7 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                             onClick={() => setStep(step + 1)}
                             disabled={!canAdvance}
                         >
-                            Next
+                            {t("next")}
                         </button>
                     ) : (
                         <button
@@ -164,7 +165,7 @@ export default function AgentSetupWizard({ onComplete, onClose }: WizardProps) {
                             onClick={handleFinish}
                             disabled={submitting}
                         >
-                            {submitting ? "Creating..." : "Activate DJ"}
+                            {submitting ? t("creating") : t("activate")}
                         </button>
                     )}
                 </div>

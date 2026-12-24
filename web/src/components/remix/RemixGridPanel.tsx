@@ -7,6 +7,7 @@
  * the measured analysis stays as it was and "Use measured" returns to it.
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { RemixGridOverride, RemixSectionGrid } from "../../lib/api";
 import {
   GRID_MAX_BPM,
@@ -41,6 +42,7 @@ export function RemixGridPanel({
   error?: string | null;
   onApply(override: RemixGridOverride | null): void;
 }) {
+  const t = useTranslations("Remix");
   const initial = gridDraftFrom(grid);
   const [draft, setDraft] = useState<GridDraft | null>(initial);
   const [bpmText, setBpmText] = useState(initial ? String(initial.tempoBpm) : "");
@@ -58,7 +60,7 @@ export function RemixGridPanel({
   if (!draft) {
     return (
       <p className="text-xs text-zinc-500 remix-grid-panel">
-        Grid: this source has no measured tempo, so there is no bar grid to correct.
+        {t("grid.none")}
       </p>
     );
   }
@@ -76,23 +78,22 @@ export function RemixGridPanel({
   const locked = disabled || saving;
 
   return (
-    <div className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-300 remix-grid-panel" role="group" aria-label="Grid correction">
+    <div className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-300 remix-grid-panel" role="group" aria-label={t("grid.aria")}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-semibold text-zinc-100">Grid</span>
+        <span className="font-semibold text-zinc-100">{t("grid.title")}</span>
         <span>
-          {formatBpm(grid.bpm ?? draft.tempoBpm)} · first downbeat {formatSeconds(grid.firstBeatSec ?? 0)}
-          {grid.overridden ? " · corrected" : " · measured"}
+          {t("grid.summary", { bpm: formatBpm(grid.bpm ?? draft.tempoBpm), seconds: formatSeconds(grid.firstBeatSec ?? 0), isOverridden: (grid.overridden) ? "yes" : "no" })}
         </span>
         {grid.overridden && measured?.bpm ? (
           <span className="text-zinc-500">
-            measured {formatBpm(measured.bpm)} · {formatSeconds(measured.firstBeatSec ?? 0)}
+            {t("grid.measured", { bpm: formatBpm(measured.bpm), seconds: formatSeconds(measured.firstBeatSec ?? 0) })}
           </span>
         ) : null}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          <span>Tempo</span>
+          <span>{t("grid.tempo")}</span>
           <input
             type="number"
             inputMode="decimal"
@@ -107,9 +108,9 @@ export function RemixGridPanel({
               if (Number.isFinite(n) && n > 0) setDraft({ ...draft, tempoBpm: n });
             }}
             className="w-20 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100"
-            aria-label="Tempo in BPM"
+            aria-label={t("grid.tempoAria")}
           />
-          <span>BPM</span>
+          <span>{t("grid.bpm")}</span>
         </label>
         <button
           type="button"
@@ -121,25 +122,25 @@ export function RemixGridPanel({
             const bpm = tapTempoBpm(next);
             if (bpm) setTempo(bpm);
           }}
-          title="Tap along to the beat, at least four times"
+          title={t("grid.tapTitle")}
         >
-          Tap tempo
+          {t("grid.tap")}
         </button>
         <span aria-live="polite" className="text-zinc-500">
           {taps.length === 0
-            ? "Tap along while it plays"
+            ? t("grid.tapAlong")
             : tapped
-              ? `Tapped ${formatBpm(tapped)}`
-              : `${taps.length} tap${taps.length === 1 ? "" : "s"}…`}
+              ? t("grid.tapped", { bpm: formatBpm(tapped) })
+              : t("grid.taps", { count: taps.length })}
         </span>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span>First downbeat {formatSeconds(draft.firstBeatSec)}</span>
-        <button type="button" className={btn} disabled={locked} onClick={() => nudge(-1, 0)}>−1 beat</button>
-        <button type="button" className={btn} disabled={locked} onClick={() => nudge(0, -NUDGE_FINE_MS)}>−{NUDGE_FINE_MS} ms</button>
-        <button type="button" className={btn} disabled={locked} onClick={() => nudge(0, NUDGE_FINE_MS)}>+{NUDGE_FINE_MS} ms</button>
-        <button type="button" className={btn} disabled={locked} onClick={() => nudge(1, 0)}>+1 beat</button>
+        <span>{t("grid.firstDownbeat", { seconds: formatSeconds(draft.firstBeatSec) })}</span>
+        <button type="button" className={btn} disabled={locked} onClick={() => nudge(-1, 0)}>{t("grid.minusBeat")}</button>
+        <button type="button" className={btn} disabled={locked} onClick={() => nudge(0, -NUDGE_FINE_MS)}>{t("grid.minusMs", { NUDGE_FINE_MS })}</button>
+        <button type="button" className={btn} disabled={locked} onClick={() => nudge(0, NUDGE_FINE_MS)}>{t("grid.plusMs", { NUDGE_FINE_MS })}</button>
+        <button type="button" className={btn} disabled={locked} onClick={() => nudge(1, 0)}>{t("grid.plusBeat")}</button>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -149,11 +150,11 @@ export function RemixGridPanel({
           disabled={locked || !changed || !payload}
           onClick={() => payload && onApply(payload)}
         >
-          {saving ? "Applying…" : "Apply grid"}
+          {saving ? t("grid.applying") : t("grid.apply")}
         </button>
         {grid.overridden && (
           <button type="button" className={btn} disabled={locked} onClick={() => onApply(null)}>
-            Use measured
+            {t("grid.useMeasured")}
           </button>
         )}
         {changed && !locked && (
@@ -166,16 +167,15 @@ export function RemixGridPanel({
               setTaps([]);
             }}
           >
-            Undo changes
+            {t("undoChanges")}
           </button>
         )}
       </div>
       <p className="mt-2 text-zinc-500">
-        The beat maker, AI parts and song shape follow the applied grid, in the preview and in the render. A new tempo can
-        change the sections: section edits that no longer fit play everywhere until you redo them.
+        {t("grid.note")}
       </p>
       {disabledReason && <p className="mt-1 text-zinc-500">{disabledReason}</p>}
-      {!payload && <p className="mt-1 text-red-300">Tempo must be between {GRID_MIN_BPM} and {GRID_MAX_BPM} BPM.</p>}
+      {!payload && <p className="mt-1 text-red-300">{t("grid.range", { GRID_MIN_BPM, GRID_MAX_BPM })}</p>}
       {error && <p className="mt-1 text-red-300" role="alert">{error}</p>}
     </div>
   );

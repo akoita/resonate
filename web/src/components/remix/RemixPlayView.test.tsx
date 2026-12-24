@@ -8,6 +8,9 @@ import {
   SurpriseHistory,
   type RemixPlayViewProps,
 } from "./RemixPlayView";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const tRemix = testTranslator("Remix");
 
 const noop = () => undefined;
 
@@ -77,7 +80,7 @@ describe("HoldOriginalButton (#2947)", () => {
     );
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain("original full mix isn&#x27;t in this session");
-    expect(HOLD_ORIGINAL_UNAVAILABLE).toMatch(/nothing to compare/);
+    expect(tRemix(HOLD_ORIGINAL_UNAVAILABLE)).toMatch(/nothing to compare/);
   });
 
   it("is pressed while held", () => {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DjRequestsPanel, djRequestLabel } from "./DjRequestsPanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("ArtistAnalytics");
 
 const row = {
   genreFamily: "ambient-lofi",
@@ -16,8 +19,8 @@ const row = {
 
 describe("What listeners asked the DJ for (#2797)", () => {
   it("names each combination in plain words", () => {
-    expect(djRequestLabel(row)).toBe("Ambient / Lo-fi · Zen · low energy · slow tempo");
-    expect(djRequestLabel({ ...row, genreFamilyLabel: null, mood: null, energy: null, tempoBand: null, vocals: true }))
+    expect(djRequestLabel(row, t)).toBe("Ambient / Lo-fi · Zen · low energy · slow tempo");
+    expect(djRequestLabel({ ...row, genreFamilyLabel: null, mood: null, energy: null, tempoBand: null, vocals: true }, t))
       .toBe("Vocals or instrumentals");
   });
 
