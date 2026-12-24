@@ -1,5 +1,6 @@
 import { useTranslations, type Messages } from "next-intl";
 import { useCallback } from "react";
+import { useKnownText } from "./CatalogProvider";
 
 /**
  * Error wording (#838, #2937). Backend errors carry a stable `code`; the web
@@ -33,5 +34,9 @@ export function renderErrorMessage(format: Format, message: ErrorMessage): strin
 /** Turns an `ErrorMessage` into text in the active locale. */
 export function useErrorText(): (message: ErrorMessage) => string {
   const t = useTranslations("Errors");
-  return useCallback((message: ErrorMessage) => renderErrorMessage(t as unknown as Format, message), [t]);
+  const say = useKnownText();
+  return useCallback(
+    (message: ErrorMessage) => ("text" in message ? say(message.text) : renderErrorMessage(t as unknown as Format, message)),
+    [t, say],
+  );
 }

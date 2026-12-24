@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { useTranslations } from "next-intl";
 import ServiceStatusLine from "../notifications/ServiceStatusLine";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * Shows its children to a signed-in person, and a sign-in prompt otherwise.
@@ -18,6 +19,7 @@ export default function AuthGate({
   title?: string;
 }) {
   const t = useTranslations("Auth");
+  const say = useKnownText();
   const { status, connectPrivy, error } = useAuth();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -74,7 +76,7 @@ export default function AuthGate({
       </div>
       <ServiceStatusLine />
       {status === "error" && error ? (
-        <div className="wallet-error">{error}</div>
+        <div className="wallet-error">{say(error)}</div>
       ) : null}
     </div>
   );

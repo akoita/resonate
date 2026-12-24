@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cardQueueIsEmpty, resolveCardQueueTracks, type CardQueueTarget } from "../../lib/cardQueue";
 import { useQueueActions } from "../../lib/useQueueActions";
 import type { QueueFeedbackMode } from "../../lib/queueFeedback";
@@ -29,6 +30,7 @@ export function CardQueueButton({
   target: CardQueueTarget;
   className?: string;
 }) {
+  const t = useTranslations("CardQueue");
   const { queue } = useQueueActions();
   const { addToast } = useToast();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -72,8 +74,8 @@ export function CardQueueButton({
       if (tracks.length === 0) {
         addToast({
           type: "info",
-          title: "Nothing to queue",
-          message: `${target.title} has no playable tracks yet.`,
+          title: t("nothing"),
+          message: t("noTracks", { title: target.title }),
         });
         return;
       }
@@ -82,8 +84,8 @@ export function CardQueueButton({
       console.error("Failed to queue card:", error);
       addToast({
         type: "error",
-        title: "Couldn't queue",
-        message: `Could not load the tracks of ${target.title}. Try again.`,
+        title: t("failed"),
+        message: t("loadFailed", { title: target.title }),
       });
     } finally {
       setBusy(false);
@@ -91,11 +93,11 @@ export function CardQueueButton({
   };
 
   const items: ContextMenuItem[] = [
-    { label: "Play Next", icon: <PlayNextIcon />, onClick: () => void queueCard("next") },
-    { label: "Add to Queue", icon: <AddToQueueIcon />, onClick: () => void queueCard("queue") },
+    { label: t("playNext"), icon: <PlayNextIcon />, onClick: () => void queueCard("next") },
+    { label: t("add"), icon: <AddToQueueIcon />, onClick: () => void queueCard("queue") },
   ];
 
-  const label = `Queue ${target.title}`;
+  const label = t("queue", { title: target.title });
 
   return (
     <>
@@ -104,7 +106,7 @@ export function CardQueueButton({
         type="button"
         className={className}
         aria-label={label}
-        title={empty ? `${target.title} has no playable tracks yet` : label}
+        title={empty ? t("noTracksTitle", { title: target.title }) : label}
         aria-haspopup="menu"
         aria-expanded={menu !== null}
         aria-busy={busy || undefined}
@@ -134,7 +136,7 @@ export function CardQueueButton({
           items={items}
           onClose={() => setMenu(null)}
           openerRef={menu.fromButton ? buttonRef : undefined}
-          ariaLabel={`Queue options for ${target.title}`}
+          ariaLabel={t("options", { title: target.title })}
         />
       )}
     </>

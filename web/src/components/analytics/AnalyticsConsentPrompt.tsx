@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { usePlayer } from "../../lib/playerContext";
@@ -32,6 +33,7 @@ export function isConsentQuietRoute(pathname: string): boolean {
 
 /** The decision, and one way to record it, for every surface that asks. */
 export function useAnalyticsConsentDecision() {
+  const t = useTranslations("AnalyticsConsent");
   const { status, token } = useAuth();
   const { addToast } = useToast();
   const [consent, setConsent] = useState<AnalyticsConsentState>(() => getAnalyticsConsentState());
@@ -53,21 +55,21 @@ export function useAnalyticsConsentDecision() {
         setTextChanged(true);
         addToast({
           type: "info",
-          title: "This has been updated",
-          message: "What we collect has changed. Please read it once more and choose again.",
+          title: t("updatedTitle"),
+          message: t("updatedBody"),
         });
       } catch {
         addToast({
           type: "error",
-          title: "Choice not saved",
-          message: "We could not save your answer. Please try again.",
+          title: t("notSavedTitle"),
+          message: t("notSavedBody"),
         });
       } finally {
         setSubmitting(null);
       }
       return false;
     },
-    [addToast, submitting, token],
+    [addToast, submitting, token, t],
   );
 
   return { signedIn: status === "authenticated" && Boolean(token), token, consent, submitting, textChanged, decide };
@@ -154,10 +156,11 @@ function WhenCalm({ children }: { children: React.ReactNode }) {
  * while sighted users keep full use of the app under it.
  */
 export function AnalyticsConsentBanner(props: ConsentChoiceProps) {
+  const t = useTranslations("AnalyticsConsent");
   return (
     <section className="analytics-consent-banner" role="region" aria-labelledby="analytics-consent-title">
       <h2 className="analytics-consent-title" id="analytics-consent-title">
-        May we measure how you use Resonate?
+        {t("question")}
       </h2>
       <AnalyticsConsentChoice {...props} />
     </section>
@@ -177,40 +180,26 @@ type ConsentChoiceProps = {
  * collection than it describes.
  */
 export function AnalyticsConsentChoice({ textChanged, submitting, onDecide }: ConsentChoiceProps) {
+  const t = useTranslations("AnalyticsConsent");
   return (
     <>
       {textChanged ? (
         <p className="analytics-consent-notice" role="status">
-          What we collect has changed since you were last asked, so please choose again.
+          {t("changed")}
         </p>
       ) : null}
 
       <div className="analytics-consent-body">
         <p>
-          We would record things like what you play, save and search for, to improve Resonate and
-          give artists grouped insights. It is optional: saying no costs you nothing.
+          {t("summary")}
         </p>
         <details className="analytics-consent-details">
-          <summary>What this covers</summary>
+          <summary>{t("covers")}</summary>
           <p>
-            We would like to record which parts of Resonate you use — starting a track, saving
-            something to your library, searching, opening a listing — to improve discovery and
-            recommendations, understand which features help, give artists aggregate insights, and
-            decide what to build next. If you choose to share your city with a show pledge, we also
-            use that city and the confirmed pledge in aggregate artist demand insights. We do not
-            infer your location from a wallet, IP address or campaign city. Your city declaration
-            expires after 28 days and is removed if you turn usage measurement off.
+            {t("details")}
           </p>
           <p>
-            This is entirely optional. Saying no does not disable any feature, change any price, or
-            affect your music, your wallet, or your account. It does mean Resonate has less activity
-            data to personalize recommendations and improve aggregate insights, so some results may be
-            less tailored or complete. You can change your answer whenever you like, in Settings under
-            Privacy.{" "}
-            <Link href="/help/product-analytics" className="analytics-consent-link">
-              Read more about what this covers
-            </Link>
-            .
+            {t.rich("optional", { link: (chunks) => <Link href="/help/product-analytics" className="analytics-consent-link">{chunks}</Link> })}
           </p>
         </details>
       </div>
@@ -224,7 +213,7 @@ export function AnalyticsConsentChoice({ textChanged, submitting, onDecide }: Co
           onClick={() => onDecide(false)}
           disabled={submitting !== null}
         >
-          {submitting === "refused" ? "Saving..." : "No, do not measure"}
+          {submitting === "refused" ? t("saving") : t("no")}
         </button>
         <button
           type="button"
@@ -232,7 +221,7 @@ export function AnalyticsConsentChoice({ textChanged, submitting, onDecide }: Co
           onClick={() => onDecide(true)}
           disabled={submitting !== null}
         >
-          {submitting === "granted" ? "Saving..." : "Yes, measure my use"}
+          {submitting === "granted" ? t("saving") : t("yes")}
         </button>
       </div>
     </>

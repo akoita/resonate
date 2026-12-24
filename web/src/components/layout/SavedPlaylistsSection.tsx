@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { usePlayer } from "../../lib/playerContext";
 import { useQueueActions } from "../../lib/useQueueActions";
@@ -16,6 +17,7 @@ import { offerQueueDrag } from "../../lib/queueDrag";
 import { recordProductAnalyticsFromBrowser } from "../../lib/productAnalytics";
 import { notifySavedPlaylistsChanged, subscribeSavedPlaylistsChanged } from "../../lib/savedPlaylistsEvents";
 import type { QueueFeedbackMode } from "../../lib/queueFeedback";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * Playlists the listener saved from other people, listed under their own in
@@ -24,6 +26,8 @@ import type { QueueFeedbackMode } from "../../lib/queueFeedback";
  * playlist you own.
  */
 export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
+    const tSavedPlaylists = useTranslations("SavedPlaylists");
+    const tLabels = useTranslations("Labels");
     const { token, sessionChecked } = useAuth();
     const { playQueue, currentTrack } = usePlayer();
     const queueActions = useQueueActions();
@@ -59,7 +63,7 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
     const play = (s: SavedPlaylistView, trackId?: string) => {
         const tracks = playableOf(s);
         if (tracks.length === 0) {
-            addToast({ type: "warning", title: "Nothing to play", message: "None of this playlist's tracks can be played right now." });
+            addToast({ type: "warning", title: tSavedPlaylists("nothingToPlay"), message: tSavedPlaylists("nonePlayable") });
             return;
         }
         const index = trackId ? Math.max(0, tracks.findIndex((t) => t.id === trackId)) : 0;
@@ -77,7 +81,7 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
     const queue = (s: SavedPlaylistView, mode: QueueFeedbackMode) => {
         const tracks = playableOf(s);
         if (tracks.length === 0) {
-            addToast({ type: "warning", title: "Nothing to queue", message: "None of this playlist's tracks can be played right now." });
+            addToast({ type: "warning", title: tSavedPlaylists("nothingToQueue"), message: tSavedPlaylists("nonePlayable") });
             return;
         }
         queueActions.queue(tracks, mode);
@@ -91,9 +95,9 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
             await removeSavedPlaylistAPI(s.savedPlaylistId, token);
             setSaved((prev) => prev.filter((p) => p.savedPlaylistId !== s.savedPlaylistId));
             notifySavedPlaylistsChanged();
-            addToast({ type: "success", title: "Removed", message: `“${s.name}” is no longer in your library.` });
+            addToast({ type: "success", title: tSavedPlaylists("removed"), message: tSavedPlaylists("removedBody", { name: s.name }) });
         } catch {
-            addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
+            addToast({ type: "error", title: tSavedPlaylists("removeFailed"), message: tSavedPlaylists("tryAgain") });
         }
     };
 
@@ -109,7 +113,7 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
         e.preventDefault();
         e.stopPropagation();
         const removeItem: ContextMenuItem = {
-            label: "Remove from library",
+            label: tSavedPlaylists("removeFromLibrary"),
             icon: <RemoveIcon />,
             variant: "destructive",
             onClick: () => void remove(s),
@@ -119,9 +123,9 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
             y: e.clientY,
             items: s.available
                 ? [
-                    { label: "Play Next", icon: <PlayNextIcon />, onClick: () => queue(s, "next") },
-                    { label: "Add to Queue", icon: <AddToQueueIcon />, onClick: () => queue(s, "queue") },
-                    { label: "Open playlist", onClick: () => open(s) },
+                    { label: tSavedPlaylists("playNext"), icon: <PlayNextIcon />, onClick: () => queue(s, "next") },
+                    { label: tSavedPlaylists("addToQueue"), icon: <AddToQueueIcon />, onClick: () => queue(s, "queue") },
+                    { label: tSavedPlaylists("open"), onClick: () => open(s) },
                     { separator: true, label: "", onClick: () => { } },
                     removeItem,
                 ]
@@ -132,7 +136,7 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
     return (
         <section className="gpp-section" aria-labelledby="gpp-saved-heading">
             <h4 id="gpp-saved-heading" className="gpp-section-title">
-                Saved from others
+                {tSavedPlaylists("title")}
             </h4>
             <div className="gpp-list">
                 {saved.map((s) => {
@@ -146,8 +150,8 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
                                 tabIndex={0}
                                 aria-expanded={s.available ? isExpanded : undefined}
                                 title={s.available
-                                    ? `Saved from ${owner ?? "another listener"}. Only its owner can add tracks.`
-                                    : "This playlist is no longer available"}
+                                    ? (owner ? tSavedPlaylists("savedFrom", { owner }) : tSavedPlaylists("savedFromListener"))
+                                    : tSavedPlaylists("unavailableTitle")}
                                 onClick={() => s.available && toggle(s.id)}
                                 onKeyDown={(e) => {
                                     if ((e.key === "Enter" || e.key === " ") && s.available) {
@@ -174,7 +178,7 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
                                 <span className="gpp-name-block">
                                     <span className="gpp-name">{s.name}</span>
                                     <span className="gpp-meta">
-                                        {savedPlaylistMeta(s)}
+                                        {savedPlaylistMeta(s, tSavedPlaylists)}
                                     </span>
                                 </span>
                                 {s.available && (
@@ -186,8 +190,8 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
                                                 e.stopPropagation();
                                                 play(s);
                                             }}
-                                            aria-label={`Play ${s.name}`}
-                                            title="Play playlist"
+                                            aria-label={tSavedPlaylists("play", { name: s.name })}
+                                            title={tSavedPlaylists("playPlaylist")}
                                         >
                                             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                                                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -200,7 +204,7 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
                             {isExpanded && (
                                 <div className="gpp-tracks-list">
                                     {s.tracks.length === 0 ? (
-                                        <div className="gpp-track-item empty">Empty</div>
+                                        <div className="gpp-track-item empty">{tSavedPlaylists("empty")}</div>
                                     ) : (
                                         s.tracks.map((track, idx) => {
                                             const cover = track.artworkPath ? `${API_BASE}${track.artworkPath}` : null;
@@ -226,12 +230,12 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
                                                         e.dataTransfer.effectAllowed = "copy";
                                                         offerQueueDrag(e.dataTransfer, { title: track.title, resolve: () => [publicPlaylistTrackToLocal(track)] });
                                                     }}
-                                                    title={track.playable ? undefined : "Can't be played right now"}
+                                                    title={track.playable ? undefined : tSavedPlaylists("cannotPlay")}
                                                 >
                                                     <TrackCover url={cover} />
                                                     <div className="gpp-track-info">
                                                         <span className="gpp-track-name">{track.title}</span>
-                                                        <span className="gpp-track-artist">{track.artist || "Unknown Artist"}</span>
+                                                        <span className="gpp-track-artist">{track.artist || tLabels("unknownArtist")}</span>
                                                     </div>
                                                 </div>
                                             );
@@ -252,11 +256,10 @@ export function SavedPlaylistsSection({ isOpen }: { isOpen: boolean }) {
 }
 
 /** The line under a saved playlist's name: whose it is and how long. */
-export function savedPlaylistMeta(s: Pick<SavedPlaylistView, "available" | "ownerDisplayName" | "trackCount">): string {
-    if (!s.available) return "Unavailable";
+export function savedPlaylistMeta(s: Pick<SavedPlaylistView, "available" | "ownerDisplayName" | "trackCount">, t: Translator<"SavedPlaylists">): string {
+    if (!s.available) return t("unavailable");
     const owner = s.ownerDisplayName?.trim();
-    const count = s.trackCount === 1 ? "1 track" : `${s.trackCount} tracks`;
-    return `${owner ? `by ${owner}` : "Public playlist"} · ${count}`;
+    return owner ? t("byOwner", { owner, count: s.trackCount }) : t("public", { count: s.trackCount });
 }
 
 /** A track's small cover in the Playlists panel, or a note glyph without one. */

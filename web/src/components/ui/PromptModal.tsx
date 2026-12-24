@@ -3,6 +3,7 @@
 import { useState, useEffect, useId, useRef, type KeyboardEvent } from "react";
 import { Button } from "./Button";
 import { useFocusContainment } from "./useFocusContainment";
+import { useTranslations } from "next-intl";
 
 interface PromptModalProps {
     isOpen: boolean;
@@ -20,13 +21,14 @@ export function PromptModal({
     isOpen,
     title,
     description,
-    placeholder = "Enter value...",
+    placeholder,
     initialValue = "",
-    confirmLabel = "Confirm",
-    cancelLabel = "Cancel",
+    confirmLabel,
+    cancelLabel,
     onConfirm,
     onCancel,
 }: PromptModalProps) {
+    const t = useTranslations("Common");
     const [value, setValue] = useState(initialValue);
     const inputRef = useRef<HTMLInputElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -86,7 +88,7 @@ export function PromptModal({
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder={placeholder}
+                        placeholder={placeholder ?? t("enterValue")}
                         aria-label={title}
                         className="playlist-search-input"
                         style={{ paddingLeft: "16px" }}
@@ -99,7 +101,7 @@ export function PromptModal({
                         onClick={onCancel}
                         className="flex-1"
                     >
-                        {cancelLabel}
+                        {cancelLabel ?? t("cancel")}
                     </Button>
                     <Button
                         onClick={() => onConfirm(value)}
@@ -110,7 +112,7 @@ export function PromptModal({
                             border: "none"
                         }}
                     >
-                        {confirmLabel}
+                        {confirmLabel ?? t("confirm")}
                     </Button>
                 </div>
             </div>

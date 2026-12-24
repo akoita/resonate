@@ -39,6 +39,7 @@ function isWide(): boolean {
 }
 
 export default function PlayerBar() {
+  const tPlayerDj = useTranslations("PlayerDj");
   const t = useTranslations("Player");
   const router = useRouter();
   const pathname = usePathname();
@@ -139,7 +140,7 @@ export default function PlayerBar() {
                     onClick={(event) => event.stopPropagation()}
                     onDoubleClick={(event) => event.stopPropagation()}
                   >
-                    AI DJ
+                    {tPlayerDj("name")}
                   </Link>
                 )}
                 {introPlaying && (

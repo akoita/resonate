@@ -11,6 +11,7 @@ import { OPEN_SIGN_IN_EVENT, emailSignInEnabled, googleSignInEnabled } from "../
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
 import SignedInChip from "./SignedInChip";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 function sessionStorageOrNull(): Storage | null {
   try {
@@ -24,6 +25,7 @@ const subscribe = () => () => { };
 
 export default function ConnectButton() {
   const t = useTranslations("Auth");
+  const say = useKnownText();
   const { status, sessionChecked, address, login, loginWithPasskey, signup, emailFinish, disconnect, error, errorCode } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
   // #2662: invitation-only sign-up. The dialog opens from Create account when the
@@ -208,7 +210,7 @@ export default function ConnectButton() {
 
       {status === "error" && error ? (
         <div className="wallet-error">
-          {error}
+          {say(error)}
           {errorCode?.startsWith("invite_") ? (
             <>
               {" "}

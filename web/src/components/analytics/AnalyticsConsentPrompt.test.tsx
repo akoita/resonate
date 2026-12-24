@@ -99,6 +99,6 @@ describe("analytics consent prompt (#1772)", () => {
     const html = render({ submitting: "granted" });
 
     expect(html.match(/disabled/g) ?? []).toHaveLength(2);
-    expect(html).toContain("Saving...");
+    expect(html).toContain("Saving…");
   });
 });

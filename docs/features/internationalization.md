@@ -23,8 +23,8 @@ prices change.
 | 1. Foundation | Library, config, English catalog, typed keys, `lang`/`dir`, guard tests; sidebar and top bar migrated | `implemented` | [#838](https://github.com/akoita/resonate/issues/838) |
 | 2. Language choice | Done: pilot French (France) catalog `fr.json`, locale from the saved choice (cookie), then `Accept-Language`, then English; switch in Settings → Language and in the page footer. Left: French for screens not yet on the catalog (phase 5), a French User Guide | `partial` | [#2935](https://github.com/akoita/resonate/issues/2935) |
 | 3. Formatting | Done: UTC time zone in the request config, `src/i18n/format.ts` (numbers, prices, dates), listener and artist screens off hard-coded `en-US` (Shows money and backer counts, crate watch, Sonic Radar journal, AI DJ history, community profile, artist claim counter), plurals as ICU messages. Left: files on the ratchet list (operator dashboards, admin tools, campaign hero dates, Home live rail, listening stats, Resonance stories); crate watch panel and Sonic Radar journal labels now come from the catalog | `partial` | [#2936](https://github.com/akoita/resonate/issues/2936) |
-| 4. Shared components | Done: player bar, search, sign-in button, chip and gate, confirm dialog, context menu, toasts, About box, update and signup-email prompts, skip link, Session Dock and phone Session sheet, playlist panel, email confirm and unsubscribe pages; email error codes mapped to messages. Left: other backend error families and `lib/api.ts` client messages, the notice category names (`NOTICE_CATEGORY_LABELS`) | `partial` | [#2937](https://github.com/akoita/resonate/issues/2937) |
-| 5. Feature routes | Page by page, listeners' and artists' first screens first. Done: Home and its shelves, the catalog, catalog cards. Staff pages (`/admin`) stay in English | `partial` | [#838](https://github.com/akoita/resonate/issues/838) |
+| 4. Shared components | Done: player bar, search, sign-in button, chip and gate, confirm dialog, context menu, toasts, About box, update and signup-email prompts, skip link, Session Dock and phone Session sheet, playlist panel, email confirm and unsubscribe pages; email error codes mapped to messages. Server messages and stored notifications are said through `known/<locale>.json`. Left: sentences not in that table yet | `partial` | [#2937](https://github.com/akoita/resonate/issues/2937) |
+| 5. Feature routes | Page by page, listeners' and artists' first screens first. Done: Home and its shelves, the catalog, catalog cards, sign-in and invitations, notifications, the usage question, the player and its queue. Staff pages (`/admin`) stay in English | `partial` | [#838](https://github.com/akoita/resonate/issues/838) |
 
 English and French (France) ship today. French is a preview: every screen already on the catalog is translated, and the rest still shows English until phase 5 moves it.
 
@@ -48,7 +48,10 @@ English and French (France) ship today. French is a preview: every screen alread
 | `web/src/i18n/request.ts` | Per-request locale and messages for next-intl; registered in `web/next.config.js`. |
 | `web/src/i18n/messages/<locale>.json` | Message catalogs, ICU syntax. |
 | `web/src/i18n/global.d.ts` | Types message keys and locales: a wrong key fails `tsc`. |
-| `web/src/app/layout.tsx` | Sets `lang` and `dir`, wraps the app in `NextIntlClientProvider`. |
+| `web/src/app/layout.tsx` | Sets `lang` and `dir`, loads the catalog script, wraps the app in `CatalogProvider`. |
+| `web/src/i18n/catalogScript.ts`, `src/app/i18n/[locale]/[version]/route.ts` | One language's catalog as a script the browser keeps until its content changes. |
+| `web/src/i18n/CatalogProvider.tsx` | Gives client components the page's catalog, and `useKnownText()`. |
+| `web/src/i18n/known/<locale>.json` | English sentences that arrive already worded (server messages, stored notifications, errors thrown by libraries) and their translation. `knownText.test.ts` fails when the code no longer writes one. |
 | `web/src/i18n/catalog.test.ts` | Same keys in every locale; every message is valid ICU and formats. |
 | `web/src/i18n/hardcodedStrings.test.ts` | Ratchet: migrated files may not reintroduce English as JSX text or literal labels. |
 | `web/src/i18n/format.ts` | `formatNumber`, `formatCurrency`, `formatDate` with the active locale; cached `Intl` formatters. |
@@ -84,6 +87,11 @@ English and French (France) ship today. French is a preview: every screen alread
   `ErrorMessage`; the component renders it with `useErrorText()`. Only a
   server explanation meant for the person (a suspension reason) passes through
   as `{ text }`.
+- Text that arrives already in English (a server message without a code, a
+  stored notification, an `Error` from a library): render it through
+  `useKnownText()` and add the sentence to `known/<locale>.json`. `{name}`
+  stands for a part that changes. Toasts and `useErrorText()` already do this.
+  Use a catalog message whenever the web app writes the text itself.
 - Catalog, user and model text (track titles, artist names) is never
   translated: it renders as is.
 - A helper outside a component takes the translator as its last argument
@@ -109,7 +117,10 @@ carries `lang="en" dir="ltr"`.
 ## Known costs
 
 - next-intl and its ICU runtime add about 58 KB (uncompressed) to the client
-  chunks. The whole catalog is sent to the browser; once it grows, the
-  provider should pass only the namespaces client components use.
+  chunks.
+- A page needs its catalog before it hydrates. It arrives as one script per
+  language with a content-based address, so a browser downloads it once per
+  release of the text, and only in the language it shows. The catalog is not
+  repeated in each page's HTML.
 - The package also installs build-time tooling (`@swc/core`, a file watcher)
   that the runtime image does not trace.

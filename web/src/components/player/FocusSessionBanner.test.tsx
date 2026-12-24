@@ -6,6 +6,7 @@ vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock("../../lib/playerContext", () => ({ usePlayer: () => ({ stop: vi.fn() }) }));
 
 import { focusArtistsLine, focusChoicesLabel, minutesLeft } from "./FocusSessionBanner";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const session: AssistantFocusSession = {
   id: "s1",
@@ -28,8 +29,8 @@ const session: AssistantFocusSession = {
 
 describe("focus session banner (#2824)", () => {
   it("labels the listener's choices", () => {
-    expect(focusChoicesLabel(session)).toBe("50 min · Instrumental · Low energy");
-    expect(focusChoicesLabel({ ...session, vocals: true, energy: null })).toBe("50 min · With vocals");
+    expect(focusChoicesLabel(session, testTranslator("FocusSession"))).toBe("50 min · Instrumental · Low energy");
+    expect(focusChoicesLabel({ ...session, vocals: true, energy: null }, testTranslator("FocusSession"))).toBe("50 min · With vocals");
   });
 
   it("counts down from the end time and never below zero", () => {
@@ -38,7 +39,7 @@ describe("focus session banner (#2824)", () => {
   });
 
   it("names the artists of the set, briefly", () => {
-    expect(focusArtistsLine(session)).toBe("Artists in this set: Night Signals, Ada Mix, Low Tide and 1 more.");
-    expect(focusArtistsLine({ ...session, artists: [] })).toBe("");
+    expect(focusArtistsLine(session, testTranslator("FocusSession"))).toBe("Artists in this set: Night Signals, Ada Mix, Low Tide and 1 more.");
+    expect(focusArtistsLine({ ...session, artists: [] }, testTranslator("FocusSession"))).toBe("");
   });
 });
