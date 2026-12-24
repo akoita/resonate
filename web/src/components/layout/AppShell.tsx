@@ -21,6 +21,7 @@ import { MiniPlayerHost } from "../player/MiniPlayer";
 import PlaybackIntentBridge from "../player/PlaybackIntentBridge";
 import FocusSessionBanner from "../player/FocusSessionBanner";
 import { LegalFooter } from "../legal/LegalFooter";
+import { PersonalUploadsAccount } from "../library/PersonalUploadsAccount";
 import { SessionDock, SessionSheet } from "../player/SessionDock";
 import { useRef } from "react";
 
@@ -49,6 +50,7 @@ export default function AppShell({
 
   return (
     <PlayerProvider>
+      <PersonalUploadsAccount />
       <div className={`app-shell ${drawerOpen ? 'has-sidebar' : ''}`}>
         <a className="skip-link" href="#main-content">
           {t("skipToContent")}
