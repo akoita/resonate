@@ -546,6 +546,7 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 | `AGENT_PAYMENTS_ENABLED` | Agent payments and the agent storefront purchase tools | `POST /wallet/agent/enable`, `POST /wallet/agent/session-key/activate`, `POST /wallet/agent/purchase`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `AI_GENERATION_ENABLED` | AI generation and prompted remix drafts. Stem-mix renders (no AI) stay available | `POST /generation/create`, `/generation/complementary`, `/generation/artwork`; prompted remix drafts and AI parts answer `provider_disabled` (also requires `REMIX_GENERATION_ENABLED=true`) |
 | `FEEDBACK_ENABLED` | "Tell us" feedback from signed-in people (#3034) | `POST /support/feedback` |
+| `PERSONAL_UPLOADS_ENABLED` | Uploading your own music (#3081). Copies already online still play and can be removed | `POST /library/uploads` |
 | `DISPUTES_ENABLED` | Navigation only (#2663): the Disputes item in the artist group | None; the page stays reachable by link |
 | `COMMUNITY_ENABLED` | Navigation only (#2663): the artist Community tab and the Settings card | None |
 | `SCENE_SCOUT_ENABLED` | Navigation only (#2663): Scene Scout cards in artist analytics | None |
@@ -555,6 +556,21 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 Routes that complete something already paid (pledge confirm and refund, paid
 collect and x402 smart-account settlement, crate quote settle) stay open so an
 in-flight payment is never stranded when a switch is turned off.
+
+## Listeners' Own Music
+
+Limits of [personal uploads](../features/personal_uploads.md) (#3081). Counted
+in hours of music; about 86 MB of storage per hour at the streaming quality.
+Lowering a value never deletes anything: listeners above it keep what they have
+and cannot add more.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PERSONAL_UPLOAD_HOURS` | `10` | Hours of their own music one listener can keep online |
+| `PERSONAL_UPLOAD_TOTAL_HOURS` | `500` | Hours kept online for all listeners together; above it new uploads answer `503 service_full` |
+
+The files live in the stems bucket under the `personal/` prefix, which must
+stay private like the rest of that bucket.
 
 ## Release-Gated Deployment Workflows
 

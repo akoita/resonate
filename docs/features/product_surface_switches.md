@@ -24,6 +24,7 @@ or AI-generation action, and turn any of them back on without new code.
 | Wallet | `WALLET_ENABLED` | The Wallet page; the account chip opens Settings instead (the sidebar has no Wallet item since #2663) |
 | Agent payments | `AGENT_PAYMENTS_ENABLED` | None today (the web app no longer offers agent purchases); backend refusal only |
 | Tell us feedback (#3034) | `FEEDBACK_ENABLED` | The Tell us button in the top bar, the question after an AI DJ session or a new release, and its setting |
+| Uploading your own music (#3081) | `PERSONAL_UPLOADS_ENABLED` | Sending new files of your own; copies already online still play and can be removed |
 | AI generation | `AI_GENERATION_ENABLED` | The Create with AI item (last of the shared entries, for listeners and artists) and page; prompted remix drafts answer "not enabled" in Remix Studio |
 
 ### Navigation switches (#2663)

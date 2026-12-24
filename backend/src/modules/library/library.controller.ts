@@ -5,6 +5,7 @@ import { LibraryService } from "./library.service";
 import { Throttle } from "@nestjs/throttler";
 import { DeleteLibraryTracksDto, SaveLibraryTrackDto, SaveLibraryTracksDto } from "./library.dto";
 import { AlbumLookupService } from "./album_lookup.service";
+import { PersonalUploadService } from "./personal_upload.service";
 import { minutes, trackByUser } from "../shared/rate_limits";
 
 
@@ -14,6 +15,7 @@ export class LibraryController {
     constructor(
         private readonly libraryService: LibraryService,
         private readonly albumLookup: AlbumLookupService,
+        private readonly personalUploads: PersonalUploadService,
     ) {}
 
     /**
@@ -49,13 +51,16 @@ export class LibraryController {
     }
 
     @Get("tracks")
-    listTracks(@Req() req: Request, @Query("source") source?: string) {
-        return this.libraryService.listTracks((req as any).user.userId, source);
+    async listTracks(@Req() req: Request, @Query("source") source?: string) {
+        const userId = (req as any).user.userId;
+        return this.personalUploads.annotate(userId, await this.libraryService.listTracks(userId, source));
     }
 
     @Get("tracks/:id")
-    getTrack(@Req() req: Request, @Param("id") id: string) {
-        return this.libraryService.getTrack((req as any).user.userId, id);
+    async getTrack(@Req() req: Request, @Param("id") id: string) {
+        const userId = (req as any).user.userId;
+        const [track] = await this.personalUploads.annotate(userId, [await this.libraryService.getTrack(userId, id)]);
+        return track;
     }
 
     @Delete("tracks/batch")

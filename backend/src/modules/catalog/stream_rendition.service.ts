@@ -8,7 +8,7 @@ import type { Response } from "express";
 import { prisma } from "../../db/prisma";
 import { shouldRunBackgroundLoop } from "../../config/runtime_mode";
 import { StorageProvider } from "../storage/storage_provider";
-import { capRangeHeader } from "../storage/byte_range";
+import { sendStoredAudio } from "../storage/send_stored_audio";
 import { MP3_MIME_TYPE, stemFileExtension } from "../shared/stem-media";
 import { aiGeneratedTagsFor } from "../remix/remix-watermark";
 import { CatalogService } from "./catalog.service";
@@ -31,19 +31,16 @@ import { CatalogService } from "./catalog.service";
  * inaudible remix mark is in the audio itself and survives the encode.
  */
 
+export { STREAM_CACHE_CONTROL, STREAM_CHUNK_BYTES } from "../storage/send_stored_audio";
+
 const execFileAsync = promisify(execFile);
 
 export const STREAM_RENDITION_BITRATE_KBPS = 192;
-/** Upper bound of one proxied read, so memory does not grow with file size. */
-export const STREAM_CHUNK_BYTES = 1024 * 1024;
 /** After this many failures a stem leaves the sweep until an operator retries. */
 export const STREAM_RENDITION_MAX_FAILURES = 3;
 const DEFAULT_SWEEP_INTERVAL_MS = 30_000;
 const DEFAULT_SWEEP_BATCH = 4;
 const FFMPEG_TIMEOUT_MS = 10 * 60_000;
-
-/** Response headers for audio that is proxied to one listener. */
-export const STREAM_CACHE_CONTROL = "private, max-age=3600";
 
 export const RENDITION_NOT_READY = {
   statusCode: 503,
@@ -230,58 +227,8 @@ export class StreamRenditionService implements OnModuleInit, OnModuleDestroy {
       res.status(503).set({ "Retry-After": "30", "Cache-Control": "no-store" }).json(RENDITION_NOT_READY);
       return;
     }
-    const mimeType = stem.streamMimeType || MP3_MIME_TYPE;
-    const forwarded = capRangeHeader(rangeHeader, STREAM_CHUNK_BYTES);
-    if (!forwarded) {
-      res.status(416).set({ "Cache-Control": "no-store" }).end();
-      return;
-    }
-    const first = await this.storageProvider.downloadRange(stem.streamUri, forwarded);
-    if (!first) {
-      // A Range past the end of the object, or a storage read failure.
-      res.status(rangeHeader ? 416 : 502).set({ "Cache-Control": "no-store" }).end();
-      return;
-    }
-
-    if (rangeHeader) {
-      res.status(206).set({
-        "Content-Range": `bytes ${first.start}-${first.end}/${first.total}`,
-        "Accept-Ranges": "bytes",
-        "Content-Length": String(first.data.length),
-        "Content-Type": mimeType,
-        "Cache-Control": STREAM_CACHE_CONTROL,
-      });
-      res.end(first.data);
-      return;
-    }
-
-    res.status(200).set({
-      "Accept-Ranges": "bytes",
-      "Content-Length": String(first.total),
-      "Content-Type": mimeType,
-      "Cache-Control": STREAM_CACHE_CONTROL,
-    });
-    await writeChunk(res, first.data);
-    let next = first.end + 1;
-    while (next < first.total && !res.destroyed) {
-      const end = Math.min(first.total - 1, next + STREAM_CHUNK_BYTES - 1);
-      const chunk = await this.storageProvider.downloadRange(stem.streamUri, `bytes=${next}-${end}`);
-      if (!chunk || chunk.data.length === 0) {
-        res.destroy(new Error("rendition read failed mid-stream"));
-        return;
-      }
-      await writeChunk(res, chunk.data);
-      next = chunk.end + 1;
-    }
-    res.end();
+    await sendStoredAudio(this.storageProvider, stem.streamUri, stem.streamMimeType || MP3_MIME_TYPE, rangeHeader, res);
   }
-}
-
-function writeChunk(res: Response, data: Buffer): Promise<void> {
-  return new Promise((resolve) => {
-    if (res.write(data)) resolve();
-    else res.once("drain", () => resolve());
-  });
 }
 
 function positiveInt(raw: string | undefined, fallback: number): number {

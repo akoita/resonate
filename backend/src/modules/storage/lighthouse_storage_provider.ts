@@ -16,6 +16,13 @@ import {
 
 @Injectable()
 export class LighthouseStorageProvider extends StorageProvider {
+    /** IPFS content is public and cannot be recalled. */
+    readonly keepsFilesPrivate = false;
+
+    async deleteConfirmed(): Promise<boolean> {
+        return false;
+    }
+
     private readonly logger = new Logger(LighthouseStorageProvider.name);
     private readonly apiKey: string;
 

@@ -72,6 +72,11 @@ export const PRODUCT_SURFACES = {
     env: "FEEDBACK_ENABLED",
     label: "Feedback",
   },
+  // #3081. Off: no new uploads. Copies already online still play and can be removed.
+  personalUploads: {
+    env: "PERSONAL_UPLOADS_ENABLED",
+    label: "Uploading your own music",
+  },
 } as const;
 
 export type ProductSurface = keyof typeof PRODUCT_SURFACES;
