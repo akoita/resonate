@@ -503,7 +503,11 @@ def ensure_output_base_dir() -> None:
 
 
 def upload_to_gcs(local_path: Path, gcs_key: str, content_type: str = "audio/mpeg") -> str:
-    """Upload a file to GCS and return a public HTTPS URL."""
+    """Upload a file to GCS and return its HTTPS address.
+
+    The address is not public: the bucket may refuse anonymous reads, so the
+    backend fetches it with its own credentials.
+    """
     client = get_gcs_client()
     bucket = client.bucket(GCS_BUCKET)
     blob = bucket.blob(gcs_key)

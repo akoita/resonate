@@ -64,6 +64,11 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 5. Stems uploaded to storage provider
 6. `stems.processed` event emitted with stem URIs
 
+The backend reads the worker's stems with its own storage credentials, so the
+bucket needs no public read. A result whose stems cannot be stored is a failed
+separation, not a release with the original alone
+([#3111](https://github.com/akoita/resonate/issues/3111)).
+
 ### GPU Acceleration
 GPU is enabled by default in the `resonate-iac` stack. Requires NVIDIA GPU + Container Toolkit.
 
