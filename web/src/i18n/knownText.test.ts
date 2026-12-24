@@ -65,5 +65,6 @@ describe("known sentences", () => {
       });
     });
     expect(lost).toEqual([]);
-  });
+    // Reads the whole web and backend source once, which takes a few seconds.
+  }, 30_000);
 });

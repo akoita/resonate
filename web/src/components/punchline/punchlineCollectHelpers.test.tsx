@@ -25,6 +25,9 @@ import {
 } from "./PunchlineInventory";
 import type { PunchlineCollectibleItem } from "../../lib/api";
 import { API_BASE, type PunchlineDrop, type PunchlineMoment } from "../../lib/api";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const tDrops = testTranslator("Drops");
 
 function moment(overrides: Partial<PunchlineMoment> = {}): PunchlineMoment {
   return {
@@ -297,9 +300,9 @@ describe("inventory grouping (#487)", () => {
   });
 
   it("formats acquisition dates and tolerates bad input", () => {
-    expect(formatAcquiredAt("2026-07-11T10:00:00.000Z")).toMatch(/^Acquired /);
-    expect(formatAcquiredAt(null)).toBeNull();
-    expect(formatAcquiredAt("not-a-date")).toBeNull();
+    expect(formatAcquiredAt("2026-07-11T10:00:00.000Z", tDrops)).toMatch(/^Acquired /);
+    expect(formatAcquiredAt(null, tDrops)).toBeNull();
+    expect(formatAcquiredAt("not-a-date", tDrops)).toBeNull();
   });
 });
 

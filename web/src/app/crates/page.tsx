@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
@@ -22,19 +23,23 @@ import {
 } from "../../lib/crates";
 import "../../styles/crates.css";
 import { activeLocale } from "../../i18n/format";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 function formatDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(activeLocale());
 }
 
-const CRATE_PROMPT_EXAMPLES = [
-  "Six dark techno rollers at 128-132 BPM with drum stems",
-  "Ten warm disco and nu-disco tracks around 118 BPM",
-  "Four afro house tracks in 8A with vocal stems, under $15 each",
+const CRATE_PROMPT_EXAMPLES: ReadonlyArray<Parameters<Translator<"Crates">>[0]> = [
+  "home.example1",
+  "home.example2",
+  "home.example3",
 ] as const;
 
 function CratesHome() {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const { token } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -67,11 +72,11 @@ function CratesHome() {
         if (replace) router.replace(href);
         else router.push(href);
       } catch (err) {
-        setError(crateErrorMessage(err, "We could not build that crate. Please try again."));
+        setError(crateErrorMessage(err, t("home.buildFailed")));
         setBuilding(false);
       }
     },
-    [router, token],
+    [router, token, t],
   );
 
   useEffect(() => {
@@ -82,12 +87,12 @@ function CratesHome() {
         if (!cancelled) setCrates(result?.crates ?? []);
       })
       .catch(() => {
-        if (!cancelled) setListError("We could not load your crates.");
+        if (!cancelled) setListError(t("add.loadError"));
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, t]);
 
   // "More like this track": build straight away, once per track id.
   useEffect(() => {
@@ -100,10 +105,10 @@ function CratesHome() {
         router.replace(`/crates/${encodeURIComponent(response.crate.id)}`);
       })
       .catch((err) => {
-        setError(crateErrorMessage(err, "We could not build that crate. Please try again."));
+        setError(crateErrorMessage(err, t("home.buildFailed")));
         setBuilding(false);
       });
-  }, [referenceTrackId, router, token]);
+  }, [referenceTrackId, router, token, t]);
 
   const confirmDelete = async () => {
     const target = pendingDelete;
@@ -113,7 +118,7 @@ function CratesHome() {
     } catch (err) {
       // A crate that is already gone is what the DJ wanted.
       if (crateErrorStatus(err) !== 404) {
-        setDeleteError(crateErrorMessage(err, "We could not delete that crate. Please try again."));
+        setDeleteError(crateErrorMessage(err, t("home.deleteFailed")));
         setPendingDelete(null);
         return;
       }
@@ -124,7 +129,7 @@ function CratesHome() {
     collectionHeadingRef.current?.focus();
   };
 
-  const pendingDeleteTitle = pendingDelete ? pendingDelete.title?.trim() || "Untitled crate" : "";
+  const pendingDeleteTitle = pendingDelete ? pendingDelete.title?.trim() || t("untitled") : "";
 
   const trimmed = text.trim();
 
@@ -141,25 +146,25 @@ function CratesHome() {
     <div className="crates-tab-content">
       {referenceTrackId ? (
         <header>
-          <h2>More like this track</h2>
+          <h2>{t("home.moreLike")}</h2>
           <p className="crates-lede">
-            Building a crate of tracks that sit close to the one you chose.
+            {t("home.moreLikeBody")}
           </p>
         </header>
       ) : (
         <p className="crates-lede">
-          Say what your set needs. You get a crate you can reorder, lock, swap and save.
+          {t("home.lead")}
         </p>
       )}
 
       <div className="crates-build-grid">
         {referenceTrackId ? (
           <div className="crates-panel crates-composer" aria-live="polite">
-            {building ? <p>Building your crate…</p> : null}
+            {building ? <p>{t("home.building")}</p> : null}
             {error ? (
               <>
                 <p className="crates-error" role="alert">
-                  {error}
+                  {say(error)}
                 </p>
                 <div className="crates-row">
                   <button
@@ -171,10 +176,10 @@ function CratesHome() {
                       void build({ referenceTrackId, count: CRATE_DEFAULT_COUNT }, { replace: true });
                     }}
                   >
-                    Try again
+                    {t("home.tryAgain")}
                   </button>
                   <Link className="crates-btn" href="/crates">
-                    Describe a crate instead
+                    {t("home.describeInstead")}
                   </Link>
                 </div>
               </>
@@ -183,7 +188,7 @@ function CratesHome() {
         ) : (
           <form className="crates-panel crates-composer" onSubmit={onSubmit}>
             <div className="crates-field">
-              <label htmlFor="crate-request-text">What does your set need?</label>
+              <label htmlFor="crate-request-text">{t("home.what")}</label>
               <textarea
                 id="crate-request-text"
                 ref={textareaRef}
@@ -191,17 +196,15 @@ function CratesHome() {
                 value={text}
                 maxLength={CRATE_REQUEST_MAX_TEXT_LENGTH}
                 onChange={(event) => setText(event.target.value)}
-                placeholder="Eight melodic house tracks around 122-126 BPM in 8A or 9A, with vocals stems, under $20 each"
+                placeholder={t("home.placeholder")}
                 aria-describedby="crate-request-hint"
               />
               <p id="crate-request-hint" className="crates-hint">
-                Tempo, key, energy, genre, mood, stems, license and budget all work. Up to{" "}
-                {CRATE_REQUEST_MAX_TEXT_LENGTH} characters; anything we cannot read is shown back to
-                you. Leave Lines empty to use the number in your sentence.
+                {t("home.help", { CRATE_REQUEST_MAX_TEXT_LENGTH })}
               </p>
               <div className="crates-examples">
                 <span className="crates-examples-label" id="crate-examples-label">
-                  Try
+                  {t("home.try")}
                 </span>
                 <ul aria-labelledby="crate-examples-label">
                   {CRATE_PROMPT_EXAMPLES.map((example) => (
@@ -211,11 +214,11 @@ function CratesHome() {
                         className="crates-example"
                         disabled={building}
                         onClick={() => {
-                          setText(example);
+                          setText(t(example));
                           textareaRef.current?.focus();
                         }}
                       >
-                        {example}
+                        {t(example)}
                       </button>
                     </li>
                   ))}
@@ -224,7 +227,7 @@ function CratesHome() {
             </div>
             <div className="crates-row crates-row--fields">
               <div className="crates-field">
-                <label htmlFor="crate-request-count">Lines</label>
+                <label htmlFor="crate-request-count">{t("lines")}</label>
                 <input
                   id="crate-request-count"
                   className="crates-number"
@@ -243,12 +246,12 @@ function CratesHome() {
                 className="crates-btn crates-btn--primary crates-btn--glow"
                 disabled={!trimmed || building}
               >
-                {building ? "Building…" : "Build crate"}
+                {building ? t("home.buildingShort") : t("home.build")}
               </button>
             </div>
             {error ? (
               <p className="crates-error" role="alert">
-                {error}
+                {say(error)}
               </p>
             ) : null}
           </form>
@@ -257,31 +260,31 @@ function CratesHome() {
         <section aria-labelledby="your-crates-heading" className="crates-panel crates-collection">
           <div className="crates-section-head">
             <h2 id="your-crates-heading" ref={collectionHeadingRef} tabIndex={-1}>
-              Your crates
+              {t("yourCrates")}
             </h2>
             {crates && crates.length > 0 ? <span className="crates-count">{crates.length}</span> : null}
           </div>
           {deleteError ? (
             <p className="crates-error" role="alert">
-              {deleteError}
+              {say(deleteError)}
             </p>
           ) : null}
           {listError ? (
             <p className="crates-error" role="alert">
-              {listError}
+              {say(listError)}
             </p>
           ) : crates === null ? (
-            <p className="crates-hint">Loading your crates…</p>
+            <p className="crates-hint">{t("add.loading")}</p>
           ) : crates.length === 0 ? (
             <div className="crates-empty">
               <span className="crates-card-art crates-card-art--0" aria-hidden="true" />
-              <p className="crates-hint">No crates yet. Describe a set to build your first one.</p>
+              <p className="crates-hint">{t("home.none")}</p>
             </div>
           ) : (
             <ul className="crates-cards">
               {crates.map((crate, index) => {
                 const saved = crate.status === "saved";
-                const title = crate.title?.trim() || "Untitled crate";
+                const title = crate.title?.trim() || t("untitled");
                 return (
                   <li key={crate.id} className="crates-card-item">
                     <Link className="crates-card" href={`/crates/${encodeURIComponent(crate.id)}`}>
@@ -289,19 +292,19 @@ function CratesHome() {
                       <span className="crates-card-body">
                         <span className="crates-card-title">{title}</span>
                         <span className="crates-card-meta">
-                          {crate.itemCount} {crate.itemCount === 1 ? "line" : "lines"} ·{" "}
+                          {crate.itemCount} {crate.itemCount === 1 ? t("lineWord") : t("linesWord")} ·{" "}
                           {formatDate(crate.updatedAt)}
                         </span>
                       </span>
                       <span className={`crates-status crates-status--${saved ? "saved" : "draft"}`}>
-                        {saved ? "Saved" : "Draft"}
+                        {saved ? t("saved") : t("draft")}
                       </span>
                     </Link>
                     <button
                       type="button"
                       className="crates-card-delete"
-                      aria-label={`Delete ${title}`}
-                      title="Delete crate"
+                      aria-label={t("home.deleteAria", { title })}
+                      title={t("home.deleteTitle")}
                       onClick={() => {
                         setDeleteError(null);
                         setPendingDelete(crate);
@@ -335,10 +338,10 @@ function CratesHome() {
       <ConfirmDialog
         isOpen={pendingDelete !== null}
         variant="danger"
-        title="Delete this crate?"
-        message={`\u201C${pendingDeleteTitle}\u201D and its lines will be deleted. Stems you already bought stay yours.`}
-        confirmLabel="Delete crate"
-        cancelLabel="Keep it"
+        title={t("home.deleteAsk")}
+        message={t("home.deleteBody", { pendingDeleteTitle })}
+        confirmLabel={t("home.deleteTitle")}
+        cancelLabel={t("home.keep")}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
@@ -348,12 +351,13 @@ function CratesHome() {
 
 type CratesTab = "build" | "stems";
 
-const TABS: ReadonlyArray<{ id: CratesTab; label: string }> = [
-  { id: "build", label: "Build a crate" },
-  { id: "stems", label: "Browse stems" },
+const TABS: ReadonlyArray<{ id: CratesTab; labelKey: Parameters<Translator<"Crates">>[0] }> = [
+  { id: "build", labelKey: "tabs.build" },
+  { id: "stems", labelKey: "tabs.stems" },
 ];
 
 function CratesAndStems() {
+  const t = useTranslations("Crates");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -397,14 +401,14 @@ function CratesAndStems() {
     // Both tabs share one width so switching never resizes the hero and tabs.
     <div className="crates-page crates-page--wide">
       <header className="crates-hero">
-        <p className="crates-eyebrow">Crate Digger</p>
-        <h1>Crates &amp; Stems</h1>
+        <p className="crates-eyebrow">{t("eyebrow")}</p>
+        <h1>{t("title")}</h1>
         <p className="crates-lede">
-          Build a crate from a sentence, or browse stems to license on their own.
+          {t("lead")}
         </p>
       </header>
 
-      <div className="crates-tabs" role="tablist" aria-label="Crates and stems">
+      <div className="crates-tabs" role="tablist" aria-label={t("tabs.aria")}>
         {TABS.map((item, index) => (
           <button
             key={item.id}
@@ -421,7 +425,7 @@ function CratesAndStems() {
             onClick={() => selectTab(item.id)}
             onKeyDown={(event) => onTabKeyDown(event, index)}
           >
-            {item.label}
+            {t(item.labelKey)}
           </button>
         ))}
       </div>
@@ -435,7 +439,7 @@ function CratesAndStems() {
         {tab === "stems" ? (
           <MarketplaceBrowse headingLevel={2} />
         ) : (
-          <AuthGate title="Sign in to build a crate.">
+          <AuthGate title={t("signInBuild")}>
             <CratesHome />
           </AuthGate>
         )}
@@ -445,8 +449,9 @@ function CratesAndStems() {
 }
 
 export default function CratesPage() {
+  const t = useTranslations("Crates");
   return (
-    <Suspense fallback={<div className="crates-page crates-page--wide">Loading…</div>}>
+    <Suspense fallback={<div className="crates-page crates-page--wide">{t("loading")}</div>}>
       <CratesAndStems />
     </Suspense>
   );

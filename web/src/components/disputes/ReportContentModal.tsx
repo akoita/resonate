@@ -1,6 +1,8 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { formatStakeAmount } from "../../lib/stakeConstants";
 import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
@@ -13,6 +15,7 @@ import {
   type RightsEvidenceKind,
   type RightsEvidenceStrength,
 } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 
 interface ReportContentModalProps {
   releaseId: string;
@@ -91,42 +94,43 @@ function IconDiamond({ size = 14 }: { size?: number }) {
 
 const PRIMARY_EVIDENCE_OPTIONS: Array<{
   value: RightsEvidenceKind;
-  label: string;
-  hint: string;
+  labelKey: Parameters<Translator<"ReportContent">>[0];
+  hintKey: Parameters<Translator<"ReportContent">>[0];
 }> = [
   {
     value: "prior_publication",
-    label: "Prior publication",
-    hint: "Official release page, streaming link, or canonical publication record.",
+    labelKey: "evidence.prior.label",
+    hintKey: "evidence.prior.hint",
   },
   {
     value: "trusted_catalog_reference",
-    label: "Trusted catalog reference",
-    hint: "Distributor, label, or trusted source catalog evidence.",
+    labelKey: "evidence.catalog.label",
+    hintKey: "evidence.catalog.hint",
   },
   {
     value: "rights_metadata",
-    label: "Rights metadata",
-    hint: "ISRC, UPC, metadata package, or registry-backed identifiers.",
+    labelKey: "evidence.metadata.label",
+    hintKey: "evidence.metadata.hint",
   },
   {
     value: "proof_of_control",
-    label: "Proof of control",
-    hint: "Official profile, domain, dashboard, or account-control proof.",
+    labelKey: "evidence.control.label",
+    hintKey: "evidence.control.hint",
   },
 ];
 
-const STRENGTH_OPTIONS: Array<{ value: RightsEvidenceStrength; label: string }> = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-  { value: "very_high", label: "Very High" },
+const STRENGTH_OPTIONS: Array<{ value: RightsEvidenceStrength; labelKey: Parameters<Translator<"ReportContent">>[0] }> = [
+  { value: "low", labelKey: "strength.low" },
+  { value: "medium", labelKey: "strength.medium" },
+  { value: "high", labelKey: "strength.high" },
+  { value: "very_high", labelKey: "strength.veryHigh" },
 ];
 
 /* ── Step Indicator ────────────────────────────────────────────── */
 
 function StepIndicator({ currentPhase }: { currentPhase: number }) {
-  const steps = ["Review Info", "Provide Evidence", "Confirm"];
+  const t = useTranslations("ReportContent");
+  const steps = [t("step.review"), t("step.evidence"), t("step.confirm")];
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "0", marginBottom: "24px" }}>
       {steps.map((step, i) => {
@@ -188,6 +192,8 @@ export default function ReportContentModal({
   onClose,
   onSubmitted,
 }: ReportContentModalProps) {
+  const t = useTranslations("ReportContent");
+  const say = useKnownText();
   const { address, token } = useAuth();
   const { chainId } = useZeroDev();
   const { report, getRequiredCounterStake, resolveCounterStake, pending } = useReportContent();
@@ -239,7 +245,7 @@ export default function ReportContentModal({
         ]);
 
         if (!protectionRes.ok) {
-          throw new Error("Could not load the content protection record for this release.");
+          throw new Error(t("error.noRecord"));
         }
 
         const protectionData = (await protectionRes.json()) as ReleaseContentProtectionData;
@@ -264,7 +270,7 @@ export default function ReportContentModal({
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load report prerequisites.");
+          setError(err instanceof Error ? err.message : t("error.prerequisites"));
         }
       } finally {
         if (!cancelled) {
@@ -278,24 +284,24 @@ export default function ReportContentModal({
     return () => {
       cancelled = true;
     };
-  }, [releaseId, getRequiredCounterStake, resolveCounterStake, address]);
+  }, [releaseId, getRequiredCounterStake, resolveCounterStake, address, t]);
 
   const handleSubmit = async () => {
     if (!address) return;
     if (!primaryEvidenceTitle.trim()) {
-      setError("Evidence title is required");
+      setError(t("error.title"));
       return;
     }
     if (!evidenceURL.trim()) {
-      setError("Evidence URL is required");
+      setError(t("error.url"));
       return;
     }
     if (!claimedRightsholder.trim()) {
-      setError("Claimed rightsholder is required");
+      setError(t("error.rightsholder"));
       return;
     }
     if (!narrativeSummary.trim()) {
-      setError("A narrative summary is required");
+      setError(t("error.summary"));
       return;
     }
 
@@ -303,13 +309,13 @@ export default function ReportContentModal({
 
     try {
       if (!protection?.tokenId || !protection.attested) {
-        throw new Error("This release does not have an attested on-chain protection record to dispute yet.");
+        throw new Error(t("error.noAttested"));
       }
       if (reportingPolicy?.requiresHumanVerification) {
-        throw new Error("Proof-of-humanity is required before you can file more disputes.");
+        throw new Error(t("error.humanity"));
       }
       if (alreadyReported) {
-        throw new Error("This wallet already reported this release. Use the existing dispute or appeal flow instead.");
+        throw new Error(t("error.already"));
       }
 
       const result = await report({
@@ -318,7 +324,7 @@ export default function ReportContentModal({
       });
 
       if (!token) {
-        throw new Error("You must be signed in to submit typed evidence.");
+        throw new Error(t("error.signIn"));
       }
 
       await submitRightsEvidenceBundle({
@@ -350,7 +356,7 @@ export default function ReportContentModal({
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(err instanceof Error ? err.message : t("error.unknown"));
     }
   };
 
@@ -434,7 +440,7 @@ export default function ReportContentModal({
               <IconFlag size={18} />
             </div>
             <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 600 }}>
-              Report Content
+              {t("title")}
             </h2>
           </div>
           <button className="rcm-close" onClick={onClose} style={closeBtnStyle}>
@@ -453,9 +459,7 @@ export default function ReportContentModal({
             <IconAlertCircle size={16} />
           </div>
           <p style={{ margin: 0, fontSize: "13px", opacity: 0.8, lineHeight: 1.5 }}>
-            Flag this content as potentially stolen. You must provide evidence
-            supporting your claim. False reports may result in reputation
-            penalties.
+            {t("lead")}
           </p>
         </div>
 
@@ -463,16 +467,16 @@ export default function ReportContentModal({
         <div style={infoPanelStyle}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
             <div>
-              <div style={infoLabelStyle}>Protection Record</div>
+              <div style={infoLabelStyle}>{t("record")}</div>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px" }}>
                 <span style={{ fontFamily: "monospace", fontSize: "13px", opacity: 0.7 }}>
-                  {loadingProtection ? "Loading..." : tokenDisplay || "Unavailable"}
+                  {loadingProtection ? t("loading") : tokenDisplay || t("unavailable")}
                 </span>
                 {tokenDisplay && (
                   <button
                     onClick={() => copyToClipboard(protection!.tokenId!, "token")}
                     style={copyBtnStyle}
-                    title="Copy token ID"
+                    title={t("copyToken")}
                   >
                     {copiedId === "token" ? <IconCheck /> : <IconCopy />}
                   </button>
@@ -480,7 +484,7 @@ export default function ReportContentModal({
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={infoLabelStyle}>{counterStakeSymbol} Counter-Stake</div>
+              <div style={infoLabelStyle}>{t("counterStake", { counterStakeSymbol })}</div>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", justifyContent: "flex-end" }}>
                 <span style={{ color: "#f59e0b" }}><IconDiamond size={14} /></span>
                 <span style={{ fontSize: "16px", fontWeight: 700, color: "#f59e0b" }}>
@@ -490,9 +494,7 @@ export default function ReportContentModal({
             </div>
           </div>
           <p style={{ margin: "0 0 10px", fontSize: "11px", lineHeight: 1.5, color: "var(--r-on-surface-muted)" }}>
-            Your counter-stake is held in the same currency the creator staked
-            ({counterStakeSymbol}) and is returned if your report is upheld. It is forfeited if the
-            report is rejected.
+            {t("counterStakeBody", { counterStakeSymbol })}
           </p>
           {reportingPolicy && (
             <div style={{
@@ -519,10 +521,7 @@ export default function ReportContentModal({
               <IconAlertTriangle size={16} />
             </div>
             <div>
-              Proof-of-humanity is required before you can submit another report.
-              <a href={`/curators/${address}?verify=1`} style={{ color: "#fde68a", marginLeft: "6px" }}>
-                Verify this wallet
-              </a>
+              {t.rich("needHumanity", { link: (chunks) => <a href={`/curators/${address}?verify=1`} style={{ color: "#fde68a", marginLeft: "6px" }}>{chunks}</a> })}
             </div>
           </div>
         )}
@@ -533,17 +532,14 @@ export default function ReportContentModal({
               <IconAlertTriangle size={16} />
             </div>
             <div>
-              This wallet already filed a report for this release. Use the existing dispute or appeal flow instead.
-              <a href="/disputes" style={{ color: "#fde68a", marginLeft: "6px" }}>
-                Open disputes
-              </a>
+              {t.rich("alreadyFiled", { link: (chunks) => <a href="/disputes" style={{ color: "#fde68a", marginLeft: "6px" }}>{chunks}</a> })}
             </div>
           </div>
         )}
 
         {/* Primary evidence kind */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Primary Evidence Type *</label>
+          <label style={labelStyle}>{t("field.type")}</label>
           <select
             value={primaryEvidenceKind}
             onChange={(e) => setPrimaryEvidenceKind(e.target.value as RightsEvidenceKind)}
@@ -552,21 +548,24 @@ export default function ReportContentModal({
           >
             {PRIMARY_EVIDENCE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
           <span style={hintStyle}>
-            {PRIMARY_EVIDENCE_OPTIONS.find((option) => option.value === primaryEvidenceKind)?.hint}
+            {(() => {
+              const hintKey = PRIMARY_EVIDENCE_OPTIONS.find((option) => option.value === primaryEvidenceKind)?.hintKey;
+              return hintKey ? t(hintKey) : null;
+            })()}
           </span>
         </div>
 
         {/* Evidence title */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Evidence Title *</label>
+          <label style={labelStyle}>{t("field.title")}</label>
           <input
             type="text"
-            placeholder="Official release page, catalog match, account-control proof..."
+            placeholder={t("field.titlePlaceholder")}
             value={primaryEvidenceTitle}
             onChange={(e) => setPrimaryEvidenceTitle(e.target.value)}
             disabled={!!alreadyReported}
@@ -576,10 +575,10 @@ export default function ReportContentModal({
 
         {/* Claimed rightsholder */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Claimed Rightsholder *</label>
+          <label style={labelStyle}>{t("field.rightsholder")}</label>
           <input
             type="text"
-            placeholder="Artist, label, distributor, or rights owner"
+            placeholder={t("field.rightsholderPlaceholder")}
             value={claimedRightsholder}
             onChange={(e) => setClaimedRightsholder(e.target.value)}
             disabled={!!alreadyReported}
@@ -589,7 +588,7 @@ export default function ReportContentModal({
 
         {/* Evidence URL */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Evidence URL *</label>
+          <label style={labelStyle}>{t("field.url")}</label>
           <div style={{ position: "relative" }}>
             <div style={{
               position: "absolute",
@@ -611,13 +610,13 @@ export default function ReportContentModal({
             />
           </div>
           <span style={hintStyle}>
-            Accepted: original content links, timestamps, blockchain records
+            {t("field.accepted")}
           </span>
         </div>
 
         {/* Evidence strength */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Evidence Strength *</label>
+          <label style={labelStyle}>{t("field.strength")}</label>
           <select
             value={evidenceStrength}
             onChange={(e) => setEvidenceStrength(e.target.value as RightsEvidenceStrength)}
@@ -626,7 +625,7 @@ export default function ReportContentModal({
           >
             {STRENGTH_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -634,9 +633,9 @@ export default function ReportContentModal({
 
         {/* Supporting detail */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Supporting Detail</label>
+          <label style={labelStyle}>{t("field.detail")}</label>
           <textarea
-            placeholder="Optional notes about the linked evidence item..."
+            placeholder={t("field.detailPlaceholder")}
             value={primaryEvidenceDescription}
             onChange={(e) => setPrimaryEvidenceDescription(e.target.value)}
             disabled={!!alreadyReported}
@@ -646,9 +645,9 @@ export default function ReportContentModal({
 
         {/* Narrative summary */}
         <div style={fieldGroupStyle}>
-          <label style={labelStyle}>Narrative Summary *</label>
+          <label style={labelStyle}>{t("field.summary")}</label>
           <textarea
-            placeholder="Explain why this report matters, what right is being claimed, and how this evidence supports it..."
+            placeholder={t("field.summaryPlaceholder")}
             value={narrativeSummary}
             onChange={(e) => setNarrativeSummary(e.target.value)}
             disabled={!!alreadyReported}
@@ -656,11 +655,11 @@ export default function ReportContentModal({
           />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
             <span style={hintStyle}>
-              Reports need both a primary evidence record and a plain-language summary.
+              {t("field.both")}
             </span>
             {narrativeSummary.length > 0 && (
               <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)", whiteSpace: "nowrap", flexShrink: 0 }}>
-                {narrativeSummary.length} chars
+                {t("field.chars", { count: narrativeSummary.length })}
               </span>
             )}
           </div>
@@ -672,14 +671,14 @@ export default function ReportContentModal({
             <div style={{ color: "#ef4444", flexShrink: 0, marginTop: "1px" }}>
               <IconAlertCircle size={16} />
             </div>
-            <span>{error}</span>
+            <span>{say(error)}</span>
           </div>
         )}
 
         {/* Actions */}
         <div style={actionsStyle}>
           <button className="rcm-cancel" onClick={onClose} style={cancelBtnStyle}>
-            Cancel
+            {t("cancel")}
           </button>
           <button
             className="rcm-submit"
@@ -692,7 +691,7 @@ export default function ReportContentModal({
             }}
           >
             <IconFlag size={14} />
-            {pending ? "Submitting..." : "File Report"}
+            {pending ? t("submitting") : t("file")}
           </button>
         </div>
       </div>

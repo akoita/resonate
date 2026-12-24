@@ -1,7 +1,9 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   collectPunchlineMoment,
   fetchPunchlineMomentQuote,
@@ -84,6 +86,8 @@ export type OwnedEdition = {
 };
 
 export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectModuleProps) {
+  const t = useTranslations("Drops");
+  const say = useKnownText();
   const paidCollectsEnabled = useSurfaceEnabled("paidCollects");
   const {
     token,
@@ -239,8 +243,8 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       if (!url) {
         addToast({
           type: "error",
-          title: "Preview unavailable",
-          message: "This moment's clip isn't ready yet.",
+          title: t("collect.previewUnavailable"),
+          message: t("collect.clipNotReady"),
         });
         return;
       }
@@ -252,8 +256,8 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         stopClip();
         addToast({
           type: "error",
-          title: "Preview unavailable",
-          message: "Could not play this moment's clip.",
+          title: t("collect.previewUnavailable"),
+          message: t("collect.clipFailed"),
         });
       });
       audio
@@ -266,7 +270,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         })
         .catch(() => stopClip());
     },
-    [addToast, stopClip],
+    [addToast, stopClip, t],
   );
 
   const playBonus = useCallback(
@@ -276,8 +280,8 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       if (!url) {
         addToast({
           type: "error",
-          title: "Bonus unavailable",
-          message: "The bonus clip isn't ready yet.",
+          title: t("collect.bonusUnavailable"),
+          message: t("collect.bonusNotReady"),
         });
         return;
       }
@@ -291,7 +295,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         .then(() => setPlayingMomentId(`bonus-${dropId}`))
         .catch(() => stopClip());
     },
-    [rewardsByDrop, addToast, stopClip],
+    [rewardsByDrop, addToast, stopClip, t],
   );
 
   const effectiveCollectedCount = useCallback(
@@ -320,13 +324,13 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
       }
       if (!key || !session.token || !session.userId) {
         throw new Error(
-          "Sign in with your Resonate passkey to collect this moment.",
+          t("collect.signInPasskey"),
         );
       }
       // Record the delivery choice before the quote and the payment (#1776).
       const activeWording = wordingRef.current;
       if (!activeWording) {
-        throw new Error("The delivery terms have not loaded yet. Try again in a moment.");
+        throw new Error(t("collect.termsNotLoaded"));
       }
       try {
         await recordDeliveryChoice(session.token, activeWording, deliveryRef.current, {
@@ -334,7 +338,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
           subjectId: moment.id,
         });
       } catch {
-        throw new Error("We could not record your delivery choice, so nothing was charged. Try again.");
+        throw new Error(t("collect.deliveryFailed"));
       }
       const quote = await fetchPunchlineMomentQuote(moment.id);
       return payMomentWithX402SmartAccount({
@@ -346,7 +350,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         onStatus: (phase) => setPaidPhase(phase),
       });
     },
-    [webAuthnKey, authStatus, openAccount, token, userId, authAddress, smartAccountAddress],
+    [webAuthnKey, authStatus, openAccount, token, userId, authAddress, smartAccountAddress, t],
   );
 
   const collect = useCallback(
@@ -406,23 +410,21 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         if (result.delivery?.state === "held") {
           addToast({
             type: "success",
-            title: `Edition #${result.collectible.editionNumber} is reserved for you`,
-            message: `“${moment.title}” will be delivered on ${formatHoldDate(result.delivery.availableAt)}, when your 14-day withdrawal period ends.`,
+            title: t("collect.reserved", { editionNumber: result.collectible.editionNumber }),
+            message: t("collect.reservedBody", { title: moment.title, holdDate: formatHoldDate(result.delivery.availableAt) }),
           });
           return;
         }
         addToast({
           type: "success",
-          title: `Edition #${result.collectible.editionNumber} is yours`,
-          message: `“${moment.title}” is now in your collection.`,
+          title: t("collect.yours", { editionNumber: result.collectible.editionNumber }),
+          message: t("collect.yoursBody", { title: moment.title }),
         });
         if (result.setCompleted) {
           addToast({
             type: "success",
-            title: "Set complete! 🎉",
-            message: `You collected every moment in ${
-              drop.title ? `“${drop.title}”` : "this drop"
-            }.`,
+            title: t("collect.setComplete"),
+            message: t("collect.setCompleteBody", { isTitle: (drop.title) ? "yes" : "no", title: drop.title ?? "" }),
           });
         }
         if (result.unlock?.newlyGranted) {
@@ -431,9 +433,9 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
           );
           addToast({
             type: "success",
-            title: "🎁 Bonus unlocked!",
+            title: t("collect.bonusUnlocked"),
             message:
-              "Your set reward is waiting below — and in your Library under Moments.",
+              t("collect.bonusWaiting"),
           });
         }
       } catch (error) {
@@ -450,7 +452,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         }
         addToast({
           type: "error",
-          title: "Not collected",
+          title: t("collect.notCollected"),
           message: described.message,
         });
       } finally {
@@ -458,7 +460,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
         setPaidPhase(null);
       }
     },
-    [token, login, addToast, effectiveCollectedCount, runPaidCollect],
+    [token, login, addToast, effectiveCollectedCount, runPaidCollect, t],
   );
 
   const tracksWithDrops = useMemo(() => {
@@ -485,15 +487,14 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
     >
       <div className="punchline-collect-header">
         <div>
-          <span className="punchline-collect-eyebrow">🎤 Drops</span>
-          <h3>Collect moments</h3>
+          <span className="punchline-collect-eyebrow">{t("collect.eyebrow")}</span>
+          <h3>{t("collect.title")}</h3>
           <p className="punchline-collect-subtitle">
-            Own a piece of the hook — limited-edition vocal moments from this
-            release.
+            {t("collect.lead")}
           </p>
         </div>
         <Link href="/drops" className="punchline-collect-browse-link">
-          Browse all Drops →
+          {t("collect.browseAll")}
         </Link>
       </div>
 
@@ -529,7 +530,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                     />
                     {drop.unlock && !rewardsByDrop.has(drop.id) && (
                       <span className="punchline-collect-bonus-chip">
-                        🎁 Collect the set to unlock a bonus
+                        {t("collect.setBonus")}
                       </span>
                     )}
                     {progress && progress.total > 1 && (
@@ -539,8 +540,8 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                         }`}
                       >
                         {progress.complete
-                          ? "Set complete 🎉"
-                          : `You own ${progress.owned} of ${progress.total}`}
+                          ? t("setCompleteShort")
+                          : t("youOwn", { owned: progress.owned, total: progress.total })}
                       </span>
                     )}
                   </div>
@@ -600,10 +601,10 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                                 ? "is-low"
                                 : ""
                             }`}
-                            aria-label={formatEditionsRemaining(
+                            aria-label={say(formatEditionsRemaining(
                               moment.editionSize,
                               collectedCount,
-                            )}
+                            ))}
                           >
                             <span className="punchline-remaining-count">
                               {Math.max(0, moment.editionSize - collectedCount)}
@@ -612,7 +613,7 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                               </span>
                             </span>
                             <span className="punchline-remaining-label">
-                              {state === "sold_out" ? "sold out" : "editions left"}
+                              {state === "sold_out" ? t("collect.soldOutLabel") : t("collect.editionsLeft")}
                             </span>
                           </span>
                           <div className="punchline-collect-actions">
@@ -626,8 +627,8 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                               }
                               aria-label={
                                 playingMomentId === moment.id
-                                  ? `Stop preview of ${moment.title}`
-                                  : `Preview ${moment.title}`
+                                  ? t("stopPreviewAria", { title: moment.title })
+                                  : t("previewAria", { title: moment.title })
                               }
                             >
                               {playingMomentId === moment.id ? "■" : "▶"}
@@ -688,14 +689,14 @@ export function PunchlineCollectModule({ tracks, onSummary }: PunchlineCollectMo
                                     void collect(target.drop, target.moment);
                                   }}
                                 >
-                                  {`Pay ${formatPriceCents(moment.priceCents)}`}
+                                  {t("collect.pay", { priceCents: say(formatPriceCents(moment.priceCents)) })}
                                 </button>
                                 <button
                                   type="button"
                                   className="punchline-btn-secondary"
                                   onClick={() => setConsentTarget(null)}
                                 >
-                                  Cancel
+                                  {t("cancel")}
                                 </button>
                               </div>
                             </div>
@@ -734,6 +735,7 @@ export function CollectedShareAction({
   editionsLeft: number;
   prominent: boolean;
 }) {
+  const t = useTranslations("Drops");
   const input = {
     lyricText: moment.lyricText,
     artistName: track.artist,
@@ -758,7 +760,7 @@ export function CollectedShareAction({
       xText={collectedMomentShareMessage(input, "x").text}
       className={prominent ? "punchline-btn-primary" : undefined}
       label={
-        prominent && edition ? `Share edition №${edition.editionNumber}` : "Share"
+        prominent && edition ? t("share.edition", { editionNumber: edition.editionNumber }) : t("share.share")
       }
     />
   );
@@ -778,6 +780,7 @@ export function DropShareAction({
   track: Pick<Track, "title" | "artist" | "releaseId">;
   collectedCount: (moment: PunchlineMoment) => number;
 }) {
+  const t = useTranslations("Drops");
   if (!track.releaseId) return null;
   const input = {
     dropTitle: drop.title,
@@ -800,7 +803,7 @@ export function DropShareAction({
         shareTitle={native.title}
         shareText={native.text}
         xText={dropShareMessage(input, "x").text}
-        label="Share this drop"
+        label={t("share.drop")}
       />
     </span>
   );
@@ -808,9 +811,9 @@ export function DropShareAction({
 
 /** Phase → label while a paid x402 collect is in flight (#1462). */
 const PAID_PHASE_LABEL: Record<string, string> = {
-  signing: "Confirm with your passkey…",
-  settling: "Confirming your payment…",
-  downloading: "Finishing…",
+  signing: "collect.status.signing",
+  settling: "collect.status.settling",
+  downloading: "collect.status.downloading",
 };
 
 /**
@@ -835,11 +838,13 @@ export function CollectButton({
   /** Paid collects are switched off on this deployment (#2658). */
   paidUnavailable?: boolean;
 }) {
+  const t = useTranslations("Drops");
+  const say = useKnownText();
   switch (state) {
     case "owned":
       return (
         <span className="punchline-collect-owned" role="status">
-          ✓ Owned
+          {t("collect.owned")}
         </span>
       );
     case "sold_out":
@@ -850,7 +855,7 @@ export function CollectButton({
           disabled
           aria-disabled="true"
         >
-          Sold out
+          {t("soldOut")}
         </button>
       );
     case "collectable_paid":
@@ -861,9 +866,9 @@ export function CollectButton({
             className="punchline-btn-secondary"
             disabled
             aria-disabled="true"
-            title="Paid editions are not offered in this version of Resonate."
+            title={t("collect.paidNotOffered")}
           >
-            Paid edition · not offered here
+            {t("collect.paidNotOfferedShort")}
           </button>
         );
       }
@@ -874,11 +879,11 @@ export function CollectButton({
           onClick={onCollect}
           disabled={busy}
           aria-disabled={busy}
-          title="Pay from your Resonate wallet with your passkey."
+          title={t("collect.payTitle")}
         >
           {busy
-            ? (phase && PAID_PHASE_LABEL[phase]) || "Collecting…"
-            : `Collect · ${formatPriceCents(priceCents ?? 0)}`}
+            ? (phase && PAID_PHASE_LABEL[phase]) || t("collect.collecting")
+            : t("collect.collectPrice", { priceCents: say(formatPriceCents(priceCents ?? 0)) })}
         </button>
       );
     case "sign_in":
@@ -888,7 +893,7 @@ export function CollectButton({
           className="punchline-btn-primary"
           onClick={onCollect}
         >
-          Sign in to collect
+          {t("collect.signIn")}
         </button>
       );
     case "collectable":
@@ -901,7 +906,7 @@ export function CollectButton({
           disabled={busy}
           aria-disabled={busy}
         >
-          {busy ? "Collecting…" : "Collect free"}
+          {busy ? t("collect.collecting") : t("collect.free")}
         </button>
       );
   }
@@ -922,10 +927,11 @@ export function PunchlineBonusReveal({
   onPlay: () => void;
   onStop: () => void;
 }) {
+  const t = useTranslations("Drops");
   return (
     <div className="punchline-bonus-reveal" role="status">
       <span className="punchline-bonus-reveal-title">
-        🎁 Set bonus unlocked
+        {t("bonusUnlocked")}
       </span>
       {reward?.message && (
         <p className="punchline-bonus-reveal-message">“{reward.message}”</p>
@@ -936,7 +942,7 @@ export function PunchlineBonusReveal({
           className="punchline-btn-secondary"
           onClick={playing ? onStop : onPlay}
         >
-          {playing ? "■ Stop" : "▶ Play bonus clip"}
+          {playing ? t("stop") : t("playBonus")}
         </button>
       )}
     </div>
