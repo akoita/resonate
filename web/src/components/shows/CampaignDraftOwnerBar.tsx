@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { campaignEditHref, type Campaign } from "../../lib/shows";
 import { useCampaignManageAccess } from "./useCampaignManageAccess";
 
@@ -12,22 +13,23 @@ import { useCampaignManageAccess } from "./useCampaignManageAccess";
 export function CampaignDraftOwnerBar({ campaign }: {
   campaign: Pick<Campaign, "id" | "backendId" | "rawStatus" | "mode">;
 }) {
+  const t = useTranslations("ShowForm");
   const isDraft = campaign.rawStatus === "draft";
   const access = useCampaignManageAccess(campaign, { enabled: isDraft });
   if (!isDraft || access !== "allowed") return null;
 
   return (
-    <section className="show-detail__draft-bar" aria-label="Draft campaign">
+    <section className="show-detail__draft-bar" aria-label={t("draftCampaign")}>
       <div className="show-detail__draft-bar-copy">
-        <span className="show-detail__draft-bar-kicker">Draft</span>
+        <span className="show-detail__draft-bar-kicker">{t("draft")}</span>
         <p>
           {campaign.mode === "interest"
-            ? "Fans with the link can say they would come. Nothing is charged, and pledges stay closed until you open them."
-            : "Only you and Resonate operators can see this. Fans can\u2019t pledge until the campaign is activated."}
+            ? t("draftInterest")
+            : t("draftPrivate")}
         </p>
       </div>
       <Link href={campaignEditHref(campaign)} className="show-detail__draft-bar-action">
-        Edit draft
+        {t("editDraft")}
       </Link>
     </section>
   );

@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { PayoutEligibility } from "../../lib/api";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * Honest, no-dead-end payout eligibility notice (#1498, ADR-BM-5).
@@ -24,6 +28,8 @@ export function PayoutEligibilityNotice({
   onVerifyHuman?: () => void;
   className?: string;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("Payouts");
   if (!eligibility) return null;
 
   if (eligibility.eligible) {
@@ -41,8 +47,7 @@ export function PayoutEligibilityNotice({
           color: "#a7f3d0",
         }}
       >
-        <strong>Payouts enabled.</strong> This account meets every payout
-        rule: verified, and its catalog rights allow payouts.
+        {t.rich("enabled", { strong: (chunks) => <strong>{chunks}</strong> })}
       </div>
     );
   }
@@ -61,11 +66,11 @@ export function PayoutEligibilityNotice({
         color: "#fcd9a0",
       }}
     >
-      <strong>Before you can receive payouts</strong>
+      <strong>{t("before")}</strong>
       <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.1rem" }}>
         {eligibility.reasons.map((reason) => (
           <li key={reason.code} style={{ marginBottom: "0.4rem" }}>
-            <span>{reason.message}</span>{" "}
+            <span>{say(reason.message)}</span>{" "}
             {reason.code === "human_verification_required" && onVerifyHuman ? (
               <button
                 type="button"
@@ -81,7 +86,7 @@ export function PayoutEligibilityNotice({
                   font: "inherit",
                 }}
               >
-                {reason.resolution}
+                {say(reason.resolution)}
               </button>
             ) : reason.code === "identity_verification_required" || reason.code === "human_verification_required" ? (
               <Link
@@ -89,10 +94,10 @@ export function PayoutEligibilityNotice({
                 data-testid="payout-eligibility-get-paid"
                 style={{ color: "#ffc266", textDecoration: "underline" }}
               >
-                {reason.resolution}
+                {say(reason.resolution)}
               </Link>
             ) : (
-              <span style={{ opacity: 0.9 }}>{reason.resolution}</span>
+              <span style={{ opacity: 0.9 }}>{say(reason.resolution)}</span>
             )}
           </li>
         ))}

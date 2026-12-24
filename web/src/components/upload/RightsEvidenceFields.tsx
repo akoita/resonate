@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { RightsEvidenceKind, RightsEvidenceStrength } from "../../lib/api";
 import {
   CREATOR_RIGHTS_EVIDENCE_OPTIONS,
@@ -10,6 +11,7 @@ import {
 import type { UploadRightsEvidence } from "../../lib/uploadRightsEvidence";
 import { Input } from "../ui/Input";
 import styles from "./upload.module.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type Props = {
   value: UploadRightsEvidence;
@@ -20,15 +22,17 @@ type Props = {
 
 /** Optional proof that the uploader may sell this release, sent for review with it. */
 export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: Props) {
+  const say = useKnownText();
+  const t = useTranslations("RightsEvidence");
   const option = getCreatorRightsEvidenceOption(value.evidenceKind);
   const set = (patch: Partial<UploadRightsEvidence>) => onChange({ ...value, ...patch });
   return (
     <details className={styles.evidence} id="upload-evidence">
-      <summary>Marketplace rights evidence (optional)</summary>
-      <p className={styles.hint}>{SUBMITTED_RIGHTS_EVIDENCE_COPY}</p>
+      <summary>{t("title")}</summary>
+      <p className={styles.hint}>{say(SUBMITTED_RIGHTS_EVIDENCE_COPY)}</p>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       <label>
-        Evidence type
+        {t("type")}
         <select
           className="track-select-dropdown"
           value={value.evidenceKind}
@@ -36,49 +40,49 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
         >
           {CREATOR_RIGHTS_EVIDENCE_OPTIONS.map((kind) => (
             <option key={kind.value} value={kind.value}>
-              {kind.label}
+              {say(kind.label)}
             </option>
           ))}
         </select>
         <span className="studio-field-help">
-          {option.hint}
+          {say(option.hint)}
         </span>
       </label>
       <label>
-        Rights summary
+        {t("summary")}
         <textarea
           value={value.summary}
           onChange={(e) => set({ summary: e.target.value })}
           rows={3}
           className="track-select-dropdown"
           style={{ minHeight: "76px", resize: "vertical" }}
-          placeholder="Summarize the rightsholder, publishing authority, prior distribution history, and proof-of-control context."
+          placeholder={t("summaryPlaceholder")}
         />
         <span className="studio-field-help">
-          Required only if you submit evidence during upload.
+          {t("summaryHint")}
         </span>
       </label>
       <div className={styles.columns}>
         <label>
-          Evidence title
+          {t("evidenceTitle")}
           <Input
             value={value.title}
             onChange={(e) => set({ title: e.target.value })}
-            placeholder={option.titlePlaceholder}
+            placeholder={say(option.titlePlaceholder)}
           />
         </label>
         <label>
-          Claimed rightsholder
+          {t("rightsholder")}
           <Input
             value={value.claimedRightsholder}
             onChange={(e) => set({ claimedRightsholder: e.target.value })}
-            placeholder="Artist, label, publisher, or company"
+            placeholder={t("rightsholderPlaceholder")}
           />
         </label>
       </div>
       <div className={styles.columns}>
         <label>
-          Evidence URL
+          {t("url")}
           <Input
             value={value.sourceUrl}
             onChange={(e) => set({ sourceUrl: e.target.value })}
@@ -86,7 +90,7 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
           />
         </label>
         <label>
-          Evidence strength
+          {t("strength")}
           <select
             className="track-select-dropdown"
             value={value.strength}
@@ -94,7 +98,7 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
           >
             {RIGHTS_EVIDENCE_STRENGTH_OPTIONS.map((strength) => (
               <option key={strength.value} value={strength.value}>
-                {strength.label}
+                {say(strength.label)}
               </option>
             ))}
           </select>
@@ -102,25 +106,25 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
       </div>
       <div className={styles.columns}>
         <label>
-          Source label
+          {t("source")}
           <Input
             value={value.sourceLabel}
             onChange={(e) => set({ sourceLabel: e.target.value })}
-            placeholder={option.sourceLabelPlaceholder}
+            placeholder={say(option.sourceLabelPlaceholder)}
           />
         </label>
         <label>
-          Official artist
+          {t("artist")}
           <Input
             value={value.artistName}
             onChange={(e) => set({ artistName: e.target.value })}
-            placeholder={primaryArtist || "Official artist name"}
+            placeholder={primaryArtist || t("artistPlaceholder")}
           />
         </label>
       </div>
       <div className={styles.columns}>
         <label>
-          Publication date
+          {t("date")}
           <Input
             type="date"
             value={value.publicationDate}
@@ -130,7 +134,7 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
           />
         </label>
         <label>
-          ISRC
+          {t("isrc")}
           <Input
             value={value.isrc}
             onChange={(e) => set({ isrc: e.target.value.toUpperCase() })}
@@ -138,7 +142,7 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
           />
         </label>
         <label>
-          UPC
+          {t("upc")}
           <Input
             value={value.upc}
             onChange={(e) => set({ upc: e.target.value })}
@@ -147,14 +151,14 @@ export function RightsEvidenceFields({ value, primaryArtist, error, onChange }: 
         </label>
       </div>
       <label>
-        Evidence context
+        {t("context")}
         <textarea
           value={value.description}
           onChange={(e) => set({ description: e.target.value })}
           rows={2}
           className="track-select-dropdown"
           style={{ minHeight: "60px", resize: "vertical" }}
-          placeholder={option.contextPlaceholder}
+          placeholder={say(option.contextPlaceholder)}
         />
       </label>
     </details>

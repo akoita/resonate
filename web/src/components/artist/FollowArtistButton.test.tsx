@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
@@ -41,7 +42,7 @@ describe("FollowArtistButtonView", () => {
     );
     expect(failed).toContain('role="alert"');
     expect(failed).toContain("Could not follow. Try again.");
-    expect(followButtonLabel("ready", true, true)).toBe("Following…");
+    expect(followButtonLabel("ready", true, true, testTranslator("FollowArtist"))).toBe("Following…");
   });
 });
 

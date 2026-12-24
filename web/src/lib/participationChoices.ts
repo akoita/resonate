@@ -4,6 +4,10 @@ export type ChoiceSetting = keyof ParticipationConsentChoices;
 
 export type ChoiceGroup = "music" | "agents";
 
+/** The known-sentence lookup of `useKnownText()`; English when left out. */
+type Say = (text: string) => string;
+const same: Say = (text) => text;
+
 /** The heading of each group of choices. */
 export const CHOICE_GROUP_LEGENDS: Record<ChoiceGroup, string> = {
   music: "How your music may be used",
@@ -105,9 +109,9 @@ export function withChoice(
  * What a folded group is set to, choice by choice, so nothing that is on by
  * default is hidden behind the fold (#3031).
  */
-export function groupStateLine(choices: ParticipationConsentChoices, group: ChoiceGroup): string {
+export function groupStateLine(choices: ParticipationConsentChoices, group: ChoiceGroup, say: Say = same): string {
   return PARTICIPATION_CHOICES.filter((choice) => choice.group === group)
-    .map((choice) => `${choice.shortLabel ?? choice.label}: ${choiceIsOn(choices, choice.setting) ? "on" : "off"}`)
+    .map((choice) => `${say(choice.shortLabel ?? choice.label)}: ${say(choiceIsOn(choices, choice.setting) ? "on" : "off")}`)
     .join(" · ");
 }
 
@@ -126,9 +130,12 @@ export function changedChoices(
 }
 
 /** One history line in plain words, e.g. "Stems as collectibles: on → off". */
-export function describeChange(change: { setting: string; previousValue: string | null; value: string }): string {
+export function describeChange(
+  change: { setting: string; previousValue: string | null; value: string },
+  say: Say = same,
+): string {
   const entry = PARTICIPATION_CHOICES.find((c) => c.setting === change.setting);
   if (!entry) return `${change.setting}: ${change.value}`;
   const word = (value: string | null) => (value === null ? "not set" : value === entry.on ? "on" : "off");
-  return `${entry.label}: ${word(change.previousValue)} → ${word(change.value)}`;
+  return `${say(entry.label)}: ${say(word(change.previousValue))} → ${say(word(change.value))}`;
 }

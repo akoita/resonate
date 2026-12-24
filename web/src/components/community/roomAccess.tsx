@@ -1,5 +1,7 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
+
 /**
  * Shared access vocabulary for every community room (listener cohorts, artist
  * public/holder rooms, campaign supporter/city rooms).
@@ -45,12 +47,13 @@ export function campaignRoomAccessModel(roomType: string): RoomAccessModel {
 }
 
 export function RoomAccessBadge({ model, locked = false }: { model: RoomAccessModel; locked?: boolean }) {
+  const say = useKnownText();
   return (
     <span
       className={`room-access-badge room-access-badge--${model}${locked ? " is-locked" : ""}`}
-      title={roomAccessLockedReason(model)}
+      title={say(roomAccessLockedReason(model))}
     >
-      {roomAccessModelLabel(model)}
+      {say(roomAccessModelLabel(model))}
     </span>
   );
 }

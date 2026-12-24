@@ -30,6 +30,9 @@ import { CollectionPlayButton } from "../../../components/player/CollectionPlayB
 type ArtistTab = "discography" | "community";
 
 export default function ArtistPage() {
+    const tLibraryArtist = useTranslations("LibraryArtist");
+    const tLabels = useTranslations("Labels");
+    const tCatalogArtist = useTranslations("CatalogArtist");
     const params = useParams();
     const router = useRouter();
     const { token } = useAuth();
@@ -202,9 +205,9 @@ export default function ArtistPage() {
         return (
             <div className="page-container artist-page">
                 <div className="empty-state" role="status">
-                    <h1>Artist not found</h1>
-                    <p>This artist profile or catalog credit could not be resolved.</p>
-                    <Button variant="ghost" onClick={handleBack}>← Back</Button>
+                    <h1>{tPage("notFound")}</h1>
+                    <p>{tPage("notFoundBody")}</p>
+                    <Button variant="ghost" onClick={handleBack}>{tPage("back")}</Button>
                 </div>
             </div>
         );
@@ -226,7 +229,7 @@ export default function ArtistPage() {
                     />
                 ) : null}
                 <Button variant="ghost" className="back-btn" onClick={handleBack}>
-                    ← Back to Artists
+                    {tLibraryArtist("back")}
                 </Button>
                 <div className="artist-hero-content">
                     <div className="artist-avatar-lg placeholder-avatar">
@@ -239,27 +242,27 @@ export default function ArtistPage() {
                     </div>
                     <div className="artist-info">
                         <div className="flex items-center gap-3 mb-3">
-                            <span className="artist-label mb-0">{isAccountManager ? "Account manager" : "Artist"}</span>
-                            {artist && !isAccountManager ? <span className="artist-verified-badge">RESONATE PROFILE</span> : null}
+                            <span className="artist-label mb-0">{isAccountManager ? tPage("manager") : tPage("artist")}</span>
+                            {artist && !isAccountManager ? <span className="artist-verified-badge">{tPage("badge")}</span> : null}
                         </div>
                         <h1 className="artist-name-lg text-gradient">
-                            {artist?.displayName || placeholderName || "Unknown Artist"}
+                            {artist?.displayName || placeholderName || tLabels("unknownArtist")}
                         </h1>
                         {isAccountManager ? (
                             <p className="artist-stats">
-                                Uploads and manages releases on Resonate. Each release names its credited artists.
+                                {tPage("managerBody")}
                             </p>
                         ) : (
                         <p className="artist-stats">
                             {loading ? (
-                                "Loading catalog"
+                                tPage("loadingCatalog")
                             ) : (
                                 <>
-                                    <span>{releases.length} release{releases.length !== 1 ? "s" : ""}</span>
+                                    <span>{tLabels("count.releases", { count: releases.length })}</span>
                                     {trackCount > 0 ? (
                                         <>
                                             <span className="artist-stats__dot">·</span>
-                                            <span>{trackCount} track{trackCount !== 1 ? "s" : ""}</span>
+                                            <span>{tLabels("count.tracks", { count: trackCount })}</span>
                                         </>
                                     ) : null}
                                 </>
@@ -290,8 +293,8 @@ export default function ArtistPage() {
                                         {followButton}
                                         <QueueActionsButton
                                             tracks={playbackTracks}
-                                            label="Queue artist"
-                                            nextLabel="Play artist next"
+                                            label={tCatalogArtist("queueArtist")}
+                                            nextLabel={tCatalogArtist("playNext")}
                                         />
                                     </>
                                 ) : followButton}
@@ -300,7 +303,7 @@ export default function ArtistPage() {
                                     variant="ghost"
                                     onClick={() => router.push(libraryArtistHref(libraryArtistName))}
                                 >
-                                    Open in My Library
+                                    {tPage("openLibrary")}
                                 </Button>
                                 ) : null}
                             </div>
@@ -321,7 +324,7 @@ export default function ArtistPage() {
                             />
                         ) : null}
                         {artist && managementAccess?.resourceId === artist.id && managementAccess.currentUserAccess.isOwner ? (
-                            <Link href="/artist/management" className="artist-profile-management-link">Manage access</Link>
+                            <Link href="/artist/management" className="artist-profile-management-link">{tPage("manageAccess")}</Link>
                         ) : null}
                     </div>
                 </div>
@@ -331,9 +334,9 @@ export default function ArtistPage() {
             <>
             <Tabs
                 items={[
-                    { id: "discography", label: "Discography", panelId: "discography-panel" },
+                    { id: "discography", label: tPage("discography"), panelId: "discography-panel" },
                     // #2663: the community tab follows the community switch.
-                    ...(surfaces.community ? [{ id: "community", label: "Community", panelId: "community-panel" }] : []),
+                    ...(surfaces.community ? [{ id: "community", label: tPage("community"), panelId: "community-panel" }] : []),
                 ]}
                 activeId={activeTab}
                 onChange={(id) => setActiveTab(id as ArtistTab)}
@@ -353,7 +356,7 @@ export default function ArtistPage() {
                     <h2 className="text-xl font-bold mb-4">{tPage("releases")}</h2>
 
                     {loading ? (
-                        <div className="loading-spinner">Loading...</div>
+                        <div className="loading-spinner">{tPage("loading")}</div>
                     ) : (
                         <div className="releases-grid">
                             {releases.map((release) => (
@@ -379,7 +382,7 @@ export default function ArtistPage() {
 
                   {!loading && releases.length === 0 && (
                     <div className="empty-state">
-                        <p>No official releases found for this artist profile.</p>
+                        <p>{tPage("noReleases")}</p>
                     </div>
                   )}
                 </>

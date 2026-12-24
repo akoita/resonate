@@ -1,4 +1,7 @@
+"use client";
+
 import { campaignTrustState, type Campaign } from "../../lib/shows";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface Props {
   campaign: Pick<Campaign, "campaignLevel" | "rawStatus" | "artistAuthorityStatus">;
@@ -10,14 +13,15 @@ interface Props {
  * cards, and the hero. Pure presentation derived from campaignTrustState.
  */
 export function CampaignTrustBadge({ campaign, className }: Props) {
+  const say = useKnownText();
   const trust = campaignTrustState(campaign);
   return (
     <span
       className={`campaign-trust-badge campaign-trust-badge--${trust.tone}${className ? ` ${className}` : ""}`}
       data-trust={trust.key}
-      title={trust.description}
+      title={say(trust.description)}
     >
-      {trust.label}
+      {say(trust.label)}
     </span>
   );
 }

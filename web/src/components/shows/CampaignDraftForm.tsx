@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import {
@@ -32,6 +33,8 @@ import {
   type CatalogArtistCandidate,
   type ShowCampaignDraftTierInput,
 } from "../../lib/shows";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type TierForm = {
   title: string;
@@ -71,16 +74,16 @@ function inputDateToIso(value: string) {
   return value ? new Date(value).toISOString() : null;
 }
 
-function decimalToUnits(value: string, decimals: number) {
+function decimalToUnits(value: string, decimals: number, t: Translator<"ShowForm">) {
   const normalized = value.trim();
   if (!/^\d+(\.\d+)?$/.test(normalized)) {
-    throw new Error("Amounts must be positive numbers.");
+    throw new Error(t("error.positive"));
   }
   const [whole, fraction = ""] = normalized.split(".");
   const padded = fraction.padEnd(decimals, "0").slice(0, decimals);
   const units = BigInt(whole) * (10n ** BigInt(decimals)) + BigInt(padded || "0");
   if (units <= 0n) {
-    throw new Error("Amounts must be greater than zero.");
+    throw new Error(t("error.zero"));
   }
   return units.toString();
 }
@@ -89,19 +92,19 @@ function centsToDecimal(cents: number) {
   return (cents / 100).toString();
 }
 
-function validateCampaignVisualFile(file: File, label: string) {
+function validateCampaignVisualFile(file: File, label: string, t: Translator<"ShowForm">) {
   if (!CAMPAIGN_VISUAL_MIME_TYPES.has(file.type)) {
-    throw new Error(`${label} must be a JPEG, PNG, or WebP image.`);
+    throw new Error(t("error.image", { label }));
   }
 }
 
-function validateCampaignVisualFiles(files: Array<{ file?: File | null; label: string }>) {
+function validateCampaignVisualFiles(files: Array<{ file?: File | null; label: string }>, t: Translator<"ShowForm">) {
   files.forEach(({ file, label }) => {
-    if (file) validateCampaignVisualFile(file, label);
+    if (file) validateCampaignVisualFile(file, label, t);
   });
 }
 
-function initialTiers(campaign?: Campaign): TierForm[] {
+function initialTiers(campaign: Campaign | undefined, tShowDetail: Translator<"ShowDetail">): TierForm[] {
   if (campaign?.tiers.length) {
     return campaign.tiers.map((tier) => ({
       title: tier.title,
@@ -110,9 +113,9 @@ function initialTiers(campaign?: Campaign): TierForm[] {
     }));
   }
   return [
-    { title: "Fan Signal", description: "Refundable support and a campaign receipt.", amount: "25" },
-    { title: "Ticket Intent", description: "Priority allocation if the show is booked.", amount: "75" },
-    { title: "Patron Circle", description: "Premium campaign receipt and patron allocation.", amount: "250" },
+    { title: tShowDetail("tier.fan"), description: tShowDetail("tier.fanBody"), amount: "25" },
+    { title: tShowDetail("tier.ticket"), description: tShowDetail("tier.ticketBody"), amount: "75" },
+    { title: tShowDetail("tier.patron"), description: tShowDetail("tier.patronBody"), amount: "250" },
   ];
 }
 
@@ -130,6 +133,9 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   campaign?: Campaign;
   demandPrefill?: ShowDemandPrefill;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("ShowForm");
+  const tShowDetail = useTranslations("ShowDetail");
   const router = useRouter();
   const { token, status, role, connect } = useAuth();
   const { chainId } = useZeroDev();
@@ -164,7 +170,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   const [beneficiaryAddress, setBeneficiaryAddress] = useState(campaign?.beneficiaryAddress ?? "");
   const [authorityEvidenceBundleId, setAuthorityEvidenceBundleId] = useState(campaign?.authorityEvidenceBundleId ?? "");
   const [paymentTokenAddress, setPaymentTokenAddress] = useState(campaign?.paymentTokenAddress ?? "");
-  const [tiers, setTiers] = useState<TierForm[]>(() => initialTiers(campaign));
+  const [tiers, setTiers] = useState<TierForm[]>(() => initialTiers(campaign, tShowDetail));
   const [heroVisualFile, setHeroVisualFile] = useState<File | null>(null);
   const [cardVisualFile, setCardVisualFile] = useState<File | null>(null);
   const [heroPreviewUrl, setHeroPreviewUrl] = useState(campaign?.heroImage ?? "");
@@ -176,7 +182,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
         id: visual.id,
         persistedId: visual.id,
         url: visual.url,
-        label: visual.caption || `Gallery visual ${index + 1}`,
+        label: visual.caption || t("visual.gallery", { index: index + 1 }),
       })) ?? [],
   );
   const [deletedGalleryVisualIds, setDeletedGalleryVisualIds] = useState<string[]>([]);
@@ -291,7 +297,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
           : undefined;
         setDemandReleaseTitle(demandRelease?.title ?? null);
         if (demandRelease) {
-          setDescription((current) => current || `A show inspired by ${demandRelease.title}.`);
+          setDescription((current) => current || t("inspiredBy", { title: demandRelease.title }));
         }
         const candidates = buildCatalogArtistCandidates(visibleReleases);
         setArtistCandidates(candidates);
@@ -346,7 +352,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
     return () => {
       active = false;
     };
-  }, [campaign, demandPrefill, initialSourceArtistOptionId, isPrivileged, status, token]);
+  }, [campaign, demandPrefill, initialSourceArtistOptionId, isPrivileged, status, token, t]);
 
   useEffect(() => {
     if (!selectedArtistId) return;
@@ -484,7 +490,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
     // #1356: block submit on contract-invalid deadlines (the backend rejects
     // these too, but surfacing it here avoids a round-trip).
     if (deadlineErrors.deadline || deadlineErrors.bookingDeadline) {
-      setError(deadlineErrors.deadline ?? deadlineErrors.bookingDeadline ?? "Fix the campaign deadlines before saving.");
+      setError(deadlineErrors.deadline ?? deadlineErrors.bookingDeadline ?? t("error.deadlines"));
       return;
     }
 
@@ -496,7 +502,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
         .map((tier, index) => ({
           title: tier.title.trim(),
           description: tier.description.trim() || null,
-          amountUnits: decimalToUnits(tier.amount, PAYMENT_DECIMALS),
+          amountUnits: decimalToUnits(tier.amount, PAYMENT_DECIMALS, t),
           currency: campaign?.currency ?? "USD",
           paymentAssetSymbol: PAYMENT_SYMBOL,
           paymentAssetDecimals: PAYMENT_DECIMALS,
@@ -504,22 +510,22 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
         }));
 
       if (normalizedTiers.length === 0) {
-        throw new Error("Add at least one pledge tier.");
+        throw new Error(t("error.tier"));
       }
       const replacementVisuals = galleryVisuals.filter((visual) => visual.persistedId && visual.file);
       const newGalleryVisuals = galleryVisuals.filter((visual) => !visual.persistedId && visual.file);
       validateCampaignVisualFiles([
-        { file: heroVisualFile, label: "Hero visual" },
-        { file: cardVisualFile, label: "Preview visual" },
+        { file: heroVisualFile, label: t("visual.hero") },
+        { file: cardVisualFile, label: t("visual.preview") },
         ...replacementVisuals.map((visual, index) => ({
           file: visual.file,
-          label: `Replacement gallery visual ${index + 1}`,
+          label: t("visual.replacement", { index: index + 1 }),
         })),
         ...newGalleryVisuals.map((visual, index) => ({
           file: visual.file,
-          label: `New gallery visual ${index + 1}`,
+          label: t("visual.new", { index: index + 1 }),
         })),
-      ]);
+      ], t);
 
       const draft = {
         artistId: selectedArtistCandidate?.artistId ?? null,
@@ -532,7 +538,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
         targetDate: inputDateToIso(targetDate),
         deadline: inputDateToIso(deadline) ?? "",
         bookingDeadline: inputDateToIso(bookingDeadline),
-        goalAmountUnits: decimalToUnits(goalAmount, PAYMENT_DECIMALS),
+        goalAmountUnits: decimalToUnits(goalAmount, PAYMENT_DECIMALS, t),
         minimumBackers: minimumBackers ? Number(minimumBackers) : null,
         currency: campaign?.currency ?? "USD",
         paymentAssetSymbol: PAYMENT_SYMBOL,
@@ -594,7 +600,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
       }
       router.push(`/shows/${saved.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save campaign.");
+      setError(err instanceof Error ? err.message : t("error.save"));
     } finally {
       setSubmitting(false);
     }
@@ -603,9 +609,9 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   if (status !== "authenticated") {
     return (
       <section className="shows-create__panel">
-        <h2>Sign in</h2>
-        <p>Sign in with your artist account to draft a show campaign.</p>
-        <button type="button" onClick={connect}>Sign in</button>
+        <h2>{t("signIn")}</h2>
+        <p>{t("signInBody")}</p>
+        <button type="button" onClick={connect}>{t("signIn")}</button>
       </section>
     );
   }
@@ -613,9 +619,9 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   if (needsArtistProfile) {
     return (
       <section className="shows-create__panel">
-        <h2>Artist onboarding required</h2>
-        <p>Create an artist profile before opening an artist-owned campaign.</p>
-        <Link href="/artist/onboarding?returnUrl=/shows/create">Open artist onboarding</Link>
+        <h2>{t("needProfile")}</h2>
+        <p>{t("needProfileBody")}</p>
+        <Link href="/artist/onboarding?returnUrl=/shows/create">{t("openOnboarding")}</Link>
       </section>
     );
   }
@@ -623,45 +629,38 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
   if (needsArtistCatalogContent) {
     return (
       <section className="shows-create__panel">
-        <h2>Catalog release required</h2>
-        <p>Show campaigns open for artists with at least one ready or published release on Resonate.</p>
-        <Link href="/artist/upload">Upload a release</Link>
+        <h2>{t("needRelease")}</h2>
+        <p>{t("needReleaseBody")}</p>
+        <Link href="/artist/upload">{t("uploadRelease")}</Link>
       </section>
     );
   }
 
   return (
-    <section className="shows-create__form" aria-label={isEdit ? "Edit show campaign" : "Create show campaign"}>
+    <section className="shows-create__form" aria-label={isEdit ? t("editLabel") : t("createLabel")}>
       {demandReleaseTitle && demandPrefill ? (
         <div className="shows-create__panel shows-create__panel--wide shows-create__demand-note" role="status">
-          <span className="shows-create__panel-note">Scene Scout suggestion</span>
+          <span className="shows-create__panel-note">{t("suggestion")}</span>
           <p>
-            Listeners in {demandPrefill.city}, {demandPrefill.country} connected with {demandReleaseTitle}, so
-            the city and release are filled in below. Nothing is saved or published until you review the
-            details and save the draft.
+            {t("suggestionBody", { city: demandPrefill.city, country: demandPrefill.country, demandReleaseTitle })}
           </p>
         </div>
       ) : null}
       {termsLocked ? (
         <div className="shows-create__panel shows-create__locked-note" role="status">
-          <h2>Approved terms are locked</h2>
+          <h2>{t("locked")}</h2>
           <p>
-            This campaign&rsquo;s artist authority is approved, so its funding
-            terms &mdash; goal, deadlines, beneficiary wallet, payment token, and
-            pledge tiers &mdash; are locked and can&rsquo;t be changed here. You
-            can still update the title, pitch, visuals, and evidence reference.
+            {t("lockedBody")}
           </p>
           <p>
-            To amend a locked term, an operator must revoke artist authority from
-            the <Link href={`/shows/${campaign?.id}`}>campaign page</Link>, make
-            the change, then request re-approval.
+            {t.rich("lockedHow", { link: (chunks) => <Link href={`/shows/${campaign?.id}`}>{chunks}</Link> })}
           </p>
         </div>
       ) : null}
       <div className="shows-create__panel">
-        <h2>Campaign</h2>
+        <h2>{t("campaign")}</h2>
         <label>
-          Artist {!isPrivileged ? "(from your managed catalog)" : ""}
+          {t("artist", { isIsPrivileged: (!isPrivileged) ? "yes" : "no" })}
           <select
             value={selectedArtistId}
             onChange={(event) => {
@@ -673,10 +672,10 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
             }}
             disabled={!artistCandidatesLoaded}
           >
-            <option value="">Select a catalog artist</option>
+            <option value="">{t("selectArtist")}</option>
             {artistCandidates.map((candidate) => (
               <option key={candidate.optionId} value={candidate.optionId}>
-                {candidate.name} · {candidate.releaseCount} release{candidate.releaseCount === 1 ? "" : "s"}
+                {t("artistOption", { name: candidate.name, releaseCount: candidate.releaseCount })}
               </option>
             ))}
           </select>
@@ -698,37 +697,37 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
           </div>
         ) : null}
         <label>
-          Campaign title
-          <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={draftTitle || "Artist in City"} />
+          {t("title")}
+          <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={draftTitle || t("titlePlaceholder")} />
         </label>
         <label>
-          Pitch
+          {t("pitch")}
           <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} />
         </label>
         <div className="shows-create__split">
           <label>
-            City
+            {t("city")}
             <input value={city} onChange={(event) => setCity(event.target.value)} />
           </label>
           <label>
-            Country
+            {t("country")}
             <input value={country} onChange={(event) => setCountry(event.target.value)} placeholder="FR" />
           </label>
         </div>
         <label>
-          Venue target
+          {t("venue")}
           <input value={venueTarget} onChange={(event) => setVenueTarget(event.target.value)} />
         </label>
       </div>
 
       <div className="shows-create__panel shows-create__panel--wide">
         <div className="shows-create__panel-header">
-          <h2>Campaign visuals</h2>
-          <span className="shows-create__panel-note">JPEG, PNG, or WebP</span>
+          <h2>{t("visuals")}</h2>
+          <span className="shows-create__panel-note">{t("formats")}</span>
         </div>
         <div className="shows-create__visual-grid">
           <label className="shows-create__visual-upload">
-            <span>Hero visual</span>
+            <span>{t("visual.hero")}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -738,11 +737,11 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
               className="shows-create__visual-preview shows-create__visual-preview--hero"
               style={heroPreviewUrl ? { backgroundImage: `url(${heroPreviewUrl})` } : undefined}
             >
-              {!heroPreviewUrl ? "16:9 stage atmosphere" : null}
+              {!heroPreviewUrl ? t("visual.heroHint") : null}
             </span>
           </label>
           <label className="shows-create__visual-upload">
-            <span>Preview visual</span>
+            <span>{t("visual.preview")}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -752,15 +751,15 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
               className="shows-create__visual-preview shows-create__visual-preview--card"
               style={cardPreviewUrl ? { backgroundImage: `url(${cardPreviewUrl})` } : undefined}
             >
-              {!cardPreviewUrl ? "Card crop preview" : null}
+              {!cardPreviewUrl ? t("visual.previewHint") : null}
             </span>
           </label>
         </div>
         <div className="shows-create__visual-upload shows-create__visual-upload--gallery">
           <div className="shows-create__gallery-toolbar">
-            <span>Gallery visuals</span>
+            <span>{t("visual.galleryTitle")}</span>
             <label className="shows-create__gallery-file-control">
-              <span>Add images</span>
+              <span>{t("visual.add")}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -785,22 +784,22 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
                   <div className="shows-create__gallery-actions">
                     <button
                       type="button"
-                      aria-label={`Move ${visual.label} earlier`}
+                      aria-label={t("visual.earlier", { label: visual.label })}
                       disabled={index === 0}
                       onClick={() => moveGalleryVisual(index, -1)}
                     >
-                      Up
+                      {t("visual.up")}
                     </button>
                     <button
                       type="button"
-                      aria-label={`Move ${visual.label} later`}
+                      aria-label={t("visual.later", { label: visual.label })}
                       disabled={index === galleryVisuals.length - 1}
                       onClick={() => moveGalleryVisual(index, 1)}
                     >
-                      Down
+                      {t("visual.down")}
                     </button>
                     <label className="shows-create__gallery-file-control">
-                      <span>Replace</span>
+                      <span>{t("visual.replace")}</span>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -811,70 +810,70 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
                       />
                     </label>
                     <button type="button" onClick={() => removeGalleryVisual(visual.id)}>
-                      Delete
+                      {t("visual.delete")}
                     </button>
                   </div>
                 </figcaption>
               </figure>
             )) : (
-              <span className="shows-create__visual-gallery-empty">Visual story set</span>
+              <span className="shows-create__visual-gallery-empty">{t("visual.set")}</span>
             )}
           </div>
         </div>
       </div>
 
       <div className="shows-create__panel">
-        <h2>Funding terms</h2>
+        <h2>{t("terms")}</h2>
         <div className="shows-create__split">
           <label>
-            Goal ({PAYMENT_SYMBOL})
+            {t("goal", { PAYMENT_SYMBOL })}
             <input value={goalAmount} onChange={(event) => setGoalAmount(event.target.value)} inputMode="decimal" disabled={termsLocked} />
           </label>
           <label>
-            Minimum backers
+            {t("minBackers")}
             <input value={minimumBackers} onChange={(event) => setMinimumBackers(event.target.value)} inputMode="numeric" disabled={termsLocked} />
           </label>
         </div>
         <label>
-          Funding deadline
+          {t("fundingDeadline")}
           <input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} disabled={termsLocked} aria-invalid={Boolean(deadlineErrors.deadline)} />
           {deadlineErrors.deadline ? (
-            <span className="shows-create__field-error" role="alert">{deadlineErrors.deadline}</span>
+            <span className="shows-create__field-error" role="alert">{say(deadlineErrors.deadline)}</span>
           ) : null}
         </label>
         <label>
-          Booking deadline
+          {t("bookingDeadline")}
           <input type="datetime-local" value={bookingDeadline} onChange={(event) => setBookingDeadline(event.target.value)} disabled={termsLocked} aria-invalid={Boolean(deadlineErrors.bookingDeadline)} />
           {deadlineErrors.bookingDeadline ? (
-            <span className="shows-create__field-error" role="alert">{deadlineErrors.bookingDeadline}</span>
+            <span className="shows-create__field-error" role="alert">{say(deadlineErrors.bookingDeadline)}</span>
           ) : null}
         </label>
         <label>
-          Target show date
+          {t("showDate")}
           <input type="datetime-local" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
         </label>
         <label>
-          Payment token address {!isPrivileged ? "(configured by platform)" : ""}
+          {t("token", { isIsPrivileged: (!isPrivileged) ? "yes" : "no" })}
           <input
             value={paymentTokenAddress}
             onChange={(event) => setPaymentTokenAddress(event.target.value)}
-            placeholder={isPrivileged ? "0x..." : "Platform default"}
+            placeholder={isPrivileged ? "0x..." : t("tokenPlaceholder")}
             readOnly={!isPrivileged}
             disabled={termsLocked}
           />
         </label>
-        <small>Chain {chainId}. Asset defaults to {PAYMENT_SYMBOL} with {PAYMENT_DECIMALS} decimals.</small>
+        <small>{t("chainNote", { chainId, PAYMENT_SYMBOL, PAYMENT_DECIMALS })}</small>
         {netEstimateAtGoal ? (
           <div className="shows-create__fee-summary">
-            <span>Estimated artist payout at goal</span>
+            <span>{t("net")}</span>
             <strong className="tabular">{netEstimateAtGoal}</strong>
-            <small>Platform fees are success-only and deducted at release; failed campaigns refund backers 100%.</small>
+            <small>{t("feeNote")}</small>
           </div>
         ) : null}
       </div>
 
       <div className="shows-create__panel">
-        <h2>Payout and approval</h2>
+        <h2>{t("payout")}</h2>
         {!isPrivileged && payoutEligibility ? (
           <PayoutEligibilityNotice
             eligibility={payoutEligibility}
@@ -882,7 +881,7 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
           />
         ) : null}
         <label>
-          Payout wallet {!isPrivileged ? "(from your payout profile)" : ""}
+          {t("payoutWallet", { isIsPrivileged: (!isPrivileged) ? "yes" : "no" })}
           <input
             value={beneficiaryAddress}
             onChange={(event) => setBeneficiaryAddress(event.target.value)}
@@ -892,44 +891,43 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
           />
         </label>
         <label>
-          Approval evidence reference (optional)
+          {t("evidence")}
           <input value={authorityEvidenceBundleId} onChange={(event) => setAuthorityEvidenceBundleId(event.target.value)} />
         </label>
         <p>
-          This records where the money goes and any proof of the artist&apos;s
-          approval. Resonate checks the approval before fans can pledge.
+          {t("payoutBody")}
         </p>
       </div>
 
       <div className="shows-create__panel shows-create__panel--wide">
         <div className="shows-create__panel-header">
-          <h2>Pledge tiers</h2>
+          <h2>{t("tiers")}</h2>
           <button
             type="button"
             onClick={() => setTiers((current) => [...current, { title: "", description: "", amount: "" }])}
             disabled={termsLocked}
           >
-            Add tier
+            {t("addTier")}
           </button>
         </div>
         <div className="shows-create__tiers">
           {tiers.map((tier, index) => (
             <div key={index} className="shows-create__tier">
               <label>
-                Title
+                {t("tierTitle")}
                 <input value={tier.title} onChange={(event) => updateTier(index, { title: event.target.value })} disabled={termsLocked} />
               </label>
               <label>
-                Amount ({PAYMENT_SYMBOL})
+                {t("amount", { PAYMENT_SYMBOL })}
                 <input value={tier.amount} onChange={(event) => updateTier(index, { amount: event.target.value })} inputMode="decimal" disabled={termsLocked} />
               </label>
               <label>
-                Description
+                {t("description")}
                 <input value={tier.description} onChange={(event) => updateTier(index, { description: event.target.value })} />
               </label>
               {tiers.length > 1 && !termsLocked ? (
                 <button type="button" className="shows-create__remove-tier" onClick={() => removeTier(index)}>
-                  Remove tier
+                  {t("removeTier")}
                 </button>
               ) : null}
             </div>
@@ -938,9 +936,9 @@ export function CampaignDraftForm({ campaign, demandPrefill }: {
       </div>
 
       <div className="shows-create__submit">
-        {error ? <p role="alert">{error}</p> : null}
+        {error ? <p role="alert">{say(error)}</p> : null}
         <button type="button" onClick={submit} disabled={!canSubmit || submitting}>
-          {submitting ? "Saving draft..." : isEdit ? "Save draft" : "Create draft campaign"}
+          {submitting ? t("saving") : isEdit ? t("saveDraft") : t("createDraft")}
         </button>
       </div>
     </section>
