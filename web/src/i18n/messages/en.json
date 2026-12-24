@@ -4539,7 +4539,37 @@
     "noProfileBody": "Your releases appear under your artist name. It takes about a minute.",
     "emptyTitle": "Your releases will appear here",
     "emptyBody": "Upload your first song, then come back to follow its status or take it down.",
-    "emptyUpload": "Upload your first release"
+    "emptyUpload": "Upload your first release",
+    "withdraw": {
+      "confirm": "Withdraw from streaming",
+      "cancel": "Cancel",
+      "title": "Withdraw “{title}” from streaming?",
+      "p1": "From now on, nobody new can stream “{title}” on Resonate.",
+      "p2": "People who bought it keep it. A purchase is theirs, and withdrawing does not reach it.",
+      "p3": "It stays where listeners saved it — in their libraries and playlists — shown as unavailable, so it does not vanish on them without a word.",
+      "p4": "You can restore it whenever you want, and all of that comes straight back.",
+      "sourceHold": "The original this remix is built on isn't available for remixing right now, so nothing changed.",
+      "signInFirst": "Sign in first",
+      "signInBody": "Connect your account to manage this release.",
+      "done": "Withdrawn from streaming",
+      "doneBody": "“{title}” is no longer streaming. Restore it whenever you want.",
+      "failed": "Couldn't withdraw it",
+      "nothingChanged": "Something went wrong on our side, so nothing changed. Please try again.",
+      "restored": "Back in streaming",
+      "restoredBody": "“{title}” can be streamed again.",
+      "cannotRestoreYet": "Can't restore it yet",
+      "restoreFailed": "Couldn't restore it",
+      "onHold": "On hold",
+      "hiddenSince": "Hidden since {withdrawnOn}.",
+      "buyersKeep": "People who already bought it keep it.",
+      "withdrawn": "Withdrawn",
+      "notStreamingSince": "Not streaming since {withdrawnOn}",
+      "notStreaming": "Not streaming",
+      "yourNote": "Your note: “{note}”",
+      "restoring": "Restoring…",
+      "restore": "Restore to streaming",
+      "withdrawing": "Withdrawing…"
+    }
   },
   "ArtistAccess": {
     "status": {
@@ -6355,6 +6385,48 @@
       "step3": "<strong>If the show doesn't happen, you get it back.</strong> Nothing is ever taken for good.",
       "adding": "Adding…",
       "get": "Get my test money"
+    }
+  },
+  "ShowsList": {
+    "hero": {
+      "sample": "Sample campaign concept",
+      "featured": "Featured Show",
+      "signalAria": "Send your signal — open the campaign",
+      "signal": "Send Your Signal →",
+      "contractAria": "View the verified escrow contract on the block explorer",
+      "contract": "View verified contract ↗",
+      "sampleNote": "Fictional fan-created sample — no artist endorsement, venue hold, or live escrow is implied.",
+      "refundNote": "If the show doesn't reach its goal, every backer can claim their money back. Pledges are held in a public smart contract, not a company bank account.",
+      "notYet": "This campaign isn't taking pledges yet.",
+      "route": "Fan-funded route"
+    },
+    "filter": {
+      "default": "Default",
+      "all": "All",
+      "active": "Active",
+      "funded": "Funded",
+      "cancelled": "Cancelled",
+      "refunds": "Refunds",
+      "released": "Released",
+      "aria": "Campaign status filter"
+    }
+  },
+  "Help": {
+    "surface": {
+      "showsPledging": "pledging to Shows",
+      "paidCollects": "paid collectible editions",
+      "stemPurchases": "buying stems and licences",
+      "wallet": "the wallet",
+      "agentPayments": "agent payments",
+      "aiGeneration": "AI music generation",
+      "community": "community rooms and cohorts",
+      "sceneScout": "Scene Scout cards",
+      "sonicRadar": "Sonic Radar",
+      "desktopApp": "the desktop app",
+      "feedback": "the Tell us button",
+      "personalUploads": "playing your own music on all your devices",
+      "notOffered": "Not offered in this version of Resonate: {map}. This guide describes how it works where it is available.",
+      "disputes": "disputes"
     }
   }
 }

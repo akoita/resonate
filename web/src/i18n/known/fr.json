@@ -579,5 +579,11 @@
   "Keep it under {max} characters.": "Ne dépassez pas {max} caractères.",
   "Enter an email address like name@example.com, or leave it empty.": "Indiquez une adresse e-mail du type nom@exemple.com, ou laissez le champ vide.",
   "You have sent several messages recently. We will answer them; please wait before sending another.": "Vous avez envoyé plusieurs messages récemment. Nous allons y répondre ; patientez avant d’en envoyer un autre.",
-  "Your message could not be sent. Please try again in a moment.": "Votre message n’a pas pu être envoyé. Réessayez dans un instant."
+  "Your message could not be sent. Please try again in a moment.": "Votre message n’a pas pu être envoyé. Réessayez dans un instant.",
+  "It comes back by itself if they switch it on again.": "Elle revient d’elle-même s’il la réactive.",
+  "It comes back by itself if the release is restored.": "Elle revient d’elle-même si la sortie est remise en ligne.",
+  "It comes back by itself if the review clears the track.": "Elle revient d’elle-même si l’examen valide le titre.",
+  "The original track was taken down.": "Le titre d’origine a été retiré.",
+  "The original artist switched off remixing.": "L’artiste d’origine a désactivé le remix.",
+  "It can't be restored.": "Elle ne peut pas être remise en ligne."
 }

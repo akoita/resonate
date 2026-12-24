@@ -83,8 +83,8 @@ export default function ArtistCatalogPage() {
               : prev,
           );
         },
-      }),
-    [token, addToast, requestGate],
+      }, t),
+    [token, addToast, requestGate, t],
   );
 
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -273,10 +273,10 @@ export default function ArtistCatalogPage() {
 
         <ConfirmDialog
           isOpen={pendingWithdrawal !== null}
-          title={pendingWithdrawal ? withdrawConfirmTitle(pendingWithdrawal) : ""}
-          message={pendingWithdrawal ? withdrawConfirmMessage(pendingWithdrawal) : ""}
-          confirmLabel={WITHDRAW_CONFIRM_CONFIRM_LABEL}
-          cancelLabel={WITHDRAW_CONFIRM_CANCEL_LABEL}
+          title={pendingWithdrawal ? withdrawConfirmTitle(pendingWithdrawal, t) : ""}
+          message={pendingWithdrawal ? withdrawConfirmMessage(pendingWithdrawal, t) : ""}
+          confirmLabel={t(WITHDRAW_CONFIRM_CONFIRM_LABEL)}
+          cancelLabel={t(WITHDRAW_CONFIRM_CANCEL_LABEL)}
           variant="warning"
           onConfirm={async () => {
             if (!pendingWithdrawal) return;

@@ -4539,7 +4539,37 @@
     "noProfileBody": "Vos sorties paraissent sous votre nom d’artiste. Comptez environ une minute.",
     "emptyTitle": "Vos sorties apparaîtront ici",
     "emptyBody": "Mettez en ligne votre premier morceau, puis revenez ici pour suivre son état ou le retirer.",
-    "emptyUpload": "Mettre en ligne ma première sortie"
+    "emptyUpload": "Mettre en ligne ma première sortie",
+    "withdraw": {
+      "confirm": "Retirer de l’écoute",
+      "cancel": "Annuler",
+      "title": "Retirer « {title} » de l’écoute ?",
+      "p1": "À partir de maintenant, plus personne de nouveau ne peut écouter « {title} » sur Resonate.",
+      "p2": "Les personnes qui l’ont achetée la gardent. Un achat leur appartient, et le retrait n’y change rien.",
+      "p3": "Elle reste là où les auditeurs l’ont enregistrée, dans leurs bibliothèques et leurs playlists, marquée comme indisponible : elle ne disparaît donc pas sans explication.",
+      "p4": "Vous pouvez la remettre en ligne quand vous voulez, et tout revient aussitôt.",
+      "sourceHold": "L’original sur lequel ce remix est construit n’est pas disponible pour le remix en ce moment : rien n’a donc changé.",
+      "signInFirst": "Connectez-vous d’abord",
+      "signInBody": "Connectez-vous à votre compte pour gérer cette sortie.",
+      "done": "Retirée de l’écoute",
+      "doneBody": "« {title} » n’est plus disponible à l’écoute. Remettez-la en ligne quand vous voulez.",
+      "failed": "Retrait impossible",
+      "nothingChanged": "Un problème est survenu de notre côté : rien n’a donc changé. Veuillez réessayer.",
+      "restored": "De nouveau à l’écoute",
+      "restoredBody": "« {title} » peut de nouveau être écoutée.",
+      "cannotRestoreYet": "Impossible de la remettre en ligne pour l’instant",
+      "restoreFailed": "Remise en ligne impossible",
+      "onHold": "En attente",
+      "hiddenSince": "Masquée depuis le {withdrawnOn}.",
+      "buyersKeep": "Les personnes qui l’ont déjà achetée la gardent.",
+      "withdrawn": "Retirée",
+      "notStreamingSince": "Plus à l’écoute depuis le {withdrawnOn}",
+      "notStreaming": "Plus à l’écoute",
+      "yourNote": "Votre note : « {note} »",
+      "restoring": "Remise en ligne…",
+      "restore": "Remettre à l’écoute",
+      "withdrawing": "Retrait…"
+    }
   },
   "ArtistAccess": {
     "status": {
@@ -6355,6 +6385,48 @@
       "step3": "<strong>Si le concert n’a pas lieu, vous récupérez votre mise.</strong> Rien n’est jamais pris définitivement.",
       "adding": "Ajout…",
       "get": "Obtenir mon argent de test"
+    }
+  },
+  "ShowsList": {
+    "hero": {
+      "sample": "Exemple de campagne",
+      "featured": "Concert à la une",
+      "signalAria": "Envoyez votre signal : ouvrir la campagne",
+      "signal": "Envoyer votre signal →",
+      "contractAria": "Voir le contrat de séquestre vérifié dans l’explorateur de blocs",
+      "contract": "Voir le contrat vérifié ↗",
+      "sampleNote": "Exemple fictif créé par des fans : il n’implique ni soutien de l’artiste, ni réservation de salle, ni séquestre réel.",
+      "refundNote": "Si le concert n’atteint pas son objectif, chacun peut récupérer sa mise. Les soutiens sont conservés dans un contrat intelligent public, pas sur le compte bancaire d’une entreprise.",
+      "notYet": "Cette campagne n’accepte pas encore de soutiens.",
+      "route": "Financé par les fans"
+    },
+    "filter": {
+      "default": "Par défaut",
+      "all": "Toutes",
+      "active": "En cours",
+      "funded": "Financées",
+      "cancelled": "Annulées",
+      "refunds": "Remboursements",
+      "released": "Versées",
+      "aria": "Filtrer les campagnes par état"
+    }
+  },
+  "Help": {
+    "surface": {
+      "showsPledging": "le soutien aux concerts",
+      "paidCollects": "les éditions de collection payantes",
+      "stemPurchases": "l’achat de stems et de licences",
+      "wallet": "le portefeuille",
+      "agentPayments": "les paiements par agent",
+      "aiGeneration": "la création de musique par IA",
+      "community": "les salons et groupes de la communauté",
+      "sceneScout": "les cartes Scene Scout",
+      "sonicRadar": "Sonic Radar",
+      "desktopApp": "l’application de bureau",
+      "feedback": "le bouton Donnez votre avis",
+      "personalUploads": "l’écoute de votre propre musique sur tous vos appareils",
+      "notOffered": "Non proposé dans cette version de Resonate : {map}. Ce guide décrit le fonctionnement là où c’est disponible.",
+      "disputes": "les litiges"
     }
   }
 }
