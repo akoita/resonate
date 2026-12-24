@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { KeyboardEvent, MouseEvent } from "react";
+import { useTranslations } from "next-intl";
 
 export type TrackCreditsProps = {
   artist?: string | null;
@@ -37,6 +38,7 @@ export function TrackCredits({
   insideRow = false,
   as: Tag = "p",
 }: TrackCreditsProps) {
+  const t = useTranslations("TrackCredits");
   const artistName = artist?.trim() || artistFallback;
   const albumName = album?.trim();
   const rowGuard = insideRow ? { onClick: stopRow, onKeyDown: stopRow } : {};
@@ -44,7 +46,7 @@ export function TrackCredits({
   return (
     <Tag className={className}>
       {artistName && (artistHref && artist?.trim() ? (
-        <Link href={artistHref} className="track-credit-link" title={`Go to ${artistName}`} {...rowGuard}>
+        <Link href={artistHref} className="track-credit-link" title={t("goToArtist", { artistName })} {...rowGuard}>
           {artistName}
         </Link>
       ) : (
@@ -52,7 +54,7 @@ export function TrackCredits({
       ))}
       {artistName && albumName && <span aria-hidden="true"> • </span>}
       {albumName && (albumHref ? (
-        <Link href={albumHref} className="track-credit-link" title={`Go to album ${albumName}`} {...rowGuard}>
+        <Link href={albumHref} className="track-credit-link" title={t("goToAlbum", { albumName })} {...rowGuard}>
           {albumName}
         </Link>
       ) : (

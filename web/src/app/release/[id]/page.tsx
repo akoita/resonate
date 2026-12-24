@@ -64,7 +64,7 @@ import { formatDuration } from "../../../lib/metadataExtractor";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import { useRequireSignIn } from "../../../components/auth/useRequireSignIn";
 import { artistCreditHref, creditedArtistForName, libraryAlbumHref, publicReleaseHref } from "../../../lib/artistRoutes";
-import { displayGenre, formatReleaseType, getCatalogReleaseArtworkUrl } from "../../../lib/catalogDisplay";
+import { displayGenre, getCatalogReleaseArtworkUrl } from "../../../lib/catalogDisplay";
 import { seesFullRightsPanel } from "../../../lib/releaseRights";
 import { useProductSurfaces } from "../../../hooks/useProductSurfaces";
 import { useRecordRecentView } from "../../../components/home/RecordRecentView";
@@ -128,6 +128,9 @@ import {
 import "../../../styles/license-badges.css";
 import { ReleaseCompositionSection } from "../../../components/catalog/ReleaseCompositionSection";
 import { CollectionPlayButton } from "../../../components/player/CollectionPlayButton";
+import type { Translator } from "../../../i18n/translator";
+import { useKnownText } from "../../../i18n/CatalogProvider";
+import { useLabels } from "../../../i18n/useLabels";
 
 // Helper to get duration from track's first stem
 const getTrackDuration = (track: { stems?: Array<{ durationSeconds?: number | null }> }): number => {
@@ -141,12 +144,12 @@ const normalizeArtistCredit = (value?: string | null) =>
     .replace(/^[\s._-]*\d+[\s._-]+/, "")
     .replace(/[\s._-]+/g, " ");
 
-const getReleaseArtistCredit = (release?: Release | null) =>
-  release?.primaryArtist || release?.artist?.displayName || "Unknown Artist";
+const getReleaseArtistCredit = (release: Release | null | undefined, tLabels: Translator<"Labels">) =>
+  release?.primaryArtist || release?.artist?.displayName || tLabels("unknownArtist");
 
-const getTrackArtistCredit = (track: Track, release?: Release | null) => {
+const getTrackArtistCredit = (track: Track, release: Release | null | undefined, tLabels: Translator<"Labels">) => {
   const trackArtist = track.artist?.trim();
-  const releaseArtist = getReleaseArtistCredit(release);
+  const releaseArtist = getReleaseArtistCredit(release, tLabels);
   if (!trackArtist) return releaseArtist;
 
   const normalizedTrackArtist = normalizeArtistCredit(trackArtist);
@@ -160,14 +163,14 @@ const getTrackArtistCredit = (track: Track, release?: Release | null) => {
 
 const MIXER_STEM_TYPES = ["vocals", "drums", "bass", "piano", "guitar", "other"] as const;
 
-const audioReplacementStatusLabel = (status: AudioReplacementStatus) => {
+const audioReplacementStatusLabel = (status: AudioReplacementStatus, t: Translator<"ReleasePage">) => {
   switch (status) {
-    case "processing": return "Audio replacement queued";
-    case "separating": return "Separating replacement audio";
-    case "encrypting": return "Securing replacement audio";
-    case "storing": return "Saving replacement audio";
-    case "complete": return "Audio replacement complete";
-    case "failed": return "Audio replacement failed. Existing audio remains active.";
+    case "processing": return t("audio.queued");
+    case "separating": return t("audio.separating");
+    case "encrypting": return t("audio.securing");
+    case "storing": return t("audio.saving");
+    case "complete": return t("audio.complete");
+    case "failed": return t("audio.failed");
   }
 };
 
@@ -291,32 +294,32 @@ const formatRightsLabel = (value?: string | null): string | null => {
  * mirroring the studio's honest grounding copy (#1194) in third person.
  */
 const remixProvenanceLabel = (
-  grounding?: string | null,
+  grounding: string | null | undefined, t: Translator<"ReleasePage">,
 ): { text: string; ai: boolean } | null => {
   switch (grounding) {
     case "stem_audio":
       return {
-        text: "Made from the source's licensed stems — this release contains the source audio itself.",
+        text: t("provenance.stems"),
         ai: false,
       };
     case "stem_plus_ai":
       return {
-        text: "Made from the source's licensed stems plus AI-generated layers mixed on top.",
+        text: t("provenance.stemsPlusAi"),
         ai: true,
       };
     case "audio_conditioned":
       return {
-        text: "AI-generated draft conditioned on the source stem audio. The model heard the arranged stems, but this is draft-quality audio, not a master.",
+        text: t("provenance.conditioned"),
         ai: true,
       };
     case "feature_conditioned":
       return {
-        text: "AI-generated, matched to the source stems' measured tempo and key. The model did not hear the source audio.",
+        text: t("provenance.matched"),
         ai: true,
       };
     case "prompt_only":
       return {
-        text: "AI-generated from a text prompt only — not derived from the source audio.",
+        text: t("provenance.prompt"),
         ai: true,
       };
     default:
@@ -324,22 +327,22 @@ const remixProvenanceLabel = (
   }
 };
 
-const formatRightsUpgradeStatusLabel = (value?: string | null): string => {
+const formatRightsUpgradeStatusLabel = (value: string | null | undefined, t: Translator<"ReleasePage">): string => {
   switch (value) {
     case "submitted":
-      return "Submitted";
+      return t("rightsStatus.submitted");
     case "under_review":
-      return "Under Review";
+      return t("rightsStatus.underReview");
     case "more_evidence_requested":
-      return "More Evidence Needed";
+      return t("rightsStatus.moreEvidence");
     case "approved_standard_escrow":
-      return "Approved: cleared";
+      return t("rightsStatus.cleared");
     case "approved_trusted_fast_path":
-      return "Approved: trusted artist";
+      return t("rightsStatus.trusted");
     case "denied":
-      return "Denied";
+      return t("rightsStatus.denied");
     default:
-      return "No Request Submitted";
+      return t("rightsStatus.none");
   }
 };
 
@@ -361,20 +364,20 @@ const isMarketplaceAllowedRoute = (route?: string | null): boolean => {
   return !route || ["STANDARD_ESCROW", "TRUSTED_FAST_PATH"].includes(route);
 };
 
-const formatReleaseStatusLabel = (status?: string | null): string => {
+const formatReleaseStatusLabel = (status: string | null | undefined, t: Translator<"ReleasePage">): string => {
   switch (status) {
     case "ready":
-      return "Ready";
+      return t("status.ready");
     case "processing":
-      return "Processing";
+      return t("status.processing");
     case "failed":
-      return "Needs attention";
+      return t("status.attention");
     case "pending":
-      return "Preparing";
+      return t("status.preparing");
     case "draft":
-      return "Draft";
+      return t("status.draft");
     default:
-      return status ? formatRightsLabel(status) || status : "Unknown";
+      return status ? formatRightsLabel(status) || status : t("status.unknown");
   }
 };
 
@@ -431,6 +434,11 @@ const getRightsTone = (route?: string | null) => {
 };
 
 function ReleaseDetailsContent() {
+  const say = useKnownText();
+  const tReleasePage = useTranslations("ReleasePage");
+  const tCommon = useTranslations("Common");
+  const tLabels = useTranslations("Labels");
+  const tPlayerPage = useTranslations("PlayerPage");
   const { id } = useParams();
   const router = useRouter();
   const startDjFromSeed = useStartDjFromSeed();
@@ -448,6 +456,7 @@ function ReleaseDetailsContent() {
   const { token, userId, openAccount, role } = useAuth();
   const requireSignIn = useRequireSignIn();
   const t = useTranslations("Release");
+  const { releaseType, stemType } = useLabels();
   const locale = useLocale();
   const { surfaces } = useProductSurfaces();
   const { trustTier } = useTrustTier();
@@ -532,7 +541,7 @@ function ReleaseDetailsContent() {
   const availableReleaseProtectionId = freshReleaseProtectionId ?? indexedReleaseProtectionId;
   const shouldWaitForPendingRelease = searchParams.get("pending") === "1";
   const rightsTone = getRightsTone(release?.rightsRoute);
-  const rightsRouteLabel = formatRightsRoute(release?.rightsRoute);
+  const rightsRouteLabel = say(formatRightsRoute(release?.rightsRoute));
   const rightsSourceLabel = formatRightsLabel(release?.rightsSourceType);
   const isAiGeneratedRelease = release?.type?.toLowerCase() === "ai_generated";
   const rightsFlagsForDisplay = isAiGeneratedRelease
@@ -613,8 +622,8 @@ function ReleaseDetailsContent() {
           if (isAudioReplacementActive(previousStatus) && status === "complete") {
             addToast({
               type: "success",
-              title: "Audio replaced",
-              message: `Replacement audio for ${track.title} is ready.`,
+              title: tReleasePage("audioReplaced"),
+              message: tReleasePage("replacementReadyNamed", { title: track.title }),
             });
             if (track.activeAudioRevision) {
               completedRevisions.push({ trackId: track.id, audioRevision: track.activeAudioRevision });
@@ -622,7 +631,7 @@ function ReleaseDetailsContent() {
           } else if (isAudioReplacementActive(previousStatus) && status === "failed") {
             addToast({
               type: "error",
-              title: "Audio replacement failed",
+              title: tReleasePage("replacementFailed"),
               message: safeAudioReplacementFailureMessage(track.audioReplacementError),
             });
           }
@@ -643,8 +652,8 @@ function ReleaseDetailsContent() {
       if (attempts >= maxAttempts) {
         addToast({
           type: "info",
-          title: "Audio is still processing",
-          message: "This page stopped checking for updates. Reload later to see the final status.",
+          title: tReleasePage("stillProcessing"),
+          message: tReleasePage("stoppedChecking"),
         });
         return;
       }
@@ -656,7 +665,7 @@ function ReleaseDetailsContent() {
       active = false;
       if (timer) clearTimeout(timer);
     };
-  }, [addToast, hasActiveAudioReplacement, id, rememberCompletedAudioRevision, token]);
+  }, [addToast, hasActiveAudioReplacement, id, rememberCompletedAudioRevision, token, tReleasePage]);
   const hasFailedProcessing = release?.status === "failed" || release?.tracks?.some(t => t.processingStatus === "failed");
   const isProcessingRelease = release?.status === "processing";
   const hasUnprocessedTracks = release?.tracks?.some(t => !t.stems || t.stems.length <= 1);
@@ -666,12 +675,12 @@ function ReleaseDetailsContent() {
   }, 0) ?? 0;
   const totalDurationSeconds = release?.tracks?.reduce((total, track) => total + getTrackDuration(track), 0) ?? 0;
   const stemsOverviewLabel = isProcessingRelease
-    ? "In progress"
+    ? tReleasePage("stems.inProgress")
     : hasFailedProcessing
-      ? "Needs retry"
+      ? tReleasePage("stems.needsRetry")
       : separatedStemCount > 0
-        ? `${separatedStemCount} ready`
-        : "Not produced";
+        ? tReleasePage("stems.ready", { count: separatedStemCount })
+        : tReleasePage("stems.notProduced");
   const marketplaceRestrictedByRights =
     !!release?.rightsRoute && !isMarketplaceAllowedRoute(release.rightsRoute);
   const marketplaceApprovedByRights =
@@ -679,23 +688,23 @@ function ReleaseDetailsContent() {
   const canUseMixerPreview = !!token;
   const overviewItems = [
     {
-      label: "Release",
-      value: formatReleaseStatusLabel(release?.status),
+      label: tReleasePage("strip.release"),
+      value: formatReleaseStatusLabel(release?.status, tReleasePage),
       tone: getReleaseStatusTone(release?.status),
     },
     {
-      label: "Rights",
+      label: tReleasePage("strip.rights"),
       value: rightsRouteLabel,
       tone: marketplaceApprovedByRights ? "success" as const : marketplaceRestrictedByRights ? "warning" as const : "neutral" as const,
     },
     {
-      label: "Stems",
+      label: tReleasePage("strip.stems"),
       value: stemsOverviewLabel,
       tone: hasFailedProcessing ? "danger" as const : separatedStemCount > 0 ? "success" as const : isProcessingRelease ? "warning" as const : "neutral" as const,
     },
     {
-      label: "Runtime",
-      value: totalDurationSeconds > 0 ? formatDuration(totalDurationSeconds) : "Not timed",
+      label: tReleasePage("strip.runtime"),
+      value: totalDurationSeconds > 0 ? formatDuration(totalDurationSeconds) : tReleasePage("notTimed"),
       tone: "accent" as const,
     },
     // Collectible moments exist → surface them above the fold (money/engagement
@@ -703,7 +712,7 @@ function ReleaseDetailsContent() {
     ...(punchlineSummary && punchlineSummary.momentCount > 0
       ? [
           {
-            label: "Drops",
+            label: tReleasePage("strip.drops"),
             value: formatCollectSummaryValue(punchlineSummary),
             tone: "accent" as const,
             onClick: () => scrollToPunchlineSection("punchline-collect-module"),
@@ -715,17 +724,17 @@ function ReleaseDetailsContent() {
     rightsUpgradeRequest?.status || releaseProtection?.rightsUpgradeRequestStatus || null;
   const rightsUpgradeStatusLabel =
     isAiGeneratedRelease && !rightsUpgradeStatus
-      ? "Automated Provenance"
-      : formatRightsUpgradeStatusLabel(rightsUpgradeStatus);
+      ? tReleasePage("rightsStatus.automated")
+      : formatRightsUpgradeStatusLabel(rightsUpgradeStatus, tReleasePage);
   const rightsReviewDisplay =
     RIGHTS_VERIFICATION_COPY[normalizeRightsVerificationState(
       releaseProtection?.rightsReviewState || releaseProtection?.rightsVerificationStatus,
     )];
   const rightsReviewDescription = isAiGeneratedRelease
     ? marketplaceApprovedByRights
-      ? "Resonate generated this release and recorded system provenance automatically. Marketplace access uses the platform AI-generated-work policy rather than creator proof-of-control evidence."
-      : "Resonate generated this release and recorded system provenance automatically. Marketplace and payout restrictions are platform policy for AI-generated work, not missing artist proof-of-control evidence."
-    : rightsReviewDisplay.description;
+      ? tReleasePage("rights.generatedAccess")
+      : tReleasePage("rights.generatedRestricted")
+    : say(rightsReviewDisplay.description);
   const rightsUpgradeDecisionReason =
     rightsUpgradeRequest?.decisionReason || releaseProtection?.rightsUpgradeDecisionReason || null;
   const canSubmitRightsUpgrade =
@@ -737,10 +746,10 @@ function ReleaseDetailsContent() {
       rightsUpgradeStatus === "denied");
   const rightsUpgradeButtonLabel =
     rightsUpgradeStatus === "more_evidence_requested"
-      ? "Submit More Evidence"
+      ? tReleasePage("rights.submitMore")
       : rightsUpgradeStatus === "denied"
-        ? "Resubmit Request"
-        : "Unlock Marketplace Rights";
+        ? tReleasePage("rights.resubmit")
+        : tReleasePage("rights.unlock");
   const rightsOnboardingContext = useMemo(
     () =>
       buildReleaseRightsOnboardingContext({
@@ -784,15 +793,15 @@ function ReleaseDetailsContent() {
     !!token;
   const attestationInProgress = attestationPending || attestationFlowPending;
   const mintingBlockedReason = release?.artist?.stemListing === "disabled"
-    ? "You chose not to offer your stems as collectibles. You can change this in Settings, Artist."
+    ? tReleasePage("mint.optedOut")
     : marketplaceRestrictedByRights
-    ? `Marketplace minting is disabled while this release is routed as ${rightsRouteLabel}.`
+    ? tReleasePage("mint.routed", { rightsRouteLabel })
     : needsAttestationForMinting && !canCompleteAttestation
-      ? "Marketplace access is approved. The creator wallet must protect this release on-chain before minting and listing stems."
+      ? tReleasePage("mint.walletMustProtect")
       : null;
   const attestationMintNotice = needsAttestationForMinting
     ? canCompleteAttestation
-      ? "Marketplace access is approved. Mint & List will protect this release on-chain first, then continue with the selected stems."
+      ? tReleasePage("mint.willProtect")
       : mintingBlockedReason
     : null;
   const requestedListingPriceWei = DEFAULT_MARKETPLACE_LISTING_PRICE_WEI;
@@ -803,7 +812,7 @@ function ReleaseDetailsContent() {
     try {
       const { retryRelease } = await import("../../../lib/api");
       await retryRelease(token, release.id);
-      addToast({ type: "success", title: "Retrying...", message: "Processing restarted." });
+      addToast({ type: "success", title: tReleasePage("retrying"), message: tReleasePage("restarted") });
       setRelease(prev => prev ? {
         ...prev,
         status: "processing",
@@ -816,9 +825,9 @@ function ReleaseDetailsContent() {
       } : null);
     } catch (e) {
       console.error(e);
-      addToast({ type: "error", title: "Retry failed", message: "Could not restart processing." });
+      addToast({ type: "error", title: tReleasePage("retryFailed"), message: tReleasePage("couldNotRestart") });
     }
-  }, [addToast, isCatalogOwner, release?.id, token]);
+  }, [addToast, isCatalogOwner, release?.id, token, tReleasePage]);
 
   const handleProduceStems = useCallback(async () => {
     if (!token || !release?.id || !isCatalogOwner) return;
@@ -826,7 +835,7 @@ function ReleaseDetailsContent() {
     try {
       const { retryRelease } = await import("../../../lib/api");
       await retryRelease(token, release.id);
-      addToast({ type: "success", title: "Stems processing started!", message: "Your tracks are being separated into stems by Demucs." });
+      addToast({ type: "success", title: tReleasePage("stemsStarted"), message: tReleasePage("stemsStartedBody") });
       setRelease(prev => prev ? {
         ...prev,
         status: "processing",
@@ -839,9 +848,9 @@ function ReleaseDetailsContent() {
       } : null);
     } catch (e) {
       console.error(e);
-      addToast({ type: "error", title: "Failed", message: "Could not start stem production." });
+      addToast({ type: "error", title: tReleasePage("failed"), message: tReleasePage("stemsFailed") });
     }
-  }, [addToast, isCatalogOwner, release?.id, token]);
+  }, [addToast, isCatalogOwner, release?.id, token, tReleasePage]);
 
   const handleTrackAudioFileSelected = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -851,7 +860,7 @@ function ReleaseDetailsContent() {
     if (!file || !trackId || !token || !release?.id) return;
     const validationError = getTrackAudioFileValidationError(file);
     if (validationError) {
-      addToast({ type: "error", title: "Audio file not supported", message: validationError });
+      addToast({ type: "error", title: tReleasePage("unsupported"), message: validationError });
       return;
     }
 
@@ -871,8 +880,8 @@ function ReleaseDetailsContent() {
         } : previous);
         addToast({
           type: "info",
-          title: "Audio replacement started",
-          message: "The current audio remains playable while the replacement is processed.",
+          title: tReleasePage("replacementStarted"),
+          message: tReleasePage("stillPlayable"),
         });
         return;
       }
@@ -894,7 +903,7 @@ function ReleaseDetailsContent() {
         } : track),
       } : previous));
       rememberCompletedAudioRevision(trackId, result.audioRevision);
-      addToast({ type: "success", title: "Audio replaced", message: "The replacement audio is ready." });
+      addToast({ type: "success", title: tReleasePage("audioReplaced"), message: tReleasePage("replacementReady") });
     } catch (reason) {
       let latestRelease: Release | null = null;
       try {
@@ -909,20 +918,20 @@ function ReleaseDetailsContent() {
       if (reconciledState.state === "processing") {
         addToast({
           type: "info",
-          title: "Audio replacement is processing",
-          message: "The current audio remains playable while the replacement is processed.",
+          title: tReleasePage("replacementProcessing"),
+          message: tReleasePage("stillPlayable"),
         });
         return;
       }
       if (reconciledState.state === "complete") {
         rememberCompletedAudioRevision(trackId, reconciledState.audioRevision);
-        addToast({ type: "success", title: "Audio replaced", message: "The replacement audio is ready." });
+        addToast({ type: "success", title: tReleasePage("audioReplaced"), message: tReleasePage("replacementReady") });
         return;
       }
       if (reconciledState.state === "failed") {
         addToast({
           type: "error",
-          title: "Audio replacement failed",
+          title: tReleasePage("replacementFailed"),
           message: reconciledState.message,
         });
         return;
@@ -931,15 +940,15 @@ function ReleaseDetailsContent() {
       const ambiguous = !(reason instanceof ApiRequestError) || reason.status >= 500;
       addToast({
         type: "error",
-        title: ambiguous ? "Could not confirm audio upload" : "Audio replacement failed",
+        title: ambiguous ? tReleasePage("uploadUnconfirmed") : tReleasePage("replacementFailed"),
         message: ambiguous
-          ? "The upload may still be processing. Refresh this release to confirm before trying again."
-          : reason instanceof Error ? reason.message : "The existing audio remains active. You can try again.",
+          ? tReleasePage("uploadMaybe")
+          : reason instanceof Error ? reason.message : tReleasePage("existingActive"),
       });
     } finally {
       setUploadingTrackAudioId(null);
     }
-  }, [addToast, rememberCompletedAudioRevision, release?.id, token]);
+  }, [addToast, rememberCompletedAudioRevision, release?.id, token, tReleasePage]);
 
   const chooseTrackAudioFile = useCallback((trackId: string) => {
     if (!trackAudioInputRef.current || uploadingTrackAudioId) return;
@@ -1024,8 +1033,8 @@ function ReleaseDetailsContent() {
         if (freshRelease) {
           setRelease(freshRelease);
           addToast({
-            title: "Processing Complete",
-            message: `"${freshRelease.title}" is now ready to play!`,
+            title: tReleasePage("processingComplete"),
+            message: tReleasePage("readyToPlay", { title: freshRelease.title }),
             type: "success",
           });
         }
@@ -1037,12 +1046,12 @@ function ReleaseDetailsContent() {
         processingError: data.error || prev.processingError || "There was an error processing this release.",
       } : null);
       addToast({
-        title: "Processing Failed",
-        message: data.error || "There was an error processing your release.",
+        title: tReleasePage("processingFailed"),
+        message: data.error || tReleasePage("processingError"),
         type: "error",
       });
     }
-  }, [id, addToast, token]);
+  }, [id, addToast, token, tReleasePage]);
 
   const handleReleaseRightsRealtimeUpdate = useCallback((data: ReleaseRightsRequestUpdate) => {
     if (!release?.id || data.releaseId !== release.id) return;
@@ -1068,33 +1077,33 @@ function ReleaseDetailsContent() {
 
       const toastMessageMap: Record<string, { title: string; message: string; type: "info" | "success" | "error" }> = {
         submitted: {
-          title: "Request submitted",
-          message: "Your marketplace-rights request was submitted for review.",
+          title: tReleasePage("request.submitted"),
+          message: tReleasePage("request.submittedBody"),
           type: "info",
         },
         under_review: {
-          title: "Under review",
-          message: "Marketplace-rights review has started for this release.",
+          title: tReleasePage("request.review"),
+          message: tReleasePage("request.reviewBody"),
           type: "info",
         },
         more_evidence_requested: {
-          title: "More evidence requested",
-          message: freshRequest?.decisionReason || "The reviewer asked for stronger proof before approving marketplace access.",
+          title: tReleasePage("request.more"),
+          message: freshRequest?.decisionReason || tReleasePage("request.moreBody"),
           type: "info",
         },
         approved_standard_escrow: {
-          title: "Marketplace access approved",
-          message: "This release was approved under the standard escrow route.",
+          title: tReleasePage("request.approved"),
+          message: tReleasePage("request.approvedStandard"),
           type: "success",
         },
         approved_trusted_fast_path: {
-          title: "Marketplace access approved",
-          message: "This release was approved under the trusted fast path.",
+          title: tReleasePage("request.approved"),
+          message: tReleasePage("request.approvedTrusted"),
           type: "success",
         },
         denied: {
-          title: "Marketplace rights denied",
-          message: freshRequest?.decisionReason || "This release remains restricted because the submitted proof was not sufficient.",
+          title: tReleasePage("request.denied"),
+          message: freshRequest?.decisionReason || tReleasePage("request.deniedBody"),
           type: "error",
         },
       };
@@ -1104,7 +1113,7 @@ function ReleaseDetailsContent() {
         addToast(toast);
       }
     });
-  }, [addToast, isOwner, release?.id, token]);
+  }, [addToast, isOwner, release?.id, token, tReleasePage]);
 
   // Subscribe to WebSocket events for real-time updates
   useWebSockets(
@@ -1361,7 +1370,7 @@ function ReleaseDetailsContent() {
       return {
         id: t.id,
         title: t.title,
-        artist: getTrackArtistCredit(t, release),
+        artist: getTrackArtistCredit(t, release, tLabels),
         albumArtist: null,
         album: release.title,
         year: release.releaseDate ? new Date(release.releaseDate).getFullYear() : null,
@@ -1378,7 +1387,7 @@ function ReleaseDetailsContent() {
       };
     }));
     void playQueue(playableTracks, trackIndex);
-  }, [playQueue, release, resolveTrackPlaybackUrl]);
+  }, [playQueue, release, resolveTrackPlaybackUrl, tLabels]);
 
   useEffect(() => {
     const trackId = currentTrack?.catalogTrackId || currentTrack?.id;
@@ -1421,8 +1430,8 @@ function ReleaseDetailsContent() {
     } else {
       if (!canUseMixerPreview) {
         addToast({
-          title: "Sign in to preview stems",
-          message: "Sign in to use the mixer.",
+          title: tReleasePage("signInStems"),
+          message: tReleasePage("signInMixer"),
           type: "info",
         });
         return;
@@ -1466,9 +1475,9 @@ function ReleaseDetailsContent() {
     return {
       id: t.id,
       title: t.title,
-      artist: getTrackArtistCredit(t, release),
+      artist: getTrackArtistCredit(t, release, tLabels),
       albumArtist: null,
-      album: release?.title || "Unknown Album",
+      album: release?.title || tReleasePage("unknownAlbum"),
       year: release?.releaseDate ? new Date(release.releaseDate).getFullYear() : null,
       genre: release?.genre || null,
       duration: getTrackDuration(t),
@@ -1482,7 +1491,7 @@ function ReleaseDetailsContent() {
       aiDisclosure: t.aiDisclosure,
       stems: withPreviewUrlsForMixerStems(t.stems),
     };
-  }, [release]);
+  }, [release, tReleasePage, tLabels]);
 
   const mapToPlayableLocalTrack = useCallback(
     async (t: Track): Promise<LocalTrack> => {
@@ -1520,15 +1529,15 @@ function ReleaseDetailsContent() {
       await saveTracksMetadata(allTracks, "remote");
       setIsReleaseSaved(true);
       addToast({
-        title: "Saved to your library",
-        message: `${allTracks.length} track${allTracks.length === 1 ? "" : "s"} from ${release.title}`,
+        title: tReleasePage("savedTitle"),
+        message: tReleasePage("savedTracks", { count: allTracks.length, title: release.title }),
         type: "success",
       });
     } catch (error) {
       console.error("Failed to save to library:", error);
       addToast({
-        title: "Couldn't save",
-        message: "Please try again.",
+        title: tReleasePage("saveFailedTitle"),
+        message: tReleasePage("saveFailed"),
         type: "error",
       });
     }
@@ -1537,8 +1546,8 @@ function ReleaseDetailsContent() {
   const resolveMintProtectionId = useCallback(async (): Promise<MintReadiness> => {
     if (!release?.id || !release.tracks?.length || !token || !canCompleteAttestation) {
       addToast({
-        title: "Creator wallet required",
-        message: "This release must be protected on-chain by the creator wallet before minting.",
+        title: tReleasePage("protect.walletRequired"),
+        message: tReleasePage("protect.walletRequiredBody"),
         type: "warning",
       });
       return { ready: false };
@@ -1548,8 +1557,8 @@ function ReleaseDetailsContent() {
     try {
       if (!signedInWithEmail()) {
         addToast({
-          title: "Confirm passkey",
-          message: "Approve the passkey prompt so Resonate can protect this release before minting.",
+          title: tReleasePage("protect.confirm"),
+          message: tReleasePage("protect.confirmBody"),
           type: "info",
           duration: 10000,
         });
@@ -1558,7 +1567,7 @@ function ReleaseDetailsContent() {
       const loginResult = await openAccount();
       const accountOverride = loginResult?.account;
       if (!accountOverride) {
-        throw new Error("Sign in, then try again.");
+        throw new Error(tReleasePage("signInAgain"));
       }
 
       const orderedTrackIds = [...release.tracks]
@@ -1572,8 +1581,8 @@ function ReleaseDetailsContent() {
       const metadataURI = `resonate://release/${slugifyReleaseTitle(release.title)}`;
 
       addToast({
-        title: "Protecting release",
-        message: "Submitting this release's Content Protection attestation on-chain.",
+        title: tReleasePage("protect.protecting"),
+        message: tReleasePage("protect.submitting"),
         type: "info",
       });
 
@@ -1604,8 +1613,8 @@ function ReleaseDetailsContent() {
       ) {
         setReleaseProtection(refreshedProtection);
         addToast({
-          title: "Protection still syncing",
-          message: "Content Protection was submitted, but staging has not indexed this release yet. Wait a moment, then retry Mint & List.",
+          title: tReleasePage("protect.syncing"),
+          message: tReleasePage("protect.syncingBody"),
           type: "info",
         });
         return { ready: false };
@@ -1613,8 +1622,8 @@ function ReleaseDetailsContent() {
 
       setReleaseProtection(refreshedProtection);
       addToast({
-        title: "Release protected",
-        message: "Content Protection is complete. Continuing to mint and list.",
+        title: tReleasePage("protect.done"),
+        message: tReleasePage("protect.doneBody"),
         type: "success",
       });
       setFreshReleaseProtectionId(attestedProtectionId);
@@ -1625,10 +1634,10 @@ function ReleaseDetailsContent() {
     } catch (error) {
       console.error("Failed to complete release attestation", error);
       addToast({
-        title: "Attestation failed",
+        title: tReleasePage("protect.failed"),
         message: passkeyPromptClosed(error)
-          ? "Passkey confirmation did not complete. Try again and approve the Resonate prompt."
-          : error instanceof Error ? error.message : "Failed to complete the on-chain attestation.",
+          ? tReleasePage("protect.passkeyFailed")
+          : error instanceof Error ? error.message : tReleasePage("protect.attestationFailed"),
         type: "error",
       });
       return { ready: false };
@@ -1641,7 +1650,7 @@ function ReleaseDetailsContent() {
     canCompleteAttestation,
     openAccount,
     release,
-    token,
+    token, tReleasePage,
   ]);
 
   const completeAttestationForMinting = useCallback(async (): Promise<MintReadiness> => {
@@ -1679,7 +1688,7 @@ function ReleaseDetailsContent() {
     if (!release || !token || !canEditTitle || isSavingTitle) return;
     const title = titleDraft.trim();
     if (!title) {
-      addToast({ type: "error", title: "Enter a release title" });
+      addToast({ type: "error", title: tReleasePage("edit.enterTitle") });
       return;
     }
     setIsSavingTitle(true);
@@ -1687,9 +1696,9 @@ function ReleaseDetailsContent() {
       const updated = await updateRelease(token, release.id, { title });
       setRelease((previous) => previous ? { ...previous, title: updated.title } : previous);
       setIsEditingTitle(false);
-      addToast({ type: "success", title: "Release title updated" });
+      addToast({ type: "success", title: tReleasePage("edit.titleUpdated") });
     } catch (error) {
-      addToast({ type: "error", title: "Could not update title", message: error instanceof Error ? error.message : "Please try again." });
+      addToast({ type: "error", title: tReleasePage("edit.titleFailed"), message: error instanceof Error ? error.message : tReleasePage("tryAgain") });
     } finally {
       setIsSavingTitle(false);
     }
@@ -1699,7 +1708,7 @@ function ReleaseDetailsContent() {
     if (!release || !token || !canEditTrackMetadata || !editingTrackId || isSavingTrack) return;
     const title = trackTitleDraft.trim();
     if (!title) {
-      addToast({ type: "error", title: "Enter a track title" });
+      addToast({ type: "error", title: tReleasePage("edit.enterTrackTitle") });
       return;
     }
     setIsSavingTrack(true);
@@ -1715,9 +1724,9 @@ function ReleaseDetailsContent() {
           : track),
       } : previous);
       setEditingTrackId(null);
-      addToast({ type: "success", title: "Track details updated" });
+      addToast({ type: "success", title: tReleasePage("edit.trackUpdated") });
     } catch (error) {
-      addToast({ type: "error", title: "Could not update track", message: error instanceof Error ? error.message : "Please try again." });
+      addToast({ type: "error", title: tReleasePage("edit.trackFailed"), message: error instanceof Error ? error.message : tReleasePage("tryAgain") });
     } finally {
       setIsSavingTrack(false);
     }
@@ -1730,7 +1739,7 @@ function ReleaseDetailsContent() {
       ...previous,
       tracks: previous.tracks?.map((track) => track.id === trackId ? { ...track, descriptor } : track),
     } : previous);
-    addToast({ type: "success", title: "Track tags updated" });
+    addToast({ type: "success", title: tReleasePage("edit.tagsUpdated") });
   };
 
   // #2794: the artist's note on one track.
@@ -1743,12 +1752,12 @@ function ReleaseDetailsContent() {
   const handleSaveTrackNote = async (trackId: string, text: string, assisted: boolean) => {
     if (!release || !token || !canEditTrackMetadata) return;
     updateTrackNote(trackId, await setTrackArtistNote(token, release.id, trackId, { text, assisted }));
-    addToast({ type: "success", title: "Note saved", message: "Listeners see it in About this track." });
+    addToast({ type: "success", title: tReleasePage("edit.noteSaved"), message: tReleasePage("edit.noteSavedBody") });
   };
 
   // #2798: a suggested note and mood tags. Nothing is saved until the artist chooses.
   const handleSuggestTrackNote = async (trackId: string) => {
-    if (!release || !token || !canEditTrackMetadata) throw new Error("Sign in to get a suggestion.");
+    if (!release || !token || !canEditTrackMetadata) throw new Error(tReleasePage("signInSuggestion"));
     return draftTrackArtistNote(token, release.id, trackId);
   };
 
@@ -1757,14 +1766,14 @@ function ReleaseDetailsContent() {
     const merged = Array.from(new Set([...(release.moods ?? []), ...moods]));
     const updated = await updateRelease(token, release.id, { moods: merged });
     setRelease((previous) => previous ? { ...previous, moods: updated.moods ?? merged } : previous);
-    addToast({ type: "success", title: "Mood tags added", message: moods.join(", ") });
+    addToast({ type: "success", title: tReleasePage("edit.moodsAdded"), message: moods.join(", ") });
   };
 
   const handleRemoveTrackNote = async (trackId: string) => {
     if (!release || !token || !canEditTrackMetadata) return;
     await deleteTrackArtistNote(token, release.id, trackId);
     updateTrackNote(trackId, null);
-    addToast({ type: "success", title: "Note removed" });
+    addToast({ type: "success", title: tReleasePage("edit.noteRemoved") });
   };
 
   // #2795: the artist's recorded intro on one track.
@@ -1777,14 +1786,14 @@ function ReleaseDetailsContent() {
   const handleSaveTrackIntro = async (trackId: string, audio: Blob, filename: string) => {
     if (!release || !token || !canEditTrackMetadata) return;
     updateTrackIntro(trackId, await uploadTrackIntro(token, release.id, trackId, audio, filename));
-    addToast({ type: "success", title: "Intro saved", message: "The AI DJ plays it before this track." });
+    addToast({ type: "success", title: tReleasePage("edit.introSaved"), message: tReleasePage("edit.introSavedBody") });
   };
 
   const handleRemoveTrackIntro = async (trackId: string) => {
     if (!release || !token || !canEditTrackMetadata) return;
     await deleteTrackIntro(token, release.id, trackId);
     updateTrackIntro(trackId, null);
-    addToast({ type: "success", title: "Intro removed" });
+    addToast({ type: "success", title: tReleasePage("edit.introRemoved") });
   };
 
   const handleArtworkChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1816,8 +1825,8 @@ function ReleaseDetailsContent() {
           }),
         } : null);
         addToast({
-          title: "Artwork updated",
-          message: "The release cover has been successfully updated.",
+          title: tReleasePage("edit.artworkUpdated"),
+          message: tReleasePage("edit.artworkUpdatedBody"),
           type: "success"
         });
       }
@@ -1826,8 +1835,8 @@ function ReleaseDetailsContent() {
       // Revert on error
       setRelease(prev => prev ? { ...prev, artworkUrl: originalUrl } : null);
       addToast({
-        title: "Update failed",
-        message: "Failed to upload new artwork. Please try again.",
+        title: tReleasePage("edit.updateFailed"),
+        message: tReleasePage("edit.artworkFailed"),
         type: "error"
       });
     } finally {
@@ -1844,8 +1853,8 @@ function ReleaseDetailsContent() {
     if (!name) {
       addToast({
         type: "error",
-        title: "Credited artist required",
-        message: "Enter the artist this release is credited to.",
+        title: tReleasePage("edit.artistRequired"),
+        message: tReleasePage("edit.artistRequiredBody"),
       });
       return;
     }
@@ -1856,15 +1865,15 @@ function ReleaseDetailsContent() {
       setIsEditingCreditedArtist(false);
       addToast({
         type: "success",
-        title: "Credited artist updated",
-        message: `This release is now credited to ${name}.`,
+        title: tReleasePage("edit.artistUpdated"),
+        message: tReleasePage("edit.artistUpdatedBody", { name }),
       });
     } catch (err) {
       console.error("Credited artist update failed", err);
       addToast({
         type: "error",
-        title: "Update failed",
-        message: "Could not update the credited artist. Please try again.",
+        title: tReleasePage("edit.updateFailed"),
+        message: tReleasePage("edit.artistFailed"),
       });
     } finally {
       setIsSavingCreditedArtist(false);
@@ -1880,7 +1889,7 @@ function ReleaseDetailsContent() {
           kind: "mixer" as const,
           id: release.id,
           title: release.title,
-          subtitle: getReleaseArtistCredit(release),
+          subtitle: getReleaseArtistCredit(release, tLabels),
           imageUrl: getCatalogReleaseArtworkUrl(release) ?? null,
           href: `${publicReleaseHref(release.id)}?mixer=true`,
         }
@@ -1888,7 +1897,7 @@ function ReleaseDetailsContent() {
           kind: "release" as const,
           id: release.id,
           title: release.title,
-          subtitle: getReleaseArtistCredit(release),
+          subtitle: getReleaseArtistCredit(release, tLabels),
           imageUrl: getCatalogReleaseArtworkUrl(release) ?? null,
           href: publicReleaseHref(release.id),
           releaseType: release.type,
@@ -1900,13 +1909,13 @@ function ReleaseDetailsContent() {
   if (loading) return <div className="loading-state">{t("loading")}</div>;
   if (!release) return (
       <div className="page-not-found" role="status">
-        <h1>Release not found</h1>
-        <p>It may have been taken down, or the link may have a typo.</p>
-        <Link href="/catalog" className="ui-btn ui-btn-primary">Browse the catalog</Link>
+        <h1>{tReleasePage("notFound")}</h1>
+        <p>{tReleasePage("notFoundBody")}</p>
+        <Link href="/catalog" className="ui-btn ui-btn-primary">{tReleasePage("browseCatalog")}</Link>
       </div>
     );
   const releaseNoun = releaseActionNoun(release.type);
-  const displayedReleaseArtist = getReleaseArtistCredit(release);
+  const displayedReleaseArtist = getReleaseArtistCredit(release, tLabels);
   const releaseArtistHref = artistCreditHref(displayedReleaseArtist, release);
   const savedLibraryHref = libraryAlbumHref(release.title, displayedReleaseArtist, release.id);
 
@@ -1958,7 +1967,7 @@ function ReleaseDetailsContent() {
       </Link>
       {!releaseProtection || releaseProtection.depositWaived ? null : (
         <button type="button" className="report-dispute" onClick={() => setShowReportModal(true)}>
-          Report stolen content
+          {tReleasePage("reportStolen")}
         </button>
       )}
     </div>
@@ -1972,7 +1981,7 @@ function ReleaseDetailsContent() {
       {releaseArtistHref ? (
         <div className="library-detail-back">
           <Link href={releaseArtistHref} className="ui-btn ui-btn-ghost">
-            ← Back to Artist
+            {tReleasePage("backToArtist")}
           </Link>
         </div>
       ) : null}
@@ -2002,7 +2011,7 @@ function ReleaseDetailsContent() {
             e.dataTransfer.setDragImage(target, 75, 75);
           }}
           onClick={() => canEditArtwork && artworkInputRef.current?.click()}
-          title={canEditArtwork ? "Click to change artwork, drag to add to playlist" : `Drag to add this ${releaseNoun} to a playlist`}
+          title={canEditArtwork ? tReleasePage("artworkHint") : tReleasePage("dragHint", { releaseNoun })}
         >
           {release.artworkUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -2021,7 +2030,7 @@ function ReleaseDetailsContent() {
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
-              <span>{isUpdatingArtwork ? 'Uploading...' : 'Change Cover'}</span>
+              <span>{isUpdatingArtwork ? tReleasePage("uploading") : tReleasePage("changeCover")}</span>
             </div>
           )}
           {canEditArtwork && !isUpdatingArtwork && (
@@ -2032,7 +2041,7 @@ function ReleaseDetailsContent() {
               </svg>
             </div>
           )}
-          <div className="drag-badge">Drag {releaseNoun}</div>
+          <div className="drag-badge">{tReleasePage("drag", { releaseNoun })}</div>
         </div>
 
         <input
@@ -2046,7 +2055,7 @@ function ReleaseDetailsContent() {
         <div className="header-info">
           <p className="release-meta-line" data-testid="release-meta">
             {[
-              formatReleaseType(release.type),
+              releaseType(release.type),
               release.releaseDate ? String(new Date(release.releaseDate).getFullYear()) : null,
               t("meta", { count: release.tracks?.length ?? 0 }),
               totalDurationSeconds > 0 ? formatDuration(totalDurationSeconds) : null,
@@ -2057,7 +2066,7 @@ function ReleaseDetailsContent() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <input
                 type="text"
-                aria-label="Release title"
+                aria-label={tReleasePage("edit.titleLabel")}
                 value={titleDraft}
                 onChange={(event) => setTitleDraft(event.target.value)}
                 onKeyDown={(event) => {
@@ -2068,13 +2077,13 @@ function ReleaseDetailsContent() {
                 disabled={isSavingTitle}
                 style={{ minWidth: 220, maxWidth: "100%", padding: "8px 12px", borderRadius: 8 }}
               />
-              <Button onClick={() => void handleSaveTitle()} disabled={isSavingTitle}>Save</Button>
-              <Button variant="ghost" onClick={() => setIsEditingTitle(false)} disabled={isSavingTitle}>Cancel</Button>
+              <Button onClick={() => void handleSaveTitle()} disabled={isSavingTitle}>{tReleasePage("save")}</Button>
+              <Button variant="ghost" onClick={() => setIsEditingTitle(false)} disabled={isSavingTitle}>{tCommon("cancel")}</Button>
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <h1 className="release-title-lg text-gradient">{release.title}</h1>
-              {canEditTitle && <button type="button" aria-label="Edit release title" title="Edit release title" onClick={() => { setTitleDraft(release.title); setIsEditingTitle(true); }}>✎</button>}
+              {canEditTitle && <button type="button" aria-label={tReleasePage("edit.editTitle")} title={tReleasePage("edit.editTitle")} onClick={() => { setTitleDraft(release.title); setIsEditingTitle(true); }}>✎</button>}
             </div>
           )}
           <AiDisclosureBadge disclosure={release.aiDisclosure} showHumanMade />
@@ -2082,7 +2091,7 @@ function ReleaseDetailsContent() {
             <div className="artist-avatar" />
             {(() => {
               const displayedArtist =
-                release.primaryArtist || release.artist?.displayName || "Unknown Artist";
+                release.primaryArtist || release.artist?.displayName || tLabels("unknownArtist");
               // #1492: owners can correct the credited artist inline — fixes
               // releases whose credit was laundered from the account name.
               if (isCatalogOwner && isEditingCreditedArtist) {
@@ -2096,8 +2105,8 @@ function ReleaseDetailsContent() {
                         if (e.key === "Enter") void handleSaveCreditedArtist();
                         if (e.key === "Escape") setIsEditingCreditedArtist(false);
                       }}
-                      placeholder="Credited artist — e.g. The Game"
-                      aria-label="Credited artist"
+                      placeholder={tReleasePage("edit.artistPlaceholder")}
+                      aria-label={tReleasePage("edit.artistLabel")}
                       autoFocus
                       disabled={isSavingCreditedArtist}
                       style={{
@@ -2115,7 +2124,7 @@ function ReleaseDetailsContent() {
                       disabled={isSavingCreditedArtist}
                       style={{ padding: "4px 14px", fontSize: 13 }}
                     >
-                      {isSavingCreditedArtist ? "Saving..." : "Save"}
+                      {isSavingCreditedArtist ? tReleasePage("saving") : tReleasePage("save")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -2123,7 +2132,7 @@ function ReleaseDetailsContent() {
                       disabled={isSavingCreditedArtist}
                       style={{ padding: "4px 14px", fontSize: 13 }}
                     >
-                      Cancel
+                      {tCommon("cancel")}
                     </Button>
                   </span>
                 );
@@ -2146,8 +2155,8 @@ function ReleaseDetailsContent() {
                   {isCatalogOwner && (
                     <button
                       type="button"
-                      aria-label="Edit credited artist"
-                      title="Edit the credited artist"
+                      aria-label={tReleasePage("edit.editArtist")}
+                      title={tReleasePage("edit.editArtist")}
                       onClick={(e) => {
                         e.stopPropagation();
                         setCreditedArtistDraft(release.primaryArtist || "");
@@ -2214,7 +2223,7 @@ function ReleaseDetailsContent() {
                           style={{ color: "var(--r-on-surface-variant)", textDecoration: "underline" }}
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {`View “${source.trackTitle ?? (source.role === "lead" ? "track A" : "track B")}”`}
+                          {tReleasePage("viewSourceTrack", { trackTitle: source.trackTitle ?? (source.role === "lead" ? "track A" : "track B") })}
                         </Link>
                       </span>
                     ) : null,
@@ -2228,13 +2237,13 @@ function ReleaseDetailsContent() {
                       style={{ color: "var(--r-on-surface-variant)", textDecoration: "underline" }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      View source release
+                      {tReleasePage("viewSource")}
                     </Link>
                   </>
                 )}
               </p>
               {(() => {
-                const provenance = remixProvenanceLabel(release.remix.grounding);
+                const provenance = remixProvenanceLabel(release.remix.grounding, tReleasePage);
                 if (!provenance) return null;
                 return (
                   <p
@@ -2270,7 +2279,7 @@ function ReleaseDetailsContent() {
                         }`,
                       }}
                     >
-                      {provenance.ai ? "AI-generated" : "Stem-based"}
+                      {provenance.ai ? tReleasePage("aiGenerated") : tReleasePage("stemBased")}
                     </span>
                     <span className="release-remix-ai-text">{provenance.text}</span>
                   </p>
@@ -2304,8 +2313,8 @@ function ReleaseDetailsContent() {
               <ReleaseShareButton share={releaseShare} release={isReleaseShareable(release) ? release : null} />
               <QueueActionsButton
                 tracks={queueSelectionTracks}
-                label={selectedTrackIds.size > 0 ? `Queue ${selectedTrackIds.size} selected` : `Queue ${releaseNoun}`}
-                nextLabel={selectedTrackIds.size > 0 ? "Play selection next" : `Play ${releaseNoun} next`}
+                label={selectedTrackIds.size > 0 ? tReleasePage("queueSelected", { count: selectedTrackIds.size }) : tReleasePage("queueRelease", { releaseNoun })}
+                nextLabel={selectedTrackIds.size > 0 ? tReleasePage("playSelectionNext") : tReleasePage("playReleaseNext", { releaseNoun })}
                 disabled={!release.tracks?.length}
               />
               <Button variant="ghost" className="btn-save" onClick={handleAddReleaseToPlaylist}>
@@ -2317,7 +2326,7 @@ function ReleaseDetailsContent() {
                   className={`btn-mixer ${mixerMode ? 'active' : ''}`}
                   onClick={toggleMixerMode}
                 >
-                  Mixer
+                  {tReleasePage("mixer")}
                 </Button>
               )}
               {punchlineSummary && punchlineSummary.momentCount > 0 && (
@@ -2328,7 +2337,7 @@ function ReleaseDetailsContent() {
                     scrollToPunchlineSection("punchline-collect-module")
                   }
                 >
-                  🎤 Collect moments · {punchlineSummary.momentCount}
+                  {tReleasePage("collectMoments", { momentCount: punchlineSummary.momentCount })}
                 </Button>
               )}
               {isOwner &&
@@ -2341,7 +2350,7 @@ function ReleaseDetailsContent() {
                       scrollToPunchlineSection("punchline-drops-panel")
                     }
                   >
-                    🎤 Drops
+                    {tReleasePage("drops")}
                   </Button>
                 )}
             </div>
@@ -2358,7 +2367,7 @@ function ReleaseDetailsContent() {
                       borderColor: 'transparent'
                     }}
                   >
-                    {hasFailedProcessing ? 'Retry Processing' : 'Restart Processing'}
+                    {hasFailedProcessing ? tReleasePage("retryProcessing") : tReleasePage("restartProcessing")}
                   </Button>
                 )}
                 {!hasFailedProcessing && !isProcessingRelease && hasUnprocessedTracks && (
@@ -2367,32 +2376,32 @@ function ReleaseDetailsContent() {
                     className="btn-produce-stems"
                     onClick={handleProduceStems}
                   >
-                    Produce Stems
+                    {tReleasePage("produceStems")}
                   </Button>
                 )}
                 <TrackActionMenu
                   actions={[
                     {
-                      label: "Edit Cover",
+                      label: tReleasePage("menu.editCover"),
                       icon: <span>🖼️</span>,
                       onClick: () => artworkInputRef.current?.click(),
                     },
                     ...(release.status === 'processing' ? [{
-                      label: "Cancel Processing",
+                      label: tReleasePage("menu.cancelProcessing"),
                       icon: <span>⏹</span>,
                       variant: "destructive" as const,
                       onClick: () => {
                         if (!token) return;
                         setConfirmDialog({
-                          title: "Cancel Processing",
-                          message: "Stop processing this release? Tracks will be marked as failed.",
+                          title: tReleasePage("menu.cancelProcessing"),
+                          message: tReleasePage("menu.cancelProcessingBody"),
                           variant: "warning",
-                          confirmLabel: "Stop Processing",
+                          confirmLabel: tReleasePage("menu.stopProcessing"),
                           onConfirm: async () => {
                             try {
                               const { cancelProcessing } = await import("../../../lib/api");
                               await cancelProcessing(token, release.id);
-                              addToast({ type: "success", title: "Cancelled", message: "Processing has been stopped." });
+                              addToast({ type: "success", title: tReleasePage("menu.cancelled"), message: tReleasePage("menu.cancelledBody") });
                               setRelease(prev => prev ? {
                                 ...prev,
                                 status: 'failed',
@@ -2405,7 +2414,7 @@ function ReleaseDetailsContent() {
                               } : null);
                             } catch (e) {
                               console.error(e);
-                              addToast({ type: "error", title: "Cancel failed", message: "Could not cancel processing." });
+                              addToast({ type: "error", title: tReleasePage("menu.cancelFailed"), message: tReleasePage("menu.cancelFailedBody") });
                             } finally {
                               setConfirmDialog(null);
                             }
@@ -2414,21 +2423,21 @@ function ReleaseDetailsContent() {
                       },
                     }] : []),
                     {
-                      label: "Delete Release",
+                      label: tReleasePage("menu.delete"),
                       icon: <span>🗑</span>,
                       variant: "destructive" as const,
                       onClick: () => {
                         if (!token) return;
                         setConfirmDialog({
-                          title: "Delete Release",
-                          message: `Delete "${release.title}"? This action is permanent and cannot be undone.`,
+                          title: tReleasePage("menu.delete"),
+                          message: tReleasePage("menu.deleteBody", { title: release.title }),
                           variant: "danger",
-                          confirmLabel: "Delete Forever",
+                          confirmLabel: tReleasePage("menu.deleteForever"),
                           onConfirm: async () => {
                             try {
                               const { deleteRelease } = await import("../../../lib/api");
                               await deleteRelease(token, release.id);
-                              addToast({ type: "success", title: "Deleted", message: `"${release.title}" has been removed.` });
+                              addToast({ type: "success", title: tReleasePage("menu.deleted"), message: tReleasePage("menu.deletedBody", { title: release.title }) });
                               router.push("/");
                             } catch (e) {
                               console.error(e);
@@ -2438,8 +2447,8 @@ function ReleaseDetailsContent() {
                                 : undefined;
                               addToast({
                                 type: "error",
-                                title: "Delete failed",
-                                message: typeof conflictMessage === "string" ? conflictMessage : "Could not delete the release.",
+                                title: tReleasePage("menu.deleteFailed"),
+                                message: typeof conflictMessage === "string" ? conflictMessage : tReleasePage("menu.deleteFailedBody"),
                               });
                             } finally {
                               setConfirmDialog(null);
@@ -2542,8 +2551,8 @@ function ReleaseDetailsContent() {
                     <div style={{ minWidth: 0, flex: "1 1 240px" }}>
                       <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.55)" }}>
                         {isAiGeneratedRelease
-                          ? `AI-generated marketplace access uses automated Resonate provenance. Current rights review state: ${rightsReviewDisplay.label}.`
-                          : `Marketplace access requires proof-of-control review. Current rights review state: ${rightsReviewDisplay.label}.`}
+                          ? tReleasePage("rights.aiAccess", { label: say(rightsReviewDisplay.label) })
+                          : tReleasePage("rights.proofAccess", { label: say(rightsReviewDisplay.label) })}
                       </div>
                       <div style={{ marginTop: "4px", fontSize: "12px", color: "var(--r-on-surface-muted)", lineHeight: 1.5 }}>
                         {rightsReviewDescription}
@@ -2562,10 +2571,10 @@ function ReleaseDetailsContent() {
                           }}
                         >
                           <div style={{ fontSize: "12px", color: "#93c5fd", fontWeight: 700 }}>
-                            Guided proof-of-control available
+                            {tReleasePage("rights.guided")}
                           </div>
                           <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.56)", lineHeight: 1.5 }}>
-                            Suggested path: {guidedRightsOnboarding.recommendedRoute.replaceAll("_", " ")} via {guidedRightsOnboarding.signalLabel}. Reviewers still make the rights decision.
+                            {tReleasePage("rights.guidedPath", { route: guidedRightsOnboarding.recommendedRoute.replaceAll("_", " "), signalLabel: say(guidedRightsOnboarding.signalLabel) })}
                           </div>
                         </div>
                       )}
@@ -2592,7 +2601,7 @@ function ReleaseDetailsContent() {
                         disabled={attestationInProgress}
                         style={{ whiteSpace: "nowrap", flexShrink: 0 }}
                       >
-                        {attestationInProgress ? "Protecting..." : "Protect Release"}
+                        {attestationInProgress ? tReleasePage("protect.busy") : tReleasePage("protect.button")}
                       </Button>
                     )}
                   </div>
@@ -2697,7 +2706,7 @@ function ReleaseDetailsContent() {
               )}
               {release.rightsEvaluatedAt && (
                 <span style={{ fontSize: "0.72rem", opacity: 0.35, fontFamily: "var(--font-mono)" }}>
-                  {new Date(release.rightsEvaluatedAt).toLocaleString()}
+                  {new Date(release.rightsEvaluatedAt).toLocaleString(locale)}
                 </span>
               )}
               {rightsFlagsForDisplay && rightsFlagsForDisplay.length > 0 && (
@@ -2747,7 +2756,7 @@ function ReleaseDetailsContent() {
           canRetry={Boolean(isCatalogOwner)}
           onRetry={handleRetryProcessing}
           onViewDiagnostics={() => setErrorDetails({
-            title: "Processing diagnostics",
+            title: tReleasePage("diagnostics"),
             message: release.processingError as string,
           })}
         />
@@ -2759,7 +2768,7 @@ function ReleaseDetailsContent() {
         type="file"
         accept={TRACK_AUDIO_FILE_ACCEPT}
         multiple={false}
-        aria-label="Choose one replacement audio file"
+        aria-label={tReleasePage("chooseReplacement")}
         tabIndex={-1}
         onChange={handleTrackAudioFileSelected}
         style={{
@@ -2794,17 +2803,17 @@ function ReleaseDetailsContent() {
                       }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    title="Select all tracks"
-                    aria-label="Select all tracks"
+                    title={tReleasePage("selectAllTracks")}
+                    aria-label={tReleasePage("selectAllTracks")}
                   />
                 </th>
                 <th>#</th>
-                <th>Title</th>
-                {showTrackStatus ? <th>Status</th> : null}
-                <th>Artist</th>
-                <th>Genre</th>
-                <th className="th-duration">Time</th>
-                <th className="th-actions"><span className="sr-only">Actions</span></th>
+                <th>{tReleasePage("column.title")}</th>
+                {showTrackStatus ? <th>{tReleasePage("column.status")}</th> : null}
+                <th>{tReleasePage("column.artist")}</th>
+                <th>{tReleasePage("column.genre")}</th>
+                <th className="th-duration">{tReleasePage("column.time")}</th>
+                <th className="th-actions"><span className="sr-only">{tReleasePage("column.actions")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -2848,7 +2857,7 @@ function ReleaseDetailsContent() {
                     <td className="track-select-cell">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${track.title}`}
+                        aria-label={tReleasePage("selectTrack", { title: track.title })}
                         checked={isSelected}
                         onChange={(e) => {
                           e.stopPropagation();
@@ -2874,16 +2883,16 @@ function ReleaseDetailsContent() {
                           onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void handleSaveTrackMetadata(); }}
                         >
                           <input
-                            aria-label="Track title"
+                            aria-label={tReleasePage("edit.trackTitleLabel")}
                             value={trackTitleDraft}
                             onChange={(event) => setTrackTitleDraft(event.target.value)}
                             maxLength={200}
                             disabled={isSavingTrack}
                             required
                           />
-                          <label><input type="checkbox" checked={trackExplicitDraft} onChange={(event) => setTrackExplicitDraft(event.target.checked)} disabled={isSavingTrack} /> Explicit</label>
-                          <button type="submit" disabled={isSavingTrack}>Save</button>
-                          <button type="button" disabled={isSavingTrack} onClick={() => setEditingTrackId(null)}>Cancel</button>
+                          <label><input type="checkbox" checked={trackExplicitDraft} onChange={(event) => setTrackExplicitDraft(event.target.checked)} disabled={isSavingTrack} />{" "}{tReleasePage("explicit")}</label>
+                          <button type="submit" disabled={isSavingTrack}>{tReleasePage("save")}</button>
+                          <button type="button" disabled={isSavingTrack} onClick={() => setEditingTrackId(null)}>{tCommon("cancel")}</button>
                         </form>
                       ) : (
                         <div className="track-title-info">
@@ -2892,7 +2901,7 @@ function ReleaseDetailsContent() {
                           <AiDisclosureBadge disclosure={track.aiDisclosure} />
                           {canEditTrackMetadata && <button
                             type="button"
-                            aria-label={`Edit details for ${track.title}`}
+                            aria-label={tReleasePage("edit.editTrack", { title: track.title })}
                             onClick={(event) => { event.stopPropagation(); setEditingTrackId(track.id); setTrackTitleDraft(track.title); setTrackExplicitDraft(track.explicit); }}
                           >✎</button>}
                         </div>
@@ -2938,7 +2947,7 @@ function ReleaseDetailsContent() {
                           aria-live={isAudioReplacementActive(track.audioReplacementStatus) ? "polite" : undefined}
                           style={{ fontSize: 11, color: track.audioReplacementStatus === "failed" ? "#f87171" : "#93c5fd" }}
                         >
-                          {audioReplacementStatusLabel(track.audioReplacementStatus)}
+                          {audioReplacementStatusLabel(track.audioReplacementStatus, tReleasePage)}
                           {track.audioReplacementStatus === "failed" && track.audioReplacementError && <span style={{ display: "block", marginTop: 3 }}>
                             {safeAudioReplacementFailureMessage(track.audioReplacementError)}
                           </span>}
@@ -2946,7 +2955,7 @@ function ReleaseDetailsContent() {
                         {canReplaceTrackAudio && release.status === "ready" && <Button
                           variant="ghost"
                           className="ui-btn-sm track-audio-replace-btn"
-                          aria-label={`Replace audio for ${track.title}`}
+                          aria-label={tReleasePage("edit.replaceAudioNamed", { title: track.title })}
                           aria-controls="track-audio-replacement-file"
                           aria-busy={isTrackAudioBusy}
                           disabled={isTrackAudioBusy || uploadingTrackAudioId !== null}
@@ -2957,7 +2966,7 @@ function ReleaseDetailsContent() {
                             <path d="M17 8l-5-5-5 5" />
                             <path d="M12 3v12" />
                           </svg>
-                          {isTrackAudioBusy ? "Replacing…" : "Replace audio"}
+                          {isTrackAudioBusy ? tReleasePage("edit.replacing") : tReleasePage("edit.replaceAudio")}
                         </Button>}
                       </div>}
 
@@ -2974,9 +2983,9 @@ function ReleaseDetailsContent() {
                                   key={type}
                                   className={`stem-btn ${isSelected ? 'active' : ''}`}
                                   onClick={() => handleStemChange(track.id, idx, type)}
-                                  title={`Play ${type}`}
+                                  title={tReleasePage("playStem", { type })}
                                 >
-                                  {type === "ORIGINAL" ? "Full" : type.charAt(0).toUpperCase() + type.slice(1, 4)}
+                                  {type === "ORIGINAL" ? tReleasePage("full") : type.charAt(0).toUpperCase() + type.slice(1, 4)}
                                 </button>
                               );
                             })}
@@ -3016,16 +3025,16 @@ function ReleaseDetailsContent() {
                         };
                         const label = (
                           <>
-                            {recentlyCompletedTracks.has(track.id) && "✅ Complete"}
-                            {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "pending" && "🔵 Pending"}
+                            {recentlyCompletedTracks.has(track.id) && tReleasePage("trackStatus.complete")}
+                            {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "pending" && tReleasePage("trackStatus.pending")}
                             {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "separating" && (
                               trackProgress[track.id] != null
-                                ? `🟡 Separating ${trackProgress[track.id]}%`
-                                : "🟡 Separating..."
+                                ? tReleasePage("trackStatus.separatingPercent", { percent: trackProgress[track.id] })
+                                : tReleasePage("trackStatus.separating")
                             )}
-                            {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "encrypting" && "🟠 Encrypting..."}
-                            {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "storing" && "🟢 Storing..."}
-                            {!recentlyCompletedTracks.has(track.id) && isFailed && "🔴 Failed"}
+                            {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "encrypting" && tReleasePage("trackStatus.encrypting")}
+                            {!recentlyCompletedTracks.has(track.id) && track.processingStatus === "storing" && tReleasePage("trackStatus.storing")}
+                            {!recentlyCompletedTracks.has(track.id) && isFailed && tReleasePage("trackStatus.failed")}
                           </>
                         );
                         if (hasDetails) {
@@ -3066,11 +3075,11 @@ function ReleaseDetailsContent() {
                     </td> : null}
                     <td
                       className="track-artist"
-                      data-same-artist={getTrackArtistCredit(track, release) === displayedReleaseArtist || undefined}
+                      data-same-artist={getTrackArtistCredit(track, release, tLabels) === displayedReleaseArtist || undefined}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {(() => {
-                        const name = getTrackArtistCredit(track, release);
+                        const name = getTrackArtistCredit(track, release, tLabels);
                         const href = artistCreditHref(name, release);
                         return href ? (
                           <Link href={href} className="clickable">
@@ -3099,7 +3108,7 @@ function ReleaseDetailsContent() {
                           actions={[
                             ...queueActions.actionMenuItems(mapToLocalTrack(track)),
                             {
-                              label: "Add to Playlist",
+                              label: tPlayerPage("menu.addToPlaylist"),
                               icon: "🎵",
                               onClick: async () => {
                                 setTracksToAddToPlaylist([await mapToPlayableLocalTrack(track)]);
@@ -3116,7 +3125,7 @@ function ReleaseDetailsContent() {
                             ...(track.stems ?? [])
                               .filter((stem) => stem.ipnftId)
                               .map((stem) => ({
-                                label: `View ${stem.type} stem`,
+                                label: tReleasePage("menu.viewStem", { type: stemType(stem.type) }),
                                 icon:
                                   stem.type === "vocals" ? "🎤" :
                                     stem.type === "drums" ? "🥁" :
@@ -3178,30 +3187,30 @@ function ReleaseDetailsContent() {
           stem.type.toLowerCase() === demandContext.stemType);
         const canReviewBelow = hasListingControls && !stemMissing;
         const supplyLabel = demandContext.stemType
-          ? `${demandContext.stemType} stem`
-          : `${demandContext.licenseType} license`;
+          ? tReleasePage("demand.stem", { type: stemType(demandContext.stemType) })
+          : tReleasePage("demand.licence", { type: demandContext.licenseType ?? "" });
         return (
           <section id="scene-scout-supply" className="scene-scout-supply glass-panel" aria-labelledby="scene-scout-supply-title">
-            <p className="scene-scout-supply__eyebrow">Scene Scout · searched but missing</p>
+            <p className="scene-scout-supply__eyebrow">{tReleasePage("demand.kicker")}</p>
             <h3 id="scene-scout-supply-title" className="nft-title">
-              Review {supplyLabel} supply for {demandTrack.title}
+              {tReleasePage("demand.title", { supplyLabel, title: demandTrack.title })}
             </h3>
             <p className="scene-scout-supply__body">
               {stemMissing
-                ? "This stem is not ready to list yet. Prepare the track's stems from your catalog first."
+                ? tReleasePage("demand.notReady")
                 : canReviewBelow
-                  ? "The track is open in your listing controls below. Choose your terms before confirming a listing."
-                  : "Prepare this track's stems from your catalog before reviewing listing terms."}
+                  ? tReleasePage("demand.open")
+                  : tReleasePage("demand.prepare")}
             </p>
             <p className="scene-scout-supply__note">
-              A Scene Scout suggestion does not publish a stem or create a listing. Your existing rights review and confirmation steps still apply.
+              {tReleasePage("demand.note")}
             </p>
             <div className="scene-scout-supply__actions">
               {canReviewBelow ? (
-                <a href="#nft-marketplace" className="scene-scout-supply__cta">Review listing controls</a>
+                <a href="#nft-marketplace" className="scene-scout-supply__cta">{tReleasePage("demand.review")}</a>
               ) : null}
               <Link href="/artist/catalog" className={canReviewBelow ? "scene-scout-supply__link" : "scene-scout-supply__cta"}>
-                Open your catalog
+                {tReleasePage("demand.catalog")}
               </Link>
             </div>
           </section>
@@ -3213,15 +3222,15 @@ function ReleaseDetailsContent() {
           <section id="nft-marketplace" className="nft-section glass-panel">
             <div className="nft-header">
               <div>
-                <h3 className="nft-title">NFT Marketplace</h3>
+                <h3 className="nft-title">{tReleasePage("market.title")}</h3>
                 <p className="nft-subtitle">
                   {marketplaceRestrictedByRights
-                    ? "Marketplace actions are restricted until release rights review allows access"
-                    : "Mint and list your stems as NFTs"}
+                    ? tReleasePage("market.restrictedLead")
+                    : tReleasePage("market.lead")}
                 </p>
               </div>
               <Link href="/crates?tab=stems" className="nft-link">
-                Browse stems →
+                {tReleasePage("market.browse")}
               </Link>
             </div>
 
@@ -3262,7 +3271,7 @@ function ReleaseDetailsContent() {
                       {rightsUpgradeStatusLabel}
                     </span>
                     <span>
-                      {rightsUpgradeDecisionReason || rightsReviewDisplay.description}
+                      {rightsUpgradeDecisionReason || say(rightsReviewDisplay.description)}
                     </span>
                   </div>
                 );
@@ -3334,7 +3343,7 @@ function ReleaseDetailsContent() {
                     if (mintingBlockedReason) {
                       addToast({
                         type: "warning",
-                        title: marketplaceRestrictedByRights ? "Marketplace Restricted" : "Attestation Required",
+                        title: marketplaceRestrictedByRights ? tReleasePage("market.restricted") : tReleasePage("market.attestation"),
                         message: mintingBlockedReason,
                       });
                       return;
@@ -3367,7 +3376,7 @@ function ReleaseDetailsContent() {
                           <span className="nft-chevron">{isExpanded ? '▼' : '▶'}</span>
                           <span className="nft-track-title">{track.title}</span>
                         </div>
-                        <span className="nft-stem-count">{mintableStems.length} stems</span>
+                        <span className="nft-stem-count">{tLabels("count.stems", { count: mintableStems.length })}</span>
                       </button>
 
                       {isExpanded && (
@@ -3382,7 +3391,7 @@ function ReleaseDetailsContent() {
                                 onChange={toggleSelectAllTrackStems}
                                 className="nft-batch-checkbox"
                               />
-                              <span>{allSelectedInTrack ? 'Deselect All' : 'Select All'}</span>
+                              <span>{allSelectedInTrack ? tReleasePage("market.deselectAll") : tReleasePage("market.selectAll")}</span>
                             </label>
                             {someSelectedInTrack && (
                               <button
@@ -3391,7 +3400,7 @@ function ReleaseDetailsContent() {
                                 disabled={!!mintingBlockedReason || attestationInProgress}
                                 title={mintingBlockedReason || undefined}
                               >
-                                {attestationInProgress ? "Protecting..." : `Mint & List Selected (${selectedInTrack.length})`}
+                                {attestationInProgress ? tReleasePage("protect.busy") : tReleasePage("market.mintSelected", { count: selectedInTrack.length })}
                               </button>
                             )}
                           </div>
@@ -3425,7 +3434,7 @@ function ReleaseDetailsContent() {
                                     {stem.ipnftId ? (
                                       <a
                                         href={`/stem/${stem.ipnftId}`}
-                                        title="View the minted stem's token page"
+                                        title={tReleasePage("market.tokenPage")}
                                         style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}
                                         onClick={(e) => e.stopPropagation()}
                                       >
@@ -3438,9 +3447,9 @@ function ReleaseDetailsContent() {
                                   {stem.type.toLowerCase() === "master" && (
                                     <span
                                       className="nft-stem-remix-badge"
-                                      title="This is the remix master stem — minting it lists your in-app remix for sale."
+                                      title={tReleasePage("market.remixMasterHint")}
                                     >
-                                      Remix master
+                                      {tReleasePage("market.remixMaster")}
                                     </span>
                                   )}
                                   <MintStemButton
@@ -3459,12 +3468,12 @@ function ReleaseDetailsContent() {
                                     disabled={!!mintingBlockedReason || attestationInProgress}
                                     disabledLabel={
                                       attestationInProgress
-                                        ? "Protecting..."
+                                        ? tReleasePage("protect.busy")
                                         : release?.artist?.stemListing === "disabled"
-                                          ? "Not offered"
+                                          ? tReleasePage("market.notOffered")
                                           : marketplaceRestrictedByRights
-                                          ? "Marketplace Restricted"
-                                          : "Creator Wallet Required"
+                                          ? tReleasePage("market.restricted")
+                                          : tReleasePage("market.walletRequired")
                                     }
                                     disabledReason={mintingBlockedReason || undefined}
                                   />
@@ -3487,8 +3496,8 @@ function ReleaseDetailsContent() {
                 </svg>
               </div>
               <div>
-                <div className="nft-royalties-title">Enforced Royalties</div>
-                <div className="nft-royalties-desc">5% royalty on all secondary sales, paid automatically</div>
+                <div className="nft-royalties-title">{tReleasePage("market.royalties")}</div>
+                <div className="nft-royalties-desc">{tReleasePage("market.royaltiesBody")}</div>
               </div>
             </div>
           </section>
@@ -4723,10 +4732,10 @@ function ReleaseDetailsContent() {
         onSubmitted={(result) => {
           addToast({
             type: 'success',
-            title: 'Report Filed',
+            title: tReleasePage("report.filed"),
             message: result.disputeId
-              ? `Dispute #${result.disputeId} was filed on-chain with a ${result.counterStakeEth} counter-stake.`
-              : `Your report was submitted on-chain with a ${result.counterStakeEth} counter-stake.`,
+              ? tReleasePage("report.filedNumber", { disputeId: result.disputeId, counterStakeEth: result.counterStakeEth })
+              : tReleasePage("report.filedBody", { counterStakeEth: result.counterStakeEth }),
           });
         }}
       />
@@ -4753,7 +4762,7 @@ function ReleaseDetailsContent() {
       title={confirmDialog?.title ?? ""}
       message={confirmDialog?.message ?? ""}
       variant={confirmDialog?.variant ?? "default"}
-      confirmLabel={confirmDialog?.confirmLabel ?? "Confirm"}
+      confirmLabel={confirmDialog?.confirmLabel ?? tCommon("confirm")}
       onConfirm={confirmDialog?.onConfirm ?? (() => {})}
       onCancel={() => setConfirmDialog(null)}
     />

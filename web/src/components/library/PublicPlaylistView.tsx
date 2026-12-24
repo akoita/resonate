@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import { useToast } from "../ui/Toast";
 import { usePlayer } from "../../lib/playerContext";
@@ -35,6 +36,7 @@ import {
   resolveAvailability,
 } from "./trackAvailability";
 import { CollectionPlayButton } from "../player/CollectionPlayButton";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface PublicPlaylistViewProps {
   playlistId: string;
@@ -71,6 +73,9 @@ export function PublicPlaylistTrackRow({
   /** Right-click: the same menu as the row's "⋯" button. */
   onContextMenu?: (event: ReactMouseEvent<HTMLDivElement>) => void;
 }) {
+  const say = useKnownText();
+  const tLabels = useTranslations("Labels");
+  const t = useTranslations("PublicPlaylist");
   const availability = resolveAvailability(track);
   const playable = availability.playable;
   const artUrl = track.artworkPath ? `${API_BASE}${track.artworkPath}` : null;
@@ -84,7 +89,7 @@ export function PublicPlaylistTrackRow({
           <TrackCredits
             as="span"
             artist={track.artist}
-            artistFallback="Unknown Artist"
+            artistFallback={tLabels("unknownArtist")}
             album={track.album}
             artistHref={track.artist && track.catalogTrackId ? catalogArtistHref(track.artist) : null}
             albumHref={playerReleaseHref(track)}
@@ -110,17 +115,23 @@ export function PublicPlaylistTrackRow({
           onPlay();
         }
       }}
-      tooltip={playable ? "Play" : availability.reason ?? "Not available to stream"}
+      tooltip={playable ? t("play") : availability.reason ? say(availability.reason) : t("notStreamable")}
     />
   );
 }
 
 export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewProps) {
+  const tPlaylistDetail = useTranslations("PlaylistDetail");
+  const tPublicPlaylist = useTranslations("PublicPlaylist");
+  const tPlaylistShare = useTranslations("PlaylistShare");
+  const tPlaylists = useTranslations("Playlists");
+  const tLabels = useTranslations("Labels");
+  const tQueue = useTranslations("Queue");
   const embedded = Boolean(onBack);
   const shellClass = embedded ? "library-detail pl-embedded" : "pl-public-shell";
   const backButton = onBack ? (
     <div className="library-detail-back">
-      <Button variant="ghost" onClick={onBack}>← Back to Playlists</Button>
+      <Button variant="ghost" onClick={onBack}>{tPlaylistDetail("back")}</Button>
     </div>
   ) : null;
   const router = useRouter();
@@ -170,7 +181,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         kind: "playlist",
         id: playlist.id,
         title: playlist.name,
-        subtitle: playlist.isOwner ? "Your playlist" : playlist.ownerDisplayName ? `by ${playlist.ownerDisplayName}` : "Public playlist",
+        subtitle: playlist.isOwner ? tPublicPlaylist("yours") : playlist.ownerDisplayName ? `by ${playlist.ownerDisplayName}` : tPlaylistShare("title"),
         imageUrl: publicPlaylistCoverUrls(playlist.tracks)[0] ?? null,
         href: playlist.isOwner && playlist.visibility !== "public"
           ? `/library?tab=playlists&playlist=${encodeURIComponent(playlist.id)}`
@@ -210,7 +221,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
   const handleCopyLink = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      addToast({ type: "success", title: "Link copied", message: "Share it anywhere." });
+      addToast({ type: "success", title: tPlaylistShare("copied"), message: tPlaylistShare("copiedBody") });
       recordProductAnalyticsFromBrowser("playlist.shared", {
         source: "public_playlist_view",
         subjectType: "playlist",
@@ -218,13 +229,13 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         payload: { playlistId, channel: "copy_link" },
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't copy", message: "Copy the link from the address bar." });
+      addToast({ type: "error", title: tPlaylistShare("copyFailed"), message: tPublicPlaylist("copyFromBar") });
     }
-  }, [addToast, playlistId]);
+  }, [addToast, playlistId, tPlaylistShare, tPublicPlaylist]);
 
   const handleSave = useCallback(async () => {
     if (!token) {
-      addToast({ type: "info", title: "Sign in to save", message: "Connect your account to add this to your library." });
+      addToast({ type: "info", title: tPublicPlaylist("signIn"), message: tPublicPlaylist("signInBody") });
       router.push("/");
       return;
     }
@@ -234,7 +245,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
       setSavedPlaylistId(saved.savedPlaylistId);
       setPlaylist((prev) => (prev ? { ...prev, isSaved: true } : prev));
       notifySavedPlaylistsChanged();
-      addToast({ type: "success", title: "Added to library", message: `“${saved.name}” is now in your library.` });
+      addToast({ type: "success", title: tPublicPlaylist("added"), message: tPublicPlaylist("addedBody", { name: saved.name }) });
       recordProductAnalyticsFromBrowser("playlist.saved", {
         source: "public_playlist_view",
         subjectType: "playlist",
@@ -242,11 +253,11 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         payload: { playlistId },
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't save", message: "Please try again." });
+      addToast({ type: "error", title: tPublicPlaylist("saveFailed"), message: tPlaylistShare("tryAgain") });
     } finally {
       setSaving(false);
     }
-  }, [addToast, playlistId, router, token]);
+  }, [addToast, playlistId, router, token, tPublicPlaylist, tPlaylistShare]);
 
   const handleRemove = useCallback(async () => {
     if (!token || !savedPlaylistId) return;
@@ -256,7 +267,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
       setSavedPlaylistId(null);
       setPlaylist((prev) => (prev ? { ...prev, isSaved: false } : prev));
       notifySavedPlaylistsChanged();
-      addToast({ type: "success", title: "Removed", message: "Removed from your library." });
+      addToast({ type: "success", title: tPlaylists("removed"), message: tPlaylists("removedBody") });
       recordProductAnalyticsFromBrowser("playlist.removed_from_library", {
         source: "public_playlist_view",
         subjectType: "playlist",
@@ -264,17 +275,17 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         payload: { playlistId },
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't remove", message: "Please try again." });
+      addToast({ type: "error", title: tPlaylists("removeFailed"), message: tPlaylistShare("tryAgain") });
     } finally {
       setSaving(false);
     }
-  }, [addToast, playlistId, savedPlaylistId, token]);
+  }, [addToast, playlistId, savedPlaylistId, token, tPlaylists, tPlaylistShare]);
 
   if (loading) {
     return (
       <div className={shellClass}>
         {backButton}
-        <div className="pl-public-skeleton" aria-busy="true" aria-label="Loading playlist" />
+        <div className="pl-public-skeleton" aria-busy="true" aria-label={tPublicPlaylist("loading")} />
       </div>
     );
   }
@@ -285,15 +296,15 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         {backButton}
         <div className="pl-public-empty glass-panel">
           <div className="pl-public-empty-icon">🔒</div>
-          <h1 className="pl-public-empty-title">This playlist isn’t available</h1>
+          <h1 className="pl-public-empty-title">{tPublicPlaylist("unavailable")}</h1>
           <p className="pl-public-empty-sub">
-            It may be private, or the link may be incorrect.
+            {tPublicPlaylist("unavailableBody")}
           </p>
           {onBack ? (
-            <Button variant="primary" onClick={onBack}>Back to Playlists</Button>
+            <Button variant="primary" onClick={onBack}>{tPublicPlaylist("backToPlaylists")}</Button>
           ) : (
             <Link href={token ? "/library?tab=playlists" : "/catalog"} className="ui-btn ui-btn-primary">
-              {token ? "Go to your library" : "Browse the catalog"}
+              {token ? tPublicPlaylist("goToLibrary") : tPublicPlaylist("browseCatalog")}
             </Link>
           )}
         </div>
@@ -313,19 +324,19 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
         name={playlist.name}
         label={
           <>
-            <span className="pl-visibility-badge">Public playlist</span>
-            {playlist.isOwner && <span className="pl-hero-owner-tag">You own this</span>}
+            <span className="pl-visibility-badge">{tPlaylistShare("title")}</span>
+            {playlist.isOwner && <span className="pl-hero-owner-tag">{tPublicPlaylist("youOwn")}</span>}
           </>
         }
         meta={
           <>
             {playlist.ownerDisplayName && (
               <>
-                <span className="pl-hero-curator">by {playlist.ownerDisplayName}</span>
+                <span className="pl-hero-curator">{tPublicPlaylist("by", { ownerDisplayName: playlist.ownerDisplayName })}</span>
                 <PlaylistMetaDot />
               </>
             )}
-            {playlist.trackCount} track{playlist.trackCount !== 1 ? "s" : ""}
+            {tLabels("count.tracks", { count: playlist.trackCount })}
             <PlaylistMetaDot />
             {formatDuration(totalDuration)}
           </>
@@ -341,27 +352,27 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
             />
             <QueueActionsButton
               tracks={playableTracks}
-              label="Add to queue"
-              nextLabel="Play playlist next"
+              label={tQueue("add")}
+              nextLabel={tPlaylistDetail("playNext")}
               disabled={playableTracks.length === 0}
             />
 
             {playlist.isOwner ? (
               <Link href="/library?tab=playlists" className="ui-btn ui-btn-ghost">
-                Manage in library
+                {tPublicPlaylist("manage")}
               </Link>
             ) : playlist.isSaved ? (
               <Button variant="ghost" onClick={handleRemove} disabled={saving || !savedPlaylistId}>
-                ✓ In your library
+                {tPublicPlaylist("inLibrary")}
               </Button>
             ) : (
               <Button variant="ghost" onClick={handleSave} disabled={saving}>
-                + Add to library
+                {tPublicPlaylist("addToLibrary")}
               </Button>
             )}
 
             <button type="button" className="ui-btn ui-btn-ghost" onClick={handleCopyLink}>
-              Copy link
+              {tPublicPlaylist("copyLink")}
             </button>
           </>
         }
@@ -369,19 +380,17 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
           <>
             {playlist.playableTrackCount < playlist.trackCount && (
               <div className="pl-public-note">
-                {playlist.playableTrackCount} of {playlist.trackCount} tracks are available to stream here.
+                {tPublicPlaylist("someAvailable", { playableTrackCount: playlist.playableTrackCount, trackCount: playlist.trackCount })}
               </div>
             )}
             {(playlist.privateTrackCount ?? 0) > 0 && (
               <div className="pl-public-note">
-                {playlist.privateTrackCount === 1
-                  ? "1 personal file from the owner's device is not shown."
-                  : `${playlist.privateTrackCount} personal files from the owner's device are not shown.`}
+                {tPublicPlaylist("personalHidden", { count: playlist.privateTrackCount ?? 0 })}
               </div>
             )}
             {playlist.isOwner && playlist.visibility === "public" && playlist.tracks.some((track) => !track.catalogTrackId && !track.streamPath) && (
               <div className="pl-public-note">
-                Files from your own devices stay private. Other listeners see only the Resonate tracks in this playlist.
+                {tPublicPlaylist("localPrivate")}
               </div>
             )}
           </>
@@ -390,7 +399,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
 
       <div className="pl-public-tracks">
         {playlist.tracks.length === 0 ? (
-          <div className="pl-public-empty-list">This playlist has no tracks yet.</div>
+          <div className="pl-public-empty-list">{tPublicPlaylist("noTracks")}</div>
         ) : (
           <div className="library-list">
             {playlist.tracks.map((track, index) => (
@@ -407,7 +416,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
                 }}
                 actions={
                   <RowMenuButton
-                    label={`More options for ${track.title}`}
+                    label={tPlaylistDetail("moreFor", { title: track.title })}
                     expanded={rowMenu?.index === index && rowMenu.opener !== null}
                     onOpen={(button) => setRowMenu({ ...menuPositionFor(button), index, opener: button })}
                     onClose={() => setRowMenu(null)}
@@ -426,7 +435,7 @@ export function PublicPlaylistView({ playlistId, onBack }: PublicPlaylistViewPro
           items={queueActions.contextMenuItems(toLocalTrack(playlist.tracks[rowMenu.index]))}
           onClose={() => setRowMenu(null)}
           openerRef={rowMenu.opener ? { current: rowMenu.opener } : undefined}
-          ariaLabel={`Options for ${playlist.tracks[rowMenu.index].title}`}
+          ariaLabel={tPublicPlaylist("optionsFor", { title: playlist.tracks[rowMenu.index].title })}
         />
       )}
     </div>

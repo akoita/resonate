@@ -145,6 +145,12 @@ export type StemFeatureBackfillStatus = Pick<
 >;
 
 /**
+ * The stored separation measurement (#3084) as a JSON object, or `{}`. Only the
+ * separation run can measure it, so re-measuring a stem's features keeps it.
+ */
+const KEPT_SEPARATION_SQL = Prisma.sql`(CASE WHEN jsonb_typeof("audioFeatures"->'separation') = 'object' THEN jsonb_build_object('separation', "audioFeatures"->'separation') ELSE '{}'::jsonb END)`;
+
+/**
  * SQL for the revision stored in `Stem."audioFeatures"`: the positive integer
  * `analysisRevision`, else 1 (absent, null, non-numeric or out of range).
  * Mirrors `stemAnalysisRevision`; the digit bound keeps the cast within int.
@@ -532,7 +538,7 @@ export class StemFeatureBackfillService {
       // Compare-and-set in one statement so concurrent redeliveries cannot
       // overwrite a payload of the same or a newer revision.
       const written = await prisma.$executeRaw(
-        Prisma.sql`UPDATE "Stem" SET "audioFeatures" = ${JSON.stringify(withCamelot(sanitized))}::jsonb, "audioFeaturesFailedAt" = NULL, "audioFeaturesFailureCount" = 0 WHERE "id" = ${stemId} AND ${needsMeasurementSql(stemAnalysisRevision(sanitized))}`,
+        Prisma.sql`UPDATE "Stem" SET "audioFeatures" = ${KEPT_SEPARATION_SQL} || ${JSON.stringify(withCamelot(sanitized))}::jsonb, "audioFeaturesFailedAt" = NULL, "audioFeaturesFailureCount" = 0 WHERE "id" = ${stemId} AND ${needsMeasurementSql(stemAnalysisRevision(sanitized))}`,
       );
       updated += written;
     }
@@ -564,6 +570,7 @@ export class StemFeatureBackfillService {
         mimeType: true,
         storageProvider: true,
         type: true,
+        audioFeatures: true,
       },
     });
 
@@ -588,10 +595,15 @@ export class StemFeatureBackfillService {
           continue;
         }
 
+        // Only the separation run can measure this, so a re-measured stem keeps it.
+        const separation = sanitizeStemAudioFeatures(stem.audioFeatures)?.separation;
         await prisma.stem.update({
           where: { id: stem.id },
           data: {
-            audioFeatures: withCamelot(sanitized) as Prisma.InputJsonValue,
+            audioFeatures: withCamelot({
+              ...sanitized,
+              ...(separation ? { separation } : {}),
+            }) as Prisma.InputJsonValue,
             audioFeaturesFailedAt: null,
             audioFeaturesFailureCount: 0,
           },

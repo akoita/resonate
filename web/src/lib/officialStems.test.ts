@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ApiRequestError } from "./api";
-import { OFFICIAL_STEMS_FORM_HINT, describeOfficialStemUpload, formatFileSize, officialStemRejectionIssues, officialStemWithdrawMessage, stemTypeLabel } from "./officialStems";
+import { OFFICIAL_STEMS_FORM_HINT, describeOfficialStemUpload, formatFileSize, officialStemRejectionIssues, stemTypeLabel } from "./officialStems";
+import { testTranslator } from "../i18n/testTranslator";
 
+const t = testTranslator("OfficialStems");
+const same = (type: string) => type;
 const stem = (type: string) => ({ id: `s_${type}`, type, source: "official" as const, mimeType: "audio/wav", durationSeconds: 200 });
 
 describe("official stem upload messages (#2379)", () => {
@@ -31,16 +34,16 @@ describe("official stem upload messages (#2379)", () => {
   });
 
   it("says what was added, what was replaced and what stays on sale", () => {
-    expect(describeOfficialStemUpload({ stems: [stem("bass")], replaced: 0, kept: [] })).toBe(
+    expect(describeOfficialStemUpload({ stems: [stem("bass")], replaced: 0, kept: [] }, t, same)).toBe(
       "Added bass. Buyers see it as Official, in lossless quality.",
     );
-    expect(describeOfficialStemUpload({ stems: [stem("vocals"), stem("drums")], replaced: 1, kept: ["bass"] })).toBe(
+    expect(describeOfficialStemUpload({ stems: [stem("vocals"), stem("drums")], replaced: 1, kept: ["bass"] }, t, same)).toBe(
       "Added vocals, drums. Buyers see them as Official, in lossless quality. It replaces the earlier official part of the same type. Your official bass stays on sale.",
     );
-    expect(describeOfficialStemUpload({ stems: [stem("vocals")], replaced: 2, kept: ["bass", "drums"] })).toContain(
+    expect(describeOfficialStemUpload({ stems: [stem("vocals")], replaced: 2, kept: ["bass", "drums"] }, t, same)).toContain(
       "They replace the earlier official parts of the same type. Your official bass, drums stay on sale.",
     );
-    expect(describeOfficialStemUpload({ stems: [stem("vocals")], replaced: 0 })).not.toContain("replace");
+    expect(describeOfficialStemUpload({ stems: [stem("vocals")], replaced: 0 }, t, same)).not.toContain("replace");
   });
 
   it("tells the artist one part is enough and that other parts stay on sale", () => {
@@ -61,7 +64,7 @@ describe("official stem upload messages (#2379)", () => {
 
 describe("withdrawing an official part (#2379)", () => {
   it("says what comes off sale, what stays, and that a minted part is locked", () => {
-    const message = officialStemWithdrawMessage("vocals", "Night Drive");
+    const message = t("withdrawBody", { type: "vocals", trackTitle: "Night Drive" });
     expect(message).toContain('official vocals part of "Night Drive" comes off sale');
     expect(message).toContain("already licensed it keep their files");
     expect(message).toContain("separated (AI) vocals stem");

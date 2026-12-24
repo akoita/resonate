@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import {
     Playlist,
@@ -23,6 +24,11 @@ interface AddToPlaylistModalProps {
 }
 
 export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps) {
+    const tAddToPlaylist = useTranslations("AddToPlaylist");
+    const tLibraryPage = useTranslations("LibraryPage");
+    const tLabels = useTranslations("Labels");
+    const tCommon = useTranslations("Common");
+    const tAuth = useTranslations("Auth");
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [loading, setLoading] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
@@ -62,34 +68,34 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                 addToast(added === 0
                     ? {
                         type: "info",
-                        title: "Already in playlist",
+                        title: tAddToPlaylist("already"),
                         message: tracks.length === 1
-                            ? `"${tracks[0].title}" is already in ${playlist.name}.`
-                            : `Those tracks are already in ${playlist.name}.`,
+                            ? tAddToPlaylist("alreadyOne", { title: tracks[0].title, name: playlist.name })
+                            : tAddToPlaylist("alreadyMany", { name: playlist.name }),
                     }
                     : {
                         type: "success",
-                        title: "Added",
-                        message: `${added} track${added > 1 ? "s" : ""} added to ${playlist.name}${skipped > 0 ? ` (${skipped} already there)` : ""}`,
+                        title: tAddToPlaylist("added"),
+                        message: tAddToPlaylist("addedBody", { added, name: playlist.name, skipped }),
                     });
                 onClose();
             } else {
-                addToast({ type: "error", title: "Error", message: "Couldn't find that playlist. Sync your playlists and try again." });
+                addToast({ type: "error", title: tAddToPlaylist("error"), message: tAddToPlaylist("notFound") });
             }
         } catch (error) {
             console.error("Failed to add to playlist:", error);
-            addToast({ type: "error", title: "Error", message: "Failed to add tracks" });
+            addToast({ type: "error", title: tAddToPlaylist("error"), message: tAddToPlaylist("addFailed") });
         } finally {
             setLoading(null);
         }
     };
 
     const handleCreateNewPlaylist = () => {
-        setNamingModal({ isOpen: true, title: "New Playlist", type: "playlist" });
+        setNamingModal({ isOpen: true, title: tAddToPlaylist("newPlaylist"), type: "playlist" });
     };
 
     const handleCreateNewFolder = () => {
-        setNamingModal({ isOpen: true, title: "New Folder", type: "folder" });
+        setNamingModal({ isOpen: true, title: tAddToPlaylist("newFolder"), type: "folder" });
     };
 
     const handleNamingConfirm = async (name: string) => {
@@ -106,22 +112,22 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
 
                 addToast({
                     type: "success",
-                    title: "Playlist Created",
-                    message: `${tracks.length} track${tracks.length > 1 ? "s" : ""} added to "${name}"`,
+                    title: tAddToPlaylist("created"),
+                    message: tAddToPlaylist("createdBody", { count: tracks.length, name }),
                 });
                 onClose();
             } catch (error) {
                 console.error("Failed to create playlist:", error);
-                addToast({ type: "error", title: "Error", message: "Failed to create playlist" });
+                addToast({ type: "error", title: tAddToPlaylist("error"), message: tAddToPlaylist("createFailed") });
             }
         } else {
             try {
                 await createFolder(name);
-                addToast({ type: "success", title: "Folder Created", message: `Folder "${name}" created` });
+                addToast({ type: "success", title: tAddToPlaylist("folderCreated"), message: tAddToPlaylist("folderCreatedBody", { name }) });
                 void listPlaylists().then(setPlaylists);
             } catch (error) {
                 console.error("Failed to create folder:", error);
-                addToast({ type: "error", title: "Error", message: "Failed to create folder" });
+                addToast({ type: "error", title: tAddToPlaylist("error"), message: tAddToPlaylist("folderFailed") });
             }
         }
     };
@@ -141,13 +147,13 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="playlist-modal-header">
-                        <h3 id="playlist-sign-in-title">Sign in to make playlists</h3>
-                        <p className="playlist-modal-sign-in">Playlists are part of your account, so you find them on every device.</p>
+                        <h3 id="playlist-sign-in-title">{tAddToPlaylist("signInTitle")}</h3>
+                        <p className="playlist-modal-sign-in">{tAddToPlaylist("signInBody")}</p>
                     </div>
                     <div className="playlist-modal-footer playlist-modal-footer--sign-in">
-                        <Button variant="primary" autoFocus onClick={() => { onClose(); void login(); }}>Sign in</Button>
-                        <Button variant="ghost" onClick={() => { onClose(); requestCreateAccount(); }}>Create account</Button>
-                        <Button variant="ghost" onClick={onClose}>Not now</Button>
+                        <Button variant="primary" autoFocus onClick={() => { onClose(); void login(); }}>{tAuth("signIn")}</Button>
+                        <Button variant="ghost" onClick={() => { onClose(); requestCreateAccount(); }}>{tAuth("createAccount")}</Button>
+                        <Button variant="ghost" onClick={onClose}>{tAddToPlaylist("notNow")}</Button>
                     </div>
                 </div>
             </div>
@@ -160,16 +166,16 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
         <div className="playlist-modal-overlay" onClick={onClose}>
             <div className="playlist-modal redesigned" onClick={(e) => e.stopPropagation()}>
                 <div className="playlist-modal-header">
-                    <h3>Add to Playlist</h3>
+                    <h3>{tAddToPlaylist("title")}</h3>
                     <div className="header-metadata">
-                        <span className="metadata-label">Adding:</span>
+                        <span className="metadata-label">{tAddToPlaylist("adding")}</span>
                         <span className="metadata-value">{displayTitle}</span>
                     </div>
 
                     <div className="playlist-search-container">
                         <input
                             type="text"
-                            placeholder="Search playlists..."
+                            placeholder={tAddToPlaylist("search")}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="playlist-search-input"
@@ -182,18 +188,18 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                 <div className="playlist-modal-top-actions">
                     <button className="quick-action-btn" onClick={handleCreateNewPlaylist}>
                         <span className="btn-icon">✨</span>
-                        <span>New Playlist</span>
+                        <span>{tAddToPlaylist("newPlaylist")}</span>
                     </button>
                     <button className="quick-action-btn" onClick={handleCreateNewFolder}>
                         <span className="btn-icon">📁</span>
-                        <span>New Folder</span>
+                        <span>{tAddToPlaylist("newFolder")}</span>
                     </button>
                 </div>
 
                 <div className="playlist-modal-list custom-scrollbar">
                     {filteredPlaylists.length === 0 ? (
                         <div className="empty-results">
-                            {searchQuery ? `No results for "${searchQuery}"` : "No playlists yet. Choose New Playlist to make your first one."}
+                            {searchQuery ? tLibraryPage("noResults", { searchQuery }) : tAddToPlaylist("none")}
                         </div>
                     ) : (
                         filteredPlaylists.map((playlist) => (
@@ -209,7 +215,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
                                 </div>
                                 <div className="playlist-modal-item-info">
                                     <span className="playlist-modal-item-name">{playlist.name}</span>
-                                    <div className="playlist-modal-item-meta">{playlist.trackIds.length} tracks</div>
+                                    <div className="playlist-modal-item-meta">{tLabels("count.tracks", { count: playlist.trackIds.length })}</div>
                                 </div>
                                 {loading === playlist.id ? (
                                     <div className="loading-spinner-small"></div>
@@ -223,7 +229,7 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
 
                 <div className="playlist-modal-footer">
                     <Button variant="ghost" onClick={onClose} className="w-full">
-                        Cancel
+                        {tCommon("cancel")}
                     </Button>
                 </div>
             </div>
@@ -231,8 +237,8 @@ export function AddToPlaylistModal({ tracks, onClose }: AddToPlaylistModalProps)
             <PromptModal
                 isOpen={namingModal.isOpen}
                 title={namingModal.title}
-                placeholder={namingModal.type === "playlist" ? "Playlist name..." : "Folder name..."}
-                confirmLabel="Create"
+                placeholder={namingModal.type === "playlist" ? tAddToPlaylist("playlistName") : tAddToPlaylist("folderName")}
+                confirmLabel={tAddToPlaylist("create")}
                 onConfirm={handleNamingConfirm}
                 onCancel={() => setNamingModal(prev => ({ ...prev, isOpen: false }))}
             />

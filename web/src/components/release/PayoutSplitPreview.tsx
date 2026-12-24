@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   STEM_SALE_TIERS,
   artistNetUsd,
@@ -14,9 +15,9 @@ import {
 export type PayoutSplitPrices = Record<StemSaleTier, number>;
 
 const TIER_LABELS: Record<StemSaleTier, string> = {
-  personal: "Personal (per play)",
-  remix: "Remix licence",
-  commercial: "Commercial licence",
+  personal: "personal",
+  remix: "remix",
+  commercial: "commercial",
 };
 
 export type PayoutSplitState =
@@ -32,15 +33,16 @@ export function PayoutSplitView({
   prices: PayoutSplitPrices;
   state: PayoutSplitState;
 }) {
+  const t = useTranslations("PayoutSplit");
   return (
-    <section className="payout-split-container" aria-label="What you keep from each sale">
-      <h4 className="payout-split-title">What you keep from each sale</h4>
+    <section className="payout-split-container" aria-label={t("title")}>
+      <h4 className="payout-split-title">{t("title")}</h4>
       {state.status === "loading" && (
-        <p className="payout-split-note" role="status">Loading the current split…</p>
+        <p className="payout-split-note" role="status">{t("loading")}</p>
       )}
       {state.status === "error" && (
         <p className="payout-split-note" role="alert">
-          We couldn&apos;t load the current split, so no numbers are shown. Your prices are not affected.
+          {t("failed")}
         </p>
       )}
       {state.status === "ready" && (
@@ -53,22 +55,22 @@ export function PayoutSplitView({
                 <li key={tier} className="payout-split-tier">
                   <div className="payout-split-tier-head">
                     <span className="split-legend-label">{TIER_LABELS[tier]}</span>
-                    <span className="split-legend-value">You keep {formatSplitPercent(artistBps)}</span>
+                    <span className="split-legend-value">{t("keep", { splitPercent: formatSplitPercent(artistBps) })}</span>
                   </div>
                   <div className="payout-split-bar" aria-hidden="true">
                     <span className="payout-split-bar-artist" style={{ width: `${artistBps / 100}%` }} />
                   </div>
                   <div className="split-legend-amount">
                     {net === null
-                      ? `Platform fee ${formatSplitPercent(platformFeeBps)}`
-                      : `${formatSplitUsd(net)} of ${formatSplitUsd(prices[tier])} · platform fee ${formatSplitPercent(platformFeeBps)}`}
+                      ? t("fee", { splitPercent: formatSplitPercent(platformFeeBps) })
+                      : t("line", { net: formatSplitUsd(net), price: formatSplitUsd(prices[tier]), splitPercent: formatSplitPercent(platformFeeBps) })}
                   </div>
                 </li>
               );
             })}
           </ul>
           <p className="payout-split-note">
-            You keep at least {formatSplitPercent(state.split.minArtistBps)} of every sale of your own stem.
+            {t("atLeast", { splitPercent: formatSplitPercent(state.split.minArtistBps) })}
           </p>
         </>
       )}

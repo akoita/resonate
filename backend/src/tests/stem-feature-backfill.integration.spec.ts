@@ -709,6 +709,30 @@ describe("StemFeatureBackfillService (integration)", () => {
       expect((await featuresOf(rev1Id))?.tempoBpm).toBe(121);
     });
 
+    it("re-measuring keeps the separation measurement, over both transports (#3084)", async () => {
+      const separation = { levelDb: -12.4, clarity: 0.87 };
+      const measured = { ...WORKER_FEATURES, tempoBpm: 125, analysisRevision: 3 };
+      for (const id of [rev1Id, rev2Id]) {
+        await prisma.stem.update({ where: { id }, data: { audioFeatures: features(90, { separation }) } });
+      }
+      await service.applyAnalysisResults({
+        kind: "analysis",
+        jobId: "analyze_rf_3",
+        status: "completed",
+        results: [{ stemId: rev1Id, features: measured }],
+      });
+      expect(await featuresOf(rev1Id)).toEqual(expect.objectContaining({ tempoBpm: 125, separation }));
+
+      fetchSpy.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: "success", features: measured }),
+      } as any);
+      await service.backfill({ limit: 50, types: ["bass"], refresh: true });
+      expect(await featuresOf(rev2Id)).toEqual(expect.objectContaining({ tempoBpm: 125, separation }));
+      expect(await featuresOf(nullId)).not.toHaveProperty("separation");
+    });
+
     it("applyAnalysisResults never downgrades to a revision-1 result", async () => {
       const outcome = await service.applyAnalysisResults({
         kind: "analysis",

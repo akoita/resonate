@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getTrackAbout, getTrackIntroAudioUrl, type TrackAbout } from "../../lib/api";
 import { artistProfileHref } from "../../lib/artistRoutes";
 import {
@@ -11,6 +12,7 @@ import {
   trackAboutSourceLabel,
 } from "../../lib/trackAbout";
 import { FollowArtistButton } from "../artist/FollowArtistButton";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type LoadState =
   | { status: "idle" }
@@ -48,6 +50,7 @@ function TrackAboutDisclosure({
   className = "",
   nowPlayingLink = false,
 }: TrackAboutPanelProps) {
+  const t = useTranslations("TrackAbout");
   const [state, setState] = useState<LoadState>({ status: "idle" });
   const loadingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -86,21 +89,21 @@ function TrackAboutDisclosure({
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="12" cy="12" r="9" /><line x1="12" y1="11" x2="12" y2="16" /><line x1="12" y1="8" x2="12.01" y2="8" />
         </svg>
-        <span>About this track</span>
+        <span>{t("title")}</span>
       </summary>
       <div className="track-about__body">
         {state.status === "ready" ? (
           <TrackAboutView about={state.about} source={source} nowPlayingLink={nowPlayingLink} />
         ) : state.status === "error" ? (
           <p className="track-about__status" role="status">
-            Couldn&apos;t load the details.{" "}
+            {t("failed")}{" "}
             <button type="button" className="track-about__retry" onClick={() => void load()}>
-              Try again
+              {t("retry")}
             </button>
           </p>
         ) : (
           <p className="track-about__status" role="status" aria-busy="true">
-            Loading the details…
+            {t("loading")}
           </p>
         )}
       </div>
@@ -117,6 +120,8 @@ export function TrackAboutView({
   source: string;
   nowPlayingLink?: boolean;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("TrackAbout");
   const artists = about.artists.value ?? [];
   const primary = artists.filter((artist) => artist.role === "primary");
   const featured = artists.filter((artist) => artist.role === "featured");
@@ -143,26 +148,26 @@ export function TrackAboutView({
 
   return (
     <div className="track-about__view">
-      <section className="track-about__group" aria-label="Credits">
+      <section className="track-about__group" aria-label={t("credits")}>
         <p className="track-about__credits">
-          {primary.length > 0 ? <>By {joined(primary)}</> : <>Artist: <span className="track-about__unknown">{TRACK_ABOUT_UNKNOWN}</span></>}
-          {featured.length > 0 ? <> · feat. {joined(featured)}</> : null}
+          {primary.length > 0 ? <>{t.rich("by", { names: () => joined(primary) })}</> : <>{t("artist")}{" "}<span className="track-about__unknown">{say(TRACK_ABOUT_UNKNOWN)}</span></>}
+          {featured.length > 0 ? <>{" "}{t.rich("featuring", { names: () => joined(featured) })}</> : null}
         </p>
         {followId ? (
           <FollowArtistButton artistId={followId} trackId={about.trackId} source={source} />
         ) : null}
-        <p className="track-about__source">{trackAboutSourceLabel(about.artists.source)}</p>
+        <p className="track-about__source">{say(trackAboutSourceLabel(about.artists.source))}</p>
       </section>
 
       {trackNote ? (
         <figure className="track-about__group track-about__note track-about__note--track">
           <blockquote>{trackNote.text}</blockquote>
           <figcaption className="track-about__source">
-            {trackNote.name}, about this track
+            {t("noteBy", { name: trackNote.name })}
             {reportHref ? (
               <>
                 {" · "}
-                <Link className="track-about__report" href={reportHref}>Report this note</Link>
+                <Link className="track-about__report" href={reportHref}>{t("reportNote")}</Link>
               </>
             ) : null}
           </figcaption>
@@ -170,23 +175,23 @@ export function TrackAboutView({
       ) : null}
 
       {intro ? (
-        <section className="track-about__group track-about__intro" aria-label="Intro from the artist">
+        <section className="track-about__group track-about__intro" aria-label={t("introLabel")}>
           <p className="track-about__heading">
-            {intro.name} recorded an intro · {Math.round(intro.durationMs / 1000)} s
+            {t("introBy", { name: intro.name, seconds: Math.round(intro.durationMs / 1000) })}
           </p>
           <audio
             className="track-about__intro-audio"
             controls
             preload="none"
             src={getTrackIntroAudioUrl(about.trackId)}
-            aria-label={`Intro by ${intro.name}`}
+            aria-label={t("introNamed", { name: intro.name })}
           />
           <p className="track-about__source">
-            {trackAboutSourceLabel("artist_intro")}
+            {say(trackAboutSourceLabel("artist_intro"))}
             {reportHref ? (
               <>
                 {" · "}
-                <Link className="track-about__report" href={reportHref}>Report this intro</Link>
+                <Link className="track-about__report" href={reportHref}>{t("reportIntro")}</Link>
               </>
             ) : null}
           </p>
@@ -196,54 +201,54 @@ export function TrackAboutView({
       {note ? (
         <figure className="track-about__group track-about__note">
           <blockquote>{note.text}</blockquote>
-          <figcaption className="track-about__source">From {note.name}&apos;s profile</figcaption>
+          <figcaption className="track-about__source">{t("fromProfile", { name: note.name })}</figcaption>
         </figure>
       ) : null}
 
       {trackAboutGroups(about).map((group) => (
-        <section key={group.source} className="track-about__group" aria-label={group.caption}>
+        <section key={group.source} className="track-about__group" aria-label={say(group.caption)}>
           <dl className="track-about__facts">
             {group.rows.map((row) => (
               <div key={row.key} className="track-about__fact">
-                <dt>{row.label}</dt>
+                <dt>{say(row.label)}</dt>
                 <dd>
                   {row.value === null ? (
-                    <span className="track-about__unknown">{TRACK_ABOUT_UNKNOWN}</span>
+                    <span className="track-about__unknown">{say(TRACK_ABOUT_UNKNOWN)}</span>
                   ) : row.href ? (
                     <Link href={row.href}>{row.value}</Link>
                   ) : (
-                    row.value
+                    say(row.value)
                   )}
                 </dd>
               </div>
             ))}
           </dl>
-          <p className="track-about__source">{group.caption}</p>
+          <p className="track-about__source">{say(group.caption)}</p>
         </section>
       ))}
 
       {pick ? (
-        <section className="track-about__group" aria-label={trackAboutPickCaption(pick.curatedBy)}>
-          <p className="track-about__heading">{trackAboutPickCaption(pick.curatedBy)}</p>
+        <section className="track-about__group" aria-label={say(trackAboutPickCaption(pick.curatedBy))}>
+          <p className="track-about__heading">{say(trackAboutPickCaption(pick.curatedBy))}</p>
           <ul className="track-about__reasons">
-            {pick.reasons.map((reason, index) => <li key={index}>{reason}</li>)}
+            {pick.reasons.map((reason, index) => <li key={index}>{say(reason)}</li>)}
           </ul>
-          <p className="track-about__source">{trackAboutSourceLabel(about.pick.source)}</p>
+          <p className="track-about__source">{say(trackAboutSourceLabel(about.pick.source))}</p>
         </section>
       ) : null}
 
       {show ? (
-        <section className="track-about__group" aria-label="Live show">
+        <section className="track-about__group" aria-label={t("liveShow")}>
           <Link className="track-about__show" href={`/shows/${encodeURIComponent(show.id)}`}>
-            Back the show: {show.title} · {show.city}
+            {t("backShow", { title: show.title, city: show.city })}
           </Link>
-          <p className="track-about__source">{trackAboutSourceLabel(about.show.source)}</p>
+          <p className="track-about__source">{say(trackAboutSourceLabel(about.show.source))}</p>
         </section>
       ) : null}
 
       {nowPlayingLink ? (
         <Link className="track-about__show" href="/player">
-          Save it or add it to a playlist in Now Playing
+          {t("saveHint")}
         </Link>
       ) : null}
     </div>
