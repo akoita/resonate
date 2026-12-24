@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { isFileSystemAccessSupported } from "../../lib/librarySettings";
-import type { LocalTrack } from "../../lib/localLibrary";
+import { requestReadAccess, type LocalTrack } from "../../lib/localLibrary";
 import {
     addFilesOnline,
     addTracksOnline,
@@ -38,7 +38,10 @@ export function usePersonalUploads(): PersonalUploadsSnapshot & { enabled: boole
         subscribePersonalUploads, getPersonalUploadsSnapshot, getServerPersonalUploadsSnapshot,
     );
     const account = token ? userId : null;
-    useEffect(() => setPersonalUploadsAccount(account), [account]);
+    useEffect(() => {
+        setPersonalUploadsAccount(account);
+        if (account && !getPersonalUploadsSnapshot().overview) void refreshPersonalUploads();
+    }, [account]);
     return { ...snapshot, enabled: snapshot.overview?.enabled === true };
 }
 
@@ -110,7 +113,7 @@ export function AddMusicDialog({ tracks, onClose }: { tracks?: LocalTrack[]; onC
             rightsRef.current?.focus();
             return;
         }
-        if (tracks) addTracksOnline(tracks);
+        if (tracks) void requestReadAccess(tracks).then(() => addTracksOnline(tracks));
         else addFilesOnline(files);
         onClose();
     };

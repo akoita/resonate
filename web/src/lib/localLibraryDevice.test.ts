@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
         saveRemote: vi.fn(),
         getRemote: vi.fn(),
         link: vi.fn(),
+        copies: vi.fn(),
     };
 });
 
@@ -44,6 +45,7 @@ vi.mock("./api", () => ({
         constructor(message: string, readonly status: number) { super(message); }
     },
     getPersonalUploadLinkAPI: mocks.link,
+    getPersonalUploadsAPI: mocks.copies,
     listLibraryTracksAPI: mocks.listRemote,
     saveLibraryTrackAPI: mocks.saveRemote,
     getLibraryTrackAPI: mocks.getRemote,
@@ -62,6 +64,7 @@ import {
     listTracks,
     resolveTrackPlayback,
     saveTrack,
+    saveTrackForOnlineCopy,
     type LocalTrack,
 } from "./localLibrary";
 
@@ -278,10 +281,26 @@ describe("online copies of the listener's own files (#3081)", () => {
         await expect(resolveTrackPlayback(own({ onlineCopy: online() }))).resolves.toEqual({ url: null, problem: "unreachable" });
     });
 
-    it("asks the account about a cached row whose file is not here", async () => {
-        mocks.store("tracks").set("local-1", own());
-        mocks.getRemote.mockResolvedValue(apiRow({ id: "local-1", source: "local", onlineCopy: online() }));
-        await expect(getTrack("local-1")).resolves.toMatchObject({ available: true, onThisDevice: false });
+    it("asks the account once about a playlist of songs whose files are not here", async () => {
+        const ids = ["local-1", "local-2", "local-3"];
+        for (const id of ids) mocks.store("tracks").set(id, own({ id }));
+        mocks.copies.mockResolvedValue({ uploads: ids.slice(0, 2).map((trackId) => ({ ...online(), trackId })) });
+        const tracks = await Promise.all(ids.map((id) => getTrack(id)));
+        expect(tracks.map((track) => track?.available)).toEqual([true, true, false]);
+        expect(mocks.copies).toHaveBeenCalledTimes(1);
+        expect(mocks.getRemote).not.toHaveBeenCalled();
+    });
+
+    it("says whether a song is new to the account, and does not need room in the browser", async () => {
+        const full = vi.spyOn(mocks.store("tracks"), "set").mockImplementation(() => { throw new Error("QuotaExceededError"); });
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        mocks.saveRemote.mockResolvedValueOnce(apiRow({ id: "local-1", source: "local" }));
+        const tags = { title: "Song", artist: null, albumArtist: null, album: null, year: null, genre: null, duration: 60 };
+        await expect(saveTrackForOnlineCopy("t", "local-1", tags)).resolves.toMatchObject({ created: true, track: { id: "local-1" } });
+        full.mockRestore();
+        warn.mockRestore();
+        mocks.saveRemote.mockResolvedValueOnce(apiRow({ id: "local-old", source: "local" }));
+        await expect(saveTrackForOnlineCopy("t", "local-2", tags)).resolves.toMatchObject({ created: false, track: { id: "local-old" } });
     });
 
     it("shows the cover kept with the copy when this device has none", async () => {

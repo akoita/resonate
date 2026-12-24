@@ -91,6 +91,7 @@ export type StartPersonalUpload = {
   sizeBytes: number;
   durationSeconds?: number | null;
   rightsConfirmed: boolean;
+  newTrack?: boolean;
 };
 
 export type PersonalUploadView = {
@@ -241,6 +242,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
           durationSeconds: reserved,
           partCount: Math.ceil(input.sizeBytes / PERSONAL_UPLOAD_PART_BYTES),
           rightsConfirmedAt: new Date(),
+          newTrack: input.newTrack === true,
         },
         include: WITH_TRACK,
       });
@@ -376,12 +378,17 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
 
   private async sweep(): Promise<void> {
     const now = new Date();
+    const abandoned = {
+      status: "uploading",
+      updatedAt: { lt: new Date(now.getTime() - PERSONAL_UPLOAD_ABANDONED_MS) },
+    };
+    // A song that was only ever this upload goes too, unless a device has found
+    // its file in a folder since. Deleting the row detaches the upload.
+    await prisma.libraryTrack.deleteMany({
+      where: { source: "local", sourceFolder: null, personalUpload: { is: { ...abandoned, newTrack: true } } },
+    });
     await prisma.personalUpload.updateMany({
-      where: {
-        status: "uploading",
-        libraryTrackId: { not: null },
-        updatedAt: { lt: new Date(now.getTime() - PERSONAL_UPLOAD_ABANDONED_MS) },
-      },
+      where: { ...abandoned, libraryTrackId: { not: null } },
       data: { libraryTrackId: null },
     });
     // A process that died on its last try leaves the row in "processing".

@@ -27,8 +27,9 @@ import {
     discardUnsentTrack,
     getArtworkBlob,
     isLocalFileTrack,
-    listTracks,
+    listAccountFiles,
     makeArtworkThumbnail,
+    newLocalTrackId,
     readLocalFile,
     saveTrackForOnlineCopy,
     type LocalTrack,
@@ -82,6 +83,8 @@ type Job = UploadItem & {
     source: Source;
     stop: AbortController;
     uploadId?: string;
+    /** The id a new library row gets, the same on every try. */
+    newTrackId?: string;
     /** The library row this job created, taken back if the file never makes it. */
     createdTrackId?: string;
 };
@@ -99,6 +102,9 @@ const BUSY_WAIT_MS = 5_000;
 const MAX_BUSY_WAITS = 360;
 const STALL_MS = 60_000;
 
+/** Why a job was aborted, when it was not the listener who stopped it. */
+const SESSION_ENDED = "session-ended";
+
 class UploadStopped extends Error {}
 class UploadFailed extends Error {
     constructor(readonly failure: UploadFailure) {
@@ -109,6 +115,10 @@ class UploadFailed extends Error {
 let jobs: Job[] = [];
 let overview: PersonalUploadOverview | null = null;
 let account: string | null = null;
+/** Whose files are in the queue: kept while signed out, in case the same listener returns. */
+let owner: string | null = null;
+/** Room may have been made since the limits were read. */
+let overviewStale = false;
 let snapshot: PersonalUploadsSnapshot = EMPTY;
 let running = false;
 let stopPolling: (() => void) | null = null;
@@ -120,7 +130,7 @@ const listeners = new Set<() => void>();
 function publish(): void {
     snapshot = {
         overview,
-        items: jobs.map(({ key, name, sizeBytes, state, sentBytes, failure }) => ({ key, name, sizeBytes, state, sentBytes, failure })),
+        items: (account ? jobs : []).map(({ key, name, sizeBytes, state, sentBytes, failure }) => ({ key, name, sizeBytes, state, sentBytes, failure })),
     };
     guardLeaving();
     for (const listener of listeners) listener();
@@ -139,8 +149,19 @@ export function getServerPersonalUploadsSnapshot(): PersonalUploadsSnapshot {
     return EMPTY;
 }
 
+/** The session's token, only while it belongs to the account being followed. */
 function getToken(): string | null {
-    return typeof window === "undefined" ? null : localStorage.getItem("resonate.token");
+    const token = typeof window === "undefined" ? null : localStorage.getItem("resonate.token");
+    return token && account && subjectOf(token) === account ? token : null;
+}
+
+function subjectOf(token: string): unknown {
+    try {
+        const payload = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+        return (JSON.parse(atob(payload)) as { sub?: unknown }).sub;
+    } catch {
+        return null;
+    }
 }
 
 /** Leaving the page stops the files not sent yet: the browser asks first. */
@@ -157,18 +178,28 @@ function guardLeaving(): void {
 }
 
 /**
- * Follow the signed-in account. Another account, or none, never sees or
- * continues what the previous one was sending.
+ * Follow the signed-in account. Another account never sees or continues what
+ * the previous one was sending. When a session ends, sending stops, and the
+ * same listener finds the rest waiting for Try again after signing in.
  */
 export function setPersonalUploadsAccount(userId: string | null): void {
     if (userId === account) return;
     account = userId;
-    for (const job of jobs) job.stop.abort();
-    jobs = [];
     overview = null;
+    rowsByFile = null;
+    for (const job of jobs) {
+        if (job.state !== "waiting" && job.state !== "sending") continue;
+        job.stop.abort(SESSION_ENDED);
+        job.state = "failed";
+        job.failure = "signed_out";
+    }
+    if (userId && userId !== owner) {
+        jobs = [];
+        owner = userId;
+    }
     watchPreparing();
     publish();
-    if (userId) void refreshPersonalUploads();
+    if (jobs.length > 0) void refreshPersonalUploads();
 }
 
 /** Reload limits, use, and where each online copy stands. */
@@ -187,6 +218,7 @@ export async function refreshPersonalUploads(): Promise<void> {
     if (account !== forAccount) return;
     const before = new Map((overview?.uploads ?? []).map((upload) => [upload.id, upload.status]));
     overview = next;
+    overviewStale = false;
     let settled = next.uploads.some((upload) =>
         before.get(upload.id) === "processing" && upload.status !== "processing");
     const byId = new Map(next.uploads.map((upload) => [upload.id, upload]));
@@ -204,6 +236,8 @@ export async function refreshPersonalUploads(): Promise<void> {
         } else {
             job.state = "failed";
             job.failure = failureFrom(upload.failureCode);
+            // Trying again starts over, with a new upload.
+            job.uploadId = undefined;
             refused.push(job);
         }
     }
@@ -216,7 +250,7 @@ export async function refreshPersonalUploads(): Promise<void> {
 }
 
 function watchPreparing(): void {
-    const needed = jobs.some((job) => job.state === "preparing")
+    const needed = account !== null && jobs.some((job) => job.state === "preparing")
         || Boolean(overview?.uploads.some((upload) => upload.status === "processing"));
     if (needed && !stopPolling) {
         quietPolls = 0;
@@ -258,11 +292,14 @@ function enqueue(entries: Array<{ name: string; sizeBytes: number; source: Sourc
             state: failure ? "failed" : "waiting",
             sentBytes: 0,
             stop: new AbortController(),
+            uploadId: known?.uploadId,
+            newTrackId: known?.newTrackId,
             createdTrackId: known?.createdTrackId,
         };
         jobs = known ? jobs.map((other) => (other === known ? job : other)) : [...jobs, job];
         byKey.set(key, job);
     }
+    overviewStale = true;
     publish();
     void run();
 }
@@ -305,6 +342,7 @@ export function retryFailedUploads(): void {
         job.sentBytes = 0;
         job.stop = new AbortController();
     }
+    overviewStale = true;
     publish();
     void run();
 }
@@ -357,9 +395,12 @@ async function run(): Promise<void> {
 }
 
 async function findRow(key: string): Promise<LocalTrack | undefined> {
-    rowsByFile ??= new Map((await listTracks())
-        .filter((track) => isLocalFileTrack(track) && track.sourcePath && track.fileSize)
-        .map((track) => [fileKey(track.sourcePath!, track.fileSize!), track]));
+    if (!rowsByFile) {
+        const rows = await listAccountFiles(requireToken());
+        rowsByFile = new Map(rows
+            .filter((track) => track.sourcePath && track.fileSize)
+            .map((track) => [fileKey(track.sourcePath!, track.fileSize!), track]));
+    }
     return rowsByFile.get(key);
 }
 
@@ -368,6 +409,7 @@ function nextWaiting(): Job | undefined {
 }
 
 async function send(job: Job): Promise<void> {
+    const { stop } = job;
     job.state = "sending";
     publish();
     try {
@@ -377,7 +419,11 @@ async function send(job: Job): Promise<void> {
         notifyLibraryTracksChanged();
         await refreshPersonalUploads();
     } catch (error) {
-        if (job.stop.signal.aborted) {
+        if (stop.signal.reason === SESSION_ENDED) {
+            // Already marked, and perhaps waiting again by now.
+            return;
+        }
+        if (stop.signal.aborted) {
             await takeBack(job);
         } else {
             job.state = "failed";
@@ -401,11 +447,13 @@ async function takeBack(job: Job): Promise<void> {
 }
 
 async function takeBackRow(job: Job): Promise<void> {
-    if (!job.createdTrackId) return;
+    const token = getToken();
+    if (!job.createdTrackId || !token) return;
     const trackId = job.createdTrackId;
     job.createdTrackId = undefined;
+    job.newTrackId = undefined;
     rowsByFile?.delete(job.key);
-    await discardUnsentTrack(trackId).catch(() => undefined);
+    await discardUnsentTrack(token, trackId).catch(() => undefined);
 }
 
 async function sendFile(job: Job): Promise<PersonalUpload> {
@@ -417,6 +465,7 @@ async function sendFile(job: Job): Promise<PersonalUpload> {
         sizeBytes: blob.size,
         ...(durationSeconds ? { durationSeconds } : {}),
         rightsConfirmed: true,
+        ...(job.createdTrackId ? { newTrack: true } : {}),
     });
     job.uploadId = upload.id;
     if (upload.status !== "uploading") return upload;
@@ -471,19 +520,26 @@ async function prepare(job: Job): Promise<{ blob: Blob; track: LocalTrack; cover
 
     const { file } = job.source;
     if (!(await isReadable(file))) throw new UploadFailed("unreadable");
-    const existing = await findRow(job.key);
+    const { signal } = job.stop;
+    let existing: LocalTrack | undefined;
+    try {
+        existing = await persist(signal, () => findRow(job.key));
+    } catch (error) {
+        throw translated(error);
+    }
     if (existing) return { blob: file, track: existing, cover: usableCover(await getArtworkBlob(existing)) };
 
     const { artworkBlob, ...tags } = await extractMetadata(file);
     const seconds = tags.duration ?? 0;
     if (overview && seconds > overview.maxTrackSeconds) throw new UploadFailed("too_long");
-    if (overview && overview.usedSeconds + seconds > overview.limitSeconds) throw new UploadFailed("over_limit");
-    if (job.stop.signal.aborted) throw new UploadStopped();
+    if (!fits(seconds) && overviewStale) await refreshPersonalUploads();
+    if (!fits(seconds)) throw new UploadFailed("over_limit");
     const rawName = file.name.replace(/\.[^/.]+$/, "");
     const cover = artworkBlob ? await makeArtworkThumbnail(artworkBlob) : null;
-    let track: LocalTrack;
+    const newTrackId = (job.newTrackId ??= newLocalTrackId());
+    let saved: Awaited<ReturnType<typeof saveTrackForOnlineCopy>>;
     try {
-        track = await persist(job.stop.signal, () => saveTrackForOnlineCopy({
+        saved = await persist(signal, () => saveTrackForOnlineCopy(requireToken(), newTrackId, {
             ...tags,
             title: tags.title && tags.title !== rawName ? tags.title : titleFromFileName(file.name),
             sourcePath: file.name,
@@ -492,9 +548,15 @@ async function prepare(job: Job): Promise<{ blob: Blob; track: LocalTrack; cover
     } catch (error) {
         throw translated(error);
     }
-    job.createdTrackId = track.id;
+    const { track, created } = saved;
+    if (created) job.createdTrackId = track.id;
     rowsByFile?.set(job.key, track);
     return { blob: file, track, cover: usableCover(cover) };
+}
+
+/** Whether this much music fits, as far as this side knows. */
+function fits(seconds: number): boolean {
+    return !overview || overview.usedSeconds + seconds <= overview.limitSeconds;
 }
 
 function usableCover(cover: Blob | null): Blob | null {

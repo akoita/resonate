@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     remove: vi.fn(),
     put: vi.fn(),
     rows: [] as unknown[],
+    list: vi.fn(),
     save: vi.fn(),
     discard: vi.fn(),
     metadata: vi.fn(),
@@ -25,7 +26,8 @@ vi.mock("./api", async () => ({
 }));
 vi.mock("./localLibrary", () => ({
     isLocalFileTrack: (track: { source?: string }) => track.source === "local",
-    listTracks: async () => mocks.rows,
+    listAccountFiles: mocks.list,
+    newLocalTrackId: () => "row-1",
     saveTrackForOnlineCopy: mocks.save,
     discardUnsentTrack: mocks.discard,
     getArtworkBlob: async () => null,
@@ -50,6 +52,8 @@ import {
     summarizeUploads,
 } from "./personalUploads";
 
+const tokenOf = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`;
+const TOKEN = tokenOf("user-1");
 const PART = 4;
 const refusal = (status: number, code: string, extra = {}) => new ApiRequestError(code, status, { code, ...extra });
 const file = (name: string, content = "12345678") => new File([content], name, { type: "audio/mpeg" });
@@ -68,6 +72,7 @@ const untilStopped = (_url: string, _part: Blob, { signal }: { signal: AbortSign
     new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new TypeError("Failed to fetch"))));
 
 let windowEvents: string[];
+let session: string | null;
 
 beforeEach(async () => {
     vi.useFakeTimers();
@@ -77,22 +82,26 @@ beforeEach(async () => {
         addEventListener: (type: string) => windowEvents.push(`+${type}`),
         removeEventListener: (type: string) => windowEvents.push(`-${type}`),
     });
-    vi.stubGlobal("localStorage", { getItem: () => "token" });
+    session = TOKEN;
+    vi.stubGlobal("localStorage", { getItem: () => session });
+    mocks.list.mockImplementation(async () => mocks.rows);
     mocks.rows = [];
     mocks.overview.mockResolvedValue(limits());
     mocks.metadata.mockResolvedValue({ title: "Song", artist: "A", duration: 60, artworkBlob: null });
-    mocks.save.mockImplementation(async (tags: object) => ({ id: "row-1", source: "local", ...tags }));
+    mocks.save.mockImplementation(async (_token: string, id: string, tags: object) =>
+        ({ track: { id, source: "local", ...tags }, created: true }));
     mocks.discard.mockResolvedValue(undefined);
     mocks.start.mockResolvedValue(upload());
     mocks.put.mockImplementation(async (url: string) => ({ receivedParts: Number(url.split("/").pop()) + 1 }));
     mocks.complete.mockResolvedValue(upload({ status: "processing", receivedParts: 2 }));
     mocks.remove.mockResolvedValue(null);
     setPersonalUploadsAccount("user-1");
-    await settle();
+    await refreshPersonalUploads();
     mocks.overview.mockResolvedValue(limits({ uploads: [upload({ status: "processing" })] }));
 });
 
 afterEach(() => {
+    setPersonalUploadsAccount("nobody");
     setPersonalUploadsAccount(null);
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -116,8 +125,8 @@ describe("sending files", () => {
         addFilesOnline([file("01 - song.mp3")]);
         await settle();
 
-        expect(mocks.save.mock.calls[0]![0]).toMatchObject({ title: "Song", sourcePath: "01 - song.mp3", fileSize: 8 });
-        expect(mocks.start).toHaveBeenCalledWith("token", { trackId: "row-1", sizeBytes: 8, durationSeconds: 60, rightsConfirmed: true });
+        expect(mocks.save.mock.calls[0]![2]).toMatchObject({ title: "Song", sourcePath: "01 - song.mp3", fileSize: 8 });
+        expect(mocks.start).toHaveBeenCalledWith(TOKEN, { trackId: "row-1", sizeBytes: 8, durationSeconds: 60, rightsConfirmed: true, newTrack: true });
         expect(mocks.put.mock.calls.map(([url]) => url)).toEqual([
             "https://api.test/library/uploads/up-1/parts/0", "https://api.test/library/uploads/up-1/parts/1",
         ]);
@@ -192,7 +201,7 @@ describe("sending files", () => {
         addFilesOnline([file("song.mp3")]);
         await settle();
         expect(states()).toEqual([["song.mp3", "failed", "over_limit"]]);
-        expect(mocks.discard).toHaveBeenCalledWith("row-1");
+        expect(mocks.discard).toHaveBeenCalledWith(TOKEN, "row-1");
     });
 
     it("does not create a song that would not fit", async () => {
@@ -209,7 +218,7 @@ describe("sending files", () => {
         addFilesOnline([file("song.mp3")]);
         await settle();
         expect(states()).toEqual([["song.mp3", "failed", "not_audio"]]);
-        expect(mocks.discard).toHaveBeenCalledWith("row-1");
+        expect(mocks.discard).toHaveBeenCalledWith(TOKEN, "row-1");
     });
 
     it("stops: the file being sent is taken back, the others are not started", async () => {
@@ -221,8 +230,8 @@ describe("sending files", () => {
         await settle();
         expect(states()).toEqual([]);
         expect(mocks.start).toHaveBeenCalledTimes(1);
-        expect(mocks.remove).toHaveBeenCalledWith("token", "up-1");
-        expect(mocks.discard).toHaveBeenCalledWith("row-1");
+        expect(mocks.remove).toHaveBeenCalledWith(TOKEN, "up-1");
+        expect(mocks.discard).toHaveBeenCalledWith(TOKEN, "row-1");
         expect(windowEvents.at(-1)).toBe("-beforeunload");
     });
 
@@ -233,6 +242,80 @@ describe("sending files", () => {
         setPersonalUploadsAccount("user-2");
         expect(getPersonalUploadsSnapshot()).toEqual({ overview: null, items: [] });
         await settle();
+    });
+
+    it("never sends one listener's files with another's session, even before the app notices", async () => {
+        mocks.save.mockImplementationOnce(async () => {
+            session = tokenOf("user-2");
+            throw new TypeError("Failed to fetch");
+        });
+        addFilesOnline([file("private.mp3"), file("private-2.mp3")]);
+        await settle(2_000);
+        expect(states().map(([, state, failure]) => [state, failure])).toEqual([["failed", "signed_out"], ["failed", "signed_out"]]);
+        expect(mocks.save).toHaveBeenCalledTimes(1);
+        expect(mocks.start).not.toHaveBeenCalled();
+    });
+
+    it("keeps the rest of a batch for the same listener when their session ends", async () => {
+        mocks.put.mockImplementationOnce(untilStopped);
+        addFilesOnline([file("one.mp3"), file("two.mp3")]);
+        await settle();
+        session = null;
+        setPersonalUploadsAccount(null);
+        expect(getPersonalUploadsSnapshot().items).toEqual([]);
+        await settle();
+
+        session = TOKEN;
+        setPersonalUploadsAccount("user-1");
+        await settle();
+        expect(states()).toEqual([["one.mp3", "failed", "signed_out"], ["two.mp3", "failed", "signed_out"]]);
+        expect(mocks.remove).not.toHaveBeenCalled();
+        retryFailedUploads();
+        await settle();
+        expect(states().map(([, state]) => state)).toEqual(["preparing", "preparing"]);
+    });
+
+    it("sees the room the listener made before trying again", async () => {
+        mocks.overview.mockResolvedValue(limits({ usedSeconds: 35_990 }));
+        await refreshPersonalUploads();
+        addFilesOnline([file("song.mp3")]);
+        await settle();
+        expect(states()[0]![2]).toBe("over_limit");
+        mocks.overview.mockResolvedValue(limits({ uploads: [upload({ status: "processing" })] }));
+        retryFailedUploads();
+        await settle();
+        expect(states()[0]![1]).toBe("preparing");
+    });
+
+    it("never takes a known song for a new one because the library did not answer", async () => {
+        mocks.list.mockRejectedValueOnce(new ApiRequestError("down", 503, null));
+        mocks.rows = [{ id: "row-9", source: "local", title: "My title", sourcePath: "song.mp3", fileSize: 8, duration: 60 }];
+        mocks.start.mockRejectedValue(refusal(409, "over_limit"));
+        addFilesOnline([file("song.mp3")]);
+        await settle(1_000);
+        expect(mocks.start.mock.calls[0]![1]).toEqual({ trackId: "row-9", sizeBytes: 8, durationSeconds: 60, rightsConfirmed: true });
+        expect(mocks.save).not.toHaveBeenCalled();
+        expect(mocks.discard).not.toHaveBeenCalled();
+    });
+
+    it("leaves a song the account already had when its file is refused", async () => {
+        mocks.save.mockImplementation(async (_token: string, _id: string, tags: object) =>
+            ({ track: { id: "row-9", source: "local", ...tags }, created: false }));
+        mocks.start.mockRejectedValue(refusal(409, "over_limit"));
+        addFilesOnline([file("song.mp3")]);
+        await settle();
+        expect(mocks.discard).not.toHaveBeenCalled();
+    });
+
+    it("takes the song back again when a second try is refused before it starts", async () => {
+        mocks.overview.mockResolvedValue(limits({ uploads: [upload({ status: "failed", failureCode: "processing_failed" })] }));
+        addFilesOnline([file("song.mp3")]);
+        await settle();
+        mocks.start.mockRejectedValue(refusal(503, "service_full"));
+        retryFailedUploads();
+        await settle();
+        expect(states()).toEqual([["song.mp3", "failed", "service_full"]]);
+        expect(mocks.discard).toHaveBeenCalledTimes(2);
     });
 });
 

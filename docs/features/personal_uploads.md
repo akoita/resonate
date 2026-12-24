@@ -28,6 +28,7 @@ on any of their devices, next to artists' releases.
 | It is never counted as a play, never paid, never in charts, search, recommendations or AI features | A listener's own file must not take anything from artists' releases |
 | Limited in hours of music, not megabytes | The same promise whatever the file format |
 | Going over the limit stops new uploads and deletes nothing | Nobody loses music because a setting changed |
+| A song made for an upload that is never finished leaves the library with it, after a day | `newTrack`; a row a folder scan has found since stays |
 | The listener confirms, for each upload, that they may keep a personal copy | Stored as `rightsConfirmedAt` |
 
 Limits: 10 hours per listener, 200 MB and 3 hours per file, and a total for the

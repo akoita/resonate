@@ -468,7 +468,7 @@ export default function SettingsPage() {
                                     <strong>This browser can&apos;t link folders on your computer.</strong>
                                     <p>
                                         Use Chrome, Edge{surfaces.desktopApp ? ", another Chromium-based browser, or the Resonate desktop app" : " or another Chromium-based browser"}{" "}
-                                        to add your own music. Your local files never leave your device.
+                                        to link a folder.{surfaces.personalUploads ? " In this browser, choose Add music in your Library to play your own songs." : ""}
                                     </p>
                                 </div>
                             </div>
@@ -486,9 +486,9 @@ export default function SettingsPage() {
                                         </p>
                                         <p className="settings-copy">
                                             Your files stay on your devices. Resonate links to them and reads them
-                                            when you press play; it never uploads or copies the audio. Your library
-                                            list follows your account, so a file plays on any device where you add
-                                            the folder that holds it.
+                                            when you press play; nothing is sent to Resonate unless you choose Play on
+                                            all my devices. Your library list follows your account, so a file also plays
+                                            on any device where you add the folder that holds it.
                                         </p>
                                     </div>
                                     <Button variant="primary" onClick={handleAddFolder} disabled={scanning}>

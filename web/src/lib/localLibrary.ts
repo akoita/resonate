@@ -22,6 +22,7 @@ import {
     saveLibraryTracksAPI,
     listLibraryTracksAPI,
     getLibraryTrackAPI,
+    getPersonalUploadsAPI,
     deleteLibraryTrackAPI,
     deleteLibraryTracksAPI,
     ApiRequestError,
@@ -32,6 +33,7 @@ import {
     getReleaseArtworkUrl,
     getReleaseTrackStreamUrl,
     API_BASE,
+    type PersonalUpload,
     type Track as CatalogTrack,
 } from "./api";
 import type { LocalTrack, TrackPlayback } from "../shared/player/track";
@@ -39,6 +41,7 @@ import { sanitizeStemUrl } from "./urlUtils";
 import { notifyLibraryTracksChanged } from "./libraryTracksEvents";
 import { catalogTrackIdOf, isLocalFileTrack } from "./trackIdentity";
 import { onlineCopyUrl } from "./onlineCopyLinks";
+import { getUniqueLibrarySourceHandles } from "./librarySettings";
 
 const isMixerStemType = (type?: string | null) => {
     const normalized = type?.trim().toLowerCase();
@@ -247,6 +250,10 @@ export async function makeArtworkThumbnail(blob: Blob): Promise<Blob> {
     }
 }
 
+export function newLocalTrackId(): string {
+    return `local_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+}
+
 /**
  * Save a local track (from a folder scan) to the library.
  *
@@ -259,7 +266,7 @@ export async function saveTrack(
     metadata: Omit<LocalTrack, "id" | "blobKey" | "artworkKey" | "createdAt" | "source">,
     artworkBlob?: Blob | null
 ): Promise<LocalTrack> {
-    const id = `local_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+    const id = newLocalTrackId();
 
     let artworkKey: string | null = null;
     if (artworkBlob) {
@@ -303,13 +310,14 @@ export async function saveTrack(
  * copy hangs on it. Adding a file by hand also undoes an earlier removal.
  */
 export async function saveTrackForOnlineCopy(
+    token: string,
+    /** From {@link newLocalTrackId}. The same one on every try, so a lost answer is recognised. */
+    id: string,
     metadata: Omit<LocalTrack, "id" | "blobKey" | "artworkKey" | "createdAt" | "source">,
     thumbnail?: Blob | null,
-): Promise<LocalTrack> {
-    const token = getToken();
-    if (!token) throw new Error("Sign in to add music");
+): Promise<{ track: LocalTrack; created: boolean }> {
     const draft: LocalTrack = {
-        id: `local_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+        id,
         ...metadata,
         source: "local",
         createdAt: new Date().toISOString(),
@@ -317,25 +325,45 @@ export async function saveTrackForOnlineCopy(
     };
     const saved = await saveLibraryTrackAPI(token, localTrackToApi(draft, "local"));
     const track: LocalTrack = { ...draft, id: saved.id };
-    if (thumbnail) {
-        track.artworkKey = `artwork_${track.id}`;
-        await artworkStore.setItem(track.artworkKey, thumbnail);
+    try {
+        if (thumbnail) {
+            const artworkKey = `artwork_${track.id}`;
+            await artworkStore.setItem(artworkKey, thumbnail);
+            track.artworkKey = artworkKey;
+        }
+        await trackStore.setItem(track.id, track);
+        const omissionKey = localSourceKey(track);
+        if (omissionKey) await omissionStore.removeItem(omissionKey);
+    } catch (error) {
+        // A full or blocked browser store costs this device its cover, not the song.
+        console.warn("[Library] Could not keep a new song on this device:", error);
     }
-    await trackStore.setItem(track.id, track);
-    const omissionKey = localSourceKey(track);
-    if (omissionKey) await omissionStore.removeItem(omissionKey);
-    return { ...withPresence(track, false), onlineCopy: saved.onlineCopy ?? null };
+    return {
+        track: { ...withPresence(track, false), onlineCopy: saved.onlineCopy ?? null },
+        // The account keeps its own id for a file it already knew.
+        created: saved.id === id,
+    };
+}
+
+/**
+ * The account's own files, straight from the account. Unlike {@link listTracks}
+ * it fails when the account cannot answer, so a file is never taken for new
+ * because of a passing problem.
+ */
+export async function listAccountFiles(token: string): Promise<LocalTrack[]> {
+    const rows = await listLibraryTracksAPI(token, "local");
+    return rows.map(apiTrackToLocal);
 }
 
 /** The cover this device keeps for a local track, if any. */
 export async function getArtworkBlob(track: LocalTrack): Promise<Blob | null> {
-    return track.artworkKey ? artworkStore.getItem<Blob>(track.artworkKey) : null;
+    const artworkKey = track.artworkKey ?? (await trackStore.getItem<LocalTrack>(track.id))?.artworkKey;
+    return artworkKey ? artworkStore.getItem<Blob>(artworkKey) : null;
 }
 
 /** Take back a library row whose file never made it online. */
-export async function discardUnsentTrack(trackId: string): Promise<void> {
-    const token = getToken();
-    if (token) await deleteLibraryTrackAPI(trackId, token);
+export async function discardUnsentTrack(token: string, trackId: string): Promise<void> {
+    await deleteLibraryTrackAPI(trackId, token);
     await removeCachedTrack(trackId);
 }
 
@@ -556,6 +584,33 @@ async function fetchLocalRow(id: string): Promise<LocalTrack | null> {
     }
 }
 
+const ONLINE_COPIES_MS = 5_000;
+let onlineCopies: { token: string; at: number; byTrack: Promise<Map<string, PersonalUpload>> } | null = null;
+
+/**
+ * Every online copy of the account by library row, in one request that is
+ * shared for a moment: a playlist asks about each of its songs at once.
+ */
+async function listOnlineCopies(): Promise<Map<string, PersonalUpload> | null> {
+    const token = getToken();
+    if (!token) return null;
+    if (!onlineCopies || onlineCopies.token !== token || Date.now() - onlineCopies.at > ONLINE_COPIES_MS) {
+        onlineCopies = {
+            token,
+            at: Date.now(),
+            byTrack: getPersonalUploadsAPI(token).then(({ uploads }) =>
+                new Map(uploads.map((upload) => [upload.trackId, upload]))),
+        };
+    }
+    const asked = onlineCopies;
+    try {
+        return await asked.byTrack;
+    } catch {
+        if (onlineCopies === asked) onlineCopies = null;
+        return null;
+    }
+}
+
 /** Ids of local tracks this device can reach (linked file or legacy copy). */
 async function listDeviceTrackIds(): Promise<Set<string>> {
     const ids = new Set<string>(await fileHandleStore.keys());
@@ -649,8 +704,8 @@ export async function getTrack(id: string): Promise<LocalTrack | null> {
         const known = await withDeviceAvailability(await enrichStemTrackUrl(localTrack));
         if (!isLocalFileTrack(known) || known.onThisDevice) return known;
         // The file is not here: only the account knows whether it is online.
-        const row = await fetchLocalRow(id);
-        return row ? withPresence({ ...known, onlineCopy: row.onlineCopy }, false) : known;
+        const copies = await listOnlineCopies();
+        return copies ? withPresence({ ...known, onlineCopy: copies.get(id) ?? null }, false) : known;
     }
 
     // Fallback 1: try Library API
@@ -845,7 +900,7 @@ type ReadPermissionHandle = FileSystemFileHandle & {
     requestPermission?: (descriptor: { mode: "read" }) => Promise<PermissionState>;
 };
 
-async function ensureReadPermission(handle: ReadPermissionHandle): Promise<boolean> {
+async function ensureReadPermission(handle: Pick<ReadPermissionHandle, "queryPermission" | "requestPermission">): Promise<boolean> {
     if (typeof handle.queryPermission !== "function") return true;
     if ((await handle.queryPermission({ mode: "read" })) === "granted") return true;
     if (typeof handle.requestPermission !== "function") return false;
@@ -925,6 +980,21 @@ async function resolveLocalFileUrl(track: LocalTrack): Promise<TrackPlayback> {
         }
     }
     return (await resolveOnlineCopy(track)) ?? { url: null, problem: "other_device" };
+}
+
+/**
+ * Ask once for the folders that hold these files, while the listener's click
+ * still counts: browsers refuse to ask later, when a file's turn comes.
+ */
+export async function requestReadAccess(tracks: readonly LocalTrack[]): Promise<void> {
+    const wanted = new Set(tracks.map((track) => track.sourceFolder).filter(Boolean));
+    try {
+        for (const folder of await getUniqueLibrarySourceHandles()) {
+            if (wanted.has(folder.name)) await ensureReadPermission(folder);
+        }
+    } catch {
+        // Each file is still asked for when it is read.
+    }
 }
 
 /** The listener's file itself, when this device can read it; asks for permission if needed. */

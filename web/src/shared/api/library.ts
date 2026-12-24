@@ -65,7 +65,7 @@ export function createLibraryApi({ request }: ApiContext) {
     /** Opens an upload for one of the listener's own files, or returns the one already open. */
     startPersonalUploadAPI(
       token: string,
-      input: { trackId: string; sizeBytes: number; durationSeconds?: number; rightsConfirmed: true },
+      input: { trackId: string; sizeBytes: number; durationSeconds?: number; rightsConfirmed: true; newTrack?: boolean },
     ) {
       return request<PersonalUpload>(
         "/library/uploads",

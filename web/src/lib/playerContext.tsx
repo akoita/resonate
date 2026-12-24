@@ -550,6 +550,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const isSeekingRef = useRef(false);
     const currentTrackIdRef = useRef<string | null>(null);
     const currentTrackUrlRef = useRef<string | null>(null);
+    /** Where a track whose address stopped working goes on from, once it plays again. */
+    const resumeAtRef = useRef<{ trackId: string; position: number } | null>(null);
     const pendingSeekTimeRef = useRef<number | null>(null);
     const authTokenRef = useRef<string | null>(token);
     const playbackCompletedTrackRef = useRef<string | null>(null);
@@ -925,6 +927,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
+        // The same online copy on a new address goes on from where it was.
+        const renewed = currentTrackIdRef.current === track.id && !audioRef.current.ended
+            && isOnlineCopyUrl(url) && isOnlineCopyUrl(currentTrackUrlRef.current);
+        const resumeAt = renewed
+            ? audioRef.current.currentTime
+            : resumeAtRef.current?.trackId === track.id ? resumeAtRef.current.position : 0;
+        resumeAtRef.current = null;
+
         // Save current time before changing src
         const savedTime = audioRef.current.currentTime;
         const wasPlaying = !audioRef.current.paused;
@@ -937,8 +947,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         audioRef.current.load();
         currentTrackUrlRef.current = url;
 
+        if (resumeAt > 1) {
+            const audio = audioRef.current;
+            audio.addEventListener("loadedmetadata", () => {
+                if (currentTrackUrlRef.current === url) audio.currentTime = resumeAt;
+            }, { once: true });
+            void safePlay();
         // If we had a valid position and it wasn't near the start, try to restore it
-        if (savedTime > 1 && audioRef.current.duration && savedTime < audioRef.current.duration) {
+        } else if (savedTime > 1 && audioRef.current.duration && savedTime < audioRef.current.duration) {
             // Wait for metadata to load, then restore position
             const restorePosition = () => {
                 if (audioRef.current && audioRef.current.readyState >= 1) {
@@ -1456,6 +1472,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             const playback = repeated ? null : await resolveTrackPlayback(track);
             if (requestId !== playbackRequestRef.current || currentTrackUrlRef.current !== failedUrl) return;
             if (!playback?.url) {
+                // Pressing play again starts afresh, from the same second.
+                resumeAtRef.current = { trackId: track.id, position };
+                currentTrackIdRef.current = null;
                 currentTrackUrlRef.current = null;
                 setIsPlaying(false);
                 addToast({

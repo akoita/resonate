@@ -586,6 +586,7 @@ function LibraryPageContent() {
             if (ids.length === 1) await deleteTrack(ids[0], removalRequest.tracks[0]);
             else await deleteTracks(ids, removalRequest.tracks);
             const removed = new Set(ids);
+            if (removalRequest.tracks.some(track => track.onlineCopy)) void refreshPersonalUploads();
             setTracks(previous => previous.filter(track => !removed.has(track.id)));
             setSelectedTrackIds(previous => new Set([...previous].filter(id => !removed.has(id))));
             setArtworkUrls(previous => new Map([...previous].filter(([id]) => !removed.has(id))));
