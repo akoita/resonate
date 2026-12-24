@@ -124,6 +124,7 @@ const MIGRATED_FILES = [
   "src/components/legal/LegalFooter.tsx",
   "src/components/library/AddToPlaylistModal.tsx",
   "src/components/library/AlbumLookup.tsx",
+  "src/components/library/AlsoOnResonate.tsx",
   "src/components/library/LocalFileDialogs.tsx",
   "src/components/library/OtherDeviceFilesNotice.tsx",
   "src/components/library/OwnMusic.tsx",
