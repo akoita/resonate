@@ -280,7 +280,6 @@ import {
 } from "../../lib/lyria4Comparison";
 import {
   guessSectionKinds,
-  REMIX_SECTION_KIND_LABELS,
 } from "../../lib/remixSectionKinds";
 import {
   DELETE_VERSION_CONFIRM_MESSAGE,
@@ -2831,7 +2830,7 @@ export function RemixStudioEditor({
       bars: take.bars,
       replacesPartId:
         target.kind === "replace" || target.kind === "current" ? target.part.id : null,
-      label: t("editor.auditioning", { isNumber: (number !== null) ? "yes" : "no", number: number ?? 0, partLaneName: partLaneName(role) }),
+      label: t("editor.auditioning", { isNumber: (number !== null) ? "yes" : "no", number: number ?? 0, partLaneName: say(partLaneName(role)) }),
     });
     // A solo would hide the take; the arrangement is what it plays over.
     setSoloStemId(null);
@@ -2883,7 +2882,7 @@ export function RemixStudioEditor({
       addToast({
         type: "success",
         title: t("editor.takeSwapped"),
-        message: t("editor.takeSwappedBody", { partLaneName: partLaneName(role), takeName }),
+        message: t("editor.takeSwappedBody", { partLaneName: say(partLaneName(role)), takeName }),
       });
       return;
     }
@@ -2892,7 +2891,7 @@ export function RemixStudioEditor({
     );
     addToast({
       type: "success",
-      title: t("editor.partAdded", { partLaneName: partLaneName(role) }),
+      title: t("editor.partAdded", { partLaneName: say(partLaneName(role)) }),
       message: t("editor.partAddedBody"),
     });
   };
@@ -3087,7 +3086,7 @@ export function RemixStudioEditor({
     return sectionGrid.sections.map((_, index) => {
       const kind = lyria4SectionKinds?.[index];
       const kindPrefix =
-        kind && kind !== "section" ? `${REMIX_SECTION_KIND_LABELS[kind]} · ` : "";
+        kind && kind !== "section" ? `${t("lanes.kind", { kind })} · ` : "";
       const barLabel = labels[index] ?? String(index + 1);
       return {
         index,
@@ -5314,8 +5313,8 @@ export function RemixStudioEditor({
       />
       <ConfirmDialog
         isOpen={confirmDeleteTakeId !== null}
-        title={DELETE_TAKE_CONFIRM_TITLE}
-        message={DELETE_TAKE_CONFIRM_MESSAGE}
+        title={say(DELETE_TAKE_CONFIRM_TITLE)}
+        message={say(DELETE_TAKE_CONFIRM_MESSAGE)}
         confirmLabel={t("editor.deleteTake")}
         cancelLabel={t("editor.keepIt")}
         variant="danger"
