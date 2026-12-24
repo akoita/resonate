@@ -1,3 +1,4 @@
+import { testTranslator } from "../../i18n/testTranslator";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +8,8 @@ import {
   roomAccessLockedReason,
   roomAccessModelLabel,
 } from "./roomAccess";
+
+const tCommunity = testTranslator("Community");
 
 describe("room access classifiers", () => {
   it("maps artist room types to access models", () => {
@@ -22,11 +25,11 @@ describe("room access classifiers", () => {
 
 describe("room access vocabulary", () => {
   it("exposes one label and one privacy-forward reason per model", () => {
-    expect(roomAccessModelLabel("holder")).toBe("Holder");
-    expect(roomAccessModelLabel("support")).toBe("Support");
-    expect(roomAccessLockedReason("holder")).toContain("holdings stay private");
-    expect(roomAccessLockedReason("support")).toContain("pledge and wallet stay private");
-    expect(roomAccessLockedReason("consent")).toContain("Settings");
+    expect(roomAccessModelLabel("holder", tCommunity)).toBe("Holder");
+    expect(roomAccessModelLabel("support", tCommunity)).toBe("Support");
+    expect(roomAccessLockedReason("holder", tCommunity)).toContain("holdings stay private");
+    expect(roomAccessLockedReason("support", tCommunity)).toContain("pledge and wallet stay private");
+    expect(roomAccessLockedReason("consent", tCommunity)).toContain("Settings");
   });
 });
 

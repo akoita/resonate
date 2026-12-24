@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import {
@@ -18,12 +19,14 @@ import {
 } from "../../../lib/takedownForm";
 import styles from "../../../components/takedown/TakedownReportForm.module.css";
 import { activeLocale } from "../../../i18n/format";
+import { useKnownText } from "../../../i18n/CatalogProvider";
 
 /**
  * Notices filed about the signed-in creator's tracks, with the decision and
  * the reviewer's reasons, and a counter-notice form for each open one (#2664).
  */
 function NoticesList() {
+  const t = useTranslations("Notices");
   const { token, sessionChecked } = useAuth();
   const highlighted = useSearchParams().get("id");
   const [notices, setNotices] = useState<CreatorTakedownNotice[] | null>(null);
@@ -36,9 +39,9 @@ function NoticesList() {
       setNotices(data);
       setLoadError(null);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Your notices could not be loaded.");
+      setLoadError(error instanceof Error ? error.message : t("loadFailed"));
     }
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => {
     if (!sessionChecked || !token) return;
@@ -48,26 +51,26 @@ function NoticesList() {
         if (!cancelled) setNotices(data);
       })
       .catch((error) => {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Your notices could not be loaded.");
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : t("loadFailed"));
       });
     return () => {
       cancelled = true;
     };
-  }, [sessionChecked, token]);
+  }, [sessionChecked, token, t]);
 
   if (loadError) {
     return (
       <p className={styles.alert} role="alert">
         {loadError}{" "}
         <button type="button" className={styles.button} onClick={() => void load()}>
-          Try again
+          {t("tryAgain")}
         </button>
       </p>
     );
   }
-  if (!notices) return <p className={styles.hint}>Loading your notices…</p>;
+  if (!notices) return <p className={styles.hint}>{t("loading")}</p>;
   if (notices.length === 0) {
-    return <p className={styles.hint}>No one has filed a notice about your tracks.</p>;
+    return <p className={styles.hint}>{t("none")}</p>;
   }
   return (
     <div className={styles.form}>
@@ -87,6 +90,8 @@ function NoticeCard({
   highlighted: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("Notices");
   const { token } = useAuth();
   const id = useId();
   const [text, setText] = useState("");
@@ -97,7 +102,7 @@ function NoticeCard({
     event.preventDefault();
     if (!token || sending) return;
     if (!text.trim()) {
-      setError("Explain why the content should stay, for example the licence or agreement you hold.");
+      setError(t("explainFirst"));
       return;
     }
     setSending(true);
@@ -107,7 +112,7 @@ function NoticeCard({
       setText("");
       await onChanged();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The counter-notice could not be sent.");
+      setError(reason instanceof Error ? reason.message : t("sendFailed"));
     } finally {
       setSending(false);
     }
@@ -120,25 +125,23 @@ function NoticeCard({
       style={highlighted ? { borderColor: "var(--color-accent)" } : undefined}
     >
       <h2 id={`${id}-title`} className={styles.legend} style={{ margin: 0, padding: 0 }}>
-        &ldquo;{notice.trackTitle}&rdquo; on <Link href={`/release/${notice.releaseId}`}>{notice.releaseTitle}</Link>
+        {t.rich("trackOn", { trackTitle: notice.trackTitle, releaseTitle: notice.releaseTitle, link: (chunks) => <Link href={`/release/${notice.releaseId}`}>{chunks}</Link> })}
       </h2>
       <p className={styles.hint}>
-        Reference {shortReference(notice.id)} · Reason: {takedownCategoryLabel(notice.category)} · Filed{" "}
-        {new Date(notice.createdAt).toLocaleDateString(activeLocale())}
+        {t("meta", { reference: shortReference(notice.id), takedownCategoryLabel: say(takedownCategoryLabel(notice.category)), localeDateString: new Date(notice.createdAt).toLocaleDateString(activeLocale()) })}
       </p>
       <p>
-        <strong>{TAKEDOWN_STATUS_LABELS[notice.status] ?? notice.status}</strong>
+        <strong>{say(TAKEDOWN_STATUS_LABELS[notice.status] ?? notice.status)}</strong>
       </p>
-      {notice.statementOfReasons && <p>Reviewer&rsquo;s reasons: {notice.statementOfReasons}</p>}
-      {notice.counterNotice && <p>Your counter-notice: {notice.counterNotice}</p>}
+      {notice.statementOfReasons && <p>{t("reasons", { statementOfReasons: notice.statementOfReasons })}</p>}
+      {notice.counterNotice && <p>{t("yourCounter", { counterNotice: notice.counterNotice })}</p>}
       {notice.canCounter && (
         <form className={styles.field} onSubmit={send} noValidate>
           <label className={styles.label} htmlFor={`${id}-counter`}>
-            Send a counter-notice
+            {t("counterLabel")}
           </label>
           <p className={styles.hint} id={`${id}-hint`}>
-            If you hold the rights, say why the content should stay. An operator reviews it. You can send one
-            counter-notice per notice.
+            {t("counterHint")}
           </p>
           <textarea
             id={`${id}-counter`}
@@ -157,7 +160,7 @@ function NoticeCard({
           )}
           <div className={styles.actions}>
             <button className={styles.button} type="submit" disabled={sending}>
-              {sending ? "Sending…" : "Send counter-notice"}
+              {sending ? t("sending") : t("send")}
             </button>
           </div>
         </form>
@@ -167,15 +170,15 @@ function NoticeCard({
 }
 
 export default function RespondPage() {
+  const t = useTranslations("Notices");
   return (
     <main className="report-page">
-      <h1>Notices about your tracks</h1>
+      <h1>{t("title")}</h1>
       <p className="report-page__lead">
-        When someone reports one of your tracks, you see it here with the reason and, once reviewed, the decision and
-        why. The reporter&rsquo;s identity and words stay with the operator.
+        {t("lead")}
       </p>
-      <AuthGate title="Sign in to see notices about your tracks.">
-        <Suspense fallback={<p className={styles.hint}>Loading your notices…</p>}>
+      <AuthGate title={t("signIn")}>
+        <Suspense fallback={<p className={styles.hint}>{t("loading")}</p>}>
           <NoticesList />
         </Suspense>
       </AuthGate>

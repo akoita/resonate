@@ -337,6 +337,7 @@ export function ListenerCohortsContent({
   onHide,
 }: ListenerCohortsContentProps) {
   const t = useTranslations("Cohorts");
+  const tCommunity = useTranslations("Community");
   const cohorts = useMemo(
     () => suggestions?.cohorts.filter((cohort) => cohort.membership.status !== "hidden") ?? [],
     [suggestions],
@@ -389,7 +390,7 @@ export function ListenerCohortsContent({
       {!consentEnabled && !loading ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
           <strong>{t("off")}</strong>
-          <p>{roomAccessLockedReason("consent")}</p>
+          <p>{roomAccessLockedReason("consent", tCommunity)}</p>
         </div>
       ) : null}
 

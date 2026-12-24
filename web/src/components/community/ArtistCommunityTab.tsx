@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   connectArtistDiscordBridge,
   createArtistBenefitRule,
@@ -34,6 +35,7 @@ import { Button } from "../ui/Button";
 import { CommunityMessageItem, communityMessageRemoved } from "./CommunityMessageItem";
 import { RoomCard } from "./RoomCard";
 import { artistRoomAccessModel, roomAccessLockedReason } from "./roomAccess";
+import type { Translator } from "../../i18n/translator";
 
 type ArtistCommunityTabProps = {
   artistId: string;
@@ -48,21 +50,23 @@ type RoomActionState = {
 
 type BenefitTemplate = "artist_holders" | "campaign_supporters" | "collector_badge" | "holder_role";
 
-const BENEFIT_TYPE_OPTIONS: Array<{ value: CommunityBenefitType; label: string }> = [
-  { value: "room_access", label: "Room access" },
-  { value: "discount", label: "Discount" },
-  { value: "early_access", label: "Early access" },
-  { value: "fee_discount", label: "Fee discount" },
-  { value: "drop_priority", label: "Drop priority" },
-  { value: "ticket_priority", label: "Ticket priority" },
-  { value: "remix_eligibility", label: "Remix eligibility" },
+type CommunityKey = Parameters<Translator<"Community">>[0];
+
+const BENEFIT_TYPE_OPTIONS: Array<{ value: CommunityBenefitType; labelKey: CommunityKey }> = [
+  { value: "room_access", labelKey: "benefit.room_access" },
+  { value: "discount", labelKey: "benefit.discount" },
+  { value: "early_access", labelKey: "benefit.early_access" },
+  { value: "fee_discount", labelKey: "benefit.fee_discount" },
+  { value: "drop_priority", labelKey: "benefit.drop_priority" },
+  { value: "ticket_priority", labelKey: "benefit.ticket_priority" },
+  { value: "remix_eligibility", labelKey: "benefit.remix_eligibility" },
 ];
 
-const BENEFIT_TEMPLATE_OPTIONS: Array<{ value: BenefitTemplate; label: string }> = [
-  { value: "artist_holders", label: "Artist holders" },
-  { value: "campaign_supporters", label: "Campaign supporters" },
-  { value: "collector_badge", label: "Collector badge" },
-  { value: "holder_role", label: "Holder role" },
+const BENEFIT_TEMPLATE_OPTIONS: Array<{ value: BenefitTemplate; labelKey: CommunityKey }> = [
+  { value: "artist_holders", labelKey: "audience.artistHolders" },
+  { value: "campaign_supporters", labelKey: "audience.campaignSupporters" },
+  { value: "collector_badge", labelKey: "audience.collectorBadge" },
+  { value: "holder_role", labelKey: "audience.holderRole" },
 ];
 
 export function sortArtistCommunityRooms(rooms: CommunityArtistRoom[]) {
@@ -82,47 +86,47 @@ export function isJoinedRoom(room: CommunityArtistRoom | null | undefined) {
   return room?.membership?.status === "active";
 }
 
-export function roomAccessCopy(room: CommunityArtistRoom, authenticated: boolean): RoomActionState {
+export function roomAccessCopy(room: CommunityArtistRoom, authenticated: boolean, t: Translator<"Community">): RoomActionState {
   if (room.status !== "active") {
     return {
-      label: "Room paused",
+      label: t("access.pausedLabel"),
       disabled: true,
-      reason: "This room is not accepting new activity right now.",
+      reason: t("access.pausedReason"),
     };
   }
 
   if (isJoinedRoom(room)) {
     return {
-      label: "Joined",
+      label: t("access.joinedLabel"),
       disabled: false,
-      reason: "You can read and post in this room.",
+      reason: t("access.joinedReason"),
     };
   }
 
   if (!authenticated) {
     return {
-      label: "Connect to join",
+      label: t("access.connectLabel"),
       disabled: true,
       reason: room.roomType === "artist_holder"
-        ? "Sign in to privately check your holder proof."
-        : "Sign in to join the conversation.",
+        ? t("access.connectHolderReason")
+        : t("access.connectReason"),
     };
   }
 
   if (room.roomType === "artist_holder" && !room.access.joinable) {
     return {
-      label: "Holder access required",
+      label: t("access.holderRequired"),
       disabled: true,
-      reason: roomAccessLockedReason("holder"),
+      reason: roomAccessLockedReason("holder", t),
     };
   }
 
   return {
-    label: room.roomType === "artist_holder" ? "Join holder room" : "Join room",
+    label: room.roomType === "artist_holder" ? t("access.joinHolder") : t("access.join"),
     disabled: false,
     reason: room.roomType === "artist_holder"
-      ? "Your holder proof is checked privately when you join."
-      : "Open artist room.",
+      ? t("access.holderReason")
+      : t("access.openReason"),
   };
 }
 
@@ -130,43 +134,45 @@ function shortUserId(userId: string) {
   return userId.length > 14 ? `${userId.slice(0, 8)}...${userId.slice(-4)}` : userId;
 }
 
-function roomKindLabel(room: CommunityArtistRoom) {
-  if (room.roomType === "artist_holder") return "Holder room";
-  if (room.roomType === "artist_public") return "Public room";
-  return "Community room";
+function roomKindLabel(room: CommunityArtistRoom, t: Translator<"Community">) {
+  if (room.roomType === "artist_holder") return t("kind.holder");
+  if (room.roomType === "artist_public") return t("kind.public");
+  return t("kind.community");
 }
 
-function benefitTypeLabel(type: string) {
-  return BENEFIT_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type.replace(/_/g, " ");
+function benefitTypeLabel(type: string, t: Translator<"Community">) {
+  const key = BENEFIT_TYPE_OPTIONS.find((option) => option.value === type)?.labelKey;
+  return key ? t(key) : type.replace(/_/g, " ");
 }
 
 function benefitStatusLabel(status: string) {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
-export function discordBridgeSummary(bridge: CommunityDiscordBridge | null) {
+export function discordBridgeSummary(bridge: CommunityDiscordBridge | null, t: Translator<"Community">) {
   if (bridge?.status === "connected") {
-    return `Connected to ${bridge.serverName ?? "Discord"}${bridge.channelName ? ` / ${bridge.channelName}` : ""}.`;
+    return t("discord.connectedTo", { serverName: bridge.serverName ?? "Discord", isChannelName: (bridge.channelName) ? "yes" : "no", channelName: bridge.channelName ?? "" });
   }
   if (bridge?.status === "failed") {
-    return `Last Discord sync failed: ${bridge.lastFailureReason ?? "unknown error"}`;
+    return t("discord.lastFailed", { lastFailureReason: bridge.lastFailureReason ?? t("discord.unknownError") });
   }
-  return "Connect an official Discord webhook to mirror artist announcements.";
+  return t("discord.connectHint");
 }
 
-export function discordBridgeActionLabel(bridge: CommunityDiscordBridge | null) {
+export function discordBridgeActionLabel(bridge: CommunityDiscordBridge | null, t: Translator<"Community">) {
   return bridge?.status === "connected" || bridge?.status === "failed"
-    ? "Update Discord"
-    : "Connect Discord";
+    ? t("discord.update")
+    : t("discord.connect");
 }
 
-export function discordBridgeStatusLabel(bridge: CommunityDiscordBridge | null) {
-  if (bridge?.status === "connected") return "Connected";
-  if (bridge?.status === "failed") return "Action needed";
-  return "Not connected";
+export function discordBridgeStatusLabel(bridge: CommunityDiscordBridge | null, t: Translator<"Community">) {
+  if (bridge?.status === "connected") return t("discord.connected");
+  if (bridge?.status === "failed") return t("discord.actionNeeded");
+  return t("discord.notConnected");
 }
 
 export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps) {
+  const t = useTranslations("Community");
   const { token, status, userId, role } = useAuth();
   const authenticated = status === "authenticated" && Boolean(token);
   const canManage = Boolean(
@@ -183,7 +189,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
   const [draft, setDraft] = useState("");
   const [announcementDraft, setAnnouncementDraft] = useState("");
   const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
-  const [reportReason, setReportReason] = useState("Concern for moderator review");
+  const [reportReason, setReportReason] = useState(t("reportReason"));
   const [discordBridge, setDiscordBridge] = useState<CommunityDiscordBridge | null>(null);
   const [discordWebhookUrl, setDiscordWebhookUrl] = useState("");
   const [discordInviteUrl, setDiscordInviteUrl] = useState("");
@@ -232,12 +238,12 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       setRoomsState(null);
       setNotice({
         type: "error",
-        message: error instanceof Error ? error.message : "Could not load artist community rooms.",
+        message: error instanceof Error ? error.message : t("artist.loadRoomsFailed"),
       });
     } finally {
       setLoadingRooms(false);
     }
-  }, [artistId, token]);
+  }, [artistId, token, t]);
 
   const loadDiscordBridge = useCallback(async () => {
     if (!token || !canManage) {
@@ -257,10 +263,10 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     } catch (error) {
       setNotice({
         type: "error",
-        message: error instanceof Error ? error.message : "Could not load Discord bridge settings.",
+        message: error instanceof Error ? error.message : t("artist.loadDiscordFailed"),
       });
     }
-  }, [artistId, canManage, token]);
+  }, [artistId, canManage, token, t]);
 
   const loadBenefitRules = useCallback(async () => {
     if (!token || !canManage) {
@@ -274,12 +280,12 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     } catch (error) {
       setNotice({
         type: "error",
-        message: error instanceof Error ? error.message : "Could not load holder benefit rules.",
+        message: error instanceof Error ? error.message : t("artist.loadBenefitsFailed"),
       });
     } finally {
       setLoadingBenefitRules(false);
     }
-  }, [artistId, canManage, token]);
+  }, [artistId, canManage, token, t]);
 
   const loadMessages = useCallback(async (roomId: string) => {
     if (!token) return;
@@ -291,12 +297,12 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       setMessages([]);
       setNotice({
         type: "info",
-        message: error instanceof Error ? error.message : "Join this room to read messages.",
+        message: error instanceof Error ? error.message : t("artist.joinToRead"),
       });
     } finally {
       setLoadingMessages(false);
     }
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => {
     void loadRooms();
@@ -333,7 +339,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     } catch (error) {
       setNotice({
         type: "error",
-        message: error instanceof Error ? error.message : "Community action failed.",
+        message: error instanceof Error ? error.message : t("artist.actionFailed"),
       });
     } finally {
       setBusyKey(null);
@@ -346,7 +352,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       const response = await enableArtistCommunity(token, artistId);
       setRoomsState(response);
       setActiveRoomId(sortArtistCommunityRooms(response.rooms)[0]?.id ?? null);
-      setNotice({ type: "success", message: "Artist community rooms are live." });
+      setNotice({ type: "success", message: t("artist.roomsLive") });
     });
   };
 
@@ -365,7 +371,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
             rooms: current.rooms.map((item) => item.id === room.id ? response.room : item),
           }
         : current);
-      setNotice({ type: "success", message: `Joined ${room.title}.` });
+      setNotice({ type: "success", message: t("artist.joined", { title: room.title }) });
       await loadMessages(room.id);
     });
   };
@@ -383,7 +389,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
           }
         : current);
       setMessages([]);
-      setNotice({ type: "success", message: `Left ${room.title}.` });
+      setNotice({ type: "success", message: t("artist.left", { title: room.title }) });
     });
   };
 
@@ -415,7 +421,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       });
       setDiscordBridge(response.bridge);
       setDiscordWebhookUrl("");
-      setNotice({ type: "success", message: "Discord bridge connected." });
+      setNotice({ type: "success", message: t("discord.toastConnected") });
       await loadRooms();
     });
   };
@@ -427,7 +433,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       setDiscordBridge(response.bridge);
       setNotice({
         type: response.ok ? "success" : "error",
-        message: response.ok ? "Discord test message sent." : response.attempt.errorReason ?? "Discord test failed.",
+        message: response.ok ? t("discord.testSent") : response.attempt.errorReason ?? t("discord.testFailed"),
       });
     });
   };
@@ -438,7 +444,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       const response = await disconnectArtistDiscordBridge(token, artistId);
       setDiscordBridge(response.bridge);
       setDiscordWebhookUrl("");
-      setNotice({ type: "success", message: "Discord bridge disconnected." });
+      setNotice({ type: "success", message: t("discord.disconnected") });
       await loadRooms();
     });
   };
@@ -449,7 +455,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       const response = await retryArtistDiscordAttempt(token, artistId, attemptId);
       setNotice({
         type: response.ok ? "success" : "error",
-        message: response.ok ? "Discord retry completed." : response.attempt.errorReason ?? "Discord retry failed.",
+        message: response.ok ? t("discord.retryDone") : response.attempt.errorReason ?? t("discord.retryFailed"),
       });
       await loadDiscordBridge();
     });
@@ -477,7 +483,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       setBenefitTitle("");
       setBenefitDescription("");
       setBenefitCampaignId("");
-      setNotice({ type: "success", message: "Holder benefit rule created." });
+      setNotice({ type: "success", message: t("rules.created") });
     });
   };
 
@@ -486,7 +492,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     void runAction(`benefit-pause-${rule.id}`, async () => {
       const response = await pauseArtistBenefitRule(token, artistId, rule.id);
       setBenefitRules((current) => current.map((item) => item.id === rule.id ? response.rule : item));
-      setNotice({ type: "success", message: "Holder benefit rule paused." });
+      setNotice({ type: "success", message: t("rules.paused") });
     });
   };
 
@@ -495,7 +501,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     void runAction(`benefit-expire-${rule.id}`, async () => {
       const response = await expireArtistBenefitRule(token, artistId, rule.id);
       setBenefitRules((current) => current.map((item) => item.id === rule.id ? response.rule : item));
-      setNotice({ type: "success", message: "Holder benefit rule expired." });
+      setNotice({ type: "success", message: t("rules.expired") });
     });
   };
 
@@ -504,8 +510,8 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     void runAction(`report-${message.id}`, async () => {
       await reportCommunityMessage(token, message.id, reportReason.trim());
       setReportingMessageId(null);
-      setReportReason("Concern for moderator review");
-      setNotice({ type: "success", message: "Report sent for moderator review." });
+      setReportReason(t("reportReason"));
+      setNotice({ type: "success", message: t("msg.reportSent") });
     });
   };
 
@@ -514,7 +520,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     void runAction(`delete-${message.id}`, async () => {
       await deleteCommunityMessage(token, message.id);
       setMessages((current) => current.filter((item) => item.id !== message.id));
-      setNotice({ type: "success", message: "Message removed." });
+      setNotice({ type: "success", message: t("msg.removed") });
     });
   };
 
@@ -523,25 +529,25 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
     const authorId = message.authorId;
     void runAction(`${action}-${authorId}`, async () => {
       await moderateCommunityRoomMember(token, activeRoom.id, authorId, action);
-      setNotice({ type: "success", message: action === "ban" ? "Member banned." : "Member removed." });
+      setNotice({ type: "success", message: action === "ban" ? t("artist.memberBanned") : t("artist.memberRemoved") });
     });
   };
 
   return (
-    <section className="artist-community" aria-label="Artist community">
+    <section className="artist-community" aria-label={t("artist.aria")}>
       <div className="artist-community__header">
         <div>
-          <span className="artist-label">Community</span>
-          <h2>{artist?.displayName ?? roomsState?.artist.displayName ?? "Artist"} rooms</h2>
-          <p>Join the public conversation or enter holder spaces when your wallet qualifies.</p>
+          <span className="artist-label">{t("artist.eyebrow")}</span>
+          <h2>{t("artist.roomsOf", { displayName: artist?.displayName ?? roomsState?.artist.displayName ?? t("artist.fallbackName") })}</h2>
+          <p>{t("artist.lead")}</p>
         </div>
         <div className="artist-community__header-actions">
           <Button variant="ghost" onClick={loadRooms} disabled={loadingRooms}>
-            Refresh
+            {t("artist.refresh")}
           </Button>
           {canManage && rooms.length === 0 ? (
             <Button onClick={handleEnable} disabled={busyKey === "enable"}>
-              Enable rooms
+              {t("artist.enableRooms")}
             </Button>
           ) : null}
         </div>
@@ -555,10 +561,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
 
       {publicDiscord?.inviteUrl ? (
         <div className="artist-community__notice artist-community__notice--info">
-          Official Discord:{" "}
-          <a href={publicDiscord.inviteUrl} target="_blank" rel="noreferrer">
-            {publicDiscord.serverName ?? "Join server"}
-          </a>
+          {t.rich("discord.official", { serverName: publicDiscord.serverName ?? t("discord.joinServer"), link: (chunks) => <a href={publicDiscord.inviteUrl ?? undefined} target="_blank" rel="noreferrer">{chunks}</a> })}
         </div>
       ) : null}
 
@@ -566,20 +569,20 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
         <div className="artist-community-discord">
           <div className="artist-community-discord__head">
             <div>
-              <span className="artist-community-discord__eyebrow">Integration</span>
-              <strong>Discord bridge</strong>
+              <span className="artist-community-discord__eyebrow">{t("discord.eyebrow")}</span>
+              <strong>{t("discord.title")}</strong>
             </div>
             <span
               className={`artist-community-discord__badge artist-community-discord__badge--${discordBridge?.status ?? "disconnected"}`}
             >
-              {discordBridgeStatusLabel(discordBridge)}
+              {discordBridgeStatusLabel(discordBridge, t)}
             </span>
           </div>
-          <p className="artist-community-discord__summary">{discordBridgeSummary(discordBridge)}</p>
+          <p className="artist-community-discord__summary">{discordBridgeSummary(discordBridge, t)}</p>
 
           <div className="artist-community-discord__fields">
             <div className="artist-community-discord__field artist-community-discord__field--wide">
-              <label htmlFor="artist-discord-webhook">Webhook URL</label>
+              <label htmlFor="artist-discord-webhook">{t("discord.webhook")}</label>
               <input
                 id="artist-discord-webhook"
                 value={discordWebhookUrl}
@@ -588,12 +591,12 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
               />
               <small className="artist-community-discord__hint">
                 {discordBridge?.webhookUrlMasked
-                  ? "Stored securely. Leave blank to keep the current webhook."
-                  : "Write-only — Resonate never displays the saved webhook again."}
+                  ? t("discord.webhookKeep")
+                  : t("discord.webhookWriteOnly")}
               </small>
             </div>
             <div className="artist-community-discord__field artist-community-discord__field--wide">
-              <label htmlFor="artist-discord-invite">Public invite URL</label>
+              <label htmlFor="artist-discord-invite">{t("discord.invite")}</label>
               <input
                 id="artist-discord-invite"
                 value={discordInviteUrl}
@@ -602,16 +605,16 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
               />
             </div>
             <div className="artist-community-discord__field">
-              <label htmlFor="artist-discord-server">Server name</label>
+              <label htmlFor="artist-discord-server">{t("discord.serverName")}</label>
               <input
                 id="artist-discord-server"
                 value={discordServerName}
                 onChange={(event) => setDiscordServerName(event.target.value)}
-                placeholder="Official server"
+                placeholder={t("discord.serverPlaceholder")}
               />
             </div>
             <div className="artist-community-discord__field">
-              <label htmlFor="artist-discord-channel">Announcement channel</label>
+              <label htmlFor="artist-discord-channel">{t("discord.channel")}</label>
               <input
                 id="artist-discord-channel"
                 value={discordChannelName}
@@ -629,8 +632,8 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                 onChange={(event) => setDiscordPublicLinkEnabled(event.target.checked)}
               />
               <span>
-                <strong>Show official Discord link publicly</strong>
-                <small>Displays the invite on this artist&apos;s public community tab.</small>
+                <strong>{t("discord.showLink")}</strong>
+                <small>{t("discord.showLinkHint")}</small>
               </span>
             </label>
             <label className="artist-community-discord__toggle">
@@ -640,38 +643,38 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                 onChange={(event) => setDiscordMirrorEnabled(event.target.checked)}
               />
               <span>
-                <strong>Mirror artist announcements</strong>
-                <small>Posts new announcements to the connected Discord channel.</small>
+                <strong>{t("discord.mirror")}</strong>
+                <small>{t("discord.mirrorHint")}</small>
               </span>
             </label>
           </div>
 
           <div className="artist-community-discord__actions">
             <Button onClick={handleConnectDiscord} disabled={!canSaveDiscordBridge || busyKey === "discord-connect"}>
-              {discordBridgeActionLabel(discordBridge)}
+              {discordBridgeActionLabel(discordBridge, t)}
             </Button>
             <Button variant="ghost" onClick={handleTestDiscord} disabled={!discordBridge || busyKey === "discord-test"}>
-              Test
+              {t("discord.test")}
             </Button>
             <Button variant="ghost" onClick={handleDisconnectDiscord} disabled={!discordBridge || busyKey === "discord-disconnect"}>
-              Disconnect
+              {t("discord.disconnect")}
             </Button>
           </div>
 
           {failedDiscordAttempts.length ? (
-            <div className="artist-community-discord__retries" aria-label="Discord retry queue">
-              <span className="artist-community-discord__eyebrow">Failed syncs</span>
+            <div className="artist-community-discord__retries" aria-label={t("discord.retryQueue")}>
+              <span className="artist-community-discord__eyebrow">{t("discord.failedSyncs")}</span>
               {failedDiscordAttempts.map((attempt) => (
                 <div key={attempt.id} className="artist-community-discord__retry">
                   <span>
-                    {attempt.action}: {attempt.errorReason ?? "failed"}
+                    {attempt.action}: {attempt.errorReason ?? t("discord.failed")}
                   </span>
                   <Button
                     variant="ghost"
                     onClick={() => handleRetryDiscord(attempt.id)}
                     disabled={busyKey === `discord-retry-${attempt.id}`}
                   >
-                    Retry
+                    {t("discord.retry")}
                   </Button>
                 </div>
               ))}
@@ -684,92 +687,92 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
         <div className="artist-community-benefits">
           <div className="artist-community-benefits__head">
             <div>
-              <span className="artist-community-discord__eyebrow">Benefits</span>
-              <strong>Holder benefit rules</strong>
+              <span className="artist-community-discord__eyebrow">{t("rules.eyebrow")}</span>
+              <strong>{t("rules.title")}</strong>
             </div>
             <Button variant="ghost" onClick={loadBenefitRules} disabled={loadingBenefitRules}>
-              Refresh
+              {t("artist.refresh")}
             </Button>
           </div>
 
           <div className="artist-community-benefits__grid">
             <div className="artist-community-benefits__form">
               <div className="artist-community-discord__field artist-community-discord__field--wide">
-                <label htmlFor="artist-benefit-title">Title</label>
+                <label htmlFor="artist-benefit-title">{t("rules.fieldTitle")}</label>
                 <input
                   id="artist-benefit-title"
                   value={benefitTitle}
                   onChange={(event) => setBenefitTitle(event.target.value)}
-                  placeholder="Holder room access"
+                  placeholder={t("rules.titlePlaceholder")}
                 />
               </div>
               <div className="artist-community-discord__field artist-community-discord__field--wide">
-                <label htmlFor="artist-benefit-description">Description</label>
+                <label htmlFor="artist-benefit-description">{t("rules.description")}</label>
                 <input
                   id="artist-benefit-description"
                   value={benefitDescription}
                   onChange={(event) => setBenefitDescription(event.target.value)}
-                  placeholder="Private perk copy"
+                  placeholder={t("rules.descriptionPlaceholder")}
                 />
               </div>
               <div className="artist-community-discord__field">
-                <label htmlFor="artist-benefit-type">Benefit</label>
+                <label htmlFor="artist-benefit-type">{t("rules.benefit")}</label>
                 <select
                   id="artist-benefit-type"
                   value={benefitType}
                   onChange={(event) => setBenefitType(event.target.value as CommunityBenefitType)}
                 >
                   {BENEFIT_TYPE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                    <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
                   ))}
                 </select>
               </div>
               <div className="artist-community-discord__field">
-                <label htmlFor="artist-benefit-template">Audience</label>
+                <label htmlFor="artist-benefit-template">{t("rules.audience")}</label>
                 <select
                   id="artist-benefit-template"
                   value={benefitTemplate}
                   onChange={(event) => setBenefitTemplate(event.target.value as BenefitTemplate)}
                 >
                   {BENEFIT_TEMPLATE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                    <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
                   ))}
                 </select>
               </div>
               {benefitTemplate === "campaign_supporters" ? (
                 <div className="artist-community-discord__field artist-community-discord__field--wide">
-                  <label htmlFor="artist-benefit-campaign">Campaign ID</label>
+                  <label htmlFor="artist-benefit-campaign">{t("rules.campaignId")}</label>
                   <input
                     id="artist-benefit-campaign"
                     value={benefitCampaignId}
                     onChange={(event) => setBenefitCampaignId(event.target.value)}
-                    placeholder="show_campaign_id"
+                    placeholder={t("rules.campaignPlaceholder")}
                   />
                 </div>
               ) : null}
               <div className="artist-community-discord__field">
-                <label htmlFor="artist-benefit-status">Status</label>
+                <label htmlFor="artist-benefit-status">{t("rules.status")}</label>
                 <select
                   id="artist-benefit-status"
                   value={benefitStatus}
                   onChange={(event) => setBenefitStatus(event.target.value as "draft" | "active")}
                 >
-                  <option value="draft">Draft</option>
-                  <option value="active">Active</option>
+                  <option value="draft">{t("rules.draft")}</option>
+                  <option value="active">{t("rules.active")}</option>
                 </select>
               </div>
               <div className="artist-community-benefits__actions">
                 <Button onClick={handleCreateBenefitRule} disabled={!canCreateBenefitRule || busyKey === "benefit-create"}>
-                  Create rule
+                  {t("rules.create")}
                 </Button>
               </div>
             </div>
 
-            <div className="artist-community-benefits__list" aria-label="Holder benefit rules">
+            <div className="artist-community-benefits__list" aria-label={t("rules.title")}>
               {loadingBenefitRules ? (
-                <div className="artist-community__empty">Loading holder benefit rules...</div>
+                <div className="artist-community__empty">{t("rules.loading")}</div>
               ) : benefitRules.length === 0 ? (
-                <div className="artist-community__empty">No holder benefit rules yet</div>
+                <div className="artist-community__empty">{t("rules.none")}</div>
               ) : (
                 benefitRules.map((rule) => (
                   <article key={rule.id} className="artist-community-benefit-rule">
@@ -778,7 +781,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                         {benefitStatusLabel(rule.status)}
                       </span>
                       <strong>{rule.title}</strong>
-                      <small>{benefitTypeLabel(rule.benefitType)} · {rule.eligibility.label}</small>
+                      <small>{benefitTypeLabel(rule.benefitType, t)} · {rule.eligibility.label}</small>
                     </div>
                     <div className="artist-community-benefit-rule__actions">
                       <Button
@@ -786,14 +789,14 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                         onClick={() => handlePauseBenefitRule(rule)}
                         disabled={rule.status === "paused" || rule.status === "expired" || busyKey === `benefit-pause-${rule.id}`}
                       >
-                        Pause
+                        {t("rules.pause")}
                       </Button>
                       <Button
                         variant="ghost"
                         onClick={() => handleExpireBenefitRule(rule)}
                         disabled={rule.status === "expired" || busyKey === `benefit-expire-${rule.id}`}
                       >
-                        Expire
+                        {t("rules.expire")}
                       </Button>
                     </div>
                   </article>
@@ -805,17 +808,17 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
       ) : null}
 
       {loadingRooms ? (
-        <div className="artist-community__empty">Loading community rooms...</div>
+        <div className="artist-community__empty">{t("artist.loadingRooms")}</div>
       ) : rooms.length === 0 ? (
         <div className="artist-community__empty">
-          <strong>No community rooms yet</strong>
-          <p>{canManage ? "Enable public and holder rooms when this artist is ready to gather listeners." : "This artist has not opened community rooms yet."}</p>
+          <strong>{t("artist.noRooms")}</strong>
+          <p>{canManage ? t("artist.noRoomsOwner") : t("artist.noRoomsVisitor")}</p>
         </div>
       ) : (
         <div className="artist-community__layout">
-          <div className="artist-community__rooms" aria-label="Community rooms">
+          <div className="artist-community__rooms" aria-label={t("artist.roomsAria")}>
             {rooms.map((room) => {
-              const action = roomAccessCopy(room, authenticated);
+              const action = roomAccessCopy(room, authenticated, t);
               const selected = activeRoom?.id === room.id;
               const joinedRoom = isJoinedRoom(room);
               return (
@@ -824,10 +827,10 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                   className="room-card--artist"
                   accessModel={artistRoomAccessModel(room.roomType)}
                   accessLocked={!joinedRoom && action.disabled}
-                  eyebrow={roomKindLabel(room)}
+                  eyebrow={roomKindLabel(room, t)}
                   title={room.title}
                   selected={selected}
-                  selectLabel={`Open ${room.title}`}
+                  selectLabel={t("artist.openRoom", { title: room.title })}
                   onSelect={() => {
                     setActiveRoomId(room.id);
                     void recordProductAnalytics(token, "community.room_selected", {
@@ -839,13 +842,13 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                   meta={
                     <>
                       <span>{room.status}</span>
-                      <span>{joinedRoom ? room.membership?.role ?? "member" : action.label}</span>
+                      <span>{joinedRoom ? room.membership?.role ?? t("artist.member") : action.label}</span>
                     </>
                   }
                   actions={
                     joinedRoom ? (
                       <Button variant="ghost" onClick={() => handleLeave(room)} disabled={busyKey === `leave-${room.id}`}>
-                        Leave
+                        {t("artist.leave")}
                       </Button>
                     ) : (
                       <Button
@@ -869,7 +872,7 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
               <>
                 <div className="artist-community-conversation__header">
                   <div>
-                    <span>{roomKindLabel(activeRoom)}</span>
+                    <span>{roomKindLabel(activeRoom, t)}</span>
                     <h3>{activeRoom.title}</h3>
                   </div>
                   <span>{activeRoom.status}</span>
@@ -877,38 +880,38 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
 
                 {canManage ? (
                   <div className="artist-community-composer artist-community-composer--announcement">
-                    <label htmlFor="artist-community-announcement">Artist announcement</label>
+                    <label htmlFor="artist-community-announcement">{t("artist.announcement")}</label>
                     <textarea
                       id="artist-community-announcement"
                       value={announcementDraft}
                       onChange={(event) => setAnnouncementDraft(event.target.value)}
-                      placeholder="Post an update from the artist team"
+                      placeholder={t("artist.announcementPlaceholder")}
                       rows={3}
                     />
                     <Button
                       onClick={() => handlePost("announcement")}
                       disabled={!announcementDraft.trim() || busyKey === `announcement-${activeRoom.id}`}
                     >
-                      Post announcement
+                      {t("artist.postAnnouncement")}
                     </Button>
                   </div>
                 ) : null}
 
                 {!authenticated ? (
                   <div className="artist-community__empty">
-                    <strong>Connect to enter</strong>
-                    <p>Community messages are available after wallet sign-in and room membership.</p>
+                    <strong>{t("artist.connectToEnter")}</strong>
+                    <p>{t("artist.messagesGate")}</p>
                   </div>
                 ) : !canReadActiveRoom ? (
                   <div className="artist-community__empty">
-                    <strong>{roomAccessCopy(activeRoom, authenticated).label}</strong>
-                    <p>{roomAccessCopy(activeRoom, authenticated).reason}</p>
+                    <strong>{roomAccessCopy(activeRoom, authenticated, t).label}</strong>
+                    <p>{roomAccessCopy(activeRoom, authenticated, t).reason}</p>
                   </div>
                 ) : (
                   <>
                     <div className="artist-community-messages" aria-live="polite">
                       {loadingMessages ? (
-                        <p>Loading messages...</p>
+                        <p>{t("artist.loadingMessages")}</p>
                       ) : messages.length === 0 ? (
                         <div className="artist-community__chat-empty">
                           <span className="artist-community__chat-empty-icon" aria-hidden="true">
@@ -916,16 +919,16 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
                               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                             </svg>
                           </span>
-                          <strong>Be the first voice in the room</strong>
-                          <p>This space is live. Drop a message and kick off the conversation with other supporters.</p>
+                          <strong>{t("artist.firstVoice")}</strong>
+                          <p>{t("artist.firstVoiceBody")}</p>
                         </div>
                       ) : (
                         messages.map((message) => {
                           const ownMessage = Boolean(message.authorId && message.authorId === userId);
                           const isAnnouncement = message.messageType === "announcement";
                           const author = isAnnouncement
-                            ? "Artist announcement"
-                            : message.authorLabel ?? (message.authorId ? shortUserId(message.authorId) : "Member");
+                            ? t("artist.announcement")
+                            : message.authorLabel ?? (message.authorId ? shortUserId(message.authorId) : t("artist.memberAuthor"));
                           return (
                             <CommunityMessageItem
                               key={message.id}
@@ -955,19 +958,19 @@ export function ArtistCommunityTab({ artistId, artist }: ArtistCommunityTabProps
 
                     {activeRoom.status === "active" ? (
                       <div className="artist-community-composer">
-                        <label htmlFor="artist-community-message">Message</label>
+                        <label htmlFor="artist-community-message">{t("msg.label")}</label>
                         <textarea
                           id="artist-community-message"
                           value={draft}
                           onChange={(event) => setDraft(event.target.value)}
-                          placeholder="Add to the room"
+                          placeholder={t("artist.messagePlaceholder")}
                           rows={3}
                         />
                         <Button
                           onClick={() => handlePost("message")}
                           disabled={!draft.trim() || busyKey === `message-${activeRoom.id}`}
                         >
-                          Post message
+                          {t("msg.post")}
                         </Button>
                       </div>
                     ) : null}

@@ -1,8 +1,11 @@
+import { testTranslator } from "../../i18n/testTranslator";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PublicCommunityProfileResponse } from "../../lib/api";
 import { PublicCommunityProfile, publicCommunityShowcaseItems } from "./PublicCommunityProfile";
+
+const tCommunity = testTranslator("Community");
 
 const profile: PublicCommunityProfileResponse = {
   schemaVersion: "community-public-profile/v1",
@@ -40,7 +43,7 @@ describe("PublicCommunityProfile", () => {
   });
 
   it("keeps wallet and showcase sections hidden by default", () => {
-    const items = publicCommunityShowcaseItems(profile);
+    const items = publicCommunityShowcaseItems(profile, tCommunity);
     const html = renderToStaticMarkup(
       <PublicCommunityProfile profile={profile} requestedUserId="listener-1" />,
     );
@@ -64,7 +67,7 @@ describe("PublicCommunityProfile", () => {
         ownedItemsVisible: true,
       },
     };
-    const items = publicCommunityShowcaseItems(visibleProfile);
+    const items = publicCommunityShowcaseItems(visibleProfile, tCommunity);
     const html = renderToStaticMarkup(
       <PublicCommunityProfile profile={visibleProfile} requestedUserId="listener-1" />,
     );
@@ -115,7 +118,7 @@ describe("PublicCommunityProfile", () => {
         ],
       },
     };
-    const items = publicCommunityShowcaseItems(visibleProfile);
+    const items = publicCommunityShowcaseItems(visibleProfile, tCommunity);
     const html = renderToStaticMarkup(
       <PublicCommunityProfile profile={visibleProfile} requestedUserId="listener-1" />,
     );
@@ -142,7 +145,7 @@ describe("PublicCommunityProfile", () => {
       ...profile,
       showcase: { ...profile.showcase, ownedItemsVisible: true, ownedMoments: [] },
     };
-    const items = publicCommunityShowcaseItems(emptyVisible);
+    const items = publicCommunityShowcaseItems(emptyVisible, tCommunity);
     const html = renderToStaticMarkup(
       <PublicCommunityProfile profile={emptyVisible} requestedUserId="listener-1" />,
     );
@@ -171,7 +174,7 @@ describe("PublicCommunityProfile", () => {
         }],
       },
     };
-    const items = publicCommunityShowcaseItems(visibleProfile);
+    const items = publicCommunityShowcaseItems(visibleProfile, tCommunity);
     const html = renderToStaticMarkup(
       <PublicCommunityProfile profile={visibleProfile} requestedUserId="listener-1" />,
     );
@@ -211,7 +214,7 @@ describe("PublicCommunityProfile", () => {
         ],
       },
     };
-    const items = publicCommunityShowcaseItems(badgeProfile);
+    const items = publicCommunityShowcaseItems(badgeProfile, tCommunity);
     const html = renderToStaticMarkup(
       <PublicCommunityProfile profile={badgeProfile} requestedUserId="listener-1" />,
     );

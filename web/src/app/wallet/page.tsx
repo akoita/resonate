@@ -12,11 +12,13 @@ import FreeTestDollarsCard from "../../components/wallet/FreeTestDollarsCard";
 import { useIsDeployed } from "../../hooks/useIsDeployed";
 import { SurfaceGate } from "../../components/system/SurfaceGate";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 export default function WalletPage() {
+  const t = useTranslations("Wallet");
   return (
     <SurfaceGate surface="wallet" fallback={<WalletUnavailable />}>
-      <AuthGate title="Sign in to open your wallet.">
+      <AuthGate title={t("signIn")}>
         <WalletContent />
       </AuthGate>
     </SurfaceGate>
@@ -25,16 +27,16 @@ export default function WalletPage() {
 
 /** Shown when the deployment switches the wallet off (#2658). */
 function WalletUnavailable() {
+  const t = useTranslations("Wallet");
   return (
     <main className="vault-stage fade-in-up">
       <section className="vault-hero" role="status">
-        <h1>The wallet is not available here</h1>
+        <h1>{t("unavailable.title")}</h1>
         <p>
-          This version of Resonate does not offer payments, so there is nothing to fund or spend.
-          Your account and your library work as usual.
+          {t("unavailable.body")}
         </p>
         <p>
-          <Link href="/settings">Open settings</Link>
+          <Link href="/settings">{t("unavailable.settings")}</Link>
         </p>
       </section>
     </main>
@@ -42,6 +44,7 @@ function WalletUnavailable() {
 }
 
 function WalletContent() {
+  const t = useTranslations("Wallet");
   const { status, wallet, address, smartAccountAddress, refreshWallet } = useAuth();
   const saAddress = smartAccountAddress || address;
   const { isDeployed, recheck } = useIsDeployed(saAddress);
@@ -86,10 +89,9 @@ function WalletContent() {
 
       {/* The account's technical side stays one click away, not in the way. */}
       <details className="vault-details" data-testid="wallet-technical-details">
-        <summary className="vault-details-summary">Technical details</summary>
+        <summary className="vault-details-summary">{t("technical.title")}</summary>
         <p className="vault-details-copy">
-          Your wallet is opened with your passkey, so there is no password or secret phrase to keep.
-          You never need these details to use Resonate.
+          {t("technical.body")}
         </p>
         <div className="vault-grid vault-grid--2col">
           <VaultSmartAccountCard wallet={wallet} address={saAddress} isDeployed={isDeployed} recheck={recheck} />

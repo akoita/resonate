@@ -33,7 +33,11 @@ export function isCityDemandRoomJoined(room?: ShowCampaignCommunityRoom | null) 
   return room?.membership?.status === "active";
 }
 
-export function campaignCommunityAction(room: ShowCampaignCommunityRoom | null | undefined, t: Translator<"ShowCommunity">) {
+export function campaignCommunityAction(
+  room: ShowCampaignCommunityRoom | null | undefined,
+  t: Translator<"ShowCommunity">,
+  tCommunity: Translator<"Community">,
+) {
   if (!room) return { label: t("action.loading"), disabled: true, reason: t("action.loadingReason") };
   if (isCampaignSupporterRoomJoined(room)) {
     return { label: t("action.joined"), disabled: true, reason: t("action.joinedReason") };
@@ -42,7 +46,7 @@ export function campaignCommunityAction(room: ShowCampaignCommunityRoom | null |
     return { label: t("action.join"), disabled: false, reason: t("action.joinReason") };
   }
   if (room.access?.reason === "campaign_support_required") {
-    return { label: t("action.required"), disabled: true, reason: roomAccessLockedReason("support") };
+    return { label: t("action.required"), disabled: true, reason: roomAccessLockedReason("support", tCommunity) };
   }
   return { label: t("action.unavailable"), disabled: true, reason: t("action.unavailableReason") };
 }
@@ -77,6 +81,7 @@ export function isCampaignCommunityAvailable(campaign: Pick<Campaign, "campaignL
 export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
   const say = useKnownText();
   const t = useTranslations("ShowCommunity");
+  const tCommunity = useTranslations("Community");
   const { token, status, role, connect } = useAuth();
   const [supporterRoom, setSupporterRoom] = useState<ShowCampaignCommunityRoom | null>(null);
   const [cityDemandRoom, setCityDemandRoom] = useState<ShowCampaignCommunityRoom | null>(null);
@@ -94,7 +99,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
 
   const joined = isCampaignSupporterRoomJoined(supporterRoom);
   const cityJoined = isCityDemandRoomJoined(cityDemandRoom);
-  const action = campaignCommunityAction(supporterRoom, t);
+  const action = campaignCommunityAction(supporterRoom, t, tCommunity);
   const updateAllowed = canPostCampaignUpdate(role, canPostUpdates);
   const campaignCommunityAvailable = isCampaignCommunityAvailable(campaign);
   const supporterRoomAvailable = isCampaignSupporterRoomAvailable(campaign);

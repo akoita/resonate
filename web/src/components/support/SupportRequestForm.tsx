@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { sendSupportRequest, type SupportRequestReceipt } from "../../lib/api";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../../lib/supportForm";
 import { shortReference } from "../../lib/takedownForm";
 import styles from "../takedown/TakedownReportForm.module.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 const FIELD_ORDER: Array<keyof SupportFormErrors> = ["topic", "message", "email"];
 
@@ -24,6 +26,8 @@ const FIELD_ORDER: Array<keyof SupportFormErrors> = ["topic", "message", "email"
  * signed-out visitor may leave an address so we can answer.
  */
 export default function SupportRequestForm() {
+  const say = useKnownText();
+  const t = useTranslations("Support");
   const { token, status } = useAuth();
   const signedIn = status === "authenticated" && Boolean(token);
   const idBase = useId();
@@ -74,20 +78,20 @@ export default function SupportRequestForm() {
   if (receipt) {
     return (
       <section className={styles.done} aria-labelledby={fieldId("done")}>
-        <h2 id={fieldId("done")}>Your message was sent</h2>
+        <h2 id={fieldId("done")}>{t("form.sentTitle")}</h2>
         <p>
-          Reference: <span className={styles.reference}>{shortReference(receipt.id)}</span>
+          {t("form.reference")}{" "}<span className={styles.reference}>{shortReference(receipt.id)}</span>
         </p>
         <p>
           {receipt.receiptSent
-            ? "We emailed you this reference. We answer by email, usually within a few working days."
+            ? t("form.sentEmailed")
             : values.email.trim() || signedIn
-              ? "We answer by email, usually within a few working days. Keep this reference if you write again."
-              : "You did not leave an email address, so we cannot write back. Keep this reference if you contact us again."}
+              ? t("form.sentKeep")
+              : t("form.sentNoEmail")}
         </p>
-        <p className={styles.hint}>Full reference: {receipt.id}</p>
+        <p className={styles.hint}>{t("form.fullReference", { id: receipt.id })}</p>
         <p>
-          <Link href="/help">Browse the User Guide</Link>
+          <Link href="/help">{t("form.browseGuide")}</Link>
         </p>
       </section>
     );
@@ -96,7 +100,7 @@ export default function SupportRequestForm() {
   const errorFor = (name: keyof SupportFormErrors) =>
     errors[name] ? (
       <p className={styles.error} id={fieldId(`${name}-error`)}>
-        {errors[name]}
+        {say(errors[name])}
       </p>
     ) : null;
   const describedBy = (name: keyof SupportFormErrors, hint?: boolean) =>
@@ -105,10 +109,10 @@ export default function SupportRequestForm() {
   const invalid = (name: keyof SupportFormErrors) => (errors[name] ? "true" : "false");
 
   return (
-    <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate aria-label="Contact support">
+    <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate aria-label={t("form.aria")}>
       <div className={styles.field}>
         <label className={styles.label} htmlFor={fieldId("topic")}>
-          What is it about?
+          {t("form.topic")}
         </label>
         <select
           id={fieldId("topic")}
@@ -120,10 +124,10 @@ export default function SupportRequestForm() {
           aria-invalid={invalid("topic")}
           aria-describedby={describedBy("topic")}
         >
-          <option value="">Choose a topic</option>
+          <option value="">{t("form.chooseTopic")}</option>
           {SUPPORT_TOPICS.map((topic) => (
             <option key={topic.value} value={topic.value}>
-              {topic.label}
+              {say(topic.label)}
             </option>
           ))}
         </select>
@@ -132,11 +136,10 @@ export default function SupportRequestForm() {
 
       <div className={styles.field}>
         <label className={styles.label} htmlFor={fieldId("message")}>
-          Your message
+          {t("form.message")}
         </label>
         <p className={styles.hint} id={fieldId("message-hint")}>
-          Say what you were trying to do and what happened. Please do not include passwords, recovery phrases or card
-          numbers.
+          {t("form.messageHint")}
         </p>
         <textarea
           id={fieldId("message")}
@@ -154,12 +157,12 @@ export default function SupportRequestForm() {
 
       <div className={styles.field}>
         <label className={styles.label} htmlFor={fieldId("email")}>
-          {signedIn ? "Reply to a different address (optional)" : "Your email (optional)"}
+          {signedIn ? t("form.otherEmail") : t("form.email")}
         </label>
         <p className={styles.hint} id={fieldId("email-hint")}>
           {signedIn
-            ? "We answer at the email address in your settings. Add one here only if you want the answer somewhere else."
-            : "Leave an address if you would like an answer. We use it only for this request."}
+            ? t("form.otherEmailHint")
+            : t("form.emailHint")}
         </p>
         <input
           id={fieldId("email")}
@@ -178,7 +181,7 @@ export default function SupportRequestForm() {
 
       {/* Hidden from people; a value here marks the submission as automated. */}
       <div className={styles.honeypot} aria-hidden="true">
-        <label htmlFor={fieldId("website")}>Website</label>
+        <label htmlFor={fieldId("website")}>{t("form.website")}</label>
         <input
           id={fieldId("website")}
           tabIndex={-1}
@@ -190,15 +193,15 @@ export default function SupportRequestForm() {
 
       {submitError && (
         <p className={styles.alert} role="alert">
-          {submitError}
+          {say(submitError)}
         </p>
       )}
 
       <div className={styles.actions}>
         <button className={styles.button} type="submit" disabled={submitting}>
-          {submitting ? "Sending…" : "Send message"}
+          {submitting ? t("form.sending") : t("form.send")}
         </button>
-        <span className={styles.hint}>You will get a reference.</span>
+        <span className={styles.hint}>{t("form.getReference")}</span>
       </div>
     </form>
   );

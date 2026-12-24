@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { CommunityMessage } from "../../lib/api";
 import { Button } from "../ui/Button";
 import { activeLocale } from "../../i18n/format";
@@ -80,6 +81,7 @@ export function CommunityMessageItem({
   onSubmitReport,
   onCancelReport,
 }: CommunityMessageItemProps) {
+  const t = useTranslations("Community");
   const showActions = !removed && (canReport || canDelete || canRemoveMember || canBan);
 
   return (
@@ -88,28 +90,28 @@ export function CommunityMessageItem({
         <strong>{author}</strong>
         <span>{formatCommunityMessageTime(message.createdAt)}</span>
       </div>
-      <p>{removed ? "Message removed." : message.body}</p>
+      <p>{removed ? t("msg.removed") : message.body}</p>
 
       {showActions ? (
         <div className="artist-community-message__actions">
           {canReport ? (
             <button type="button" onClick={onStartReport}>
-              Report
+              {t("msg.report")}
             </button>
           ) : null}
           {canDelete ? (
             <button type="button" onClick={onDelete} disabled={deleteBusy}>
-              {deleteBusy ? "Deleting..." : "Delete"}
+              {deleteBusy ? t("msg.deleting") : t("msg.delete")}
             </button>
           ) : null}
           {canRemoveMember ? (
             <button type="button" onClick={onRemoveMember}>
-              Remove member
+              {t("msg.removeMember")}
             </button>
           ) : null}
           {canBan ? (
             <button type="button" onClick={onBan}>
-              Ban
+              {t("msg.ban")}
             </button>
           ) : null}
         </div>
@@ -120,18 +122,18 @@ export function CommunityMessageItem({
           <input
             value={reportReason}
             onChange={(event) => onReportReasonChange?.(event.target.value)}
-            aria-label="Report reason"
+            aria-label={t("msg.reportReason")}
           />
           <Button
             variant="ghost"
             onClick={onSubmitReport}
             disabled={!reportReason.trim() || reportBusy}
           >
-            {reportBusy ? "Sending..." : "Send report"}
+            {reportBusy ? t("msg.sending") : t("msg.sendReport")}
           </Button>
           {onCancelReport ? (
             <Button variant="ghost" onClick={onCancelReport}>
-              Cancel
+              {t("msg.cancel")}
             </Button>
           ) : null}
         </div>

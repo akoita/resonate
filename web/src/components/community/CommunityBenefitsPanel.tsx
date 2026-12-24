@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getMyCommunityBenefits,
   redeemCommunityBenefit,
@@ -10,6 +11,7 @@ import {
 import { Button } from "../ui/Button";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
 import { activeLocale } from "../../i18n/format";
+import type { Translator } from "../../i18n/translator";
 
 const BENEFITS_REFRESH_MS = 5 * 60_000;
 
@@ -38,44 +40,44 @@ export function communityBenefitState(benefit: CommunityBenefit): CommunityBenef
   return "unavailable";
 }
 
-export function communityBenefitTypeLabel(type: string) {
+export function communityBenefitTypeLabel(type: string, t: Translator<"Community">) {
   const labels: Record<string, string> = {
-    room_access: "Room access",
-    discount: "Discount",
-    early_access: "Early access",
-    fee_discount: "Fee discount",
-    drop_priority: "Drop priority",
-    ticket_priority: "Ticket priority",
-    remix_eligibility: "Remix eligibility",
+    room_access: t("benefit.room_access"),
+    discount: t("benefit.discount"),
+    early_access: t("benefit.early_access"),
+    fee_discount: t("benefit.fee_discount"),
+    drop_priority: t("benefit.drop_priority"),
+    ticket_priority: t("benefit.ticket_priority"),
+    remix_eligibility: t("benefit.remix_eligibility"),
   };
-  return labels[type] ?? "Benefit";
+  return labels[type] ?? t("benefit.other");
 }
 
-export function communityBenefitStatusCopy(benefit: CommunityBenefit) {
+export function communityBenefitStatusCopy(benefit: CommunityBenefit, t: Translator<"Community">) {
   const state = communityBenefitState(benefit);
   if (state === "redeemable") {
     return {
-      label: "Unlocked",
-      body: "Your eligibility was checked privately. You can claim this benefit now.",
+      label: t("perks.unlocked"),
+      body: t("perks.unlockedBody"),
     };
   }
   if (state === "redeemed") {
     return {
-      label: "Redeemed",
+      label: t("perks.redeemed"),
       body: benefit.redeemedAt
-        ? `Redeemed ${formatBenefitDate(benefit.redeemedAt)}.`
-        : "This benefit has already been redeemed.",
+        ? t("perks.redeemedOn", { benefitDate: formatBenefitDate(benefit.redeemedAt) })
+        : t("perks.redeemedBody"),
     };
   }
   if (state === "locked") {
     return {
-      label: "Locked",
-      body: "Not currently available for this account. Proof details stay private.",
+      label: t("perks.locked"),
+      body: t("perks.lockedBody"),
     };
   }
   return {
-    label: "Unavailable",
-    body: "This benefit is not currently claimable.",
+    label: t("perks.unavailable"),
+    body: t("perks.unavailableBody"),
   };
 }
 
@@ -108,6 +110,7 @@ export function shouldApplyCommunityBenefitList(
 }
 
 export default function CommunityBenefitsPanel({ token, addToast }: Props) {
+  const t = useTranslations("Community");
   const [response, setResponse] = useState<CommunityBenefitsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,11 +141,11 @@ export default function CommunityBenefitsPanel({ token, addToast }: Props) {
       // A background refresh fails silently; what is on screen stays.
       if (quiet) return;
       if (requestId === listRequestIdRef.current) {
-        setError("Could not load your perks. They will load again shortly.");
+        setError(t("perks.loadFailed"));
         addToast({
           type: "error",
-          title: "Perks unavailable",
-          message: "They will load again in a few minutes.",
+          title: t("perks.unavailableTitle"),
+          message: t("perks.reloadSoon"),
         });
       }
     } finally {
@@ -185,16 +188,16 @@ export default function CommunityBenefitsPanel({ token, addToast }: Props) {
         : current);
       addToast({
         type: "success",
-        title: redemption.idempotent ? "Benefit already claimed" : "Benefit claimed",
+        title: redemption.idempotent ? t("perks.alreadyClaimed") : t("perks.claimed"),
         message: redemption.idempotent
-          ? "This claim was already recorded for your account."
-          : "Your community benefit redemption is recorded.",
+          ? t("perks.alreadyRecorded")
+          : t("perks.recorded"),
       });
     } catch {
       addToast({
         type: "error",
-        title: "Claim failed",
-        message: "Your eligibility stays private. Refresh and try again.",
+        title: t("perks.claimFailed"),
+        message: t("perks.claimFailedBody"),
       });
     } finally {
       setRedeemingId(null);
@@ -214,11 +217,11 @@ export default function CommunityBenefitsPanel({ token, addToast }: Props) {
 }
 
 /** One plain sentence on what claiming reveals, from the listener's own settings. */
-export function communityBenefitPrivacyNote(privacy: CommunityBenefitsResponse["privacy"] | undefined) {
+export function communityBenefitPrivacyNote(privacy: CommunityBenefitsResponse["privacy"] | undefined, t: Translator<"Community">) {
   if (privacy?.walletAddressVisible || privacy?.ownershipDisplayVisible) {
-    return "Claiming stays private. Your profile settings currently show your wallet or collection to others.";
+    return t("perks.privacyShown");
   }
-  return "Claiming stays private: nobody sees your wallet or what you own.";
+  return t("perks.privacyHidden");
 }
 
 export function CommunityBenefitsContent({
@@ -229,6 +232,7 @@ export function CommunityBenefitsContent({
   actionsDisabled = false,
   onRedeem,
 }: CommunityBenefitsContentProps) {
+  const t = useTranslations("Community");
   const grouped = useMemo(
     () => partitionCommunityBenefits(response?.benefits ?? []),
     [response],
@@ -243,11 +247,9 @@ export function CommunityBenefitsContent({
           <span className="ms-icon">workspace_premium</span>
         </span>
         <p>
-          <strong>{loading && !response ? "Checking your perks..." : "No perks unlocked yet"}</strong>
+          <strong>{loading && !response ? t("perks.checking") : t("perks.noneTitle")}</strong>
           <span>
-            When an artist offers perks to their listeners, the ones you qualify for show up here.
-            {" "}
-            {communityBenefitPrivacyNote(response?.privacy)}
+            {t("perks.noneBody", { communityBenefitPrivacyNote: communityBenefitPrivacyNote(response?.privacy, t) })}
           </span>
         </p>
       </div>
@@ -261,21 +263,21 @@ export function CommunityBenefitsContent({
           <span className="ms-icon">workspace_premium</span>
         </span>
         <div>
-          <h2>Your perks</h2>
-          <p>{communityBenefitPrivacyNote(response?.privacy)}</p>
+          <h2>{t("perks.yours")}</h2>
+          <p>{communityBenefitPrivacyNote(response?.privacy, t)}</p>
         </div>
       </div>
 
       {error ? (
         <div className="listener-cohorts-state listener-cohorts-state--locked">
-          <strong>Perks unavailable</strong>
+          <strong>{t("perks.unavailableTitle")}</strong>
           <p>{error}</p>
         </div>
       ) : null}
 
       {grouped.redeemable.length > 0 ? (
         <BenefitGroup
-          title="Ready to claim"
+          title={t("perks.ready")}
           benefits={grouped.redeemable}
           redeemingId={redeemingId}
           actionsDisabled={actionsDisabled}
@@ -285,7 +287,7 @@ export function CommunityBenefitsContent({
 
       {grouped.redeemed.length > 0 ? (
         <BenefitGroup
-          title="Claimed"
+          title={t("perks.claimedGroup")}
           benefits={grouped.redeemed}
           redeemingId={redeemingId}
           actionsDisabled={actionsDisabled}
@@ -295,7 +297,7 @@ export function CommunityBenefitsContent({
 
       {[...grouped.unavailable, ...grouped.locked].length > 0 ? (
         <BenefitGroup
-          title="Not currently claimable"
+          title={t("perks.notClaimable")}
           benefits={[...grouped.unavailable, ...grouped.locked]}
           redeemingId={redeemingId}
           actionsDisabled={actionsDisabled}
@@ -351,8 +353,9 @@ function BenefitCard({
   actionsDisabled: boolean;
   onRedeem: (benefit: CommunityBenefit) => void;
 }) {
+  const t = useTranslations("Community");
   const state = communityBenefitState(benefit);
-  const status = communityBenefitStatusCopy(benefit);
+  const status = communityBenefitStatusCopy(benefit, t);
 
   return (
     <article className={`community-benefit-card community-benefit-card--${state}`}>
@@ -360,7 +363,7 @@ function BenefitCard({
         <span className={`community-benefit-card__status community-benefit-card__status--${state}`}>
           {status.label}
         </span>
-        <span>{communityBenefitTypeLabel(benefit.benefitType)}</span>
+        <span>{communityBenefitTypeLabel(benefit.benefitType, t)}</span>
       </div>
       <div>
         <h4>{benefit.title}</h4>
@@ -368,15 +371,15 @@ function BenefitCard({
       </div>
       <p className="community-benefit-card__state-copy">{status.body}</p>
       {benefit.artistId ? (
-        <small className="community-benefit-card__artist">Artist benefit</small>
+        <small className="community-benefit-card__artist">{t("perks.artistBenefit")}</small>
       ) : (
-        <small className="community-benefit-card__artist">Community-wide benefit</small>
+        <small className="community-benefit-card__artist">{t("perks.communityBenefit")}</small>
       )}
       <div className="community-benefit-card__actions">
         {state === "redeemable" ? (
           <Button onClick={() => onRedeem(benefit)} disabled={busy || actionsDisabled}>
             {busy ? null : <span className="ms-icon" aria-hidden>redeem</span>}
-            {busy ? "Claiming..." : "Claim benefit"}
+            {busy ? t("perks.claiming") : t("perks.claim")}
           </Button>
         ) : null}
       </div>
