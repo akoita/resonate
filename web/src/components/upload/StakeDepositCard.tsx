@@ -18,9 +18,10 @@ interface StakeDepositCardProps {
   trustTier: TrustTier | null;
   loading: boolean;
   stakeAssetLabel?: string | null;
-  stakeAssetKind?: "stablecoin" | "native";
   maxListingPriceLabel?: string | null;
   stakeTrackCount?: number;
+  /** Publish was pressed before the deposit was confirmed: say what is missing. */
+  confirmationMissing?: boolean;
   /** Called when user acknowledges the stake requirement. */
   onStakeAcknowledged?: () => void;
 }
@@ -36,9 +37,9 @@ export default function StakeDepositCard({
   trustTier,
   loading,
   stakeAssetLabel,
-  stakeAssetKind = "native",
   maxListingPriceLabel,
   stakeTrackCount = 1,
+  confirmationMissing = false,
   onStakeAcknowledged,
 }: StakeDepositCardProps) {
   const say = useKnownText();
@@ -66,13 +67,12 @@ export default function StakeDepositCard({
   const isWaived = trustTier.stakeAmountWei === "0";
   // #2659: publishing takes no deposit on this deployment, for every tier.
   const noDeposit = Boolean(trustTier.depositWaived);
-  const stakeLabelPrefix = stakeAssetKind === "stablecoin" ? t("totalStable") : t("totalEth");
 
   return (
     <div style={cardStyle}>
       <div style={headerStyle}>
         <span style={iconStyle}>🛡️</span>
-        <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("protection")}</span>
+        <span style={{ fontWeight: 600, fontSize: "14px" }}>{isWaived ? t("deposit") : t("title")}</span>
         {isWaived && (
           <span style={{ marginLeft: "auto", color: "#10b981", fontSize: "12px" }}>
             {noDeposit ? t("noDeposit") : t("waived")}
@@ -86,7 +86,7 @@ export default function StakeDepositCard({
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>{noDeposit ? t("deposit") : stakeLabelPrefix}</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("deposit")}</span>
         <span style={{
           fontWeight: 600,
           fontSize: "13px",
@@ -116,18 +116,24 @@ export default function StakeDepositCard({
         padding: "10px 12px",
         background: "rgba(255,255,255,0.03)",
         borderRadius: "8px",
-        fontSize: "11px",
+        fontSize: "12px",
         lineHeight: "1.5",
-        opacity: 0.5,
+        opacity: 0.75,
       }}>
         {noDeposit ? (
           <>{t.rich("noDepositBody", { escrowDays: trustTier.escrowDays, maxListingPrice, strong: (chunks) => <strong>{chunks}</strong> })}</>
         ) : isWaived ? (
           <>{t("waivedBody", { escrowDays: trustTier.escrowDays })}</>
         ) : (
-          <>{t.rich("stakeBody", { stakeLabel, stakeTrackCount, escrowDays: trustTier.escrowDays, maxListingPrice, strong: (chunks) => <strong style={{ color: "#f59e0b" }}>{chunks}</strong>, strong2: (chunks) => <strong>{chunks}</strong> })}</>
+          <>{t.rich("stakeBody", { stakeLabel, stakeTrackCount, escrowDays: trustTier.escrowDays, strong: (chunks) => <strong style={{ color: "#f59e0b" }}>{chunks}</strong> })}</>
         )}
       </div>
+
+      {confirmationMissing && !isWaived && !acknowledged ? (
+        <p role="alert" style={{ margin: "14px 0 0", fontSize: "13px", fontWeight: 600, color: "var(--r-error)" }}>
+          {t("confirmFirst")}
+        </p>
+      ) : null}
 
       {/* Acknowledge button for non-waived stakes */}
       {!isWaived && !acknowledged && onStakeAcknowledged && (

@@ -104,8 +104,8 @@ export function CampaignHero({ campaign }: Props) {
           {campaign.isSample
             ? "Fictional fan-created sample — no artist endorsement, venue hold, or live escrow is implied."
             : hasLinkedEscrow
-              ? "Funds held in a smart contract, not a company bank account. If the threshold isn't met, refunds open automatically — enforced by code — and every backer can claim theirs back."
-              : "Escrow is not linked yet, so this campaign is not accepting pledges."}
+              ? "If the show doesn't reach its goal, every backer can claim their money back. Pledges are held in a public smart contract, not a company bank account."
+              : "This campaign isn't taking pledges yet."}
         </p>
       </div>
 

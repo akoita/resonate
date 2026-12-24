@@ -22,7 +22,7 @@ describe("FollowArtistButtonView", () => {
   it("offers Follow, then Following, and a connect action when signed out", () => {
     const out = renderToStaticMarkup(<FollowArtistButtonView state="signed_out" following={false} />);
     expect(out).toContain(">Follow<");
-    expect(out).toContain("Connect to follow this artist");
+    expect(out).toContain("Sign in to follow this artist");
     expect(out).not.toContain("aria-pressed");
 
     const idle = renderToStaticMarkup(<FollowArtistButtonView state="ready" following={false} />);

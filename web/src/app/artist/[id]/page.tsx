@@ -204,9 +204,10 @@ export default function ArtistPage() {
     if (!loading && notFound) {
         return (
             <div className="page-container artist-page">
-                <div className="empty-state" role="status">
+                <div className="page-not-found" role="status">
                     <h1>{tPage("notFound")}</h1>
                     <p>{tPage("notFoundBody")}</p>
+                    <Link href="/catalog" className="ui-btn ui-btn-primary">{tPage("browseCatalog")}</Link>
                     <Button variant="ghost" onClick={handleBack}>{tPage("back")}</Button>
                 </div>
             </div>

@@ -33,7 +33,7 @@ The dashboard follows the **Obsidian Frequency (v2)** design system guidelines: 
 3. Toggle date ranges between **7d**, **30d**, and **90d** using the pill controls at the top right.
 4. Hover over the **Plays over time** spline chart to reveal active tooltips showing daily metrics.
 5. Review the **Sources breakdown progress bars** and the **Track Performance table**.
-6. Use the **Action Cockpit** cards to open the player, marketplace management,
+6. Use the **Recommended next actions** cards to open the player, marketplace management,
    artist community tab, or catalog review flow when aggregate signals support
    an action.
 7. Monitor active escrow allocations under the **Content Protection Staking & escrow overview**.

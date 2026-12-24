@@ -2919,6 +2919,10 @@ button.user-profile {
 }
 
 .artist-catalog-search .ms-icon {
+  font-family: "Material Symbols Outlined";
+  font-feature-settings: "liga";
+  line-height: 1;
+  white-space: nowrap;
   color: var(--color-muted);
   font-size: 20px;
 }
@@ -3208,12 +3212,6 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
 }
 
 
-.auth-new-here {
-  margin: 8px 0 0;
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
 /* #2667: public service status on the sign-in screen. */
 .service-status-line {
   margin-top: 12px;
@@ -3243,6 +3241,13 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
 }
 
 /* Auth Panel for gates */
+/* One main action: signing in leads, creating an account sits quietly under it. */
+.auth-panel .wallet-connect-btn.signup {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
 .auth-panel {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-lg);
@@ -4264,16 +4269,46 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
   font-size: 14px;
 }
 
+/* A release or artist address that leads nowhere: what happened, and a way on. */
+.page-not-found {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 50vh;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.hero-find-music {
+  margin-top: var(--space-3);
+}
+
+.page-not-found h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.page-not-found p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
 /* Toast Notifications */
 .toast-container {
   position: fixed;
-  bottom: var(--space-5);
+  /* Above the player bar while one shows, so a message never hides Play. */
+  bottom: calc(var(--toast-lift, 0px) + var(--space-5));
   right: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   z-index: 9999;
   max-width: 400px;
+}
+
+body:has(.app-main > .app-player) .toast-container {
+  --toast-lift: calc(68px + var(--space-5));
 }
 
 .toast {
@@ -4791,6 +4826,14 @@ html[data-session="stored"] .wallet-connect[data-session-pending] {
 
 .library-item.playing .library-item-title {
   color: var(--r-play);
+}
+
+.library-item-select {
+  width: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Library checkbox visibility — hidden by default, shown on hover or when selected */
@@ -9732,6 +9775,19 @@ a.listener-cohort-detail__action:focus-visible {
   color: var(--color-muted);
   font-style: italic;
   font-size: 14px;
+}
+
+.playlist-modal-sign-in {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+.playlist-modal .playlist-modal-footer--sign-in {
+  border-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .playlist-modal-footer {
@@ -14861,10 +14917,7 @@ tr[draggable="true"]:hover {
     padding: 0.5rem 0.75rem;
   }
 
-  /* The checkbox wrapper is the first child but has no class — target by
-   * position to hide it. */
-  .library-page-main .library-content .library-item > div:first-child:not([class]),
-  .library-item > div:first-child:not([class]) {
+  .library-item-select {
     display: none;
   }
 

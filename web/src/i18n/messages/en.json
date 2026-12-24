@@ -184,7 +184,10 @@
     "signingIn": "Signing in…",
     "gateLabel": "Your account",
     "gateDefault": "Sign in to continue.",
-    "gateNewHere": "New here? Choose Create account at the top of the page.",
+    "signInFirst": "Sign in first",
+    "needsAccount": {
+      "library": "Your library is part of your account."
+    },
     "chipLabel": "Signed in. Open your account.",
     "chipLabelNamed": "Signed in as {name}. Open your account.",
     "legal": "By creating an account, you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy> and <refunds>Refund Policy</refunds>.",
@@ -849,7 +852,7 @@
     "releases": "Releases",
     "from": "From {release}",
     "notFound": "Artist not found",
-    "notFoundBody": "This artist profile or catalog credit could not be resolved.",
+    "notFoundBody": "This page may have moved, or the link may have a typo.",
     "back": "← Back",
     "manager": "Account manager",
     "artist": "Artist",
@@ -861,7 +864,8 @@
     "discography": "Discography",
     "community": "Community",
     "loading": "Loading…",
-    "noReleases": "No official releases found for this artist profile."
+    "noReleases": "No official releases found for this artist profile.",
+    "browseCatalog": "Browse the catalog"
   },
   "Feedback": {
     "open": "Tell us what you think",
@@ -1339,7 +1343,7 @@
     },
     "hero": {
       "kicker": "Featured Campaign",
-      "body": "{tagline} Lock funds in a smart contract to bring this show to life — if the threshold isn't met, refunds open automatically and every backer can claim theirs.",
+      "body": "{tagline} Back it to help make it happen. If it doesn’t reach its goal, every backer can claim their money back.",
       "back": "Back This Show",
       "all": "All Campaigns",
       "rail": "Featured campaigns",
@@ -1391,16 +1395,16 @@
   "ArtistGate": {
     "unverified": "Unable to verify artist profile.",
     "unavailable": "Authentication is unavailable right now.",
-    "couldNotVerify": "Couldn't verify your artist profile",
-    "sessionExpired": "Your session expired while checking your artist account. Sign in again, then retry.",
-    "lostContact": "The app could not reach the server while checking your artist account. Please try again in a moment.",
-    "retry": "Retry",
+    "couldNotVerify": "Couldn't open your artist profile",
+    "sessionExpired": "Your session expired while checking your artist account. Sign out, sign in again, then come back here.",
+    "lostContact": "We couldn't reach Resonate to check your artist profile. Check your connection, then try again.",
+    "retry": "Try again",
     "oneStep": "One step before you upload",
-    "profileRequired": "Artist Profile Required",
+    "profileRequired": "Set up your artist profile",
     "agreementLead": "Read the artist participation agreement and choose how your music may be used.",
-    "profileLead": "To share your music with the world and manage your tracks, you first need to create your artist profile.",
+    "profileLead": "Your releases appear under your artist name. Choose it first, then upload. It takes about a minute.",
     "readAgreement": "Read the agreement",
-    "createProfile": "Create Artist Profile"
+    "createProfile": "Set up my profile"
   },
   "EmailSignIn": {
     "createTitle": "Create your account",
@@ -1714,7 +1718,8 @@
     },
     "looping": "Looping {count, plural, one {# track} other {# tracks}}",
     "loopingBody": "The rest of the queue was cleared.",
-    "selectTrack": "Select a track from the library",
+    "selectTrack": "Pick a song and it plays here",
+    "findMusic": "Find something to play",
     "goToAlbumNamed": "Go to album {album}",
     "goToAlbum": "Go to album",
     "closeMixer": "Close Mixer",
@@ -2048,9 +2053,9 @@
     "signInMixer": "Sign in to use the mixer.",
     "unknownAlbum": "Unknown Album",
     "success": "Success",
-    "savedTracks": "Saved {count, plural, one {# track} other {# tracks}} to library",
+    "savedTracks": "{count, plural, one {# track} other {# tracks}} from {title}",
     "error": "Error",
-    "saveFailed": "Failed to save to library",
+    "saveFailed": "Please try again.",
     "protect": {
       "walletRequired": "Creator wallet required",
       "walletRequiredBody": "This release must be protected on-chain by the creator wallet before minting.",
@@ -2106,7 +2111,7 @@
     },
     "tryAgain": "Please try again.",
     "signInSuggestion": "Sign in to get a suggestion.",
-    "notFound": "Release not found.",
+    "notFound": "Release not found",
     "reportStolen": "Report stolen content",
     "backToArtist": "← Back to Artist",
     "artworkHint": "Click to change artwork, drag to add to playlist",
@@ -2208,7 +2213,11 @@
       "filedBody": "Your report was submitted on-chain with a {counterStakeEth} counter-stake."
     },
     "viewDiagnostics": "View Diagnostics",
-    "summary": "Release summary"
+    "summary": "Release summary",
+    "savedTitle": "Saved to your library",
+    "saveFailedTitle": "Couldn't save",
+    "notFoundBody": "It may have been taken down, or the link may have a typo.",
+    "browseCatalog": "Browse the catalog"
   },
   "Licensing": {
     "title": "Licensing",
@@ -2582,11 +2591,11 @@
     "showStems": "Show stems",
     "loadingStems": "Loading your stems…",
     "stemsEmpty": "Stems you buy appear here",
-    "stemsEmptyBody": "Buy a stem in the marketplace and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up.",
+    "stemsEmptyBody": "A stem is one part of a song, like the drums or the voice. Buy one and it lands here with its license, ready to play, download or open in Remix Studio. A new purchase can take a few minutes to show up.",
     "browseStems": "Browse stems",
     "loading": "Loading your library…",
     "quiet": "Your library is quiet",
-    "quietBody": "Add a local music folder to play your own files and guide the AI DJ, or explore the catalog to start collecting stems and releases.",
+    "quietBody": "Save music you like from the catalog and it waits for you here. You can also add a folder of your own music files.",
     "addFolder": "Add a music folder",
     "browseCatalog": "Browse the catalog",
     "noResults": "No results found for \"{searchQuery}\"",
@@ -2616,7 +2625,8 @@
       "requested": "Delivery requested",
       "requestedBody": "We recorded your request and sent you a confirmation. You can download it now."
     },
-    "redirecting": "Redirecting to Library…"
+    "redirecting": "Redirecting to Library…",
+    "stemsNotOnSale": "A stem is one part of a song, like the drums or the voice. Stems are not on sale yet, but you can already hear the parts of most songs in the player."
   },
   "AddToPlaylist": {
     "already": "Already in playlist",
@@ -2638,11 +2648,15 @@
     "title": "Add to Playlist",
     "adding": "Adding:",
     "search": "Search playlists…",
-    "none": "No playlists found.",
+    "none": "No playlists yet. Choose New Playlist to make your first one.",
     "playlistName": "Playlist name…",
     "folderName": "Folder name…",
     "noTracks": "There are no playable tracks to add yet.",
-    "noTracksTitle": "No tracks yet"
+    "noTracksTitle": "No tracks yet",
+    "create": "Create",
+    "signInTitle": "Sign in to make playlists",
+    "signInBody": "Playlists are part of your account, so you find them on every device.",
+    "notNow": "Not now"
   },
   "AlbumLookup": {
     "signIn": "Sign in to look up album details.",
@@ -2872,7 +2886,8 @@
     "personalHidden": "{count, plural, one {1 personal file from the owner's device is not shown.} other {# personal files from the owner's device are not shown.}}",
     "localPrivate": "Files from your own devices stay private. Other listeners see only the Resonate tracks in this playlist.",
     "noTracks": "This playlist has no tracks yet.",
-    "optionsFor": "Options for {title}"
+    "optionsFor": "Options for {title}",
+    "browseCatalog": "Browse the catalog"
   },
   "LibraryArtist": {
     "back": "← Back to Artists",
@@ -2930,11 +2945,11 @@
     "inspiredBy": "A show inspired by {title}.",
     "signIn": "Sign in",
     "signInBody": "Sign in with your artist account to draft a show campaign.",
-    "needProfile": "Artist onboarding required",
-    "needProfileBody": "Create an artist profile before opening an artist-owned campaign.",
-    "openOnboarding": "Open artist onboarding",
-    "needRelease": "Catalog release required",
-    "needReleaseBody": "Show campaigns open for artists with at least one ready or published release on Resonate.",
+    "needProfile": "Set up your artist profile first",
+    "needProfileBody": "A show campaign appears under your artist name. Setting it up takes about a minute.",
+    "openOnboarding": "Set up my profile",
+    "needRelease": "Publish a release first",
+    "needReleaseBody": "Fans back artists they can listen to, so a campaign needs at least one release on Resonate.",
     "uploadRelease": "Upload a release",
     "editLabel": "Edit show campaign",
     "createLabel": "Create show campaign",
@@ -3254,8 +3269,7 @@
   },
   "ArtistTools": {
     "analytics": {
-      "loadFailed": "Unable to load analytics.",
-      "signIn": "Sign in to view artist analytics."
+      "signIn": "Sign in to see your numbers."
     }
   },
   "RemixApprovals": {
@@ -3371,7 +3385,7 @@
     "followingBusy": "Following…",
     "updating": "Updating…",
     "following": "Following",
-    "connect": "Connect to follow this artist",
+    "connect": "Sign in to follow this artist",
     "stop": "Stop following this artist",
     "start": "Follow this artist",
     "unfollowFailed": "Could not unfollow. Try again.",
@@ -3379,25 +3393,23 @@
   },
   "UploadStake": {
     "uncapped": "Uncapped",
-    "title": "Content Protection Stake",
-    "loading": "Loading stake policy…",
-    "totalStable": "Total Stablecoin Stake Required",
-    "totalEth": "Total Native ETH Stake Required",
+    "title": "Refundable deposit",
+    "loading": "Checking whether a deposit is needed…",
     "protection": "Content Protection",
     "noDeposit": "✓ No deposit",
-    "waived": "✓ Waived",
-    "tier": "Economic Trust Tier",
+    "waived": "✓ Not needed",
+    "tier": "Account level",
     "deposit": "Deposit",
     "none": "None",
-    "escrow": "Escrow Period",
+    "escrow": "Sales money held for",
     "days": "{escrowDays, plural, one {# day} other {# days}}",
-    "maxHint": "Your maximum listing price per unit is derived from the active Content Protection stake for this release.",
-    "maxPrice": "Max Listing Price",
-    "noDepositBody": "Publishing takes no deposit. Your release is still attested on-chain, revenue is held in escrow for {escrowDays} days, and your max listing price per unit is <strong>{maxListingPrice}</strong>. New accounts have upload limits until they are verified. Attesting does not independently verify ownership rights.",
-    "waivedBody": "Your economic trust tier waives the stake requirement. Revenue is held in escrow for {escrowDays} days, and listings remain uncapped unless a stake is later configured. This tier does not independently verify ownership rights.",
-    "stakeBody": "A refundable stake of <strong>{stakeLabel}</strong> will be deposited on publish for {stakeTrackCount, plural, one {# release track} other {# release tracks}} to discourage abuse and fund dispute accountability. Revenue is held in escrow for {escrowDays} days. This stake policy does not independently verify ownership rights. Your current max listing price per unit is <strong2>{maxListingPrice}</strong2>.",
-    "understand": "I understand — {stakeLabel} will be deposited on publish",
-    "acknowledged": "✓ Stake requirement acknowledged — {stakeLabel} will be deposited on publish",
+    "maxHint": "The most you can ask for one copy of this release. It depends on the deposit.",
+    "maxPrice": "Highest price you can set",
+    "noDepositBody": "Publishing takes no deposit. Your statement that the music is yours is still recorded publicly, money from sales is held for {escrowDays} days, and the highest price you can set is <strong>{maxListingPrice}</strong>. New accounts have upload limits until they are verified. None of this checks who owns the rights.",
+    "waivedBody": "Your account level needs no deposit. Money from sales is held for {escrowDays} days. This does not check who owns the rights.",
+    "stakeBody": "Publishing {stakeTrackCount, plural, one {this track} other {these # tracks}} sets aside <strong>{stakeLabel}</strong> to show the music is yours. You claim it back from your Wallet later, and the Wallet shows the date. If someone reports the release, it waits until the report is settled, and you lose it if the report is upheld. Money from sales is held for {escrowDays} days. The deposit does not check who owns the rights.",
+    "understand": "OK, set aside {stakeLabel} when I publish",
+    "acknowledged": "✓ Confirmed. {stakeLabel} is set aside when you publish.",
     "uploads": "{totalUploads} uploads",
     "clean": "{cleanHistory} clean",
     "lost": "{disputesLost} disputes lost",
@@ -3411,7 +3423,8 @@
       "submitted": "Funding submitted",
       "submittedBody": "Once the transaction confirms, publish the release again.",
       "none": "No funding provider is configured for this network. Transfer ETH to the smart account address shown above, then refresh."
-    }
+    },
+    "confirmFirst": "One step left: confirm the deposit, then press Publish again."
   },
   "RightsEvidence": {
     "title": "Marketplace rights evidence (optional)",

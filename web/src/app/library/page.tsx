@@ -61,6 +61,7 @@ import { usePlayNow } from "../../components/player/QueueDropLanes";
 import { offerQueueDrag } from "../../lib/queueDrag";
 import { useUIStore } from "../../lib/uiStore";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { RemixCta } from "../../components/remix/RemixCta";
 import {
     fetchOwnedCollectionStems,
@@ -218,6 +219,7 @@ function LibraryPageContent() {
     const lastClickedTrackIdRef = useRef<string | null>(null);
     const trackListRef = useRef<HTMLDivElement | null>(null);
     const { address, token, smartAccountAddress } = useAuth();
+    const { surfaces } = useProductSurfaces();
     useZeroDev();
     
     // Remote collection state
@@ -312,6 +314,12 @@ function LibraryPageContent() {
     // Grouped data from filtered tracks
     const artists = useMemo(() => groupByArtist(filteredTracks), [filteredTracks]);
     const albums = useMemo(() => groupByAlbum(filteredTracks), [filteredTracks]);
+
+    // The heading and the tabs count the whole library, whichever tab or search is open.
+    const libraryCounts = useMemo(() => {
+        const shown = unifiedTracks.filter((t) => !t.stemType && (showOtherDeviceTracks || !isOnOtherDevice(t)));
+        return { artists: groupByArtist(shown).length, albums: groupByAlbum(shown).length };
+    }, [unifiedTracks, showOtherDeviceTracks]);
 
     const loadTracks = async () => {
         setLoading(true);
@@ -913,7 +921,7 @@ function LibraryPageContent() {
                             e.dataTransfer.effectAllowed = "copy";
                         }}
                     >
-                        <div style={{ width: 28, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div className="library-item-select">
                             <input
                                 type="checkbox"
                                 checked={isMultiSelected}
@@ -1336,9 +1344,9 @@ function LibraryPageContent() {
                             <p className="library-summary">
                                 {unifiedTracks.length} {unifiedTracks.length === 1 ? tLibraryPage("unit.track") : tLibraryPage("unit.tracks")}
                                 {" · "}
-                                {artists.length} {artists.length === 1 ? tLibraryPage("unit.artist") : tLibraryPage("unit.artists")}
+                                {libraryCounts.artists} {libraryCounts.artists === 1 ? tLibraryPage("unit.artist") : tLibraryPage("unit.artists")}
                                 {" · "}
-                                {albums.length} {albums.length === 1 ? tLibraryPage("unit.album") : tLibraryPage("unit.albums")}
+                                {libraryCounts.albums} {libraryCounts.albums === 1 ? tLibraryPage("unit.album") : tLibraryPage("unit.albums")}
                             </p>
                         </div>
                         <div className="library-header-actions">
@@ -1396,7 +1404,7 @@ function LibraryPageContent() {
                                 onClick={() => router.push(libraryArtistsHref())}
                             >
                                 {tLibraryPage("tab.artists")}{" "}
-                                <span className="library-tab__count">{artists.length}</span>
+                                <span className="library-tab__count">{libraryCounts.artists}</span>
                             </button>
                             <button
                                 className={`library-tab ${activeTab === "albums" ? "active" : ""}`}
@@ -1404,7 +1412,7 @@ function LibraryPageContent() {
                                 onClick={() => router.push(libraryAlbumsHref())}
                             >
                                 {tLibraryPage("tab.albums")}{" "}
-                                <span className="library-tab__count">{albums.length}</span>
+                                <span className="library-tab__count">{libraryCounts.albums}</span>
                             </button>
                             <button
                                 className={`library-tab ${activeTab === "playlists" ? "active" : ""}`}
@@ -1526,11 +1534,13 @@ function LibraryPageContent() {
                                         </div>
                                         <h2 className="library-empty__title">{tLibraryPage("stemsEmpty")}</h2>
                                         <p className="library-empty__text">
-                                            {tLibraryPage("stemsEmptyBody")}
+                                            {surfaces.stemPurchases
+                                                ? tLibraryPage("stemsEmptyBody")
+                                                : tLibraryPage("stemsNotOnSale")}
                                         </p>
                                         <div className="library-empty__actions">
-                                            <Link href="/crates?tab=stems">
-                                                <Button variant="primary">{tLibraryPage("browseStems")}</Button>
+                                            <Link href={surfaces.stemPurchases ? "/crates?tab=stems" : "/catalog"} className="ui-btn ui-btn-primary">
+                                                {surfaces.stemPurchases ? tLibraryPage("browseStems") : tLibraryPage("browseCatalog")}
                                             </Link>
                                         </div>
                                     </div>
@@ -1554,12 +1564,8 @@ function LibraryPageContent() {
                                         {canAddMusic && (
                                             <Button variant="primary" onClick={() => setAddMusic({})}>{tOwn("addMusic")}</Button>
                                         )}
-                                        <Link href="/settings">
-                                            <Button variant={canAddMusic ? "ghost" : "primary"}>{tLibraryPage("addFolder")}</Button>
-                                        </Link>
-                                        <Link href="/">
-                                            <Button variant="ghost">{tLibraryPage("browseCatalog")}</Button>
-                                        </Link>
+                                        <Link href="/catalog" className={`ui-btn ${canAddMusic ? "ui-btn-ghost" : "ui-btn-primary"}`}>{tLibraryPage("browseCatalog")}</Link>
+                                        <Link href="/settings" className="ui-btn ui-btn-ghost">{tLibraryPage("addFolder")}</Link>
                                     </div>
                                 </div>
                             ) : activeTab !== "playlists" && activeTab !== "ai_creations" && filteredTracks.length === 0 ? (

@@ -184,7 +184,10 @@
     "signingIn": "Connexion…",
     "gateLabel": "Votre compte",
     "gateDefault": "Connectez-vous pour continuer.",
-    "gateNewHere": "Nouveau sur Resonate ? Choisissez Créer un compte en haut de la page.",
+    "signInFirst": "Connectez-vous d’abord",
+    "needsAccount": {
+      "library": "Votre bibliothèque fait partie de votre compte."
+    },
     "chipLabel": "Connecté. Ouvrir votre compte.",
     "chipLabelNamed": "Connecté en tant que {name}. Ouvrir votre compte.",
     "legal": "En créant un compte, vous acceptez les <terms>Conditions</terms> et prenez connaissance de la <privacy>Politique de confidentialité</privacy> et de la <refunds>Politique de remboursement</refunds>.",
@@ -849,7 +852,7 @@
     "releases": "Sorties",
     "from": "Extrait de {release}",
     "notFound": "Artiste introuvable",
-    "notFoundBody": "Ce profil ou ce crédit d’artiste est introuvable.",
+    "notFoundBody": "Cette page a peut-être été déplacée, ou le lien contient une erreur.",
     "back": "← Retour",
     "manager": "Gestionnaire du compte",
     "artist": "Artiste",
@@ -861,7 +864,8 @@
     "discography": "Discographie",
     "community": "Communauté",
     "loading": "Chargement…",
-    "noReleases": "Aucune sortie officielle pour ce profil d’artiste."
+    "noReleases": "Aucune sortie officielle pour ce profil d’artiste.",
+    "browseCatalog": "Parcourir le catalogue"
   },
   "Feedback": {
     "open": "Donnez votre avis",
@@ -1339,7 +1343,7 @@
     },
     "hero": {
       "kicker": "Campagne à la une",
-      "body": "{tagline} Bloquez votre contribution dans un contrat intelligent pour que ce concert ait lieu. Si l’objectif n’est pas atteint, les remboursements s’ouvrent automatiquement et chacun peut récupérer sa mise.",
+      "body": "{tagline} Soutenez-le pour qu’il ait lieu. Si l’objectif n’est pas atteint, chacun peut récupérer sa mise.",
       "back": "Soutenir ce concert",
       "all": "Toutes les campagnes",
       "rail": "Campagnes à la une",
@@ -1391,16 +1395,16 @@
   "ArtistGate": {
     "unverified": "Impossible de vérifier votre profil d’artiste.",
     "unavailable": "La connexion n’est pas disponible pour le moment.",
-    "couldNotVerify": "Impossible de vérifier votre profil d’artiste",
-    "sessionExpired": "Votre session a expiré pendant la vérification de votre compte artiste. Reconnectez-vous, puis réessayez.",
-    "lostContact": "L’application n’a pas pu joindre le serveur pendant la vérification de votre compte artiste. Réessayez dans un instant.",
+    "couldNotVerify": "Impossible d’ouvrir votre profil d’artiste",
+    "sessionExpired": "Votre session a expiré pendant la vérification de votre compte d’artiste. Déconnectez-vous, reconnectez-vous, puis revenez ici.",
+    "lostContact": "Impossible de joindre Resonate pour vérifier votre profil d’artiste. Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer",
     "oneStep": "Une étape avant d’importer",
-    "profileRequired": "Profil d’artiste requis",
+    "profileRequired": "Créez votre profil d’artiste",
     "agreementLead": "Lisez l’accord de participation des artistes et choisissez comment votre musique peut être utilisée.",
-    "profileLead": "Pour partager votre musique et gérer vos titres, créez d’abord votre profil d’artiste.",
+    "profileLead": "Vos sorties paraissent sous votre nom d’artiste. Choisissez-le d’abord, puis envoyez votre musique. Comptez environ une minute.",
     "readAgreement": "Lire l’accord",
-    "createProfile": "Créer mon profil d’artiste"
+    "createProfile": "Créer mon profil"
   },
   "EmailSignIn": {
     "createTitle": "Créer votre compte",
@@ -1714,7 +1718,8 @@
     },
     "looping": "{count, plural, one {# titre} other {# titres}} en boucle",
     "loopingBody": "Le reste de la file d’attente a été vidé.",
-    "selectTrack": "Choisissez un titre dans la bibliothèque",
+    "selectTrack": "Choisissez un titre, il se lance ici",
+    "findMusic": "Trouver de la musique",
     "goToAlbumNamed": "Aller à l’album {album}",
     "goToAlbum": "Aller à l’album",
     "closeMixer": "Fermer la table de mixage",
@@ -2048,9 +2053,9 @@
     "signInMixer": "Connectez-vous pour utiliser la table de mixage.",
     "unknownAlbum": "Album inconnu",
     "success": "C’est fait",
-    "savedTracks": "{count, plural, one {# titre ajouté} other {# titres ajoutés}} à la bibliothèque",
+    "savedTracks": "{count, plural, one {# titre} other {# titres}} de {title}",
     "error": "Erreur",
-    "saveFailed": "Impossible d’ajouter à la bibliothèque",
+    "saveFailed": "Veuillez réessayer.",
     "protect": {
       "walletRequired": "Portefeuille du créateur requis",
       "walletRequiredBody": "Le portefeuille du créateur doit protéger cette sortie sur la blockchain avant la création.",
@@ -2106,7 +2111,7 @@
     },
     "tryAgain": "Réessayez.",
     "signInSuggestion": "Connectez-vous pour obtenir une suggestion.",
-    "notFound": "Sortie introuvable.",
+    "notFound": "Sortie introuvable",
     "reportStolen": "Signaler un contenu volé",
     "backToArtist": "← Retour à l’artiste",
     "artworkHint": "Cliquez pour changer la pochette, glissez pour ajouter à une playlist",
@@ -2208,7 +2213,11 @@
       "filedBody": "Votre signalement a été envoyé sur la blockchain avec une contre-mise de {counterStakeEth}."
     },
     "viewDiagnostics": "Voir le diagnostic",
-    "summary": "Résumé de la sortie"
+    "summary": "Résumé de la sortie",
+    "savedTitle": "Ajouté à votre bibliothèque",
+    "saveFailedTitle": "Enregistrement impossible",
+    "notFoundBody": "Elle a peut-être été retirée, ou le lien contient une erreur.",
+    "browseCatalog": "Parcourir le catalogue"
   },
   "Licensing": {
     "title": "Licences",
@@ -2582,11 +2591,11 @@
     "showStems": "Afficher les stems",
     "loadingStems": "Chargement de vos stems…",
     "stemsEmpty": "Les stems que vous achetez apparaissent ici",
-    "stemsEmptyBody": "Achetez un stem sur la marketplace : il arrive ici avec sa licence, prêt à écouter, à télécharger ou à ouvrir dans Remix Studio. Un nouvel achat peut mettre quelques minutes à s’afficher.",
+    "stemsEmptyBody": "Un stem est une partie d’un morceau, comme la batterie ou la voix. Achetez-en un : il arrive ici avec sa licence, prêt à écouter, à télécharger ou à ouvrir dans Remix Studio. Un nouvel achat peut mettre quelques minutes à s’afficher.",
     "browseStems": "Parcourir les stems",
     "loading": "Chargement de votre bibliothèque…",
     "quiet": "Votre bibliothèque est bien calme",
-    "quietBody": "Ajoutez un dossier de musique pour écouter vos propres fichiers et guider le DJ IA, ou explorez le catalogue pour commencer une collection de stems et de sorties.",
+    "quietBody": "Enregistrez la musique qui vous plaît depuis le catalogue et retrouvez-la ici. Vous pouvez aussi ajouter un dossier avec vos propres fichiers.",
     "addFolder": "Ajouter un dossier de musique",
     "browseCatalog": "Parcourir le catalogue",
     "noResults": "Aucun résultat pour « {searchQuery} »",
@@ -2616,7 +2625,8 @@
       "requested": "Livraison demandée",
       "requestedBody": "Nous avons enregistré votre demande et vous avons envoyé une confirmation. Vous pouvez télécharger maintenant."
     },
-    "redirecting": "Ouverture de la bibliothèque…"
+    "redirecting": "Ouverture de la bibliothèque…",
+    "stemsNotOnSale": "Un stem est une partie d’un morceau, comme la batterie ou la voix. Les stems ne sont pas encore en vente, mais vous pouvez déjà écouter les parties de la plupart des morceaux dans le lecteur."
   },
   "AddToPlaylist": {
     "already": "Déjà dans la playlist",
@@ -2638,11 +2648,15 @@
     "title": "Ajouter à une playlist",
     "adding": "Ajout de :",
     "search": "Rechercher une playlist…",
-    "none": "Aucune playlist.",
+    "none": "Pas encore de playlist. Choisissez Nouvelle playlist pour créer la première.",
     "playlistName": "Nom de la playlist…",
     "folderName": "Nom du dossier…",
     "noTracks": "Il n’y a pas encore de titre à ajouter.",
-    "noTracksTitle": "Pas encore de titre"
+    "noTracksTitle": "Pas encore de titre",
+    "create": "Créer",
+    "signInTitle": "Connectez-vous pour créer des playlists",
+    "signInBody": "Vos playlists sont liées à votre compte, vous les retrouvez donc sur tous vos appareils.",
+    "notNow": "Plus tard"
   },
   "AlbumLookup": {
     "signIn": "Connectez-vous pour rechercher les détails de l’album.",
@@ -2872,7 +2886,8 @@
     "personalHidden": "{count, plural, one {Un fichier personnel de l’appareil du propriétaire n’est pas affiché.} other {# fichiers personnels de l’appareil du propriétaire ne sont pas affichés.}}",
     "localPrivate": "Les fichiers de vos appareils restent privés. Les autres auditeurs ne voient que les titres Resonate de cette playlist.",
     "noTracks": "Cette playlist n’a pas encore de titre.",
-    "optionsFor": "Options pour {title}"
+    "optionsFor": "Options pour {title}",
+    "browseCatalog": "Parcourir le catalogue"
   },
   "LibraryArtist": {
     "back": "← Retour aux artistes",
@@ -2930,12 +2945,12 @@
     "inspiredBy": "Un concert inspiré par {title}.",
     "signIn": "Se connecter",
     "signInBody": "Connectez-vous avec votre compte artiste pour préparer une campagne de concert.",
-    "needProfile": "Profil d’artiste requis",
-    "needProfileBody": "Créez un profil d’artiste avant d’ouvrir une campagne à votre nom.",
-    "openOnboarding": "Créer mon profil d’artiste",
-    "needRelease": "Sortie au catalogue requise",
-    "needReleaseBody": "Les campagnes de concert sont ouvertes aux artistes qui ont au moins une sortie prête ou publiée sur Resonate.",
-    "uploadRelease": "Mettre en ligne une sortie",
+    "needProfile": "Créez d’abord votre profil d’artiste",
+    "needProfileBody": "Une campagne de concert paraît sous votre nom d’artiste. Le créer prend environ une minute.",
+    "openOnboarding": "Créer mon profil",
+    "needRelease": "Publiez d’abord une sortie",
+    "needReleaseBody": "Les fans soutiennent les artistes qu’ils peuvent écouter : une campagne demande donc au moins une sortie sur Resonate.",
+    "uploadRelease": "Mettre une sortie en ligne",
     "editLabel": "Modifier la campagne de concert",
     "createLabel": "Créer une campagne de concert",
     "suggestion": "Suggestion de Scene Scout",
@@ -3254,8 +3269,7 @@
   },
   "ArtistTools": {
     "analytics": {
-      "loadFailed": "Impossible de charger les statistiques.",
-      "signIn": "Connectez-vous pour voir les statistiques de l’artiste."
+      "signIn": "Connectez-vous pour voir vos chiffres."
     }
   },
   "RemixApprovals": {
@@ -3379,25 +3393,23 @@
   },
   "UploadStake": {
     "uncapped": "Sans plafond",
-    "title": "Dépôt de protection du contenu",
-    "loading": "Chargement des règles de dépôt…",
-    "totalStable": "Dépôt total requis en stablecoin",
-    "totalEth": "Dépôt total requis en ETH",
+    "title": "Dépôt remboursable",
+    "loading": "Vérification du dépôt nécessaire…",
     "protection": "Protection du contenu",
     "noDeposit": "✓ Sans dépôt",
-    "waived": "✓ Dispensé",
-    "tier": "Niveau de confiance économique",
+    "waived": "✓ Non requis",
+    "tier": "Niveau du compte",
     "deposit": "Dépôt",
     "none": "Aucun",
-    "escrow": "Durée de séquestre",
+    "escrow": "Recettes des ventes retenues pendant",
     "days": "{escrowDays, plural, one {# jour} other {# jours}}",
-    "maxHint": "Votre prix de vente maximum par unité dépend du dépôt de protection du contenu actif pour cette sortie.",
-    "maxPrice": "Prix de vente maximum",
-    "noDepositBody": "La publication ne demande aucun dépôt. Votre sortie est tout de même attestée sur la blockchain, les revenus sont gardés en séquestre pendant {escrowDays} jours et votre prix de vente maximum par unité est <strong>{maxListingPrice}</strong>. Les nouveaux comptes ont des limites de mise en ligne jusqu’à leur vérification. L’attestation ne vérifie pas la propriété des droits de façon indépendante.",
-    "waivedBody": "Votre niveau de confiance vous dispense de dépôt. Les revenus sont gardés en séquestre pendant {escrowDays} jours, et les prix restent sans plafond sauf si un dépôt est défini plus tard. Ce niveau ne vérifie pas la propriété des droits de façon indépendante.",
-    "stakeBody": "Un dépôt remboursable de <strong>{stakeLabel}</strong> sera versé à la publication pour {stakeTrackCount, plural, one {# titre} other {# titres}} de la sortie, afin de décourager les abus et de financer les litiges. Les revenus sont gardés en séquestre pendant {escrowDays} jours. Cette règle ne vérifie pas la propriété des droits de façon indépendante. Votre prix de vente maximum par unité est actuellement <strong2>{maxListingPrice}</strong2>.",
-    "understand": "J’ai compris : {stakeLabel} seront déposés à la publication",
-    "acknowledged": "✓ Dépôt accepté : {stakeLabel} seront déposés à la publication",
+    "maxHint": "Le prix le plus élevé que vous pouvez demander pour un exemplaire de cette sortie. Il dépend du dépôt.",
+    "maxPrice": "Prix maximum possible",
+    "noDepositBody": "La publication ne demande aucun dépôt. Votre déclaration que cette musique est la vôtre est tout de même enregistrée publiquement, les recettes des ventes sont retenues pendant {escrowDays} jours et le prix maximum possible est de <strong>{maxListingPrice}</strong>. Les nouveaux comptes ont des limites de mise en ligne jusqu’à leur vérification. Rien de tout cela ne vérifie à qui appartiennent les droits.",
+    "waivedBody": "Le niveau de votre compte ne demande aucun dépôt. Les recettes des ventes sont retenues pendant {escrowDays} jours. Cela ne vérifie pas à qui appartiennent les droits.",
+    "stakeBody": "Publier {stakeTrackCount, plural, one {ce titre} other {ces # titres}} met de côté <strong>{stakeLabel}</strong> pour montrer que la musique est la vôtre. Vous récupérez ce dépôt plus tard depuis votre portefeuille, qui en indique la date. Si quelqu’un signale la sortie, le dépôt attend l’issue du signalement, et vous le perdez si le signalement est retenu. Les recettes des ventes sont retenues pendant {escrowDays} jours. Le dépôt ne vérifie pas à qui appartiennent les droits.",
+    "understand": "OK, mettre de côté {stakeLabel} à la publication",
+    "acknowledged": "✓ Confirmé. {stakeLabel} sont mis de côté à la publication.",
     "uploads": "{totalUploads, plural, one {# mise en ligne} other {# mises en ligne}}",
     "clean": "{cleanHistory} sans problème",
     "lost": "{disputesLost, plural, one {# litige perdu} other {# litiges perdus}}",
@@ -3411,7 +3423,8 @@
       "submitted": "Approvisionnement envoyé",
       "submittedBody": "Une fois la transaction confirmée, publiez de nouveau la sortie.",
       "none": "Aucun service d’approvisionnement n’est configuré pour ce réseau. Envoyez de l’ETH à l’adresse du compte indiquée ci-dessus, puis actualisez."
-    }
+    },
+    "confirmFirst": "Encore une étape : confirmez le dépôt, puis appuyez de nouveau sur Publier."
   },
   "RightsEvidence": {
     "title": "Preuves de droits pour la vente (facultatif)",

@@ -1075,9 +1075,9 @@ export class AnalyticsService {
       cards.push({
         id: "review_marketplace_readiness",
         type: "review_marketplace_readiness",
-        title: "Review marketplace-ready catalog",
-        description: "Protected releases are cleared for marketplace listing workflows.",
-        reason: `${input.protection.marketplaceReadyReleases} release${input.protection.marketplaceReadyReleases === 1 ? "" : "s"} are marketplace-ready.`,
+        title: "Put your stems on sale",
+        description: "Some of your releases are cleared for sale. You choose what to sell and the price.",
+        reason: `${input.protection.marketplaceReadyReleases} release${input.protection.marketplaceReadyReleases === 1 ? "" : "s"} cleared for sale.`,
         priority: "medium",
         confidence: 0.74,
         sourceSignal: {
@@ -1098,9 +1098,9 @@ export class AnalyticsService {
       cards.push({
         id: "prepare_marketplace_catalog",
         type: "prepare_marketplace_catalog",
-        title: "Prepare catalog for marketplace listings",
-        description: "No releases are marketplace-ready in the current analytics window.",
-        reason: "Rights routing must approve releases before listing recommendations can point to the marketplace.",
+        title: "Check your releases",
+        description: "See which of your releases are published and cleared for sale.",
+        reason: "No release was cleared for sale in this period.",
         priority: "low",
         confidence: 0.52,
         sourceSignal: {
@@ -1108,7 +1108,7 @@ export class AnalyticsService {
           summary: "No marketplace-ready releases detected",
         },
         cta: {
-          label: "Review catalog",
+          label: "See my releases",
           href: "/artist/catalog",
         },
         privacy: {
