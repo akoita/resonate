@@ -92,7 +92,7 @@ export default function StakeDepositCard({
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Held for</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>Sales money held for</span>
         <span style={{ fontWeight: 500, fontSize: "13px" }}>{trustTier.escrowDays} days</span>
       </div>
 
@@ -121,8 +121,8 @@ export default function StakeDepositCard({
           <>Your account level needs no deposit. Money from sales is held for {trustTier.escrowDays} days. This does not check who owns the rights.</>
         ) : (
           <>Publishing {stakeTrackCount === 1 ? "this track" : `these ${stakeTrackCount} tracks`} sets aside <strong style={{ color: "#f59e0b" }}>{stakeLabel}</strong> to
-            show the music is yours. You can claim it back from your Wallet after {trustTier.escrowDays} days. If someone reports the
-            release, it waits until the report is settled, and you lose it if the report is upheld. Money from sales is held for the same time. The deposit does not check who owns the rights.</>
+            show the music is yours. You claim it back from your Wallet later, and the Wallet shows the date. If someone reports the
+            release, it waits until the report is settled, and you lose it if the report is upheld. Money from sales is held for {trustTier.escrowDays} days. The deposit does not check who owns the rights.</>
         )}
       </div>
 

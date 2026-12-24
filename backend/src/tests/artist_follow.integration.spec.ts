@@ -185,6 +185,10 @@ describe("artist follows (integration)", () => {
     });
   });
 
+  it("says when the profile is the caller's own, so no Follow button is offered", async () => {
+    await expect(follows.getStatus(MANAGER, MANAGED_ARTIST)).resolves.toEqual({ following: false, own: true });
+  });
+
   it("keeps the release context for an artist the release only credits", async () => {
     const listener = await createUser("credited_listener", { consent: true });
     const credited = id("credited_artist");
@@ -325,6 +329,13 @@ describe("artist follows (integration)", () => {
         await prisma.track.create({ data: { id: trackId, releaseId, title: trackId, position: 1 } });
       }
 
+      // The release page follows the credited artist, who may not be the uploader.
+      const creditedId = id("reception_credited");
+      await prisma.artist.create({ data: { id: creditedId, displayName: "Reception Credited" } });
+      await prisma.releaseArtistCredit.create({
+        data: { releaseId: releaseOne, artistId: creditedId, role: "primary", displayName: "Reception Credited" },
+      });
+
       const placedAt = new Date(Date.now() - 2 * DAY_MS);
       const heardAt = new Date(Date.now() - DAY_MS);
       const hear = async (listener: string, releaseId: string, trackId: string, at = heardAt) => {
@@ -356,7 +367,7 @@ describe("artist follows (integration)", () => {
         const listener = await createUser(`reception_follower_${value}`, { consent: true });
         followers.push(listener);
         await hear(listener, releaseOne, trackOne);
-        await follows.follow(listener, artistId, { releaseId: releaseOne });
+        await follows.follow(listener, value === "c" ? creditedId : artistId, { releaseId: releaseOne });
       }
       // Heard on the first release, then unfollowed: heard but not a follow.
       const unfollowed = await createUser("reception_unfollowed", { consent: true });

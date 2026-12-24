@@ -83,6 +83,8 @@ export function FollowArtistButton({
 }) {
   const { token, connect } = useAuth();
   const [following, setFollowing] = useState<boolean | null>(null);
+  // Someone else can upload a release that credits this very person.
+  const [own, setOwn] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
@@ -91,13 +93,16 @@ export function FollowArtistButton({
     requestId.current += 1;
     const current = requestId.current;
     setError(null);
+    setOwn(false);
     if (!artistId || !token || hidden) {
       setFollowing(null);
       return;
     }
     getArtistFollowStatus(artistId, token)
       .then((status) => {
-        if (requestId.current === current) setFollowing(status.following);
+        if (requestId.current !== current) return;
+        setFollowing(status.following);
+        setOwn(status.own === true);
       })
       .catch(() => {
         if (requestId.current === current) setFollowing(false);
@@ -128,7 +133,7 @@ export function FollowArtistButton({
     }
   }, [artistId, connect, following, releaseId, source, token, trackId]);
 
-  if (!artistId || hidden) return null;
+  if (!artistId || hidden || own) return null;
   const state: FollowButtonState = !token ? "signed_out" : following === null ? "loading" : "ready";
   return (
     <FollowArtistButtonView

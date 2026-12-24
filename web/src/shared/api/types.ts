@@ -1660,7 +1660,8 @@ export type UploadAllowance = {
 };
 
 /** #1968: private follow state of the signed-in listener; there is no public follower count. */
-export type ArtistFollowStatus = { following: boolean };
+/** `own`: the caller owns or manages this profile, so there is nothing to follow. */
+export type ArtistFollowStatus = { following: boolean; own?: true };
 
 /** Where the listener was when they followed; only used if it belongs to the artist. */
 export type ArtistFollowContext = {

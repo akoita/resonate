@@ -18,7 +18,8 @@ listeners), and no endpoint lists or counts an artist's followers.
 ## Behavior
 
 - `GET /artists/:artistId/follow` returns `{ following: boolean }` for the JWT
-  subject.
+  subject, plus `own: true` on a profile the caller owns or manages; the button
+  is then hidden.
 - `PUT /artists/:artistId/follow` follows (idempotent). The optional body is
   `{ releaseId?, trackId?, source?, geo? }`. Release and track context are kept
   only when the release is the artist's own or credits them; otherwise they are
@@ -58,6 +59,9 @@ See the [event ledger](analytics_event_ledger.md).
 - The browser does not yet ask for or send a city, so follows from the current
   web app do not add to city demand (they do count in reception). Browser city
   entry remains tracked in [#1968](https://github.com/akoita/resonate/issues/1968).
+- Scene Scout counts a follow only for releases in the followed artist's own
+  catalog. A follow of an artist credited on a manager's or label's release does
+  not add to either profile's city demand yet.
 - Follows made from the artist page carry no release, so they do not count toward
   release-level city demand.
 - The artist analytics `listenerGrowth` block still reports growth over time as

@@ -21,6 +21,8 @@ const ARTIST_FOLLOW_PRODUCER = "artist-follow-service";
 
 export interface ArtistFollowStatus {
   following: boolean;
+  /** The caller owns or manages this profile, so there is nothing to follow. */
+  own?: true;
 }
 
 interface FollowContext {
@@ -50,11 +52,16 @@ export class ArtistFollowService {
   ) {}
 
   async getStatus(userId: string, artistId: string): Promise<ArtistFollowStatus> {
-    const row = await prisma.artistFollow.findUnique({
-      where: { userId_artistId: { userId, artistId } },
-      select: { id: true },
-    });
-    return { following: Boolean(row) };
+    const [row, own] = await Promise.all([
+      prisma.artistFollow.findUnique({
+        where: { userId_artistId: { userId, artistId } },
+        select: { id: true },
+      }),
+      prisma.artist.count({
+        where: { id: artistId, OR: [{ userId }, { managementOwnerUserId: userId }] },
+      }),
+    ]);
+    return { following: Boolean(row), ...(own > 0 ? { own: true as const } : {}) };
   }
 
   async follow(userId: string, artistId: string, input: FollowArtistDto = {}): Promise<ArtistFollowStatus> {
