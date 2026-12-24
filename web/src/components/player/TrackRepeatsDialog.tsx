@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
 import type { LocalTrack } from "../../lib/localLibrary";
 import { Button } from "../ui/Button";
@@ -9,9 +10,6 @@ import { useToast } from "../ui/Toast";
 
 const MAX_REPEATS = 99;
 
-function plural(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
 
 /**
  * "Set repeats…" from any track menu. The Loop and Repeat panel only reaches
@@ -22,6 +20,9 @@ function plural(count: number, word: string) {
  * Given several tracks (a multi-selection), the same count is set on each.
  */
 export function TrackRepeatsDialog({ tracks: input, onClose }: { tracks: LocalTrack | LocalTrack[] | null; onClose: () => void }) {
+  const t = useTranslations("Repeats");
+  const tLabels = useTranslations("Labels");
+  const tErrorDetails = useTranslations("ErrorDetails");
   const { currentTrack, finiteRepeat, setTrackRepeats, trackRepeatsFor } = usePlayer();
   const { addToast } = useToast();
   const [value, setValue] = useState("1");
@@ -63,20 +64,20 @@ export function TrackRepeatsDialog({ tracks: input, onClose }: { tracks: LocalTr
   const apply = (count: number) => {
     const applied = tracks.filter((candidate) => setTrackRepeats(candidate, count));
     if (applied.length === 0) {
-      setError(`Enter a whole number from 1 to ${MAX_REPEATS}.`);
+      setError(t("enterRange", { max: MAX_REPEATS }));
       return;
     }
-    const subject = many ? plural(applied.length, "track") : track.title;
+    const subject = many ? tLabels("count.tracks", { count: applied.length }) : track.title;
     addToast(count === 0
-      ? { type: "info", title: "Repeats cancelled", message: subject }
+      ? { type: "info", title: t("cancelled"), message: subject }
       : {
         type: "success",
-        title: `${plural(count, "additional repeat")} set`,
+        title: t("added", { count }),
         message: many
           ? isCurrent
-            ? `${subject}: the playing one repeats from now, the others the next time they play.`
-            : `${subject} repeat the next time each one plays.`
-          : isCurrent ? `${track.title} repeats from now.` : `${track.title} repeats the next time it plays.`,
+            ? t("manyFromNow", { subject })
+            : t("manyNextTime", { subject })
+          : isCurrent ? t("oneFromNow", { title: track.title }) : t("oneNextTime", { title: track.title }),
       });
     onClose();
   };
@@ -84,7 +85,7 @@ export function TrackRepeatsDialog({ tracks: input, onClose }: { tracks: LocalTr
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) {
-      setError(`Enter a whole number from 1 to ${MAX_REPEATS}.`);
+      setError(t("enterRange", { max: MAX_REPEATS }));
       return;
     }
     apply(parsed);
@@ -107,20 +108,18 @@ export function TrackRepeatsDialog({ tracks: input, onClose }: { tracks: LocalTr
       >
         <form onSubmit={submit}>
           <div className="playlist-modal-header" style={{ paddingBottom: "16px" }}>
-            <h3 id={`${ids}-title`} style={{ fontSize: "20px" }}>{many ? `Set repeats for ${tracks.length} tracks` : "Set repeats"}</h3>
+            <h3 id={`${ids}-title`} style={{ fontSize: "20px" }}>{many ? t("setMany", { count: tracks.length }) : t("set")}</h3>
             <p id={`${ids}-desc`} className="text-sm text-white/50 mt-1">
               {many
-                ? `The same count is set on each track. ${isCurrent
-                  ? "The playing one starts right away, the others the next time they play."
-                  : "Each count starts the next time that track plays."}`
+                ? t("sameCount", { playing: isCurrent ? "yes" : "no" })
                 : <>{track.title}{track.artist ? ` · ${track.artist}` : ""}.{" "}
-                  {isCurrent ? "Playing now, so the count starts right away." : "The count starts the next time this track plays."}</>}
+                  {isCurrent ? t("startsNow") : t("startsNext")}</>}
             </p>
           </div>
           <div style={{ padding: "24px 32px" }}>
-            <label htmlFor={`${ids}-count`} className="text-sm text-white/70">Additional repeats</label>
+            <label htmlFor={`${ids}-count`} className="text-sm text-white/70">{t("additional")}</label>
             <div className="track-repeats-stepper">
-              <button type="button" className="track-repeats-step" aria-label="Fewer repeats" disabled={valid && parsed <= 1} onClick={() => step(-1)}>−</button>
+              <button type="button" className="track-repeats-step" aria-label={t("decrease")} disabled={valid && parsed <= 1} onClick={() => step(-1)}>−</button>
               <input
                 ref={inputRef}
                 id={`${ids}-count`}
@@ -133,29 +132,29 @@ export function TrackRepeatsDialog({ tracks: input, onClose }: { tracks: LocalTr
                 onChange={(e) => { setValue(e.target.value); setError(""); }}
                 className="playlist-search-input track-repeats-input"
               />
-              <button type="button" className="track-repeats-step" aria-label="More repeats" disabled={valid && parsed >= MAX_REPEATS} onClick={() => step(1)}>+</button>
+              <button type="button" className="track-repeats-step" aria-label={t("increase")} disabled={valid && parsed >= MAX_REPEATS} onClick={() => step(1)}>+</button>
             </div>
             {!many && existing > 0 && (
               <p className="text-sm text-white/50 mt-2" role="status">
-                {isCurrent ? `${plural(existing, "repeat")} left now.` : `${plural(existing, "repeat")} already set.`}
+                {isCurrent ? t("leftNow", { count: existing }) : t("alreadySet", { count: existing })}
               </p>
             )}
             {many && anySet && (
               <p className="text-sm text-white/50 mt-2" role="status">
-                {plural(counts.filter((count) => count > 0).length, "track")} already {counts.filter((count) => count > 0).length === 1 ? "has" : "have"} repeats; this replaces them.
+                {t("replaces", { count: counts.filter((count) => count > 0).length })}
               </p>
             )}
             {queueRepeatOn && (
-              <p className="text-sm text-white/50 mt-2">A queue repeat is on. This count waits until the queue repeat ends.</p>
+              <p className="text-sm text-white/50 mt-2">{t("queueRepeatOn")}</p>
             )}
             {error && <p className="text-sm mt-2" style={{ color: "var(--color-error, #f87171)" }} role="alert">{error}</p>}
           </div>
           <div className="playlist-modal-footer flex gap-3">
             {anySet
-              ? <Button type="button" variant="ghost" onClick={() => apply(0)} className="flex-1">Cancel repeats</Button>
-              : <Button type="button" variant="ghost" onClick={onClose} className="flex-1">Close</Button>}
+              ? <Button type="button" variant="ghost" onClick={() => apply(0)} className="flex-1">{t("cancel")}</Button>
+              : <Button type="button" variant="ghost" onClick={onClose} className="flex-1">{tErrorDetails("close")}</Button>}
             <Button type="submit" className="flex-1" style={{ background: "var(--color-accent)", color: "var(--r-on-primary)", border: "none" }}>
-              {anySet ? "Update" : "Set repeats"}
+              {anySet ? t("updateShort") : t("set")}
             </Button>
           </div>
         </form>

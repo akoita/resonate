@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useToast } from "../ui/Toast";
 import { usePlatformNotices } from "../../hooks/usePlatformNotices";
 import {
-  NOTICE_CATEGORY_LABELS,
   formatNoticeEffectiveDate,
   selectBannerNotice,
 } from "../../lib/platformNotices";
@@ -19,6 +19,7 @@ import type { PlatformNotice } from "../../lib/api";
  * notices poll, since the shell is always mounted. Signed-out: renders nothing.
  */
 export default function PlatformNoticeBanner() {
+  const t = useTranslations("PlatformNotice");
   const { notices, markRead } = usePlatformNotices({ poll: true });
   const { addToast } = useToast();
   const [dismissing, setDismissing] = useState(false);
@@ -31,7 +32,7 @@ export default function PlatformNoticeBanner() {
     try {
       await markRead(notice.id);
     } catch {
-      addToast({ type: "error", title: "Could not dismiss", message: "Please try again in a moment." });
+      addToast({ type: "error", title: t("dismissFailed"), message: t("tryAgain") });
     } finally {
       setDismissing(false);
     }
@@ -59,7 +60,9 @@ export function PlatformNoticeBannerView({
   onDismiss?: () => void;
   headingId?: string;
 }) {
-  const effective = formatNoticeEffectiveDate(notice.effectiveAt);
+  const t = useTranslations("PlatformNotice");
+  const locale = useLocale();
+  const effective = formatNoticeEffectiveDate(notice.effectiveAt, t, locale);
   const isIncident = notice.category === "incident";
   return (
     <section
@@ -80,7 +83,7 @@ export function PlatformNoticeBannerView({
       }}
     >
       <div style={{ margin: 0, flex: "1 1 320px", minWidth: "220px" }}>
-        <span style={categoryChipStyle}>{NOTICE_CATEGORY_LABELS[notice.category]}</span>{" "}
+        <span style={categoryChipStyle}>{t(`category.${notice.category}`)}</span>{" "}
         <strong id={headingId}>{notice.title}</strong>
         {effective ? <span style={{ opacity: 0.75 }}> · {effective}</span> : null}
         <p style={{ margin: "4px 0 0", opacity: 0.85, whiteSpace: "pre-line" }}>{notice.body}</p>
@@ -88,12 +91,12 @@ export function PlatformNoticeBannerView({
       <span style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
         {notice.link ? (
           <Link href={notice.link} style={{ textDecoration: "underline" }}>
-            Read more
+            {t("readMore")}
           </Link>
         ) : null}
         {onDismiss ? (
           <button type="button" className="ui-btn ui-btn-ghost" onClick={onDismiss} disabled={dismissing}>
-            {dismissing ? "Dismissing..." : "Dismiss"}
+            {dismissing ? t("dismissing") : t("dismiss")}
           </button>
         ) : null}
       </span>

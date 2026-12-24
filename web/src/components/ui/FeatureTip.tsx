@@ -11,6 +11,7 @@ import {
     type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import {
     FEATURE_TIPS,
     FEATURE_TIP_SHOW_DELAY_MS,
@@ -122,6 +123,7 @@ export interface FeatureTipProps {
  * blocks the page (a non-modal dialog); Escape closes it while focus is inside.
  */
 export function FeatureTip({ tipId, anchorRef, eligible, placement = "above" }: FeatureTipProps) {
+    const t = useTranslations("FeatureTip");
     const { open, dismiss, turnOff } = useFeatureTip(tipId, eligible);
     const [card, setCard] = useState<HTMLDivElement | null>(null);
     const [position, setPosition] = useState<Position | null>(null);
@@ -188,8 +190,8 @@ export function FeatureTip({ tipId, anchorRef, eligible, placement = "above" }: 
                         <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z" />
                     </svg>
                 </span>
-                <span className="feature-tip__kicker">Tip</span>
-                <button type="button" className="feature-tip__close" onClick={dismiss} aria-label="Close tip">
+                <span className="feature-tip__kicker">{t("tip")}</span>
+                <button type="button" className="feature-tip__close" onClick={dismiss} aria-label={t("close")}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                         <line x1="18" y1="6" x2="6" y2="18" />
                         <line x1="6" y1="6" x2="18" y2="18" />
@@ -200,13 +202,13 @@ export function FeatureTip({ tipId, anchorRef, eligible, placement = "above" }: 
             <p className="feature-tip__body">{tip.body({ modKey, touch: !hasFinePointer() })}</p>
             <div className="feature-tip__actions">
                 <button type="button" className="feature-tip__primary" onClick={dismiss}>
-                    Got it
+                    {t("gotIt")}
                 </button>
                 <Link className="feature-tip__link" href={tip.learnMore.href} onClick={dismiss}>
-                    Learn more
+                    {t("learnMore")}
                 </Link>
                 <button type="button" className="feature-tip__off" onClick={turnOff}>
-                    Turn off tips
+                    {t("turnOff")}
                 </button>
             </div>
         </div>,

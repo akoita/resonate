@@ -7,6 +7,7 @@ import {
   mapCatalogTrackToLocalTrack,
   selectPendingPlaybackCommand,
 } from "./PlaybackIntentBridge";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const baseCommand: PlaybackIntentCommand = {
   commandId: "cmd-1",
@@ -145,9 +146,11 @@ describe("credited artist in the play prompt", () => {
 });
 
 describe("describePendingPlay", () => {
+  const t = testTranslator("AssistantPlayback");
+
   it("names the assistant and the track the listener is asked to confirm", () => {
     expect(
-      describePendingPlay({ ...baseCommand, requesterName: "Claude" }, [{ title: "Lunatic", artist: "Bouba" }]),
+      describePendingPlay({ ...baseCommand, requesterName: "Claude" }, [{ title: "Lunatic", artist: "Bouba" }], t),
     ).toEqual({
       title: "Play this track?",
       message: 'Claude wants to play "Lunatic" by Bouba on this browser. Nothing plays unless you choose Play.',
@@ -158,13 +161,14 @@ describe("describePendingPlay", () => {
     const prompt = describePendingPlay(
       { ...baseCommand, requesterName: "ChatGPT", trackIds: ["a", "b", "c"] },
       [{ title: "One", artist: "Ada Mix" }, { title: "Two", artist: "Ada Mix" }, { title: "Three", artist: "Ada Mix" }],
+      t,
     );
     expect(prompt.title).toBe("Play 3 tracks?");
     expect(prompt.message).toContain('ChatGPT wants to play "One" by Ada Mix and 2 more');
   });
 
   it("falls back when the assistant has no name or the tracks did not load", () => {
-    expect(describePendingPlay(baseCommand, []).message).toBe(
+    expect(describePendingPlay(baseCommand, [], t).message).toBe(
       "An assistant you connected wants to play a track on this browser. Nothing plays unless you choose Play.",
     );
   });

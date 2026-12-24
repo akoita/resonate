@@ -57,7 +57,7 @@ describe("onboarding step", () => {
 
   it("disables the field while sending", () => {
     const html = render({ expanded: true, busy: true });
-    expect(html).toContain("Sending...");
+    expect(html).toContain("Sending…");
     expect(html).toContain("disabled");
   });
 

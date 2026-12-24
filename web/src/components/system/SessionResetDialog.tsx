@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 
 /**
  * Guided session-reset dialog (#1199). Shown when the app detects it is now
@@ -18,6 +19,7 @@ export function SessionResetDialog({
   onReset: () => void | Promise<void>;
   onDismiss: () => void;
 }) {
+  const t = useTranslations("SessionReset");
   const [mounted, setMounted] = useState(false);
   const [working, setWorking] = useState(false);
 
@@ -47,26 +49,20 @@ export function SessionResetDialog({
           id="session-reset-title"
           className="text-lg font-semibold text-white"
         >
-          This environment was updated
+          {t("title")}
         </h2>
         <div className="mt-3 space-y-3 text-sm text-zinc-300">
           <p>
-            You&apos;re now connected to an updated version of Resonate. The
-            sign-in saved in this browser is from a previous version and no
-            longer applies here, so some actions may fail until you reset.
+            {t("lead")}
           </p>
           <p>
-            We&apos;ll clear this browser&apos;s saved session for you and
-            reload — then you can sign in fresh. Nothing on-chain is affected.
+            {t("what")}
           </p>
           <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-200">
-            <span className="font-medium">Your passkey is safe.</span> We never
-            delete it — it stays in your device and still controls any account
-            it created. You&apos;ll simply use it to sign in again.
+            <span className="font-medium">{t("passkeySafe")}</span>{" "}{t("passkeyBody")}
           </p>
           <p className="text-xs text-zinc-500">
-            If anything still looks off after the reload, do a hard refresh
-            (Ctrl/Cmd&nbsp;+&nbsp;Shift&nbsp;+&nbsp;R).
+            {t("hardRefresh")}
           </p>
         </div>
         <div className="mt-5 flex items-center justify-end gap-3">
@@ -76,7 +72,7 @@ export function SessionResetDialog({
             onClick={onDismiss}
             disabled={working}
           >
-            Not now
+            {t("notNow")}
           </button>
           <button
             type="button"
@@ -84,7 +80,7 @@ export function SessionResetDialog({
             onClick={() => void handleReset()}
             disabled={working}
           >
-            {working ? "Resetting…" : "Reset and continue"}
+            {working ? t("resetting") : t("reset")}
           </button>
         </div>
       </div>

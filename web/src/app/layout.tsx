@@ -29,8 +29,9 @@ import "../styles/ask-dj.css";
 import "../styles/player-calm.css";
 // The desktop app's window; only matches inside it, except the mini player button.
 import "../styles/desktop-app.css";
-import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import { CatalogProvider } from "../i18n/CatalogProvider";
+import { catalogScriptUrl } from "../i18n/catalogScript";
 import { localeDirection } from "../i18n/config";
 import AppShell from "../components/layout/AppShell";
 import AuthProvider from "../components/auth/AuthProvider";
@@ -159,6 +160,9 @@ export default async function RootLayout({
               DESKTOP_FIRST_PAINT_SCRIPT,
           }}
         />
+        {/* The page's messages, before any app code runs; cached until they change (i18n/catalogScript.ts). */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- hydration reads it */}
+        <script src={catalogScriptUrl(locale)} />
         {/* Material Symbols icon font — used by the Stitch-designed home.
          * Lives in the root layout so it applies app-wide; the lint rule
          * flags page-scoped font links, not root-layout ones.
@@ -181,8 +185,8 @@ export default async function RootLayout({
         />
       </head>
       <body>
-        {/* Inherits the locale and messages from src/i18n/request.ts. */}
-        <NextIntlClientProvider>
+        {/* The locale comes from src/i18n/request.ts, the messages from the catalog script in <head>. */}
+        <CatalogProvider locale={locale}>
           <ToastProvider>
             <ZeroDevProviderClient projectId={process.env.NEXT_PUBLIC_ZERODEV_PROJECT_ID}>
               <AuthProvider>
@@ -195,7 +199,7 @@ export default async function RootLayout({
             <IdleAnimationGuard />
             <ServiceWorkerRegistrar />
           </ToastProvider>
-        </NextIntlClientProvider>
+        </CatalogProvider>
       </body>
     </html>
   );

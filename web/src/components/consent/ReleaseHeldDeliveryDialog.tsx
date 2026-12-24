@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import "../../styles/delivery-consent.css";
 import { useConsentWording } from "./DeliveryConsentStep";
 import { formatHoldDate, recordDeliveryChoice } from "./deliveryConsent";
@@ -29,6 +30,7 @@ export function ReleaseHeldDeliveryDialog({
   onClose: () => void;
   onReleased: () => void;
 }) {
+  const t = useTranslations("DeliveryConsent");
   const { wording, error: wordingError } = useConsentWording(true);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,7 @@ export function ReleaseHeldDeliveryDialog({
       await recordDeliveryChoice(token, wording, { choice: "deliver_now", acknowledged }, { surface, subjectId });
       onReleased();
     } catch {
-      setError("We could not record your request. Nothing changed; try again.");
+      setError(t("recordFailed"));
     } finally {
       setBusy(false);
     }
@@ -57,10 +59,9 @@ export function ReleaseHeldDeliveryDialog({
         aria-labelledby="delivery-dialog-title"
         data-testid="release-held-dialog"
       >
-        <h2 id="delivery-dialog-title">Deliver “{subjectLabel}” now?</h2>
+        <h2 id="delivery-dialog-title">{t("deliverTitle", { subjectLabel })}</h2>
         <p>
-          Delivery is on hold until {formatHoldDate(heldUntil)}, when your 14-day withdrawal period ends.
-          You can ask for it now instead.
+          {t("onHold", { holdDate: formatHoldDate(heldUntil) })}
         </p>
         {wordingError && <p role="alert">{wordingError}</p>}
         {wording && (
@@ -72,10 +73,10 @@ export function ReleaseHeldDeliveryDialog({
         {error && <p role="alert">{error}</p>}
         <div className="delivery-dialog__actions">
           <button type="button" onClick={onClose} disabled={busy}>
-            Keep waiting
+            {t("keepWaiting")}
           </button>
           <button type="button" onClick={confirm} disabled={!wording || !acknowledged || busy}>
-            {busy ? "Saving…" : "Deliver now"}
+            {busy ? t("savingNow") : t("deliverNow")}
           </button>
         </div>
       </div>

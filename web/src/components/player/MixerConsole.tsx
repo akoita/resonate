@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
 
 interface MixerConsoleProps {
@@ -15,6 +16,8 @@ const isMixerStemType = (type?: string | null) => {
 };
 
 export function MixerConsole({ onClose, className = "", showCloseButton = true }: MixerConsoleProps) {
+    const tLabels = useTranslations("Labels");
+    const t = useTranslations("Mixer");
     const { mixerVolumes, setMixerVolumes, toggleMixerMode, isPlaying, currentTrack } = usePlayer();
     const hasStems = currentTrack?.stems?.some(s => isMixerStemType(s.type)) ?? false;
     const dragMargin = 8;
@@ -136,12 +139,12 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
     }, [clampPosition, floatingSize, position]);
 
     const stems = [
-        { id: "vocals", label: "Vocals", icon: "🎤" },
-        { id: "drums", label: "Drums", icon: "🥁" },
-        { id: "bass", label: "Bass", icon: "🎸" },
-        { id: "piano", label: "Piano", icon: "🎹" },
-        { id: "guitar", label: "Guitar", icon: "🎸" },
-        { id: "other", label: "Other", icon: "🎷" },
+        { id: "vocals", label: tLabels("stemType.vocals"), icon: "🎤" },
+        { id: "drums", label: tLabels("stemType.drums"), icon: "🥁" },
+        { id: "bass", label: tLabels("stemType.bass"), icon: "🎸" },
+        { id: "piano", label: tLabels("stemType.piano"), icon: "🎹" },
+        { id: "guitar", label: tLabels("stemType.guitar"), icon: "🎸" },
+        { id: "other", label: tLabels("stemType.other"), icon: "🎷" },
     ];
 
     const positionStyle = position ? {
@@ -174,7 +177,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                 className="mixer-drag-bar"
                 onPointerDown={handlePointerDown}
                 style={{ touchAction: 'none' }}
-                title="Drag mixer"
+                title={t("drag")}
             >
                 <div className="mixer-drag-bar-indicator" />
             </div>
@@ -183,7 +186,7 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                 <div className="mixer-title-area">
                     <span className="mixer-icon">🎚️</span>
                     <div className="mixer-titles">
-                        <h3 className="mixer-title">Studio Mixer</h3>
+                        <h3 className="mixer-title">{t("title")}</h3>
                         {currentTrack && <p className="mixer-track-name">{currentTrack.title}</p>}
                     </div>
                     <div className={`mixer-status-led ${isPlaying ? 'animate-pulse' : 'static'} ${hasStems ? 'led-green' : 'led-amber'}`} />
@@ -242,15 +245,15 @@ export function MixerConsole({ onClose, className = "", showCloseButton = true }
                     <div className="mixer-overlay">
                         <div className="mixer-overlay-content">
                             <span className="mixer-overlay-icon">⏳</span>
-                            <p className="mixer-overlay-text">Stems not available for this track yet.</p>
-                            <span className="mixer-overlay-hint">Original audio playing instead.</span>
+                            <p className="mixer-overlay-text">{t("noStems")}</p>
+                            <span className="mixer-overlay-hint">{t("original")}</span>
                         </div>
                     </div>
                 )}
             </div>
 
             <div className="mixer-footer">
-                <span className="mixer-sync-text">ALL STEMS SYNCHRONIZED VIA SYSTEM CLOCK</span>
+                <span className="mixer-sync-text">{t("synced")}</span>
             </div>
 
             <style jsx>{`
