@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import {
   createCommunityRoomMessage,
@@ -18,6 +19,8 @@ import {
   type Campaign,
   type ShowCampaignCommunityRoom,
 } from "../../lib/shows";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type Notice = { type: "success" | "error"; message: string } | null;
 
@@ -29,18 +32,18 @@ export function isCityDemandRoomJoined(room?: ShowCampaignCommunityRoom | null) 
   return room?.membership?.status === "active";
 }
 
-export function campaignCommunityAction(room?: ShowCampaignCommunityRoom | null) {
-  if (!room) return { label: "Loading", disabled: true, reason: "Loading supporter room state." };
+export function campaignCommunityAction(room: ShowCampaignCommunityRoom | null | undefined, t: Translator<"ShowCommunity">) {
+  if (!room) return { label: t("action.loading"), disabled: true, reason: t("action.loadingReason") };
   if (isCampaignSupporterRoomJoined(room)) {
-    return { label: "Joined", disabled: true, reason: "Supporter room access is active." };
+    return { label: t("action.joined"), disabled: true, reason: t("action.joinedReason") };
   }
   if (room.access?.joinable) {
-    return { label: "Join supporter room", disabled: false, reason: "Confirmed campaign support unlocks this room." };
+    return { label: t("action.join"), disabled: false, reason: t("action.joinReason") };
   }
   if (room.access?.reason === "campaign_support_required") {
-    return { label: "Support required", disabled: true, reason: roomAccessLockedReason("support") };
+    return { label: t("action.required"), disabled: true, reason: roomAccessLockedReason("support") };
   }
-  return { label: "Unavailable", disabled: true, reason: "The supporter room is not available right now." };
+  return { label: t("action.unavailable"), disabled: true, reason: t("action.unavailableReason") };
 }
 
 /**
@@ -71,6 +74,8 @@ export function isCampaignCommunityAvailable(campaign: Pick<Campaign, "campaignL
 }
 
 export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
+  const say = useKnownText();
+  const t = useTranslations("ShowCommunity");
   const { token, status, role, connect } = useAuth();
   const [supporterRoom, setSupporterRoom] = useState<ShowCampaignCommunityRoom | null>(null);
   const [cityDemandRoom, setCityDemandRoom] = useState<ShowCampaignCommunityRoom | null>(null);
@@ -88,7 +93,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
 
   const joined = isCampaignSupporterRoomJoined(supporterRoom);
   const cityJoined = isCityDemandRoomJoined(cityDemandRoom);
-  const action = campaignCommunityAction(supporterRoom);
+  const action = campaignCommunityAction(supporterRoom, t);
   const updateAllowed = canPostCampaignUpdate(role, canPostUpdates);
   const campaignCommunityAvailable = isCampaignCommunityAvailable(campaign);
   const supporterRoomAvailable = isCampaignSupporterRoomAvailable(campaign);
@@ -133,7 +138,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
       })
       .catch((err) => {
         if (!active) return;
-        setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not load campaign room." });
+        setNotice({ type: "error", message: err instanceof Error ? err.message : t("loadFailed") });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -142,7 +147,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
     return () => {
       active = false;
     };
-  }, [campaign, campaignCommunityAvailable, token, role]);
+  }, [campaign, campaignCommunityAvailable, token, role, t]);
 
   async function refreshMessages(nextRoom = supporterRoom) {
     if (!token || !nextRoom || (!isCampaignSupporterRoomJoined(nextRoom) && !updateAllowed)) return;
@@ -160,10 +165,10 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
     try {
       const result = await joinShowCampaignCommunity({ campaign, token });
       setSupporterRoom(result.room);
-      setNotice({ type: "success", message: "Supporter room joined." });
+      setNotice({ type: "success", message: t("joined") });
       await refreshMessages(result.room);
     } catch (err) {
-      setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not join supporter room." });
+      setNotice({ type: "error", message: err instanceof Error ? err.message : t("joinFailed") });
     } finally {
       setJoining(false);
     }
@@ -179,10 +184,10 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
     try {
       const result = await joinShowCampaignCityDemand({ campaign, token });
       setCityDemandRoom(result.room);
-      setNotice({ type: "success", message: `You're in the ${campaign.city} group.` });
+      setNotice({ type: "success", message: t("cityJoined", { city: campaign.city }) });
       setCityJustJoined(true);
     } catch (err) {
-      setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not join city demand." });
+      setNotice({ type: "error", message: err instanceof Error ? err.message : t("cityFailed") });
     } finally {
       setJoiningCity(false);
     }
@@ -202,7 +207,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
       if (messageType === "campaign_update") setUpdateBody("");
       else setMessageBody("");
     } catch (err) {
-      setNotice({ type: "error", message: err instanceof Error ? err.message : "Could not post to the supporter room." });
+      setNotice({ type: "error", message: err instanceof Error ? err.message : t("postFailed") });
     } finally {
       setPosting(false);
     }
@@ -213,11 +218,11 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
   }
 
   return (
-    <section className="show-community" aria-label="Campaign community">
+    <section className="show-community" aria-label={t("title")}>
       <div className="show-community__header">
         <div>
-          <span className="shows-home-section__kicker">Campaign community</span>
-          <h2 className="shows-home-section__title">Fans in {campaign.city}</h2>
+          <span className="shows-home-section__kicker">{t("title")}</span>
+          <h2 className="shows-home-section__title">{t("fansIn", { city: campaign.city })}</h2>
         </div>
         {/* Refresh only matters once there is a room to read. */}
         {supporterRoom && (joined || updateAllowed) ? (
@@ -227,23 +232,23 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
             onClick={() => void refreshMessages()}
             disabled={loading}
           >
-            Refresh
+            {t("refresh")}
           </button>
         ) : null}
       </div>
 
       {notice ? (
         <p className={`show-community__notice show-community__notice--${notice.type}`} role={notice.type === "error" ? "alert" : "status"}>
-          {notice.message}
+          {say(notice.message)}
         </p>
       ) : null}
 
       {status !== "authenticated" ? (
         <div className="show-community__locked">
-          <strong>Sign in to say you&apos;d be there</strong>
-          <p>Join the {campaign.city} group to show you want this show, no pledge needed. Backers also get a private room with the artist&apos;s updates. Your pledge and wallet stay private.</p>
+          <strong>{t("signInTitle")}</strong>
+          <p>{t("signInBody", { city: campaign.city })}</p>
           <button type="button" onClick={() => void connect()}>
-            Sign in
+            {t("signIn")}
           </button>
         </div>
       ) : (
@@ -252,30 +257,30 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
             <RoomCard
               className="room-card--campaign show-community__room--city"
               accessModel={campaignRoomAccessModel("show_city_demand")}
-              eyebrow="City demand"
-              title={cityDemandRoom?.title ?? `${campaign.city} demand group`}
+              eyebrow={t("cityEyebrow")}
+              title={cityDemandRoom?.title ?? t("cityTitle", { city: campaign.city })}
               // The button carries the action; the meta only confirms a join.
-              meta={cityJoined ? <span>You&apos;re in</span> : undefined}
+              meta={cityJoined ? <span>{t("youreIn")}</span> : undefined}
               actions={!cityJoined ? (
                 <button
                   type="button"
                   onClick={() => void joinCityDemand()}
                   disabled={joiningCity || !cityDemandRoom?.access?.joinable}
                 >
-                  {joiningCity ? "Joining..." : `I'd come in ${campaign.city}`}
+                  {joiningCity ? t("joining") : t("wouldCome", { city: campaign.city })}
                 </button>
               ) : null}
             >
               <p>
                 {loading
-                  ? "Checking your city demand state..."
-                  : `Tell the artist you'd come to a show in ${campaign.city}. No pledge needed.`}
+                  ? t("cityChecking")
+                  : t("cityBody", { city: campaign.city })}
               </p>
               {cityJustJoined && cityJoined ? (
                 <CampaignShare
                   campaign={campaign}
                   trigger="after_signal"
-                  label="Bring more fans: share this campaign"
+                  label={t("bringFans")}
                   className="show-share--prompt"
                 />
               ) : null}
@@ -287,27 +292,27 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
               className="room-card--campaign"
               accessModel={campaignRoomAccessModel("show_campaign_supporter")}
               accessLocked={!joined && action.disabled}
-              eyebrow="Supporter room"
-              title={supporterRoom?.title ?? "Campaign supporter room"}
-              meta={joined ? <span>Access active</span> : undefined}
+              eyebrow={t("roomEyebrow")}
+              title={supporterRoom?.title ?? t("roomTitle")}
+              meta={joined ? <span>{t("accessActive")}</span> : undefined}
               actions={!joined ? (
                 <button
                   type="button"
                   onClick={() => void joinRoom()}
                   disabled={joining || action.disabled}
                 >
-                  {joining ? "Joining..." : action.label}
+                  {joining ? t("joining") : action.label}
                 </button>
               ) : null}
             >
-              <p>{loading ? "Checking your campaign support..." : action.reason}</p>
+              <p>{loading ? t("checking") : action.reason}</p>
             </RoomCard>
           ) : null}
 
           {supporterRoomAvailable ? (
             <article className="show-community__updates">
               <div className="show-community__subhead">
-                <span>Campaign updates</span>
+                <span>{t("updates")}</span>
                 <strong>{campaignUpdates.length}</strong>
               </div>
               {campaignUpdates.length ? (
@@ -317,7 +322,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
                   ))}
                 </div>
               ) : (
-                <p className="show-community__empty">No campaign updates yet.</p>
+                <p className="show-community__empty">{t("noUpdates")}</p>
               )}
 
               {updateAllowed ? (
@@ -325,11 +330,11 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
                   <textarea
                     value={updateBody}
                     onChange={(event) => setUpdateBody(event.target.value)}
-                    placeholder="Post a campaign update..."
+                    placeholder={t("updatePlaceholder")}
                     rows={3}
                   />
                   <button type="button" onClick={() => void postMessage("campaign_update")} disabled={posting || !updateBody.trim()}>
-                    Post update
+                    {t("postUpdate")}
                   </button>
                 </div>
               ) : null}
@@ -339,7 +344,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
           {joined && supporterRoomAvailable ? (
             <article className="show-community__chat">
               <div className="show-community__subhead">
-                <span>Supporter messages</span>
+                <span>{t("messages")}</span>
                 <strong>{supporterMessages.length}</strong>
               </div>
               {supporterMessages.length ? (
@@ -349,13 +354,13 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
                   ))}
                 </div>
               ) : (
-                <p className="show-community__empty">No supporter messages yet.</p>
+                <p className="show-community__empty">{t("noMessages")}</p>
               )}
               <div className="show-community__composer">
                 <textarea
                   value={messageBody}
                   onChange={(event) => setMessageBody(event.target.value)}
-                  placeholder="Message the supporter room..."
+                  placeholder={t("messagePlaceholder")}
                   rows={3}
                 />
                 <button
@@ -363,7 +368,7 @@ export function CampaignCommunityPanel({ campaign }: { campaign: Campaign }) {
                   onClick={() => void postMessage("message")}
                   disabled={posting || !messageBody.trim()}
                 >
-                  Send
+                  {t("send")}
                 </button>
               </div>
             </article>

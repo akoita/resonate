@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { ArtistEnrichmentField, ArtistProfile } from "../../lib/api";
 import { updateArtistProfile, uploadArtistImage } from "../../lib/api";
 import {
@@ -25,12 +26,13 @@ type EditableField = keyof ArtistProfileFormState;
  * is linked to the control through aria-describedby instead.
  */
 function FieldLabel({ htmlFor, label, suggested }: { htmlFor: string; label: string; suggested: boolean }) {
+  const t = useTranslations("ArtistProfile");
   return (
     <div className="artist-profile-edit-label-row">
       <label htmlFor={htmlFor}>{label}</label>
       {suggested && (
         <span id={`${htmlFor}-suggested`} className="artist-profile-edit-suggested-pill">
-          Suggested
+          {t("suggested")}
         </span>
       )}
     </div>
@@ -53,6 +55,8 @@ type ArtistProfileEditorProps = {
  * nothing at all when the signed-in user doesn't own this artist profile.
  */
 export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileEditorProps) {
+  const t = useTranslations("ArtistProfile");
+  const tCommon = useTranslations("Common");
   const { token } = useAuth();
   const { addToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -107,7 +111,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
     const payload = buildArtistProfileUpdatePayload(form);
     if (!payload.ok) {
-      addToast({ type: "error", title: "Check your links", message: payload.error });
+      addToast({ type: "error", title: t("checkLinks"), message: payload.error });
       return;
     }
 
@@ -121,14 +125,14 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
       setIsEditing(false);
       addToast({
         type: "success",
-        title: "Profile updated",
-        message: "Your artist profile has been saved.",
+        title: t("updated"),
+        message: t("updatedBody"),
       });
     } catch (err) {
       addToast({
         type: "error",
-        title: "Failed to save profile",
-        message: err instanceof Error ? err.message : "Something went wrong. Please try again.",
+        title: t("failed"),
+        message: err instanceof Error ? err.message : t("failedBody"),
       });
     } finally {
       setSaving(false);
@@ -144,7 +148,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
           className="artist-edit-profile-btn"
           onClick={startEditing}
         >
-          Edit profile
+          {t("edit")}
         </Button>
       </div>
     );
@@ -153,7 +157,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
   return (
     <form
       className="artist-profile-edit-form"
-      aria-label="Edit artist profile"
+      aria-label={t("editLabel")}
       onSubmit={handleSubmit}
     >
       {token && (
@@ -175,7 +179,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
       />
 
       <div className={fieldClass("imageUrl")}>
-        <FieldLabel htmlFor="artist-edit-imageUrl" label="Or use a picture link" suggested={suggested.has("imageUrl")} />
+        <FieldLabel htmlFor="artist-edit-imageUrl" label={t("pictureLink")} suggested={suggested.has("imageUrl")} />
         <Input
           id="artist-edit-imageUrl"
           aria-describedby={describedBy("imageUrl", "artist-edit-imageUrl")}
@@ -188,7 +192,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
       </div>
 
       <div className={fieldClass("summary")}>
-        <FieldLabel htmlFor="artist-edit-summary" label="Bio" suggested={suggested.has("summary")} />
+        <FieldLabel htmlFor="artist-edit-summary" label={t("bio")} suggested={suggested.has("summary")} />
         <textarea
           id="artist-edit-summary"
           aria-describedby={describedBy("summary", "artist-edit-summary")}
@@ -201,7 +205,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
       </div>
 
       <div className={fieldClass("website")}>
-        <FieldLabel htmlFor="artist-edit-website" label="Website" suggested={suggested.has("website")} />
+        <FieldLabel htmlFor="artist-edit-website" label={t("website")} suggested={suggested.has("website")} />
         <Input
           id="artist-edit-website"
           aria-describedby={describedBy("website", "artist-edit-website")}
@@ -234,7 +238,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
 
       <div className="artist-profile-edit-actions">
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving..." : "Save changes"}
+          {saving ? t("saving") : t("save")}
         </Button>
         <Button
           type="button"
@@ -242,7 +246,7 @@ export function ArtistProfileEditor({ artist, isOwner, onSaved }: ArtistProfileE
           disabled={saving}
           onClick={cancelEditing}
         >
-          Cancel
+          {tCommon("cancel")}
         </Button>
       </div>
     </form>

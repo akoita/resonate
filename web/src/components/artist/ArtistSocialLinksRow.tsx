@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ArtistSocialLinks } from "../../lib/api";
 import { ARTIST_SOCIAL_LINK_FIELDS, ARTIST_SOCIAL_LINK_LABELS } from "../../lib/artistProfileForm";
 
@@ -12,10 +13,11 @@ type ArtistSocialLinksRowProps = {
  * unless a URL is actually present.
  */
 export function ArtistSocialLinksRow({ website, socialLinks }: ArtistSocialLinksRowProps) {
+  const t = useTranslations("ArtistProfile");
   const links: Array<{ key: string; href: string; label: string }> = [];
 
   if (website) {
-    links.push({ key: "website", href: website, label: "Website" });
+    links.push({ key: "website", href: website, label: t("website") });
   }
   for (const field of ARTIST_SOCIAL_LINK_FIELDS) {
     const href = socialLinks?.[field];

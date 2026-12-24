@@ -4,6 +4,7 @@
  * call, and the wording never says "pledge" or "back" to the fan.
  */
 import { API_BASE, ApiRequestError } from "./api";
+import type { Translator } from "../i18n/translator";
 
 export type ShowCampaignMode = "pledge" | "interest";
 
@@ -86,11 +87,10 @@ export function setShowCampaignMode(campaignId: string, token: string, mode: Sho
 }
 
 /** What the fan sees after declaring, in plain words. */
-export function interestConfirmation(mine: ShowInterestState["mine"]): string | null {
+export function interestConfirmation(mine: ShowInterestState["mine"], t: Translator<"ShowInterest">): string | null {
   if (!mine) return null;
-  const where = mine.city ? ` in ${mine.city}` : "";
-  const notify = mine.notifyWhenOpen ? " We will tell you when tickets or pledges open." : "";
-  return `You said you would come${where}.${notify}`;
+  const said = mine.city ? t("saidCity", { city: mine.city }) : t("said");
+  return mine.notifyWhenOpen ? `${said} ${t("willTell")}` : said;
 }
 
 /** Plain error copy for the fan and the artist. */
@@ -105,8 +105,9 @@ export function showInterestErrorMessage(error: unknown): string {
 }
 
 /** One line for the artist: how many people, and how many asked to be told. */
-export function interestSummaryLine(summary: Pick<ShowInterestSummary, "total" | "notifyCount">): string {
-  if (summary.total === 0) return "Nobody has said they would come yet.";
-  const people = summary.total === 1 ? "1 person says they would come" : `${summary.total} people say they would come`;
-  return `${people}; ${summary.notifyCount} asked to be told when it opens.`;
+export function interestSummaryLine(
+  summary: Pick<ShowInterestSummary, "total" | "notifyCount">,
+  t: Translator<"ShowInterest">,
+): string {
+  return t("summary", { total: summary.total, notifyCount: summary.notifyCount });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import ArtistAnalyticsDashboard from "../../../components/analytics/ArtistAnalyticsDashboard";
@@ -20,6 +21,7 @@ type LoadState =
   | { status: "error" };
 
 export default function ArtistAnalyticsPage() {
+  const t = useTranslations("ArtistTools");
   const { token } = useAuth();
   const [days, setDays] = useState(30);
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -83,7 +85,7 @@ export default function ArtistAnalyticsPage() {
   }, [days, token]);
 
   return (
-    <AuthGate title="Sign in to see your numbers.">
+    <AuthGate title={t("analytics.signIn")}>
       {state.status === "loading" ? (
         <ArtistAnalyticsDashboard status="loading" days={days} onDaysChange={setDays} />
       ) : null}

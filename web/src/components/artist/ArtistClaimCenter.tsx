@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   listArtistReleases,
   listMyArtistClaims,
@@ -15,6 +16,7 @@ import { ArtistClaimRequestPanel } from "./ArtistClaimRequestPanel";
 type SelectedArtist = Pick<ArtistSearchResult, "id" | "displayName" | "imageUrl" | "canRequestClaim">;
 
 export function ArtistClaimCenter({ token }: { token: string }) {
+  const t = useTranslations("ArtistClaim");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ArtistSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -78,12 +80,12 @@ export function ArtistClaimCenter({ token }: { token: string }) {
 
   return (
     <section className="glass-panel artist-claim-center" aria-labelledby="artist-claim-center-heading">
-      <h2 id="artist-claim-center-heading">Request access to an artist profile</h2>
-      <p className="analytics-muted">Search the credited artist, select the exact profile, and check its releases before sending evidence. A matching name or upload never grants access. An operator reviews every request.</p>
+      <h2 id="artist-claim-center-heading">{t("center.title")}</h2>
+      <p className="analytics-muted">{t("center.lead")}</p>
 
       <div className="artist-claim-center__layout">
         <div>
-          <label className="artist-claim-center__search" htmlFor="artist-claim-search">Find a credited profile
+          <label className="artist-claim-center__search" htmlFor="artist-claim-search">{t("center.find")}
             <input
               id="artist-claim-search"
               type="search"
@@ -95,34 +97,34 @@ export function ArtistClaimCenter({ token }: { token: string }) {
                 setSearching(false);
                 setSearchError(false);
               }}
-              placeholder="Search artist name"
+              placeholder={t("center.search")}
               autoComplete="off"
             />
           </label>
-          {query.trim().length > 0 && query.trim().length < 2 && <p className="analytics-muted">Enter at least two characters.</p>}
-          {searching && <p role="status">Searching profiles…</p>}
-          {searchError && <p role="alert">Profile search is unavailable. <button type="button" onClick={() => { setSearchError(false); setSearchNonce((value) => value + 1); }}>Try again</button></p>}
-          {!searching && !searchError && query.trim().length >= 2 && results.length === 0 && <p className="analytics-muted">No matching credited profiles found.</p>}
-          {results.length > 0 && <ul className="artist-claim-center__results" aria-label="Matching artist profiles">
+          {query.trim().length > 0 && query.trim().length < 2 && <p className="analytics-muted">{t("center.two")}</p>}
+          {searching && <p role="status">{t("center.searching")}</p>}
+          {searchError && <p role="alert">{t("center.searchFailed")}{" "}<button type="button" onClick={() => { setSearchError(false); setSearchNonce((value) => value + 1); }}>{t("tryAgain")}</button></p>}
+          {!searching && !searchError && query.trim().length >= 2 && results.length === 0 && <p className="analytics-muted">{t("center.none")}</p>}
+          {results.length > 0 && <ul className="artist-claim-center__results" aria-label={t("center.matching")}>
             {results.map((artist) => <li key={artist.id}>
               <button type="button" className={selected?.id === artist.id ? "is-selected" : ""} onClick={() => chooseArtist(artist)}>
                 <strong>{artist.displayName}</strong>
-                <span>Profile {artist.id.slice(-8)} · {artist.canRequestClaim ? "Review profile" : "View status"}</span>
+                <span>{t("center.option", { id: artist.id.slice(-8), isCanRequestClaim: (artist.canRequestClaim) ? "yes" : "no" })}</span>
               </button>
             </li>)}
           </ul>}
         </div>
 
         <div>
-          <h3>Your profile requests</h3>
-          {claimsLoading && <p role="status">Loading your requests…</p>}
-          {claimsError && <p role="alert">Your requests could not be loaded. Refresh the page to try again.</p>}
-          {!claimsLoading && !claimsError && claims.length === 0 && <p className="analytics-muted">You have no profile requests yet.</p>}
+          <h3>{t("center.yours")}</h3>
+          {claimsLoading && <p role="status">{t("center.loading")}</p>}
+          {claimsError && <p role="alert">{t("center.loadFailed")}</p>}
+          {!claimsLoading && !claimsError && claims.length === 0 && <p className="analytics-muted">{t("center.empty")}</p>}
           {claims.length > 0 && <ul className="artist-claim-center__history">
             {claims.map((claim) => <li key={claim.artist.id}>
               <button type="button" onClick={() => chooseArtist(claim.artist)}>
                 <strong>{claim.artist.displayName}</strong>
-                <span>{claim.status}</span>
+                <span>{t(`status.${claim.status}`)}</span>
               </button>
             </li>)}
           </ul>}
@@ -130,17 +132,17 @@ export function ArtistClaimCenter({ token }: { token: string }) {
       </div>
 
       {selected && <div className="artist-claim-center__selection" aria-live="polite">
-        <h3>Selected profile: {selected.displayName}</h3>
-        <p className="analytics-muted">Profile reference {selected.id.slice(-8)}. Check this profile and its releases carefully, especially when several artists share a name. <Link href={`/artist/${encodeURIComponent(selected.id)}`}>View public page</Link></p>
-        {catalogLoading && <p role="status">Loading catalog…</p>}
-        {catalogError && <p role="alert">The catalog could not be loaded. Choose this profile again to retry.</p>}
-        {!catalogLoading && !catalogError && releases.length === 0 && <p className="analytics-muted">No releases appear in this public catalog. Requests may require confirmed credits.</p>}
+        <h3>{t("center.selected", { displayName: selected.displayName })}</h3>
+        <p className="analytics-muted">{t.rich("center.reference", { id: selected.id.slice(-8), link: (chunks) => <Link href={`/artist/${encodeURIComponent(selected.id)}`}>{chunks}</Link> })}</p>
+        {catalogLoading && <p role="status">{t("center.loadingCatalog")}</p>}
+        {catalogError && <p role="alert">{t("center.catalogFailed")}</p>}
+        {!catalogLoading && !catalogError && releases.length === 0 && <p className="analytics-muted">{t("center.noReleases")}</p>}
         {!catalogLoading && !catalogError && releases.length > 0 && <ul className="artist-claim-center__releases">
           {releases.slice(0, 8).map((release) => <li key={release.id}>{release.title}{release.releaseDate ? ` · ${release.releaseDate.slice(0, 4)}` : ""}</li>)}
-          {releases.length > 8 && <li>And {releases.length - 8} more releases</li>}
+          {releases.length > 8 && <li>{t("center.more", { count: releases.length - 8 })}</li>}
         </ul>}
-        {!catalogLoading && !catalogError && claimsLoading && <p role="status">Checking your request status…</p>}
-        {!catalogLoading && !catalogError && claimsError && <p role="alert">Request status is unavailable. Refresh before submitting evidence.</p>}
+        {!catalogLoading && !catalogError && claimsLoading && <p role="status">{t("center.checking")}</p>}
+        {!catalogLoading && !catalogError && claimsError && <p role="alert">{t("center.statusFailed")}</p>}
         {!catalogLoading && !catalogError && !claimsLoading && !claimsError && showClaimPanel && <ArtistClaimRequestPanel
           key={selected.id}
           artistId={selected.id}
@@ -154,7 +156,7 @@ export function ArtistClaimCenter({ token }: { token: string }) {
             ...previous.filter((item) => item.artist.id !== selected.id),
           ])}
         />}
-        {!catalogLoading && !catalogError && !claimsLoading && !claimsError && !showClaimPanel && <p className="analytics-muted">This profile is not accepting access requests. If this is an error, contact support with the public profile link.</p>}
+        {!catalogLoading && !catalogError && !claimsLoading && !claimsError && !showClaimPanel && <p className="analytics-muted">{t("center.closed")}</p>}
       </div>}
     </section>
   );

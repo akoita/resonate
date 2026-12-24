@@ -8,6 +8,7 @@ import {
   isCityDemandAvailable,
   isCityDemandRoomJoined,
 } from "./CampaignCommunityPanel";
+import { testTranslator } from "../../i18n/testTranslator";
 
 function room(overrides: Partial<ShowCampaignCommunityRoom>): ShowCampaignCommunityRoom {
   return {
@@ -52,7 +53,7 @@ describe("CampaignCommunityPanel helpers", () => {
   });
 
   it("keeps supporter rooms locked until campaign support is confirmed", () => {
-    expect(campaignCommunityAction(room({}))).toMatchObject({
+    expect(campaignCommunityAction(room({}), testTranslator("ShowCommunity"))).toMatchObject({
       label: "Support required",
       disabled: true,
     });
@@ -61,7 +62,7 @@ describe("CampaignCommunityPanel helpers", () => {
   it("lets eligible campaign supporters join", () => {
     expect(campaignCommunityAction(room({
       access: { joinable: true, reason: "eligible", reasons: ["private_campaign_support"] },
-    }))).toMatchObject({
+    }), testTranslator("ShowCommunity"))).toMatchObject({
       label: "Join supporter room",
       disabled: false,
     });
