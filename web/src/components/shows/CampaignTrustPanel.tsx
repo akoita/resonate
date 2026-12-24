@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
 import {
   campaignTrustState,
   campaignTerms,
@@ -7,42 +10,44 @@ import {
   type Campaign,
 } from "../../lib/shows";
 import { CampaignTrustBadge } from "./CampaignTrustBadge";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface Props {
   campaign: Campaign;
 }
 
-function humanizeAuthority(status: string): string {
+function humanizeAuthority(status: string, t: Translator<"ShowTrust">): string {
   switch (status) {
     case "artist_authorized":
-      return "Approved by the artist";
+      return t("authority.artist");
     case "trusted_source_authorized":
-      return "Approved by the artist's team";
+      return t("authority.team");
     case "artist_acknowledged":
-      return "Seen by the artist";
+      return t("authority.seen");
     case "human_verified":
-      return "Checked by Resonate";
+      return t("authority.checked");
     case "rejected":
-      return "Declined";
+      return t("authority.declined");
     case "revoked":
-      return "Withdrawn";
+      return t("authority.withdrawn");
     case "expired":
-      return "Expired";
+      return t("authority.expired");
     case "none":
-      return "Not reviewed yet";
+      return t("authority.none");
     default:
       return status.replaceAll("_", " ");
   }
 }
 
-function humanizeBeneficiaryType(type?: string | null): string {
+function humanizeBeneficiaryType(type: string | null | undefined, t: Translator<"ShowTrust">): string {
   switch (type) {
     case "split_contract":
-      return "Split between the artist's team";
+      return t("paid.split");
     case "multisig":
-      return "An account the artist's team shares";
+      return t("paid.shared");
     default:
-      return "The artist's account";
+      return t("paid.artist");
   }
 }
 
@@ -53,8 +58,11 @@ function humanizeBeneficiaryType(type?: string | null): string {
  * beneficiary address is public on-chain data and is masked for display.
  */
 export function CampaignTrustPanel({ campaign }: Props) {
+  const say = useKnownText();
+  const locale = useLocale();
+  const t = useTranslations("ShowTrust");
   const trust = campaignTrustState(campaign);
-  const terms = campaignTerms(campaign);
+  const terms = campaignTerms(campaign, { locale, say });
   const feeNotice = campaignFeeNotice(campaign);
   const refundNotice = refundDisclosure(campaign);
   const dispute = campaignDisputeView(campaign);
@@ -67,33 +75,33 @@ export function CampaignTrustPanel({ campaign }: Props) {
   return (
     <section
       className="campaign-trust"
-      aria-label="Campaign trust and terms"
+      aria-label={t("label")}
       data-trust={trust.key}
     >
       <div className="campaign-trust__header">
         <CampaignTrustBadge campaign={campaign} />
-        <p className="campaign-trust__description">{trust.description}</p>
+        <p className="campaign-trust__description">{say(trust.description)}</p>
       </div>
 
       <div className="campaign-trust__authority">
-        <span className="campaign-trust__authority-label">Artist approval</span>
+        <span className="campaign-trust__authority-label">{t("approval")}</span>
         <span className="campaign-trust__authority-value">
-          {humanizeAuthority(campaign.artistAuthorityStatus)}
+          {humanizeAuthority(campaign.artistAuthorityStatus, t)}
         </span>
         {campaign.beneficiaryAddress ? (
           <>
-            <span className="campaign-trust__authority-label">Paid out to</span>
+            <span className="campaign-trust__authority-label">{t("paidOutTo")}</span>
             {/* Who receives the money, in words. The address itself is on the
                 public ledger the funding card links to. */}
             <span className="campaign-trust__authority-value">
-              {humanizeBeneficiaryType(campaign.beneficiaryType)}
+              {humanizeBeneficiaryType(campaign.beneficiaryType, t)}
             </span>
           </>
         ) : null}
       </div>
 
       <div className="campaign-trust__terms">
-        <h3 className="campaign-trust__terms-title">Campaign terms</h3>
+        <h3 className="campaign-trust__terms-title">{t("terms")}</h3>
         <dl className="campaign-trust__terms-grid">
           {knownTerms.map((term) => (
             <div className="campaign-trust__term" key={term.label}>
@@ -103,29 +111,27 @@ export function CampaignTrustPanel({ campaign }: Props) {
           ))}
         </dl>
         <p className="campaign-trust__terms-note">
-          A pledge shows the artist there is real demand; it does not guarantee a
-          ticket. The money is only paid out once the show is booked and played,
-          under the terms above.
+          {t("note")}
         </p>
         {feeNotice ? (
-          <p className="campaign-trust__fee-note">{feeNotice}</p>
+          <p className="campaign-trust__fee-note">{say(feeNotice)}</p>
         ) : null}
         {refundNotice ? (
-          <p className="campaign-trust__refund-note">{refundNotice}</p>
+          <p className="campaign-trust__refund-note">{say(refundNotice)}</p>
         ) : null}
       </div>
 
       {showDispute ? (
         <div className="campaign-trust__dispute" data-dispute={dispute.status}>
           <span className={`campaign-trust-badge campaign-trust-badge--${dispute.tone}`}>
-            {dispute.label}
+            {say(dispute.label)}
           </span>
           <p className="campaign-trust__dispute-note">
             {dispute.status === "active"
-              ? "A dispute is under operator review. Final release is paused until it resolves."
+              ? t("disputeActive")
               : dispute.windowClosesAt
-                ? `Backers can raise a dispute until ${dispute.windowClosesAt}; funds are released only after this window closes.`
-                : "The dispute window for this campaign has closed."}
+                ? t("disputeUntil", { windowClosesAt: dispute.windowClosesAt })
+                : t("disputeClosed")}
           </p>
         </div>
       ) : null}

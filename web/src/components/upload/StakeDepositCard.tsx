@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { type TrustTier } from "../../lib/api";
 import { TIER_COLORS, TIER_LABELS, formatEth } from "../../lib/stakeConstants";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
-function formatMaxListingPrice(trustTier: TrustTier): string {
+function formatMaxListingPrice(trustTier: TrustTier, t: Translator<"UploadStake">): string {
   if (trustTier.maxListingPriceUncapped || !trustTier.maxListingPriceWei) {
-    return "Uncapped";
+    return t("uncapped");
   }
   return formatEth(trustTier.maxListingPriceWei);
 }
@@ -39,26 +42,28 @@ export default function StakeDepositCard({
   confirmationMissing = false,
   onStakeAcknowledged,
 }: StakeDepositCardProps) {
+  const say = useKnownText();
+  const t = useTranslations("UploadStake");
   const [acknowledged, setAcknowledged] = useState(false);
   if (loading) {
     return (
       <div style={cardStyle}>
         <div style={headerStyle}>
           <span style={iconStyle}>🔒</span>
-          <span style={{ fontWeight: 600, fontSize: "14px" }}>Refundable deposit</span>
+          <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("title")}</span>
         </div>
-        <div style={{ opacity: 0.5, fontSize: "13px" }}>Checking whether a deposit is needed…</div>
+        <div style={{ opacity: 0.5, fontSize: "13px" }}>{t("loading")}</div>
       </div>
     );
   }
 
   if (!trustTier) return null;
 
-  const tierLabel = TIER_LABELS[trustTier.tier] || trustTier.tier;
+  const tierLabel = say(TIER_LABELS[trustTier.tier] || trustTier.tier);
   const tierColor = TIER_COLORS[trustTier.tier] || "#888";
   const stakeEth = formatEth(trustTier.stakeAmountWei);
   const stakeLabel = stakeAssetLabel ?? stakeEth;
-  const maxListingPrice = maxListingPriceLabel ?? formatMaxListingPrice(trustTier);
+  const maxListingPrice = maxListingPriceLabel ?? formatMaxListingPrice(trustTier, t);
   const isWaived = trustTier.stakeAmountWei === "0";
   // #2659: publishing takes no deposit on this deployment, for every tier.
   const noDeposit = Boolean(trustTier.depositWaived);
@@ -67,41 +72,41 @@ export default function StakeDepositCard({
     <div style={cardStyle}>
       <div style={headerStyle}>
         <span style={iconStyle}>🛡️</span>
-        <span style={{ fontWeight: 600, fontSize: "14px" }}>{isWaived ? "Deposit" : "Refundable deposit"}</span>
+        <span style={{ fontWeight: 600, fontSize: "14px" }}>{isWaived ? t("deposit") : t("title")}</span>
         {isWaived && (
           <span style={{ marginLeft: "auto", color: "#10b981", fontSize: "12px" }}>
-            {noDeposit ? "✓ No deposit" : "✓ Not needed"}
+            {noDeposit ? t("noDeposit") : t("waived")}
           </span>
         )}
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Account level</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("tier")}</span>
         <span style={{ fontWeight: 600, fontSize: "13px", color: tierColor }}>{tierLabel}</span>
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Deposit</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("deposit")}</span>
         <span style={{
           fontWeight: 600,
           fontSize: "13px",
           color: isWaived ? "#10b981" : "#f59e0b"
         }}>
-          {noDeposit ? "None" : stakeLabel}
+          {noDeposit ? t("none") : stakeLabel}
         </span>
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Sales money held for</span>
-        <span style={{ fontWeight: 500, fontSize: "13px" }}>{trustTier.escrowDays} days</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("escrow")}</span>
+        <span style={{ fontWeight: 500, fontSize: "13px" }}>{t("days", { escrowDays: trustTier.escrowDays })}</span>
       </div>
 
       <div style={rowStyle}>
         <span
           style={{ opacity: 0.6, fontSize: "12px" }}
-          title="The most you can ask for one copy of this release. It depends on the deposit."
+          title={t("maxHint")}
         >
-          Highest price you can set
+          {t("maxPrice")}
         </span>
         <span style={{ fontWeight: 500, fontSize: "13px" }}>{maxListingPrice}</span>
       </div>
@@ -116,19 +121,17 @@ export default function StakeDepositCard({
         opacity: 0.75,
       }}>
         {noDeposit ? (
-          <>Publishing takes no deposit. Your statement that the music is yours is still recorded publicly, money from sales is held for {trustTier.escrowDays} days, and the highest price you can set is <strong>{maxListingPrice}</strong>. New accounts have upload limits until they are verified. None of this checks who owns the rights.</>
+          <>{t.rich("noDepositBody", { escrowDays: trustTier.escrowDays, maxListingPrice, strong: (chunks) => <strong>{chunks}</strong> })}</>
         ) : isWaived ? (
-          <>Your account level needs no deposit. Money from sales is held for {trustTier.escrowDays} days. This does not check who owns the rights.</>
+          <>{t("waivedBody", { escrowDays: trustTier.escrowDays })}</>
         ) : (
-          <>Publishing {stakeTrackCount === 1 ? "this track" : `these ${stakeTrackCount} tracks`} sets aside <strong style={{ color: "#f59e0b" }}>{stakeLabel}</strong> to
-            show the music is yours. You claim it back from your Wallet later, and the Wallet shows the date. If someone reports the
-            release, it waits until the report is settled, and you lose it if the report is upheld. Money from sales is held for {trustTier.escrowDays} days. The deposit does not check who owns the rights.</>
+          <>{t.rich("stakeBody", { stakeLabel, stakeTrackCount, escrowDays: trustTier.escrowDays, strong: (chunks) => <strong style={{ color: "#f59e0b" }}>{chunks}</strong> })}</>
         )}
       </div>
 
       {confirmationMissing && !isWaived && !acknowledged ? (
         <p role="alert" style={{ margin: "14px 0 0", fontSize: "13px", fontWeight: 600, color: "var(--r-error)" }}>
-          One step left: confirm the deposit, then press Publish again.
+          {t("confirmFirst")}
         </p>
       ) : null}
 
@@ -154,7 +157,7 @@ export default function StakeDepositCard({
             transition: "all 0.2s",
           }}
         >
-          OK, set aside {stakeLabel} when I publish
+          {t("understand", { stakeLabel })}
         </button>
       )}
 
@@ -167,7 +170,7 @@ export default function StakeDepositCard({
           fontSize: "11px",
           color: "#10b981",
         }}>
-          ✓ Confirmed. {stakeLabel} is set aside when you publish.
+          {t("acknowledged", { stakeLabel })}
         </div>
       )}
 
@@ -179,10 +182,10 @@ export default function StakeDepositCard({
           fontSize: "11px",
           opacity: 0.4,
         }}>
-          <span>{trustTier.totalUploads} uploads</span>
-          <span>{trustTier.cleanHistory} clean</span>
+          <span>{t("uploads", { totalUploads: trustTier.totalUploads })}</span>
+          <span>{t("clean", { cleanHistory: trustTier.cleanHistory })}</span>
           {trustTier.disputesLost > 0 && (
-            <span style={{ color: "#ef4444" }}>{trustTier.disputesLost} disputes lost</span>
+            <span style={{ color: "#ef4444" }}>{t("lost", { disputesLost: trustTier.disputesLost })}</span>
           )}
         </div>
       )}

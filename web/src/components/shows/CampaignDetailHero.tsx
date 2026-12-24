@@ -25,6 +25,7 @@ interface Props {
 }
 
 export function CampaignDetailHero({ campaign, children }: Props) {
+  const tShowCampaign = useTranslations("ShowCampaign");
   const t = useTranslations("Shows");
   const locale = useLocale();
   const [daysLeft, setDaysLeft] = useState(0);
@@ -35,13 +36,13 @@ export function CampaignDetailHero({ campaign, children }: Props) {
     return registerVisibleInterval(tick, 60_000);
   }, [campaign.deadline]);
 
-  const targetDateFmt = new Date(campaign.targetDate).toLocaleDateString("en-GB", {
+  const targetDateFmt = new Date(campaign.targetDate).toLocaleDateString(locale === "en" ? "en-GB" : locale, {
     weekday: "short",
     day: "numeric",
     month: "long",
     year: "numeric",
   });
-  const deadlineFmt = new Date(campaign.deadline).toLocaleDateString("en-GB", {
+  const deadlineFmt = new Date(campaign.deadline).toLocaleDateString(locale === "en" ? "en-GB" : locale, {
     day: "numeric",
     month: "short",
   });
@@ -70,7 +71,7 @@ export function CampaignDetailHero({ campaign, children }: Props) {
       >
         <div className="campaign-detail-hero__banner-copy">
           <span className="campaign-detail-hero__eyebrow">
-            {campaign.isSample ? "Sample campaign concept" : "Featured Show"}
+            {campaign.isSample ? tShowCampaign("sample") : tShowCampaign("featured")}
           </span>
           <h1
             id="campaign-detail-title"
@@ -102,16 +103,16 @@ export function CampaignDetailHero({ campaign, children }: Props) {
           <p className="campaign-detail-hero__tagline">{campaign.tagline}</p>
 
           {interestMode ? (
-            <dl className="campaign-detail-hero__stats" aria-label="Show details">
+            <dl className="campaign-detail-hero__stats" aria-label={tShowCampaign("details")}>
               <div className="campaign-detail-hero__stat">
-                <dt>Asking until</dt>
+                <dt>{tShowCampaign("askingUntil")}</dt>
                 <dd>
-                  <strong>{daysLeft}d left</strong>
-                  <small>closes {deadlineFmt}</small>
+                  <strong>{tShowCampaign("daysShort", { daysLeft })}</strong>
+                  <small>{tShowCampaign("closes", { deadlineFmt })}</small>
                 </dd>
               </div>
               <div className="campaign-detail-hero__stat">
-                <dt>Show target</dt>
+                <dt>{tShowCampaign("target")}</dt>
                 <dd>
                   <strong title={campaign.venue ?? campaign.city}>{campaign.venue ?? campaign.city}</strong>
                   <small>{targetDateFmt}</small>
@@ -122,30 +123,30 @@ export function CampaignDetailHero({ campaign, children }: Props) {
           <>
           <CampaignProgress campaign={campaign} daysLeft={daysLeft} />
 
-          <dl className="campaign-detail-hero__stats" aria-label="Campaign signal snapshot">
+          <dl className="campaign-detail-hero__stats" aria-label={tShowCampaign("snapshot")}>
             <div className="campaign-detail-hero__stat">
-              <dt>Funded</dt>
+              <dt>{tShowCampaign("fundedLabel")}</dt>
               <dd>
                 <strong>{progressPct}%</strong>
-                <small>of {formatMoneyCompact(campaign.goalCents, campaign.currency, locale)} goal</small>
+                <small>{tShowCampaign("goalOf", { moneyCompact: formatMoneyCompact(campaign.goalCents, campaign.currency, locale) })}</small>
               </dd>
             </div>
             <div className="campaign-detail-hero__stat">
-              <dt>Backers</dt>
+              <dt>{tShowCampaign("backers")}</dt>
               <dd>
                 <strong>{formatNumber(campaign.backerCount, locale)}</strong>
                 <small>{t("backersNeeded", { needed: Math.max(0, backersNeeded) })}</small>
               </dd>
             </div>
             <div className="campaign-detail-hero__stat">
-              <dt>Deadline</dt>
+              <dt>{tShowCampaign("deadline")}</dt>
               <dd>
-                <strong>{daysLeft}d left</strong>
-                <small>closes {deadlineFmt}; refunds open if the goal isn&apos;t met</small>
+                <strong>{tShowCampaign("daysShort", { daysLeft })}</strong>
+                <small>{tShowCampaign("closesRefunds", { deadlineFmt })}</small>
               </dd>
             </div>
             <div className="campaign-detail-hero__stat">
-              <dt>Show target</dt>
+              <dt>{tShowCampaign("target")}</dt>
               <dd>
                 <strong title={campaign.venue ?? campaign.city}>{campaign.venue ?? campaign.city}</strong>
                 <small>{targetDateFmt}</small>
@@ -155,10 +156,10 @@ export function CampaignDetailHero({ campaign, children }: Props) {
 
           <p className="campaign-detail-hero__trust-line">
             {campaign.isSample
-              ? "A sample campaign made up for this preview. The artist has not endorsed it, no venue is held, and no money is collected."
+              ? tShowCampaign("sampleBody")
               : hasLinkedEscrow
-                ? "Pledges are held in a secure public account, not a company bank account. If the goal isn't met, every backer can claim their pledge back."
-                : "This campaign isn't taking pledges yet: its secure pledge account is still being set up."}
+                ? tShowCampaign("heldBody")
+                : tShowCampaign("notYetBody")}
             {hasLinkedEscrow && campaign.etherscanUrl ? (
               <>
                 {" "}
@@ -166,9 +167,9 @@ export function CampaignDetailHero({ campaign, children }: Props) {
                   href={campaign.etherscanUrl}
                   target="_blank"
                   rel="noreferrer noopener"
-                  aria-label="Check the pledge account on the public ledger"
+                  aria-label={tShowCampaign("ledgerLabel")}
                 >
-                  Check it on the public ledger ↗
+                  {tShowCampaign("ledger")}
                 </a>
               </>
             ) : null}
@@ -177,7 +178,7 @@ export function CampaignDetailHero({ campaign, children }: Props) {
           )}
           {interestMode ? (
             <p className="campaign-detail-hero__trust-line">
-              The artist is asking who would come before booking. Nothing is charged and no wallet is needed.
+              {tShowCampaign("interestBody")}
             </p>
           ) : null}
         </div>
@@ -185,7 +186,7 @@ export function CampaignDetailHero({ campaign, children }: Props) {
         <div
           id="campaign-pledge-rail"
           className="campaign-detail-hero__pledge"
-          aria-label={interestMode ? "Say you would come" : "Pledge from this campaign"}
+          aria-label={interestMode ? tShowCampaign("sayCome") : tShowCampaign("pledgeHere")}
         >
           {children}
         </div>

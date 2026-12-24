@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiRequestError, submitArtistClaim, type ArtistClaim } from "../../lib/api";
 import { useToast } from "../ui/Toast";
 import { Button } from "../ui/Button";
+import type { Translator } from "../../i18n/translator";
 
 export const CLAIM_EVIDENCE_MIN = 20;
 export const CLAIM_EVIDENCE_MAX = 4000;
@@ -30,29 +31,29 @@ function apiErrorText(error: ApiRequestError): string {
 }
 
 /** Maps a claim-submission failure to plain-language copy for the claimant. */
-export function claimSubmitErrorMessage(error: unknown): string {
+export function claimSubmitErrorMessage(error: unknown, t: Translator<"ArtistClaim">): string {
   if (error instanceof ApiRequestError) {
     switch (error.status) {
       case 409:
         if (apiErrorText(error).includes("at most 5 pending artist claims")) {
-          return "You can have up to five profile requests under review at once. Wait for a decision before sending another.";
+          return t("error.five");
         }
         return apiErrorText(error).includes("pending")
-          ? "You already have a claim under review for this profile."
-          : "This profile can't be claimed right now. It may already be claimed, or it has no confirmed releases yet.";
+          ? t("error.pending")
+          : t("error.unavailable");
       case 400:
-        return "Evidence must be between 20 and 4,000 characters.";
+        return t("error.length");
       case 401:
-        return "Your session expired. Sign in again, then resubmit.";
+        return t("error.session");
       case 404:
-        return "This artist profile no longer exists.";
+        return t("error.gone");
       case 429:
-        return "Too many requests. Wait up to an hour before trying again.";
+        return t("error.tooMany");
       default:
         break;
     }
   }
-  return "We couldn't submit your claim. Check your connection and try again.";
+  return t("error.failed");
 }
 
 function formatClaimDate(value: string | undefined): string | null {
@@ -70,6 +71,7 @@ export function ArtistClaimRequestPanel({
   claim,
   onSubmitted,
 }: ArtistClaimRequestPanelProps) {
+  const tCommon = useTranslations("Common");
   const { addToast } = useToast();
   const tClaim = useTranslations("ArtistClaim");
   const baseId = useId();
@@ -93,12 +95,11 @@ export function ArtistClaimRequestPanel({
     return (
       <section className="artist-claim artist-claim--pending" aria-labelledby={headingId}>
         <div className="artist-claim__header">
-          <h2 id={headingId} className="artist-claim__title">Your claim for {artistName}</h2>
-          <span className="artist-claim__status">Pending review</span>
+          <h2 id={headingId} className="artist-claim__title">{tClaim("yourClaim", { artistName })}</h2>
+          <span className="artist-claim__status">{tClaim("pending")}</span>
         </div>
         <p className="artist-claim__text">
-          We received your request{submittedOn ? ` on ${submittedOn}` : ""}. An operator will review your
-          evidence. Profile access begins only after approval.
+          {tClaim("received", { isSubmittedOn: (submittedOn) ? "yes" : "no", submittedOn: submittedOn ?? "" })}
         </p>
       </section>
     );
@@ -108,10 +109,10 @@ export function ArtistClaimRequestPanel({
     return (
       <section className="artist-claim artist-claim--approved" aria-labelledby={headingId}>
         <div className="artist-claim__header">
-          <h2 id={headingId} className="artist-claim__title">Your request for {artistName}</h2>
-          <span className="artist-claim__status">Approved</span>
+          <h2 id={headingId} className="artist-claim__title">{tClaim("yourRequest", { artistName })}</h2>
+          <span className="artist-claim__status">{tClaim("approved")}</span>
         </div>
-        <p className="artist-claim__text">You can edit this public artist profile. Release management, rights, payouts, and private analytics remain separate.</p>
+        <p className="artist-claim__text">{tClaim("approvedBody")}</p>
       </section>
     );
   }
@@ -137,11 +138,11 @@ export function ArtistClaimRequestPanel({
       setExpanded(false);
       addToast({
         type: "success",
-        title: "Request submitted",
-        message: "An operator will review your evidence before profile access begins.",
+        title: tClaim("submitted"),
+        message: tClaim("submittedBody"),
       });
     } catch (err) {
-      setError(claimSubmitErrorMessage(err));
+      setError(claimSubmitErrorMessage(err, tClaim));
     } finally {
       setBusy(false);
     }
@@ -150,19 +151,19 @@ export function ArtistClaimRequestPanel({
   return (
     <section className="artist-claim" aria-labelledby={headingId}>
       <div className="artist-claim__header">
-        <h2 id={headingId} className="artist-claim__title">Request access to {artistName}</h2>
+        <h2 id={headingId} className="artist-claim__title">{tClaim("requestAccess", { artistName })}</h2>
       </div>
       <p className="artist-claim__text">
-        This public profile was created from release credits. Confirm the catalog above before submitting evidence.
+        {tClaim("fromCredits")}
       </p>
       {claim?.status === "rejected" ? (
         <p className="artist-claim__text artist-claim__text--notice">
-          Your previous request wasn&apos;t approved. You can submit new evidence.
+          {tClaim("notApproved")}
         </p>
       ) : null}
       {claim?.status === "revoked" ? (
         <p className="artist-claim__text artist-claim__text--notice">
-          Your earlier access to this profile was revoked. You can submit new evidence for operator review.
+          {tClaim("revoked")}
         </p>
       ) : null}
 
@@ -175,17 +176,16 @@ export function ArtistClaimRequestPanel({
             aria-expanded={false}
             onClick={() => setExpanded(true)}
           >
-            {retry ? "Submit new evidence" : "Continue to evidence"}
+            {retry ? tClaim("newEvidence") : tClaim("continue")}
           </Button>
         </div>
       ) : (
         <form className="artist-claim__form" onSubmit={(event) => void handleSubmit(event)}>
           <label htmlFor={evidenceId} className="artist-claim__label">
-            Evidence for review
+            {tClaim("evidence")}
           </label>
           <p id={helpId} className="artist-claim__help">
-            Show that you represent {artistName} — for example a distributor or label reference, a
-            rights document, or an official account that links here.
+            {tClaim("evidenceBody", { artistName })}
           </p>
           <textarea
             ref={textareaRef}
@@ -208,8 +208,7 @@ export function ArtistClaimRequestPanel({
               : tClaim("characterCount", { count: trimmedLength, max: CLAIM_EVIDENCE_MAX })}
           </p>
           <p className="artist-claim__scope">
-            Approval lets you edit this public page. It doesn&apos;t transfer releases, rights,
-            payouts, or private analytics.
+            {tClaim("scope")}
           </p>
           {error ? (
             <p className="artist-claim__error" role="alert">
@@ -218,10 +217,10 @@ export function ArtistClaimRequestPanel({
           ) : null}
           <div className="artist-claim__actions">
             <Button type="submit" disabled={busy || tooShort}>
-              {busy ? "Submitting…" : "Submit for review"}
+              {busy ? tClaim("submitting") : tClaim("submit")}
             </Button>
             <Button type="button" variant="ghost" disabled={busy} onClick={collapse}>
-              Cancel
+              {tCommon("cancel")}
             </Button>
           </div>
         </form>

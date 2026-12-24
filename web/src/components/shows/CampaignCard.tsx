@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CampaignPoster } from "./CampaignPoster";
 import { CampaignProgress } from "./CampaignProgress";
 import { CampaignTrustBadge } from "./CampaignTrustBadge";
@@ -13,6 +14,7 @@ import {
   daysUntil,
   type Campaign,
 } from "../../lib/shows";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface Props {
   campaign: Campaign;
@@ -50,6 +52,8 @@ export function campaignVisualIndexAfterFailure(
 }
 
 export function CampaignCard({ campaign }: Props) {
+  const say = useKnownText();
+  const t = useTranslations("ShowCampaign");
   const router = useRouter();
   // Start at 0 so SSR and first client render match (hydration-safe), then
   // recompute on mount against the real clock. Minute precision is enough.
@@ -99,7 +103,7 @@ export function CampaignCard({ campaign }: Props) {
       type="button"
       className="campaign-card"
       onClick={() => router.push(`/shows/${campaign.id}`)}
-      aria-label={`Open campaign — ${displayTitle}`}
+      aria-label={t("openCampaign", { displayTitle })}
     >
       <div
         className={`campaign-card__art ${hasImage ? "campaign-card__art--image" : "campaign-card__art--poster"}`}
@@ -127,7 +131,7 @@ export function CampaignCard({ campaign }: Props) {
           <CampaignTrustBadge campaign={campaign} className="campaign-card__trust" />
           {statusBadge ? (
             <span className={`campaign-card__status-badge campaign-card__status-badge--${statusBadge.tone}`}>
-              {statusBadge.label}
+              {say(statusBadge.label)}
             </span>
           ) : null}
         </div>

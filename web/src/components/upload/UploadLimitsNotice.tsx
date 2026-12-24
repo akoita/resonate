@@ -1,16 +1,18 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { UploadAllowance, UploadLimitKey } from "../../lib/api";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * #2659: what a new account may still upload, shown before an upload is
  * refused. Verified artists and accounts whose limits were lifted see nothing.
  */
-const LABELS: Record<UploadLimitKey, string> = {
-  releasesPerDay: "releases today",
-  tracksPerDay: "tracks today",
-  releasesTotal: "releases in total",
-  tracksTotal: "tracks in total",
+const LABELS: Record<UploadLimitKey, Parameters<Translator<"UploadLimits">>[0]> = {
+  releasesPerDay: "row.releasesPerDay",
+  tracksPerDay: "row.tracksPerDay",
+  releasesTotal: "row.releasesTotal",
+  tracksTotal: "row.tracksTotal",
 };
 
 const ORDER: UploadLimitKey[] = ["releasesPerDay", "tracksPerDay", "releasesTotal", "tracksTotal"];
@@ -21,7 +23,7 @@ export function describeUploadAllowance(allowance: UploadAllowance | null, track
     const limit = allowance.limits[key];
     if (limit === null || limit === undefined) return [];
     const remaining = allowance.remaining?.[key] ?? limit;
-    return [{ key, limit, remaining, label: LABELS[key] }];
+    return [{ key, limit, remaining, labelKey: LABELS[key] }];
   });
   if (rows.length === 0) return null;
   const needed: Record<UploadLimitKey, number> = {
@@ -43,6 +45,7 @@ export default function UploadLimitsNotice({
   allowance: UploadAllowance | null;
   trackCount: number;
 }) {
+  const t = useTranslations("UploadLimits");
   const described = describeUploadAllowance(allowance, trackCount);
   if (!described) return null;
   const { rows, blocking } = described;
@@ -61,23 +64,21 @@ export default function UploadLimitsNotice({
       }}
     >
       <h3 id="upload-limits-heading" style={{ margin: "0 0 8px", fontSize: "14px", fontWeight: 600 }}>
-        Upload limits for new accounts
+        {t("title")}
       </h3>
       <p style={{ margin: "0 0 8px", opacity: 0.7 }}>
-        Until your account is verified, you can publish a limited number of releases and tracks. Ask us if you need
-        more.
+        {t("body")}
       </p>
       <ul style={{ margin: 0, paddingLeft: "18px" }}>
         {rows.map((row) => (
           <li key={row.key}>
-            <strong>{row.remaining}</strong> of {row.limit} {row.label} left
+            {t.rich("left", { remaining: row.remaining, limit: row.limit, label: t(row.labelKey), strong: (chunks) => <strong>{chunks}</strong> })}
           </li>
         ))}
       </ul>
       {blocking && (
         <p role="alert" style={{ margin: "10px 0 0", color: "#f59e0b" }}>
-          This upload would go over your limit of {blocking.limit} {blocking.label}.
-          {blocking.key.endsWith("PerDay") ? " Try again tomorrow, or upload fewer tracks." : " Ask us to lift the limit."}
+          {t("over", { limit: blocking.limit, label: t(blocking.labelKey), isEndsWith: (blocking.key.endsWith("PerDay")) ? "yes" : "no" })}
         </p>
       )}
     </section>
