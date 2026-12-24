@@ -78,11 +78,15 @@ const decryptionPromises = new Map<string, Promise<string>>();
 function playbackProblemMessage(title: string, problem: TrackPlayback["problem"]): string {
     switch (problem) {
         case "other_device":
-            return `"${title}" is a file on another device. It plays only where it was added.`;
+            return `"${title}" is a file on another device. To hear it here, open Resonate on that device and choose "Play on all my devices" in the track's menu.`;
         case "needs_permission":
             return `Resonate needs your permission to read "${title}" from your music folder. Press play again and allow access.`;
         case "missing":
             return `"${title}" was moved, renamed or deleted on this device. Rescan your library folders in Settings.`;
+        case "preparing":
+            return `"${title}" is still being prepared for all your devices. Try again in a few minutes.`;
+        case "unreachable":
+            return `Resonate could not be reached to play "${title}". Check your connection and try again.`;
         default:
             return `"${title}" has no playable audio on this device or on Resonate.`;
     }
@@ -97,6 +101,7 @@ import { useWorkingImage } from "../hooks/useWorkingImage";
 import { finishCountedPlay, isClientTelemetryRefused, recordPlaybackCompleted, recordPlaybackEvent, startCountedPlay } from "./api";
 import { isProductAnalyticsAllowed, noteServerRefusal } from "./analyticsConsent";
 import { useMediaSession, type MediaSessionHandlers } from "./mediaSession";
+import { forgetOnlineCopyUrl, isOnlineCopyUrl } from "./onlineCopyLinks";
 import { LocalTrack, resolveTrackPlayback, getArtworkUrl, savePlayerState, loadPlayerState, type TrackPlayback } from "./localLibrary";
 import {
     buildPlaybackCompletedPayload,
@@ -545,6 +550,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const isSeekingRef = useRef(false);
     const currentTrackIdRef = useRef<string | null>(null);
     const currentTrackUrlRef = useRef<string | null>(null);
+    /** Where a track whose address stopped working goes on from, once it plays again. */
+    const resumeAtRef = useRef<{ trackId: string; position: number } | null>(null);
     const pendingSeekTimeRef = useRef<number | null>(null);
     const authTokenRef = useRef<string | null>(token);
     const playbackCompletedTrackRef = useRef<string | null>(null);
@@ -920,6 +927,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
+        // The same online copy on a new address goes on from where it was.
+        const renewed = currentTrackIdRef.current === track.id && !audioRef.current.ended
+            && isOnlineCopyUrl(url) && isOnlineCopyUrl(currentTrackUrlRef.current);
+        const resumeAt = renewed
+            ? audioRef.current.currentTime
+            : resumeAtRef.current?.trackId === track.id ? resumeAtRef.current.position : 0;
+        resumeAtRef.current = null;
+
         // Save current time before changing src
         const savedTime = audioRef.current.currentTime;
         const wasPlaying = !audioRef.current.paused;
@@ -932,8 +947,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         audioRef.current.load();
         currentTrackUrlRef.current = url;
 
+        if (resumeAt > 1) {
+            const audio = audioRef.current;
+            audio.addEventListener("loadedmetadata", () => {
+                if (currentTrackUrlRef.current === url) audio.currentTime = resumeAt;
+            }, { once: true });
+            void safePlay();
         // If we had a valid position and it wasn't near the start, try to restore it
-        if (savedTime > 1 && audioRef.current.duration && savedTime < audioRef.current.duration) {
+        } else if (savedTime > 1 && audioRef.current.duration && savedTime < audioRef.current.duration) {
             // Wait for metadata to load, then restore position
             const restorePosition = () => {
                 if (audioRef.current && audioRef.current.readyState >= 1) {
@@ -1430,6 +1451,47 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const handleError = () => {
             const e = audio.error;
             console.error("[Audio] Media error:", e?.code, e?.message, "src:", audio.src?.substring(0, 80));
+            void recoverOnlineCopy();
+        };
+
+        // An online copy of the listener's own file plays from an address that
+        // ends after a few hours. A track left paused overnight picks up where
+        // it was, on a new address. A second error soon after means the copy
+        // itself cannot play, so it is not tried in a loop.
+        let recovered = { trackId: "", at: 0 };
+        const recoverOnlineCopy = async () => {
+            const track = queueRef.current[currentIndexRef.current];
+            const failedUrl = currentTrackUrlRef.current;
+            if (!track || currentTrackIdRef.current !== track.id || !failedUrl || !isOnlineCopyUrl(failedUrl)) return;
+            const requestId = playbackRequestRef.current;
+            const position = audio.currentTime;
+            const resume = !audio.paused;
+            const repeated = recovered.trackId === track.id && Date.now() - recovered.at < 60_000;
+            recovered = { trackId: track.id, at: Date.now() };
+            forgetOnlineCopyUrl(failedUrl);
+            const playback = repeated ? null : await resolveTrackPlayback(track);
+            if (requestId !== playbackRequestRef.current || currentTrackUrlRef.current !== failedUrl) return;
+            if (!playback?.url) {
+                // Pressing play again starts afresh, from the same second.
+                resumeAtRef.current = { trackId: track.id, position };
+                currentTrackIdRef.current = null;
+                currentTrackUrlRef.current = null;
+                setIsPlaying(false);
+                addToast({
+                    type: "error",
+                    title: "This track can't be played",
+                    message: playbackProblemMessage(track.title, playback?.problem ?? "unreachable"),
+                });
+                return;
+            }
+            currentTrackUrlRef.current = playback.url;
+            audio.src = playback.url;
+            audio.addEventListener("loadedmetadata", () => {
+                if (currentTrackUrlRef.current !== playback.url) return;
+                audio.currentTime = position;
+                if (resume) void safePlay();
+            }, { once: true });
+            audio.load();
         };
 
         audio.addEventListener("timeupdate", handleTimeUpdate);

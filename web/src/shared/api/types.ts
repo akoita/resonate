@@ -3922,8 +3922,38 @@ export type APILibraryTrack = {
   purchaseDate?: string | null;
   isOwned?: boolean;
   previewUrl?: string | null;
+  /** Local files only: the listener's private online copy, when they made one (#3081). */
+  onlineCopy?: PersonalUpload | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Where a file the listener put online stands. */
+export type PersonalUploadStatus = "uploading" | "processing" | "ready" | "failed";
+
+/** A private online copy of one of the listener's own files (#3081). */
+export type PersonalUpload = {
+  id: string;
+  /** The library row the copy belongs to. */
+  trackId: string;
+  status: PersonalUploadStatus;
+  failureCode: string | null;
+  durationSeconds: number;
+  partBytes: number;
+  partCount: number;
+  receivedParts: number;
+  /** Signed path on the API, readable without a session. */
+  artworkUrl: string | null;
+};
+
+export type PersonalUploadOverview = {
+  enabled: boolean;
+  usedSeconds: number;
+  limitSeconds: number;
+  maxFileBytes: number;
+  maxTrackSeconds: number;
+  extensions: string[];
+  uploads: PersonalUpload[];
 };
 
 /** A MusicBrainz release offered by "Look up details" in Edit album (#2538). */

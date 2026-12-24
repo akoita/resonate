@@ -18,4 +18,9 @@ export class StartPersonalUploadDto {
   /** The listener confirmed they may keep a personal copy of this music. */
   @IsBoolean()
   rightsConfirmed!: boolean;
+
+  /** The library row was just made for this file, and no device holds the file itself. */
+  @IsOptional()
+  @IsBoolean()
+  newTrack?: boolean;
 }
