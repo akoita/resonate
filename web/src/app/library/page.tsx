@@ -99,6 +99,7 @@ import {
 } from "../../lib/artistRoutes";
 import { AddToPlaylistIcon, DeleteIcon, DownloadIcon, InfoIcon, PlayIcon, SellIcon, StemsIcon } from "../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../components/player/CollectionPlayButton";
+import { stemFileExtension } from "../../lib/stemSource";
 import { FULLY_AI_GENERATED, isFullyAiGenerated } from "../../lib/fullyAiNotForSale";
 
 type ViewTab = "tracks" | "artists" | "albums" | "playlists" | "stems" | "ai_creations" | "moments";
@@ -605,7 +606,7 @@ function LibraryPageContent() {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `${stem.title || stem.stemType}.mp3`;
+            a.download = `${stem.title || stem.stemType}.${stemFileExtension(blob.type)}`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);

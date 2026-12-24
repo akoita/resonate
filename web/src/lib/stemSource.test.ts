@@ -5,6 +5,7 @@ import {
   STEM_SOURCE_LABELS,
   isStemSource,
   resolveStemSource,
+  stemFileExtension,
   stemSourceTitle,
 } from "./stemSource";
 
@@ -28,6 +29,13 @@ describe("stem source (#1976)", () => {
   it("explains the source, naming the model of a separated stem", () => {
     expect(stemSourceTitle("official")).toMatch(/Lossless audio uploaded by the artist/);
     expect(stemSourceTitle("separated", "demucs-htdemucs-6s")).toMatch(/Model: demucs-htdemucs-6s\.$/);
+  });
+
+  it("names a downloaded stem after the type the server sent", () => {
+    expect(stemFileExtension("audio/flac")).toBe("flac");
+    expect(stemFileExtension("audio/x-wav")).toBe("wav");
+    expect(stemFileExtension("audio/mpeg")).toBe("mp3");
+    expect(stemFileExtension("")).toBe("mp3");
   });
 
   it("states what each license tier allows in plain words", () => {

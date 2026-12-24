@@ -96,6 +96,7 @@ export function buildStemX402Receipt(input: X402ReceiptInput) {
             type: input.stemType,
             source: input.stemSource.source,
             separationModel: input.stemSource.separationModel,
+            mimeType: input.mimeType,
           })
         : null,
       endpoint: input.resource,

@@ -21,6 +21,8 @@ import {
   normalizeAiDisclosureSource,
   type AiDisclosureSource,
 } from "../catalog/ai-disclosure.policy";
+import { separatedStemMedia } from "../shared/stem-media";
+import { DEFAULT_SEPARATION_MODEL, separationModelFrom } from "../shared/stem-source";
 import { validateArtworkUpload } from "../shared/artwork-validation";
 import { readIngestionUploadBuffer } from "./ingestion-upload-buffer";
 import { assertWithinUploadLimits } from "../trust/upload_limits";
@@ -676,6 +678,7 @@ export class IngestionService {
     const encryptionAddress = artistProfile?.payoutAddress || input.artistId; // Fallback to ID if address not found (though unlikely for valid artists)
 
     const processedTracks = [];
+    let separationModel: string = DEFAULT_SEPARATION_MODEL;
     const MAX_RETRIES = 3;
 
     // Process tracks one by one for worker stability
@@ -763,10 +766,11 @@ export class IngestionService {
             throw new Error(`Demucs worker returned ${response.status}`);
           }
 
-          const result = await response.json() as { stems: Record<string, string>; audioRevision?: string };
+          const result = await response.json() as { stems: Record<string, string>; separationModel?: string; audioRevision?: string };
           if (track.audioRevision && result.audioRevision !== track.audioRevision) {
             throw new Error("Demucs returned an audio revision that does not match this replacement");
           }
+          separationModel = separationModelFrom(result.separationModel);
           const stems = [];
 
           // 1. Process and upload the Original Stem first
@@ -830,7 +834,8 @@ export class IngestionService {
                 console.warn(`[Ingestion] Encryption failed for ${type}, falling back to plaintext:`, encErr);
               }
 
-              const storage = await this.storageProvider.upload(data, `${stemId}.mp3`, "audio/mpeg");
+              const media = separatedStemMedia(relativePath);
+              const storage = await this.storageProvider.upload(data, `${stemId}.${media.extension}`, media.mimeType);
 
               stems.push({
                 id: stemId,
@@ -838,7 +843,7 @@ export class IngestionService {
                 type: type,
                 // NOTE: Removed 'data' buffer from event - already uploaded to storage at 'uri'
                 // Passing Buffer in events causes Prisma formatting stack overflow on large files
-                mimeType: "audio/mpeg",
+                mimeType: media.mimeType,
                 durationSeconds: originalStem.durationSeconds,
                 isEncrypted,
                 encryptionMetadata,
@@ -883,7 +888,7 @@ export class IngestionService {
         releaseId: input.releaseId,
         artistId: input.artistId,
         audioRevision: input.tracks[0]?.audioRevision,
-        modelVersion: "demucs-htdemucs-6s",
+        modelVersion: separationModel,
         tracks: processedTracks as any,
       } as const;
       if (isReplacement) {

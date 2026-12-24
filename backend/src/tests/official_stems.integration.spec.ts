@@ -298,6 +298,21 @@ describe("official stems (integration)", () => {
       expect(preview.data.subarray(0, 4).toString("ascii")).not.toBe("RIFF");
     });
 
+    it("closes the same side doors for a separated stem stored lossless", async () => {
+      const id = `${P}sep_flac`;
+      await prisma.stem.create({
+        data: { id, trackId: TRACK, type: "bass", uri: `/catalog/stems/${id}.wav/blob`, data: toPrismaBytes(basicBytes), mimeType: "audio/wav", source: "separated", isCurrent: true },
+      });
+      try {
+        expect(await catalog.getStemBlob(id)).toBeNull();
+        const preview = await catalog.getStemPreview(id);
+        expect(preview.mimeType).toBe("audio/mpeg");
+        expect(preview.data.subarray(0, 4).toString("ascii")).not.toBe("RIFF");
+      } finally {
+        await prisma.stem.delete({ where: { id } });
+      }
+    });
+
     it("prices official and separated stems separately, with no platform floor", async () => {
       const pricing = new StemPricingService();
       const sepId = `${P}sep`;

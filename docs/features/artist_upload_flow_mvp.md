@@ -52,7 +52,7 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 |-----------|---------|
 | Model | `htdemucs_6s` - 6-stem separation |
 | Output Stems | vocals, drums, bass, guitar, piano, other |
-| Output Format | MP3 320kbps |
+| Output Format | MP3 320kbps, or FLAC (`STEM_OUTPUT_FORMAT=flac`) |
 | Processing | GPU (~45 sec/song, default) or CPU (~10 min/song, fallback) |
 
 ### Processing Flow

@@ -65,7 +65,7 @@ import {
   toAiDisclosureRecord,
   type AiDisclosureInput,
 } from "./ai-disclosure.policy";
-import { DEFAULT_SEPARATION_MODEL } from "../shared/stem-source";
+import { DEFAULT_SEPARATION_MODEL, isPaidLosslessStem } from "../shared/stem-source";
 import type { ArtistRemixConsentUpdatedEvent } from "../../events/event_types";
 import {
   currentSourceHoldReason,
@@ -4279,7 +4279,7 @@ export class CatalogService implements OnModuleInit {
     // #1976: an official stem is a lossless file buyers pay for. This route is
     // unauthenticated, so it never serves one; buyers download through
     // `POST /encryption/download`, and internal callers pass `includeRestricted`.
-    if (!options?.includeRestricted && stem.source === "official") return null;
+    if (!options?.includeRestricted && isPaidLosslessStem(stem)) return null;
 
     // Replaced and pending stems are retained for audit and existing entitlements,
     // but the unauthenticated blob route must only serve the active revision.
@@ -4440,7 +4440,11 @@ export class CatalogService implements OnModuleInit {
     const load = () => this.loadStemPreviewAudio(stem);
     // #1976: an official stem is a lossless file buyers pay for; the public route
     // sends only a lossy MP3 transcode of it, bounded and cached (stem-preview.ts).
-    if (stem.source === "official") return lossyPreviewFor(stem.id, load);
+    // A separated stem kept as FLAC follows the same rule, but waits its turn: a
+    // page that mixes the stems of a new track asks for all six at once.
+    if (isPaidLosslessStem(stem)) {
+      return lossyPreviewFor(stem.id, load, { queue: stem.source === "separated" });
+    }
     return load();
   }
 
