@@ -13,6 +13,7 @@ CREATE TABLE "PersonalUpload" (
     "fileUri" TEXT,
     "fileBytes" INTEGER,
     "artworkUri" TEXT,
+    "discardedUris" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "rightsConfirmedAt" TIMESTAMP(3) NOT NULL,
     "attempts" INTEGER NOT NULL DEFAULT 0,
     "leaseUntil" TIMESTAMP(3),

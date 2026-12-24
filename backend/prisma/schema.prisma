@@ -3066,6 +3066,8 @@ model PersonalUpload {
   fileUri    String? // The streaming copy. The file that was sent is not kept.
   fileBytes  Int?
   artworkUri String?
+  // Replaced or refused files storage has not deleted yet; the sweep tries again.
+  discardedUris String[] @default([])
 
   // When the listener confirmed they may keep a personal copy of this file.
   rightsConfirmedAt DateTime

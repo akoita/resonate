@@ -27,6 +27,13 @@ export interface StorageUploadOptions {
 }
 
 export abstract class StorageProvider {
+    /**
+     * Whether stored files are out of public reach and can really be deleted.
+     * A provider that publishes what it stores must say no: listeners' own
+     * files are refused there.
+     */
+    readonly keepsFilesPrivate: boolean = true;
+
     abstract upload(data: Buffer, filename: string, mimeType: string, options?: StorageUploadOptions): Promise<StorageResult>;
     abstract download(uri: string): Promise<Buffer | null>;
     abstract delete(uri: string): Promise<void>;

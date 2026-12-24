@@ -212,8 +212,8 @@ export class GcsStorageProvider extends StorageProvider {
     }
 
     async deleteConfirmed(uri: string): Promise<boolean> {
-        const objectPath = this.normalizeObjectPath(uri);
         try {
+            const objectPath = this.normalizeObjectPath(uri);
             const response = await fetch(
                 `https://storage.googleapis.com/storage/v1/b/${this.bucket}/o/${encodeURIComponent(objectPath)}`,
                 { method: 'DELETE', headers: this.authHeaders(await this.getAccessToken()) },

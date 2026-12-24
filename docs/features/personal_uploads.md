@@ -65,6 +65,11 @@ row (`libraryTrackId` becomes null, set by the database whatever deleted the
 library row). The hours are free at once, and the sweep deletes the files, then
 the row. If storage refuses, the row stays and the next sweep tries again.
 Uploads that receive nothing for 24 hours are dropped the same way.
+*Clear all* for a device's files keeps music that is online.
+
+**Storage.** Only a provider that keeps files private and can delete them is
+accepted (`StorageProvider.keepsFilesPrivate`); on public storage such as IPFS
+uploads are refused.
 
 ## Code
 

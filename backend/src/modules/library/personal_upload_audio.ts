@@ -1,5 +1,5 @@
 import { execFile } from "child_process";
-import { stat } from "fs/promises";
+import { open, stat, truncate } from "fs/promises";
 import { join } from "path";
 import { promisify } from "util";
 import { PERSONAL_UPLOAD_MAX_TRACK_SECONDS } from "./personal_upload.config";
@@ -81,6 +81,34 @@ function toFileError(err: unknown, reason: UnplayableReason): Error {
   return err instanceof Error ? err : new Error(String(err));
 }
 
+const SCAN_BYTES = 1024 * 1024;
+/** Tag blocks ffmpeg would carry along as if they were sound when it copies an MP3. */
+const EMBEDDED_TAG_MARKS = ["APETAGEX", "LYRICSBEGIN", "LYRICS200", "TAG+"];
+
+/**
+ * Cuts the common ID3v1 tag off the end of an MP3. Returns false when other
+ * tag blocks are inside: encoding the file again is what removes those.
+ */
+async function removeEndTags(path: string): Promise<boolean> {
+  const { size } = await stat(path);
+  const file = await open(path, "r");
+  try {
+    const buffer = Buffer.alloc(SCAN_BYTES + 16);
+    for (let at = 0; at < size; at += SCAN_BYTES) {
+      const { bytesRead } = await file.read(buffer, 0, buffer.length, at);
+      const block = buffer.subarray(0, bytesRead);
+      if (EMBEDDED_TAG_MARKS.some((mark) => block.includes(mark, 0, "latin1"))) return false;
+    }
+    const tail = Buffer.alloc(3);
+    if (size > 128) await file.read(tail, 0, 3, size - 128);
+    if (tail.toString("latin1") !== "TAG") return true;
+  } finally {
+    await file.close();
+  }
+  await truncate(path, size - 128);
+  return true;
+}
+
 /**
  * Turns whatever the listener sent into the copy their devices stream: one MP3
  * track with no tags and no pictures (both can hold personal details). An MP3
@@ -97,7 +125,10 @@ export async function preparePersonalAudio(inputPath: string, directory: string)
 
   const output = join(directory, "copy.mp3");
   const keepEncoding =
-    source.codec === "mp3" && source.bitrate !== null && source.bitrate <= BITRATE_KBPS * 1000 + 500;
+    source.codec === "mp3" &&
+    source.bitrate !== null &&
+    source.bitrate <= BITRATE_KBPS * 1000 + 500 &&
+    (await removeEndTags(inputPath));
   try {
     await execFileAsync(
       "ffmpeg",

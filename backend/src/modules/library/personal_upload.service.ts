@@ -6,7 +6,7 @@ import { appendFile, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { shouldRunBackgroundLoop } from "../../config/runtime_mode";
-import { assertSurfaceEnabled, isSurfaceEnabled } from "../../config/product_surfaces";
+import { assertSurfaceEnabled, isSurfaceEnabled, SurfaceDisabledException } from "../../config/product_surfaces";
 import { prisma } from "../../db/prisma";
 import { validateArtworkUpload } from "../shared/artwork-validation";
 import { MP3_MIME_TYPE } from "../shared/stem-media";
@@ -45,8 +45,12 @@ const SWEEP_BATCH = 20;
 const DURATION_SLACK_SECONDS = 5;
 /** No audio format we accept uses more bytes per second (24-bit, 192 kHz, stereo). */
 const MAX_BYTES_PER_SECOND = 1_200_000;
-/** Used when the browser could not read the length: our own streaming bitrate. */
-const TYPICAL_BYTES_PER_SECOND = 24_000;
+/**
+ * CD quality, for a file whose length nobody could read. A low guess is safe,
+ * because the measured length is checked again; a high one would refuse music
+ * that fits.
+ */
+const CD_BYTES_PER_SECOND = 176_400;
 
 export type PersonalUploadRefusal =
   | "rights_not_confirmed"
@@ -147,7 +151,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       }),
     ]);
     return {
-      enabled: isSurfaceEnabled("personalUploads"),
+      enabled: this.storage.keepsFilesPrivate && isSurfaceEnabled("personalUploads"),
       usedSeconds,
       limitSeconds: personalUploadAllowanceSeconds(),
       maxFileBytes: PERSONAL_UPLOAD_MAX_FILE_BYTES,
@@ -179,6 +183,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
 
   async start(userId: string, input: StartPersonalUpload): Promise<PersonalUploadView> {
     assertSurfaceEnabled("personalUploads");
+    if (!this.storage.keepsFilesPrivate) throw new SurfaceDisabledException("personalUploads");
     if (input.rightsConfirmed !== true) throw refusal("rights_not_confirmed");
     if (input.sizeBytes < 1) throw refusal("file_empty");
     if (input.sizeBytes > PERSONAL_UPLOAD_MAX_FILE_BYTES) throw refusal("file_too_large");
@@ -193,7 +198,10 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
     // it cannot be shorter than the file's size allows.
     const reserved = Math.min(
       PERSONAL_UPLOAD_MAX_TRACK_SECONDS,
-      Math.max(declared ?? input.sizeBytes / TYPICAL_BYTES_PER_SECOND, input.sizeBytes / MAX_BYTES_PER_SECOND),
+      Math.max(
+        declared ?? track.duration ?? input.sizeBytes / CD_BYTES_PER_SECOND,
+        input.sizeBytes / MAX_BYTES_PER_SECOND,
+      ),
     );
 
     const upload = await prisma.$transaction(async (tx) => {
@@ -269,7 +277,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
     });
     if (count === 0) {
       // The same part arrived twice at once, or the upload was removed meanwhile.
-      await this.storage.deleteConfirmed(stored.uri);
+      await this.discard(id, stored.uri);
       return { receivedParts: (await this.owned(userId, id)).partUris.length };
     }
     return { receivedParts: index + 1 };
@@ -301,7 +309,7 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       where: { id, userId, libraryTrackId: { not: null }, artworkUri: upload.artworkUri },
       data: { artworkUri: stored.uri },
     });
-    await this.deleteQuietly(count === 1 ? upload.artworkUri : stored.uri);
+    await this.discard(id, count === 1 ? upload.artworkUri : stored.uri);
     return this.present(await this.owned(userId, id));
   }
 
@@ -387,17 +395,24 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
     });
 
     const detached = await prisma.personalUpload.findMany({
-      where: { libraryTrackId: null },
+      // A file being prepared keeps its row until that ends, so nothing it stores is lost track of.
+      where: { libraryTrackId: null, OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] },
       orderBy: { updatedAt: "asc" },
       take: SWEEP_BATCH * 5,
     });
-    for (const upload of detached) await this.purge(upload);
+    for (const upload of detached) await purgeUpload(this.storage, upload, this.logger);
 
     const leftovers = await prisma.personalUpload.findMany({
-      where: { status: { in: ["ready", "failed"] }, partUris: { isEmpty: false } },
+      where: {
+        OR: [
+          { status: { in: ["ready", "failed"] }, partUris: { isEmpty: false } },
+          { discardedUris: { isEmpty: false } },
+        ],
+        libraryTrackId: { not: null },
+      },
       take: SWEEP_BATCH,
     });
-    for (const upload of leftovers) await this.deleteParts(upload);
+    for (const upload of leftovers) await this.deleteLeftovers(upload);
 
     for (let done = 0; done < SWEEP_BATCH; done += 1) {
       const claimed = await this.claimNext();
@@ -437,8 +452,9 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
         })
         .catch(() => undefined);
     }, PERSONAL_UPLOAD_LEASE_MS / 3);
-    const directory = await mkdtemp(join(tmpdir(), "resonate-personal-"));
+    let directory: string | null = null;
     try {
+      directory = await mkdtemp(join(tmpdir(), "resonate-personal-"));
       const input = join(directory, "input");
       for (const uri of upload.partUris) {
         const part = await this.storage.download(uri);
@@ -465,7 +481,12 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       }
     } finally {
       clearInterval(heartbeat);
-      await rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      if (directory) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      // Removed meanwhile: let the next sweep delete everything now, not after the lease.
+      await prisma.personalUpload.updateMany({
+        where: { id: upload.id, libraryTrackId: null },
+        data: { leaseUntil: null },
+      });
     }
   }
 
@@ -508,12 +529,12 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
         return "ready" as const;
       });
     } catch (err) {
-      await this.storage.deleteConfirmed(stored.uri);
+      await this.discard(upload.id, stored.uri);
       throw err;
     }
-    if (outcome !== "ready") await this.storage.deleteConfirmed(stored.uri);
+    if (outcome !== "ready") await this.discard(upload.id, stored.uri);
     if (outcome === "over_limit") return "over_limit";
-    if (outcome === "ready") await this.deleteParts(upload);
+    if (outcome === "ready") await this.deleteLeftovers({ ...upload, status: "ready", discardedUris: [] });
     return null;
   }
 
@@ -522,39 +543,33 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
       where: { id: upload.id, status: "processing" },
       data: { status: "failed", failureCode, leaseUntil: null },
     });
-    await this.deleteParts(upload);
+    await this.deleteLeftovers({ ...upload, status: "failed", discardedUris: [] });
   }
 
-  /** Deletes the parts; those storage refuses stay listed, so a later sweep tries again. */
-  private async deleteParts(upload: Pick<PersonalUpload, "id" | "partUris">): Promise<void> {
-    const kept = await this.deleteAll(upload.partUris);
-    await prisma.personalUpload.updateMany({ where: { id: upload.id }, data: { partUris: kept } });
-  }
-
-  /** Deletes every stored file, then the row. The row stays while a file remains. */
-  private async purge(upload: PersonalUpload): Promise<void> {
-    const kept = await this.deleteAll(storedUris(upload));
-    if (kept.length > 0) {
-      this.logger.warn(`Personal upload ${upload.id}: ${kept.length} stored file(s) could not be deleted yet`);
-      // To the back of the queue, so one stuck row never blocks the others.
-      await prisma.personalUpload.updateMany({ where: { id: upload.id }, data: { updatedAt: new Date() } });
-      return;
+  /** Deletes files a live row no longer needs; those storage refuses stay listed for the next sweep. */
+  private async deleteLeftovers(
+    upload: Pick<PersonalUpload, "id" | "status" | "partUris" | "discardedUris">,
+  ): Promise<void> {
+    // The parts of an unfinished upload are still wanted.
+    const parts = upload.status === "ready" || upload.status === "failed" ? upload.partUris : [];
+    for (const [column, uris] of [["partUris", parts], ["discardedUris", upload.discardedUris]] as const) {
+      if (uris.length === 0) continue;
+      const kept = await deleteStored(this.storage, uris);
+      await prisma.personalUpload.updateMany({
+        where: { id: upload.id, [column]: { equals: uris } },
+        data: { [column]: kept },
+      });
     }
-    await prisma.personalUpload.deleteMany({ where: { id: upload.id, libraryTrackId: null } });
   }
 
-  private async deleteAll(uris: string[]): Promise<string[]> {
-    const kept: string[] = [];
-    for (const uri of uris) {
-      if (!(await this.storage.deleteConfirmed(uri))) kept.push(uri);
-    }
-    return kept;
-  }
-
-  private async deleteQuietly(uri: string | null): Promise<void> {
-    if (uri && !(await this.storage.deleteConfirmed(uri))) {
-      this.logger.warn("A replaced cover of a personal upload could not be deleted");
-    }
+  /** Deletes a file no row will point at; if storage refuses, the row remembers it. */
+  private async discard(id: string, uri: string | null): Promise<void> {
+    if (!uri || (await this.storage.deleteConfirmed(uri))) return;
+    const { count } = await prisma.personalUpload.updateMany({
+      where: { id },
+      data: { discardedUris: { push: uri } },
+    });
+    if (count === 0) this.logger.error("A file of a removed personal upload could not be deleted from storage");
   }
 
   // ============ Shared reads ============
@@ -598,9 +613,41 @@ export class PersonalUploadService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-/** Every stored object of one upload. Also used when an account is erased. */
-export function storedUris(upload: Pick<PersonalUpload, "partUris" | "fileUri" | "artworkUri">): string[] {
-  return [...upload.partUris, upload.fileUri, upload.artworkUri].filter((uri): uri is string => Boolean(uri));
+type StoredFiles = Pick<PersonalUpload, "id" | "partUris" | "fileUri" | "artworkUri" | "discardedUris">;
+
+/** Deletes files and returns those storage did not confirm. */
+async function deleteStored(storage: StorageProvider, uris: string[]): Promise<string[]> {
+  const kept: string[] = [];
+  for (const uri of uris) {
+    if (!(await storage.deleteConfirmed(uri).catch(() => false))) kept.push(uri);
+  }
+  return kept;
+}
+
+/**
+ * Deletes every stored file of a detached upload, then its row. The row stays
+ * while a file remains, so a later sweep tries again. Also used when an
+ * account is erased.
+ */
+export async function purgeUpload(
+  storage: StorageProvider,
+  upload: StoredFiles,
+  logger?: Pick<Logger, "warn">,
+): Promise<boolean> {
+  const uris = [...upload.partUris, ...upload.discardedUris, upload.fileUri, upload.artworkUri].filter(
+    (uri): uri is string => Boolean(uri),
+  );
+  const kept = await deleteStored(storage, uris);
+  if (kept.length > 0) {
+    logger?.warn(`Personal upload ${upload.id}: ${kept.length} stored file(s) could not be deleted yet`);
+    // To the back of the queue, so one stuck row never blocks the others.
+    await prisma.personalUpload.updateMany({ where: { id: upload.id }, data: { updatedAt: new Date() } });
+    return false;
+  }
+  await prisma.personalUpload.deleteMany({
+    where: { id: upload.id, libraryTrackId: null, discardedUris: { equals: upload.discardedUris } },
+  });
+  return true;
 }
 
 /** The id the listener's devices know the row by (see `presentLibraryTrack`). */

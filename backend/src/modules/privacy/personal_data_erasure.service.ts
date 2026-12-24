@@ -25,7 +25,7 @@ import {
 import { reconcileAndAnnounceRemixSourceHolds } from "../catalog/remix-source-hold";
 import { EventBus } from "../shared/event_bus";
 import { StorageProvider } from "../storage/storage_provider";
-import { storedUris } from "../library/personal_upload.service";
+import { purgeUpload } from "../library/personal_upload.service";
 import { writeStructuredLog } from "../shared/structured_logging";
 import { AccountClosureService } from "./account_closure.service";
 import {
@@ -508,11 +508,6 @@ export class PersonalDataErasureService {
       })
     ).flatMap((row) => (row.imageStorageUri ? [row.imageStorageUri] : []));
 
-    // Music this person kept online for their own devices, likewise. Detached
-    // first, so nothing can add a file to these rows any more.
-    await prisma.personalUpload.updateMany({ where: { userId }, data: { libraryTrackId: null } });
-    const personalMusicUris = (await prisma.personalUpload.findMany({ where: { userId } })).flatMap(storedUris);
-
     // 3. Everything else, atomically.
     const transactionResult = await prisma.$transaction(
       async (tx) => {
@@ -528,6 +523,9 @@ export class PersonalDataErasureService {
         const lockedUser = lockedUsers[0];
         if (!lockedUser) return { counts: null, alreadyErasedAt: null };
         if (lockedUser.erasedAt) return { counts: null, alreadyErasedAt: lockedUser.erasedAt };
+        // Music this person kept online (#3081): detached with the rest, so
+        // whatever happens next the sweep owes the deletion of its files.
+        await tx.personalUpload.updateMany({ where: { userId }, data: { libraryTrackId: null } });
         return {
           counts: await this.applyManifest(tx, identifiers, newUserId, erasedAt),
           alreadyErasedAt: null,
@@ -552,7 +550,11 @@ export class PersonalDataErasureService {
 
     // 3c. A recorded voice is personal data: its files go too. After the
     //     commit, and a failed delete is logged by count, never by path.
-    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris, ...personalMusicUris]);
+    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris]);
+
+    // 3d. Their own music, now. What storage refuses keeps its row and the
+    //     sweep tries again; so does a file being prepared at this moment.
+    await this.deletePersonalMusic(newUserId);
 
     const summary: AccountErasureSummary = {
       status: "erased",
@@ -584,6 +586,18 @@ export class PersonalDataErasureService {
     });
 
     return summary;
+  }
+
+  private async deletePersonalMusic(newUserId: string): Promise<void> {
+    if (!this.storage) return;
+    try {
+      const uploads = await prisma.personalUpload.findMany({
+        where: { userId: newUserId, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
+      });
+      for (const upload of uploads) await purgeUpload(this.storage, upload);
+    } catch {
+      // The erasure is done; the sweep finishes this from the detached rows.
+    }
   }
 
   private async deleteErasedFiles(uris: string[]): Promise<void> {
