@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 /**
  * `HomeHeroSkeleton` stands in while campaigns and the catalog load (#1869).
  * Same `.ng-hero` frame, no text claims, no rail, no CTAs, so the real hero
@@ -38,11 +39,12 @@ export function HomeHeroMotif() {
 }
 
 export function HomeHeroSkeleton() {
+  const t = useTranslations("HomeShelves");
   return (
     <div
       className="ng-hero ng-hero--loading"
       aria-busy="true"
-      aria-label="Loading featured campaigns"
+      aria-label={t("hero.loading")}
       role="status"
     >
       <HomeHeroMotif />

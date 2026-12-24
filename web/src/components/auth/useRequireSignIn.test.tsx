@@ -5,19 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const auth = { token: null as string | null, sessionChecked: true, login: vi.fn() };
 const addToast = vi.fn();
 vi.mock("./AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("../ui/Toast", () => ({ useToast: () => ({ addToast }) }));
 
 import { useRequireSignIn } from "./useRequireSignIn";
 
-function ask(): boolean {
-  let answer = false;
-  function Probe() {
-    answer = useRequireSignIn()("Your library is part of your account.");
-    return null;
-  }
-  renderToStaticMarkup(<Probe />);
-  return answer;
+function Probe() {
+  return <>{String(useRequireSignIn()("library"))}</>;
 }
+const ask = () => renderToStaticMarkup(<Probe />) === "true";
 
 describe("useRequireSignIn", () => {
   beforeEach(() => {
@@ -30,7 +26,7 @@ describe("useRequireSignIn", () => {
     expect(ask()).toBe(false);
     expect(auth.login).toHaveBeenCalledOnce();
     expect(addToast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Your library is part of your account." }),
+      expect.objectContaining({ message: "needsAccount.library" }),
     );
   });
 

@@ -92,6 +92,8 @@ Orchestrates the economic layer:
 | `processRejection()`    | Slashes counter-stake → creator after `Rejected` |
 | `processInconclusive()` | Refunds counter-stake after `Inconclusive`       |
 
+A counter-stake is paid out at most once per dispute (`counterStakeSettled`). After an appeal, the payout call for the new outcome still records the outcome and the reputation change, but it pays zero for a counter-stake that an earlier ruling already paid. A new appeal first settles any appeal stake still pending from the previous round against the current ruling, so each appeal stake goes back to, or is taken from, the party that deposited it.
+
 Counter-stake starts at **20% of the creator's stake** (`counterStakeBps = 2000`, admin-configurable), then shifts by curator reputation tier:
 
 - negative score: **30%**

@@ -183,6 +183,8 @@
     "signingIn": "Signing in…",
     "gateLabel": "Your account",
     "gateDefault": "Sign in to continue.",
+    "signInFirst": "Sign in first",
+    "needsAccount": { "library": "Your library is part of your account." },
     "chipLabel": "Signed in. Open your account.",
     "chipLabelNamed": "Signed in as {name}. Open your account.",
     "legal": "By creating an account, you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy> and <refunds>Refund Policy</refunds>.",
@@ -932,5 +934,382 @@
     "unavailableTitle": "We couldn’t check your access",
     "unavailableLead": "The server didn’t answer. Try again in a moment.",
     "retry": "Try again"
+  },
+  "HomeShelves": {
+    "drops": {
+      "free": "Free to collect",
+      "kicker": "Own a piece of the hook",
+      "title": "Drops"
+    },
+    "browseAll": "Browse all",
+    "dj": {
+      "lede": "Tell your DJ what the session is for. It builds the queue from artists in the catalog and tells you why each track was picked.",
+      "open": "Open AI DJ",
+      "moments": "Start from a moment"
+    },
+    "feed": {
+      "rail": {
+        "because_genre": {
+          "title": "Because you save a lot of {genre}",
+          "why": "Ranked for your {genre} taste — from your saved preferences, not your play-by-play history."
+        },
+        "listening_genre": {
+          "title": "Because you've been playing {genre}",
+          "why": "From what you've been playing lately — it shifts as your listening changes. Your saved preferences still come first."
+        },
+        "new_from_artists": {
+          "title": "New from artists you play",
+          "why": "The latest uploads from artists you already listen to."
+        },
+        "trending_genre": {
+          "title": "Trending in {genre}",
+          "why": "What listeners across Resonate are actually playing in {genre} right now."
+        },
+        "exploration": {
+          "title": "Step outside your lanes",
+          "why": "Fresh, under-the-radar drops with almost no plays yet — be the first ear."
+        },
+        "catalog_signal": {
+          "title": "Catalog signal",
+          "why": "We don't know your taste yet — this is what listeners across Resonate are playing. Play a few tracks or tell us what you like in Taste Memory, and this page gets personal."
+        }
+      },
+      "picks": "Personalized picks",
+      "listening": "Your listening",
+      "artists": "Your artists",
+      "listenersPlay": "What listeners play",
+      "exploration": "Exploration",
+      "catalogSignal": "Catalog signal",
+      "startDj": "Start an AI DJ session",
+      "tellTaste": "Tell us your taste",
+      "discovery": "Discovery",
+      "fromCohort": "From your {label} cohort",
+      "cohort": "Cohort signal",
+      "taste": "Taste match",
+      "mood": "Mood match",
+      "trending": "Trending",
+      "artistYouPlay": "Artist you play",
+      "fresh": "Fresh find",
+      "warmingUp": "Your feed is warming up",
+      "empty": "Nothing to rank honestly yet — play a few tracks or tell us what you like in Taste Memory and this page starts working for you.",
+      "startFrom": "Start session from {title}",
+      "startFromTitle": "Start an AI DJ session seeded by this track",
+      "pickedForYou": "Picked for you"
+    },
+    "hero": {
+      "loading": "Loading featured campaigns"
+    },
+    "scrollBack": "Scroll {title} back",
+    "scrollForward": "Scroll {title} forward",
+    "openNamed": "Open {title}",
+    "live": {
+      "progress": "Funding progress",
+      "funded": "{pct}% funded",
+      "backers": "{backerCount, plural, one {# backer} other {# backers}}",
+      "daysLeft": "{days}d left",
+      "back": "Back this show",
+      "kicker": "Real-time performance",
+      "title": "Upcoming Live Events",
+      "description": "Fan-funded shows. Pledges are held safely and refunded if the goal isn't met."
+    },
+    "charts": {
+      "whyLabel": "Why? Which listens count toward the charts",
+      "lowData": "Not enough listening yet{hasGenre, select, yes { in {genreLabel}} other {}} to rank {subject, select, artists {artists} other {tracks}} honestly — charts appear once more people press play. <why>Why?</why>",
+      "unavailable": "Charts are unavailable right now.",
+      "rank": "Rank {rank}",
+      "last7Days": "Last 7 days",
+      "trending": "Trending Now",
+      "unknown": "Unknown",
+      "mostListened": "Most listened, last 7 days",
+      "topArtists": "Top Artists"
+    },
+    "openName": "Open {name}",
+    "stemLab": {
+      "openNamed": "Open {title} in the mixer",
+      "solo": "Solo {label} of {title} in the mixer",
+      "open": "Open mixer",
+      "kicker": "Pull a song apart",
+      "title": "Stem Lab",
+      "description": "Solo any layer of a real release in the mixer — vocals, drums, bass and more.",
+      "browse": "Browse catalog"
+    }
+  },
+  "Labels": {
+    "releaseType": {
+      "release": "Release",
+      "single": "Single",
+      "ep": "EP",
+      "album": "Album",
+      "mixtape": "Mixtape",
+      "compilation": "Compilation",
+      "remix": "Remix",
+      "live": "Live"
+    },
+    "stemType": {
+      "fullMix": "Full mix",
+      "vocals": "Vocals",
+      "drums": "Drums",
+      "bass": "Bass",
+      "piano": "Piano",
+      "guitar": "Guitar",
+      "other": "Other",
+      "stem": "Stem"
+    },
+    "age": {
+      "now": "Just now",
+      "minutes": "{count}m ago",
+      "hours": "{count}h ago",
+      "days": "{count}d ago"
+    },
+    "count": {
+      "tracks": "{count, plural, one {# track} other {# tracks}}",
+      "releases": "{count, plural, one {# release} other {# releases}}",
+      "artists": "{count, plural, one {# artist} other {# artists}}",
+      "stems": "{count, plural, one {# stem} other {# stems}}",
+      "playlists": "{count, plural, one {# playlist} other {# playlists}}",
+      "listeners": "{count, plural, one {# listener} other {# listeners}}"
+    },
+    "unknownArtist": "Unknown Artist",
+    "releaseStatus": {
+      "pending": "Pending",
+      "uploading": "Uploading",
+      "processing": "Processing",
+      "ready": "Ready",
+      "published": "Published",
+      "failed": "Failed",
+      "draft": "Draft"
+    }
+  },
+  "HomeTuner": {
+    "energy": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "night": "Late night"
+    },
+    "title": "Tune your home",
+    "kicker": "Tune in",
+    "hint": "Pick a genre or mood — the shelves below retune to match.",
+    "matches": "{matchCount, plural, one {# catalog match} other {# catalog matches}} for {label}.",
+    "filterLabel": "Filter trending",
+    "genre": "Genre",
+    "mood": "Mood",
+    "energyLine": "Energy · {level}",
+    "goToDj": "Go to your AI DJ",
+    "starting": "Starting…",
+    "start": "Start {label} session"
+  },
+  "JumpBackIn": {
+    "badge": {
+      "release": "Release",
+      "single": "Single",
+      "ep": "EP",
+      "album": "Album",
+      "mixtape": "Mixtape",
+      "compilation": "Compilation",
+      "remix": "Remix",
+      "live": "Live",
+      "stems": "Stems",
+      "stem": "Stem",
+      "artist": "Artist",
+      "playlist": "Playlist",
+      "show": "Show",
+      "remixDraft": "Remix draft"
+    },
+    "yourPlaylist": "Your playlist",
+    "publicPlaylist": "Public playlist",
+    "age": {
+      "now": "just now",
+      "minutes": "{count} min ago",
+      "hours": "{count} h ago",
+      "yesterday": "yesterday",
+      "days": "{count} days ago",
+      "weeks": "{count} weeks ago",
+      "months": "{count} months ago"
+    },
+    "kicker": "Pick up where you left off",
+    "title": "Jump back in",
+    "played": "Played",
+    "opened": "Opened",
+    "playNamed": "{resume, select, yes {Resume} other {Play}} {title}",
+    "openNamed": "Open {title}, {badge}",
+    "resumeHint": "Resume where you left off",
+    "play": "Play",
+    "nothingTitle": "Nothing to play",
+    "nothingMessage": "{title} has no playable tracks right now.",
+    "failedTitle": "Couldn't start playback",
+    "failedMessage": "Try opening {title} instead.",
+    "clear": "Clear",
+    "yourListening": "Your listening",
+    "clearTitle": "Clear Jump back in?",
+    "clearMessage": "This empties the row on all your devices. Your play history and Your listening stay as they are; to forget plays everywhere, reset taste memory in Settings.",
+    "clearFailedTitle": "Couldn't clear Jump back in",
+    "clearFailedMessage": "Nothing was removed. Try again in a moment."
+  },
+  "CatalogAccess": {
+    "failed": "Your request could not be sent. Please try again.",
+    "signInMessage": "Part of the catalog is open to approved testers only. Sign in to ask for access.",
+    "signIn": "Sign in",
+    "sentMessage": "Request sent. The rest of the catalog appears here once it is approved.",
+    "inactive": "Your access to the full catalog is not active. You can ask again.",
+    "ask": "Part of the catalog is open to approved testers only. Ask for access and we will review it.",
+    "sending": "Sending…",
+    "request": "Request access",
+    "label": "Catalog access",
+    "heading": "You are seeing the open catalog"
+  },
+  "CatalogCards": {
+    "byOwner": "by {owner}",
+    "publicPlaylist": "Public playlist",
+    "playNamed": "Play {title}",
+    "noTracksTitle": "No tracks yet",
+    "noTracks": "{title} does not have playable tracks in the catalog yet.",
+    "savedTitle": "Saved to Library",
+    "saved": "Saved {count, plural, one {# track} other {# tracks}} from {title}.",
+    "saveFailedTitle": "Save failed",
+    "saveFailed": "Could not save {title} to your library.",
+    "removedTitle": "Removed",
+    "removed": "{title} is no longer in your library.",
+    "removeFailedTitle": "Couldn't remove",
+    "tryAgain": "Please try again.",
+    "removeNamed": "Remove {labelTitle} from library",
+    "saveNamed": "Save {labelTitle} to library",
+    "addToPlaylist": "Add {title} to playlist",
+    "addArtistToPlaylist": "Add {name}'s tracks to playlist",
+    "artistTracks": "{name}'s tracks",
+    "playlist": {
+      "noTracks": "{name} has no playable tracks yet.",
+      "loadFailedTitle": "Couldn't load the playlist",
+      "nothing": "Nothing to play",
+      "signInTitle": "Sign in to save",
+      "signIn": "Sign in to keep playlists in your library.",
+      "addedTitle": "Added to library",
+      "added": "“{name}” is now in your library.",
+      "saveFailedTitle": "Couldn't save",
+      "removedTitle": "Removed",
+      "removed": "“{name}” is no longer in your library.",
+      "addTo": "Add {name} to playlist",
+      "remove": "Remove {name} from library",
+      "save": "Add {name} to library"
+    }
+  },
+  "CatalogPage": {
+    "views": {
+      "releases": "releases",
+      "artists": "artists",
+      "stems": "stems",
+      "playlists": "playlists"
+    },
+    "summary": "{shown} of {total}",
+    "loadFailed": "Unable to load the catalog.",
+    "kicker": "Global catalog",
+    "title": "Browse recent catalog",
+    "lede": "Search the latest {limit} public releases on Resonate, their credited artists and stems, and public playlists curated by the community.",
+    "searchPlaceholder": "Search releases, artists, stems, playlists",
+    "searchLabel": "Search recent catalog",
+    "clearSearch": "Clear search",
+    "viewLabel": "Catalog view",
+    "genreLabel": "Filter releases by genre",
+    "all": "All",
+    "loading": "Loading recent catalog",
+    "noMatch": "No {view} match your search.",
+    "empty": "No {view} in the catalog yet."
+  },
+  "CatalogArtist": {
+    "back": "← Back to Artists",
+    "artist": "Artist",
+    "credit": "CATALOG CREDIT",
+    "loading": "Loading catalog",
+    "playAll": "Play all",
+    "queueArtist": "Queue artist",
+    "playNext": "Play artist next",
+    "openLibrary": "Open in My Library",
+    "releases": "Catalog Releases",
+    "releasesHint": "Releases credited to this artist name",
+    "loadingShort": "Loading...",
+    "noneTitle": "No catalog releases found",
+    "none": "No public releases currently credit this artist name."
+  },
+  "Home": {
+    "filters": {
+      "all": "All Trending",
+      "focus": "Focus",
+      "hype": "Hype",
+      "chill": "Chill",
+      "late-night": "Late Night"
+    },
+    "readyTitle": "Release Ready",
+    "ready": "\"{title}\" is now available in your studio!",
+    "session": {
+      "signInTitle": "Sign in to start a session",
+      "signIn": "Sign in to start a personalized AI DJ session.",
+      "startedTitle": "Session started",
+      "started": "{title} seeded your AI DJ.",
+      "readyTitle": "AI DJ ready",
+      "ready": "Your AI DJ is set up. Start a session from the AI DJ page.",
+      "failedTitle": "Session start failed",
+      "failed": "Unable to start AI DJ.",
+      "signInVibe": "Sign in to start a {label} vibe session.",
+      "vibeStarted": "{label} session started",
+      "queued": "{count, plural, one {# matching track} other {# matching tracks}} queued.",
+      "vibeReady": "AI DJ is ready with your vibe.",
+      "vibeFailedTitle": "Vibe session failed",
+      "vibeFailed": "Unable to start this vibe session."
+    },
+    "hero": {
+      "kicker": "Featured Campaign",
+      "body": "{tagline} Back it to help make it happen. If it doesn’t reach its goal, every backer can claim their money back.",
+      "back": "Back This Show",
+      "all": "All Campaigns",
+      "rail": "Featured campaigns",
+      "tab": "{city} · {progressRatio}% funded"
+    },
+    "catalog": {
+      "kicker": "The catalog",
+      "title": "Find something to play",
+      "lede": "{releases}, {artists} and {playlists}, newest first.",
+      "open": "Open the catalog",
+      "viewLabel": "Catalog view",
+      "genreLabel": "Filter releases by genre",
+      "all": "All",
+      "showing": "Showing {shown} of {total}",
+      "noReleases": "No releases in the global catalog.",
+      "noArtists": "No artists in the global catalog.",
+      "noStems": "No stems are exposed in this catalog slice yet.",
+      "noPlaylists": "No public playlists in the global catalog yet.",
+      "seeAll": "See the whole catalog",
+      "views": {
+        "releases": "releases",
+        "artists": "artists",
+        "stems": "stems",
+        "playlists": "playlists"
+      }
+    },
+    "dj": {
+      "kicker": "Listening sessions",
+      "title": "Your AI DJ"
+    },
+    "studio": {
+      "kicker": "For artists",
+      "title": "Your studio",
+      "managedKicker": "Managed artists",
+      "managedTitle": "Managed Catalog",
+      "openManaged": "Open managed catalog",
+      "releasesUnit": "{count, plural, one {release} other {releases}}",
+      "noManaged": "No managed artist catalog yet.",
+      "queueKicker": "Release queue",
+      "queueTitle": "Your Releases",
+      "openInventory": "Open full release inventory",
+      "resources": "{count, plural, one {# resource} other {# resources}} · {when}",
+      "noReleases": "No releases yet.",
+      "upload": "Upload release",
+      "signIn": "Sign in to manage your artist profile and releases.",
+      "recentlyActive": "Recently active"
+    }
   }
 }

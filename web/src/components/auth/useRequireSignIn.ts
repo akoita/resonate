@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "./AuthProvider";
 import { useToast } from "../ui/Toast";
 
@@ -14,14 +15,15 @@ import { useToast } from "../ui/Toast";
 export function useRequireSignIn() {
   const { token, sessionChecked, login } = useAuth();
   const { addToast } = useToast();
+  const t = useTranslations("Auth");
 
   return useCallback(
-    (reason: string): boolean => {
+    (reason: "library"): boolean => {
       if (token || !sessionChecked) return true;
-      addToast({ type: "info", title: "Sign in first", message: reason });
+      addToast({ type: "info", title: t("signInFirst"), message: t(`needsAccount.${reason}`) });
       void login();
       return false;
     },
-    [addToast, login, sessionChecked, token],
+    [addToast, login, sessionChecked, t, token],
   );
 }

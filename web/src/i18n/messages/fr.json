@@ -183,6 +183,8 @@
     "signingIn": "Connexion…",
     "gateLabel": "Votre compte",
     "gateDefault": "Connectez-vous pour continuer.",
+    "signInFirst": "Connectez-vous d’abord",
+    "needsAccount": { "library": "Votre bibliothèque fait partie de votre compte." },
     "chipLabel": "Connecté. Ouvrir votre compte.",
     "chipLabelNamed": "Connecté en tant que {name}. Ouvrir votre compte.",
     "legal": "En créant un compte, vous acceptez les <terms>Conditions</terms> et prenez connaissance de la <privacy>Politique de confidentialité</privacy> et de la <refunds>Politique de remboursement</refunds>.",
@@ -932,5 +934,382 @@
     "unavailableTitle": "Impossible de vérifier votre accès",
     "unavailableLead": "Le serveur n’a pas répondu. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "HomeShelves": {
+    "drops": {
+      "free": "À collectionner gratuitement",
+      "kicker": "Un morceau du refrain, rien qu’à vous",
+      "title": "Drops"
+    },
+    "browseAll": "Tout parcourir",
+    "dj": {
+      "lede": "Dites à votre DJ à quoi sert la session. Il compose la file d’attente avec les artistes du catalogue et vous explique chaque choix.",
+      "open": "Ouvrir le DJ IA",
+      "moments": "Partir d’un moment"
+    },
+    "feed": {
+      "rail": {
+        "because_genre": {
+          "title": "Parce que vous enregistrez beaucoup de {genre}",
+          "why": "Classé selon votre goût pour le genre {genre}, d’après vos préférences enregistrées, pas l’historique de vos écoutes."
+        },
+        "listening_genre": {
+          "title": "Parce que vous écoutez du {genre}",
+          "why": "D’après vos écoutes récentes : cela évolue avec elles. Vos préférences enregistrées passent toujours en premier."
+        },
+        "new_from_artists": {
+          "title": "Du nouveau chez les artistes que vous écoutez",
+          "why": "Les dernières mises en ligne des artistes que vous écoutez déjà."
+        },
+        "trending_genre": {
+          "title": "Tendances {genre}",
+          "why": "Ce que les gens écoutent vraiment en {genre} sur Resonate en ce moment."
+        },
+        "exploration": {
+          "title": "Sortez de vos habitudes",
+          "why": "Des nouveautés discrètes, presque jamais écoutées : soyez la première oreille."
+        },
+        "catalog_signal": {
+          "title": "Vu dans le catalogue",
+          "why": "Nous ne connaissons pas encore vos goûts : voici ce que les gens écoutent sur Resonate. Écoutez quelques titres ou dites-nous ce que vous aimez dans la Mémoire de goûts, et cette page deviendra la vôtre."
+        }
+      },
+      "picks": "Choisi pour vous",
+      "listening": "Vos écoutes",
+      "artists": "Vos artistes",
+      "listenersPlay": "Ce que les gens écoutent",
+      "exploration": "Exploration",
+      "catalogSignal": "Vu dans le catalogue",
+      "startDj": "Lancer une session DJ IA",
+      "tellTaste": "Dites-nous vos goûts",
+      "discovery": "Découverte",
+      "fromCohort": "De votre groupe {label}",
+      "cohort": "Votre groupe",
+      "taste": "Selon vos goûts",
+      "mood": "Selon l’ambiance",
+      "trending": "Tendance",
+      "artistYouPlay": "Artiste que vous écoutez",
+      "fresh": "Nouveauté",
+      "warmingUp": "Votre page se prépare",
+      "empty": "Rien à classer honnêtement pour l’instant. Écoutez quelques titres ou dites-nous ce que vous aimez dans la Mémoire de goûts, et cette page se mettra à travailler pour vous.",
+      "startFrom": "Lancer une session à partir de {title}",
+      "startFromTitle": "Lancer une session DJ IA à partir de ce titre",
+      "pickedForYou": "Choisi pour vous"
+    },
+    "hero": {
+      "loading": "Chargement des campagnes à la une"
+    },
+    "scrollBack": "Faire défiler {title} vers la gauche",
+    "scrollForward": "Faire défiler {title} vers la droite",
+    "openNamed": "Ouvrir {title}",
+    "live": {
+      "progress": "Progression du financement",
+      "funded": "{pct} % financé",
+      "backers": "{backerCount, plural, one {# soutien} other {# soutiens}}",
+      "daysLeft": "{days, plural, one {encore # jour} other {encore # jours}}",
+      "back": "Soutenir ce concert",
+      "kicker": "Sur scène",
+      "title": "Prochains concerts",
+      "description": "Des concerts financés par les fans. Les contributions sont gardées en sécurité et remboursées si l’objectif n’est pas atteint."
+    },
+    "charts": {
+      "whyLabel": "Pourquoi ? Les écoutes qui comptent pour le classement",
+      "lowData": "Pas encore assez d’écoutes{hasGenre, select, yes { en {genreLabel}} other {}} pour classer honnêtement {subject, select, artists {les artistes} other {les titres}} : le classement apparaît quand plus de monde écoute. <why>Pourquoi ?</why>",
+      "unavailable": "Le classement n’est pas disponible pour le moment.",
+      "rank": "Rang {rank}",
+      "last7Days": "7 derniers jours",
+      "trending": "Tendances du moment",
+      "unknown": "Inconnu",
+      "mostListened": "Les plus écoutés, 7 derniers jours",
+      "topArtists": "Top artistes"
+    },
+    "openName": "Ouvrir {name}",
+    "stemLab": {
+      "openNamed": "Ouvrir {title} dans la table de mixage",
+      "solo": "Isoler {label} de {title} dans la table de mixage",
+      "open": "Ouvrir la table de mixage",
+      "kicker": "Un morceau, piste par piste",
+      "title": "Labo des stems",
+      "description": "Isolez n’importe quelle partie d’un vrai morceau : voix, batterie, basse et plus encore.",
+      "browse": "Parcourir le catalogue"
+    }
+  },
+  "Labels": {
+    "releaseType": {
+      "release": "Sortie",
+      "single": "Single",
+      "ep": "EP",
+      "album": "Album",
+      "mixtape": "Mixtape",
+      "compilation": "Compilation",
+      "remix": "Remix",
+      "live": "Live"
+    },
+    "stemType": {
+      "fullMix": "Mix complet",
+      "vocals": "Voix",
+      "drums": "Batterie",
+      "bass": "Basse",
+      "piano": "Piano",
+      "guitar": "Guitare",
+      "other": "Autres",
+      "stem": "Stem"
+    },
+    "age": {
+      "now": "À l’instant",
+      "minutes": "il y a {count} min",
+      "hours": "il y a {count} h",
+      "days": "il y a {count} j"
+    },
+    "count": {
+      "tracks": "{count, plural, one {# titre} other {# titres}}",
+      "releases": "{count, plural, one {# sortie} other {# sorties}}",
+      "artists": "{count, plural, one {# artiste} other {# artistes}}",
+      "stems": "{count, plural, one {# stem} other {# stems}}",
+      "playlists": "{count, plural, one {# playlist} other {# playlists}}",
+      "listeners": "{count, plural, one {# auditeur} other {# auditeurs}}"
+    },
+    "unknownArtist": "Artiste inconnu",
+    "releaseStatus": {
+      "pending": "En attente",
+      "uploading": "Envoi en cours",
+      "processing": "En traitement",
+      "ready": "Prête",
+      "published": "En ligne",
+      "failed": "Échec",
+      "draft": "Brouillon"
+    }
+  },
+  "HomeTuner": {
+    "energy": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Forte"
+    },
+    "greeting": {
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir",
+      "night": "Encore debout"
+    },
+    "title": "Réglez votre accueil",
+    "kicker": "À votre goût",
+    "hint": "Choisissez un genre ou une ambiance : les sélections ci-dessous s’adaptent.",
+    "matches": "{matchCount, plural, one {# résultat} other {# résultats}} dans le catalogue pour {label}.",
+    "filterLabel": "Filtrer les tendances",
+    "genre": "Genre",
+    "mood": "Ambiance",
+    "energyLine": "Énergie · {level}",
+    "goToDj": "Aller à votre DJ IA",
+    "starting": "Lancement…",
+    "start": "Lancer une session {label}"
+  },
+  "JumpBackIn": {
+    "badge": {
+      "release": "Sortie",
+      "single": "Single",
+      "ep": "EP",
+      "album": "Album",
+      "mixtape": "Mixtape",
+      "compilation": "Compilation",
+      "remix": "Remix",
+      "live": "Live",
+      "stems": "Stems",
+      "stem": "Stem",
+      "artist": "Artiste",
+      "playlist": "Playlist",
+      "show": "Concert",
+      "remixDraft": "Brouillon de remix"
+    },
+    "yourPlaylist": "Votre playlist",
+    "publicPlaylist": "Playlist publique",
+    "age": {
+      "now": "à l’instant",
+      "minutes": "il y a {count} min",
+      "hours": "il y a {count} h",
+      "yesterday": "hier",
+      "days": "il y a {count} jours",
+      "weeks": "il y a {count} semaines",
+      "months": "il y a {count} mois"
+    },
+    "kicker": "Reprenez où vous en étiez",
+    "title": "Reprendre",
+    "played": "Écouté",
+    "opened": "Ouvert",
+    "playNamed": "{resume, select, yes {Reprendre} other {Écouter}} {title}",
+    "openNamed": "Ouvrir {title}, {badge}",
+    "resumeHint": "Reprendre où vous en étiez",
+    "play": "Écouter",
+    "nothingTitle": "Rien à écouter",
+    "nothingMessage": "{title} n’a aucun titre disponible pour le moment.",
+    "failedTitle": "Impossible de lancer la lecture",
+    "failedMessage": "Essayez plutôt d’ouvrir {title}.",
+    "clear": "Effacer",
+    "yourListening": "Vos écoutes",
+    "clearTitle": "Effacer « Reprendre » ?",
+    "clearMessage": "Cela vide la rangée sur tous vos appareils. Votre historique et « Vos écoutes » ne changent pas. Pour oublier vos écoutes partout, réinitialisez la Mémoire de goûts dans les Paramètres.",
+    "clearFailedTitle": "Impossible d’effacer « Reprendre »",
+    "clearFailedMessage": "Rien n’a été supprimé. Réessayez dans un instant."
+  },
+  "CatalogAccess": {
+    "failed": "Votre demande n’a pas pu être envoyée. Réessayez.",
+    "signInMessage": "Une partie du catalogue est réservée aux testeurs approuvés. Connectez-vous pour demander l’accès.",
+    "signIn": "Se connecter",
+    "sentMessage": "Demande envoyée. Le reste du catalogue apparaîtra ici une fois l’accès approuvé.",
+    "inactive": "Votre accès au catalogue complet n’est pas actif. Vous pouvez refaire une demande.",
+    "ask": "Une partie du catalogue est réservée aux testeurs approuvés. Demandez l’accès et nous examinerons votre demande.",
+    "sending": "Envoi…",
+    "request": "Demander l’accès",
+    "label": "Accès au catalogue",
+    "heading": "Vous voyez le catalogue ouvert"
+  },
+  "CatalogCards": {
+    "byOwner": "par {owner}",
+    "publicPlaylist": "Playlist publique",
+    "playNamed": "Écouter {title}",
+    "noTracksTitle": "Aucun titre pour l’instant",
+    "noTracks": "{title} n’a pas encore de titre à écouter dans le catalogue.",
+    "savedTitle": "Ajouté à la bibliothèque",
+    "saved": "{count, plural, one {# titre} other {# titres}} de {title} ajoutés.",
+    "saveFailedTitle": "Échec de l’enregistrement",
+    "saveFailed": "Impossible d’ajouter {title} à votre bibliothèque.",
+    "removedTitle": "Retiré",
+    "removed": "{title} n’est plus dans votre bibliothèque.",
+    "removeFailedTitle": "Impossible de retirer",
+    "tryAgain": "Réessayez.",
+    "removeNamed": "Retirer {labelTitle} de la bibliothèque",
+    "saveNamed": "Ajouter {labelTitle} à la bibliothèque",
+    "addToPlaylist": "Ajouter {title} à une playlist",
+    "addArtistToPlaylist": "Ajouter les titres de {name} à une playlist",
+    "artistTracks": "les titres de {name}",
+    "playlist": {
+      "noTracks": "{name} n’a pas encore de titre à écouter.",
+      "loadFailedTitle": "Impossible de charger la playlist",
+      "nothing": "Rien à écouter",
+      "signInTitle": "Connectez-vous pour enregistrer",
+      "signIn": "Connectez-vous pour garder des playlists dans votre bibliothèque.",
+      "addedTitle": "Ajoutée à la bibliothèque",
+      "added": "« {name} » est maintenant dans votre bibliothèque.",
+      "saveFailedTitle": "Impossible d’enregistrer",
+      "removedTitle": "Retirée",
+      "removed": "« {name} » n’est plus dans votre bibliothèque.",
+      "addTo": "Ajouter {name} à une playlist",
+      "remove": "Retirer {name} de la bibliothèque",
+      "save": "Ajouter {name} à la bibliothèque"
+    }
+  },
+  "CatalogPage": {
+    "views": {
+      "releases": "Sorties",
+      "artists": "Artistes",
+      "stems": "Stems",
+      "playlists": "Playlists"
+    },
+    "summary": "{shown} sur {total}",
+    "loadFailed": "Impossible de charger le catalogue.",
+    "kicker": "Catalogue mondial",
+    "title": "Parcourir les nouveautés",
+    "lede": "Cherchez parmi les {limit} dernières sorties publiques de Resonate, leurs artistes crédités, leurs stems, et les playlists publiques de la communauté.",
+    "searchPlaceholder": "Rechercher sorties, artistes, stems, playlists",
+    "searchLabel": "Rechercher dans les nouveautés",
+    "clearSearch": "Effacer la recherche",
+    "viewLabel": "Affichage du catalogue",
+    "genreLabel": "Filtrer les sorties par genre",
+    "all": "Tous",
+    "loading": "Chargement des nouveautés",
+    "noMatch": "{view, select, artists {Aucun artiste ne correspond} stems {Aucun stem ne correspond} playlists {Aucune playlist ne correspond} other {Aucune sortie ne correspond}} à votre recherche.",
+    "empty": "{view, select, artists {Aucun artiste} stems {Aucun stem} playlists {Aucune playlist} other {Aucune sortie}} dans le catalogue pour l’instant."
+  },
+  "CatalogArtist": {
+    "back": "← Retour aux artistes",
+    "artist": "Artiste",
+    "credit": "CRÉDIT DU CATALOGUE",
+    "loading": "Chargement du catalogue",
+    "playAll": "Tout écouter",
+    "queueArtist": "Mettre l’artiste en file d’attente",
+    "playNext": "Écouter l’artiste ensuite",
+    "openLibrary": "Ouvrir dans ma bibliothèque",
+    "releases": "Sorties du catalogue",
+    "releasesHint": "Sorties créditées à ce nom d’artiste",
+    "loadingShort": "Chargement…",
+    "noneTitle": "Aucune sortie trouvée",
+    "none": "Aucune sortie publique ne crédite ce nom d’artiste pour l’instant."
+  },
+  "Home": {
+    "filters": {
+      "all": "Tout",
+      "focus": "Concentration",
+      "hype": "À fond",
+      "chill": "Détente",
+      "late-night": "Tard le soir"
+    },
+    "readyTitle": "Sortie prête",
+    "ready": "« {title} » est maintenant disponible dans votre studio !",
+    "session": {
+      "signInTitle": "Connectez-vous pour lancer une session",
+      "signIn": "Connectez-vous pour lancer une session DJ IA à votre goût.",
+      "startedTitle": "Session lancée",
+      "started": "Votre DJ IA part de {title}.",
+      "readyTitle": "DJ IA prêt",
+      "ready": "Votre DJ IA est prêt. Lancez une session depuis la page DJ IA.",
+      "failedTitle": "La session n’a pas pu démarrer",
+      "failed": "Impossible de lancer le DJ IA.",
+      "signInVibe": "Connectez-vous pour lancer une session {label}.",
+      "vibeStarted": "Session {label} lancée",
+      "queued": "{count, plural, one {# titre correspondant ajouté} other {# titres correspondants ajoutés}} à la file d’attente.",
+      "vibeReady": "Le DJ IA est prêt, avec votre ambiance.",
+      "vibeFailedTitle": "La session n’a pas pu démarrer",
+      "vibeFailed": "Impossible de lancer cette session."
+    },
+    "hero": {
+      "kicker": "Campagne à la une",
+      "body": "{tagline} Soutenez-le pour qu’il ait lieu. Si l’objectif n’est pas atteint, chacun peut récupérer sa mise.",
+      "back": "Soutenir ce concert",
+      "all": "Toutes les campagnes",
+      "rail": "Campagnes à la une",
+      "tab": "{city} · {progressRatio} % financé"
+    },
+    "catalog": {
+      "kicker": "Le catalogue",
+      "title": "Trouvez de quoi écouter",
+      "lede": "{releases}, {artists} et {playlists}, les plus récents d’abord.",
+      "open": "Ouvrir le catalogue",
+      "viewLabel": "Affichage du catalogue",
+      "genreLabel": "Filtrer les sorties par genre",
+      "all": "Tous",
+      "showing": "{shown} affichés sur {total}",
+      "noReleases": "Aucune sortie dans le catalogue.",
+      "noArtists": "Aucun artiste dans le catalogue.",
+      "noStems": "Aucun stem dans cette partie du catalogue pour l’instant.",
+      "noPlaylists": "Aucune playlist publique dans le catalogue pour l’instant.",
+      "seeAll": "Voir tout le catalogue",
+      "views": {
+        "releases": "Sorties",
+        "artists": "Artistes",
+        "stems": "Stems",
+        "playlists": "Playlists"
+      }
+    },
+    "dj": {
+      "kicker": "Sessions d’écoute",
+      "title": "Votre DJ IA"
+    },
+    "studio": {
+      "kicker": "Pour les artistes",
+      "title": "Votre studio",
+      "managedKicker": "Artistes gérés",
+      "managedTitle": "Catalogue géré",
+      "openManaged": "Ouvrir le catalogue géré",
+      "releasesUnit": "{count, plural, one {sortie} other {sorties}}",
+      "noManaged": "Aucun artiste géré pour l’instant.",
+      "queueKicker": "File de publication",
+      "queueTitle": "Vos sorties",
+      "openInventory": "Ouvrir la liste complète des sorties",
+      "resources": "{count, plural, one {# élément} other {# éléments}} · {when}",
+      "noReleases": "Aucune sortie pour l’instant.",
+      "upload": "Publier une sortie",
+      "signIn": "Connectez-vous pour gérer votre profil d’artiste et vos sorties.",
+      "recentlyActive": "Actif récemment"
+    }
   }
 }

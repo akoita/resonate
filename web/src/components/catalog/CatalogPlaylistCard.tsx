@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { API_BASE, type PublicPlaylistSummary, type PublicPlaylistTrack } from "../../lib/api";
-import { formatCount } from "../../lib/catalogDisplay";
 import { CatalogCardActions, CatalogCardPlayButton } from "./CatalogReleaseCard";
 import { usePlaylistCardActions } from "./usePlaylistCardActions";
 
@@ -59,6 +59,8 @@ function PlaylistCardShell({
   owner: string | undefined;
   children?: ReactNode;
 }) {
+  const t = useTranslations("CatalogCards");
+  const tLabels = useTranslations("Labels");
 
   return (
     <article className="ng-cat-card ng-cat-card--playlist" data-card-queue={children ? "" : undefined}>
@@ -78,8 +80,8 @@ function PlaylistCardShell({
             {playlist.name}
           </Link>
         </h3>
-        <p className="ng-cat-card__subtitle">{owner ? `by ${owner}` : "Public playlist"}</p>
-        <p className="ng-cat-card__meta">{formatCount(playlist.trackCount, "track")}</p>
+        <p className="ng-cat-card__subtitle">{owner ? t("byOwner", { owner }) : t("publicPlaylist")}</p>
+        <p className="ng-cat-card__meta">{tLabels("count.tracks", { count: playlist.trackCount })}</p>
       </div>
     </article>
   );

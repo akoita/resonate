@@ -17,7 +17,6 @@ const LEGACY_FILES = new Set([
   "app/admin/notices/SentNoticesList.tsx",
   "app/admin/users/UsersView.tsx",
   "app/analytics/agent-quality/DiscoveryQualitySections.tsx",
-  "app/page.tsx",
   "components/admin/CommunityCohortOperationsPanel.tsx",
   "components/admin/CommunityModerationDashboard.tsx",
   "components/analytics/AgentQualityDashboard.tsx",

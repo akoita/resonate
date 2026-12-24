@@ -1514,7 +1514,7 @@ function ReleaseDetailsContent() {
 
   const handleSaveToLibrary = async () => {
     if (!release?.tracks) return;
-    if (!requireSignIn("Your library is part of your account.")) return;
+    if (!requireSignIn("library")) return;
     try {
       const allTracks = await Promise.all(release.tracks.map((t) => mapToPlayableLocalTrack(t)));
       await saveTracksMetadata(allTracks, "remote");

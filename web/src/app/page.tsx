@@ -26,7 +26,6 @@ import {
 import { artistProfileHref } from "../lib/artistRoutes";
 import {
   flattenCatalogStems,
-  formatCount,
   getArtistName,
   getCatalogSortTime,
   groupCatalogStemsByTrack,
@@ -86,6 +85,8 @@ import {
 } from "../lib/shows";
 import { recordProductAnalytics } from "../lib/productAnalytics";
 import { registerVisibleInterval } from "../lib/visibleInterval";
+import type { MessageKey, Translator } from "../i18n/translator";
+import { useLabels } from "../i18n/useLabels";
 
 /*
  * Home page — "Home v3" (Resonance v3 visual system, 2026-09).
@@ -113,7 +114,9 @@ import { registerVisibleInterval } from "../lib/visibleInterval";
 type FilterId = "all" | "electronic" | "hip-hop" | "afrobeat" | "indie" | "jazz" | "focus" | "hype" | "chill" | "late-night";
 type FilterOption = {
   id: FilterId;
-  label: string;
+  /** Genres show as the catalog stores them; the rest is translated. */
+  label?: string;
+  labelKey?: MessageKey<"Home">;
   kind: "all" | "genre" | "mood";
   value?: string;
   energy?: "low" | "medium" | "high";
@@ -126,12 +129,12 @@ const HOME_ARTIST_SNAPSHOT_LIMIT = 12;
 const HOME_STEM_TRACK_SNAPSHOT_LIMIT = 6;
 const HOME_PLAYLIST_SNAPSHOT_LIMIT = 12;
 /** Snapshot window unit per view; the stems view lists one row per track. */
-const CATALOG_SNAPSHOT_UNITS: Record<CatalogView, string> = {
-  releases: "release",
-  artists: "artist",
-  stems: "track",
-  playlists: "playlist",
-};
+const CATALOG_SNAPSHOT_COUNTS = {
+  releases: "count.releases",
+  artists: "count.artists",
+  stems: "count.tracks",
+  playlists: "count.playlists",
+} as const satisfies Record<CatalogView, MessageKey<"Labels">>;
 
 type HomeRecommendation = {
   key: string;
@@ -147,16 +150,16 @@ type HomeRecommendation = {
 };
 
 const FILTERS: FilterOption[] = [
-  { id: "all", label: "All Trending", kind: "all" },
+  { id: "all", labelKey: "filters.all", kind: "all" },
   { id: "electronic", label: "Electronic", kind: "genre", value: "Electronic", energy: "medium" },
   { id: "hip-hop", label: "Hip-Hop", kind: "genre", value: "Hip Hop", energy: "high" },
   { id: "afrobeat", label: "Afrobeat", kind: "genre", value: "Afrobeat", energy: "high" },
   { id: "indie", label: "Indie", kind: "genre", value: "Indie", energy: "medium" },
   { id: "jazz", label: "Jazz", kind: "genre", value: "Jazz", energy: "low" },
-  { id: "focus", label: "Focus", kind: "mood", value: "Focus", energy: "low" },
-  { id: "hype", label: "Hype", kind: "mood", value: "Hype", energy: "high" },
-  { id: "chill", label: "Chill", kind: "mood", value: "Chill", energy: "low" },
-  { id: "late-night", label: "Late Night", kind: "mood", value: "Late Night", energy: "medium" },
+  { id: "focus", labelKey: "filters.focus", kind: "mood", value: "Focus", energy: "low" },
+  { id: "hype", labelKey: "filters.hype", kind: "mood", value: "Hype", energy: "high" },
+  { id: "chill", labelKey: "filters.chill", kind: "mood", value: "Chill", energy: "low" },
+  { id: "late-night", labelKey: "filters.late-night", kind: "mood", value: "Late Night", energy: "medium" },
 ];
 
 /* ---------------------------------------------------------------------------
@@ -240,11 +243,12 @@ function ShelfSkeleton({
  * the feed lands in place instead of on top of the rails below it.
  */
 function HomeFeedRailSkeleton() {
+  const tHomeShelves = useTranslations("HomeShelves");
   return (
     <ShelfSkeleton
       kickerTone="violet"
-      kicker="Personalized picks"
-      title="Picked for you"
+      kicker={tHomeShelves("feed.picks")}
+      title={tHomeShelves("feed.pickedForYou")}
       itemWidth={196}
       count={6}
       variant="tile"
@@ -259,12 +263,13 @@ function HomeFeedRailSkeleton() {
  * data has resolved (see the call site), so one row is the right reserve.
  */
 function TrendingNowRailSkeleton() {
+  const tHomeShelves = useTranslations("HomeShelves");
   return (
     <ShelfSkeleton
       kickerTone="tertiary"
-      kicker="What listeners play"
-      title="Trending Now"
-      meta="Last 7 days"
+      kicker={tHomeShelves("feed.listenersPlay")}
+      title={tHomeShelves("charts.trending")}
+      meta={tHomeShelves("charts.last7Days")}
       itemWidth={196}
       count={6}
       variant="tile"
@@ -274,11 +279,12 @@ function TrendingNowRailSkeleton() {
 
 /** Top Artists placeholder: header + one row of round portrait tiles (148px). */
 function TopArtistsRailSkeleton() {
+  const tHomeShelves = useTranslations("HomeShelves");
   return (
     <ShelfSkeleton
       kickerTone="violet"
-      kicker="Most listened, last 7 days"
-      title="Top Artists"
+      kicker={tHomeShelves("charts.mostListened")}
+      title={tHomeShelves("charts.topArtists")}
       itemWidth={148}
       count={8}
       variant="round"
@@ -291,11 +297,12 @@ function TopArtistsRailSkeleton() {
  * collectible art plus the body/footer strip the real card carries).
  */
 function DropsShelfSkeleton() {
+  const tHomeShelves = useTranslations("HomeShelves");
   return (
     <ShelfSkeleton
       kickerTone="violet"
-      kicker="Own a piece of the hook"
-      title="Drops"
+      kicker={tHomeShelves("drops.kicker")}
+      title={tHomeShelves("drops.title")}
       itemWidth={280}
       count={4}
       variant="drop"
@@ -329,6 +336,9 @@ const DropsShelf = dynamic(
 const AI_DJ_SECTION_ID = "ai-dj";
 
 export default function Home() {
+  const t = useTranslations("Home");
+  const { shortAge } = useLabels();
+  const tLabels = useTranslations("Labels");
   const router = useRouter();
   const tPlayHero = useTranslations("HomePlayHero");
   const [releases, setReleases] = useState<Release[]>([]);
@@ -360,6 +370,8 @@ export default function Home() {
     () => FILTERS.find((filter) => filter.id === activeFilter) ?? FILTERS[0],
     [activeFilter],
   );
+  const filterLabel = (filter: FilterOption) => (filter.labelKey ? t(filter.labelKey) : filter.label ?? "");
+  const formatWhen = (time: number) => (time ? shortAge(time) : t("studio.recentlyActive"));
   const actionableCampaigns = useMemo(() => filterActionableCampaigns(campaigns ?? []), [campaigns]);
 
   useWebSockets((data: ReleaseStatusUpdate) => {
@@ -390,8 +402,8 @@ export default function Home() {
     if (data.status === "ready") {
       addToast({
         type: "success",
-        title: "Release Ready",
-        message: `"${data.title}" is now available in your studio!`,
+        title: t("readyTitle"),
+        message: t("ready", { title: data.title }),
         onClick: () => router.push(`/release/${data.releaseId}`),
       });
     }
@@ -717,8 +729,8 @@ export default function Home() {
     if (status !== "authenticated" || !token) {
       addToast({
         type: "info",
-        title: "Sign in to start a session",
-        message: "Sign in to start a personalized AI DJ session.",
+        title: t("session.signInTitle"),
+        message: t("session.signIn"),
       });
       router.push(AI_DJ_HREF);
       return;
@@ -743,22 +755,22 @@ export default function Home() {
       if (result.status === "started") {
         addToast({
           type: "success",
-          title: "Session started",
-          message: `${recommendation.title} seeded your AI DJ.`,
+          title: t("session.startedTitle"),
+          message: t("session.started", { title: recommendation.title }),
         });
       } else {
         addToast({
           type: "info",
-          title: "AI DJ ready",
-          message: "Your AI DJ is set up. Start a session from the AI DJ page.",
+          title: t("session.readyTitle"),
+          message: t("session.ready"),
         });
       }
       router.push(AI_DJ_HREF);
     } catch (error) {
       addToast({
         type: "error",
-        title: "Session start failed",
-        message: error instanceof Error ? error.message : "Unable to start AI DJ.",
+        title: t("session.failedTitle"),
+        message: error instanceof Error ? error.message : t("session.failed"),
       });
     } finally {
       setStartingSeed(null);
@@ -767,12 +779,12 @@ export default function Home() {
 
   const handleStartVibeSession = async (filter: FilterOption) => {
     if (filter.kind === "all") return;
-    const vibe = filter.value || filter.label;
+    const vibe = filter.value ?? "";
     if (status !== "authenticated" || !token) {
       addToast({
         type: "info",
-        title: "Sign in to start a session",
-        message: `Sign in to start a ${filter.label} vibe session.`,
+        title: t("session.signInTitle"),
+        message: t("session.signInVibe", { label: filterLabel(filter) }),
       });
       router.push(AI_DJ_HREF);
       return;
@@ -791,7 +803,7 @@ export default function Home() {
       // the listener saved in Settings and only steers this session (#2036).
       if (!existing) {
         await createAgentConfig(token, {
-          name: `${filter.label} DJ`,
+          name: `${vibe} DJ`,
           vibes: [vibe],
           monthlyCapUsd: 10,
         });
@@ -805,17 +817,17 @@ export default function Home() {
 
       addToast({
         type: "success",
-        title: `${filter.label} session started`,
+        title: t("session.vibeStarted", { label: filterLabel(filter) }),
         message: queue.length > 0
-          ? `${queue.length} matching track${queue.length > 1 ? "s" : ""} queued.`
-          : "AI DJ is ready with your vibe.",
+          ? t("session.queued", { count: queue.length })
+          : t("session.vibeReady"),
       });
       router.push(AI_DJ_HREF);
     } catch (error) {
       addToast({
         type: "error",
-        title: "Vibe session failed",
-        message: error instanceof Error ? error.message : "Unable to start this vibe session.",
+        title: t("session.vibeFailedTitle"),
+        message: error instanceof Error ? error.message : t("session.vibeFailed"),
       });
     } finally {
       setStartingVibe(null);
@@ -865,14 +877,12 @@ export default function Home() {
               ) : null}
               <HomeHeroMotif />
               <div className="ng-hero__card">
-                <span className="ng-kicker ng-kicker--primary">Featured Campaign</span>
+                <span className="ng-kicker ng-kicker--primary">{t("hero.kicker")}</span>
                 <h2 className="ng-hero__title">
                   {campaignDisplayTitle(activeHeroCampaign)}
                 </h2>
                 <p className="ng-hero__body">
-                  {activeHeroCampaign.tagline} Back it to help make it happen. If
-                  it doesn&apos;t reach its goal, every backer can claim their
-                  money back.
+                  {t("hero.body", { tagline: activeHeroCampaign.tagline })}
                 </p>
                 <div className="ng-hero__actions">
                   {/* #3026: an open show leads, and music is still one tap away. */}
@@ -890,15 +900,15 @@ export default function Home() {
                     className="ng-btn ng-btn--primary"
                   >
                     <span className="ms-icon" data-fill="1" aria-hidden>rocket_launch</span>
-                    Back This Show
+                    {t("hero.back")}
                   </Link>
                   <Link href="/shows" className="ng-btn ng-btn--glass">
-                    All Campaigns
+                    {t("hero.all")}
                   </Link>
                 </div>
               </div>
               {heroCampaigns.length > 1 ? (
-                <div className="ng-hero__campaign-rail" aria-label="Featured campaigns">
+                <div className="ng-hero__campaign-rail" aria-label={t("hero.rail")}>
                   {heroCampaigns.map((campaign, index) => {
                     const image = campaign.cardImage || campaign.heroImage || campaign.visuals[0]?.url;
                     const selected = campaign.id === activeHeroCampaign.id;
@@ -920,7 +930,7 @@ export default function Home() {
                         <span className="ng-hero__campaign-index">{String(index + 1).padStart(2, "0")}</span>
                         <span className="ng-hero__campaign-copy">
                           <strong>{campaignDisplayTitle(campaign)}</strong>
-                          <span>{campaign.city} · {Math.round(progressRatio(campaign) * 100)}% funded</span>
+                          <span>{t("hero.tab", { city: campaign.city, progressRatio: Math.round(progressRatio(campaign) * 100) })}</span>
                         </span>
                       </button>
                     );
@@ -951,23 +961,23 @@ export default function Home() {
           <div className="ng-catalog-shell ng-glass">
             <header className="ng-catalog-header">
               <div>
-                <span className="ng-kicker ng-kicker--violet">The catalog</span>
-                <h2 className="ng-section-title" id="home-catalog-title">Find something to play</h2>
+                <span className="ng-kicker ng-kicker--violet">{t("catalog.kicker")}</span>
+                <h2 className="ng-section-title" id="home-catalog-title">{t("catalog.title")}</h2>
                 {displayReleases.length > 0 ? (
                   <p className="ng-catalog-lede">
-                    {formatCount(displayReleases.length, CATALOG_SNAPSHOT_UNITS.releases)}, {formatCount(catalogArtists.length, CATALOG_SNAPSHOT_UNITS.artists)} and {formatCount(publicPlaylists.length, CATALOG_SNAPSHOT_UNITS.playlists)}, newest first.
+                    {t("catalog.lede", { releases: tLabels("count.releases", { count: displayReleases.length }), artists: tLabels("count.artists", { count: catalogArtists.length }), playlists: tLabels("count.playlists", { count: publicPlaylists.length }) })}
                   </p>
                 ) : null}
               </div>
               <div className="ng-catalog-actions">
                 <Link href="/catalog" className="ng-btn ng-btn--glass ng-catalog-open">
-                  Open the catalog
+                  {t("catalog.open")}
                   <span className="ms-icon" aria-hidden>arrow_forward</span>
                 </Link>
               </div>
             </header>
 
-            <div className="ng-segmented" role="tablist" aria-label="Catalog view">
+            <div className="ng-segmented" role="tablist" aria-label={t("catalog.viewLabel")}>
               {(["releases", "artists", "stems", "playlists"] as const).map((view) => (
                 <button
                   key={view}
@@ -977,20 +987,20 @@ export default function Home() {
                   className={catalogView === view ? "ng-segmented__item active" : "ng-segmented__item"}
                   onClick={() => setCatalogView(view)}
                 >
-                  {view}
+                  {t(`catalog.views.${view}`)}
                 </button>
               ))}
             </div>
 
             {catalogView === "releases" && catalogGenres.length > 0 ? (
-              <div className="ng-cat-genres" role="group" aria-label="Filter releases by genre">
+              <div className="ng-cat-genres" role="group" aria-label={t("catalog.genreLabel")}>
                 <button
                   type="button"
                   className={catalogGenre === null ? "ng-cat-genre active" : "ng-cat-genre"}
                   aria-pressed={catalogGenre === null}
                   onClick={() => setCatalogGenre(null)}
                 >
-                  All
+                  {t("catalog.all")}
                 </button>
                 {catalogGenres.map((genre) => (
                   <button
@@ -1008,7 +1018,7 @@ export default function Home() {
 
             {catalogVisibleCount < catalogTotalCount && (
               <p className="ng-cat-summary" aria-live="polite">
-                Showing {catalogVisibleCount} of {formatCount(catalogTotalCount, CATALOG_SNAPSHOT_UNITS[catalogView])}
+                {t("catalog.showing", { shown: catalogVisibleCount, total: tLabels(CATALOG_SNAPSHOT_COUNTS[catalogView], { count: catalogTotalCount }) })}
               </p>
             )}
 
@@ -1028,7 +1038,7 @@ export default function Home() {
               ) : (
                 <div className="ng-empty-state">
                   <span className="ms-icon" aria-hidden>album</span>
-                  <p>{"No releases in the global catalog."}</p>
+                  <p>{t("catalog.noReleases")}</p>
                 </div>
               )
             )}
@@ -1049,7 +1059,7 @@ export default function Home() {
               ) : (
                 <div className="ng-empty-state">
                   <span className="ms-icon" aria-hidden>person_search</span>
-                  <p>{"No artists in the global catalog."}</p>
+                  <p>{t("catalog.noArtists")}</p>
                 </div>
               )
             )}
@@ -1067,7 +1077,7 @@ export default function Home() {
               ) : (
                 <div className="ng-empty-state">
                   <span className="ms-icon" aria-hidden>graphic_eq</span>
-                  <p>{"No stems are exposed in this catalog slice yet."}</p>
+                  <p>{t("catalog.noStems")}</p>
                 </div>
               )
             )}
@@ -1086,14 +1096,14 @@ export default function Home() {
               ) : (
                 <div className="ng-empty-state">
                   <span className="ms-icon" aria-hidden>queue_music</span>
-                  <p>{"No public playlists in the global catalog yet."}</p>
+                  <p>{t("catalog.noPlaylists")}</p>
                 </div>
               )
             )}
 
             <div className="ng-catalog-footer">
               <Link href="/catalog" className="ng-btn ng-btn--secondary">
-                See the whole catalog
+                {t("catalog.seeAll")}
                 <span className="ms-icon" aria-hidden>arrow_forward</span>
               </Link>
             </div>
@@ -1107,7 +1117,7 @@ export default function Home() {
 
         {/* 3. TUNER — genre/mood filter + vibe session ——————————— */}
         <HomeTuner
-          filters={FILTERS}
+          filters={FILTERS.map((filter) => ({ ...filter, label: filterLabel(filter) }))}
           activeId={activeFilter}
           onSelect={(id) => {
             const next = FILTERS.find((filter) => filter.id === id);
@@ -1181,8 +1191,8 @@ export default function Home() {
         >
           <header className="ng-shelf__header">
             <div className="ng-shelf__heading">
-              <span className="ng-kicker ng-kicker--violet">Listening sessions</span>
-              <h3 className="ng-section-title" id="ai-dj-title">Your AI DJ</h3>
+              <span className="ng-kicker ng-kicker--violet">{t("dj.kicker")}</span>
+              <h3 className="ng-section-title" id="ai-dj-title">{t("dj.title")}</h3>
             </div>
           </header>
           <HomeAiDjCard />
@@ -1192,18 +1202,18 @@ export default function Home() {
         <section className="ng-section ng-studio">
           <header className="ng-shelf__header">
             <div className="ng-shelf__heading">
-              <span className="ng-kicker ng-kicker--primary">For artists</span>
-              <h3 className="ng-section-title">Your studio</h3>
+              <span className="ng-kicker ng-kicker--primary">{t("studio.kicker")}</span>
+              <h3 className="ng-section-title">{t("studio.title")}</h3>
             </div>
           </header>
           <div className="ng-ops-grid">
             <article className="ng-ops-panel ng-glass">
               <header className="ng-ops-panel__header">
                 <div>
-                  <span className="ng-kicker ng-kicker--tertiary">Managed artists</span>
-                  <h3 className="ng-section-title">Managed Catalog</h3>
+                  <span className="ng-kicker ng-kicker--tertiary">{t("studio.managedKicker")}</span>
+                  <h3 className="ng-section-title">{t("studio.managedTitle")}</h3>
                 </div>
-                <Link href="/artist/catalog" className="ng-icon-link" aria-label="Open managed catalog">
+                <Link href="/artist/catalog" className="ng-icon-link" aria-label={t("studio.openManaged")}>
                   <span className="ms-icon" aria-hidden>table_rows</span>
                 </Link>
               </header>
@@ -1220,11 +1230,11 @@ export default function Home() {
                       </span>
                       <span className="ng-uploader-row__main">
                         <strong>{artist.name}</strong>
-                        <small>{formatRelativeTime(artist.latestAt)}</small>
+                        <small>{formatWhen(artist.latestAt)}</small>
                       </span>
                       <span className="ng-uploader-row__count">
                         {artist.releaseCount}
-                        <small>releases</small>
+                        <small>{t("studio.releasesUnit", { count: artist.releaseCount })}</small>
                       </span>
                     </Link>
                   ) : (
@@ -1234,18 +1244,18 @@ export default function Home() {
                     </span>
                     <span className="ng-uploader-row__main">
                       <strong>{artist.name}</strong>
-                      <small>{formatRelativeTime(artist.latestAt)}</small>
+                      <small>{formatWhen(artist.latestAt)}</small>
                     </span>
                     <span className="ng-uploader-row__count">
                       {artist.releaseCount}
-                      <small>releases</small>
+                      <small>{t("studio.releasesUnit", { count: artist.releaseCount })}</small>
                     </span>
                     </div>
                   )
                 )) : (
                   <div className="ng-empty-state">
                     <span className="ms-icon" aria-hidden>person_add</span>
-                    <p>No managed artist catalog yet.</p>
+                    <p>{t("studio.noManaged")}</p>
                   </div>
                 )}
               </div>
@@ -1254,10 +1264,10 @@ export default function Home() {
             <article className="ng-ops-panel ng-glass">
               <header className="ng-ops-panel__header">
                 <div>
-                  <span className="ng-kicker ng-kicker--primary">Release queue</span>
-                  <h3 className="ng-section-title">Your Releases</h3>
+                  <span className="ng-kicker ng-kicker--primary">{t("studio.queueKicker")}</span>
+                  <h3 className="ng-section-title">{t("studio.queueTitle")}</h3>
                 </div>
-                <Link href="/artist/catalog" className="ng-icon-link" aria-label="Open full release inventory">
+                <Link href="/artist/catalog" className="ng-icon-link" aria-label={t("studio.openInventory")}>
                   <span className="ms-icon" aria-hidden>table_rows</span>
                 </Link>
               </header>
@@ -1275,10 +1285,10 @@ export default function Home() {
                         <span className="ng-upload-row__main">
                           <strong>{release.title}</strong>
                           <AiDisclosureBadge disclosure={release.aiDisclosure} />
-                          <small>{getReleaseResourceCount(release)} resources · {formatRelativeTime(getCatalogSortTime(release))}</small>
+                          <small>{t("studio.resources", { count: getReleaseResourceCount(release), when: formatWhen(getCatalogSortTime(release)) })}</small>
                         </span>
                         <span className={`ng-status-pill ${getStatusClass(release.status)}`}>
-                          {formatStatus(release.status)}
+                          {formatStatus(release.status, tLabels)}
                         </span>
                       </Link>
                     ))}
@@ -1286,16 +1296,16 @@ export default function Home() {
                 ) : (
                   <div className="ng-empty-state">
                     <span className="ms-icon" aria-hidden>upload_file</span>
-                    <p>No releases yet.</p>
+                    <p>{t("studio.noReleases")}</p>
                     <Link href="/artist/upload" className="ng-btn ng-btn--primary">
-                      Upload release
+                      {t("studio.upload")}
                     </Link>
                   </div>
                 )
               ) : (
                 <div className="ng-empty-state">
                   <span className="ms-icon" aria-hidden>lock</span>
-                  <p>Sign in to manage your artist profile and releases.</p>
+                  <p>{t("studio.signIn")}</p>
                 </div>
               )}
             </article>
@@ -1411,10 +1421,21 @@ function feedItemToRecommendation(item: HomeFeedItem, releases: Release[]): Home
   };
 }
 
-function formatStatus(status?: string | null) {
-  if (!status) return "Draft";
-  return status
-    .toLowerCase()
+const RELEASE_STATUS_KEYS: Record<string, MessageKey<"Labels">> = {
+  draft: "releaseStatus.draft",
+  pending: "releaseStatus.pending",
+  uploading: "releaseStatus.uploading",
+  processing: "releaseStatus.processing",
+  ready: "releaseStatus.ready",
+  published: "releaseStatus.published",
+  failed: "releaseStatus.failed",
+};
+
+function formatStatus(status: string | null | undefined, tLabels: Translator<"Labels">) {
+  const value = (status || "draft").toLowerCase();
+  const key = RELEASE_STATUS_KEYS[value];
+  if (key) return tLabels(key);
+  return value
     .split(/[_\s-]+/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
@@ -1422,22 +1443,6 @@ function formatStatus(status?: string | null) {
 
 function getStatusClass(status?: string | null) {
   return (status || "draft").toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
-}
-
-function formatRelativeTime(time: number) {
-  if (!time) return "Recently active";
-  const diffMs = Date.now() - time;
-  const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(time).toLocaleDateString("en-GB", {
-    month: "short",
-    day: "numeric",
-  });
 }
 
 /** Stem Lab artwork: optimized release art, or the title monogram. */
