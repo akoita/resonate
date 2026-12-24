@@ -4,6 +4,7 @@ import { LibraryController } from '../modules/library/library.controller';
 import { LibraryService } from '../modules/library/library.service';
 import { AlbumLookupService } from '../modules/library/album_lookup.service';
 import { PersonalUploadService } from '../modules/library/personal_upload.service';
+import { CatalogMatchesService } from '../modules/library/catalog_matches.service';
 import { authToken, createControllerTestApp } from './e2e-helpers';
 
 const mockLibraryService = {
@@ -26,6 +27,7 @@ describe('LibraryController (HTTP)', () => {
     app = await createControllerTestApp(LibraryController, [
       { provide: LibraryService, useValue: mockLibraryService },
       { provide: AlbumLookupService, useValue: mockAlbumLookup },
+      { provide: CatalogMatchesService, useValue: { list: jest.fn().mockResolvedValue({ matches: [] }) } },
       { provide: PersonalUploadService, useValue: { annotate: jest.fn(async (_userId: string, rows: unknown[]) => rows) } },
     ]);
   });

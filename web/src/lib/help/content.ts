@@ -3377,6 +3377,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Keep your original files. Resonate stores a copy for listening, not a backup, and you can't download it.",
               "Removing a song from your library deletes its online copy too.",
+              "When an artist has released one of your songs here, your Library says so. Choose See them, then Save to library: playing their version counts for them. Your own file stays.",
               "Files can be MP3, M4A, AAC, FLAC, WAV, AIFF, OGG, Opus or WMA, up to 200 MB and 3 hours each. Files protected against copying can't be added.",
               "Lost the connection? Sending continues when it is back. If you closed the tab, add the same file again within a day and it picks up where it stopped.",
             ],

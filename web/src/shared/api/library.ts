@@ -3,6 +3,7 @@ import type {
   APILibraryTrack,
   AlbumLookupDetails,
   AlbumLookupMatch,
+  CatalogMatch,
   PersonalUpload,
   PersonalUploadOverview,
 } from "./types";
@@ -57,6 +58,10 @@ export function createLibraryApi({ request }: ApiContext) {
     },
     lookupAlbumReleaseDetailsAPI(token: string, releaseId: string) {
       return request<AlbumLookupDetails>(`/library/lookup/releases/${encodeURIComponent(releaseId)}`, {}, token);
+    },
+    /** The artist's own releases of songs the listener brought themselves (#3081). */
+    listCatalogMatchesAPI(token: string) {
+      return request<{ matches: CatalogMatch[] }>("/library/tracks/catalog-matches", {}, token);
     },
     /** What the listener keeps online, and how much room is left (#3081). */
     getPersonalUploadsAPI(token: string) {

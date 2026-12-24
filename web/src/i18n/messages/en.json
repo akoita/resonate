@@ -2850,5 +2850,19 @@
     "removeWarning": "{count, plural, one {This also deletes the copy that plays on all your devices, so make sure you still have the file.} other {This also deletes the copies of # songs that play on all your devices, so make sure you still have the files.}}",
     "emptyText": "Add songs from this device to hear them on all your devices, or explore the catalog.",
     "otherDevicesHint": "To hear them here, open Resonate on that device and choose “Play on all my devices”."
+  },
+  "AlsoOnResonate": {
+    "found": "{count, plural, one {# of your own songs is also on Resonate.} other {# of your own songs are also on Resonate.}}",
+    "why": "When you play the artist’s version, the play counts for them.",
+    "see": "See {count, plural, one {it} other {them}}",
+    "dismiss": "Not now",
+    "title": "Also on Resonate",
+    "intro": "These artists released your songs on Resonate. Save their version to your library: your own files stay as they are.",
+    "by": "{artist}, on {release}",
+    "save": "Save to library",
+    "saveNamed": "Save {title} to library",
+    "saved": "Saved",
+    "failed": "Some songs could not be saved. Please try again.",
+    "close": "Close"
   }
 }
