@@ -30,6 +30,7 @@ const SERVICE_AUDITED: Record<string, string> = {
 
 /** Deliberately not recorded. Each reason is a decision a reviewer can challenge. */
 const NOT_AUDITED: Record<string, string> = {
+  "AdminAccessController.check": "Answers whether the caller may open staff pages; reads no one's data.",
   "AdminAuditController.list": "Reading the audit log is not itself logged (#2173).",
   "AdminStepUpController.challenge": "A challenge changes nothing; the answer to it is recorded by verify.",
   "AdminUsersController.overview": "Aggregate counts only, no person's record (#2166 audits the detail view).",

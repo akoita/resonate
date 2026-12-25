@@ -1,4 +1,4 @@
-import { AgentRunInput } from "../modules/agents/agent_runner.service";
+import { type AgentRunInput } from "../modules/agents/agent_runner.service";
 
 export type AgentGoldenCaseCategory =
   | "catalog_search_intent"

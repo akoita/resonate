@@ -12,7 +12,7 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { Response } from 'express';
+import type { Response } from 'express';
 import { EncryptionService } from './encryption.service';
 import { AuthService } from '../auth/auth.service';
 import { DecryptRequestDto, DownloadRequestDto } from './encryption.dto';

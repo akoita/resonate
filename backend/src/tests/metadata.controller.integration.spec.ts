@@ -12,6 +12,7 @@
 import { prisma } from '../db/prisma';
 import { MetadataController } from '../modules/contracts/metadata.controller';
 import { ContractsService } from '../modules/contracts/contracts.service';
+import { CuratorReputationService } from '../modules/contracts/curator-reputation.service';
 import { EventBus } from '../modules/shared/event_bus';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -162,6 +163,121 @@ describe('MetadataController (integration)', () => {
 
 
   // ===== getStemNftInfo — uses real Prisma =====
+
+  describe('createDispute', () => {
+    const reporter = `0x${'e1'.repeat(20)}`;
+    const tokenId = `${TEST_PREFIX}twochains`;
+    const attesters = { 31337: `0x${'e2'.repeat(20)}`, 84532: `0x${'e3'.repeat(20)}` };
+    const report = (chainId?: number) =>
+      contractsService.createDispute({ tokenId, chainId, reporterAddr: reporter, evidenceURI: 'https://example.test/e', counterStake: '0' });
+
+    beforeAll(async () => {
+      for (const [chainId, attesterAddress] of Object.entries(attesters)) {
+        await prisma.contentAttestation.create({
+          data: { tokenId, chainId: Number(chainId), attesterAddress, contentHash: 'h', fingerprintHash: 'f', metadataURI: 'm', transactionHash: `${TEST_PREFIX}${chainId}`, blockNumber: 1n },
+        });
+      }
+    });
+    afterAll(async () => {
+      await prisma.dispute.deleteMany({ where: { tokenId } });
+      await prisma.contentAttestation.deleteMany({ where: { tokenId } });
+      await prisma.curatorReputation.deleteMany({ where: { walletAddress: reporter } });
+    });
+
+    it('asks for the chain when a token exists on several, and records nothing', async () => {
+      await expect(report()).rejects.toMatchObject({ status: 400 });
+      expect(await prisma.dispute.count({ where: { tokenId } })).toBe(0);
+    });
+
+    it('refuses a chain the token is not on', async () => {
+      await expect(report(1)).rejects.toMatchObject({ status: 400 });
+      expect(await prisma.dispute.count({ where: { tokenId } })).toBe(0);
+    });
+
+    it('saves nothing when the evidence is refused', async () => {
+      const refused = contractsService.createDispute({
+        tokenId, chainId: 31337, reporterAddr: reporter, counterStake: '0', narrativeSummary: 'n', primaryEvidence: { kind: 'not-a-kind' } as any,
+      });
+      await expect(refused).rejects.toMatchObject({ status: 400 });
+      expect(await prisma.dispute.count({ where: { tokenId } })).toBe(0);
+    });
+
+    it("names that chain's creator and counts the report", async () => {
+      await report(84532);
+      expect(await prisma.dispute.findFirst({ where: { tokenId } })).toMatchObject({ creatorAddr: attesters[84532], chainId: 84532 });
+      // A failed verification saves a record of its own, and must not hide the report.
+      const reputation = new CuratorReputationService();
+      await reputation.saveHumanVerificationStatus(reporter, { provider: 'passport', status: 'below_threshold', verified: false });
+      expect((await reputation.getProfile(reporter)).reportsFiled).toBe(1);
+    });
+  });
+
+  describe('submitDisputeEvidence', () => {
+    const reporter = `0x${'d1'.repeat(20)}`;
+    const creator = `0x${'d2'.repeat(20)}`;
+    const evidence = (submitter: string, party: string) => ({ submitter, party, evidenceURI: 'https://example.test/e' });
+    let disputeId: string;
+
+    beforeAll(async () => {
+      const dispute = await prisma.dispute.create({
+        data: { tokenId: `${TEST_PREFIX}dispute`, reporterAddr: reporter, creatorAddr: creator, evidenceURI: '', counterStake: '0', status: 'filed' },
+      });
+      disputeId = dispute.id;
+    });
+    afterAll(async () => {
+      await prisma.disputeEvidence.deleteMany({ where: { disputeId } });
+      await prisma.dispute.deleteMany({ where: { id: disputeId } });
+    });
+
+    it('refuses anyone but the named party, and changes nothing', async () => {
+      await expect(contractsService.submitDisputeEvidence(disputeId, evidence(`0x${'d3'.repeat(20)}`, 'reporter'))).rejects.toMatchObject({ status: 403 });
+      await expect(contractsService.submitDisputeEvidence(disputeId, evidence(reporter, 'creator'))).rejects.toMatchObject({ status: 403 });
+      await expect(contractsService.submitDisputeEvidence('missing', evidence(reporter, 'reporter'))).rejects.toMatchObject({ status: 404 });
+      expect((await prisma.dispute.findUnique({ where: { id: disputeId } }))?.status).toBe('filed');
+    });
+
+    it('applies the same rule to evidence bundles', async () => {
+      const stranger = `0x${'d3'.repeat(20)}`;
+      const bundle = controller.createEvidenceBundle(
+        { user: { userId: stranger, role: 'listener' } },
+        { subjectType: 'dispute', subjectId: disputeId, submittedByRole: 'creator', submittedByAddress: stranger, purpose: 'dispute_response', evidences: [] } as any,
+      );
+      await expect(bundle).rejects.toMatchObject({ status: 403 });
+    });
+
+    it('recognises the creator from the attestation when the record has none', async () => {
+      const tokenId = `${TEST_PREFIX}nocreator`;
+      await prisma.contentAttestation.create({
+        data: { tokenId, chainId: 31337, attesterAddress: creator, contentHash: 'h', fingerprintHash: 'f', metadataURI: 'm', transactionHash: `${TEST_PREFIX}tx`, blockNumber: 1n },
+      });
+      const dispute = await prisma.dispute.create({
+        data: { tokenId, chainId: 31337, reporterAddr: reporter, creatorAddr: '', evidenceURI: '', counterStake: '0' },
+      });
+      await expect(contractsService.submitDisputeEvidence(dispute.id, evidence(`0x${'d3'.repeat(20)}`, 'creator'))).rejects.toMatchObject({ status: 403 });
+      await contractsService.submitDisputeEvidence(dispute.id, evidence(creator, 'creator'));
+      await prisma.disputeEvidence.deleteMany({ where: { disputeId: dispute.id } });
+      await prisma.dispute.deleteMany({ where: { id: dispute.id } });
+      await prisma.contentAttestation.deleteMany({ where: { tokenId } });
+    });
+
+    it('counts one vote when a juror sends several at once', async () => {
+      const juror = `0x${'d4'.repeat(20)}`;
+      const dispute = await prisma.dispute.create({
+        data: { tokenId: `${TEST_PREFIX}vote`, reporterAddr: reporter, creatorAddr: creator, evidenceURI: '', counterStake: '0', status: 'escalated', jurySize: 3, juryAssignments: { create: { jurorAddr: juror } } },
+      });
+      const votes = await Promise.allSettled([1, 2, 3, 4].map(() => contractsService.castJuryVote(dispute.id, { jurorAddr: juror, vote: 'reporter' })));
+      expect(votes.filter((v) => v.status === 'fulfilled')).toHaveLength(1);
+      expect((await prisma.dispute.findUnique({ where: { id: dispute.id } }))?.juryVotesForReporter).toBe(1);
+      await prisma.disputeJurorAssignment.deleteMany({ where: { disputeId: dispute.id } });
+      await prisma.dispute.deleteMany({ where: { id: dispute.id } });
+    });
+
+    it('takes evidence from each party', async () => {
+      await contractsService.submitDisputeEvidence(disputeId, evidence(reporter, 'reporter'));
+      await contractsService.submitDisputeEvidence(disputeId, evidence(creator, 'creator'));
+      expect(await prisma.disputeEvidence.count({ where: { disputeId } })).toBe(2);
+    });
+  });
 
   describe('getStemNftInfo', () => {
     it('returns null when stem has no NFT mint', async () => {
@@ -997,7 +1113,7 @@ describe('MetadataController (integration)', () => {
     });
 
     it('files a dispute with typed evidence and returns hydrated evidence records', async () => {
-      const dispute = await controller.fileDispute({
+      const dispute = await controller.fileDispute({ user: { userId: creatorWalletAddress, role: 'listener' } }, {
         tokenId: `${TEST_PREFIX}typed-token`,
         reporterAddr: creatorWalletAddress,
         counterStake: '0',

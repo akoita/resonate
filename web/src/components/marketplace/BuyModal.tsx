@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import type { Address } from "viem";
 import { useBuyQuote, useBuyStem, useListing, useProtocolFee, useStemData } from "../../hooks/useContracts";
 import { usePaymentAssets } from "../../hooks/usePaymentAssets";
@@ -60,22 +61,23 @@ import {
 import "../../styles/license-terms.css";
 import { signedInWithAddedPasskey } from "../../lib/addedPasskey";
 import { EMAIL_QUICK_CHECKOUT_MESSAGE, signedInWithEmail } from "../../lib/hostedKernelAccount";
+import type { Translator } from "../../i18n/translator";
 
 type X402StatusPhase = "challenging" | "signing" | "settling" | "downloading";
 
-const X402_STATUS_LABEL: Record<X402StatusPhase, string> = {
-  challenging: "Requesting payment quote…",
-  signing: "Awaiting wallet signature…",
-  settling: "Confirming your payment…",
-  downloading: "Downloading stem…",
+const X402_STATUS_LABEL: Record<X402StatusPhase, Parameters<Translator<"Buy">>[0]> = {
+  challenging: "status.challenging",
+  signing: "status.signing",
+  settling: "status.settling",
+  downloading: "status.downloading",
 };
 
 function getX402WalletNote(
   x402ChainId: number | null | undefined,
-  assetSymbol: string,
+  assetSymbol: string, t: Translator<"Buy">,
 ) {
   const x402Chain = getX402ChainName(x402ChainId);
-  return `Paid from your Resonate wallet in ${assetSymbol} on ${x402Chain}.`;
+  return t("walletNote", { assetSymbol, x402Chain });
 }
 
 type TierListings = Partial<Record<LicenseType, string>>;
@@ -205,6 +207,7 @@ export function BuyModal({
   onClose,
   onSuccess,
 }: BuyModalProps) {
+  const t = useTranslations("Buy");
   const [amount, setAmount] = useState(1n);
   const [selectedLicense, setSelectedLicense] = useState<LicenseType>(licenseType);
   const [paymentMethod, setPaymentMethod] = useState<BuyPaymentMethod>("onchain");
@@ -229,7 +232,7 @@ export function BuyModal({
   const {
     status: authStatus,
     webAuthnKey,
-    login,
+    openAccount,
     token,
     userId,
     address: authAddress,
@@ -295,8 +298,8 @@ export function BuyModal({
   const x402AvailableForSelectedLicense = x402Available && selectedLicense === "personal";
   const activePaymentMethod = x402AvailableForSelectedLicense ? paymentMethod : "onchain";
   const x402WalletNote = useMemo(
-    () => getX402WalletNote(x402Config?.enabled ? x402Config.chainId : null, x402Symbol),
-    [x402Config, x402Symbol],
+    () => getX402WalletNote(x402Config?.enabled ? x402Config.chainId : null, x402Symbol, t),
+    [x402Config, x402Symbol, t],
   );
   const onchainAsset = useMemo(
     () => findPaymentAssetForToken(paymentAssets, chainId, listing?.paymentToken),
@@ -317,11 +320,11 @@ export function BuyModal({
   const onchainAssetLabel = onchainAsset
     ? `${onchainAsset.name} (${onchainSymbol})`
     : onchainIsNative
-      ? `Native ${onchainSymbol}`
+      ? t("nativeAsset", { onchainSymbol })
       : onchainSymbol;
   const onchainTokenLabel = listing?.paymentToken
     ? onchainIsNative
-      ? "Native token"
+      ? t("nativeToken")
       : `${listing.paymentToken.slice(0, 6)}…${listing.paymentToken.slice(-4)}`
     : "-";
   const onchainUsdPegged = isUsdPeggedAsset(onchainAsset);
@@ -377,7 +380,7 @@ export function BuyModal({
     setX402QuoteLoading(true);
     fetch(`${API_BASE}/api/stems/${encodeURIComponent(stemId)}/x402/info`, { headers: viewerAuthHeaders() })
       .then((res) => {
-        if (!res.ok) throw new Error(`Quote request failed (${res.status}).`);
+        if (!res.ok) throw new Error(t("error.quoteFailed", { status: res.status }));
         return res.json() as Promise<unknown>;
       })
       .then((data) => {
@@ -393,7 +396,7 @@ export function BuyModal({
         console.error("x402 quote fetch error:", err);
         setX402Quote(null);
         setX402QuoteError(
-          "Quote details unavailable. Refresh the quote or use direct wallet checkout.",
+          t("error.quoteUnavailable"),
         );
       })
       .finally(() => {
@@ -409,7 +412,7 @@ export function BuyModal({
     stemId,
     x402AvailableForSelectedLicense,
     x402Asset,
-    x402Config,
+    x402Config, t,
   ]);
 
   // Reset x402 transient state whenever the modal is closed/reopened
@@ -435,11 +438,11 @@ export function BuyModal({
       const hasListing = Boolean(tierListings?.[tier]) || tier === licenseType;
       acc[tier] = {
         enabled: hasListing,
-        reason: hasListing ? undefined : "No active marketplace listing for this license",
+        reason: hasListing ? undefined : t("error.noListing"),
       };
       return acc;
     }, {}),
-    [licenseType, tierListings],
+    [licenseType, tierListings, t],
   );
   const hasTierChoices = Boolean(tierListings && Object.keys(tierListings).length > 1);
 
@@ -454,7 +457,7 @@ export function BuyModal({
     setConsentError(null);
     if (!stemId) return true;
     if (!sessionToken || !wording) {
-      setConsentError("Sign in and load the delivery terms before you pay.");
+      setConsentError(t("error.signInTerms"));
       return false;
     }
     setRecordingConsent(true);
@@ -467,7 +470,7 @@ export function BuyModal({
       return true;
     } catch (err) {
       setConsentError(
-        err instanceof Error ? err.message : "We could not record your delivery choice, so nothing was charged.",
+        err instanceof Error ? err.message : t("error.consent"),
       );
       return false;
     } finally {
@@ -542,7 +545,7 @@ export function BuyModal({
       let key = webAuthnKey;
       let session = { token, userId, addresses: [userId, authAddress, smartAccountAddress] };
       if (!key || authStatus !== "authenticated" || !token || !userId) {
-        const result = await login();
+        const result = await openAccount();
         key = result?.webAuthnKey;
         session = {
           token: result?.token ?? null,
@@ -551,7 +554,7 @@ export function BuyModal({
         };
       }
       if (!key || !session.token || !session.userId) {
-        throw new Error("Sign in with your Resonate passkey before using x402 checkout.");
+        throw new Error(t("error.passkey"));
       }
       if (!(await recordConsentBeforePaying(session.token))) return;
       setX402Status("signing");
@@ -597,7 +600,7 @@ export function BuyModal({
         <div className="buy-modal__header">
           <h2 className="buy-modal__title">
             <span className="buy-modal__title-icon">🎵</span>
-            Purchase Stem
+            {t("title")}
           </h2>
         </div>
 
@@ -623,11 +626,10 @@ export function BuyModal({
               <div className="buy-modal__info-icon">⌛</div>
               <div className="buy-modal__info-details">
                 <div className="buy-modal__info-label">
-                  This listing is no longer active
+                  {t("inactive.title")}
                 </div>
                 <div className="buy-modal__info-value">
-                  It may have just sold out or been cancelled. Refresh the
-                  page to see current availability.
+                  {t("inactive.body")}
                 </div>
               </div>
             </div>
@@ -636,7 +638,7 @@ export function BuyModal({
                 className="buy-modal__btn buy-modal__btn--cancel"
                 onClick={onClose}
               >
-                Close
+                {t("close")}
               </button>
             </div>
           </div>
@@ -646,7 +648,7 @@ export function BuyModal({
             <div className="buy-modal__info-card">
               <div className="buy-modal__info-icon">🔷</div>
               <div className="buy-modal__info-details">
-                <div className="buy-modal__info-label">Token #{listing.tokenId.toString()}</div>
+                <div className="buy-modal__info-label">{t("token", { tokenId: listing.tokenId.toString() })}</div>
                 <div className="buy-modal__info-value">
                   {listing.seller.slice(0, 10)}…{listing.seller.slice(-8)}
                 </div>
@@ -655,7 +657,7 @@ export function BuyModal({
 
             {/* Payment method (#705) — x402 is shown only when it can settle the marketplace listing */}
             {x402Available && (
-              <div className="buy-modal__pay-methods" role="tablist" aria-label="Payment method">
+              <div className="buy-modal__pay-methods" role="tablist" aria-label={t("methodAria")}>
                 <button
                   type="button"
                   role="tab"
@@ -663,7 +665,7 @@ export function BuyModal({
                   className={`buy-modal__pay-method${activePaymentMethod === "x402" ? " buy-modal__pay-method--active" : ""}`}
                   onClick={() => setPaymentMethod("x402")}
                   disabled={pending || x402Status !== null || selectedLicense !== "personal"}
-                  title={selectedLicense !== "personal" ? "Quick checkout is for the personal license only." : undefined}
+                  title={selectedLicense !== "personal" ? t("quickPersonalOnly") : undefined}
                 >
                   <span>{getCheckoutRailLabel("x402")}</span>
                   <span className="buy-modal__pay-method-sub">
@@ -679,18 +681,18 @@ export function BuyModal({
                   disabled={pending || x402Status !== null || isLegacyNativeListing || listingChainMismatch}
                   title={
                     listingChainMismatch
-                      ? `Switch your wallet to chain ${listingChainId} for direct wallet checkout.`
+                      ? t("switchChain", { listingChainId })
                       : isLegacyNativeListing
-                        ? "This older listing must be listed again before it can be bought."
+                        ? t("olderMustRelist")
                         : undefined
                   }
                 >
                   <span>{getCheckoutRailLabel("onchain")}</span>
                   <span className="buy-modal__pay-method-sub">
                     {isLegacyNativeListing
-                      ? "Older listing · not available"
+                      ? t("olderUnavailable")
                       : listingChainMismatch
-                        ? "Wrong network for your wallet"
+                        ? t("wrongNetwork")
                       : getCheckoutRailSubLabel({ method: "onchain" })}
                   </span>
                 </button>
@@ -711,7 +713,7 @@ export function BuyModal({
             {/* Quantity */}
             <div className="buy-modal__quantity">
               <label className="buy-modal__quantity-label">
-                Quantity (max: {maxAmount.toString()})
+                {t("quantity", { maxAmount: maxAmount.toString() })}
               </label>
               <div className="buy-modal__quantity-controls">
                 <button
@@ -751,7 +753,7 @@ export function BuyModal({
                 </p>
               )}
               <p>
-                <strong>{selectedLicense[0].toUpperCase() + selectedLicense.slice(1)} license:</strong>{" "}
+                <strong>{t("licenseLine", { license: selectedLicense })}</strong>{" "}
                 {LICENSE_PLAIN_TERMS[selectedLicense]}
               </p>
             </div>
@@ -764,7 +766,7 @@ export function BuyModal({
               <div className="buy-modal__breakdown">
                 <div className="buy-modal__breakdown-row">
                   <span className="buy-modal__breakdown-label">
-                    Price ({amount.toString()} × {formatOnchainAmount(listing.pricePerUnit)})
+                    {t("priceLine", { amount: amount.toString(), onchainAmount: formatOnchainAmount(listing.pricePerUnit) })}
                   </span>
                   <span className="buy-modal__breakdown-value">
                     {formatOnchainAmount(listing.pricePerUnit * amount)}
@@ -772,7 +774,7 @@ export function BuyModal({
                 </div>
                 <div className="buy-modal__breakdown-row">
                   <span className="buy-modal__breakdown-label">
-                    Creator royalty{royaltyPercent ? ` (${royaltyPercent})` : ""}
+                    {t("royalty", { isRoyaltyPercent: (royaltyPercent) ? "yes" : "no", royaltyPercent: royaltyPercent ?? "" })}
                   </span>
                   <span className="buy-modal__breakdown-value buy-modal__breakdown-value--royalty">
                     {formatOnchainAmount(quote.royaltyAmount)}
@@ -780,41 +782,41 @@ export function BuyModal({
                 </div>
                 <div className="buy-modal__breakdown-row">
                   <span className="buy-modal__breakdown-label">
-                    Platform fee{protocolFeePercent ? ` (${protocolFeePercent})` : ""}
+                    {t("platformFee", { isProtocolFeePercent: (protocolFeePercent) ? "yes" : "no", protocolFeePercent: protocolFeePercent ?? "" })}
                   </span>
                   <span className="buy-modal__breakdown-value buy-modal__breakdown-value--fee">
                     {formatOnchainAmount(quote.protocolFee)}
                   </span>
                 </div>
                 <div className="buy-modal__breakdown-row">
-                  <span className="buy-modal__breakdown-label">Seller receives</span>
+                  <span className="buy-modal__breakdown-label">{t("sellerReceives")}</span>
                   <span className="buy-modal__breakdown-value">
                     {formatOnchainAmount(quote.sellerAmount)}
                   </span>
                 </div>
                 <div className="buy-modal__breakdown-divider" />
                 <div className="buy-modal__breakdown-row buy-modal__breakdown-row--total">
-                  <span className="buy-modal__breakdown-label">Total</span>
+                  <span className="buy-modal__breakdown-label">{t("total")}</span>
                   <span className="buy-modal__breakdown-value">
                     {formatOnchainAmount(quote.totalPrice)}
                   </span>
                 </div>
                 <div className="buy-modal__breakdown-row">
-                  <span className="buy-modal__breakdown-label">License</span>
+                  <span className="buy-modal__breakdown-label">{t("license")}</span>
                   <span className="buy-modal__breakdown-value">
                     {selectedLicense}
                   </span>
                 </div>
                 <details className="buy-modal__payment-details">
-                  <summary>Payment details</summary>
+                  <summary>{t("paymentDetails")}</summary>
                   <div className="buy-modal__breakdown-row">
-                    <span className="buy-modal__breakdown-label">Settlement</span>
+                    <span className="buy-modal__breakdown-label">{t("settlement")}</span>
                     <span className="buy-modal__breakdown-value">
                       {paidAsText({ amount: formatOnchainTokenAmount(quote.totalPrice), symbol: onchainSymbol })}
                     </span>
                   </div>
                   <div className="buy-modal__breakdown-row">
-                    <span className="buy-modal__breakdown-label">Asset</span>
+                    <span className="buy-modal__breakdown-label">{t("asset")}</span>
                     <span className="buy-modal__breakdown-value">
                       {onchainAssetLabel} · {onchainTokenLabel}
                     </span>
@@ -822,9 +824,9 @@ export function BuyModal({
                   <div className="buy-modal__breakdown-note">
                     {onchainIsNative
                       ? isLegacyNativeListing
-                        ? "This older listing was priced in the network's own coin. The seller needs to list it again before it can be bought."
-                        : `This older listing is priced in ${onchainSymbol}, the network's own coin.`
-                      : "You approve one payment from your Resonate wallet with your passkey; it pays for the stem and the license together."}
+                        ? t("olderNativeBlocked")
+                        : t("olderNative", { onchainSymbol })
+                      : t("onePayment")}
                   </div>
                 </details>
               </div>
@@ -835,28 +837,28 @@ export function BuyModal({
               <div className="buy-modal__x402-quote" data-testid="buy-modal-x402-quote">
                 <X402QuoteBreakdown quote={x402Quote} loading={x402QuoteLoading} />
                 <div className="buy-modal__x402-row">
-                  <span>License</span>
+                  <span>{t("license")}</span>
                   <span>{selectedLicense}</span>
                 </div>
                 <details className="buy-modal__payment-details">
-                  <summary>Payment details</summary>
+                  <summary>{t("paymentDetails")}</summary>
                   <div className="buy-modal__x402-row">
-                    <span>Settlement</span>
+                    <span>{t("settlement")}</span>
                     <span>
                       {x402QuoteLoading
-                        ? "Loading..."
+                        ? t("loading")
                         : x402Quote
                           ? paidAsText({ amount: x402Quote.totalAmount, symbol: x402Quote.totalCurrency })
-                          : "Unavailable"}
+                          : t("unavailable")}
                     </span>
                   </div>
                   <div className="buy-modal__x402-row">
-                    <span>Asset</span>
+                    <span>{t("asset")}</span>
                     <span>{x402Asset ? `${x402Asset.name} (${x402Symbol})` : x402Symbol}</span>
                   </div>
                   {x402Quote?.payTo && (
                     <div className="buy-modal__x402-row">
-                      <span>Pay to</span>
+                      <span>{t("payTo")}</span>
                       <span>
                         {x402Quote.payTo.slice(0, 6)}…{x402Quote.payTo.slice(-4)}
                       </span>
@@ -864,7 +866,7 @@ export function BuyModal({
                   )}
                   {x402Payer && (
                     <div className="buy-modal__x402-row">
-                      <span>Paid by</span>
+                      <span>{t("paidBy")}</span>
                       <span>{x402Payer.slice(0, 6)}…{x402Payer.slice(-4)}</span>
                     </div>
                   )}
@@ -874,7 +876,7 @@ export function BuyModal({
                 </details>
                 {x402Status && (
                   <div className="buy-modal__x402-status" role="status">
-                    {X402_STATUS_LABEL[x402Status]}
+                    {t(X402_STATUS_LABEL[x402Status])}
                   </div>
                 )}
               </div>
@@ -888,17 +890,17 @@ export function BuyModal({
             )}
             {selectedLicense !== "personal" && x402Available && (
               <div className="buy-modal__alert">
-                Quick checkout is for the personal license. A {selectedLicense} license uses standard checkout.
+                {t("quickNote", { license: selectedLicense })}
               </div>
             )}
             {activePaymentMethod === "onchain" && isLegacyNativeListing && (
               <div className="buy-modal__alert buy-modal__alert--error">
-                This older listing can&apos;t be bought as it is. The seller needs to list it again.
+                {t("olderCant")}
               </div>
             )}
             {activePaymentMethod === "onchain" && listingChainMismatch && (
               <div className="buy-modal__alert buy-modal__alert--error">
-                This listing is on a different network from your wallet (network {listingChainId}). Switch your wallet to that network to buy it.
+                {t("otherNetwork", { listingChainId })}
               </div>
             )}
             {activePaymentMethod === "x402" && x402Error && (
@@ -931,7 +933,7 @@ export function BuyModal({
             {/* Actions */}
             <div className="buy-modal__actions">
               <button className="buy-modal__btn buy-modal__btn--cancel" onClick={onClose}>
-                Cancel
+                {t("cancel")}
               </button>
               {activePaymentMethod === "onchain" ? (
                 <button
@@ -949,7 +951,7 @@ export function BuyModal({
                   }
                 >
                   {pending && <span className="buy-modal__spinner" />}
-                  {pending ? "Confirming…" : quote ? `Pay ${formatOnchainAmount(quote.totalPrice)}` : "Pay"}
+                  {pending ? t("confirming") : quote ? t("payAmount", { amount: formatOnchainAmount(quote.totalPrice) }) : t("pay")}
                 </button>
               ) : (
                 <button
@@ -959,18 +961,18 @@ export function BuyModal({
                 >
                   {x402Status !== null && <span className="buy-modal__spinner" />}
                   {x402Status !== null
-                    ? X402_STATUS_LABEL[x402Status]
+                    ? t(X402_STATUS_LABEL[x402Status])
                     : x402QuoteLoading
-                      ? "Loading quote..."
+                      ? t("loadingQuote")
                       : x402Quote
-                        ? `Pay ${formatTokenAmountForPeople(x402Quote.totalAmount, x402Quote.totalCurrency)}`
-                        : "Pay"}
+                        ? t("payAmount", { amount: formatTokenAmountForPeople(x402Quote.totalAmount, x402Quote.totalCurrency) })
+                        : t("pay")}
                 </button>
               )}
             </div>
           </div>
         ) : (
-          <p className="buy-modal__not-found">Listing not found</p>
+          <p className="buy-modal__not-found">{t("notFound")}</p>
         )}
       </div>
     </div>
@@ -1001,6 +1003,7 @@ export function PurchaseSuccessPanel({
   stemId?: string;
   onDone: () => void;
 }) {
+  const t = useTranslations("Buy");
   const txExplorerUrl = completed.method === "onchain" ? getExplorerTxUrl(completed.txHash) : null;
   const x402Result = completed.method === "x402" ? completed.result : null;
   const settlementStatus = x402Result?.receipt?.settlement?.status;
@@ -1008,10 +1011,10 @@ export function PurchaseSuccessPanel({
     <div className="buy-modal__body">
       {completed.method === "onchain" ? (
         <div className="buy-modal__alert buy-modal__alert--success" role="status">
-          Purchase successful!{" "}
+          {t("success.title")}{" "}
           {completed.waited && (
             <span data-testid="buy-modal-held-note">
-              You chose to keep your right to withdraw, so your download is held until 14 days after your purchase. We will confirm the date in your notices.{" "}
+              {t("success.heldWithdraw")}{" "}
             </span>
           )}
           {txExplorerUrl && (
@@ -1020,7 +1023,7 @@ export function PurchaseSuccessPanel({
               target="_blank"
               rel="noopener noreferrer"
             >
-              View transaction →
+              {t("success.viewTx")}
             </a>
           )}
           {/* Where the purchase lives next (#2042). */}
@@ -1034,10 +1037,10 @@ export function PurchaseSuccessPanel({
         </div>
       ) : x402Result ? (
         <div className="buy-modal__alert buy-modal__alert--success" role="status">
-          Payment settled.{" "}
+          {t("success.settled")}{" "}
           {x402Result.held && (
             <span data-testid="buy-modal-held-note">
-              Your download is held until {formatHoldDate(x402Result.held.availableAt)}, when your 14-day withdrawal period ends.{" "}
+              {t("success.heldUntil", { holdDate: formatHoldDate(x402Result.held.availableAt) })}{" "}
             </span>
           )}
           {x402DownloadUrl && !x402Result.held && (
@@ -1045,24 +1048,20 @@ export function PurchaseSuccessPanel({
               href={x402DownloadUrl}
               download={x402Result.filename}
             >
-              Download stem →
+              {t("success.download")}
             </a>
           )}
           {x402Result.receiptId && (
             <div className="buy-modal__x402-status">
-              Receipt {x402Result.receiptId}
+              {t("success.receipt", { receiptId: x402Result.receiptId })}
               {x402Result.receipt?.payment && (
                 <span>
-                  {" "}
-                  · {formatDollars(x402Result.receipt.payment.canonicalAmountUsd ?? x402Result.receipt.payment.amountUsd)},{" "}
-                  paid as {x402Result.receipt.payment.settlementAmount ?? x402Result.receipt.payment.amount}{" "}
-                  {x402Result.receipt.payment.asset?.symbol ?? x402Result.receipt.payment.currency}
+                  {" "}{t("success.paidAs", { dollars: formatDollars(x402Result.receipt.payment.canonicalAmountUsd ?? x402Result.receipt.payment.amountUsd), settlementAmount: x402Result.receipt.payment.settlementAmount ?? x402Result.receipt.payment.amount ?? "", symbol: x402Result.receipt.payment.asset?.symbol ?? x402Result.receipt.payment.currency ?? "" })}
                 </span>
               )}
               {settlementStatus === "contract_required_missing" && (
                 <span>
-                  {" "}
-                  · your library entry is still being recorded
+                  {" "}{t("success.recording")}
                 </span>
               )}
             </div>
@@ -1093,7 +1092,7 @@ export function PurchaseSuccessPanel({
           className="buy-modal__btn buy-modal__btn--confirm"
           onClick={onDone}
         >
-          Done
+          {t("success.done")}
         </button>
       </div>
     </div>
@@ -1107,36 +1106,37 @@ export function X402QuoteBreakdown({
   quote: X402StemQuote | null;
   loading: boolean;
 }) {
+  const t = useTranslations("Buy");
   const unavailable = !loading && !quote;
   return (
     <>
       <div className="buy-modal__x402-row">
-        <span>Price</span>
-        <span>{loading ? "Loading..." : formatUsdPrice(quote?.amountUsd)}</span>
+        <span>{t("price")}</span>
+        <span>{loading ? t("loading") : formatUsdPrice(quote?.amountUsd)}</span>
       </div>
       <div className="buy-modal__x402-row">
-        <span>Platform fee (included)</span>
+        <span>{t("feeIncluded")}</span>
         <span>
           {loading
-            ? "Loading..."
+            ? t("loading")
             : quote
               ? formatTokenAmountForPeople(quote.platformFee.amount, quote.platformFee.currency)
-              : "Unavailable"}
+              : t("unavailable")}
         </span>
       </div>
       <div className="buy-modal__x402-row buy-modal__x402-row--total">
-        <span>Total</span>
+        <span>{t("total")}</span>
         <span>
           {loading
-            ? "Loading..."
+            ? t("loading")
             : quote
               ? formatTokenAmountForPeople(quote.totalAmount, quote.totalCurrency)
-              : "Unavailable"}
+              : t("unavailable")}
         </span>
       </div>
       {unavailable && (
         <div className="buy-modal__x402-unavailable" role="status">
-          Quote details unavailable
+          {t("quoteUnavailable")}
         </div>
       )}
     </>

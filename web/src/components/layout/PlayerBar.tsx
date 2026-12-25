@@ -9,6 +9,7 @@ import { AiDisclosureBadge } from "../content/AiDisclosureBadge";
 import { playerArtistHref } from "../../lib/artistRoutes";
 import { useToast } from "../ui/Toast";
 import { useUIStore } from "../../lib/uiStore";
+import { MiniPlayerButton } from "../player/MiniPlayer";
 import { MixerConsole } from "../player/MixerConsole";
 import { VolumeIcon } from "../player/VolumeIcon";
 import { useSyncExternalStore } from "react";
@@ -38,6 +39,7 @@ function isWide(): boolean {
 }
 
 export default function PlayerBar() {
+  const tPlayerDj = useTranslations("PlayerDj");
   const t = useTranslations("Player");
   const router = useRouter();
   const pathname = usePathname();
@@ -113,7 +115,7 @@ export default function PlayerBar() {
 
       </div>
 
-      <div className="player-track-info">
+      <div className="player-track-info" data-taskbar-preview="track">
         {currentTrack ? (
           <>
             {artworkUrl ? (
@@ -122,7 +124,7 @@ export default function PlayerBar() {
                 <img src={artworkUrl} alt={currentTrack.title} className="player-artwork" />
               </>
             ) : (
-              <div className="player-artwork-placeholder">🎵</div>
+              <div className="player-artwork-placeholder" aria-hidden="true">♪</div>
             )}
             <div className="player-details">
               {/* A paused player holds its titles still: no idle animation (#2436). */}
@@ -138,7 +140,7 @@ export default function PlayerBar() {
                     onClick={(event) => event.stopPropagation()}
                     onDoubleClick={(event) => event.stopPropagation()}
                   >
-                    AI DJ
+                    {tPlayerDj("name")}
                   </Link>
                 )}
                 {introPlaying && (
@@ -318,6 +320,7 @@ export default function PlayerBar() {
           </span>
         </button>
       </div>
+      <MiniPlayerButton />
       <div className={`player-volume ${muted ? "is-muted" : ""}`}>
         <button
           type="button"

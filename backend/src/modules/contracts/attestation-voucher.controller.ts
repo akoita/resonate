@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import {
-  AttestationVoucherResponse,
+  type AttestationVoucherResponse,
   AttestationVoucherService,
 } from "./attestation-voucher.service";
 

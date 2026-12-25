@@ -37,6 +37,9 @@ model User {
   accountStatusUntil          DateTime?
   accountStatusChangedAt      DateTime?
   accountStatusChangedBy      String?
+  /// #3000: when the person confirmed they are 18 or older, asked once before
+  /// the first AI generation. Null until they do.
+  adultConfirmedAt            DateTime?
   artist                      Artist?
   catalogAccess               CatalogAccess?
   artistClaimsSubmitted       ArtistClaimRequest[]           @relation("ArtistClaimRequestClaimant")
@@ -58,6 +61,7 @@ model User {
   punchlineUnlockGrants       PunchlineUnlockGrant[]
   recommendationProfile       RecommendationProfile?
   tasteMemorySettings         ListenerTasteMemorySettings?
+  recentPages                 ListenerRecentPages?
   tasteSignalControls         ListenerTasteSignalControl[]
   crates                      Crate[]
   crateItems                  CrateItem[]
@@ -67,6 +71,7 @@ model User {
   crateWatchMatches           CrateWatchMatch[]
   folders                     Folder[]
   libraryTracks               LibraryTrack[]
+  personalUploads             PersonalUpload[]
   assistantConnections        AssistantConnection[]
   assistantPlayChecks AssistantPlayCheck[]
   assistantFocusSessions AssistantFocusSession[]
@@ -147,6 +152,7 @@ model User {
   @@index([lastActiveAt])
   @@index([lastSignInAt])
   @@index([createdAt])
+  playRecords                PlayRecord[]                        @relation("PlayRecordListener")
 }
 
 enum AccountStatus {
@@ -1162,12 +1168,24 @@ model Artist {
   managementOwnerUserId     String?
   displayName               String
   payoutAddress             String?
+  /// "manager" (an account that uploads), "public_artist" (a credited artist),
+  /// or "creator" (#3000): only holds what a listener made with AI, and does
+  /// not make its account an artist (see artist/creator-profile.ts).
   profileType               String                        @default("manager")
   claimStatus               String                        @default("claimed")
   imageUrl                  String?
+  /// #3031: set when the picture was uploaded to Resonate; `imageUrl` is then
+  /// the path that serves it. Null when the picture is a web link.
+  imageStorageUri           String?
+  imageMimeType             String?                       @db.VarChar(32)
   summary                   String?                       @db.Text
   socialLinks               Json?
   website                   String?
+  /// Whose music the account uploads, as its owner answered: "own" (they are
+  /// the artist) or "managed" (a manager or label). Null when never answered.
+  /// It sets wording, the suggested credit, and whether this account's name
+  /// makes a same-name credit ambiguous. Rights and `profileType` never depend on it.
+  uploadsFor                String?                       @db.VarChar(16)
   remixConsent              String                        @default("allowed")
   /// #2666 consent choices, recorded at artist onboarding and changed in
   /// Settings; every change is kept in ArtistConsentChange. Defaults keep the
@@ -1550,6 +1568,10 @@ model TrackComposition {
   iswc           String?  @db.VarChar(11)
   coverOrSamples Boolean  @default(false)
   coverNote      String?  @db.VarChar(1000)
+  /// #3009: the artist declares that everyone who owns the song (writers,
+  /// publishers) agrees to licences for reuse. Required, with no cover or
+  /// samples, before stems or reuse licences of the track are sold.
+  reuseAuthorized Boolean @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   track          Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
@@ -1660,6 +1682,19 @@ model TrackDescriptor {
   @@index([families], type: Gin)
 }
 
+/// How loud a stem is over time (#3033, #3035): one byte per step, 0 for
+/// silence and 255 for full scale, on a decibel scale. Measured once from the
+/// audio, so drawing a song never downloads it. No curve means not measured.
+model StemLoudness {
+  stemId       String   @id
+  /// Steps per second.
+  hz           Int
+  curve        Bytes?
+  failureCount Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  stem         Stem     @relation(fields: [stemId], references: [id], onDelete: Cascade)
+}
+
 model Stem {
   id                 String              @id @default(uuid())
   trackId            String
@@ -1705,6 +1740,7 @@ model Stem {
   listings           StemListing[]
   nftMint            StemNftMint?
   pricing            StemPricing?
+  loudness           StemLoudness?
   qualityRatings     StemQualityRating[]
   remixProjectStems  RemixProjectStem[]
   x402Settlements    X402Settlement[]
@@ -2497,6 +2533,8 @@ model ListenerTasteMemorySettings {
   socialMatchingEnabled               Boolean   @default(false)
   citySceneDiscoveryEnabled           Boolean   @default(false)
   agentPlaybackTrainingEnabled        Boolean   @default(true)
+  /// Home and the catalog list fully AI-generated releases for this listener.
+  showAiGeneratedMusic                Boolean   @default(false)
   recommendationExplanationPreference String    @default("balanced")
   resetAt                             DateTime?
   createdAt                           DateTime  @default(now())
@@ -2504,6 +2542,18 @@ model ListenerTasteMemorySettings {
   user                                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, resetAt])
+}
+
+/// Home's "Jump back in" on every device of one account: the pages the listener
+/// opened lately (at most 30, 180 days), and when they last pressed Clear.
+/// `pages` is empty while Resonate may not remember their listening.
+model ListenerRecentPages {
+  userId    String    @id
+  pages     Json      @default("[]")
+  clearedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ListenerTasteSignalControl {
@@ -2984,10 +3034,58 @@ model LibraryTrack {
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id])
 
+  // The listener's private online copy of this file, when they made one.
+  personalUpload PersonalUpload?
+
   @@unique([userId, sourcePath, fileSize])
   @@unique([userId, catalogTrackId])
   @@unique([userId, clientKey])
   @@index([userId])
+}
+
+// A listener's private online copy of their own music file, so they can play it
+// on any of their devices. Attached to a `local` LibraryTrack and never to a
+// Release, Track or Stem: it has no public route, no plays, no payout and no
+// place in search, charts or recommendations.
+model PersonalUpload {
+  id             String  @id @default(uuid())
+  userId         String
+  // Null once the library row is gone, whatever removed it: the sweep then
+  // deletes the stored files and this row.
+  libraryTrackId String? @unique
+
+  status      String  @default("uploading") // "uploading" | "processing" | "ready" | "failed"
+  failureCode String?
+
+  sizeBytes       Int // Size of the file being sent.
+  // Counted against the listener's allowance: declared at first, then measured.
+  durationSeconds Float
+  partCount       Int
+  partUris        String[] @default([]) // Parts received so far, in order; emptied once assembled.
+
+  fileUri    String? // The streaming copy. The file that was sent is not kept.
+  fileBytes  Int?
+  artworkUri String?
+  // Replaced or refused files storage has not deleted yet; the sweep tries again.
+  discardedUris String[] @default([])
+
+  // The library row was made for this upload and plays nowhere without it, so
+  // an upload that is never finished takes the row with it.
+  newTrack Boolean @default(false)
+
+  // When the listener confirmed they may keep a personal copy of this file.
+  rightsConfirmedAt DateTime
+  attempts          Int       @default(0)
+  leaseUntil        DateTime?
+  readyAt           DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  libraryTrack LibraryTrack? @relation(fields: [libraryTrackId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status, updatedAt])
 }
 
 model WebAuthnCredential {
@@ -3474,6 +3572,8 @@ model AudioFingerprint {
   duration        Float // Audio duration in seconds
   source          String   @default("upload") // "upload" | "stem"
   createdAt       DateTime @default(now())
+  /// When this fingerprint was checked against the catalog (#3011); null until then.
+  matchCheckedAt  DateTime?
   track           Track    @relation(fields: [trackId], references: [id])
 
   @@index([fingerprintHash])
@@ -3925,6 +4025,8 @@ model CuratorReputation {
   humanVerificationThreshold Float?
   humanVerifiedAt            DateTime?
   humanVerificationExpiresAt DateTime?
+  /// World ID nullifier hash (lowercase): one person verifies one wallet.
+  humanVerificationNullifier String?   @unique
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @updatedAt
 }
@@ -4523,11 +4625,25 @@ model SupportRequest {
   statusChangedAt DateTime?
   /// The operator who last changed the status.
   statusChangedBy String?
+  /// request (Contact support) | feedback ("Tell us", #3034)
+  kind            String    @default("request") @db.VarChar(16)
+  /// Feedback only: love | confusing | broken
+  feeling         String?   @db.VarChar(16)
+  /// Feedback only: the kind of page, never which release or person: /release/[id]
+  page            String?   @db.VarChar(200)
+  /// Feedback only: the web build the person was using.
+  appVersion      String?   @db.VarChar(64)
+  /// Feedback only: the question it answered: dj_session | release_live
+  moment          String?   @db.VarChar(32)
+  /// Feedback only: a picture the person chose to add. Deleted with the account.
+  screenshotUri      String?
+  screenshotMimeType String?   @db.VarChar(32)
   user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
   @@index([userId])
   @@index([email, createdAt])
+  @@index([kind, page, createdAt])
 }
 
 /// #2666: an artist's acceptance of one version of the participation
@@ -4746,4 +4862,34 @@ model CatalogAccess {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, requestedAt])
+}
+
+/// #3012: a play counted on the server for artist reporting and, later,
+/// listener payouts. Separate from product analytics: it is recorded under
+/// the terms of service, whether or not the listener allowed analytics, and
+/// holds no surface, ranking, place or session data. The server issues the
+/// token when playback starts and decides on its own clock whether the play
+/// counts; the artist comes from the track, never from the request.
+model PlayRecord {
+  id                String    @id @default(uuid()) @db.Uuid
+  token             String    @unique @db.VarChar(64)
+  listenerUserId    String
+  trackId           String
+  releaseId         String
+  artistId          String
+  issuedAt          DateTime  @default(now())
+  finishedAt        DateTime?
+  /// Seconds the listener needed to reach: 30, or the whole track when shorter.
+  requiredSeconds   Int
+  counted           Boolean   @default(false)
+  /// Why a finished play did not count: too_short, expired, repeat_cap.
+  notCountedReason  String?   @db.VarChar(32)
+  /// `external_agent` when an outside assistant started it (#2812).
+  initiator         String?   @db.VarChar(32)
+  playbackCommandId String?   @db.VarChar(128)
+  listener          User      @relation("PlayRecordListener", fields: [listenerUserId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([listenerUserId, trackId, finishedAt])
+  @@index([artistId, counted, finishedAt])
+  @@index([trackId, counted, finishedAt])
 }

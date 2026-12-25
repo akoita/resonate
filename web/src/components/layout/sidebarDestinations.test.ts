@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sidebarDestinations } from "./Sidebar";
+import { isSecondaryItemActive, sidebarDestinations } from "./Sidebar";
 import { ALL_SURFACES_OFF, PRODUCT_SURFACE_NAMES } from "../../lib/productSurfaces";
 import en from "../../i18n/messages/en.json";
 
@@ -12,7 +12,7 @@ describe("sidebar destinations (#2663)", () => {
   it("offers a listener the everyday destinations, Community included while it is on", () => {
     const { primary, artist, account } = sidebarDestinations({ isArtist: false, surfaces: ALL_ON });
     const names = [...primary, ...artist, ...account].map(label);
-    expect(names).toEqual(["Home", "Catalog", "AI DJ", "Player", "Library", "Shows", "Drops", "Crates & Stems", "Community", "Settings", "User Guide"]);
+    expect(names).toEqual(["Home", "Catalog", "AI DJ", "Player", "Library", "Shows", "Drops", "Crates & Stems", "Community", "Create with AI", "Settings", "User Guide"]);
     expect(names).not.toContain("Wallet");
     expect(names).not.toContain("Disputes");
   });
@@ -25,14 +25,24 @@ describe("sidebar destinations (#2663)", () => {
 
   it("adds Sonic Radar after Library once it has discoveries, and only while its surface is on", () => {
     const withRadar = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, hasDiscoveries: true });
-    expect(withRadar.primary.map(label)).toEqual(["Home", "Catalog", "AI DJ", "Player", "Library", "Sonic Radar", "Shows", "Drops", "Crates & Stems", "Community"]);
+    expect(withRadar.primary.map(label)).toEqual(["Home", "Catalog", "AI DJ", "Player", "Library", "Sonic Radar", "Shows", "Drops", "Crates & Stems", "Community", "Create with AI"]);
     const switchedOff = sidebarDestinations({ isArtist: false, surfaces: { ...ALL_ON, sonicRadar: false }, hasDiscoveries: true });
     expect(switchedOff.primary.map(label)).not.toContain("Sonic Radar");
   });
 
-  it("adds the artist group for artists, with AI generation last", () => {
+  it("adds the artist group for artists", () => {
     const { artist } = sidebarDestinations({ isArtist: true, surfaces: ALL_ON });
-    expect(artist.map(label)).toEqual(["Upload", "My catalog", "Listings", "Analytics", "Disputes", "Create with AI"]);
+    expect(artist.map(label)).toEqual(["Upload", "My catalog", "Listings", "Analytics", "Disputes"]);
+  });
+
+  it("offers Create with AI once to listeners and artists, last of the shared entries (#3000)", () => {
+    for (const isArtist of [false, true]) {
+      const { primary, artist } = sidebarDestinations({ isArtist, surfaces: ALL_ON });
+      expect(primary.map(label).at(-1)).toBe("Create with AI");
+      expect(artist.map(label)).not.toContain("Create with AI");
+    }
+    const off = sidebarDestinations({ isArtist: false, surfaces: { ...ALL_ON, aiGeneration: false } });
+    expect(off.primary.map(label)).not.toContain("Create with AI");
   });
 
   it("hides entries whose surface is switched off", () => {
@@ -51,5 +61,15 @@ describe("sidebar destinations (#2663)", () => {
     expect(offSeason.primary.map(label)).not.toContain("Resonance");
     const seen = sidebarDestinations({ isArtist: false, surfaces: ALL_ON, resonanceYear: 2026, resonanceSeen: true });
     expect(seen.primary.find((item) => label(item) === "Resonance")?.badge).toBeUndefined();
+  });
+});
+
+describe("artist and account entries stay highlighted on their sub-pages", () => {
+  it("matches the entry and its sub-pages, not look-alike paths", () => {
+    expect(isSecondaryItemActive("/artist/catalog", "/artist/catalog")).toBe(true);
+    expect(isSecondaryItemActive("/artist/upload/review", "/artist/upload")).toBe(true);
+    expect(isSecondaryItemActive("/artist/catalogue", "/artist/catalog")).toBe(false);
+    expect(isSecondaryItemActive("/help/sidebar", "/help")).toBe(true);
+    expect(isSecondaryItemActive("/", "/help")).toBe(false);
   });
 });

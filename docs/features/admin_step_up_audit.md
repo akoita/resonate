@@ -163,7 +163,7 @@ Documented, not adopted; adoption is a deployment task in `resonate-iac`.
 
 ## Admin routes (#2362)
 
-Step-up gates the destructive actions only (takedowns, credit grants, recovery,
+Step-up gates the destructive actions only (takedowns, dispute decisions, credit grants, recovery,
 maintenance resets and reindexing, the removals and bans of community
 moderation, and, since #2380, the four money-release operator actions. Everything else is audited without a prompt. `Detail` is ids, codes
 and counts, never free text.
@@ -179,6 +179,9 @@ and counts, never free text.
 | `POST /admin/entitlements/grants`; `DELETE /admin/entitlements/grants/:id` (#2406) | `entitlement_grant.created` (recipient, `grantId`, `plan`, `source`, `validUntil`); `entitlement_grant.revoked` (recipient, `grantId`, `plan`); never the admin's note | yes |
 | `PATCH /api/dmca/:id/resolve` | `dmca.report_resolved` (`reportId`, `outcome`) | yes |
 | `GET /api/dmca` | `dmca.reports_viewed` | no |
+| `PATCH /metadata/disputes/:id/resolve`; `/finalize-jury` | `dispute.resolved` (`disputeId`, `outcome`); `dispute.jury_finalized` (`disputeId`) | yes |
+| `PATCH /metadata/disputes/:id/review`; `/escalate-jury` | `dispute.review_started`; `dispute.escalated_to_jury` (`disputeId`) | no |
+| `GET /metadata/disputes/pending` | `disputes.queue_viewed` | no |
 | `PATCH /management/recoveries/:id` | `management_recovery.reviewed` (`recoveryId`, `decision`) | yes |
 | `GET /management/recoveries/pending` | `management_recovery.queue_viewed` | no |
 | `POST /admin/retention/cleanup` | `maintenance.retention_cleanup_run` | yes |

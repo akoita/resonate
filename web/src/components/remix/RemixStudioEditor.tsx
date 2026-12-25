@@ -24,6 +24,7 @@ import {
   type SnapshotSlot,
 } from "./remixSnapshots";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { RemixPublishShare } from "./RemixPublishShare";
@@ -279,7 +280,6 @@ import {
 } from "../../lib/lyria4Comparison";
 import {
   guessSectionKinds,
-  REMIX_SECTION_KIND_LABELS,
 } from "../../lib/remixSectionKinds";
 import {
   DELETE_VERSION_CONFIRM_MESSAGE,
@@ -296,6 +296,7 @@ import {
   type TransportPart,
   type TransportSource,
 } from "./useRemixTransport";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 // Shared helpers moved to lib (#1879) so the lanes, recipes and drafts panel
 // use them without importing the editor; re-exported for existing callers.
@@ -1197,20 +1198,15 @@ export function RemixGenerationAttributionBadge({
 }: {
   attribution: RemixGenerationAttribution | null | undefined;
 }) {
+  const t = useTranslations("Remix");
   if (!attribution) return null;
   return (
     <p className="mt-3 pt-2 text-xs text-zinc-300 remix-generation-attribution">
       <span className="font-medium text-zinc-200">{attribution.poweredBy}</span>
-      {" — "}
-      {attribution.model} draft engine.{" "}
-      <a
-        href={attribution.licenseUrl}
+      {" "}{t.rich("editor.attribution", { model: attribution.model, licenseName: attribution.licenseName, link: (chunks) => <a href={attribution.licenseUrl}
         target="_blank"
         rel="noreferrer noopener"
-        className="underline hover:text-white"
-      >
-        {attribution.licenseName}
-      </a>
+        className="underline hover:text-white">{chunks}</a> })}
     </p>
   );
 }
@@ -1881,6 +1877,7 @@ export function RemixSellCta({
 }: {
   commerce: RemixProject["commerce"] | null | undefined;
 }) {
+  const t = useTranslations("Remix");
   if (!commerce || commerce.sellable == null) return null;
 
   if (commerce.sellable && commerce.publishedReleaseId) {
@@ -1889,7 +1886,7 @@ export function RemixSellCta({
         href={`/release/${commerce.publishedReleaseId}#nft-marketplace`}
         className="ui-btn ui-btn-primary mt-3 inline-flex remix-sell-cta"
       >
-        List this remix for sale
+        {t("editor.sell")}
       </Link>
     );
   }
@@ -1902,7 +1899,7 @@ export function RemixSellCta({
         title={commerce.reason ?? undefined}
         className="ui-btn ui-btn-ghost opacity-60 cursor-not-allowed inline-flex remix-sell-cta remix-sell-cta--disabled"
       >
-        List this remix for sale
+        {t("editor.sell")}
       </button>
       {commerce.reason && (
         <p className="text-xs text-emerald-100/60 mt-1 max-w-sm remix-sell-cta-reason">
@@ -1933,6 +1930,7 @@ export function PreviewLevelMeter({
 }: {
   handle: StemArrangementPreviewHandle | null;
 }) {
+  const t = useTranslations("Remix");
   const [level, setLevel] = useState<PreviewLevel>(SILENT_PREVIEW_LEVEL);
   useEffect(() => {
     if (!handle) return;
@@ -1953,11 +1951,11 @@ export function PreviewLevelMeter({
     <div className="flex items-center gap-2 remix-preview-meter">
       <div
         role="meter"
-        aria-label="Preview output level"
+        aria-label={t("editor.levelAria")}
         aria-valuemin={PREVIEW_METER_FLOOR_DB}
         aria-valuemax={0}
         aria-valuenow={Math.round(db)}
-        aria-valuetext={`${Math.round(db)} dB${level.limiting ? ", limiting" : ""}`}
+        aria-valuetext={t("editor.levelText", { db: Math.round(db), isLimiting: (level.limiting) ? "yes" : "no" })}
         className="w-20 h-1.5 rounded-full bg-zinc-800 overflow-hidden"
       >
         <div
@@ -1966,7 +1964,7 @@ export function PreviewLevelMeter({
         />
       </div>
       {level.limiting && (
-        <span className="text-[10px] font-medium text-amber-300">Limiting</span>
+        <span className="text-[10px] font-medium text-amber-300">{t("editor.limiting")}</span>
       )}
     </div>
   );
@@ -1983,20 +1981,22 @@ export function ProModeSwitch({
   on: boolean;
   onToggle(): void;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
-      title={PRO_MODE_TOOLTIP}
+      title={say(PRO_MODE_TOOLTIP)}
       className="inline-flex items-center gap-1.5 rounded-md border-0 bg-transparent px-1 text-xs text-zinc-300 hover:text-zinc-100 remix-pro-switch"
       onClick={onToggle}
     >
-      <span>Pro</span>
+      <span>{t("editor.pro")}</span>
       <span
         aria-hidden="true"
         className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
-          on ? "border-purple-400/70 bg-purple-500/60" : "border-zinc-600 bg-zinc-800"
+          on ? "border-ds-primary/70 bg-ds-primary-container/60" : "border-zinc-600 bg-zinc-800"
         }`}
       >
         <span
@@ -2005,7 +2005,7 @@ export function ProModeSwitch({
           }`}
         />
       </span>
-      <span className="sr-only"> — {PRO_MODE_TOOLTIP}</span>
+      <span className="sr-only"> — {say(PRO_MODE_TOOLTIP)}</span>
     </button>
   );
 }
@@ -2021,6 +2021,9 @@ export function RemixStudioEditor({
    */
   defaultView?: RemixStudioView;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
+  const sayOrNull = (text: string | null | undefined) => (text ? say(text) : (text ?? null));
   const { token } = useAuth();
   const { addToast } = useToast();
   const [project, setProject] = useState(persistedProject);
@@ -2271,7 +2274,7 @@ export function RemixStudioEditor({
   const musicalSummary = projectMusicalSummary({ ...project, stems: leadStems });
   const musicalSummaryLabel = [
     musicalSummary.bpm !== null ? `${musicalSummary.bpm} BPM` : null,
-    musicalSummary.key,
+    say(musicalSummary.key),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -2311,15 +2314,15 @@ export function RemixStudioEditor({
       setCreditRequestState("sent");
       addToast({
         type: "success",
-        title: "Operator notified",
-        message: "You’ll get generation credits soon.",
+        title: t("editor.operatorNotified"),
+        message: t("editor.creditsSoon"),
       });
     } catch {
       setCreditRequestState("idle");
       addToast({
         type: "error",
-        title: "Request failed",
-        message: "Could not send the request. Please try again.",
+        title: t("editor.requestFailed"),
+        message: t("editor.requestFailedBody"),
       });
     }
   };
@@ -2420,13 +2423,13 @@ export function RemixStudioEditor({
         kind === "preview"
           ? {
               type: "error",
-              title: "Preview unavailable",
-              message: "The stem previews could not be loaded. Please try again.",
+              title: t("editor.previewUnavailable"),
+              message: t("editor.previewUnavailableBody"),
             }
           : {
               type: "error",
-              title: "Draft playback unavailable",
-              message: "The generated draft audio could not be loaded.",
+              title: t("editor.draftUnavailable"),
+              message: t("editor.draftUnavailableBody"),
             },
       );
     },
@@ -2659,7 +2662,7 @@ export function RemixStudioEditor({
     // Already this mix: nothing to record, so no label is left waiting.
     if (mixKey(mix) === liveMixKey) return true;
     stopAudition();
-    setNextStepLabel(`Snapshot ${slot}`);
+    setNextStepLabel(t("editor.snapshotStep", { slot }));
     setEdits((prev) => ({ ...prev, ...mix }));
     return true;
   };
@@ -2815,8 +2818,8 @@ export function RemixStudioEditor({
     if (!ok) {
       addToast({
         type: "error",
-        title: "Couldn't play that take",
-        message: "Its audio could not be loaded. Please try again.",
+        title: t("editor.takeFailed"),
+        message: t("editor.takeFailedBody"),
       });
       return;
     }
@@ -2828,7 +2831,7 @@ export function RemixStudioEditor({
       bars: take.bars,
       replacesPartId:
         target.kind === "replace" || target.kind === "current" ? target.part.id : null,
-      label: `Auditioning ${number !== null ? `Take ${number}` : "a take"} · ${partLaneName(role)}`,
+      label: t("editor.auditioning", { isNumber: (number !== null) ? "yes" : "no", number: number ?? 0, partLaneName: say(partLaneName(role)) }),
     });
     // A solo would hide the take; the arrangement is what it plays over.
     setSoloStemId(null);
@@ -2874,13 +2877,13 @@ export function RemixStudioEditor({
     if (target.kind === "full" || target.kind === "current") return;
     stopAudition();
     const number = partTakeNumber(partTakes, take.id);
-    const takeName = number !== null ? `Take ${number}` : "this take";
+    const takeName = number !== null ? t("editor.takeN", { number }) : t("editor.thisTake");
     if (target.kind === "replace") {
       updateParts((parts) => withPart(parts, { ...target.part, takeId: take.id }));
       addToast({
         type: "success",
-        title: "Take swapped",
-        message: `The ${partLaneName(role)} lane now plays ${takeName}.`,
+        title: t("editor.takeSwapped"),
+        message: t("editor.takeSwappedBody", { partLaneName: say(partLaneName(role)), takeName }),
       });
       return;
     }
@@ -2889,8 +2892,8 @@ export function RemixStudioEditor({
     );
     addToast({
       type: "success",
-      title: `${partLaneName(role)} added`,
-      message: "It plays on every section. Turn sections off in its lane.",
+      title: t("editor.partAdded", { partLaneName: say(partLaneName(role)) }),
+      message: t("editor.partAddedBody"),
     });
   };
 
@@ -2934,13 +2937,13 @@ export function RemixStudioEditor({
       const { code } = apiErrorCode(error);
       addToast({
         type: "error",
-        title: "Couldn't delete the take",
+        title: t("editor.takeDeleteFailed"),
         message:
           code === "take_in_use"
-            ? "Your saved remix still uses it. Remove its lane first."
+            ? t("editor.takeInUse")
             : code === "take_processing"
-              ? "It is still being made."
-              : "Please try again.",
+              ? t("editor.stillMaking")
+              : t("editor.tryAgain"),
       });
     }
   };
@@ -3078,20 +3081,20 @@ export function RemixStudioEditor({
 
   const lyria4SectionOptions = useMemo(() => {
     if (!sectionGrid) {
-      return [{ index: 0, label: "Bar 1 (start)" }];
+      return [{ index: 0, label: t("editor.bar1") }];
     }
     const labels = sectionColumnLabels(sectionGrid);
     return sectionGrid.sections.map((_, index) => {
       const kind = lyria4SectionKinds?.[index];
       const kindPrefix =
-        kind && kind !== "section" ? `${REMIX_SECTION_KIND_LABELS[kind]} · ` : "";
+        kind && kind !== "section" ? `${t("lanes.kind", { kind })} · ` : "";
       const barLabel = labels[index] ?? String(index + 1);
       return {
         index,
-        label: `${kindPrefix}${barLabel === "Pickup" ? "Pickup" : `Bar ${barLabel}`}`,
+        label: t("editor.barLabel", { kindPrefix, isBarLabel: (barLabel === "Pickup") ? "yes" : "no", barLabel }),
       };
     });
-  }, [sectionGrid, lyria4SectionKinds]);
+  }, [sectionGrid, lyria4SectionKinds, t]);
 
   const lyria4Selection = useMemo(
     () =>
@@ -3150,7 +3153,7 @@ export function RemixStudioEditor({
       });
       setLyria4Quote(quote);
     } catch (error) {
-      setLyria4Error(extractLyria4Error(error, "Could not quote Lyria 4 job."));
+      setLyria4Error(extractLyria4Error(error, t("editor.lyria.quoteFailed")));
     } finally {
       setLyria4Quoting(false);
     }
@@ -3182,7 +3185,7 @@ export function RemixStudioEditor({
       upsertLyria4Job(job);
       setLyria4Quote(null);
     } catch (error) {
-      setLyria4Error(extractLyria4Error(error, "Could not submit Lyria 4 job."));
+      setLyria4Error(extractLyria4Error(error, t("editor.lyria.submitFailed")));
     } finally {
       setLyria4Submitting(false);
     }
@@ -3196,7 +3199,7 @@ export function RemixStudioEditor({
       const updated = await cancelLyria4Job(token, project.id, jobId);
       upsertLyria4Job(updated);
     } catch (error) {
-      setLyria4Error(extractLyria4Error(error, "Could not cancel job."));
+      setLyria4Error(extractLyria4Error(error, t("editor.lyria.cancelFailed")));
     } finally {
       setLyria4Busy(false);
     }
@@ -3210,7 +3213,7 @@ export function RemixStudioEditor({
       const updated = await reconcileLyria4Job(token, project.id, jobId);
       upsertLyria4Job(updated);
     } catch (error) {
-      setLyria4Error(extractLyria4Error(error, "Could not reconcile job."));
+      setLyria4Error(extractLyria4Error(error, t("editor.lyria.reconcileFailed")));
     } finally {
       setLyria4Busy(false);
     }
@@ -3250,7 +3253,7 @@ export function RemixStudioEditor({
         stopLyria4Audition();
       }
     } catch (error) {
-      setLyria4Error(extractLyria4Error(error, "Could not save take decision."));
+      setLyria4Error(extractLyria4Error(error, t("editor.lyria.decisionFailed")));
     } finally {
       setLyria4Busy(false);
     }
@@ -3277,7 +3280,7 @@ export function RemixStudioEditor({
       setLyria4LevelMatchGainDb(result.levelMatchGainDb);
     } catch (error) {
       setLyria4Error(
-        extractLyria4Error(error, "Preservation check could not complete."),
+        extractLyria4Error(error, t("editor.lyria.checkFailed")),
       );
     } finally {
       setLyria4Verifying(false);
@@ -3323,7 +3326,7 @@ export function RemixStudioEditor({
       setLyria4AuditionPlaying(true);
     } catch (error) {
       setLyria4Error(
-        extractLyria4Error(error, "Could not load generated audio for comparison."),
+        extractLyria4Error(error, t("editor.lyria.audioFailed")),
       );
     }
   };
@@ -3765,11 +3768,11 @@ export function RemixStudioEditor({
       // draft gets a fresh cache key — Play never replays the old output.
       addToast({
         type: "success",
-        title: retry ? "Retry queued" : edits.mode === "stem_mix" ? "Render queued" : "Generation queued",
+        title: retry ? t("editor.retryQueued") : edits.mode === "stem_mix" ? t("editor.renderQueued") : t("editor.generationQueued"),
         message:
           edits.mode === "stem_mix"
-            ? "Your stem mix is being rendered and this panel will update."
-            : "Your AI remix job is queued and this panel will update.",
+            ? t("editor.renderQueuedBody")
+            : t("editor.generationQueuedBody"),
       });
       // No frontend analytics here: emitting studio_saved would muddy save
       // metrics, and the backend already records remix.generation_started.
@@ -3780,7 +3783,7 @@ export function RemixStudioEditor({
       // whichever is present so the user sees the server's actual reason
       // instead of a generic fallback.
       let code = "unknown";
-      let message = "Generation failed. Please try again later.";
+      let message = t("editor.generationFailedBody");
       if (error instanceof Error) {
         const jsonStart = error.message.indexOf("{");
         if (jsonStart >= 0) {
@@ -3801,7 +3804,7 @@ export function RemixStudioEditor({
       }
       addToast({
         type: "error",
-        title: "Generation failed",
+        title: t("editor.generationFailed"),
         message: generationErrorMessage(code, message),
       });
     } finally {
@@ -3821,14 +3824,14 @@ export function RemixStudioEditor({
       adoptServerEdits(initialEdits(fresh));
       addToast({
         type: "success",
-        title: "Stem added",
-        message: "It joined your session unmuted.",
+        title: t("editor.stemAdded"),
+        message: t("editor.stemAddedBody"),
       });
     } catch {
       addToast({
         type: "error",
-        title: "Couldn't add stem",
-        message: "The stem could not be added. Please try again.",
+        title: t("editor.stemAddFailed"),
+        message: t("editor.stemAddFailedBody"),
       });
     } finally {
       setAddingStemId(null);
@@ -3877,7 +3880,7 @@ export function RemixStudioEditor({
       setProject((prev) => ({ ...updated, availableStems: prev.availableStems }));
       setAutomationDraft(null);
     } catch {
-      setAutomationError("Couldn't save the automation. Check your connection and try again.");
+      setAutomationError(t("editor.automationSaveFailed"));
     } finally {
       setAutomationSaving(false);
     }
@@ -3891,7 +3894,7 @@ export function RemixStudioEditor({
       const updated = await updateRemixProject(token, project.id, { cues });
       setProject((prev) => ({ ...updated, availableStems: prev.availableStems }));
     } catch {
-      setCuesError("Couldn't save the cues. Check your connection and try again.");
+      setCuesError(t("editor.cuesSaveFailed"));
     } finally {
       setCuesSaving(false);
     }
@@ -3971,13 +3974,13 @@ export function RemixStudioEditor({
           secondaryKey: candidate.key,
         }),
       },
-      "Couldn't add that track. Check your connection and try again.",
+      t("editor.trackAddFailed"),
     );
   };
   const removeSecondary = () =>
     void changeSecondary(
       { secondarySourceTrackId: null },
-      "Couldn't remove track B. Check your connection and try again.",
+      t("editor.trackRemoveFailed"),
     );
   const saveMashup = async (mashup: RemixMashup) => {
     if (!token || published || mashupSaving) return;
@@ -3988,7 +3991,7 @@ export function RemixStudioEditor({
       setProject((prev) => ({ ...updated, availableStems: prev.availableStems }));
     } catch (error) {
       setMashupError(
-        mashupErrorText(error, "Couldn't apply the mashup. Check your connection and try again."),
+        mashupErrorText(error, t("editor.mashupFailed")),
       );
     } finally {
       setMashupSaving(false);
@@ -4003,7 +4006,7 @@ export function RemixStudioEditor({
       const updated = await updateRemixProject(token, project.id, { gridOverride: override });
       setProject((prev) => ({ ...updated, availableStems: prev.availableStems }));
     } catch {
-      setGridError("Couldn't apply the grid. Check your connection and try again.");
+      setGridError(t("editor.gridFailed"));
     } finally {
       setGridSaving(false);
     }
@@ -4051,15 +4054,15 @@ export function RemixStudioEditor({
       });
       addToast({
         type: "success",
-        title: "Published on Resonate",
-        message: "Your remix is now a public release.",
+        title: t("editor.published"),
+        message: t("editor.publishedBody"),
       });
     } catch (error) {
       // Publishing re-checks eligibility server-side; surface the server's
       // reason (consent flip, quarantine, incomplete draft) rather than a
       // generic failure.
       let message =
-        "Your remix could not be published. Please try again later.";
+        t("editor.publishFailedBody");
       if (error instanceof Error) {
         const prefixed = error.message.match(/^API \d+: (.+)$/s);
         if (prefixed?.[1]?.trim()) {
@@ -4077,7 +4080,7 @@ export function RemixStudioEditor({
           }
         }
       }
-      addToast({ type: "error", title: "Publish failed", message });
+      addToast({ type: "error", title: t("editor.publishFailed"), message });
     } finally {
       setPublishing(false);
     }
@@ -4102,15 +4105,15 @@ export function RemixStudioEditor({
       URL.revokeObjectURL(objectUrl);
       addToast({
         type: "success",
-        title: "Export started",
-        message: `Downloading ${filename}.`,
+        title: t("editor.exportStarted"),
+        message: t("editor.downloading", { filename }),
       });
     } catch (error) {
       // Export re-checks eligibility server-side; surface the server's reason
       // (missing commercial license, consent flip, incomplete draft) rather
       // than a generic failure.
       let message =
-        "Your remix could not be exported. Please try again later.";
+        t("editor.exportFailedBody");
       if (error instanceof Error) {
         const prefixed = error.message.match(/^API \d+: (.+)$/s);
         if (prefixed?.[1]?.trim()) {
@@ -4128,7 +4131,7 @@ export function RemixStudioEditor({
           }
         }
       }
-      addToast({ type: "error", title: "Export failed", message });
+      addToast({ type: "error", title: t("editor.exportFailed"), message });
     } finally {
       setExporting(false);
     }
@@ -4165,8 +4168,8 @@ export function RemixStudioEditor({
       setPendingDeletes((prev) => withoutPendingDelete(prev, jobId));
       addToast({
         type: "error",
-        title: "Couldn't delete the version",
-        message: "It is still in your drafts. Please try again.",
+        title: t("editor.versionDeleteFailed"),
+        message: t("editor.versionStillThere"),
       });
     }
     // A deleted id stays hidden, so a response that raced the delete (an
@@ -4428,23 +4431,23 @@ export function RemixStudioEditor({
     transformGated.enabled && !canAffordDraft
       ? {
           enabled: false,
-          reason: "You're out of generation credits.",
+          reason: t("editor.outOfCredits"),
         }
       : transformGated;
   const generateLabel =
     generating || generationActive
-      ? "Queued..."
+      ? t("editor.gen.queued")
       : generationStatus === "failed"
         ? edits.mode === "stem_mix"
-          ? "Retry render"
-          : "Retry generation"
+          ? t("editor.gen.retryRender")
+          : t("editor.gen.retryGeneration")
         : project.generationJobId
           ? edits.mode === "stem_mix"
-            ? "Re-render mix"
-            : "Regenerate draft"
+            ? t("editor.gen.rerender")
+            : t("editor.gen.regenerate")
           : edits.mode === "stem_mix"
-            ? "Render mix"
-            : "Generate AI draft";
+            ? t("editor.gen.render")
+            : t("editor.gen.generate");
 
   // Drafts panel (#1320/#1879). Job ids are playback keys only, never shown.
   const generationMetadata = project.generationMetadata;
@@ -4457,16 +4460,18 @@ export function RemixStudioEditor({
             : draftOutputUri
               ? "completed"
               : "no_output",
-        failureMessage: generationFailure,
-        kindLabel: draftKindLabel(
-          generationMetadata?.grounding,
-          generationMetadata?.stemTransform,
-          generationMetadata?.mode,
+        failureMessage: generationFailure ? say(generationFailure) : generationFailure,
+        kindLabel: say(
+          draftKindLabel(
+            generationMetadata?.grounding,
+            generationMetadata?.stemTransform,
+            generationMetadata?.mode,
+          ),
         ),
         provenance: generationMetadata?.grounding ?? null,
         addedParts: generationMetadata?.renderMetadata?.addedParts ?? null,
-        groundingDetail: groundingDescription(generationMetadata),
-        transformNote: describeStemTransform(generationMetadata?.stemTransform),
+        groundingDetail: sayOrNull(groundingDescription(generationMetadata)),
+        transformNote: sayOrNull(describeStemTransform(generationMetadata?.stemTransform)),
         costUsd: generationMetadata?.estimatedCostUsd ?? null,
         completedAt: generationMetadata?.completedAt ?? null,
         peaks: transport.draftPeaksFor(null),
@@ -4481,7 +4486,7 @@ export function RemixStudioEditor({
     : null;
   const draftVersions: RemixDraftVersion[] = previousDrafts.map((entry) => ({
     jobId: entry.jobId,
-    label: draftKindLabel(entry.grounding, entry.stemTransform, entry.mode),
+    label: say(draftKindLabel(entry.grounding, entry.stemTransform, entry.mode)),
     provenance: entry.grounding,
     costUsd: entry.estimatedCostUsd,
     completedAt: entry.completedAt,
@@ -4491,8 +4496,8 @@ export function RemixStudioEditor({
   }));
   const draftsEmptyHint =
     edits.mode === "stem_mix"
-      ? "No draft yet. Render your arranged stems into a mix, or choose Add AI to generate one."
-      : "No AI draft yet. Write a prompt and generate one.";
+      ? t("editor.noDraft")
+      : t("editor.noAiDraft");
 
   // A published remix is locked: it opens in Studio, with its banner.
   const shownView: RemixStudioView = published ? "studio" : studioView;
@@ -4507,7 +4512,7 @@ export function RemixStudioEditor({
       onRequestDeleteVersion={(jobId) => setConfirmDeleteJobId(jobId)}
       publish={{
         enabled: publishAvailability.enabled,
-        reason: publishAvailability.reason,
+        reason: sayOrNull(publishAvailability.reason),
         busy: publishing,
         reasonCode: publishAvailability.reasonCode,
         onClick: () => setConfirmPublishOpen(true),
@@ -4519,7 +4524,7 @@ export function RemixStudioEditor({
       }}
       exportAction={{
         enabled: exportAvailability.enabled,
-        reason: exportAvailability.reason,
+        reason: sayOrNull(exportAvailability.reason),
         busy: exporting,
         onClick: () => void handleExport(),
         onLockedClick: () =>
@@ -4535,7 +4540,7 @@ export function RemixStudioEditor({
                 exportAvailability.enabled &&
                 project.stemsExport?.available === true,
               reason: !exportAvailability.enabled
-                ? exportAvailability.reason
+                ? sayOrNull(exportAvailability.reason)
                 : stemsExportReasonText(
                     project.stemsExport?.reason,
                     project.generationMetadata?.stemsSkipped ?? null,
@@ -4573,7 +4578,7 @@ export function RemixStudioEditor({
         className="ui-btn ui-btn-primary remix-play-make-draft"
         aria-disabled={!generateAvailability.enabled || undefined}
         disabled={published || generating || generationActive}
-        title={generateAvailability.reason ?? undefined}
+        title={sayOrNull(generateAvailability.reason) ?? undefined}
         onClick={() => {
           if (generateAvailability.enabled) void handleGenerate();
         }}
@@ -4582,7 +4587,7 @@ export function RemixStudioEditor({
       </button>
       {!generateAvailability.enabled && generateAvailability.reason && (
         <p className="text-xs text-zinc-500 remix-play-make-draft-reason">
-          {generateAvailability.reason}
+          {say(generateAvailability.reason)}
         </p>
       )}
       <CreditBalanceMeter
@@ -4596,13 +4601,13 @@ export function RemixStudioEditor({
   );
 
   return (
-    <div className="min-h-screen bg-black">
-      <div className="bg-gradient-to-b from-purple-900/20 to-transparent">
+    <div className="min-h-screen bg-ds-surface">
+      <div>
         <div className="max-w-6xl mx-auto px-4 py-8">
-          <div className="text-sm text-zinc-400 mb-2">Remix Studio</div>
+          <div className="text-sm text-zinc-400 mb-2">{t("editor.title")}</div>
           <div className="flex items-center gap-3 flex-wrap">
             <input
-              aria-label="Remix title"
+              aria-label={t("editor.titleAria")}
               aria-invalid={titleBlank || undefined}
               className={`bg-transparent text-3xl font-bold text-white border-b focus:outline-none min-w-0 flex-1 ${
                 titleBlank
@@ -4619,10 +4624,10 @@ export function RemixStudioEditor({
               className={`px-2 py-0.5 rounded-full text-xs font-medium border ${
                 published
                   ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                  : "bg-purple-500/20 text-purple-300 border-purple-500/30"
+                  : "bg-ds-primary-container/20 text-ds-primary border-ds-primary/30"
               }`}
             >
-              {project.status}
+              {say(project.status)}
             </span>
             {/* Autosave status (#1879): lives with the title it saves. */}
             {!published && (
@@ -4635,12 +4640,14 @@ export function RemixStudioEditor({
                       : "text-zinc-500"
                   }`}
                 >
-                  {saveStatusLabel({
-                    saving,
-                    dirty,
-                    titleBlank,
-                    error: saveBlocked,
-                  })}
+                  {say(
+                    saveStatusLabel({
+                      saving,
+                      dirty,
+                      titleBlank,
+                      error: saveBlocked,
+                    }),
+                  )}
                 </span>
                 {saveBlocked && !saving && (
                   <button
@@ -4648,7 +4655,7 @@ export function RemixStudioEditor({
                     className="ui-btn ui-btn-ghost remix-save-retry"
                     onClick={() => void handleSave()}
                   >
-                    Retry
+                    {t("editor.retry")}
                   </button>
                 )}
               </span>
@@ -4657,44 +4664,39 @@ export function RemixStudioEditor({
           {!published && (
           <div
             role="group"
-            aria-label="View"
+            aria-label={t("editor.viewAria")}
             className="remix-view-switch mt-3"
           >
             <button
               type="button"
               aria-pressed={shownView === "play"}
-              aria-label="Play view"
-              title="Vibes, mood pad and Surprise me"
+              aria-label={t("editor.playViewAria")}
+              title={t("editor.playViewTitle")}
               onClick={() => changeStudioView("play")}
             >
-              Play
+              {t("editor.playView")}
             </button>
             <button
               type="button"
               aria-pressed={shownView === "studio"}
-              aria-label="Studio view"
-              title="Every stem, section and control"
+              aria-label={t("editor.studioViewAria")}
+              title={t("editor.studioViewTitle")}
               onClick={() => changeStudioView("studio")}
             >
-              Studio
+              {t("editor.studioView")}
             </button>
           </div>
           )}
           <p className="text-zinc-400 mt-2 text-sm remix-studio-attribution">
-            Remix of{" "}
+            {t("editor.remixOf")}{" "}
             <span className="text-zinc-200">{project.source.trackTitle}</span>
             {project.source.artistName ? (
               <>
-                {" "}by <span className="text-zinc-200">{project.source.artistName}</span>
+                {" "}{t("editor.by")}{" "}<span className="text-zinc-200">{project.source.artistName}</span>
               </>
             ) : null}
-            {" "}from{" "}
-            <Link
-              href={`/release/${project.source.releaseId}`}
-              className="text-purple-300 hover:text-purple-200 underline-offset-2 hover:underline"
-            >
-              {project.source.releaseTitle}
-            </Link>
+            {" "}{t.rich("editor.from", { releaseTitle: project.source.releaseTitle, link: (chunks) => <Link href={`/release/${project.source.releaseId}`}
+              className="text-ds-primary hover:text-ds-primary underline-offset-2 hover:underline">{chunks}</Link> })}
           </p>
           <div className="flex items-center gap-2 mt-3 flex-wrap">
             <span
@@ -4704,15 +4706,15 @@ export function RemixStudioEditor({
                   : "bg-amber-500/15 text-amber-300 border-amber-500/30"
               }`}
             >
-              {rights.label}
+              {say(rights.label)}
             </span>
             <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">
-              {project.licenseType} license · private drafts
+              {t("editor.license", { licenseType: project.licenseType })}
             </span>
             {musicalSummaryLabel && (
               <span
                 className="px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700 remix-musical-summary"
-                title="Measured from the stem audio"
+                title={t("editor.measured")}
               >
                 {musicalSummaryLabel}
               </span>
@@ -4774,11 +4776,10 @@ export function RemixStudioEditor({
             {published && (
               <section className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-5 remix-published-banner">
                 <h2 className="text-base font-semibold text-emerald-200">
-                  Published on Resonate
+                  {t("editor.publishedBadge")}
                 </h2>
                 <p className="text-sm text-emerald-100/80 mt-1">
-                  This draft is now a public remix release. The studio is locked —
-                  edits and re-generation are disabled so the release stays in sync.
+                  {t("editor.lockedNote")}
                 </p>
                 <div className="flex items-center gap-3 flex-wrap">
                   {project.publishedReleaseId && (
@@ -4786,7 +4787,7 @@ export function RemixStudioEditor({
                       href={`/release/${project.publishedReleaseId}`}
                       className="ui-btn ui-btn-primary mt-3 inline-flex remix-published-release-link"
                     >
-                      View release page
+                      {t("editor.viewRelease")}
                     </Link>
                   )}
                   <RemixSellCta commerce={project.commerce} />
@@ -4807,10 +4808,10 @@ export function RemixStudioEditor({
             <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 remix-session">
               <div className="flex items-center justify-between gap-3 mb-1 flex-wrap">
                 <div className="flex items-baseline gap-3 flex-wrap">
-                  <h2 className="text-lg font-semibold text-white">Session</h2>
+                  <h2 className="text-lg font-semibold text-white">{t("editor.session")}</h2>
                   {sectionGrid && (
                     <span className="text-xs text-zinc-500">
-                      {sectionGridSummaryLabel(sectionGrid)}
+                      {say(sectionGridSummaryLabel(sectionGrid))}
                     </span>
                   )}
                 </div>
@@ -4821,10 +4822,10 @@ export function RemixStudioEditor({
                   {soloStemId && (
                     <button
                       type="button"
-                      className="bg-transparent text-xs text-purple-300 hover:text-purple-200"
+                      className="bg-transparent text-xs text-ds-primary hover:text-ds-primary"
                       onClick={() => setSoloStemId(null)}
                     >
-                      Clear solo
+                      {t("editor.clearSolo")}
                     </button>
                   )}
                   <RemixSnapshotControls
@@ -4847,8 +4848,8 @@ export function RemixStudioEditor({
                     type="button"
                     aria-disabled={!resetAvailability.enabled || undefined}
                     title={
-                      resetAvailability.reason ??
-                      "Clear effects, song shape, beat, AI parts and stem changes"
+                      sayOrNull(resetAvailability.reason) ??
+                      t("editor.resetTitle")
                     }
                     className={`ui-btn ui-btn-ghost ui-btn-sm remix-reset-original-btn ${
                       resetAvailability.enabled
@@ -4859,9 +4860,9 @@ export function RemixStudioEditor({
                       if (resetAvailability.enabled) setConfirmResetOpen(true);
                     }}
                   >
-                    Reset to original
+                    {t("editor.reset")}
                     {resetAvailability.reason && (
-                      <span className="sr-only"> — {resetAvailability.reason}</span>
+                      <span className="sr-only"> — {say(resetAvailability.reason)}</span>
                     )}
                   </button>
                 </div>
@@ -4872,9 +4873,9 @@ export function RemixStudioEditor({
                   disabled={published || dirty || saving}
                   disabledReason={
                     published
-                      ? "Published remixes can't change their grid."
+                      ? t("editor.lockedGrid")
                       : dirty || saving
-                        ? "Saving your other changes first…"
+                        ? t("editor.savingOther")
                         : null
                   }
                   saving={gridSaving}
@@ -4892,7 +4893,7 @@ export function RemixStudioEditor({
                   downbeats={cueDownbeats}
                   getPositionSec={transport.getPositionSec}
                   disabled={published}
-                  disabledReason={published ? "Published remixes keep their automation." : null}
+                  disabledReason={published ? t("editor.lockedAutomation") : null}
                   saving={automationSaving}
                   error={automationError}
                   onChange={setAutomationDraft}
@@ -4907,7 +4908,7 @@ export function RemixStudioEditor({
                   barSec={cueBarSec}
                   endSec={cueEndSec}
                   disabled={published || saving}
-                  disabledReason={published ? "Published remixes keep their cues." : null}
+                  disabledReason={published ? t("editor.lockedCues") : null}
                   saving={cuesSaving}
                   error={cuesError}
                   looping={loopingCue}
@@ -4916,8 +4917,8 @@ export function RemixStudioEditor({
                   dj={{
                     enabled: exportAvailability.enabled && project.djExport?.available === true,
                     reason: !exportAvailability.enabled
-                      ? exportAvailability.reason
-                      : djExportReasonText(project.djExport?.reason),
+                      ? sayOrNull(exportAvailability.reason)
+                      : sayOrNull(djExportReasonText(project.djExport?.reason)),
                     busy: exporting,
                     onExport: () => void handleExport("dj_extended"),
                   }}
@@ -4938,13 +4939,13 @@ export function RemixStudioEditor({
                   disabled={published || dirty || saving}
                   disabledReason={
                     published
-                      ? "Published remixes keep their tracks."
+                      ? t("editor.lockedTracks")
                       : dirty || saving
-                        ? "Saving your other changes first…"
+                        ? t("editor.savingOther")
                         : null
                   }
                   saving={mashupSaving}
-                  error={mashupError}
+                  error={sayOrNull(mashupError)}
                   loadCandidates={loadMashupCandidates}
                   onAttach={attachSecondary}
                   onRemove={removeSecondary}
@@ -4958,26 +4959,22 @@ export function RemixStudioEditor({
                   ([stemId, edit]) => edit.muted && !referenceIds.has(stemId),
                 ) && (
                   <p className="remix-muted-stems-hint">
-                    Stems added from this track start muted. Unmute a row to bring
-                    it into your remix.
+                    {t("editor.addedMuted")}
                   </p>
                 )}
                 <details className="remix-session-info">
                   <summary className="cursor-pointer select-none text-zinc-400 hover:text-zinc-200">
-                    <span aria-hidden="true">ⓘ</span> About the preview
+                    <span aria-hidden="true">ⓘ</span>{" "}{t("editor.aboutPreview")}
                   </summary>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4">
                     <li>
-                      The final render is levelled and sounds a little louder and
-                      more even than this preview.
+                      {t("editor.previewNote")}
                     </li>
                     <li>
-                      Mute, level and sections save automatically. Solo only
-                      changes what you hear and is not saved.
+                      {t("editor.autosaveNote")}
                     </li>
                     <li className="hidden md:list-item remix-shortcut-hint">
-                      Keys: Space play or stop · M mute · S solo on the focused row ·
-                      hold O for the original · Esc clears the loop
+                      {t("editor.keys")}
                     </li>
                   </ul>
                 </details>
@@ -4989,9 +4986,7 @@ export function RemixStudioEditor({
                   className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 remix-reference-doubling-warning"
                 >
                   <p className="text-xs text-amber-200 flex-1 min-w-[12rem]">
-                    “{stemDisplayName(stem)}” is the full mix of the track, so it
-                    plays every part your other stems already cover — your mix is
-                    doubled. Use it only as a reference to compare against.
+                    {t("editor.fullMixWarning", { stemDisplayName: stemDisplayName(stem) })}
                   </p>
                   <button
                     type="button"
@@ -4999,7 +4994,7 @@ export function RemixStudioEditor({
                     className="px-2 py-1 rounded text-xs font-medium border bg-amber-500/20 text-amber-100 border-amber-500/40 hover:bg-amber-500/30 remix-use-as-reference-btn"
                     onClick={() => updateStemEdit(stem.stemId, { muted: true })}
                   >
-                    Use as reference only
+                    {t("editor.referenceOnly")}
                   </button>
                 </div>
               ))}
@@ -5014,10 +5009,12 @@ export function RemixStudioEditor({
                   loopLabel={
                     sectionGrid && transportLoop
                       ? (cueLoopLabel(transportLoop.sectionIndex) ??
-                        transportLoopLabel(
-                          sectionGrid,
-                          transportLoop.sectionIndex,
-                          structureState?.blocks ?? null,
+                        say(
+                          transportLoopLabel(
+                            sectionGrid,
+                            transportLoop.sectionIndex,
+                            structureState?.blocks ?? null,
+                          ),
                         ))
                       : null
                   }
@@ -5110,11 +5107,10 @@ export function RemixStudioEditor({
               {availableStems.length > 0 && (
                 <div className="mt-5 border-t border-zinc-800 pt-4">
                   <h3 className="text-sm font-semibold text-zinc-200 mb-1">
-                    {secondarySource ? "Also on these tracks" : "Also on this track"}
+                    {secondarySource ? t("editor.alsoTracks") : t("editor.alsoTrack")}
                   </h3>
                   <p className="text-zinc-500 text-xs mb-3">
-                    Licensed stems join your session instantly; the others link to
-                    their license page.
+                    {t("editor.licensedJoin")}
                   </p>
                   <ul className="space-y-2">
                     {availableStems.map((stem) => {
@@ -5131,9 +5127,9 @@ export function RemixStudioEditor({
                             <div className="text-xs text-zinc-500">
                               {stem.type}
                               {secondarySource && stem.sourceTrackId === secondarySource.trackId
-                                ? ` · track B, “${secondarySource.trackTitle}”`
+                                ? t("editor.trackB", { trackTitle: secondarySource.trackTitle })
                                 : secondarySource
-                                  ? ` · track A, “${project.source.trackTitle}”`
+                                  ? t("editor.trackA", { trackTitle: project.source.trackTitle })
                                   : ""}
                             </div>
                           </div>
@@ -5149,28 +5145,28 @@ export function RemixStudioEditor({
                               }
                               title={
                                 dirty || saving
-                                  ? SAVING_LATEST_CHANGES_REASON
-                                  : `Add ${stemDisplayName(stem)} to this session`
+                                  ? say(SAVING_LATEST_CHANGES_REASON)
+                                  : t("editor.addStemTitle", { stemDisplayName: stemDisplayName(stem) })
                               }
                               onClick={() => void handleAddStem(stem.stemId)}
                             >
                               {addingStemId === stem.stemId
-                                ? "Adding..."
-                                : action.label}
+                                ? t("editor.adding")
+                                : say(action.label)}
                             </button>
                           ) : action.kind === "license" && action.href ? (
                             <Link
                               href={action.href}
                               className="ui-btn ui-btn-ghost remix-license-stem-link"
                             >
-                              {action.label}
+                              {say(action.label)}
                             </Link>
                           ) : (
                             <span
                               className="text-xs text-zinc-500"
                               aria-disabled="true"
                             >
-                              {action.label}
+                              {say(action.label)}
                             </span>
                           )}
                         </li>
@@ -5229,7 +5225,7 @@ export function RemixStudioEditor({
               primary={{
                 label: generateLabel,
                 enabled: generateAvailability.enabled,
-                reason: generateAvailability.reason,
+                reason: sayOrNull(generateAvailability.reason),
                 busy: generating || generationActive,
                 onClick: () => void handleGenerate(),
               }}
@@ -5264,34 +5260,37 @@ export function RemixStudioEditor({
 
       <ConfirmDialog
         isOpen={confirmPublishOpen}
-        title="Publish this remix?"
+        title={t("editor.publishAsk")}
         message={publishConfirmMessage({
           title: edits.title.trim() || project.title,
           source: project.source,
           secondarySource: project.secondarySource ?? null,
           grounding: groundingDescription(project.generationMetadata),
-        })}
-        confirmLabel={publishing ? "Publishing..." : "Publish on Resonate"}
-        cancelLabel="Keep private"
+        })
+          .split("\n\n")
+          .map((line) => say(line))
+          .join("\n\n")}
+        confirmLabel={publishing ? t("editor.publishing") : t("editor.publishConfirm")}
+        cancelLabel={t("editor.keepPrivate")}
         onConfirm={() => handlePublish()}
         onCancel={() => setConfirmPublishOpen(false)}
       />
       <ConfirmDialog
         isOpen={confirmResetOpen}
-        title={RESET_ORIGINAL_CONFIRM_TITLE}
-        message={RESET_ORIGINAL_CONFIRM_MESSAGE}
-        confirmLabel="Reset to original"
-        cancelLabel="Keep my changes"
+        title={say(RESET_ORIGINAL_CONFIRM_TITLE)}
+        message={say(RESET_ORIGINAL_CONFIRM_MESSAGE)}
+        confirmLabel={t("editor.reset")}
+        cancelLabel={t("editor.keepChanges")}
         variant="warning"
         onConfirm={handleResetToOriginal}
         onCancel={() => setConfirmResetOpen(false)}
       />
       <ConfirmDialog
         isOpen={confirmDeleteJobId !== null}
-        title={DELETE_VERSION_CONFIRM_TITLE}
-        message={DELETE_VERSION_CONFIRM_MESSAGE}
-        confirmLabel="Delete version"
-        cancelLabel="Keep it"
+        title={t(DELETE_VERSION_CONFIRM_TITLE)}
+        message={t(DELETE_VERSION_CONFIRM_MESSAGE)}
+        confirmLabel={t("editor.deleteVersion")}
+        cancelLabel={t("editor.keepIt")}
         variant="danger"
         onConfirm={() => {
           if (confirmDeleteJobId) void handleDeleteVersion(confirmDeleteJobId);
@@ -5300,15 +5299,13 @@ export function RemixStudioEditor({
       />
       <ConfirmDialog
         isOpen={confirmRemovePartId !== null}
-        title={`Remove the ${
-          partLaneName(
+        title={t("editor.removeLaneAsk", { partLaneName: partLaneName(
             edits.parts?.parts.find((part) => part.id === confirmRemovePartId)?.role ??
               "part",
-          )
-        } lane?`}
-        message={REMOVE_PART_CONFIRM_MESSAGE}
-        confirmLabel="Remove lane"
-        cancelLabel="Keep it"
+          ) })}
+        message={say(REMOVE_PART_CONFIRM_MESSAGE)}
+        confirmLabel={t("editor.removeLane")}
+        cancelLabel={t("editor.keepIt")}
         variant="warning"
         onConfirm={() => {
           if (confirmRemovePartId) handleRemovePart(confirmRemovePartId);
@@ -5317,10 +5314,10 @@ export function RemixStudioEditor({
       />
       <ConfirmDialog
         isOpen={confirmDeleteTakeId !== null}
-        title={DELETE_TAKE_CONFIRM_TITLE}
-        message={DELETE_TAKE_CONFIRM_MESSAGE}
-        confirmLabel="Delete take"
-        cancelLabel="Keep it"
+        title={say(DELETE_TAKE_CONFIRM_TITLE)}
+        message={say(DELETE_TAKE_CONFIRM_MESSAGE)}
+        confirmLabel={t("editor.deleteTake")}
+        cancelLabel={t("editor.keepIt")}
         variant="danger"
         onConfirm={() => {
           if (confirmDeleteTakeId) void handleDeleteTake(confirmDeleteTakeId);

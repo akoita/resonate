@@ -31,6 +31,14 @@ describe("OtherDeviceFilesNotice", () => {
         expect(html).toContain(" and <span");
     });
 
+    it("says how to hear them here where files can be put online", () => {
+        const html = renderToStaticMarkup(
+            <OtherDeviceFilesNotice folders={[{ name: null, count: 4 }]} showing putOnlineHint="Choose “Play on all my devices”." />,
+        );
+        expect(html).toContain("Choose “Play on all my devices”.");
+        expect(html).not.toContain("Open Resonate in Chrome");
+    });
+
     it("renders nothing when every file plays here", () => {
         expect(renderToStaticMarkup(<OtherDeviceFilesNotice folders={[]} showing={false} />)).toBe("");
     });

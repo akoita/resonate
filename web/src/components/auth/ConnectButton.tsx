@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { skipPasskeyHintOnce } from "../../lib/passkeyDevice";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { useTranslations } from "next-intl";
 import InviteSignupDialog from "./InviteSignupDialog";
 import EmailSignInDialog, { type SignInIntent } from "./EmailSignInDialog";
-import { OPEN_SIGN_IN_EVENT, emailSignInEnabled, googleSignInEnabled } from "../../lib/hostedKernelAccount";
+import { OPEN_CREATE_ACCOUNT_EVENT, OPEN_SIGN_IN_EVENT, emailSignInEnabled, googleSignInEnabled } from "../../lib/hostedKernelAccount";
 import { getRegistrationStatus } from "../../lib/api";
 import { readRememberedInvite, rememberInviteFromUrl, signupStartsWithDialog } from "../../lib/invitationCopy";
 import SignedInChip from "./SignedInChip";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 function sessionStorageOrNull(): Storage | null {
   try {
@@ -24,6 +25,7 @@ const subscribe = () => () => { };
 
 export default function ConnectButton() {
   const t = useTranslations("Auth");
+  const say = useKnownText();
   const { status, sessionChecked, address, login, loginWithPasskey, signup, emailFinish, disconnect, error, errorCode } = useAuth();
   const hasMounted = useSyncExternalStore(subscribe, () => true, () => false);
   // #2662: invitation-only sign-up. The dialog opens from Create account when the
@@ -62,7 +64,7 @@ export default function ConnectButton() {
   // #2663 follow-up: on phones the three-line legal note made the signed-out top
   // bar 150px tall. When sign-up goes through the invitation dialog, the dialog
   // carries the same note next to the button that creates the account, so the
-  // bar can drop it on small screens.
+  // bar can drop it on small screens. The email sign-in window carries it too.
   const [registrationMode, setRegistrationMode] = useState<string | null>(null);
   useEffect(() => {
     if (!sessionChecked || status === "authenticated") return;
@@ -110,6 +112,15 @@ export default function ConnectButton() {
     setSignInIntent("create");
     setEmailOpen(true);
   };
+
+  // Create account buttons elsewhere in the page do what the one here does.
+  const startCreateRef = useRef(startCreate);
+  useEffect(() => { startCreateRef.current = startCreate; });
+  useEffect(() => {
+    const create = () => startCreateRef.current();
+    window.addEventListener(OPEN_CREATE_ACCOUNT_EVENT, create);
+    return () => window.removeEventListener(OPEN_CREATE_ACCOUNT_EVENT, create);
+  }, []);
 
   const usePasskey = (intent: SignInIntent, options?: { another?: boolean }) => {
     if (intent === "create") return void startSignup();
@@ -171,7 +182,6 @@ export default function ConnectButton() {
           onClick={login}
           disabled={status === "loading"}
         >
-          <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -187,7 +197,6 @@ export default function ConnectButton() {
           onClick={startCreate}
           disabled={status === "loading"}
         >
-          <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -200,7 +209,7 @@ export default function ConnectButton() {
         </button>
       </div>
 
-      <p className={`wallet-legal-links${registrationMode === "invite" ? " wallet-legal-links--in-dialog" : ""}`}>
+      <p className={`wallet-legal-links${registrationMode === "invite" || emailEnabled ? " wallet-legal-links--in-dialog" : ""}`}>
         {t.rich("legal", {
           terms: (chunks) => <Link href="/terms">{chunks}</Link>,
           privacy: (chunks) => <Link href="/privacy">{chunks}</Link>,
@@ -210,7 +219,7 @@ export default function ConnectButton() {
 
       {status === "error" && error ? (
         <div className="wallet-error">
-          {error}
+          {say(error)}
           {errorCode?.startsWith("invite_") ? (
             <>
               {" "}

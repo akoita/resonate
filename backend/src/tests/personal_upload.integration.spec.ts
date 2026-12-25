@@ -1,0 +1,390 @@
+/**
+ * Listeners' own music on every device (#3081): Testcontainers Integration Test.
+ *
+ * The real controller, service, database, storage on disk and ffmpeg:
+ * send in parts, prepare, play through a signed link, limits, and what happens
+ * to the stored files when a copy, a library row or an account goes.
+ *
+ * Run: npm run test:integration -- personal_upload
+ */
+import { type INestApplication } from "@nestjs/common";
+import { execFileSync } from "child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import request from "supertest";
+import { prisma } from "../db/prisma";
+import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
+import { PersonalDataResolverService } from "../modules/identity/personal_data_resolver.service";
+import { AlbumLookupService } from "../modules/library/album_lookup.service";
+import { CatalogMatchesService } from "../modules/library/catalog_matches.service";
+import { LibraryController } from "../modules/library/library.controller";
+import { LibraryService } from "../modules/library/library.service";
+import { PERSONAL_UPLOAD_PART_BYTES } from "../modules/library/personal_upload.config";
+import { PersonalUploadController } from "../modules/library/personal_upload.controller";
+import { PersonalUploadLinkService } from "../modules/library/personal_upload_link.service";
+import { PersonalUploadService } from "../modules/library/personal_upload.service";
+import { AccountClosureService } from "../modules/privacy/account_closure.service";
+import { PersonalDataErasureService } from "../modules/privacy/personal_data_erasure.service";
+import { LocalStorageProvider } from "../modules/storage/local_storage_provider";
+import { StorageProvider } from "../modules/storage/storage_provider";
+import { authToken, createControllerTestApp } from "./e2e-helpers";
+
+const TEST_PREFIX = `ownmusic_${Date.now()}_`;
+const OWNER = `${TEST_PREFIX}owner`;
+const OTHER = `${TEST_PREFIX}other`;
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+describe("personal uploads", () => {
+  let app: INestApplication;
+  let service: PersonalUploadService;
+  let storage: LocalStorageProvider;
+  let files: string;
+  let audio: string;
+  let songWav: Buffer; // Longer than one part.
+  let shortFlac: Buffer;
+  let smallMp3: Buffer;
+  let erasedId = "";
+  const saved = { path: process.env.LOCAL_STORAGE_PATH, hours: process.env.PERSONAL_UPLOAD_HOURS };
+  let nextKey = 0;
+
+  const stored = () => readdirSync(files);
+  const as = (userId: string) => ({ Authorization: `Bearer ${authToken(userId)}` });
+
+  function sound(name: string, args: string[]): Buffer {
+    const path = join(audio, name);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", ...args, path]);
+    return readFileSync(path);
+  }
+
+  async function saveRow(userId = OWNER): Promise<string> {
+    const id = `local_${TEST_PREFIX}${(nextKey += 1)}`;
+    await request(app.getHttpServer())
+      .post("/library/tracks").set(as(userId)).send({ id, source: "local", title: "My song" }).expect(201);
+    return id;
+  }
+
+  const start = (trackId: string, data: Buffer, body: object = {}, userId = OWNER) =>
+    request(app.getHttpServer()).post("/library/uploads").set(as(userId))
+      .send({ trackId, sizeBytes: data.length, durationSeconds: 2, rightsConfirmed: true, ...body });
+
+  const sendPart = (id: string, index: number, data: Buffer, userId = OWNER) =>
+    request(app.getHttpServer()).put(`/library/uploads/${id}/parts/${index}`).set(as(userId))
+      .set("Content-Type", "application/octet-stream")
+      .send(data.subarray(index * PERSONAL_UPLOAD_PART_BYTES, (index + 1) * PERSONAL_UPLOAD_PART_BYTES));
+
+  async function send(trackId: string, data: Buffer, body: object = {}): Promise<string> {
+    const { body: upload } = await start(trackId, data, body).expect(201);
+    for (let i = 0; i < upload.partCount; i += 1) await sendPart(upload.id, i, data).expect(200);
+    await request(app.getHttpServer()).post(`/library/uploads/${upload.id}/complete`).set(as(OWNER)).expect(200);
+    return upload.id;
+  }
+
+  const row = (id: string) => prisma.personalUpload.findUnique({ where: { id } });
+
+  beforeAll(async () => {
+    files = mkdtempSync(join(tmpdir(), "own-music-files-"));
+    audio = mkdtempSync(join(tmpdir(), "own-music-audio-"));
+    process.env.LOCAL_STORAGE_PATH = files;
+    storage = new LocalStorageProvider();
+    app = await createControllerTestApp(
+      [PersonalUploadController, LibraryController],
+      [
+        LibraryService,
+        PersonalUploadService,
+        PersonalUploadLinkService,
+        { provide: AlbumLookupService, useValue: {} },
+        CatalogMatchesService,
+        { provide: StorageProvider, useValue: storage },
+      ],
+    );
+    service = app.get(PersonalUploadService);
+    await prisma.user.createMany({ data: [OWNER, OTHER].map((id) => ({ id, email: `${id}@test.resonate` })) });
+    songWav = sound("song.wav", ["sine=frequency=440:duration=55:sample_rate=44100", "-ac", "2", "-metadata", "title=Secret tag"]);
+    shortFlac = sound("short.flac", ["sine=frequency=330:duration=3"]);
+    smallMp3 = sound("small.mp3", ["sine=frequency=220:duration=3", "-b:a", "128k", "-metadata", "comment=Secret tag"]);
+    expect(songWav.length).toBeGreaterThan(PERSONAL_UPLOAD_PART_BYTES);
+  }, 60_000);
+
+  afterEach(async () => {
+    process.env.PERSONAL_UPLOAD_HOURS = "10";
+    await prisma.personalUpload.updateMany({ where: { userId: { in: [OWNER, OTHER] } }, data: { libraryTrackId: null } });
+    await service.runSweep();
+    await prisma.libraryTrack.deleteMany({ where: { userId: { in: [OWNER, OTHER] } } });
+  });
+
+  afterAll(async () => {
+    const users = [OWNER, OTHER, erasedId].filter(Boolean);
+    await prisma.personalUpload.deleteMany({ where: { userId: { in: users } } });
+    await prisma.libraryTrack.deleteMany({ where: { userId: { in: users } } });
+    await prisma.user.deleteMany({ where: { id: { in: users } } });
+    await app.close();
+    rmSync(files, { recursive: true, force: true });
+    rmSync(audio, { recursive: true, force: true });
+    for (const [key, value] of [["LOCAL_STORAGE_PATH", saved.path], ["PERSONAL_UPLOAD_HOURS", saved.hours]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it("sends a file in parts, prepares it and plays it from a signed link", async () => {
+    const trackId = await saveRow();
+    const { body: upload } = await start(trackId, songWav, { durationSeconds: 55 }).expect(201);
+    expect(upload).toMatchObject({ trackId, status: "uploading", receivedParts: 0, partCount: 2 });
+
+    await sendPart(upload.id, 1, songWav).expect(409);
+    await sendPart(upload.id, 0, songWav).expect(200, { receivedParts: 1 });
+    // The answer got lost, so the device sends the part again.
+    await sendPart(upload.id, 0, songWav).expect(200, { receivedParts: 1 });
+    await request(app.getHttpServer()).post(`/library/uploads/${upload.id}/complete`).set(as(OWNER)).expect(409);
+    // A device that comes back finds where it stopped.
+    expect((await start(trackId, songWav, { durationSeconds: 55 }).expect(201)).body).toMatchObject({
+      id: upload.id, receivedParts: 1,
+    });
+    await sendPart(upload.id, 1, songWav).expect(200, { receivedParts: 2 });
+    await request(app.getHttpServer()).put(`/library/uploads/${upload.id}/artwork`).set(as(OWNER))
+      .set("Content-Type", "image/png").send(PNG).expect(200);
+    await request(app.getHttpServer()).post(`/library/uploads/${upload.id}/complete`).set(as(OWNER)).expect(200);
+    await request(app.getHttpServer()).get(`/library/uploads/${upload.id}/link`).set(as(OWNER)).expect(409);
+
+    await service.runSweep();
+    const ready = await row(upload.id);
+    expect(ready).toMatchObject({ status: "ready", partUris: [] });
+    expect(ready!.durationSeconds).toBeCloseTo(55, 0);
+    // Only the streaming copy and the cover remain: not the file that was sent.
+    expect(stored()).toHaveLength(2);
+    expect(stored().join()).not.toContain(OWNER);
+
+    const { body: list } = await request(app.getHttpServer()).get("/library/tracks").set(as(OWNER)).expect(200);
+    expect(list[0]).toMatchObject({ id: trackId, source: "local", duration: ready!.durationSeconds, onlineCopy: { status: "ready" } });
+    expect(JSON.stringify(list)).not.toContain(ready!.fileUri);
+
+    const { body: link } = await request(app.getHttpServer()).get(`/library/uploads/${upload.id}/link`).set(as(OWNER)).expect(200);
+    const whole = await request(app.getHttpServer()).get(link.url).buffer(true).expect(200);
+    expect(whole.headers["content-type"]).toBe("audio/mpeg");
+    expect(whole.body.length).toBe(ready!.fileBytes);
+    expect(whole.body.includes("Secret tag")).toBe(false);
+    const part = await request(app.getHttpServer()).get(link.url).set("Range", "bytes=0-99").expect(206);
+    expect(part.headers["content-range"]).toBe(`bytes 0-99/${ready!.fileBytes}`);
+
+    const cover = await request(app.getHttpServer()).get(list[0].onlineCopy.artworkUrl).expect(200);
+    expect(cover.headers["content-type"]).toBe("image/png");
+    expect(cover.body.equals(PNG)).toBe(true);
+  }, 60_000);
+
+  it("gives nobody else the file, and no link without its own signature", async () => {
+    const id = await send(await saveRow(), shortFlac);
+    await service.runSweep();
+    const http = () => request(app.getHttpServer());
+    await http().get(`/library/uploads/${id}/link`).set(as(OTHER)).expect(404);
+    await http().delete(`/library/uploads/${id}`).set(as(OTHER)).expect(404);
+    await http().get(`/library/uploads/${id}/link`).expect(401);
+    await http().get(`/library/uploads/${id}/audio`).expect(404);
+    const { body: link } = await http().get(`/library/uploads/${id}/link`).set(as(OWNER)).expect(200);
+    const second = await send(await saveRow(), shortFlac);
+    await service.runSweep();
+    await http().get(link.url.replace(id, second)).expect(404);
+    await http().get(link.url.replace("/audio", "/artwork")).expect(404);
+    expect((await http().get("/library/uploads").set(as(OTHER)).expect(200)).body.uploads).toEqual([]);
+    await start(await saveRow(OTHER), shortFlac, {}, OWNER).expect(404);
+  }, 30_000);
+
+  it("keeps a small MP3's own encoding but drops its tags", async () => {
+    const id = await send(await saveRow(), smallMp3);
+    await service.runSweep();
+    const ready = await row(id);
+    expect(ready).toMatchObject({ status: "ready" });
+    // 128 kbps kept: re-encoding at the streaming bitrate would be about 72 kB.
+    expect(ready!.fileBytes!).toBeLessThan(55_000);
+    expect((await storage.download(ready!.fileUri!))!.includes("Secret tag")).toBe(false);
+  }, 30_000);
+
+  it("drops tags at the end of an MP3 too, whichever kind", async () => {
+    const id3v1 = Buffer.alloc(128);
+    id3v1.write("TAGSecret tag");
+    const ape = Buffer.concat([Buffer.from("APETAGEX"), Buffer.alloc(24), Buffer.from("Artist\0Secret tag"), Buffer.from("APETAGEX"), Buffer.alloc(24)]);
+    for (const tail of [id3v1, Buffer.concat([ape, id3v1])]) {
+      const id = await send(await saveRow(), Buffer.concat([smallMp3, tail]));
+      await service.runSweep();
+      const ready = await row(id);
+      expect(ready).toMatchObject({ status: "ready" });
+      expect((await storage.download(ready!.fileUri!))!.includes("Secret tag")).toBe(false);
+    }
+  }, 30_000);
+
+  it("refuses files on storage that would publish them", async () => {
+    Object.defineProperty(storage, "keepsFilesPrivate", { value: false, configurable: true, writable: true });
+    try {
+      expect((await start(await saveRow(), shortFlac).expect(403)).body.code).toBe("surface_disabled");
+      expect((await request(app.getHttpServer()).get("/library/uploads").set(as(OWNER)).expect(200)).body.enabled).toBe(false);
+    } finally {
+      Object.defineProperty(storage, "keepsFilesPrivate", { value: true, configurable: true, writable: true });
+    }
+  });
+
+  it("keeps music that is online when the listener clears this device's files", async () => {
+    const online = await saveRow();
+    await send(online, shortFlac);
+    await service.runSweep();
+    await saveRow();
+    await request(app.getHttpServer()).delete("/library/tracks/local").set(as(OWNER)).expect(200, { count: 1 });
+    await service.runSweep();
+    expect(stored()).toHaveLength(1);
+    expect((await prisma.libraryTrack.findMany({ where: { userId: OWNER } })).map((t) => t.clientKey)).toEqual([online]);
+  }, 30_000);
+
+  it("loses no file when a copy is removed while it is being prepared and storage is down", async () => {
+    const id = await send(await saveRow(), shortFlac);
+    const upload = storage.uploadFile.bind(storage);
+    const during = jest.spyOn(storage, "uploadFile").mockImplementation(async (...args) => {
+      const result = await upload(...args);
+      await request(app.getHttpServer()).delete(`/library/uploads/${id}`).set(as(OWNER)).expect(204);
+      return result;
+    });
+    const broken = jest.spyOn(storage, "deleteConfirmed").mockResolvedValue(false);
+    await service.runSweep();
+    during.mockRestore();
+    expect((await row(id))!.discardedUris).toHaveLength(1);
+    broken.mockRestore();
+    await service.runSweep();
+    expect(await row(id)).toBeNull();
+    expect(stored()).toHaveLength(0);
+  }, 30_000);
+
+  it("prepares other files although one cannot be deleted, and reserves the known length", async () => {
+    const stuck = await send(await saveRow(), shortFlac);
+    await service.runSweep();
+    await prisma.personalUpload.update({ where: { id: stuck }, data: { libraryTrackId: null } });
+    const broken = jest.spyOn(storage, "deleteConfirmed").mockRejectedValue(new Error("not our address"));
+    const trackId = await saveRow();
+    await prisma.libraryTrack.updateMany({ where: { userId: OWNER, clientKey: trackId }, data: { duration: 3 } });
+    expect((await start(trackId, shortFlac, { durationSeconds: null }).expect(201)).body.durationSeconds).toBe(3);
+    const id = await send(trackId, shortFlac);
+    await service.runSweep();
+    expect(await row(id)).toMatchObject({ status: "ready" });
+    broken.mockRestore();
+  }, 30_000);
+
+  it("refuses what is not audio, without opening what it points at", async () => {
+    writeFileSync(join(audio, "private.wav"), songWav);
+    const playlist = Buffer.from(`#EXTM3U\n#EXT-X-TARGETDURATION:9\n#EXTINF:9,\n${join(audio, "private.wav")}\n#EXT-X-ENDLIST\n`);
+    const concat = Buffer.from(`ffconcat version 1.0\nfile '${join(audio, "private.wav")}'\n`);
+    for (const data of [Buffer.from("hello, not music at all"), playlist, concat, PNG]) {
+      const id = await send(await saveRow(), data);
+      await service.runSweep();
+      expect(await row(id)).toMatchObject({ status: "failed", failureCode: "not_audio", fileUri: null, partUris: [] });
+    }
+    expect(stored()).toHaveLength(0);
+    const { body } = await request(app.getHttpServer()).get("/library/uploads").set(as(OWNER)).expect(200);
+    expect(body.usedSeconds).toBe(0);
+  }, 30_000);
+
+  it("needs the listener's confirmation and a file of their own", async () => {
+    const trackId = await saveRow();
+    expect((await start(trackId, shortFlac, { rightsConfirmed: false }).expect(400)).body.code).toBe("rights_not_confirmed");
+    expect((await start(trackId, shortFlac, { sizeBytes: 0 }).expect(400)).body.code).toBe("file_empty");
+    expect((await start(trackId, shortFlac, { sizeBytes: 201 * 1024 * 1024 }).expect(413)).body.code).toBe("file_too_large");
+    expect((await start(trackId, shortFlac, { durationSeconds: 4 * 3600 }).expect(400)).body.code).toBe("too_long");
+    await prisma.libraryTrack.create({
+      data: { userId: OWNER, source: "remote", clientKey: `${TEST_PREFIX}remote`, title: "Catalog", remoteUrl: "/x" },
+    });
+    expect((await start(`${TEST_PREFIX}remote`, shortFlac).expect(400)).body.code).toBe("not_a_local_file");
+  });
+
+  it("holds the allowance: two devices at once, and a file longer than it said", async () => {
+    process.env.PERSONAL_UPLOAD_HOURS = String(60 / 3600);
+    const [a, b] = [await saveRow(), await saveRow()];
+    const answers = await Promise.all([a, b].map((id) => start(id, shortFlac, { durationSeconds: 40 })));
+    expect(answers.map((res) => res.status).sort()).toEqual([201, 409]);
+    const refused = answers.find((res) => res.status === 409)!;
+    expect(refused.body).toMatchObject({ code: "over_limit", usedSeconds: 40, limitSeconds: 60 });
+
+    const taken = answers.find((res) => res.status === 201)!.body.id;
+    await request(app.getHttpServer()).delete(`/library/uploads/${taken}`).set(as(OWNER)).expect(204);
+    // Says 2 seconds, is 55: fits in 60 alone, not beside the 40 below.
+    await start(await saveRow(), shortFlac, { durationSeconds: 40 }).expect(201);
+    const lying = await send(await saveRow(), songWav, { durationSeconds: 2 });
+    await service.runSweep();
+    expect(await row(lying)).toMatchObject({ status: "failed", failureCode: "over_limit", fileUri: null });
+  }, 30_000);
+
+  it("deletes the stored files when the copy or the library row is removed", async () => {
+    const kept = await saveRow();
+    const first = await send(kept, shortFlac);
+    const gone = await saveRow();
+    const second = await send(gone, shortFlac);
+    await service.runSweep();
+    expect(stored()).toHaveLength(2);
+
+    await request(app.getHttpServer()).delete(`/library/uploads/${first}`).set(as(OWNER)).expect(204);
+    await request(app.getHttpServer()).delete("/library/tracks/batch").set(as(OWNER)).send({ ids: [gone] }).expect(200);
+    await service.runSweep();
+    expect(stored()).toHaveLength(0);
+    expect([await row(first), await row(second)]).toEqual([null, null]);
+    expect(await prisma.libraryTrack.count({ where: { userId: OWNER, clientKey: kept } })).toBe(1);
+  }, 30_000);
+
+  it("keeps the row until storage really deleted the file, and drops abandoned uploads", async () => {
+    const { body: upload } = await start(await saveRow(), shortFlac).expect(201);
+    await sendPart(upload.id, 0, shortFlac).expect(200);
+    await prisma.$executeRaw`UPDATE "PersonalUpload" SET "updatedAt" = now() - interval '25 hours' WHERE "id" = ${upload.id}`;
+    const broken = jest.spyOn(storage, "deleteConfirmed").mockResolvedValue(false);
+    await service.runSweep();
+    expect(await row(upload.id)).toMatchObject({ libraryTrackId: null });
+    broken.mockRestore();
+    await service.runSweep();
+    expect(await row(upload.id)).toBeNull();
+    expect(stored()).toHaveLength(0);
+  });
+
+  it("takes back a song made for an upload that was never finished, and no other", async () => {
+    const [made, older, found] = [await saveRow(), await saveRow(), await saveRow()];
+    await start(made, shortFlac, { newTrack: true }).expect(201);
+    await start(older, shortFlac).expect(201);
+    await start(found, shortFlac, { newTrack: true }).expect(201);
+    await prisma.libraryTrack.updateMany({ where: { userId: OWNER, clientKey: found }, data: { sourceFolder: "Music" } });
+    await service.runSweep();
+    expect(await prisma.libraryTrack.count({ where: { userId: OWNER, clientKey: made } })).toBe(1);
+
+    await prisma.$executeRaw`UPDATE "PersonalUpload" SET "updatedAt" = now() - interval '25 hours' WHERE "userId" = ${OWNER}`;
+    await service.runSweep();
+    const left = await prisma.libraryTrack.findMany({
+      where: { userId: OWNER, clientKey: { in: [made, older, found] } }, select: { clientKey: true },
+    });
+    expect(left.map((track) => track.clientKey).sort()).toEqual([older, found].sort());
+    expect(await prisma.personalUpload.count({ where: { userId: OWNER } })).toBe(0);
+  });
+
+  it("tries again after a storage failure, then gives up and says so", async () => {
+    const id = await send(await saveRow(), shortFlac);
+    const broken = jest.spyOn(storage, "uploadFile").mockRejectedValue(new Error("storage is down"));
+    await service.runSweep();
+    expect(await row(id)).toMatchObject({ status: "processing", attempts: 1 });
+    for (let i = 0; i < 2; i += 1) {
+      await prisma.personalUpload.update({ where: { id }, data: { leaseUntil: null } });
+      await service.runSweep();
+    }
+    broken.mockRestore();
+    expect(await row(id)).toMatchObject({ status: "failed", failureCode: "processing_failed", partUris: [] });
+  }, 30_000);
+
+  it("erasing the account deletes the files, later if storage is down", async () => {
+    await send(await saveRow(), shortFlac);
+    await service.runSweep();
+    expect(stored()).toHaveLength(1);
+    const erasure = new PersonalDataErasureService(
+      new PersonalDataResolverService(), new AnalyticsGovernanceService(), new AccountClosureService(),
+      undefined, undefined, storage,
+    );
+    const broken = jest.spyOn(storage, "deleteConfirmed").mockResolvedValue(false);
+    erasedId = (await erasure.eraseAccount(OWNER)).newUserId;
+    expect(await prisma.personalUpload.findMany({ where: { userId: erasedId } })).toMatchObject([{ libraryTrackId: null }]);
+    broken.mockRestore();
+    await service.runSweep();
+    expect(stored()).toHaveLength(0);
+    expect(await prisma.personalUpload.count({ where: { userId: { in: [OWNER, erasedId] } } })).toBe(0);
+  }, 30_000);
+});

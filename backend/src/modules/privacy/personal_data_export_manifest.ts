@@ -86,7 +86,7 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
       "The account row: email, signup date, since #2147 the operator account state "
       + "(status, reason category, end date, change date) and, since #2166, the last sign-in and last activity "
       + "timestamps kept for account administration, and since #2169 the confirmation-email limiter "
-      + "(send count and timestamps). The acting operator's id is redacted.",
+      + "(send count and timestamps), and since #3000 the date the person confirmed they are 18 or older. The acting operator's id is redacted.",
   },
   {
     model: "AccountClosureRequest",
@@ -381,6 +381,13 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     note: "Public links the person made to a year of Resonance (their year in review): the year and when each was made. The link token is redacted.",
   },
   {
+    model: "PlayRecord",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "listenerUserId" }],
+    note:
+      "Plays counted on the server for artist reporting (#3012): track, times and whether each counted. The play token is redacted.",
+  },
+  {
     model: "ArtistFollow",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
@@ -414,6 +421,12 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     model: "ListenerTasteMemorySettings",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
+  },
+  {
+    model: "ListenerRecentPages",
+    primaryKey: "userId",
+    keys: [{ kind: "userId", column: "userId" }],
+    note: "The pages the person opened lately, shown in Home's Jump back in on their devices, and when they last cleared it.",
   },
   {
     model: "ListenerTasteSignalControl",
@@ -519,6 +532,11 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
   },
   {
     model: "LibraryTrack",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+  },
+  {
+    model: "PersonalUpload",
     primaryKey: "id",
     keys: [{ kind: "userId", column: "userId" }],
   },
@@ -674,7 +692,9 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     keys: [{ kind: "userId", column: "userId" }],
     note:
       "Added by #2667. Messages this person sent to support while signed in: topic, message, the reply address "
-      + "they gave, status and dates. Requests sent signed out are not linked to an account.",
+      + "they gave, status and dates. Requests sent signed out are not linked to an account. #3034: also their "
+      + "feedback: the feeling, the kind of page, the app version and whether they added a picture (its storage "
+      + "location is redacted).",
   },
   {
     model: "Invitation",
@@ -1028,6 +1048,7 @@ export const NOT_EXPORTED_MODELS: Readonly<Record<string, string>> = {
   // Catalogue and content records, keyed to a work rather than to a person.
   Track: "Catalogue record keyed by releaseId; the person's authorship is exported through Release and ReleaseArtistCredit.",
   TrackEmbedding: "Machine-generated similarity vector keyed by trackId, with no column naming a person.",
+  StemLoudness: "How loud a stem is over time, measured from its audio and keyed by stemId, with no column naming a person (#3033).",
   TrackDescriptor: "Derived genre-family, style and measured-band tags keyed by trackId, with no column naming a person (#2240).",
   Stem: "Audio component keyed by trackId; it names no person and carries the audio blob itself.",
   StemPricing: "Price configuration keyed by stemId, reachable only through a stem.",
@@ -1081,6 +1102,19 @@ export const NOT_EXPORTED_MODELS: Readonly<Record<string, string>> = {
  * redaction is not a filter applied to a row that already exists in memory.
  */
 export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  PlayRecord: {
+    token:
+      "The one-time value that finishes an open play (#3012); while the play is open, whoever holds it could finish it for the listener.",
+  },
+  PersonalUpload: {
+    fileUri: "Where the copy is stored: a location inside our storage, not a fact about the person.",
+    partUris: "Where parts of a file being sent are stored: locations inside our storage.",
+    artworkUri: "Where the cover is stored: a location inside our storage.",
+  },
+  SupportRequest: {
+    screenshotUri: "Where the picture added to feedback is stored (#3034): a location inside our storage, not a fact about the person.",
+    statusChangedBy: "The operator who last changed the status: another person's id.",
+  },
   ResonanceShare: {
     token:
       "The secret part of a live public link: whoever holds it can watch that year. The person sees it in the app; an export file should not carry it.",

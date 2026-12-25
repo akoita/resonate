@@ -1,5 +1,5 @@
 import { recentArtworkUrl, type AiDisclosure, type RecentPlayItem } from "./api";
-import { formatReleaseType } from "./catalogDisplay";
+import type { MessageKey, Translator } from "../i18n/translator";
 import { publicReleaseHref } from "./artistRoutes";
 import type { RecentView, RecentViewKind } from "./recentViews";
 
@@ -26,6 +26,9 @@ export type JumpBackInItem = {
   kind: JumpBackInKind;
   title: string;
   subtitle?: string;
+  /** Said by the card when the subtitle is ours, not the catalog's. */
+  subtitleKey?: MessageKey<"JumpBackIn">;
+  /** The type, named in the reader's language by `jumpBadgeLabel`. */
   badge: string;
   icon: JumpBackInIcon;
   href: string;
@@ -49,7 +52,7 @@ const KIND_ICON: Record<JumpBackInKind, JumpBackInIcon> = {
 };
 
 function releaseBadge(type: string | undefined, isRemix: boolean | undefined): string {
-  return isRemix ? "Remix" : formatReleaseType(type);
+  return isRemix ? "remix" : (type ?? "").trim().toLowerCase() || "release";
 }
 
 function fromPlay(item: RecentPlayItem): JumpBackInItem {
@@ -59,8 +62,8 @@ function fromPlay(item: RecentPlayItem): JumpBackInItem {
       key: `playlist:${item.playlistId}`,
       kind: "playlist",
       title: item.name,
-      subtitle: item.isOwner ? "Your playlist" : "Public playlist",
-      badge: "Playlist",
+      subtitleKey: item.isOwner ? "yourPlaylist" : "publicPlaylist",
+      badge: "playlist",
       icon: KIND_ICON.playlist,
       href: item.isOwner
         ? `/library?tab=playlists&playlist=${encodeURIComponent(item.playlistId)}`
@@ -109,22 +112,22 @@ function fromView(view: RecentView): JumpBackInItem {
         play: { kind: "release", releaseId: view.id },
       };
     case "mixer":
-      return { ...base, badge: "Stems", play: { kind: "release", releaseId: view.id } };
+      return { ...base, badge: "stems", play: { kind: "release", releaseId: view.id } };
     case "artist":
       return {
         ...base,
-        badge: "Artist",
+        badge: "artist",
         play: { kind: "artist", artistId: view.artistId ?? null, name: view.title },
       };
     case "playlist":
-      return { ...base, badge: "Playlist", play: { kind: "playlist", playlistId: view.id, isOwner: false } };
+      return { ...base, badge: "playlist", play: { kind: "playlist", playlistId: view.id, isOwner: false } };
     case "show":
-      return { ...base, badge: "Show" };
+      return { ...base, badge: "show" };
     case "stem":
-      return { ...base, badge: "Stem" };
+      return { ...base, badge: "stem" };
     case "remixDraft":
       // A draft has no master to play yet: the tile reopens it in the studio.
-      return { ...base, badge: "Remix draft" };
+      return { ...base, badge: "remixDraft" };
   }
 }
 
@@ -162,18 +165,41 @@ export function mergeJumpBackIn(
   return [...byKey.values()].sort((a, b) => b.at - a.at).slice(0, limit);
 }
 
+const BADGE_KEYS: Record<string, MessageKey<"JumpBackIn">> = {
+  release: "badge.release",
+  single: "badge.single",
+  ep: "badge.ep",
+  album: "badge.album",
+  mixtape: "badge.mixtape",
+  compilation: "badge.compilation",
+  remix: "badge.remix",
+  live: "badge.live",
+  stems: "badge.stems",
+  stem: "badge.stem",
+  artist: "badge.artist",
+  playlist: "badge.playlist",
+  show: "badge.show",
+  remixDraft: "badge.remixDraft",
+};
+
+/** The type badge in the reader's language; an unknown release type shows as stored. */
+export function jumpBadgeLabel(badge: string, t: Translator<"JumpBackIn">): string {
+  const key = BADGE_KEYS[badge];
+  return key ? t(key) : badge.charAt(0).toUpperCase() + badge.slice(1);
+}
+
 /** `just now`, `5 min ago`, `3 h ago`, `yesterday`, `4 days ago`, `2 weeks ago`, `3 months ago`. */
-export function formatRecentAge(at: number, now: number = Date.now()): string {
+export function formatRecentAge(at: number, now: number, t: Translator<"JumpBackIn">): string {
   const diff = Math.max(0, now - at);
   const minute = 60_000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  if (diff < minute) return "just now";
-  if (diff < hour) return `${Math.round(diff / minute)} min ago`;
-  if (diff < day) return `${Math.round(diff / hour)} h ago`;
+  if (diff < minute) return t("age.now");
+  if (diff < hour) return t("age.minutes", { count: Math.round(diff / minute) });
+  if (diff < day) return t("age.hours", { count: Math.round(diff / hour) });
   const days = Math.floor(diff / day);
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  if (days < 60) return `${Math.round(days / 7)} weeks ago`;
-  return `${Math.round(days / 30)} months ago`;
+  if (days === 1) return t("age.yesterday");
+  if (days < 14) return t("age.days", { count: days });
+  if (days < 60) return t("age.weeks", { count: Math.round(days / 7) });
+  return t("age.months", { count: Math.round(days / 30) });
 }

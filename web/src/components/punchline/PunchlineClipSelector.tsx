@@ -1,6 +1,8 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getStemPreviewUrl } from "../../lib/api";
 
 /**
@@ -181,6 +183,8 @@ export function PunchlineClipSelector({
   onChange,
   onPreviewError,
 }: PunchlineClipSelectorProps) {
+  const t = useTranslations("Drops");
+  const say = useKnownText();
   const durationMs = Math.max(0, Math.round(durationSeconds * 1000));
   const validation = validateClipRange(value, durationMs, minMs, maxMs);
   const lengthMs = value.endMs - value.startMs;
@@ -316,7 +320,7 @@ export function PunchlineClipSelector({
     audio.addEventListener("ended", stopPreview);
 
     const handleError = () => {
-      const message = "Could not load the vocal preview. Please try again.";
+      const message = t("clip.loadFailed");
       setPreviewError(message);
       onPreviewError?.(message);
       stopPreview();
@@ -328,7 +332,7 @@ export function PunchlineClipSelector({
       .play()
       .then(() => setPlaying(true))
       .catch(() => handleError());
-  }, [validation.valid, stopPreview, stemId, onPreviewError]);
+  }, [validation.valid, stopPreview, stemId, onPreviewError, t]);
 
   const total = Math.max(1, durationMs);
   const pct = (ms: number) =>
@@ -341,14 +345,14 @@ export function PunchlineClipSelector({
     <div className="punchline-clip-selector">
       <div className="punchline-clip-readout">
         <div className="punchline-clip-times">
-          <span className="punchline-clip-time-label">Start</span>
+          <span className="punchline-clip-time-label">{t("clip.start")}</span>
           <span className="punchline-clip-time-value">
             {formatClipTime(value.startMs)}
           </span>
           <span className="punchline-clip-arrow" aria-hidden="true">
             →
           </span>
-          <span className="punchline-clip-time-label">End</span>
+          <span className="punchline-clip-time-label">{t("clip.end")}</span>
           <span className="punchline-clip-time-value">
             {formatClipTime(value.endMs)}
           </span>
@@ -366,7 +370,7 @@ export function PunchlineClipSelector({
         className="punchline-clip-track"
         ref={trackRef}
         role="group"
-        aria-label="Clip range on the vocals stem"
+        aria-label={t("clip.rangeAria")}
       >
         <div
           className="punchline-clip-band"
@@ -386,7 +390,7 @@ export function PunchlineClipSelector({
           style={{ left: `${startPct}%` }}
           role="slider"
           tabIndex={0}
-          aria-label="Clip start"
+          aria-label={t("clip.startAria")}
           aria-valuemin={0}
           aria-valuemax={durationMs}
           aria-valuenow={value.startMs}
@@ -404,7 +408,7 @@ export function PunchlineClipSelector({
           style={{ left: `${endPct}%` }}
           role="slider"
           tabIndex={0}
-          aria-label="Clip end"
+          aria-label={t("clip.endAria")}
           aria-valuemin={0}
           aria-valuemax={durationMs}
           aria-valuenow={value.endMs}
@@ -420,11 +424,11 @@ export function PunchlineClipSelector({
 
       <div className="punchline-clip-steppers">
         <div className="punchline-clip-stepper">
-          <span className="punchline-clip-stepper-label">Start</span>
+          <span className="punchline-clip-stepper-label">{t("clip.start")}</span>
           <button
             type="button"
             className="punchline-clip-step-btn"
-            aria-label="Move start earlier"
+            aria-label={t("clip.startEarlier")}
             onClick={() => setStart(value.startMs - NUDGE_MS)}
           >
             −
@@ -432,18 +436,18 @@ export function PunchlineClipSelector({
           <button
             type="button"
             className="punchline-clip-step-btn"
-            aria-label="Move start later"
+            aria-label={t("clip.startLater")}
             onClick={() => setStart(value.startMs + NUDGE_MS)}
           >
             +
           </button>
         </div>
         <div className="punchline-clip-stepper">
-          <span className="punchline-clip-stepper-label">End</span>
+          <span className="punchline-clip-stepper-label">{t("clip.end")}</span>
           <button
             type="button"
             className="punchline-clip-step-btn"
-            aria-label="Move end earlier"
+            aria-label={t("clip.endEarlier")}
             onClick={() => setEnd(value.endMs - NUDGE_MS)}
           >
             −
@@ -451,7 +455,7 @@ export function PunchlineClipSelector({
           <button
             type="button"
             className="punchline-clip-step-btn"
-            aria-label="Move end later"
+            aria-label={t("clip.endLater")}
             onClick={() => setEnd(value.endMs + NUDGE_MS)}
           >
             +
@@ -461,7 +465,7 @@ export function PunchlineClipSelector({
 
       {!validation.valid && validation.reason && (
         <p className="punchline-clip-validation" role="alert">
-          {validation.reason}
+          {say(validation.reason)}
         </p>
       )}
 
@@ -475,14 +479,14 @@ export function PunchlineClipSelector({
           title={
             !validation.valid && !playing
               ? validation.reason
-              : "Preview the selected range"
+              : t("clip.previewTitle")
           }
         >
-          {playing ? "■ Stop" : "▶ Preview range"}
+          {playing ? t("stop") : t("clip.preview")}
         </button>
         {!validation.valid && !playing && (
           <span className="punchline-clip-preview-hint">
-            Fix the selection to preview.
+            {t("clip.fix")}
           </span>
         )}
         {previewError && (

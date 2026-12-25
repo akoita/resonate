@@ -145,8 +145,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Group", "Items"],
             rows: [
-              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems and Community. In December and January, Resonance joins after Library."],
-              ["For artists", "Upload, My catalog (your own releases), Listings and Analytics, with creating music with AI last."],
+              ["Everyone", "Home, Catalog (everything published on Resonate), AI DJ, Player, Library (your playlists are inside), Sonic Radar once it has discoveries, Shows, Drops, Crates & Stems, Community and, last, Create with AI. In December and January, Resonance joins after Library."],
+              ["For artists", "Upload, My catalog (your own releases), Listings and Analytics."],
               ["At the bottom", "Settings and this User Guide."],
             ],
           },
@@ -166,7 +166,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English.",
+            text: "Resonate follows your browser's language: English, or French as a preview. Some screens and this guide are still in English, and Steer the DJ and Ask the DJ understand English only.",
           },
           {
             kind: "steps",
@@ -555,7 +555,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Admins and operators can open Users in the sidebar. Admins can also suspend or close an account from a person's record; operators can read everything but cannot change an account. Anyone else sees a message that the page is for admins and operators only.",
+            text: "Admins and operators can open Users in the sidebar. Admins can also suspend or close an account from a person's record; operators can read everything but cannot change an account. For anyone else, staff pages don't exist: the address shows Page not found.",
           },
           {
             kind: "callout",
@@ -980,11 +980,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "sign-in-and-lost-device",
     title: "Sign in on any device, and if you lose one",
     summary:
-      "How the sign-in window works, how to keep several accounts apart, how to add email sign-in to a passkey account, and what to do when a device is lost.",
+      "How the sign-in window works, how to keep several accounts apart, how to add, change or remove email sign-in on a passkey account, and what to do when a device is lost.",
     category: "account",
     audiences: ["everyone"],
     status: "partial",
-    keywords: ["sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
+    keywords: ["change email sign-in", "remove email sign-in", "replace email", "lost mailbox", "sign in", "log in", "lost device", "lost phone", "stolen phone", "lost passkey", "new phone", "new device", "new laptop", "recover account", "recovery", "account recovery", "locked out", "can't sign in", "email code", "sign-in code", "passkey", "several accounts", "two accounts", "switch account", "another account", "forget this account", "shared computer", "add email sign-in", "sign-in methods", "second way in"],
     sections: [
       {
         id: "ways-in",
@@ -1103,6 +1103,31 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "change-email",
+        heading: "Change or remove the email way in",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "On a passkey account, your passkey approves any change to the email way in. Sign in with your passkey first, then open Settings → Sign-in methods.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Use another email", description: "Your passkey removes the current address, then you add the new one as in Add email sign-in. Until you finish, your passkey is the only way in." },
+              { term: "Remove email sign-in", description: "The code stops opening your account and your passkey becomes the only way in." },
+            ],
+          },
+          {
+            kind: "list",
+            items: [
+              "Each change takes one approval with your passkey and up to a minute. Keep the page open.",
+              "We send you a notice for every change, so you would notice one you did not make.",
+              "Lost the mailbox? Sign in with your passkey and choose Use another email.",
+            ],
+          },
+        ],
+      },
+      {
         id: "new-device",
         heading: "Signing in on a new device",
         blocks: [
@@ -1147,7 +1172,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Replacing a lost passkey, or removing or changing the email way in. These will come with a waiting period and a notice, so nobody can swap your ways in unnoticed.",
+              "A waiting period before a change to your ways in takes effect, with a way to cancel it. For now a change applies at once, and you get a notice.",
               "Signing out other devices from Settings.",
               "Google sign-in.",
               "Quick checkout when signed in with email. The standard checkout works.",
@@ -1157,7 +1182,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
     ],
     appLinks: [
-      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in and add email sign-in." },
+      { label: "Sign-in methods", href: "/settings?section=sign-in", description: "See your ways in, and add, change or remove email sign-in." },
       { label: "Email notices", href: "/settings?section=email", description: "The address for required notices, separate from sign-in." },
     ],
     related: ["getting-started", "smart-wallet", "troubleshooting"],
@@ -1213,7 +1238,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "No welcome money yet?",
-            text: "Press Get my test money on the Wallet page. If the day's welcome money has all been handed out, try again the next day.",
+            text: "Press Get my test money on the Wallet page. If you publish first, Resonate gets it for you before it records your release. If the day's welcome money has all been handed out, try again the next day or follow the steps on the page to get some yourself, for free.",
           },
           {
             kind: "paragraph",
@@ -1232,8 +1257,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "callout",
             tone: "note",
-            title: "Network fees are usually covered",
-            text: "Resonate sponsors the small network fee ('gas') for most actions, so you can transact without holding a separate fee token.",
+            title: "Network fees",
+            text: "Some actions, such as publishing a release, cost a small network fee. On the preview, your free test money covers it. If your account runs out, the page tells you and shows how to get more.",
           },
         ],
       },
@@ -1257,7 +1282,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Artists also see their content-protection stakes: funds locked to back the authenticity of their releases. Each row shows the deposit in the currency paid (usually a stablecoin such as USDC), when it was placed, and its status. See Rights & content protection.",
+            text: "Once you have placed a stake on a release, My Stakes appears here: funds locked to back the authenticity of your music. Each row shows the deposit in the currency paid (usually a stablecoin such as USDC), when it was placed, and its status. See Rights & content protection.",
           },
           {
             kind: "list",
@@ -1306,7 +1331,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "A featured Shows campaign, or an invitation to start one when none is open for pledges.",
+              "Play: one tap starts a short set from the artists on Resonate, with or without an account. The covers are the songs it plays, and the set changes a little every day.",
+              "When a show is open for pledges, it leads, with Play beside it.",
               "The Tuner: genre and mood chips with a small energy meter.",
               "Your personalized feed: shelves such as Because you save a lot of Afrobeat, New from artists you play and Trending in your genre.",
             ],
@@ -1386,8 +1412,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Plays come from the same history as Your listening, so they appear only if you let Resonate remember your plays. Files from your own device never show.",
-              "Pages you open are remembered in this browser only, never sent to Resonate.",
-              "Clear empties the row on this device. To forget your plays everywhere, reset Taste Memory in Settings.",
+              "The row is the same on every device you sign in to, usually within half a minute. If you don't let Resonate remember your plays, the pages you open stay in this browser.",
+              "Clear empties the row on all your devices. To forget your plays too, reset Taste Memory in Settings.",
               "With nothing played or opened yet, the row stays hidden.",
             ],
           },
@@ -1546,6 +1572,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "release-page",
+        heading: "On a release or artist page",
+        blocks: [
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play, Save, Share", description: "First under the title. Save keeps the release in your library, once you are signed in; Share opens your channels and a link to copy. Queue and Add to playlist sit beside them." },
+              { term: "The artist's note", description: "Their words about the opening track or, without one, from their profile." },
+              { term: "Credits and More by", description: "Below the tracks: label, date and songwriters, then the artist's other releases." },
+              { term: "About this release", description: "One plain line on the rights. Open See every detail for each signal, and use Report this release if something is wrong." },
+              { term: "Artist page", description: "Play and Follow, the artist's first tracks, then every release. The tracks are headed Popular when people are playing them now." },
+            ],
+          },
+        ],
+      },
+      {
         id: "ai-disclosure",
         heading: "Understanding AI labels",
         blocks: [
@@ -1585,7 +1627,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Fully AI-generated tracks are", "Where"],
             rows: [
-              ["Available", "Catalog, search, artist pages, playlists, direct links and playback."],
+              ["Available", "Search, artist pages, playlists, direct links and playback."],
+              ["Hidden unless you ask", "Home and the catalog. Turn on Show AI-generated music in Settings → Taste memory to see them there."],
               ["Left out", "Personalized recommendations, AI DJ picks, Trending and the activity that ranks Top Artists."],
               ["Never sold or paid", "No Buy, List or price controls, no marketplace listing, stem sale, paid licence or payout. Their stems show Not for sale."],
             ],
@@ -1618,7 +1661,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Play any track and use the Now Playing console to manage a fair persistent queue, mute or go immersive, save tracks, inspect stems, and take available actions.",
     category: "discover",
     audiences: ["listener"],
-    keywords: ["A–B", "passage", "finite repeats", "set repeats", "select", "multi-select", "select several tracks", "shift click", "range", "loop these", "bulk", "save queue", "play", "player", "now playing", "queue", "shuffle", "mute", "fullscreen", "immersive", "controls", "keyboard", "screen reader", "accessibility", "stem", "listen", "playback", "saved", "live sync", "shows", "campaign", "support a show", "ai-assisted", "ai-generated", "ai disclosure", "badge", "share", "broadcast signal", "ai dj queue", "steer", "outside your request", "picked by your ai dj", "add to queue", "play next", "queue from catalog", "album", "go to album", "go to artist", "dock", "undock", "minimize", "fold the dock", "hide the queue", "queue chip", "move console", "float", "console layout", "session dock", "session", "capsule", "drag and drop", "drag to queue", "drop", "play now", "up next", "later", "every page", "reorder queue", "move in queue", "insert", "playlists tab", "pause playlist", "resume", "play all", "lock screen", "notification controls", "headphone buttons", "media keys", "car controls", "offline", "no connection", "home screen", "ask the dj", "about this track", "credits", "key", "measured tempo", "not known yet", "artist note"],
+    keywords: ["A–B", "passage", "finite repeats", "set repeats", "select", "multi-select", "select several tracks", "shift click", "range", "loop these", "bulk", "save queue", "play", "player", "now playing", "queue", "shuffle", "mute", "fullscreen", "full screen", "immersive", "visualizer", "stems", "solo", "hear one part", "controls", "keyboard", "screen reader", "accessibility", "stem", "listen", "playback", "saved", "live sync", "shows", "campaign", "support a show", "ai-assisted", "ai-generated", "ai disclosure", "badge", "share", "broadcast signal", "ai dj queue", "steer", "outside your request", "picked by your ai dj", "add to queue", "play next", "queue from catalog", "album", "go to album", "go to artist", "dock", "undock", "minimize", "fold the dock", "hide the queue", "queue chip", "move console", "float", "console layout", "session dock", "session", "capsule", "drag and drop", "drag to queue", "drop", "play now", "up next", "later", "every page", "reorder queue", "move in queue", "insert", "playlists tab", "pause playlist", "resume", "play all", "lock screen", "notification controls", "headphone buttons", "media keys", "car controls", "offline", "no connection", "home screen", "ask the dj", "about this track", "credits", "key", "measured tempo", "not known yet", "artist note"],
     sections: [
       {
         id: "playing",
@@ -1662,8 +1705,42 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Your lock screen, notifications, headphone and car buttons, and keyboard media keys show the track and cover. They play, pause, skip and seek.",
+              "On a computer, in Chrome, Edge or the desktop app, Open the mini player keeps a small player on top of your other windows. See The Resonate desktop app.",
               "Added Resonate to your home screen? Opened without a connection, it shows a short You're offline page and reloads by itself once you're back online.",
             ],
+          },
+        ],
+      },
+      {
+        id: "song-parts",
+        heading: "See and hear a song's parts",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Choose Full screen under the title. Voice, drums, bass and everything else each have their own moving shape, in the colours of the cover. What comes next arrives from the right.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/song-stage.png`,
+              alt: "The full-screen player for Glass Rivers by Aya Lune: small cover and title at the top, then four rows labelled Voice, Drums, Bass and Everything else, each with its own shape in a colour from the cover.",
+              caption: "Each shape is as big as that part is loud.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Hold a shape", description: "Hear that part alone. Let go and the song comes back. On a keyboard, hold Space or Enter." },
+              { term: "Tap a shape", description: "Keep it alone until you tap again." },
+              { term: "Stay still", description: "The controls step aside after a few seconds. Move, tap or press a key to bring them back, and Escape to leave." },
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "New songs show their cover until their parts are measured, a few minutes after they go live. Your own files always do.",
           },
         ],
       },
@@ -1802,7 +1879,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "In the dock, select a queue row to play it, its × to remove it, or the expand button to open the full player.",
               "On a phone, the console stays under the artwork and only minimize applies. Tap the queue count on the player bar to slide up your session.",
-              "Open immersive mode from the Player for artwork, details, controls, volume and the queue. Leave it with its control or Escape without losing your place.",
               "Select the sound icon to mute, and again to restore your volume.",
             ],
           },
@@ -1887,7 +1963,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Steer, in the strip, opens Now & Up next on the AI DJ page, where you can Skip, say Not this or ask for More like this.",
               "Each DJ pick has a small sparkle mark. Hover or focus it to read why it was chosen; screen readers announce the same reason.",
-              "Outside your request appears only when you turned on Fill with similar sounds and the catalog ran out of matches, so the DJ added a similar track. Unmarked picks matched, or the session had no filters.",
+              "Outside your request marks a track your DJ added when matches ran out: a similar one if you turned on Fill with similar sounds, or the nearest energy when nothing has the one you asked for. Unmarked picks matched, or the session had no filters.",
               "Tracks you added yourself carry no mark. The strip and marks go once you stop the session or none of its picks are left.",
             ],
           },
@@ -1971,10 +2047,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "Open AI DJ in the sidebar, right under Catalog, and sign in if asked.",
-              "The first time, give your DJ a name and choose your vibes. You can change both later in Settings → AI DJ.",
-              "Tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
+              "The first time, tap a moment, such as Discover something new, Focus or Late night, or type a few words and press Play. The music starts, with nothing to set up.",
+              "After that, tap a starter, or type what the session is for under What's this session for? and press Start session. Enter does the same; Shift+Enter adds a line.",
               "The first tracks play within seconds. Browse anywhere in the app: your DJ adds picks as the queue runs low.",
-              "Press Stop Session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
+              "Press Stop session, next to your DJ's name, to stop adding picks. What is already in your queue stays.",
             ],
           },
           { kind: "subheading", text: "Good to know" },
@@ -1982,15 +2058,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Home's Your AI DJ card opens the same page. A moment on the card, such as Focus, Chill or Late night, starts that session right away. So do the Home tuner and feed prompts.",
+              "Your DJ says in one sentence why it opened with the first track. The sentence goes once that track ends.",
+              "Name your DJ and choose its vibes whenever you like, in Settings → AI DJ. The page offers it after your first session.",
+              "Signed out, the page has a short set you can play without an account.",
               "Start without choosing anything and your DJ starts from Right now, or from your saved vibes. The page shows those vibes with an Edit link.",
               "What you type or choose steers this session only. Your saved vibes in Settings → AI DJ stay as they are.",
               "Once a session is live, Start session becomes Update session.",
               "Before a session starts, Resume restarts your last session's starter or filters in one tap. It is not offered for My Mix or a session started from a track, artist or playlist.",
-              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session History shows it as ended. A session left open in a closed tab never blocks you.",
+              "You have one session at a time. Starting a new one, on any device, ends the last one, and Session history shows it as ended. A session left open in a closed tab never blocks you.",
               "Explicit tracks are left out by default. Turn on Include explicit tracks under Fine-tune. It is saved to your DJ and applies from the next pick.",
             ],
           },
-          { kind: "subheading", text: "If something goes wrong" },
+        ],
+      },
+      {
+        id: "session-problems",
+        heading: "If a session doesn't go as expected",
+        blocks: [
           {
             kind: "table",
             columns: ["You see", "What it means"],
@@ -2017,7 +2101,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               ["How your DJ picks", "Under the title", "The rules your DJ follows."],
               ["What's this session for?", "Left column", "Starters, the session box, filter chips and Fine-tune."],
               ["Now & Up next", "Right column, stays in view as you scroll", "Your DJ's status, the track playing, the next picks, Ask the DJ and About this track."],
-              ["Session History", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
+              ["Session history", "Below both", "Your recent sessions, and how many sessions and tracks your DJ has picked in total."],
             ],
           },
           { kind: "paragraph", text: "On a phone the columns stack." },
@@ -2106,6 +2190,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Fine-tune also holds Tempo, Discovery, Include explicit tracks and Fill with similar sounds (see below).",
               "While a session is live, editing a chip re-plans your DJ's unplayed picks. Tracks you heard, the one playing and anything you queued yourself stay. Rapid edits re-plan once; Update session applies what you typed straight away.",
               "Didn't catch lists words your DJ couldn't turn into a filter, including artists who aren't on Resonate. Rephrase them, or name a genre.",
+              "You can name a region or a style, such as african music, salsa or songs from Senegal. A country widens to its region: Senegal plays African music.",
               "Not used for listening lists things that don't apply to a session, such as a key, stems, a license, a price or verified human artists only. They have no effect.",
             ],
           },
@@ -2231,13 +2316,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "definitions",
             items: [
               { term: "Skip", description: "Plays the next pick." },
-              { term: "Not this", description: "Removes the track and asks your DJ for a replacement. That track won't come back this session." },
+              { term: "Not this", description: "Removes the track and puts one new pick in its place. That track won't come back this session." },
               { term: "More like this", description: "Swaps the unplayed picks for tracks close in sound to this one. The track you chose stays queued." },
             ],
           },
           {
             kind: "list",
             items: [
+              "Your DJ adds more picks as the queue runs low. If it has run out or can't be reached, a message says so, and it tries again after a connection problem.",
+              "If the music ran out first, new picks start by themselves. After five minutes of silence a message tells you they are ready instead: press Next.",
               "Your reactions count from the next pick. Your DJ leans away from the genres and artists you skip or reject, and toward what you save or play to the end. The pull fades a little with each pick.",
               "A pick shaped this way says so: Less like the tracks you skipped, or More like what you saved.",
               "The buttons pause briefly while your DJ answers. Press too fast and a short note appears; your music keeps playing.",
@@ -2314,11 +2401,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Only a mood, energy or tempo? Your DJ searches every genre for tracks that fit. A clear opposite, such as a high-energy track for a calm session, is left out even if it suits your taste, as is a track with no such information.",
-              "Tracks Home showed you but you didn't play don't count against a match. A track you played recently only moves a little down.",
+              "A track you played recently only moves a little down.",
               "It never repeats a track in the same session.",
-              "Fewer matches than a full set means a shorter set, and the line under your filters says so. Nothing unrelated is added.",
+              "Fewer matches than a full set means a shorter set, and the line under your filters says so.",
+              "Nothing has the energy you asked for? Your DJ plays the nearest, such as the calmest tracks in the catalog for Focus, marked Outside your request.",
               "Variety: at most two tracks per artist at a time. When only a few tracks match, your DJ may play a third by the same artist, and says the catalog has few matches.",
-              "If nothing matches, or you have heard every match, your DJ says so instead of playing something unrelated.",
+              "If nothing fits or every match has played, your DJ says so.",
             ],
           },
           {
@@ -2477,11 +2565,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       {
         id: "session-history",
-        heading: "Session History",
+        heading: "Session history",
         blocks: [
           {
             kind: "paragraph",
-            text: "Session History on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
+            text: "Session history on the AI DJ page shows your three most recent sessions; See all shows the rest of the recent list. The totals count every session you have had.",
           },
           {
             kind: "list",
@@ -2924,7 +3012,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               { term: "1. What you say comes first", description: "If you hide a genre, a mood or an artist, it stays hidden, whatever else the engine thinks. Things you asked to see less of are ranked lower." },
               { term: "2. No fully AI-generated tracks unless you ask", description: "Music that is entirely AI-generated is left out of your recommendations unless you explicitly asked for AI music. Tracks with some AI assistance keep their disclosure label." },
-              { term: "3. Room for new artists", description: "About one pick in five (and at least one per page or session) is reserved for a verified human artist you have never played, chosen because they sound close to your taste. These picks say \"Discovery pick\"." },
+              { term: "3. Room for new artists", description: "About one pick in five (and at least one per page or session) is reserved for a verified human artist you have never played, close to your taste once your DJ knows it. These picks say \"Discovery pick\"." },
               { term: "4. Variety", description: "You get at most two tracks by the same artist per page, or per ten tracks in an AI DJ session." },
               { term: "5. Every pick says why", description: "Each recommendation carries a short reason, such as a vibe you chose, your learned taste, or a discovery pick. Reasons describe your taste in general and never list another listener's history." },
               { term: "6. Ranking is never for sale", description: "Nobody can pay to move a track up. Having stems for sale, a promotion or a partnership never changes where a track appears in your recommendations." },
@@ -3014,7 +3102,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "Your history, your choice",
-            text: "The page is built from the plays you let Resonate remember. If usage measurement is off, new plays are not remembered and the page says so. Resetting your taste memory also starts this page fresh. See Settings & privacy controls.",
+            text: "The page is built from the plays you let Resonate remember. If usage measurement is off, new plays are not remembered, and the empty page says so and lets you turn it on there. Resetting your taste memory also starts this page fresh. See Settings & privacy controls.",
           },
         ],
       },
@@ -3223,7 +3311,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Save tracks to your library, find the stems you bought, organize them into playlists, and share a playlist publicly — by link or in the global catalog.",
     category: "library",
     audiences: ["listener", "producer"],
-    keywords: ["library", "playlist", "save", "remove", "bulk remove", "collection", "share", "public playlist", "folders", "favorites", "discover", "catalog", "stems", "my stems", "purchased stems", "my purchases", "license", "remix-ready", "upgrade", "local files", "my music folder", "another device", "on another device", "other devices", "sync", "add folder here", "my file", "edit album", "look up details", "musicbrainz", "album art", "cover", "file location"],
+    keywords: ["library", "playlist", "save", "remove", "bulk remove", "collection", "share", "public playlist", "folders", "favorites", "discover", "catalog", "stems", "my stems", "purchased stems", "my purchases", "license", "remix-ready", "upgrade", "local files", "my music folder", "another device", "on another device", "other devices", "all my devices", "upload my music", "add music", "my mp3", "phone", "import", "sync", "add folder here", "my file", "edit album", "look up details", "musicbrainz", "album art", "cover", "file location"],
     sections: [
       {
         id: "library",
@@ -3274,12 +3362,60 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
-        id: "your-own-files",
-        heading: "Add your own music files",
+        id: "own-music-everywhere",
+        heading: "Play your own music on all your devices",
         blocks: [
           {
             kind: "paragraph",
-            text: "You can add music from your computer. Resonate plays each file from its folder; it never uploads or copies your audio, and never publishes it. Putting music on Resonate for others is something only artists do, through a release.",
+            text: "Add songs you own and play them on your phone, tablet and computer, next to everything else in your library. You can keep 10 hours of music this way, about 150 songs. Only you can hear them.",
+          },
+          {
+            kind: "steps",
+            items: [
+              "In your Library, choose Add music, on a phone or a computer, in any browser.",
+              "Choose files, tick the box to confirm they are yours, and choose Add songs.",
+              "Leave the tab open while they are sent. Each song plays on all your devices a minute or two later.",
+            ],
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/library-add-music.png`,
+              alt: "The Add your music window with three songs chosen, a bar showing how many of the 10 hours are used, and a box to confirm the songs come from your own files.",
+              caption: "The bar shows how much of your 10 hours is used.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play on all my devices", description: "In the menu of a song or album from a folder on this computer. Does the same without choosing the files again." },
+              { term: "On all my devices", description: "The badge of a song that plays everywhere. On a phone you see only its cloud." },
+              { term: "Keep on this device only", description: "In the same menu. Deletes the online copy and gives its time back. The file on this device stays." },
+            ],
+          },
+          { kind: "subheading", text: "Good to know" },
+          {
+            kind: "list",
+            items: [
+              "Keep your original files. Resonate stores a copy for listening, not a backup, and you can't download it.",
+              "Removing a song from your library deletes its online copy too.",
+              "When an artist has released one of your songs here, your Library says so. Choose See them, then Save to library: playing their version counts for them. Your own file stays.",
+              "Files can be MP3, M4A, AAC, FLAC, WAV, AIFF, OGG, Opus or WMA, up to 200 MB and 3 hours each. Files protected against copying can't be added.",
+              "Lost the connection? Sending continues when it is back. If you closed the tab, add the same file again within a day and it picks up where it stopped.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "your-own-files",
+        heading: "Add a music folder from your computer",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "For a large collection, add its folder: there is no limit, and nothing is sent to Resonate unless you choose Play on all my devices. The songs play from the folder, on this computer.",
           },
           {
             kind: "steps",
@@ -3299,7 +3435,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Your list of files follows your account; the audio stays on disk. A file plays on any device where you add its folder, matched by its place in the folder and its size.",
+              "Your list of files follows your account; the audio stays on disk. To hear a song elsewhere, choose Play on all my devices in its menu, or add the same folder on the other device.",
               "On a device without the folder, those files are hidden. A note above your tracks says how many and which folder; choose Add folder there to play them.",
               "To see them anyway, turn on Show them greyed out (or Show files that are not on this device in Settings › Library). They show greyed out, marked On another device.",
               "Playlists always keep them in place, greyed out, so nothing goes missing.",
@@ -3315,7 +3451,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "list",
             items: [
-              "Your files carry a My file badge. The All / Resonate / My files filter above your tracks shows one kind at a time.",
+              "Files from a folder carry a My file badge. The All / Resonate / My files filter above your tracks shows one kind at a time.",
               "Resonate reads each file's tags when you add it, including track and disc numbers (albums play in that order), label, composer, producer and the ℗ line.",
               "A file without tags is named from its file and folder names. A cover image in the folder, such as Folder.jpg or cover.jpg, becomes its artwork.",
               "File location, in the track menu, shows where the file is and opens its folder.",
@@ -3340,7 +3476,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Your own files are private",
-            text: "Playing your own files never counts as a play, never pays or ranks an artist, and doesn't shape what the AI DJ learns about your taste.",
+            text: "Nobody else can find or play them. Playing your own files never counts as a play, never pays or ranks an artist, and doesn't shape what the AI DJ learns about your taste. Putting music on Resonate for others is something artists do, through a release.",
           },
         ],
       },
@@ -3932,10 +4068,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     surfaces: ["aiGeneration"],
     title: "Create music with AI",
     summary:
-      "Generate original tracks from a text prompt and publish them to your catalog, with AI provenance recorded automatically.",
+      "Generate original tracks from a text prompt to keep, play and share. Open to listeners and artists, with every track labelled AI-generated.",
     category: "create",
-    audiences: ["artist"],
-    keywords: ["create", "generate", "ai music", "lyria", "live session", "live music", "realtime", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated"],
+    audiences: ["listener", "artist"],
+    keywords: ["create", "generate", "ai music", "lyria", "live session", "live music", "realtime", "prompt", "text to music", "publish", "generation", "credits", "usage", "billing", "plan", "artist pro", "subscription", "subscribe", "manage billing", "payment failed", "stripe", "cancel subscription", "close account", "suspended billing", "buy credits", "credit pack", "top up", "vat", "euro", "eur", "currency", "tax", "billing address", "prices", "receipt", "refund", "allowance", "monthly allowance", "sell ai music", "ai music payouts", "monetize ai", "not for sale", "fully ai-generated", "listener", "18", "adult", "age"],
     sections: [
       {
         id: "generate",
@@ -3944,7 +4080,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open Create with AI (in the artist tools of the sidebar) and sign in if needed.",
+              "Open Create with AI in the sidebar and sign in if needed. You don't need an artist profile.",
+              "The first time, confirm that you are 18 or older. You are asked once.",
               "Describe the music you want — genre, mood, instruments, tempo — and check the live credit quote.",
               "Pick a duration (30s up to 5 min) and any optional style presets.",
               "Generate, inspect the timestamped song plan, pick a section to refine if needed, or replay saved versions in Version History at $0.00.",
@@ -5376,7 +5513,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached"],
+    keywords: ["upload", "publish", "release", "stems", "separation", "credits", "featured artist", "mood tags", "metadata", "demucs", "ai-assisted", "ai-generated", "ai disclosure", "human-made", "contribution", "suggested tags", "genre tags", "descriptor", "edit tags", "correct tags", "track note", "artist note", "liner notes", "intro", "voice intro", "record intro", "suggest a draft", "drafting assistant", "suggested mood tags", "microphone", "genre families", "styles", "deposit", "no deposit", "upload limit", "upload limits", "limit reached", "draft", "drafts", "unfinished release", "save and close", "continue later"],
     sections: [
       {
         id: "upload",
@@ -5385,21 +5522,42 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open Upload and connect your account.",
-              "Add your audio file and cover art.",
-              "Resonate processes the track and separates it into stems (vocals, drums, bass, and more) automatically.",
+              "Open Upload and drop your song, or several for an EP or album. Resonate reads the title, artist, genre and cover saved in the file.",
+              "Check them, and tap the cover to change it. Artist on this release is the name listeners will see.",
+              "Say whether AI helped make each track.",
+              "Choose Publish. A passkey account confirms with its passkey; an email account may be asked for a new code. Keep the tab open until your files are sent.",
             ],
+          },
+          {
+            kind: "paragraph",
+            text: "You can then leave the page. Resonate separates each track into stems such as vocals, drums and bass, and a notification tells you when your release is live.",
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/upload.png`,
-              alt: "The Upload page with a 'Drop audio files here or browse' drop zone supporting MP3/WAV/FLAC/AIFF, and a Release Settings panel with release type, artwork, release title, primary artist, and genre fields plus a Publish release button.",
-              caption: "The upload studio: drop your audio on the left, fill in release details on the right.",
+              alt: "The Upload page after a song was dropped: the cover with a Change cover button beside the release title, artist and genre; below, the track with the question 'Did AI help make this track?' and Human-made chosen; then Track details, Add another track, More details and Publish.",
+              caption: "Drop a song, check what was read from it, answer the AI question and publish.",
               width: 1440,
-              height: 900,
+              height: 1160,
               source: LOCAL,
             },
+          },
+          {
+            kind: "list",
+            items: [
+              "More details holds the release type, date, label and moods.",
+              "Track details holds featured artists, ISRC, the explicit flag, and writers and publisher.",
+            ],
+          },
+          { kind: "subheading", text: "Finish a release later" },
+          {
+            kind: "list",
+            items: [
+              "Your release is saved as you fill it in, with its songs and cover. Leave the page, or choose Save and close.",
+              "Open Upload again and choose Continue under Unfinished releases. Delete removes the saved copy, never your original files.",
+              "Unfinished releases stay on the device and browser where you started them, for your account only. Clearing the browser's data removes them.",
+            ],
           },
         ],
       },
@@ -5409,7 +5567,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Before publishing a new upload, choose Human-made, AI-assisted, or Fully AI-generated for every track. For a multi-track release, you can apply one choice to all tracks and then adjust individual tracks.",
+            text: "Before publishing a new upload, choose Human-made, AI-assisted, or Fully AI-generated for every track. For a multi-track release, you can give the same answer for every track and then adjust individual tracks.",
           },
           {
             kind: "definitions",
@@ -5432,7 +5590,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "What a fully AI-generated declaration changes",
-            text: "The track can still appear in the catalog and Browse stems and can still be opened and played directly. It will carry an AI-generated label and will not be promoted in recommendations, AI DJ, Trending, or Top Artists.",
+            text: "The track stays on your artist page and in search, and can be opened and played directly. It carries an AI-generated label. Home and the catalog show it only to listeners who turned on Show AI-generated music, and recommendations, AI DJ, Trending and Top Artists never promote it.",
           },
           {
             kind: "callout",
@@ -5554,6 +5712,30 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
+        id: "live",
+        heading: "When your release is live",
+        blocks: [
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/release-live.png`,
+              alt: "The 'Your music is live' window for Glass Rivers by Aya Lune, with the cover, the song's waveform, a link with a Copy link button, sharing buttons and links to save a square or story image.",
+              caption: "Shown the first time you open a release that just went live.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Copy link", description: "Anyone who opens it can listen, without an account. In a chat it shows a picture of your release." },
+              { term: "Save an image", description: "Your cover and the real shape of your song, square for a post or tall for a story. Find both again under Share on the release page." },
+            ],
+          },
+        ],
+      },
+      {
         id: "publish",
         heading: "Rights & publishing",
         blocks: [
@@ -5565,13 +5747,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Deposits and upload limits",
-            text: "When publishing takes no Content Protection deposit, the Upload page's Content Protection card says No deposit, and your release is still attested.",
+            text: "When publishing takes no Content Protection deposit, the Upload page shows no deposit step, and your release is still attested. When it takes one, confirm the amount in the Refundable deposit box before you press Publish. You claim it back from the Wallet.",
           },
           {
             kind: "list",
             items: [
-              "Accounts not yet verified can then publish a limited number of releases and tracks per day and in total. The Upload page shows what's left and holds Publish if an upload would go over.",
+              "Accounts not yet verified can then publish a limited number of releases and tracks per day and in total. The Upload page tells you when you get close, and holds Publish if an upload would go over.",
               "Verified artists have no limits. Bringing a large catalog? Ask us to lift them for your account.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "Audio check",
+            text: "Every upload is compared with music already on Resonate, including re-encoded or trimmed copies. If your account is not verified yet, your release stays private until the check passes, usually within minutes. You can still play it yourself.",
+          },
+          {
+            kind: "list",
+            items: [
+              "A match with another artist's track, or with a work removed after a rights complaint, sends the release to review.",
+              "If the check cannot run, processing fails and you can try again.",
             ],
           },
           {
@@ -5605,7 +5800,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Record who wrote each song, who publishes it, its work code and whether it is a cover or uses samples. For operators: the usage report.",
     category: "artists",
     audiences: ["artist", "operator"],
-    keywords: ["composition", "songwriter", "writer", "composer", "lyricist", "arranger", "publisher", "self-published", "iswc", "work code", "ipi", "society", "collecting society", "sacem", "prs", "ascap", "bmi", "cover", "sample", "split", "share", "usage report"],
+    keywords: ["composition", "songwriter", "writer", "composer", "lyricist", "arranger", "publisher", "self-published", "iswc", "work code", "ipi", "society", "collecting society", "sacem", "prs", "ascap", "bmi", "cover", "sample", "split", "share", "usage report", "reuse", "licence", "stems for sale", "counted plays"],
     sections: [
       {
         id: "why",
@@ -5629,7 +5824,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Shares are optional. If you enter one, give every writer a share, and make them add up to 100%.",
               "Name the publisher, or tick Self-published. Add the work code if the song has one.",
               "If the recording is a cover, or contains samples, tick the box and say what it covers or samples.",
-              "Choose Save. On a release with several tracks, Copy to all tracks fills the other tracks with the same writers and publisher. Work codes are not copied, because each song has its own.",
+              "If you want to sell stems or licences of the track, tick Everyone who owns this song agrees to licences for reuse. See Selling stems and licences below.",
+              "Choose Save. On a release with several tracks, Copy to all tracks fills the other tracks with the same writers and publisher. Work codes and the reuse agreement are not copied, because each song has its own.",
             ],
           },
           {
@@ -5637,6 +5833,30 @@ export const HELP_ARTICLES: HelpArticle[] = [
             tone: "tip",
             title: "Codes are checked",
             text: "A work code looks like T-123.456.789-0, and its last digit is a check digit, so a typo is caught. An IPI number has 9 to 11 digits.",
+          },
+        ],
+      },
+      {
+        id: "selling",
+        heading: "Selling stems and licences",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "A stem or a licence lets someone reuse your song as well as your recording. So the song's owners must agree: every co-writer and the publisher, if there is one.",
+          },
+          {
+            kind: "list",
+            items: [
+              "Tick Everyone who owns this song agrees to licences for reuse only if you own the whole song, or have the written agreement of every co-writer and publisher.",
+              "Covers and recordings with samples use someone else's song. They can be played, but their stems and licences are not sold.",
+              "For a remix, the songs it was made from need this agreement.",
+            ],
+          },
+          {
+            kind: "callout",
+            tone: "note",
+            title: "When Resonate checks it",
+            text: "Where the check is on, setting a price, listing a stem or selling to an assistant is refused until the track has its composition details and this agreement. The message says what to fix.",
           },
         ],
       },
@@ -5668,7 +5888,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Play counts include only listeners who allowed product analytics. Each download is recorded in the admin audit log.",
+            text: "Counted plays come from Resonate's own play records: a play counts after 30 seconds (or the whole of a shorter track), at most 10 times a day per listener and track, whatever the listener chose about analytics. Started and completed counts include only listeners who allowed product analytics. Each download is recorded in the admin audit log.",
           },
         ],
       },
@@ -5687,7 +5907,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "artists",
     audiences: ["artist"],
     status: "partial",
-    keywords: ["agreement", "participation agreement", "terms", "accept", "consent", "choices", "remix consent", "collectibles", "stems for sale", "ai", "ai remix", "approval", "withdraw consent", "history", "agents", "ai agents", "focus session", "licensing", "ai training"],
+    keywords: ["agreement", "participation agreement", "terms", "accept", "consent", "choices", "remix consent", "collectibles", "stems for sale", "ai", "ai remix", "approval", "withdraw consent", "history", "agents", "ai agents", "focus session", "licensing", "ai training", "manager", "label", "artists I manage", "my own music"],
     sections: [
       {
         id: "accept",
@@ -5695,13 +5915,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Before your first upload, Resonate shows the artist participation agreement and four choices about how your music may be used. Read it, set your choices, tick that you accept and select Accept and continue. Resonate keeps the version you accepted and the date.",
+            text: "Setting up a profile takes two short steps. First say whose music you upload, then add your name, with a picture, one line about you and a link if you like.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "My own music", description: "You are the artist. An upload suggests your artist name when the file does not name one, and you can change it there." },
+              { term: "Artists I manage", description: "You are a manager or a label. Your name is for your account, and you choose the artist listeners see on each release." },
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "Switch between the two in Settings → Artist. Music already uploaded doesn't change.",
+          },
+          {
+            kind: "paragraph",
+            text: "The second step is the artist participation agreement and four choices about how your music may be used. Read it, set your choices, tick that you accept and select Accept and continue. Resonate keeps the version you accepted and the date.",
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/artist-agreement.png`,
-              alt: "Step 2 of artist onboarding: the participation agreement in a scrolling box, four choices with tick boxes (remixing, stems as collectibles, asking before AI-assisted remixes are shared, AI use of your music), an I accept box and an Accept and continue button.",
+              alt: "Step 2 of artist setup: the participation agreement in a scrolling box, four choices with tick boxes (remixing, stems as collectibles, asking before AI-assisted remixes are shared, AI use of your music), a folded Agents and my music section that says what is on and off, an I accept box and an Accept and continue button.",
               caption: "Step 2 of setting up your artist profile.",
               width: 1440,
               height: 1400,
@@ -5753,7 +5988,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "AI agents, such as a listener's assistant or an agent helping someone make a video, can find music on Resonate. These choices decide what they may do with yours.",
+            text: "AI agents, such as a listener's assistant or an agent helping someone make a video, can find music on Resonate. These choices decide what they may do with yours. During setup they are folded, with what is on and off in view; open the section to change them.",
           },
           {
             kind: "definitions",
@@ -5809,7 +6044,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Open your artist page and, when you have access, you'll see an \"Edit profile\" button. Use it to set your profile image, a short bio, your website, and links to your social accounts (X, Instagram, TikTok, YouTube, SoundCloud). Other visitors see the page read-only.",
+            text: "Open your artist page and, when you have access, you'll see an \"Edit profile\" button. Use it to upload a picture (it is cropped to a square), or paste a picture link, and to set a short bio, your website, and links to your social accounts (X, Instagram, TikTok, YouTube, SoundCloud). Other visitors see the page read-only.",
           },
           {
             kind: "callout",
@@ -6581,6 +6816,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             text: "These signals answer different questions and are not interchangeable. Account trust can make a publishing route smoother, but every release keeps its own rights state.",
           },
           {
+            kind: "paragraph",
+            text: "On a release page, listeners read one plain line about the rights and open See every detail for the signals below. You see them all at once on your own releases.",
+          },
+          {
             kind: "definitions",
             items: [
               {
@@ -6913,7 +7152,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "tip",
             title: "Where to verify",
-            text: "Run the human-verification check on your artist profile (artist onboarding). If you open a campaign before you're eligible, the form shows exactly what's missing and the single step that unblocks it — so a submit never fails silently.",
+            text: "Run the human-verification check in Settings, Get paid, under Your artist payouts. If you open a campaign before you're eligible, the form shows exactly what's missing and the single step that unblocks it — so a submit never fails silently.",
           },
         ],
       },
@@ -7191,7 +7430,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Manage your profile, notifications, library sources, and exactly how your listening shapes recommendations.",
     category: "account",
     audiences: ["everyone", "listener"],
-    keywords: ["settings", "privacy", "profile", "notifications", "taste memory", "preferences", "opt out", "cohorts", "data", "taste edits", "more of this", "less of this", "tell us what you want", "declared taste"],
+    keywords: ["settings", "privacy", "profile", "notifications", "taste memory", "preferences", "opt out", "cohorts", "data", "taste edits", "more of this", "less of this", "tell us what you want", "declared taste", "show ai-generated music", "hide ai music"],
     sections: [
       {
         id: "taste-memory",
@@ -7205,6 +7444,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Opt in or out of social taste matching, and control city and scene discovery.",
+              "Turn on Show AI-generated music to see fully AI-generated releases in Home and the catalog. It is off by default, and the AI DJ, recommendations and charts never pick them either way.",
               "Choose whether AI DJ playback trains your taste. Turning it off also pauses learning from player starts, skips, completions, loops, library saves and removals, and playlist additions.",
               "Hide or downrank signals, or reset your taste inputs.",
             ],
@@ -7345,7 +7585,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The first time you sign in, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
+            text: "After you have looked around or listened for a little, Resonate asks one question: may we record how you use the app? If yes, we note which parts you use and when, such as starting a track, saving to your library, searching or opening a listing.",
           },
           {
             kind: "list",
@@ -7358,10 +7598,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "figure",
             figure: {
               src: `${SHOT}/analytics-consent-banner.png`,
-              alt: "The Resonate analytics consent banner explains optional usage measurement and gives equally prominent No, do not measure and Yes, measure my use buttons.",
-              caption: "The choice explains optional usage measurement and city demand. Saying no and saying yes have equal weight.",
-              width: 544,
-              height: 411,
+              alt: "The question May we measure how you use Resonate?, one sentence about what is recorded, a What this covers link, and two equal buttons: No, do not measure and Yes, measure my use.",
+              caption: "What this covers opens the full text. Saying no and saying yes have equal weight.",
+              width: 1064,
+              height: 153,
               source: LOCAL,
             },
           },
@@ -7387,7 +7627,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "No answer means no",
-            text: "Until you answer, nothing is recorded. The question waits at the bottom of the screen and does not get in your way — you can keep listening and browsing while you think about it — but it stays until you pick one, because permission only starts when you actively give it.",
+            text: "Until you answer, nothing is recorded. The question sits in a strip under the top bar and never covers the page, so you can keep listening and browsing. It stays until you pick an answer, because permission only starts when you actively give it.",
           },
         ],
       },
@@ -7733,7 +7973,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Ask the Resonate team for help, signed in or not, and see whether something is wrong with the service right now. For operators: answering requests and posting a service status.",
     category: "account",
     audiences: ["everyone", "operator"],
-    keywords: ["support", "help", "contact", "question", "problem", "stuck", "status", "outage", "down", "not working", "email us"],
+    keywords: ["support", "help", "contact", "feedback", "tell us", "opinion", "bug", "question", "problem", "stuck", "status", "outage", "down", "not working", "email us"],
     sections: [
       {
         id: "send-a-message",
@@ -7780,7 +8020,36 @@ export const HELP_ARTICLES: HelpArticle[] = [
           },
           {
             kind: "paragraph",
-            text: "Messages you send while signed in are part of your data download, and they are deleted if you delete your account.",
+            text: "Messages and feedback you send while signed in are part of your data download, and they are deleted if you delete your account.",
+          },
+        ],
+      },
+      {
+        id: "tell-us",
+        heading: "Tell us how a page feels",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Signed in, choose the speech bubble at the top of any page and tap Love it, Confusing or Broken. That sends it. Before you tap, you can add a few words or a picture.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/tell-us.png`,
+              alt: "The Tell us panel open under the top bar, with a box for words, a link to add a picture and three buttons: Love it, Confusing and Broken.",
+              caption: "Tapping a feeling sends it.",
+              width: 1440,
+              height: 900,
+              source: LOCAL,
+            },
+          },
+          {
+            kind: "list",
+            items: [
+              "We get your account, the kind of page and the app version, shown in the panel. Never which release was open or what you are listening to.",
+              "The team reads all of it but does not answer. If you need an answer, contact support.",
+              "Resonate may ask you itself after an AI DJ session or when your release goes live, at most once a week. Turn that off in Settings, under Help & tips.",
+            ],
           },
         ],
       },
@@ -7804,6 +8073,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Open Support Requests in the sidebar (operators and admins only). New requests are listed first.",
               "Read the message and answer from your own mailbox, using the reply address shown. If there is none, the person cannot be answered.",
+              "Choose Feedback at the top to read what people sent with Tell us, and pick a page to see everything about it.",
               "Choose Mark answered, or Mark closed if no answer is needed. Reopen a request if it needs more work.",
             ],
           },
@@ -7841,11 +8111,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "desktop-app",
     title: "The Resonate desktop app",
     summary:
-      "Run Resonate as a native desktop app with the same experience as the web, plus native windowing and downloads.",
+      "Resonate in its own window on Windows, macOS and Linux, with a mini player that stays on top of your other apps.",
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     status: "partial",
-    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "electron"],
+    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version", "taskbar", "dock", "minimize", "right-click"],
     sections: [
       {
         id: "about",
@@ -7853,17 +8123,111 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "The desktop app wraps the full Resonate experience in a native window, with proper handling of external links and downloads. It's a convenient way to keep Resonate open alongside your other tools.",
+            text: "Everything you do on the web, in a window of its own. Drag the top bar to move it. It opens again at the size and place you left it.",
+          },
+          {
+            kind: "figure",
+            figure: {
+              src: `${SHOT}/desktop-app.png`,
+              alt: "The Resonate desktop app: Back and Forward beside the page's name, the window buttons in the top bar, and the mini player over the bottom right corner with a cover, a title and play controls.",
+              caption: "The desktop app, with the mini player open.",
+              width: 1920,
+              height: 1200,
+              source: LOCAL,
+            },
           },
           {
             kind: "callout",
             tone: "note",
             title: "Still maturing",
-            text: "Installable builds are available. Code signing, notarization, and auto-update are still being finished, so follow the project's release notes for the latest packaged version.",
+            text: "This is an early version. If an update doesn't work, install the latest one from the download page.",
+          },
+        ],
+      },
+      {
+        id: "install",
+        heading: "Install it",
+        blocks: [
+          {
+            kind: "steps",
+            items: [
+              "Open the download page on your computer and choose Download. It picks the file for Windows, Mac or Linux.",
+              "Open the file. The download page shows the steps for your computer.",
+              "Your computer may warn you, because the app isn't signed yet. Only continue with a file from that page.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "update",
+        heading: "Update it",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "When a new version is ready, the app says so at the bottom of the window. Choose Update: the app downloads it, closes and opens again as the new version. On a Mac the button downloads the new version, and you install it over the old one. About Resonate shows the version you have.",
+          },
+        ],
+      },
+      {
+        id: "mini-player",
+        heading: "Use the mini player",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Choose Open the mini player beside the volume. A small window with the cover and controls stays on top while you work in other apps. On the web, Chrome and Edge on a computer have it too.",
+          },
+          {
+            kind: "definitions",
+            items: [
+              { term: "Play, previous, next and the bar", description: "The same as in the player. Drag the bar to move through the track." },
+              { term: "Show Resonate", description: "Brings the main window to the front (desktop app)." },
+              { term: "Close the mini player", description: "Closes the small window. The music keeps playing." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "minimized",
+        heading: "Control music while Resonate is minimized",
+        blocks: [
+          {
+            kind: "definitions",
+            items: [
+              { term: "Point at the taskbar icon (Windows)", description: "Shows the song's name, with previous, play or pause, and next. The icon's badge tells you if music is playing." },
+              { term: "Right-click the icon (Windows taskbar, Mac Dock)", description: "Play or pause, skip, open the mini player, or go back to something you played lately. On Windows this also works when Resonate is closed." },
+              { term: "Open the mini player when I minimize", description: "Off at first. Turn it on in Settings, under Desktop app: the mini player opens when you minimize during a song and closes when you come back." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "shortcuts",
+        heading: "Keyboard shortcuts",
+        blocks: [
+          {
+            kind: "table",
+            caption: "Desktop app shortcuts",
+            columns: ["To", "Windows and Linux", "macOS"],
+            rows: [
+              ["Open or close the mini player", "Ctrl + Shift + M", "Cmd + Shift + M"],
+              ["Go back or forward", "Alt + Left or Right", "Cmd + [ or ]"],
+              ["Reload", "Ctrl + R", "Cmd + R"],
+            ],
+          },
+        ],
+      },
+      {
+        id: "cant-reach",
+        heading: "If it says it can't reach Resonate",
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "Check your internet connection. The app keeps trying and opens by itself when Resonate answers. Choose Try again to check right away.",
           },
         ],
       },
     ],
+    appLinks: [{ label: "Download the desktop app", href: "/download", description: "For Windows, Mac and Linux." }],
     related: ["getting-started"],
   },
   {

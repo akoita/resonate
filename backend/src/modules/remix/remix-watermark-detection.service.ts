@@ -4,7 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleInit,
+  type OnModuleInit,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { Prisma, RemixWatermarkDetection } from "@prisma/client";

@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
-  OnModuleInit,
+  type OnModuleInit,
   Logger,
 } from "@nestjs/common";
 import { EventBus } from "../shared/event_bus";
@@ -1322,6 +1323,8 @@ export class ContractsService implements OnModuleInit {
           },
           update: {
             status: "FILED",
+            // ContentReported can arrive first, and it doesn't name the creator.
+            creatorAddr: event.creatorAddress?.toLowerCase(),
             counterStakeToken: counterStakePayment.paymentToken,
             counterStakeAssetId: counterStakePayment.paymentAssetId,
             counterStakeAssetSymbol: counterStakePayment.paymentAssetSymbol,
@@ -2492,7 +2495,8 @@ export class ContractsService implements OnModuleInit {
       : null;
     const creatorVerification = deriveCreatorVerificationStates({
       economicTier: tier,
-      humanVerificationStatus: curatorProfile?.humanVerification.status,
+      // The profile has already checked expiry and the provider.
+      humanVerificationStatus: curatorProfile?.humanVerification.verified ? "verified" : "unverified",
       humanVerifiedAt: curatorProfile?.humanVerification.verifiedAt
         ? new Date(curatorProfile.humanVerification.verifiedAt)
         : null,
@@ -3163,49 +3167,118 @@ export class ContractsService implements OnModuleInit {
 
   async createDispute(data: {
     tokenId: string;
+    /** Needed only when the token is attested on several chains; must match an attestation. */
+    chainId?: number | null;
     reporterAddr: string;
     evidenceURI?: string;
     counterStake: string;
     narrativeSummary?: string;
     primaryEvidence?: RightsEvidenceDraftInput;
-  }) {
-    // Look up creator from attestation
-    const attestation = await prisma.contentAttestation.findFirst({
-      where: { tokenId: data.tokenId },
+  }, options: {
+    /** Every address of the reporter's account: the reporting limit counts them together. */
+    accountAddresses?: Iterable<string>;
+  } = {}) {
+    // The attestation names the creator. Token ids repeat across chains.
+    const attestations = await prisma.contentAttestation.findMany({
+      where: { tokenId: data.tokenId, ...(data.chainId == null ? {} : { chainId: data.chainId }) },
+      take: 2,
     });
+    if (attestations.length > 1) {
+      throw new BadRequestException("This token exists on several chains: send its chainId");
+    }
+    const attestation = attestations[0];
+    if (!attestation && data.chainId != null) {
+      throw new BadRequestException("This token isn't registered on that chain");
+    }
 
     const evidenceURI =
       data.primaryEvidence?.sourceUrl?.trim() ||
       data.evidenceURI?.trim() ||
       "";
 
-    const dispute = await prisma.dispute.create({
-      data: {
-        tokenId: data.tokenId,
-        reporterAddr: data.reporterAddr.toLowerCase(),
-        creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
-        evidenceURI,
-        counterStake: data.counterStake || "0",
-        status: "filed",
-      },
+    // Checked before anything is saved, so a refused report leaves no trace.
+    const disputeId = randomUUID();
+    const bundle =
+      data.primaryEvidence && data.narrativeSummary
+        ? normalizeDisputeReportBundle(
+            {
+              tokenId: data.tokenId,
+              reporterAddr: data.reporterAddr,
+              counterStake: data.counterStake,
+              narrativeSummary: data.narrativeSummary,
+              primaryEvidence: data.primaryEvidence,
+            },
+            disputeId,
+          )
+        : null;
+
+    const reporter = data.reporterAddr.toLowerCase();
+    const accountAddresses = [
+      ...new Set([reporter, ...(options.accountAddresses ?? [])].map((address) => address.toLowerCase())),
+    ].sort();
+
+    await prisma.$transaction(async (db) => {
+      // Reports from one account are checked against the limit one at a time,
+      // so several sent at once cannot all pass on the same count. Locks are
+      // taken in address order, so overlapping accounts cannot deadlock.
+      for (const address of accountAddresses) {
+        await db.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('dispute-reporting-limit'), hashtext(${address}))::text AS locked`;
+      }
+      await this.curatorReputationService.assertCanFileDispute(reporter, { accountAddresses, db });
+
+      await db.dispute.create({
+        data: {
+          id: disputeId,
+          tokenId: data.tokenId,
+          reporterAddr: reporter,
+          creatorAddr: attestation?.attesterAddress?.toLowerCase() || "",
+          chainId: attestation?.chainId ?? null,
+          evidenceURI,
+          counterStake: data.counterStake || "0",
+          status: "filed",
+        },
+      });
+
+      if (bundle) {
+        await this.persistEvidenceBundle(bundle, { db });
+      }
     });
 
-    if (data.primaryEvidence && data.narrativeSummary) {
-      await this.persistEvidenceBundle(
-        normalizeDisputeReportBundle(
-          {
-            tokenId: data.tokenId,
-            reporterAddr: data.reporterAddr,
-            counterStake: data.counterStake,
-            narrativeSummary: data.narrativeSummary,
-            primaryEvidence: data.primaryEvidence,
-          },
-          dispute.id,
-        ),
-      );
-    }
+    return this.getDisputeById(disputeId);
+  }
 
-    return this.getDisputeById(dispute.id);
+  /** Refuses unless `address` is the dispute's reporter or creator, whichever `party` names. */
+  private async assertDisputeParty(
+    dispute: { reporterAddr: string; creatorAddr: string; tokenId: string; chainId: number | null },
+    party: string,
+    address: string,
+  ) {
+    const caller = address.toLowerCase();
+    if (party === "reporter" && dispute.reporterAddr.toLowerCase() === caller) return;
+    if (party === "creator") {
+      if (dispute.creatorAddr.toLowerCase() === caller) return;
+      // Some records are saved before their creator is known: the attestation names them.
+      if (!dispute.creatorAddr) {
+        const attested = await prisma.contentAttestation.count({
+          where: {
+            tokenId: dispute.tokenId,
+            attesterAddress: { equals: caller, mode: "insensitive" },
+            ...(dispute.chainId === null ? {} : { chainId: dispute.chainId }),
+          },
+        });
+        if (attested > 0) return;
+      }
+    }
+    throw new ForbiddenException("Only the reporter or the creator can add evidence to this dispute");
+  }
+
+  /** The same rule for an evidence bundle attached to a dispute. */
+  async assertCanAttachDisputeEvidence(disputeId: string, party: string, address: string) {
+    const dispute = await prisma.dispute.findUnique({ where: { id: disputeId } });
+    if (!dispute) {
+      throw new NotFoundException("Dispute not found");
+    }
+    await this.assertDisputeParty(dispute, party, address);
   }
 
   async submitDisputeEvidence(
@@ -3217,12 +3290,16 @@ export class ContractsService implements OnModuleInit {
       description?: string;
     },
   ) {
-    // Update dispute status to "evidence" if still "filed"
     const dispute = await prisma.dispute.findUnique({
       where: { id: disputeId },
     });
+    if (!dispute) {
+      throw new NotFoundException("Dispute not found");
+    }
+    await this.assertDisputeParty(dispute, data.party, data.submitter);
 
-    if (dispute && dispute.status === "filed") {
+    // Update dispute status to "evidence" if still "filed"
+    if (dispute.status === "filed") {
       await prisma.dispute.update({
         where: { id: disputeId },
         data: { status: "evidence" },
@@ -3402,20 +3479,17 @@ export class ContractsService implements OnModuleInit {
 
     const votedAt = new Date();
 
-    const [, updatedDispute] = await prismaDb.$transaction([
-      prismaDb.disputeJurorAssignment.update({
-        where: {
-          disputeId_jurorAddr: {
-            disputeId,
-            jurorAddr,
-          },
-        },
-        data: {
-          vote,
-          votedAt,
-        },
-      }),
-      prismaDb.dispute.update({
+    return prismaDb.$transaction(async (tx: any) => {
+      // Claiming the empty vote and counting it go together, so parallel
+      // requests from one juror still count once.
+      const claimed = await tx.disputeJurorAssignment.updateMany({
+        where: { disputeId, jurorAddr, vote: null },
+        data: { vote, votedAt },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException("Juror has already voted");
+      }
+      return tx.dispute.update({
         where: { id: disputeId },
         data: {
           status: "jury_voting",
@@ -3426,10 +3500,8 @@ export class ContractsService implements OnModuleInit {
           evidences: { orderBy: { createdAt: "asc" } },
           juryAssignments: { orderBy: { assignedAt: "asc" } },
         },
-      }),
-    ]);
-
-    return updatedDispute;
+      });
+    });
   }
 
   async finalizeJuryDecision(disputeId: string) {

@@ -209,6 +209,147 @@ class DemucsCpuFallbackTest(unittest.TestCase):
         self.assertEqual(stem_features["vocals"], {"schemaVersion": "stem-audio-features/v1"})
         self.assertEqual(results, {"vocals": "rel_test/trk_test/vocals.mp3"})
 
+    def test_separation_measurement_is_added_to_the_stem_only(self):
+        measured = {"vocals": {"levelDb": -3.0, "clarity": 0.9}}
+        with patch.object(main, "measure_separation", return_value=measured):
+            _, _, stem_features = self._run_separation_with_patched_features(
+                lambda path: {"schemaVersion": "stem-audio-features/v1"}
+            )
+
+        self.assertEqual(stem_features["vocals"]["separation"], measured["vocals"])
+        self.assertNotIn("separation", stem_features["original"])
+
+    def test_separation_measurement_failure_does_not_fail_the_track(self):
+        with patch.object(main, "measure_separation", side_effect=ValueError("bad")):
+            _, results, stem_features = self._run_separation_with_patched_features(
+                lambda path: {"schemaVersion": "stem-audio-features/v1"}
+            )
+
+        self.assertNotIn("separation", stem_features["vocals"])
+        self.assertEqual(results, {"vocals": "rel_test/trk_test/vocals.mp3"})
+
+
+class SeparationSettingsTest(unittest.TestCase):
+    def test_default_model_is_todays_and_the_other_one_is_opt_in(self):
+        self.assertEqual(main.separation_model(""), "htdemucs_6s")
+        self.assertEqual(main.separation_model(" SCNet-Large "), "scnet_large")
+        with self.assertRaises(ValueError):
+            main.separation_model("htdemucs_ft")
+        self.assertEqual(main.SEPARATION_MODEL, "htdemucs_6s")
+        self.assertEqual(main.SEPARATION_MODELS["scnet_large"], ("scnet-large", ("vocals", "drums", "bass", "other")))
+
+    def test_scnet_never_falls_back_to_cpu_unless_asked(self):
+        with patch.object(main, "demucs_devices_to_try", return_value=["cuda", "cpu"]):
+            self.assertEqual(main.separation_devices_to_try(), ["cuda", "cpu"])
+            with patch.object(main, "SEPARATION_MODEL", "scnet_large"):
+                self.assertEqual(main.separation_devices_to_try(), ["cuda"])
+        with (
+            patch.object(main, "SEPARATION_MODEL", "scnet_large"),
+            patch.object(main, "demucs_devices_to_try", return_value=["cpu"]),
+        ):
+            with self.assertRaises(RuntimeError):
+                main.separation_devices_to_try()
+            with patch.object(main, "DEMUCS_DEVICE", "cpu"):
+                self.assertEqual(main.separation_devices_to_try(), ["cpu"])
+
+    def test_separation_command_per_model(self):
+        demucs = main.separation_command(Path("/in/track.wav"), Path("/out"), "cpu")
+        self.assertEqual(demucs[:5], ["demucs", "-n", "htdemucs_6s", "-d", "cpu"])
+        with patch.object(main, "SEPARATION_MODEL", "scnet_large"):
+            scnet = main.separation_command(Path("/in/track.wav"), Path("/out"), "cuda")
+        self.assertTrue(scnet[1].endswith("scnet_separate.py"))
+        self.assertEqual(scnet[2:], ["--device", "cuda", "--out", "/out", "/in/track.wav"])
+        self.assertNotIn("--shifts", scnet)
+
+    def test_defaults_match_the_demucs_command_line(self):
+        self.assertEqual(main.demucs_shifts(""), 1)
+        self.assertEqual(main.demucs_overlap(""), 0.25)
+        self.assertEqual(main.stem_output_format(""), "mp3")
+        self.assertEqual(main.SEPARATION_MODEL_ID, "demucs-htdemucs-6s")
+
+    def test_valid_values_are_read(self):
+        self.assertEqual(main.demucs_shifts("4"), 4)
+        self.assertEqual(main.demucs_overlap("0.5"), 0.5)
+        self.assertEqual(main.stem_output_format(" FLAC "), "flac")
+
+    def test_wrong_values_are_refused(self):
+        for read, values in (
+            (main.demucs_shifts, ("0", "6", "two", "1.5")),
+            (main.demucs_overlap, ("-0.1", "1", "nan", "half")),
+            (main.stem_output_format, ("wav", "ogg")),
+        ):
+            for value in values:
+                with self.subTest(read=read.__name__, value=value):
+                    with self.assertRaises(ValueError):
+                        read(value)
+
+    def test_settings_reach_the_demucs_command(self):
+        commands = []
+
+        async def fake_exec(*args, **_kwargs):
+            commands.append(list(args))
+            raise RuntimeError("stop here")
+
+        with (
+            tempfile.TemporaryDirectory() as temp_dir,
+            patch.object(main, "DEMUCS_SHIFTS", 3),
+            patch.object(main, "DEMUCS_OVERLAP", 0.5),
+            patch.object(main.asyncio, "create_subprocess_exec", fake_exec),
+        ):
+            with self.assertRaises(RuntimeError):
+                asyncio.run(
+                    main.run_demucs_attempt(Path("in.wav"), temp_dir, "cpu", "rel_test", "trk_test")
+                )
+        command = commands[0]
+        self.assertEqual(command[command.index("--shifts") + 1], "3")
+        self.assertEqual(command[command.index("--overlap") + 1], "0.5")
+
+    def test_flac_output_is_stored_and_uploaded_as_flac(self):
+        uploads = []
+
+        async def fake_attempt(input_path, temp_dir, device, **_kwargs):
+            out = Path(temp_dir) / "demucs-cpu"
+            stems = out / main.DEMUCS_MODEL / input_path.stem
+            stems.mkdir(parents=True)
+            (stems / "vocals.wav").write_bytes(b"fake")
+            return 0, "", out
+
+        class FakeFfmpegProcess:
+            returncode = 0
+
+            async def wait(self):
+                return None
+
+        async def fake_exec(*args, **_kwargs):
+            self.assertIn("flac", args)
+            Path(args[-1]).write_bytes(b"fake flac")
+            return FakeFfmpegProcess()
+
+        def fake_upload(local_path, gcs_key, content_type):
+            uploads.append((local_path.name, gcs_key, content_type))
+            return f"https://storage.googleapis.com/bucket/{gcs_key}"
+
+        with (
+            tempfile.TemporaryDirectory() as temp_dir,
+            patch.object(main, "STEM_OUTPUT_FORMAT", "flac"),
+            patch.object(main, "STORAGE_MODE", "gcs"),
+            patch.object(main, "GCS_BUCKET", "bucket"),
+            patch.object(main, "demucs_devices_to_try", return_value=["cpu"]),
+            patch.object(main, "run_demucs_attempt", fake_attempt),
+            patch.object(main, "upload_to_gcs", fake_upload),
+            patch.object(main, "extract_stem_features", return_value={}),
+            patch.object(main.asyncio, "create_subprocess_exec", fake_exec),
+        ):
+            input_path = Path(temp_dir) / "track_test.wav"
+            input_path.write_bytes(b"fake")
+            results, _ = asyncio.run(
+                main.run_demucs_separation(input_path, temp_dir, "rel_test", "trk_test")
+            )
+        self.assertEqual(len(uploads), 1)
+        self.assertEqual(uploads[0][0], "vocals.flac")
+        self.assertEqual(uploads[0][2], "audio/flac")
+        self.assertTrue(results["vocals"].endswith("/vocals.flac"))
+
 
 class AudioRevisionTest(unittest.TestCase):
     REVISION_ONE = "11111111-1111-4111-8111-111111111111"
@@ -410,6 +551,73 @@ class AudioRevisionTest(unittest.TestCase):
             captured["payload"]["audioRevision"], self.REVISION_ONE
         )
 
+    def test_fingerprint_submission_failure_fails_closed(self):
+        """#3010: a refused or unreachable audio check stops the job."""
+
+        class RefusedResponse:
+            status_code = 500
+            text = "boom"
+
+        class FakeAsyncClient:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_args):
+                return None
+
+            async def post(self, *_args, **_kwargs):
+                return RefusedResponse()
+
+        class UnreachableClient(FakeAsyncClient):
+            async def post(self, *_args, **_kwargs):
+                raise OSError("connection refused")
+
+        for client in (FakeAsyncClient, UnreachableClient):
+            with self.subTest(client=client.__name__):
+                with patch.object(main.httpx, "AsyncClient", client):
+                    with self.assertRaises(main.FingerprintCheckError):
+                        asyncio.run(
+                            main.submit_fingerprint(
+                                "http://backend", "rel_test", "trk_test", 1.0, "1,2", "hash"
+                            )
+                        )
+
+    def test_missing_fingerprint_fails_closed_unless_turned_off(self):
+        """#3010: no fingerprint means no audio check, so no separation."""
+        separated = []
+
+        async def fake_download(_uri, dest_path):
+            dest_path.write_bytes(b"fake audio")
+
+        async def fake_run_demucs_separation(*_args, **_kwargs):
+            separated.append(True)
+            raise RuntimeError("stop after the check")
+
+        message = {
+            "jobId": "job_test",
+            "releaseId": "rel_test",
+            "trackId": "trk_test",
+            "originalStemUri": "https://example.test/audio.flac",
+            "mimeType": "audio/flac",
+            "callbackUrl": "http://backend",
+        }
+        with (
+            patch.object(main, "download_audio", fake_download),
+            patch.object(main, "generate_fingerprint", return_value=(0.0, "", "")),
+            patch.object(main, "run_demucs_separation", fake_run_demucs_separation),
+        ):
+            with patch.dict(os.environ, {"FINGERPRINT_REQUIRED": "true"}):
+                with self.assertRaises(main.FingerprintCheckError):
+                    asyncio.run(main.process_pubsub_message(dict(message)))
+            self.assertEqual(separated, [])
+            with patch.dict(os.environ, {"FINGERPRINT_REQUIRED": "false"}):
+                with self.assertRaises(RuntimeError):
+                    asyncio.run(main.process_pubsub_message(dict(message)))
+            self.assertEqual(separated, [True])
+
     def test_pubsub_completed_and_quarantined_results_echo_audio_revision(self):
         published = []
 
@@ -492,6 +700,7 @@ class AudioRevisionTest(unittest.TestCase):
                     self.assertEqual(published[0]["status"], "quarantined")
                 else:
                     self.assertEqual(published[0]["status"], "completed")
+                    self.assertEqual(published[0]["separationModel"], "demucs-htdemucs-6s")
                     self.assertEqual(
                         published[0]["originalStemMeta"]["mimeType"], "audio/flac"
                     )

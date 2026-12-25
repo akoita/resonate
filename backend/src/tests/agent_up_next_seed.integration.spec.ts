@@ -120,6 +120,23 @@ describe("AI DJ seed track and rejected picks (integration)", () => {
     expect(lastRecentTrackIds()).toEqual(expect.arrayContaining([ids.picked, ids.rejected]));
   });
 
+  it("serves and records one pick when asked for one, so the rest can still play later", async () => {
+    const pick = (trackId: string) => ({ trackId, licenseType: "personal", priceUsd: 0 });
+    runCommerce.mockResolvedValue({
+      status: "approved",
+      primaryTrack: pick(ids.next),
+      tracks: [pick(ids.next), pick(ids.unpicked)],
+      shortfall: 0,
+    });
+    const result = (await sessions.agentNext({ sessionId, userId: USER, count: 1 })) as {
+      tracks: Array<{ trackId: string }>;
+    };
+    expect(runCommerce.mock.calls.at(-1)![0].serveCount).toBe(1);
+    expect(result.tracks.map((track) => track.trackId)).toEqual([ids.next]);
+    expect(await prisma.license.count({ where: { sessionId, trackId: ids.unpicked } })).toBe(0);
+    await prisma.license.deleteMany({ where: { sessionId, trackId: ids.next } });
+  });
+
   it("records the new pick's tracks on the session and keeps the seed out of the published event", async () => {
     runCommerce.mockResolvedValue({
       status: "approved",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import {
   formatStakeAmount,
@@ -36,6 +37,7 @@ interface StakeAnalytics {
 }
 
 export default function StakingOverview() {
+  const t = useTranslations("ArtistAnalytics");
   const { address } = useAuth();
   const [data, setData] = useState<StakeAnalytics | null>(null);
   const [loading, setLoading] = useState(!!address);
@@ -58,28 +60,28 @@ export default function StakingOverview() {
   const kpis = data ? [
     {
       icon: "🛡️",
-      label: "Total Staked",
+      label: t("staking.total"),
       value: formatStakeTotals(data.totalStakedByAsset, data.totalStaked),
-      sub: `${data.counts.active} active stake${data.counts.active !== 1 ? "s" : ""}`,
+      sub: t("staking.active", { active: data.counts.active }),
     },
     {
       icon: "📦",
-      label: "Protected Releases",
+      label: t("staking.protected"),
       value: data.counts.total.toString(),
-      sub: "with Content Protection",
+      sub: t("staking.withProtection"),
     },
     {
       icon: "⚠️",
-      label: "Slashed",
+      label: t("staking.slashed"),
       value: data.counts.slashed.toString(),
-      sub: data.counts.slashed > 0 ? formatStakeTotals(data.totalSlashedByAsset, data.totalSlashed) + " lost" : "No violations",
+      sub: data.counts.slashed > 0 ? t("staking.lost", { amount: formatStakeTotals(data.totalSlashedByAsset, data.totalSlashed) }) : t("staking.noViolations"),
       alert: data.counts.slashed > 0,
     },
     {
       icon: "✅",
-      label: "Refunded",
+      label: t("staking.refunded"),
       value: data.counts.refunded.toString(),
-      sub: "escrow released",
+      sub: t("staking.released"),
     },
   ] : [];
 
@@ -87,14 +89,14 @@ export default function StakingOverview() {
     <div>
       {/* Section header */}
       <div style={headerStyle}>
-        <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 600 }}>Content Protection</h2>
-        <span style={{ fontSize: "12px", opacity: 0.5 }}>Staking & escrow overview</span>
+        <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 600 }}>{t("staking.eyebrow")}</h2>
+        <span style={{ fontSize: "12px", opacity: 0.5 }}>{t("staking.title")}</span>
       </div>
 
       {/* Loading */}
       {loading && (
         <div style={{ padding: "32px", textAlign: "center", opacity: 0.5, fontSize: "13px" }}>
-          Loading staking data…
+          {t("staking.loading")}
         </div>
       )}
 
@@ -102,9 +104,9 @@ export default function StakingOverview() {
       {!loading && (!data || data.counts.total === 0) && (
         <div style={emptyStyle}>
           <div style={{ fontSize: "28px", marginBottom: "8px" }}>🛡️</div>
-          <p style={{ margin: 0, fontWeight: 500, fontSize: "14px" }}>No stakes yet</p>
+          <p style={{ margin: 0, fontWeight: 500, fontSize: "14px" }}>{t("staking.none")}</p>
           <p style={{ margin: "4px 0 0", fontSize: "12px", opacity: 0.5 }}>
-            Stakes appear here when you publish releases with Content Protection.
+            {t("staking.noneBody")}
           </p>
         </div>
       )}
@@ -114,7 +116,7 @@ export default function StakingOverview() {
         <>
           <div className="kpi-row" style={{ marginBottom: "24px" }}>
             {kpis.map(kpi => (
-              <div key={kpi.label} className={`premium-kpi-card ${kpi.label === "Slashed" ? "agent-context" : "human-context"}`}>
+              <div key={kpi.label} className={`premium-kpi-card ${kpi.alert !== undefined ? "agent-context" : "human-context"}`}>
                 <div className="kpi-header">
                   <span className="kpi-label">{kpi.label}</span>
                   <div className="kpi-icon-glow">{kpi.icon}</div>
@@ -129,30 +131,30 @@ export default function StakingOverview() {
 
           {/* Stakes table */}
           <div className="premium-table-wrapper">
-            <h2>Stake History</h2>
+            <h2>{t("staking.history")}</h2>
             <table className="premium-table">
               <thead>
                 <tr>
-                  <th>Release</th>
-                  <th>Amount</th>
-                  <th>Deposited</th>
-                  <th>Status</th>
+                  <th>{t("staking.release")}</th>
+                  <th>{t("staking.amount")}</th>
+                  <th>{t("staking.deposited")}</th>
+                  <th>{t("staking.status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.stakes.map((s, i) => {
                   const status = s.slashedAt ? "slashed" : s.refundedAt ? "refunded" : s.active ? "active" : "inactive";
                   const statusLabels: Record<string, string> = {
-                    active: "Active ✓",
-                    slashed: "Slashed ✕",
-                    refunded: "Refunded",
-                    inactive: "Inactive",
+                    active: t("staking.statusActive"),
+                    slashed: t("staking.statusSlashed"),
+                    refunded: t("staking.statusRefunded"),
+                    inactive: t("staking.statusInactive"),
                   };
                   return (
                     <tr key={i}>
                       <td>
                         <span style={{ fontWeight: 600 }}>
-                          {s.releaseTitle || "Unknown Release"}
+                          {s.releaseTitle || t("staking.unknownRelease")}
                         </span>
                       </td>
                       <td className="premium-table-cell-mono">{formatStakeAmount(s.amount, {

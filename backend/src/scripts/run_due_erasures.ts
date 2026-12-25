@@ -6,7 +6,7 @@ import { PersonalDataResolverService } from "../modules/identity/personal_data_r
 import { AccountClosureService } from "../modules/privacy/account_closure.service";
 import {
   ConsentWithdrawalPropagationService,
-  RunPendingConsentWithdrawalsResult,
+  type RunPendingConsentWithdrawalsResult,
 } from "../modules/privacy/consent_withdrawal_propagation.service";
 import { PersonalDataErasureService } from "../modules/privacy/personal_data_erasure.service";
 import { writeStructuredLog } from "../modules/shared/structured_logging";

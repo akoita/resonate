@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { RecordRecentView } from "../home/RecordRecentView";
 import { CampaignDetailHero } from "./CampaignDetailHero";
 import { CampaignDraftOwnerBar } from "./CampaignDraftOwnerBar";
@@ -17,6 +18,7 @@ import {
   type Campaign,
   type CampaignTier,
 } from "../../lib/shows";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * The campaign page body. Shared by the server route and by the signed-in
@@ -30,12 +32,14 @@ export function CampaignDetailView({
   campaign: Campaign;
   requestedId: string;
 }) {
+  const tShowForm = useTranslations("ShowForm");
+  const t = useTranslations("ShowDetail");
   // #2668: an interest campaign shows "I would come" and no payment element.
   const interestMode = campaign.mode === "interest";
   const displayTitle = campaignDisplayTitle(campaign);
   const tiers = campaign.tiers.length > 0
     ? campaign.tiers
-    : defaultTiers(campaign.currency);
+    : defaultTiers(campaign.currency, t);
   const galleryVisuals = campaign.visuals
     .filter((visual) => visual.role === "gallery")
     .slice(0, 6);
@@ -46,15 +50,15 @@ export function CampaignDetailView({
     <main className="shows-surface shows-page">
       <div className="show-detail">
         <div className="show-detail__topline">
-          <nav className="show-detail__breadcrumb" aria-label="Breadcrumb">
-            <Link href="/shows">Shows</Link>
+          <nav className="show-detail__breadcrumb" aria-label={tShowForm("breadcrumb")}>
+            <Link href="/shows">{tShowForm("shows")}</Link>
             <span aria-hidden>/</span>
             <span>{displayTitle}</span>
           </nav>
           <Link
             href={artistHref}
             className="show-detail__artist-link"
-            aria-label={`Listen to ${campaign.artistName} on Resonate`}
+            aria-label={t("listenLabel", { artistName: campaign.artistName })}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 18V5l12-2v13" />
@@ -62,7 +66,7 @@ export function CampaignDetailView({
               <circle cx="18" cy="16" r="3" />
             </svg>
             <span>
-              Listen to <strong>{campaign.artistName}</strong> on Resonate
+              {t.rich("listen", { artistName: campaign.artistName, strong: (chunks) => <strong>{chunks}</strong> })}
             </span>
             <span aria-hidden="true">→</span>
           </Link>
@@ -92,8 +96,7 @@ export function CampaignDetailView({
             surface="showsPledging"
             fallback={
               <p className="show-detail__pledging-off" role="status">
-                Pledging is not offered in this version of Resonate. The campaign and its
-                community stay open to follow.
+                {t("noPledging")}
               </p>
             }
           >
@@ -105,26 +108,26 @@ export function CampaignDetailView({
         <div className="show-detail__body">
           <div className="show-detail__narrative">
             {showExpandedPitch ? (
-              <section className="show-detail__pitch" aria-label="Campaign pitch">
-                <span className="shows-home-section__kicker">Campaign pitch</span>
+              <section className="show-detail__pitch" aria-label={t("pitch")}>
+                <span className="shows-home-section__kicker">{t("pitch")}</span>
                 <p>{campaign.tagline}</p>
               </section>
             ) : null}
 
             {campaign.artistSummary ? (
-              <section className="show-detail__artist-story" aria-label={`About ${campaign.artistName}`}>
+              <section className="show-detail__artist-story" aria-label={t("about", { artistName: campaign.artistName })}>
                 {campaign.artistImage ? (
                   // eslint-disable-next-line @next/next/no-img-element -- artist media is supplied by the backend fixture manifest.
                   <img src={campaign.artistImage} alt={campaign.artistName} />
                 ) : null}
                 <div>
-                  <span className="shows-home-section__kicker">Meet the artist</span>
+                  <span className="shows-home-section__kicker">{t("meet")}</span>
                   <h2 className="shows-home-section__title">
                     <Link href={artistHref}>{campaign.artistName}</Link>
                   </h2>
                   <p>{campaign.artistSummary}</p>
                   {Object.keys(campaign.artistLinks).length > 0 ? (
-                    <nav className="show-detail__artist-links" aria-label={`${campaign.artistName} links`}>
+                    <nav className="show-detail__artist-links" aria-label={t("links", { artistName: campaign.artistName })}>
                       {Object.entries(campaign.artistLinks).map(([label, url]) => (
                         <a key={label} href={url} target="_blank" rel="noreferrer noopener">
                           {label.replace(/(^|_)(\w)/g, (_match, _separator, letter: string) => ` ${letter.toUpperCase()}`).trim()} ↗
@@ -137,10 +140,10 @@ export function CampaignDetailView({
             ) : null}
 
             {galleryVisuals.length > 0 ? (
-              <section aria-label="Campaign visuals">
+              <section aria-label={t("visuals")}>
                 <div className="shows-home-section__header" style={{ marginBottom: 18 }}>
-                  <span className="shows-home-section__kicker">Gallery</span>
-                  <h2 className="shows-home-section__title">The campaign in pictures</h2>
+                  <span className="shows-home-section__kicker">{t("gallery")}</span>
+                  <h2 className="shows-home-section__title">{t("pictures")}</h2>
                 </div>
                 <CampaignGallery visuals={galleryVisuals} />
               </section>
@@ -148,55 +151,46 @@ export function CampaignDetailView({
 
             <article className="show-detail__brief">
               <div>
-                <span className="shows-home-section__kicker">Why this matters</span>
-                <h2 className="shows-home-section__title">Real fans, not likes.</h2>
+                <span className="shows-home-section__kicker">{t("why")}</span>
+                <h2 className="shows-home-section__title">{t("whyTitle")}</h2>
                 <p>
-                  Artists and venues book shows where they know people will come.
-                  A pledge here says more than a like or a comment: it shows how
-                  many fans in {campaign.city} are ready to buy a ticket, with the
-                  deadline and refund rules out in the open.
+                  {t("whyBody", { city: campaign.city })}
                 </p>
               </div>
-              <ul className="show-detail__brief-points" aria-label="What a pledge gives you">
-                <li>Demand anyone can check</li>
-                <li>Refund if it isn&apos;t booked</li>
-                <li>Every pledge on public record</li>
+              <ul className="show-detail__brief-points" aria-label={t("gives")}>
+                <li>{t("give1")}</li>
+                <li>{t("give2")}</li>
+                <li>{t("give3")}</li>
               </ul>
             </article>
 
             <section>
               <div className="shows-home-section__header" style={{ marginBottom: 20 }}>
-                <span className="shows-home-section__kicker">How it works</span>
+                <span className="shows-home-section__kicker">{t("how")}</span>
                 <h2 className="shows-home-section__title">
-                  Three steps, all out in the open.
+                  {t("howTitle")}
                 </h2>
               </div>
               <ol className="show-detail__how">
                 <li className="show-detail__step">
-                  <span className="show-detail__step-num">Step 1 · Pledge</span>
-                  <h3 className="show-detail__step-title">Choose an amount</h3>
+                  <span className="show-detail__step-num">{t("step1")}</span>
+                  <h3 className="show-detail__step-title">{t("step1Title")}</h3>
                   <p className="show-detail__step-body">
-                    Pick a tier and pledge. Your money is held in a secure public
-                    account that nobody can touch before the show is booked,
-                    Resonate included.
+                    {t("step1Body")}
                   </p>
                 </li>
                 <li className="show-detail__step">
-                  <span className="show-detail__step-num">Step 2 · Goal</span>
-                  <h3 className="show-detail__step-title">Enough fans join in</h3>
+                  <span className="show-detail__step-num">{t("step2")}</span>
+                  <h3 className="show-detail__step-title">{t("step2Title")}</h3>
                   <p className="show-detail__step-body">
-                    If the goal is reached before the deadline, the artist&apos;s
-                    team sees real demand in {campaign.city} and works on the
-                    booking.
+                    {t("step2Body", { city: campaign.city })}
                   </p>
                 </li>
                 <li className="show-detail__step">
-                  <span className="show-detail__step-num">Step 3 · Show or refund</span>
-                  <h3 className="show-detail__step-title">The show happens, or you get it back</h3>
+                  <span className="show-detail__step-num">{t("step3")}</span>
+                  <h3 className="show-detail__step-title">{t("step3Title")}</h3>
                   <p className="show-detail__step-body">
-                    If the show is booked, the money goes to making it happen and
-                    backers get what their tier promises. If not, every backer
-                    can claim their pledge back.
+                    {t("step3Body")}
                   </p>
                 </li>
               </ol>
@@ -207,13 +201,10 @@ export function CampaignDetailView({
             <section className="show-detail__notice" aria-live="polite">
               <div>
                 <h3 className="show-detail__notice-title">
-                  How pledging works
+                  {t("howPledging")}
                 </h3>
                 <p className="show-detail__notice-body">
-                  On a live campaign, you pick a tier and confirm the pledge in
-                  your wallet. Your money is held safely until the show is booked,
-                  and Resonate gives you a receipt. Campaigns that are not live yet
-                  only show a preview: you can follow them, but nothing is charged.
+                  {t("howPledgingBody")}
                 </p>
               </div>
               <a
@@ -222,7 +213,7 @@ export function CampaignDetailView({
                 rel="noreferrer noopener"
                 className="show-detail__notice-link"
               >
-                Follow launch updates ↗
+                {t("follow")}
               </a>
             </section>
           </div>
@@ -230,7 +221,7 @@ export function CampaignDetailView({
           {interestMode ? null : (
           <aside
             className="show-detail__pledge-rail"
-            aria-label="Campaign trust and terms"
+            aria-label={t("trust")}
           >
             <CampaignTrustPanel campaign={campaign} />
           </aside>
@@ -248,31 +239,31 @@ export function CampaignDetailView({
   );
 }
 
-function defaultTiers(currency: "EUR" | "USD"): CampaignTier[] {
+function defaultTiers(currency: "EUR" | "USD", t: Translator<"ShowDetail">): CampaignTier[] {
   return [
     {
       id: "fan-signal",
-      title: "Fan signal",
+      title: t("tier.fan"),
       amountCents: 2_500,
       currency,
       paymentAssetSymbol: "USDC",
-      description: "Refundable support and a campaign receipt.",
+      description: t("tier.fanBody"),
     },
     {
       id: "ticket-intent",
-      title: "Ticket intent",
+      title: t("tier.ticket"),
       amountCents: 7_500,
       currency,
       paymentAssetSymbol: "USDC",
-      description: "Priority allocation if the show is booked.",
+      description: t("tier.ticketBody"),
     },
     {
       id: "patron-circle",
-      title: "Patron circle",
+      title: t("tier.patron"),
       amountCents: 25_000,
       currency,
       paymentAssetSymbol: "USDC",
-      description: "Premium campaign receipt and patron allocation.",
+      description: t("tier.patronBody"),
     },
   ];
 }

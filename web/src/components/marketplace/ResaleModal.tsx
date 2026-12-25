@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { Button } from "../ui/Button";
 import { useListStem } from "../../hooks/useContracts";
 import { usePaymentAssets } from "../../hooks/usePaymentAssets";
@@ -37,6 +38,7 @@ export function ResaleModal({ modal, onClose }: ResaleModalProps) {
 }
 
 function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
+    const t = useTranslations("Listing");
     const [price, setPrice] = useState("");
     const [duration, setDuration] = useState("7"); // days
     const { list, pending, error } = useListStem();
@@ -55,11 +57,11 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
 
     const handleList = async () => {
         if (!price || parseFloat(price) <= 0) {
-            addToast({ type: "error", title: "Invalid Price", message: "Please enter a valid price" });
+            addToast({ type: "error", title: t("resale.invalidPrice"), message: t("resale.enterValid") });
             return;
         }
         if (paymentAssetsLoading) {
-            addToast({ type: "info", title: "Loading Asset", message: "Payment asset configuration is still loading." });
+            addToast({ type: "info", title: t("resale.loadingAssetTitle"), message: t("resale.loadingAssetBody") });
             return;
         }
 
@@ -78,8 +80,8 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
 
             addToast({
                 type: "success",
-                title: "Listed for Resale!",
-                message: `${stemTitle} is now listed for ${priceLabel}`,
+                title: t("resale.listed"),
+                message: t("resale.listedBody", { stemTitle, priceLabel }),
             });
 
             onSuccess?.();
@@ -88,8 +90,8 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
             console.error("Resale listing failed:", err);
             addToast({
                 type: "error",
-                title: "Listing Failed",
-                message: err instanceof Error ? err.message : "Failed to list stem",
+                title: t("resale.failed"),
+                message: err instanceof Error ? err.message : t("resale.failedBody"),
             });
         }
     };
@@ -114,8 +116,8 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
                 className="playlist-modal redesigned"
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                    boxShadow: "0 40px 100px rgba(0, 0, 0, 0.8), 0 0 40px rgba(124, 92, 255, 0.15)",
-                    background: "#0f0f14",
+                    boxShadow: "0 40px 100px rgba(0, 0, 0, 0.8)",
+                    background: "#1D1D1D",
                     border: "1px solid rgba(255, 255, 255, 0.08)",
                     borderRadius: "28px",
                     padding: "32px",
@@ -126,17 +128,17 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
             >
                 <div style={{ marginBottom: 28 }}>
                     <h2 style={{ color: "white", fontSize: 26, fontWeight: 800, marginBottom: 8, letterSpacing: "-0.02em" }}>
-                        List for Resale
+                        {t("resale.title")}
                     </h2>
                     <p style={{ color: "#a1a1aa", fontSize: 15, lineHeight: 1.5 }}>
-                        Set your price and duration for <span style={{ color: "white", fontWeight: 600 }}>{stemTitle}</span>
+                        {t("resale.lead")}{" "}<span style={{ color: "white", fontWeight: 600 }}>{stemTitle}</span>
                     </p>
                 </div>
 
                 {/* Price Input */}
                 <div style={{ marginBottom: 24 }}>
                     <label style={{ display: "block", color: "white", fontSize: 13, fontWeight: 700, marginBottom: 10, opacity: 0.8, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                        Price ({listingSymbol})
+                        {t("resale.price", { listingSymbol })}
                     </label>
                     <div style={{ position: "relative" }}>
                         <input
@@ -167,7 +169,7 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
                 {/* Duration Select */}
                 <div style={{ marginBottom: 36 }}>
                     <label style={{ display: "block", color: "white", fontSize: 13, fontWeight: 700, marginBottom: 10, opacity: 0.8, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                        Listing Duration
+                        {t("duration")}
                     </label>
                     <div style={{ position: "relative" }}>
                         <select
@@ -184,11 +186,11 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
                                 cursor: "pointer"
                             }}
                         >
-                            <option value="1">1 Day</option>
-                            <option value="3">3 Days</option>
-                            <option value="7">7 Days</option>
-                            <option value="14">14 Days</option>
-                            <option value="30">30 Days</option>
+                            <option value="1">{t("resale.days1")}</option>
+                            <option value="3">{t("resale.days3")}</option>
+                            <option value="7">{t("resale.days7")}</option>
+                            <option value="14">{t("resale.days14")}</option>
+                            <option value="30">{t("resale.days30")}</option>
                         </select>
                         <div style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", opacity: 0.5 }}>
                             ▼
@@ -209,7 +211,7 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
                             border: "1px solid rgba(255, 255, 255, 0.05)"
                         }}
                     >
-                        Cancel
+                        {t("cancel")}
                     </Button>
                     <Button
                         variant="primary"
@@ -219,13 +221,12 @@ function ResaleModalInner({ modal, onClose }: ResaleModalProps) {
                             flex: 1,
                             padding: "16px",
                             borderRadius: "16px",
-                            background: "linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-2) 100%)",
+                            background: "var(--r-primary)",
                             fontWeight: 800,
-                            boxShadow: "0 12px 24px rgba(124, 92, 255, 0.3)",
                             border: "none"
                         }}
                     >
-                        {pending ? "Listing..." : paymentAssetsLoading ? "Loading Asset..." : "Confirm Listing"}
+                        {pending ? t("listing") : paymentAssetsLoading ? t("resale.loadingAsset") : t("resale.confirm")}
                     </Button>
                 </div>
 

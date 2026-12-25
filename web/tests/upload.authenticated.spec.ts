@@ -1,75 +1,258 @@
 /**
- * @file upload.authenticated.spec.ts
- * @description E2E tests for the artist upload flow with authentication.
- * 
- * These tests use mock authentication to bypass the AuthGate and test:
- * - Upload form rendering and interactions
- * - File selection and validation
- * - Form fields
- * 
- * @requires Dev server running on localhost:3001
+ * E2E tests for the artist upload page with mock authentication (#3032):
+ * the file comes first, what it holds fills the form, and only what the artist
+ * must say themselves is asked for.
  */
-"use strict";
-
+import type { Page } from "@playwright/test";
 import { test, expect } from "./auth.setup";
 
-test.describe("Authenticated Upload Flow", () => {
-    test.beforeEach(async ({ authenticatedPage }) => {
-        await authenticatedPage.goto("/artist/upload");
-        // Wait for page to be fully loaded
-        await authenticatedPage.waitForLoadState("networkidle");
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** A very short MP3 with a title, artist, genre and cover, as music software writes them. */
+function taggedMp3(): Buffer {
+  const frame = (id: string, body: Buffer) => {
+    const head = Buffer.alloc(10);
+    head.write(id, 0, "latin1");
+    head.writeUInt32BE(body.length, 4);
+    return Buffer.concat([head, body]);
+  };
+  const text = (id: string, value: string) => frame(id, Buffer.from(`\0${value}`, "latin1"));
+  const frames = Buffer.concat([
+    text("TIT2", "Paper Moons"),
+    text("TPE1", "Aya Lune"),
+    text("TCON", "Electronic"),
+    frame("APIC", Buffer.concat([Buffer.from("\0image/png\0\x03\0", "latin1"), PIXEL])),
+  ]);
+  const size = frames.length;
+  const header = Buffer.from([0x49, 0x44, 0x33, 3, 0, 0, (size >> 21) & 127, (size >> 14) & 127, (size >> 7) & 127, size & 127]);
+  const audio = Buffer.concat(Array.from({ length: 12 }, () => Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x00]), Buffer.alloc(413)])));
+  return Buffer.concat([header, frames, audio]);
+}
+
+const song = { name: "01 paper moons.mp3", mimeType: "audio/mpeg", buffer: taggedMp3() };
+
+/** Answers the chain's balance reads: the network fee is checked before anything is confirmed. */
+async function answerFeeBalance(page: Page, balance: string) {
+  await page.route((url) => url.protocol === "https:", async (route) => {
+    const body = route.request().method() === "POST" ? route.request().postData() ?? "" : "";
+    if (!body.includes("eth_getBalance")) return route.fallback();
+    const calls = JSON.parse(body);
+    const answer = ({ id, method }: { id: number; method: string }) => ({ jsonrpc: "2.0", id, result: method === "eth_getBalance" ? balance : "0x" });
+    await route.fulfill({ json: Array.isArray(calls) ? calls.map(answer) : answer(calls) });
+  });
+}
+
+test.describe("Authenticated upload", () => {
+  test.beforeEach(async ({ authenticatedPage: page }) => {
+    await page.goto("/artist/upload");
+    await expect(page.getByRole("heading", { name: "Upload your music" })).toBeVisible();
+  });
+
+  test("starts with the file, and says why another kind of file cannot be used", async ({ authenticatedPage: page }) => {
+    await expect(page.getByRole("button", { name: "Choose audio files" })).toBeVisible();
+    await expect(page.getByText(/^MP3, WAV, FLAC, AIFF, M4A or OGG/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+
+    const input = page.locator('input[type="file"][accept*="audio"]');
+    await input.setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") });
+    await expect(page.getByRole("alert").filter({ hasText: "notes.pdf isn’t an audio file we can use" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Upload your music" })).toBeVisible();
+  });
+
+  test("a tagged file with a cover asks for the AI answer only", async ({ authenticatedPage: page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await expect(page.getByLabel("Track title")).toHaveValue("Paper Moons");
+    await expect(page.getByLabel("Genre")).toHaveValue("Electronic");
+    await expect(page.getByLabel("Artist on this release", { exact: true })).toHaveValue("Aya Lune");
+    await expect(page.locator('label[for="release-cover"] img')).toBeVisible();
+
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByText("One thing left before you can publish.")).toBeVisible();
+    await expect(page.getByText("Choose one to publish.")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Human-made/ })).toBeFocused();
+
+    await page.getByRole("radio", { name: /AI-assisted/ }).check();
+    await expect(page.getByText("Say where AI helped.")).toBeVisible();
+    await page.getByRole("checkbox", { name: "Vocals" }).check();
+    await expect(page.getByText(/left before you can publish/)).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("keeps every other field one tap away, and a single keeps one title", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByLabel("Release title").fill("Paper Moons (Live)");
+    await expect(page.getByLabel("Track title")).toHaveValue("Paper Moons (Live)");
+
+    const more = page.locator("summary").filter({ hasText: "More details" });
+    await expect(more).toContainText("Single · No moods");
+    await expect(page.getByLabel("Release type")).toBeHidden();
+    await more.click();
+    await page.getByLabel("Release type").selectOption("live");
+    await page.getByRole("button", { name: "Chill", exact: true }).click();
+    await expect(more).toContainText("Live · Chill");
+    await expect(page.getByLabel("Release date")).toBeVisible();
+    await expect(page.getByLabel("Label (optional)")).toBeVisible();
+
+    await page.locator("summary").filter({ hasText: "Track details" }).click();
+    await page.getByLabel("ISRC (optional)").fill("USRC17607839");
+    await page.getByLabel("Explicit content").check();
+    await expect(page.locator("summary").filter({ hasText: "Track details" })).toContainText("ISRC USRC17607839 · Explicit");
+    await expect(page.getByLabel("Track artist, if different")).toBeVisible();
+    await expect(page.getByLabel("Featured artists")).toBeVisible();
+    await expect(page.getByText("Writers and publisher (optional)")).toBeVisible();
+  });
+
+  test("answers the AI question once for several tracks", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles([song, { ...song, name: "02 second.mp3" }]);
+    await expect(page.getByLabel("Track 2")).toBeVisible();
+    await expect(page.locator("summary").filter({ hasText: "More details" })).toContainText("EP");
+    await page.getByRole("group", { name: "Same answer for every track:" }).getByRole("button", { name: "Human-made" }).click();
+    await expect(page.getByRole("radio", { name: /Human-made/, checked: true })).toHaveCount(2);
+
+    // Removing every track starts over, without the first song's title or cover.
+    await page.getByRole("button", { name: "Remove Paper Moons" }).first().click();
+    await page.getByRole("button", { name: "Remove Paper Moons" }).click();
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles({ name: "Other.mp3", mimeType: "audio/mpeg", buffer: Buffer.alloc(417) });
+    await expect(page.getByLabel("Release title")).toHaveValue("Other");
+    await expect(page.locator('label[for="release-cover"] img')).toHaveCount(0);
+  });
+
+  // The page used to open the sign-in window to "confirm", which gives nothing
+  // back to someone who is signed in, so nobody could publish.
+  test("publishing uses the signed-in email account and never asks for a passkey", async ({ authenticatedPage: page }) => {
+    await answerFeeBalance(page, "0x11c37937e08000");
+    await page.evaluate(() => {
+      localStorage.setItem("resonate.preview.emailSignIn", "1");
+      localStorage.setItem("resonate.signInMethod", "email");
+      localStorage.setItem("resonate.signIn.last", JSON.stringify({ kind: "email", email: "aya@example.org" }));
     });
+    await page.reload();
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("radio", { name: /Human-made/ }).check();
+    await expect(page.getByText("We record that the upload is yours, then send your files.")).toBeVisible();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
 
-    test("UPLOAD-02: Upload page shows upload form when authenticated", async ({ authenticatedPage }) => {
-        // Should see the upload form, not the auth gate
-        await expect(authenticatedPage.getByText("Upload your track")).toBeVisible();
-    });
+    // The test browser holds no provider session, so the person proves the email
+    // again, over the page. Closing that keeps what they filled in.
+    const confirm = page.getByRole("dialog", { name: "Confirm it’s you" });
+    await expect(confirm.getByLabel("Email address")).toHaveValue("aya@example.org");
+    await expect(page.getByText(/passkey/i)).toHaveCount(0);
+    await confirm.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("You closed the confirmation. Choose Publish to try again.")).toBeVisible();
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+  });
 
-    test("UPLOAD-03: File drop zone is visible", async ({ authenticatedPage }) => {
-        // File drop zone should be visible
-        const dropZone = authenticatedPage.locator(".file-drop-zone");
-        await expect(dropZone).toBeVisible();
+  // Leaving the page used to lose everything that was filled in.
+  test("keeps an unfinished release and opens it again where it was left", async ({ authenticatedPage: page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles([song, { ...song, name: "02 second.mp3" }]);
+    await expect(page.getByLabel("Track 2")).toHaveValue("Paper Moons");
+    await page.getByLabel("Release title").fill("Night Tides");
+    await page.getByLabel("Track 2").fill("Low Water");
+    await page.getByRole("radio", { name: /Human-made/ }).first().check();
+    await page.locator("summary").filter({ hasText: "More details" }).click();
+    await page.getByRole("button", { name: "Chill", exact: true }).click();
+    await expect(page.getByText("Saved on this device. You can leave and finish later.")).toBeVisible();
 
-        // Should have appropriate text
-        await expect(authenticatedPage.getByText(/Drop audio file/i)).toBeVisible();
-    });
+    await page.reload();
+    const list = page.getByRole("region", { name: "Unfinished releases" });
+    await expect(list).toContainText("Night Tides");
+    await expect(list).toContainText("Aya Lune · 2 tracks · saved");
+    await expect(list.locator("img")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-    test("UPLOAD-04: File input accepts audio files", async ({ authenticatedPage }) => {
-        const fileInput = authenticatedPage.locator('input[type="file"][accept*="audio"]');
+    await list.getByRole("button", { name: "Continue Night Tides" }).click();
+    await expect(page.getByLabel("Release title")).toHaveValue("Night Tides");
+    await expect(page.getByLabel("Track 2")).toHaveValue("Low Water");
+    await expect(page.getByRole("radio", { name: /Human-made/, checked: true })).toHaveCount(1);
+    await expect(page.locator("summary").filter({ hasText: "More details" })).toContainText("EP · Chill");
+    await expect(page.locator('label[for="release-cover"] img')).toBeVisible();
+    await expect(page.getByText(/^02 second\.mp3 · /)).toBeVisible();
 
-        // Verify accept attribute includes audio
-        const acceptAttr = await fileInput.getAttribute("accept");
-        expect(acceptAttr).toContain("audio");
+    // A change made just before leaving is kept too, in the same draft.
+    await page.getByLabel("Release title").fill("Night Tides II");
+    await page.getByRole("button", { name: "Save and close" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list).toContainText("Night Tides II");
 
-        await fileInput.setInputFiles({
-            name: "test.mp3",
-            mimeType: "audio/mpeg",
-            buffer: Buffer.from("test audio content"),
+    await list.getByRole("button", { name: "Delete Night Tides II" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(list).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Upload your music" })).toBeVisible();
+    await expect(list).toHaveCount(0);
+  });
+
+  test("saves at once when the artist goes to another page", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByLabel("Release title").fill("Left in a hurry");
+    await page.locator('a[href="/wallet"], a[href="/help"], a[href="/"]').first().click();
+    await expect(page).not.toHaveURL(/artist\/upload/);
+    // Back through the app: a full load here would race the save it is checking.
+    await page.goBack();
+    await expect(page.getByRole("region", { name: "Unfinished releases" })).toContainText("Left in a hurry");
+  });
+
+  test("a release being published in one tab cannot be opened in another", async ({ authenticatedPage: page }) => {
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("button", { name: "Save and close" }).click();
+    const list = page.getByRole("region", { name: "Unfinished releases" });
+    await expect(list.getByRole("button", { name: "Continue Paper Moons" })).toBeVisible();
+
+    const other = await page.context().newPage();
+    await other.goto("/help");
+    await other.evaluate(async () => {
+      const store = await new Promise<IDBDatabase>((resolve) => {
+        const request = indexedDB.open("resonate-uploads");
+        request.onsuccess = () => resolve(request.result);
+      });
+      const [id] = await new Promise<IDBValidKey[]>((resolve) => {
+        const request = store.transaction("drafts").objectStore("drafts").getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+      });
+      store.close();
+      await new Promise<void>((held) => {
+        void navigator.locks.request(`resonate-upload:${String(id)}`, () => {
+          held();
+          return new Promise(() => undefined);
         });
-
-        // Should show "Uploading" or "Processing" status
-        await expect(authenticatedPage.getByText(/Uploading|Processing|Ready/)).toBeVisible();
+      });
+      new BroadcastChannel("resonate-uploads").postMessage("changed");
     });
+    await expect(list.getByText("Publishing…")).toBeVisible();
+    await expect(list.getByRole("button")).toHaveCount(0);
+  });
 
-    test("UPLOAD-05: Form input fields are present", async ({ authenticatedPage }) => {
-        const titleInput = authenticatedPage.locator("input[placeholder='Night Drive']");
-        const genreInput = authenticatedPage.locator("input[placeholder='Electronic']");
-        await expect(titleInput).toBeVisible();
-        await expect(genreInput).toBeVisible();
-    });
+  // The welcome-money API is answered here: a faucet sends real transfers.
+  test("an account that cannot pay the network fee gets help in place and keeps the form", async ({ authenticatedPage: page }) => {
+    await answerFeeBalance(page, "0x0");
+    const welcome = { available: true, chainId: 84532, amountEth: "0.005", amountUsdc: null, eth: null, usdc: null, canClaim: true };
+    await page.route((url) => url.port === "3000" && url.pathname === "/welcome-funds", (route) =>
+      route.fulfill({
+        json: route.request().method() === "POST"
+          ? { result: { status: "skipped", reason: "daily_limit" }, welcome }
+          : welcome,
+      }),
+    );
+    await page.locator('input[type="file"][accept*="audio"]').setInputFiles(song);
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+    await page.getByRole("radio", { name: /Human-made/ }).check();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
 
-    test("UPLOAD-06: Publish button is present", async ({ authenticatedPage }) => {
-        // Publish button should be visible
-        const publishBtn = authenticatedPage.getByRole("button", { name: /Publish release/i });
-        await expect(publishBtn).toBeVisible();
-    });
-
-    test("UPLOAD-07: Supported formats text is displayed", async ({ authenticatedPage }) => {
-        await expect(authenticatedPage.getByText("Supports MP3, WAV, FLAC, AIFF")).toBeVisible();
-    });
-
-    test("UPLOAD-08: Release settings section exists", async ({ authenticatedPage }) => {
-        // Check for release settings section (actual title used in the page)
-        await expect(authenticatedPage.getByText("Release settings")).toBeVisible();
-    });
+    const help = page.getByTestId("fee-money-help");
+    await expect(help.getByText(/Today’s free test money has all been handed out/)).toBeVisible();
+    await expect(help.getByRole("button", { name: "Get my test money" })).toBeVisible();
+    await expect(help.getByRole("button", { name: "Copy address" })).toBeVisible();
+    await expect(page.getByLabel("Release title")).toHaveValue("Paper Moons");
+  });
 });

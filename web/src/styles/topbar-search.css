@@ -31,7 +31,7 @@
 }
 
 .topbar-search-field:focus-within {
-  border-color: var(--color-accent);
+  border-color: var(--r-primary-soft);
   background: rgba(255, 255, 255, 0.07);
 }
 
@@ -79,7 +79,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
-  background: #12121a;
+  background: #1E1E1E;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-md);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
@@ -207,7 +207,7 @@
   .topbar-search.is-expanded .topbar-search-field {
     display: flex;
     height: 44px;
-    background: #12121a;
+    background: #1E1E1E;
   }
 
   .topbar-search.is-expanded .topbar-search-hint {
@@ -235,5 +235,49 @@
 @media (max-width: 420px) {
   .app-topbar .wallet-account-link .wallet-address {
     display: none;
+  }
+}
+
+/* The signed-out bar on small phones: the two buttons share what the menu and
+ * search buttons leave, so "Create account" ends inside a 360px screen in
+ * every language (#3030). The words carry the meaning; the icons step aside. */
+@media (max-width: 480px) {
+  .app-topbar .wallet-connect {
+    min-width: 0;
+  }
+
+  .app-topbar .wallet-connect-btn {
+    /* Start from the width of the words, so the longer label keeps its padding. */
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+
+  .app-topbar .wallet-connect-btn-content svg {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-topbar .wallet-connect-btn {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 340px) {
+  .app-topbar {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .app-topbar .wallet-connect-actions {
+    gap: 4px;
+  }
+
+  .app-topbar .wallet-connect-btn {
+    padding-inline: 3px;
+    font-size: 11.5px;
   }
 }

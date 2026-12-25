@@ -52,7 +52,8 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 |-----------|---------|
 | Model | `htdemucs_6s` - 6-stem separation |
 | Output Stems | vocals, drums, bass, guitar, piano, other |
-| Output Format | MP3 320kbps |
+| Optional model | `SEPARATION_MODEL=scnet_large`: vocals, drums, bass, other; needs a GPU ([#3107](https://github.com/akoita/resonate/issues/3107)) |
+| Output Format | MP3 320kbps, or FLAC (`STEM_OUTPUT_FORMAT=flac`) |
 | Processing | GPU (~45 sec/song, default) or CPU (~10 min/song, fallback) |
 
 ### Processing Flow
@@ -63,10 +64,64 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 5. Stems uploaded to storage provider
 6. `stems.processed` event emitted with stem URIs
 
+The backend reads the worker's stems with its own storage credentials, so the
+bucket needs no public read. A result whose stems cannot be stored is a failed
+separation, not a release with the original alone
+([#3111](https://github.com/akoita/resonate/issues/3111)).
+
 ### GPU Acceleration
 GPU is enabled by default in the `resonate-iac` stack. Requires NVIDIA GPU + Container Toolkit.
 
 See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup and troubleshooting.
+
+## The upload page (#3032)
+
+`/artist/upload` asks for the file first and reads the rest from it.
+
+1. **Drop a song.** Title, artist, genre, date, label, ISRC and cover come from
+   its tags (`lib/metadataExtractor.ts`). A file that is not audio or is too
+   large is named with the reason; a picture dropped with the songs becomes the
+   cover.
+2. **Check and publish.** Cover, title, artist and genre are on one screen, with
+   each track's AI answer, which is required and never filled in. "More
+   details", "Track details" and, only while a selling surface is on, "Selling"
+   are folded behind one line that says what they hold. A deposit and the upload
+   limits appear only when they apply.
+3. **Progress.** Passkey confirmation (an email or Google account signs with its
+   own session, see [email sign-in](email_sign_in.md)), files sent (the real share, from
+   `lib/uploadWithProgress.ts`), files received. The browser warns before the
+   tab is closed while files are on their way. Then the page says what happens
+   next.
+
+A cover within the server's limits is sent as chosen; a larger one is shrunk in
+the browser (`lib/releaseCover.ts`). The artist comes from the file. When the file
+names nobody, the account's name is filled in if it said it uploads its own music; a manager's or label's name never is
+(#1492, `lib/artistCredit.ts`, [Artist Profile](artist_profile.md)). `lib/releaseUpload.ts` builds the request; its test pins
+the payload. The rights evidence and deposit panels are still in English only.
+
+### Unfinished releases
+
+A release is saved as it is filled in, and at once when the artist leaves the
+page, so nothing has to be typed or chosen twice. The start of the Upload page
+lists them under "Unfinished releases" with Continue and Delete; "Save and
+close" goes back to that list.
+
+- **Where.** In this browser only (`lib/uploadDrafts.ts`, IndexedDB database
+  `resonate-uploads`). No unpublished audio or detail is sent to the server.
+  The details and the files are separate stores, so typing never rewrites audio.
+- **Whose.** Each draft carries the account that started it. Another account on
+  the same browser does not see it. This separates accounts in the interface;
+  it is not encryption.
+- **Until when.** Published or deleted by the artist, or the browser's data is
+  cleared. A browser short of space may refuse the save, and the page says so.
+  Closing the account does not clear drafts left in a browser.
+- **While publishing.** A draft on its way shows "Publishing…" and cannot be
+  opened or published from any tab (Web Locks), and a published one is
+  remembered, so no tab can publish it twice.
+- **Limits.** Drafts do not follow the account to another device. A draft open
+  in two tabs keeps the last change saved.
+
+Tests: `lib/uploadDrafts.test.ts`, `tests/upload.authenticated.spec.ts`.
 
 ## Deposit mode and upload limits (#2659)
 

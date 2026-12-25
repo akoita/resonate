@@ -5,7 +5,9 @@
  * tested without React, viem clients, or smart-account dependencies.
  */
 
+import { FeeMoneyMissingError, saysFeeMoneyMissing } from "./feeMoneyError";
 import { decodeAbiParameters, decodeErrorResult, type Hex } from "viem";
+import { activeLocale } from "../i18n/format";
 
 // ─── ABI fragments used only for error decoding ──────────────────────
 
@@ -142,7 +144,7 @@ export const knownContractErrorAbi = [
 function formatEpochDate(seconds: unknown): string {
   try {
     const ms = Number(BigInt(String(seconds))) * 1000;
-    return Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleDateString() : "a later date";
+    return Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleDateString(activeLocale()) : "a later date";
   } catch {
     return "a later date";
   }
@@ -201,14 +203,17 @@ function decodeErrorString(data: Hex): string | null {
  */
 export function normalizeContractWriteError(error: unknown): Error {
   const baseError = toError(error);
+  if (baseError instanceof FeeMoneyMissingError) return baseError;
   const trimmedMessage = baseError.message
     .replace(/\s+Request Arguments:[\s\S]*$/i, "")
     .trim();
+  if (saysFeeMoneyMissing(trimmedMessage)) return new FeeMoneyMissingError();
   const revertData = extractRevertData(trimmedMessage);
 
   if (revertData) {
     const decodedReason = decodeErrorString(revertData);
     if (decodedReason) {
+      if (saysFeeMoneyMissing(decodedReason)) return new FeeMoneyMissingError();
       return new Error(decodedReason);
     }
 

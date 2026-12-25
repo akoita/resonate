@@ -7,7 +7,7 @@
  */
 import { createHash, randomBytes } from "crypto";
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { prisma } from "../db/prisma";
 import { McpController } from "../modules/mcp/mcp.controller";
 import { McpService } from "../modules/mcp/mcp.service";

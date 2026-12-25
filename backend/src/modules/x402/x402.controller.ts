@@ -1,3 +1,5 @@
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
+import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import {
   Body,
   ConflictException,
@@ -16,7 +18,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
 import { IsOptional, IsString, Matches } from 'class-validator';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
@@ -1470,6 +1472,11 @@ export class X402Controller {
     // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold.
     if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
       throw new ConflictException(FULLY_AI_NOT_PAID_REFUSAL);
+    }
+    // #3009: no quote unless everyone who owns the song agreed to reuse.
+    const clearance = await checkCompositionClearanceForStem(stem.id);
+    if (!clearance.cleared) {
+      throw new ConflictException(compositionRefusalBody(clearance));
     }
     if (stem.isCurrent === false) {
       throw new ConflictException({

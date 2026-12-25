@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { type TrustTier } from "../../lib/api";
 import { TIER_COLORS, TIER_LABELS, formatEth } from "../../lib/stakeConstants";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
-function formatMaxListingPrice(trustTier: TrustTier): string {
+function formatMaxListingPrice(trustTier: TrustTier, t: Translator<"UploadStake">): string {
   if (trustTier.maxListingPriceUncapped || !trustTier.maxListingPriceWei) {
-    return "Uncapped";
+    return t("uncapped");
   }
   return formatEth(trustTier.maxListingPriceWei);
 }
@@ -15,9 +18,10 @@ interface StakeDepositCardProps {
   trustTier: TrustTier | null;
   loading: boolean;
   stakeAssetLabel?: string | null;
-  stakeAssetKind?: "stablecoin" | "native";
   maxListingPriceLabel?: string | null;
   stakeTrackCount?: number;
+  /** Publish was pressed before the deposit was confirmed: say what is missing. */
+  confirmationMissing?: boolean;
   /** Called when user acknowledges the stake requirement. */
   onStakeAcknowledged?: () => void;
 }
@@ -33,75 +37,76 @@ export default function StakeDepositCard({
   trustTier,
   loading,
   stakeAssetLabel,
-  stakeAssetKind = "native",
   maxListingPriceLabel,
   stakeTrackCount = 1,
+  confirmationMissing = false,
   onStakeAcknowledged,
 }: StakeDepositCardProps) {
+  const say = useKnownText();
+  const t = useTranslations("UploadStake");
   const [acknowledged, setAcknowledged] = useState(false);
   if (loading) {
     return (
       <div style={cardStyle}>
         <div style={headerStyle}>
           <span style={iconStyle}>🔒</span>
-          <span style={{ fontWeight: 600, fontSize: "14px" }}>Content Protection Stake</span>
+          <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("title")}</span>
         </div>
-        <div style={{ opacity: 0.5, fontSize: "13px" }}>Loading stake policy...</div>
+        <div style={{ opacity: 0.5, fontSize: "13px" }}>{t("loading")}</div>
       </div>
     );
   }
 
   if (!trustTier) return null;
 
-  const tierLabel = TIER_LABELS[trustTier.tier] || trustTier.tier;
+  const tierLabel = say(TIER_LABELS[trustTier.tier] || trustTier.tier);
   const tierColor = TIER_COLORS[trustTier.tier] || "#888";
   const stakeEth = formatEth(trustTier.stakeAmountWei);
   const stakeLabel = stakeAssetLabel ?? stakeEth;
-  const maxListingPrice = maxListingPriceLabel ?? formatMaxListingPrice(trustTier);
+  const maxListingPrice = maxListingPriceLabel ?? formatMaxListingPrice(trustTier, t);
   const isWaived = trustTier.stakeAmountWei === "0";
   // #2659: publishing takes no deposit on this deployment, for every tier.
   const noDeposit = Boolean(trustTier.depositWaived);
-  const stakeLabelPrefix = stakeAssetKind === "stablecoin" ? "Total Stablecoin Stake Required" : "Total Native ETH Stake Required";
 
   return (
     <div style={cardStyle}>
       <div style={headerStyle}>
         <span style={iconStyle}>🛡️</span>
-        <span style={{ fontWeight: 600, fontSize: "14px" }}>Content Protection</span>
+        <span style={{ fontWeight: 600, fontSize: "14px" }}>{isWaived ? t("deposit") : t("title")}</span>
         {isWaived && (
           <span style={{ marginLeft: "auto", color: "#10b981", fontSize: "12px" }}>
-            {noDeposit ? "✓ No deposit" : "✓ Waived"}
+            {noDeposit ? t("noDeposit") : t("waived")}
           </span>
         )}
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Economic Trust Tier</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("tier")}</span>
         <span style={{ fontWeight: 600, fontSize: "13px", color: tierColor }}>{tierLabel}</span>
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>{noDeposit ? "Deposit" : stakeLabelPrefix}</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("deposit")}</span>
         <span style={{
           fontWeight: 600,
           fontSize: "13px",
           color: isWaived ? "#10b981" : "#f59e0b"
         }}>
-          {noDeposit ? "None" : stakeLabel}
+          {noDeposit ? t("none") : stakeLabel}
         </span>
       </div>
 
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Escrow Period</span>
-        <span style={{ fontWeight: 500, fontSize: "13px" }}>{trustTier.escrowDays} days</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("escrow")}</span>
+        <span style={{ fontWeight: 500, fontSize: "13px" }}>{t("days", { escrowDays: trustTier.escrowDays })}</span>
       </div>
 
       <div style={rowStyle}>
         <span
           style={{ opacity: 0.6, fontSize: "12px" }}
-          title="Your maximum listing price per unit is derived from the active Content Protection stake for this release."
+          title={t("maxHint")}
         >
-          Max Listing Price
+          {t("maxPrice")}
         </span>
         <span style={{ fontWeight: 500, fontSize: "13px" }}>{maxListingPrice}</span>
       </div>
@@ -111,25 +116,29 @@ export default function StakeDepositCard({
         padding: "10px 12px",
         background: "rgba(255,255,255,0.03)",
         borderRadius: "8px",
-        fontSize: "11px",
+        fontSize: "12px",
         lineHeight: "1.5",
-        opacity: 0.5,
+        opacity: 0.75,
       }}>
         {noDeposit ? (
-          <>Publishing takes no deposit. Your release is still attested on-chain, revenue is held in escrow for {trustTier.escrowDays} days, and your max listing price per unit is <strong>{maxListingPrice}</strong>. New accounts have upload limits until they are verified. Attesting does not independently verify ownership rights.</>
+          <>{t.rich("noDepositBody", { escrowDays: trustTier.escrowDays, maxListingPrice, strong: (chunks) => <strong>{chunks}</strong> })}</>
         ) : isWaived ? (
-          <>Your economic trust tier waives the stake requirement. Revenue is held in escrow for {trustTier.escrowDays} days, and listings remain uncapped unless a stake is later configured. This tier does not independently verify ownership rights.</>
+          <>{t("waivedBody", { escrowDays: trustTier.escrowDays })}</>
         ) : (
-          <>A refundable stake of <strong style={{ color: "#f59e0b" }}>{stakeLabel}</strong> will be deposited
-            on publish for {stakeTrackCount} release track{stakeTrackCount === 1 ? "" : "s"} to discourage abuse and fund dispute accountability. Revenue is held in escrow for {trustTier.escrowDays} days.
-            This stake policy does not independently verify ownership rights.
-            Your current max listing price per unit is <strong>{maxListingPrice}</strong>.</>
+          <>{t.rich("stakeBody", { stakeLabel, stakeTrackCount, escrowDays: trustTier.escrowDays, strong: (chunks) => <strong style={{ color: "#f59e0b" }}>{chunks}</strong> })}</>
         )}
       </div>
+
+      {confirmationMissing && !isWaived && !acknowledged ? (
+        <p role="alert" style={{ margin: "14px 0 0", fontSize: "13px", fontWeight: 600, color: "var(--r-error)" }}>
+          {t("confirmFirst")}
+        </p>
+      ) : null}
 
       {/* Acknowledge button for non-waived stakes */}
       {!isWaived && !acknowledged && onStakeAcknowledged && (
         <button
+          type="button"
           onClick={() => {
             setAcknowledged(true);
             onStakeAcknowledged();
@@ -148,7 +157,7 @@ export default function StakeDepositCard({
             transition: "all 0.2s",
           }}
         >
-          I understand — {stakeLabel} will be deposited on publish
+          {t("understand", { stakeLabel })}
         </button>
       )}
 
@@ -161,7 +170,7 @@ export default function StakeDepositCard({
           fontSize: "11px",
           color: "#10b981",
         }}>
-          ✓ Stake requirement acknowledged — {stakeLabel} will be deposited on publish
+          {t("acknowledged", { stakeLabel })}
         </div>
       )}
 
@@ -173,10 +182,10 @@ export default function StakeDepositCard({
           fontSize: "11px",
           opacity: 0.4,
         }}>
-          <span>{trustTier.totalUploads} uploads</span>
-          <span>{trustTier.cleanHistory} clean</span>
+          <span>{t("uploads", { totalUploads: trustTier.totalUploads })}</span>
+          <span>{t("clean", { cleanHistory: trustTier.cleanHistory })}</span>
           {trustTier.disputesLost > 0 && (
-            <span style={{ color: "#ef4444" }}>{trustTier.disputesLost} disputes lost</span>
+            <span style={{ color: "#ef4444" }}>{t("lost", { disputesLost: trustTier.disputesLost })}</span>
           )}
         </div>
       )}

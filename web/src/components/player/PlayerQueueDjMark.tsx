@@ -1,13 +1,12 @@
+import { useTranslations } from "next-intl";
 import type { DjPickNote } from "../../lib/agentDjSet";
-
-export const OUTSIDE_REQUEST_LABEL = "Outside your request";
-export const OUTSIDE_REQUEST_HINT =
-    "You turned on Fill with similar sounds, so your AI DJ added this to fill the set; it doesn't match your request.";
+import { pickReasonText } from "../../lib/djPickReasonText";
+import type { Translator } from "../../i18n/translator";
 
 /** The accessible name and hover text of the DJ glyph: the pick's reason when there is one. */
-export function djPickLabel(note?: DjPickNote): string {
+export function djPickLabel(note: DjPickNote | undefined, t: Translator<"PlayerDj">, tDj: Translator<"Dj">): string {
     const reason = note?.reason?.trim();
-    return reason ? `Picked by your AI DJ: ${reason}` : "Picked by your AI DJ";
+    return reason ? t("pickedReason", { reason: pickReasonText(reason, tDj) }) : t("picked");
 }
 
 type Props = {
@@ -24,7 +23,8 @@ type Props = {
  * shorter set instead. A row with no flag shows no such mark.
  */
 export function PlayerQueueDjMark({ note }: Props) {
-    const label = djPickLabel(note);
+    const t = useTranslations("PlayerDj");
+    const label = djPickLabel(note, t, useTranslations("Dj"));
     return (
         <>
             <span
@@ -42,8 +42,8 @@ export function PlayerQueueDjMark({ note }: Props) {
                 </svg>
             </span>
             {note?.matched === false ? (
-                <span className="queue-dj-outside" title={OUTSIDE_REQUEST_HINT} data-testid="queue-dj-outside">
-                    {OUTSIDE_REQUEST_LABEL}
+                <span className="queue-dj-outside" title={t("outsideHint")} data-testid="queue-dj-outside">
+                    {t("outside")}
                 </span>
             ) : null}
         </>

@@ -49,7 +49,7 @@ export default function CommunityModerationDashboard(props: DashboardState) {
       <header className="analytics-header-section">
         <div className="analytics-title-row">
           <div>
-            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
+            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
               Community Operations
             </p>
             <h1 style={{ margin: 0 }}>Moderation Queue</h1>
@@ -257,14 +257,14 @@ function ModerationAssistPanel({ report }: { report: CommunityModerationReport }
       style={{
         marginTop: "12px",
         padding: "12px",
-        border: "1px solid rgba(139, 92, 246, 0.35)",
+        border: "1px solid rgba(255, 255, 255, 0.18)",
         borderRadius: "var(--radius-md)",
-        background: "rgba(139, 92, 246, 0.08)",
+        background: "rgba(255, 255, 255, 0.04)",
       }}
     >
       <div className="analytics-title-row" style={{ alignItems: "flex-start", gap: "12px" }}>
         <div>
-          <p className="artist-analytics-eyebrow" style={{ margin: "0 0 4px", color: "var(--r-primary-soft)" }}>
+          <p className="artist-analytics-eyebrow" style={{ margin: "0 0 4px", color: "var(--r-on-surface-variant)" }}>
             AI Assist
           </p>
           <p style={{ margin: 0, fontWeight: 700 }}>{assist.summary}</p>
@@ -340,7 +340,7 @@ function ErrorPanel({ message, onRefresh }: { message: string; onRefresh: () => 
 function ForbiddenPanel() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
+      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
         Admin Access
       </p>
       <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Community moderation is restricted</h2>

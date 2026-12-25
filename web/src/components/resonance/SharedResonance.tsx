@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { YearRecap } from "../../lib/api";
 import { type ResonanceCardKind, resonateShowcaseUrl } from "../../lib/resonance";
 import { ResonanceStory } from "./ResonanceStory";
@@ -16,6 +17,7 @@ export function SharedResonance({
   seed: string;
   start: ResonanceCardKind | null;
 }) {
+  const t = useTranslations("Resonance");
   const showcase = resonateShowcaseUrl();
   return (
     <>
@@ -28,11 +30,7 @@ export function SharedResonance({
         shared={{ start }}
       />
       <p className="rz-made-on">
-        A year in music, shared from{" "}
-        <a href={showcase} {...(showcase.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}>
-          Resonate
-        </a>
-        , a music streaming app in development.
+        {t.rich("shared.footer", { link: (chunks) => <a href={showcase} {...(showcase.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}>{chunks}</a> })}
       </p>
     </>
   );

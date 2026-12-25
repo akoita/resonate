@@ -1,6 +1,8 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import type { ReleaseContentProtectionData } from "../../lib/api";
 import {
   formatReleaseStake,
@@ -35,6 +37,8 @@ interface ReleaseContentProtectionProps {
  * Falls back gracefully if the endpoint is not available.
  */
 export default function ReleaseContentProtection({ releaseId }: ReleaseContentProtectionProps) {
+  const t = useTranslations("ContentProtection");
+  const say = useKnownText();
   const [data, setData] = useState<ReleaseContentProtectionData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -61,56 +65,26 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
         <div style={headerStyle}>
           <span style={{ fontSize: "18px" }}>🛡️</span>
           <div>
-            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>Content Protection</h3>
-            <p style={{ margin: 0, fontSize: "12px", opacity: 0.5 }}>Loading…</p>
+            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>{t("title")}</h3>
+            <p style={{ margin: 0, fontSize: "12px", opacity: 0.5 }}>{t("loading")}</p>
           </div>
         </div>
       </section>
     );
   }
 
-  // No live data from backend — show Content Protection program defaults.
-  // Staking is atomic with publishing, so any published release is covered.
+  // Nothing was read, so nothing is claimed: no assumed stake, tier or escrow.
   if (!data) {
     return (
       <section style={sectionStyle}>
-        <div style={headerStyle}>
-          <span style={{ fontSize: "18px" }}>🛡️</span>
+        <div style={{ ...headerStyle, marginBottom: 0 }}>
+          <span style={{ fontSize: "18px" }} aria-hidden="true">🛡️</span>
           <div>
-            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>Content Protection</h3>
-            <p style={{ margin: 0, fontSize: "12px", opacity: 0.5 }}>
-              Economic stake and provenance signals for this release
+            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>{t("title")}</h3>
+            <p style={{ margin: 0, fontSize: "12px", opacity: 0.7 }}>
+              {t("loadFailed")}
             </p>
           </div>
-        </div>
-
-        <div style={gridStyle}>
-          <div style={statStyle}>
-            <span style={statLabelStyle}>Economic Trust</span>
-            <span style={{ fontWeight: 600, fontSize: "15px", color: TIER_COLORS["new"] }}>
-              {TIER_LABELS["new"]}
-            </span>
-          </div>
-          <div style={statStyle}>
-            <span style={statLabelStyle}>Stake Required</span>
-            <span style={{ fontWeight: 600, fontSize: "15px" }}>Set by tier</span>
-          </div>
-          <div style={statStyle}>
-            <span style={statLabelStyle}>Escrow Period</span>
-            <span style={{ fontWeight: 500, fontSize: "15px" }}>30 days</span>
-          </div>
-        </div>
-
-        <div style={{
-          marginTop: "12px",
-          padding: "10px 14px",
-          background: "rgba(245, 158, 11, 0.06)",
-          borderRadius: "10px",
-          fontSize: "12px",
-          opacity: 0.7,
-        }}>
-          A refundable stake was deposited on publish, sized by the creator&apos;s Economic Trust tier.
-          Revenue is held in escrow for 30 days. This economic policy discourages abuse and funds dispute accountability; it is not independent rights verification.
         </div>
       </section>
     );
@@ -149,18 +123,18 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
     RIGHTS_VERIFICATION_COPY[normalizeRightsVerificationState(data.rightsReviewState || data.rightsVerificationStatus)];
   const rightsUpgradeLabel =
     data.rightsUpgradeRequestStatus === "submitted"
-      ? "Submitted"
+      ? t("upgrade.submitted")
       : data.rightsUpgradeRequestStatus === "under_review"
-        ? "Under review"
+        ? t("upgrade.underReview")
         : data.rightsUpgradeRequestStatus === "more_evidence_requested"
-          ? "More evidence needed"
+          ? t("upgrade.moreEvidence")
           : data.rightsUpgradeRequestStatus === "approved_standard_escrow"
-            ? "Approved: cleared"
+            ? t("upgrade.approvedCleared")
             : data.rightsUpgradeRequestStatus === "approved_trusted_fast_path"
-              ? "Approved: trusted artist"
+              ? t("upgrade.approvedTrusted")
               : data.rightsUpgradeRequestStatus === "denied"
-                ? "Denied"
-                : "No active request";
+                ? t("upgrade.denied")
+                : t("upgrade.none");
   const rightsUpgradeActive =
     data.rightsUpgradeRequestStatus === "submitted" ||
     data.rightsUpgradeRequestStatus === "under_review" ||
@@ -173,16 +147,16 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
         ? "#f59e0b"
         : data.rightsUpgradeRequestStatus === "denied"
           ? "#ef4444"
-          : "#6b7280";
+          : "#9ca3af";
 
   return (
     <section style={sectionStyle}>
       <div style={headerStyle}>
         <span style={{ fontSize: "18px" }}>🛡️</span>
         <div>
-          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>Content Protection</h3>
+          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>{t("title")}</h3>
           <p style={{ margin: 0, fontSize: "12px", opacity: 0.5 }}>
-            Economic trust, human verification, provenance, and release review signals for this release
+            {t("lead")}
           </p>
         </div>
         {/* Status pill */}
@@ -205,22 +179,20 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
 
       {/* Top row: Economic signals */}
       <div style={gridStyle}>
-        <div style={statStyle}>
-          <span style={statLabelStyle}>{noDeposit ? "Deposit" : "Stake"}</span>
-          <span style={{ fontWeight: 600, fontSize: "15px" }}>
-            {noDeposit ? "None needed" : stakeLabel}
-          </span>
-        </div>
+        {noDeposit ? null : <div style={statStyle}>
+          <span style={statLabelStyle}>{t("stake")}</span>
+          <span style={{ fontWeight: 600, fontSize: "15px" }}>{stakeLabel}</span>
+        </div>}
 
         <div style={statStyle}>
-          <span style={statLabelStyle}>Economic Trust</span>
+          <span style={statLabelStyle}>{t("economicTrust")}</span>
           <span style={{ fontWeight: 600, fontSize: "15px", color: tierColor }}>
             {tierLabel}
           </span>
         </div>
 
         {noDeposit ? null : <div style={statStyle}>
-          <span style={statLabelStyle}>Escrow</span>
+          <span style={statLabelStyle}>{t("escrow")}</span>
           <span style={{ fontWeight: 500, fontSize: "15px" }}>
             {data.staked ? (
               <>
@@ -232,7 +204,7 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
                 )}
               </>
             ) : (
-              <>{data.escrowDays}d policy</>
+              <>{t("policyDays", { escrowDays: data.escrowDays })}</>
             )}
           </span>
         </div>}
@@ -244,27 +216,27 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
       {/* Bottom row: Verification & rights signals */}
       <div style={gridStyle}>
         <div style={statStyle}>
-          <span style={statLabelStyle}>Human Verification</span>
+          <span style={statLabelStyle}>{t("humanVerification")}</span>
           <span
-            title={humanVerification.description}
+            title={say(humanVerification.description)}
             style={{ fontWeight: 500, fontSize: "14px", color: humanVerification.color }}
           >
-            {humanVerification.label}
+            {say(humanVerification.label)}
           </span>
         </div>
 
         <div style={statStyle}>
-          <span style={statLabelStyle}>Provenance</span>
+          <span style={statLabelStyle}>{t("provenance")}</span>
           <span
             title={provenance.description}
             style={{ fontWeight: 500, fontSize: "14px", color: provenance.color }}
           >
-            {provenance.label}
+            {say(provenance.label)}
           </span>
         </div>
 
         <div style={statStyle}>
-          <span style={statLabelStyle}>Rights Review</span>
+          <span style={statLabelStyle}>{t("rightsReview")}</span>
           <span
             title={rightsReview.description}
             style={{
@@ -273,7 +245,7 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
               color: rightsReview.color,
             }}
           >
-            {rightsReview.label}
+            {say(rightsReview.label)}
           </span>
         </div>
 
@@ -283,7 +255,7 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
             ? { border: `1px solid ${rightsUpgradeColor}22`, background: `${rightsUpgradeColor}08` }
             : {}),
         }}>
-          <span style={statLabelStyle}>Rights Upgrade</span>
+          <span style={statLabelStyle}>{t("rightsUpgrade")}</span>
           <span style={{ fontWeight: 600, fontSize: "14px", color: rightsUpgradeColor }}>
             {rightsUpgradeLabel}
           </span>
@@ -298,12 +270,12 @@ export default function ReleaseContentProtection({ releaseId }: ReleaseContentPr
           borderRadius: "10px",
           fontSize: "12px",
           lineHeight: 1.55,
-          color: "rgba(255,255,255,0.48)",
+          color: "var(--r-on-surface-muted)",
         }}
       >
         {noDeposit
-          ? "These signals are tracked independently. Publishing needs no deposit at the moment. Human verification only shows a real person is behind the account, and self-attestation is the creator's own statement. Only Rights Verified means reviewed evidence supports likely ownership or publishing authority."
-          : "These signals are tracked independently. Human verification only shows a real person is behind the account, self-attestation is the creator's own statement, and economic trust sets the stake and escrow. Only Rights Verified means reviewed evidence supports likely ownership or publishing authority."}
+          ? t("independentNoDeposit")
+          : t("independent")}
       </div>
     </section>
   );

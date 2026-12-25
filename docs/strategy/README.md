@@ -41,6 +41,7 @@ docs, roadmap issues, and implementation milestones into a product direction.
 - [AI DJ quality and experience plan](../roadmap/2026-10-ai-dj-quality-and-experience.md)
 - [Licensed remix readiness roadmap](../roadmap/2026-11-licensed-remix-readiness.md)
 - [Remix Studio experience plan](../roadmap/2026-11-remix-studio-experience.md)
+- [On-chain roadmap: what the blockchain is for](../roadmap/2026-12-on-chain-roadmap.md)
 - [External Agent Application Contract](../architecture/external_agent_application_contract.md)
 - [Listener Community Network](../features/listener_community_network.md)
 - [Listener Community Network Execution Plan](../features/listener_community_network_execution_plan.md)

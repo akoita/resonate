@@ -75,8 +75,40 @@ RUN curl -fsSL -o audiowmark.tar.zst \
          "${AUDIOWMARK_VERSION}" "${AUDIOWMARK_VERSION}" \
          > /opt/audiowmark/share/doc/audiowmark/SOURCE
 
-# ---- Stage 5: Production Runtime ----
-FROM node:26-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec
+# ---- Stage 5: ahead-of-time compiled backend (opt-in, #3015) ----
+# Bun compiles the TypeScript sources into one native executable
+# (`npm run build:aot`). It runs only when building the `aot` target with
+# `--build-arg BUILD_AOT=true`. Otherwise this stage does nothing, so the
+# default image never downloads Bun or runs the compiler, even on a builder
+# without BuildKit (those run every stage). Bun is pinned and checked against
+# the release's published SHA-256 (SHASUMS256.txt); change both values
+# together. AOT code is built for the machine it runs on, so this must run on
+# linux x64, like the service. See docs/engineering/bun-aot-backend.md.
+FROM build AS aot-build
+
+ARG BUILD_AOT=false
+ARG BUN_VERSION=1.5.0
+ARG BUN_SHA256=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
+
+RUN mkdir -p dist-aot && if [ "${BUILD_AOT}" = "true" ]; then \
+      apt-get update -y && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+      && rm -rf /var/lib/apt/lists/* \
+      && curl -fsSL -o /tmp/bun.zip \
+        "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-x64.zip" \
+      && echo "${BUN_SHA256}  /tmp/bun.zip" | sha256sum -c - \
+      && unzip -q /tmp/bun.zip -d /tmp \
+      && install -m 0755 /tmp/bun-linux-x64/bun /usr/local/bin/bun \
+      && rm -rf /tmp/bun.zip /tmp/bun-linux-x64 \
+      && bun --version \
+      && npm run build:aot; \
+    else \
+      printf '#!/bin/sh\necho "This image was built without BUILD_AOT=true, so it has no compiled backend." >&2\nexit 1\n' \
+        > dist-aot/resonate-backend \
+      && chmod 0755 dist-aot/resonate-backend; \
+    fi
+
+# ---- Stage 6: Runtime base (shared by both images) ----
+FROM node:26-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec AS runtime
 
 WORKDIR /app
 
@@ -124,6 +156,22 @@ ENV PORT=3000
 EXPOSE 3000
 
 USER node
+
+# ---- Stage 7: AOT runtime (opt-in, #3015) ----
+#   docker build --target aot --build-arg BUILD_AOT=true backend
+# The runtime image plus the compiled executable. Node, node_modules and dist/
+# stay for `prisma migrate deploy` and the one-off `node dist/scripts/...`
+# jobs; only the server process changes. Without BUILD_AOT=true the executable
+# is a placeholder that prints why and exits 1. This stage must still build
+# then: a builder without BuildKit (the release's Cloud Build) runs it on the
+# way to the default image below, so a failing check here breaks every release.
+FROM runtime AS aot
+COPY --from=aot-build /app/dist-aot/resonate-backend /app/resonate-backend
+RUN test -s /app/resonate-backend && test -x /app/resonate-backend
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && ./resonate-backend"]
+
+# ---- Stage 8: Production runtime (default target) ----
+FROM runtime
 
 # Run migrations then start
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/main.js"]

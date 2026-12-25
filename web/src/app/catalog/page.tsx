@@ -2,10 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   filterPublicPlaylists,
   flattenCatalogStems,
-  formatCount,
   getArtistName,
   getCatalogSortTime,
   groupCatalogStemsByTrack,
@@ -40,6 +40,8 @@ const PLAYLIST_DISCOVERY_LIMIT = 60;
 const GENRE_CHIP_LIMIT = 8;
 
 function GlobalCatalogPageContent() {
+  const t = useTranslations("CatalogPage");
+  const tLabels = useTranslations("Labels");
   const searchParams = useSearchParams();
   const [releases, setReleases] = useState<Release[]>([]);
   const [playlists, setPlaylists] = useState<PublicPlaylistSummary[]>([]);
@@ -69,7 +71,7 @@ function GlobalCatalogPageContent() {
         } else {
           setReleases([]);
           // Releases are the catalog's core content; only their failure is fatal.
-          setError("Unable to load the catalog.");
+          setError(t("loadFailed"));
         }
         setPlaylists(playlistResult.status === "fulfilled" ? playlistResult.value : []);
       })
@@ -80,7 +82,7 @@ function GlobalCatalogPageContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const { playQueue } = usePlayer();
   const { releaseActions, artistActions } = useCatalogReleaseActions();
@@ -122,12 +124,12 @@ function GlobalCatalogPageContent() {
   const isFiltering = isSearching || (view === "releases" && selectedGenre !== null);
   const resultSummary =
     view === "releases"
-      ? `${filteredReleases.length} of ${formatCount(releases.length, "release")}`
+      ? t("summary", { shown: filteredReleases.length, total: tLabels("count.releases", { count: releases.length }) })
       : view === "artists"
-        ? `${filteredArtists.length} of ${formatCount(artists.length, "artist")}`
+        ? t("summary", { shown: filteredArtists.length, total: tLabels("count.artists", { count: artists.length }) })
         : view === "stems"
-          ? `${filteredStemTracks.length} of ${formatCount(stemTrackTotal, "track")} · ${formatCount(filteredStems.length, "stem")}`
-          : `${filteredPlaylists.length} of ${formatCount(playlists.length, "playlist")}`;
+          ? `${t("summary", { shown: filteredStemTracks.length, total: tLabels("count.tracks", { count: stemTrackTotal }) })} · ${tLabels("count.stems", { count: filteredStems.length })}`
+          : t("summary", { shown: filteredPlaylists.length, total: tLabels("count.playlists", { count: playlists.length }) });
 
   const handleTabKeyDown = (event: KeyboardEvent, index: number) => {
     const lastIndex = CATALOG_VIEWS.length - 1;
@@ -165,12 +167,10 @@ function GlobalCatalogPageContent() {
         <CatalogAccessNotice />
         <section className="ng-section ng-catalog-hero">
           <div className="ng-catalog-hero__intro">
-            <span className="ng-kicker ng-kicker--violet">Global catalog</span>
-            <h1 className="ng-section-title">Browse recent catalog</h1>
+            <span className="ng-kicker ng-kicker--violet">{t("kicker")}</span>
+            <h1 className="ng-section-title">{t("title")}</h1>
             <p className="ng-catalog-hero__subtitle">
-              Search the latest {RECENT_CATALOG_LIMIT} public releases on
-              Resonate, their credited artists and stems, and public playlists
-              curated by the community.
+              {t("lede", { limit: RECENT_CATALOG_LIMIT })}
             </p>
           </div>
           <label className="ng-catalog-search ng-catalog-search--hero">
@@ -178,15 +178,15 @@ function GlobalCatalogPageContent() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search releases, artists, stems, playlists"
-              aria-label="Search recent catalog"
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchLabel")}
             />
             {query && (
               <button
                 type="button"
                 className="ng-catalog-search__clear"
                 onClick={() => setQuery("")}
-                aria-label="Clear search"
+                aria-label={t("clearSearch")}
               >
                 <span className="ms-icon" aria-hidden>close</span>
               </button>
@@ -197,7 +197,7 @@ function GlobalCatalogPageContent() {
         <section className="ng-section">
           <div className="ng-catalog-shell ng-glass">
             <div className="ng-catalog-toolbar">
-              <div className="ng-segmented" role="tablist" aria-label="Catalog view">
+              <div className="ng-segmented" role="tablist" aria-label={t("viewLabel")}>
                 {CATALOG_VIEWS.map((tab, index) => (
                   <button
                     key={tab}
@@ -214,7 +214,7 @@ function GlobalCatalogPageContent() {
                     onClick={() => setView(tab)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                   >
-                    {tab}
+                    {t(`views.${tab}`)}
                     {!loading && <span className="ng-segmented__count">{tabCounts[tab]}</span>}
                   </button>
                 ))}
@@ -222,14 +222,14 @@ function GlobalCatalogPageContent() {
             </div>
 
             {view === "releases" && !loading && !error && genres.length > 0 && (
-              <div className="ng-cat-genres" role="group" aria-label="Filter releases by genre">
+              <div className="ng-cat-genres" role="group" aria-label={t("genreLabel")}>
                 <button
                   type="button"
                   className={selectedGenre === null ? "ng-cat-genre active" : "ng-cat-genre"}
                   aria-pressed={selectedGenre === null}
                   onClick={() => setSelectedGenre(null)}
                 >
-                  All
+                  {t("all")}
                 </button>
                 {genres.map((genre) => (
                   <button
@@ -246,7 +246,7 @@ function GlobalCatalogPageContent() {
             )}
 
             <p className="ng-cat-summary" aria-live="polite">
-              {loading ? "Loading recent catalog" : isFiltering && !error ? resultSummary : ""}
+              {loading ? t("loading") : isFiltering && !error ? resultSummary : ""}
             </p>
 
             {error && (
@@ -287,7 +287,7 @@ function GlobalCatalogPageContent() {
                       ))}
                     </div>
                   ) : (
-                    <CatalogEmptyState label="releases" isFiltering={isFiltering} onClear={clearFilters} />
+                    <CatalogEmptyState view="releases" isFiltering={isFiltering} onClear={clearFilters} />
                   )
                 ) : view === "artists" ? (
                   filteredArtists.length > 0 ? (
@@ -303,7 +303,7 @@ function GlobalCatalogPageContent() {
                       ))}
                     </div>
                   ) : (
-                    <CatalogEmptyState label="artists" isFiltering={isFiltering} onClear={clearFilters} />
+                    <CatalogEmptyState view="artists" isFiltering={isFiltering} onClear={clearFilters} />
                   )
                 ) : view === "stems" ? (
                   filteredStemTracks.length > 0 ? (
@@ -313,7 +313,7 @@ function GlobalCatalogPageContent() {
                       ))}
                     </div>
                   ) : (
-                    <CatalogEmptyState label="stems" isFiltering={isFiltering} onClear={clearFilters} />
+                    <CatalogEmptyState view="stems" isFiltering={isFiltering} onClear={clearFilters} />
                   )
                 ) : filteredPlaylists.length > 0 ? (
                   <div className="ng-cat-grid">
@@ -322,7 +322,7 @@ function GlobalCatalogPageContent() {
                     ))}
                   </div>
                 ) : (
-                  <CatalogEmptyState label="playlists" isFiltering={isFiltering} onClear={clearFilters} />
+                  <CatalogEmptyState view="playlists" isFiltering={isFiltering} onClear={clearFilters} />
                 )}
               </div>
             )}
@@ -368,25 +368,26 @@ function CatalogSkeleton({ view }: { view: CatalogView }) {
 }
 
 function CatalogEmptyState({
-  label,
+  view,
   isFiltering,
   onClear,
 }: {
-  label: string;
+  view: CatalogView;
   isFiltering: boolean;
   onClear: () => void;
 }) {
+  const t = useTranslations("CatalogPage");
   return (
     <div className="ng-empty-state">
       <span className="ms-icon" aria-hidden>{isFiltering ? "search_off" : "library_music"}</span>
       <p>
         {isFiltering
-          ? `No ${label} match your search.`
-          : `No ${label} in the catalog yet.`}
+          ? t("noMatch", { view })
+          : t("empty", { view })}
       </p>
       {isFiltering && (
         <button type="button" className="ng-empty-state__action" onClick={onClear}>
-          Clear search
+          {t("clearSearch")}
         </button>
       )}
     </div>

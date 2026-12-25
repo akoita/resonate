@@ -36,6 +36,46 @@ themselves, and fans can reach the profile in one click.
 
 ## How to use
 
+### Artist (set up)
+
+`/artist/onboarding` takes two steps (#3031). It first asks whose music the
+account uploads (below), then for a name and picture, with an optional line
+and one link; the second step is the
+[participation agreement](artist_participation_agreement.md). It ends on
+**Upload your first track**. A link to a known network fills that network's
+field; any other link becomes the website. The account's own wallet is still
+saved as the payout address without being shown; Settings → Get paid shows it
+when a money surface is on.
+
+### Own music or managed artists
+
+The answer is stored in `Artist.uploadsFor` (`POST /artists`, changed with
+`PATCH /artists/:id/settings` from Settings → Artist, owner only):
+
+| Value | Setup asks for | Upload |
+| --- | --- | --- |
+| `own` | Artist name | The artist comes from the file; when it names nobody, the artist name is filled in and can be changed. |
+| `managed` | Manager or label name | The artist comes from the file or is typed; the account name is not offered. |
+| null (profiles made before the question) | n/a | The artist comes from the file; the account name is offered with one tap. |
+
+It sets wording, the suggested credit, and one credit rule: for `own`, the
+uploader's account profile no longer counts as a second artist with the same
+name, so a release under their own name gets a clear credit instead of an
+ambiguous one. Account profiles keep `profileType: "manager"` in every case and
+credits still resolve to separate public artist profiles, so the answer proves
+no identity and grants no rights or payout.
+Only the owner's own reads return it.
+
+### Artist picture
+
+The browser crops a chosen photo to a centred square of at most 1024 pixels
+and re-encodes it, which also removes camera data such as the location.
+`POST /artists/:id/image` (field `image`, same limits as release artwork)
+checks and stores it, sets `Artist.imageUrl` to `/artists/:id/image?v=…` and
+deletes the file it replaces. `GET /artists/:id/image` serves it. Clients turn
+that path into a full address with `resolveApiAssetUrl`. Saving a web link, or
+an empty value, removes the uploaded file.
+
 ### Artist (edit)
 
 Open your artist page (`/artist/[id]`) while signed in with profile access →

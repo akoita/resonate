@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeTuner, greetingForHour, type TunerFilter } from "./HomeTuner";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const FILTERS: TunerFilter[] = [
   { id: "all", label: "All Trending", kind: "all" },
@@ -64,11 +65,12 @@ describe("HomeTuner", () => {
   });
 
   it("renders a stable greeting on the server and maps hours to greetings", () => {
+    const t = testTranslator("HomeTuner");
     expect(render("all")).toContain("Tune your home");
-    expect(greetingForHour(6)).toBe("Good morning");
-    expect(greetingForHour(13)).toBe("Good afternoon");
-    expect(greetingForHour(20)).toBe("Good evening");
-    expect(greetingForHour(23)).toBe("Late night");
-    expect(greetingForHour(2)).toBe("Late night");
+    expect(greetingForHour(6, t)).toBe("Good morning");
+    expect(greetingForHour(13, t)).toBe("Good afternoon");
+    expect(greetingForHour(20, t)).toBe("Good evening");
+    expect(greetingForHour(23, t)).toBe("Late night");
+    expect(greetingForHour(2, t)).toBe("Late night");
   });
 });

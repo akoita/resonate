@@ -47,12 +47,15 @@ export class ArtistAwareRulesParser implements CrateRequestParser {
     const bounded = typeof text === "string" ? text.slice(0, CRATE_REQUEST_MAX_TEXT_LENGTH) : "";
     const parsed = parseCrateRequestText(bounded);
     const mentions = await this.artists.mentionsIn(bounded);
-    if (mentions.length === 0) return readListenerWords(parsed);
-    return readListenerWords({
-      ...parsed,
-      unparsed: withoutArtistMentions(parsed.unparsed, mentions),
-      artists: mentions.map((mention) => mention.name),
-    });
+    if (mentions.length === 0) return readListenerWords(parsed, bounded);
+    return readListenerWords(
+      {
+        ...parsed,
+        unparsed: withoutArtistMentions(parsed.unparsed, mentions),
+        artists: mentions.map((mention) => mention.name),
+      },
+      bounded,
+    );
   }
 }
 

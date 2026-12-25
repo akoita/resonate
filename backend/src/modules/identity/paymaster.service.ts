@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { UserOperation } from "./erc4337/erc4337_client";
+import { type UserOperation } from "./erc4337/erc4337_client";
 import { normalizeUserId } from "./user_id";
 
 @Injectable()

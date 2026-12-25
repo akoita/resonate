@@ -9,7 +9,7 @@
  */
 
 import request from 'supertest';
-import { ForbiddenException, INestApplication } from '@nestjs/common';
+import { ForbiddenException, type INestApplication } from '@nestjs/common';
 import { CatalogController } from '../modules/catalog/catalog.controller';
 import { CatalogService } from '../modules/catalog/catalog.service';
 import { DiscoveryPopularityService } from '../modules/catalog/discovery-popularity.service';

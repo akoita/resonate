@@ -72,6 +72,23 @@ describe('PlaylistService (integration)', () => {
     expect(await prisma.playlist.count({ where: { userId } })).toBe(before);
   });
 
+  it('keeps a catalog track in the library when it joins a playlist, so the playlist reads back whole', async () => {
+    const artist = await prisma.artist.create({ data: { id: `${TEST_PREFIX}keep_artist`, displayName: 'Keep Artist' } });
+    const release = await prisma.release.create({ data: { id: `${TEST_PREFIX}keep_release`, artistId: artist.id, title: 'Keep', status: 'ready' } });
+    const a = await prisma.track.create({ data: { id: `${TEST_PREFIX}keep_a`, title: 'A', releaseId: release.id } });
+    const b = await prisma.track.create({ data: { id: `${TEST_PREFIX}keep_b`, title: 'B', releaseId: release.id } });
+    // Neither track was saved: the listener only played them.
+    const playlist = await service.createPlaylist(userId, { name: 'From a DJ session', trackIds: [a.id, 'local_file_1'] });
+    expect(await prisma.libraryTrack.count({ where: { userId, catalogTrackId: a.id } })).toBe(1);
+    expect(await prisma.libraryTrack.count({ where: { userId, catalogTrackId: b.id } })).toBe(0);
+
+    await service.updatePlaylist(userId, playlist.id, { trackIds: [a.id, 'local_file_1', b.id] });
+    expect(await prisma.libraryTrack.count({ where: { userId, catalogTrackId: { in: [a.id, b.id] } } })).toBe(2);
+    await service.updatePlaylist(userId, playlist.id, { visibility: 'public' });
+    const shared = await service.getPublicPlaylist(playlist.id);
+    expect(shared.tracks.map((track) => track.title)).toEqual(['A', 'B']);
+  });
+
   it('rejects empty snapshots, malformed counts and folders belonging to someone else', async () => {
     const queueContext = { origin: 'player_queue' as const, sourceKind: 'ad_hoc' as const, queueCount: 1, omittedCount: 0 };
     await expect(service.createPlaylist(userId, { name: 'Empty', trackIds: [], queueContext })).rejects.toThrow('Invalid queue');

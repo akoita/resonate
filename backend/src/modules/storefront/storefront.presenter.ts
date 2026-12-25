@@ -1,4 +1,5 @@
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
+import { isPaidLosslessStem } from "../shared/stem-source";
 import { X402Config } from "../x402/x402.config";
 import { buildStemX402Quote } from "../x402/x402.quote";
 
@@ -93,8 +94,8 @@ export function buildStorefrontStemDetail(
     ...item,
     preview: {
       url: item.previewUrl,
-      // The public preview of an official (lossless) stem is an MP3 transcode.
-      mimeType: row.source === "official" ? "audio/mpeg" : row.mimeType ?? "audio/mpeg",
+      // The public preview of a lossless stem is an MP3 transcode.
+      mimeType: isPaidLosslessStem(row) ? "audio/mpeg" : row.mimeType ?? "audio/mpeg",
     },
     pricing: {
       currency: item.price.currency,

@@ -119,7 +119,7 @@ describe("library folder scan", () => {
     it("does not import a file again when it is reached from another added folder", async () => {
         const existing = {
             id: "local-5", source: "local", title: "Gelati", artist: "Furax Barbarossa", album: "Caravelle",
-            sourcePath: "Furax Barbarossa/Caravelle/03 Gelati.mp3", fileSize: 70, available: true, artworkKey: "art",
+            sourcePath: "Furax Barbarossa/Caravelle/03 Gelati.mp3", fileSize: 70, available: true, onThisDevice: true, artworkKey: "art",
         };
         mocks.listTracks.mockResolvedValueOnce([existing]);
         mocks.listLocalTrackOmissions.mockResolvedValueOnce([]);
@@ -144,7 +144,7 @@ describe("library folder scan", () => {
     });
 
     it("backfills the folder name of files imported before names were kept", async () => {
-        const older = { id: "local-8", source: "local", title: "Uragano", sourcePath: "Uragano.mp3", fileSize: 12, available: true, artworkKey: "a" };
+        const older = { id: "local-8", source: "local", title: "Uragano", sourcePath: "Uragano.mp3", fileSize: 12, available: true, onThisDevice: true, artworkKey: "a" };
         const named = { ...older, id: "local-9", sourcePath: "Coliseum.mp3", fileSize: 13, sourceFolder: "Caravelle" };
         mocks.listTracks.mockResolvedValueOnce([older, named]);
         mocks.listLocalTrackOmissions.mockResolvedValueOnce([]);
@@ -173,11 +173,11 @@ describe("library folder scan", () => {
     it("repairs a file imported before folder fallbacks, without touching edited rows", async () => {
         const raw = {
             id: "local-7", source: "local", title: "02-the-lighthouse", artist: null, album: null,
-            sourcePath: "Ocean/02-the-lighthouse.mp3", fileSize: 40, available: true, artworkKey: null,
+            sourcePath: "Ocean/02-the-lighthouse.mp3", fileSize: 40, available: true, onThisDevice: true, artworkKey: null,
         };
         const edited = {
             id: "local-8", source: "local", title: "My title", artist: null, album: null,
-            sourcePath: "Ocean/03-x.mp3", fileSize: 41, available: true, artworkKey: "mine",
+            sourcePath: "Ocean/03-x.mp3", fileSize: 41, available: true, onThisDevice: true, artworkKey: "mine",
         };
         mocks.listTracks.mockResolvedValueOnce([raw, edited]);
         mocks.listLocalTrackOmissions.mockResolvedValueOnce([]);
@@ -215,7 +215,7 @@ describe("library folder scan", () => {
     });
 
     it("reads the tags of files imported earlier once, through fillMissingTags", async () => {
-        const older = { id: "local-11", source: "local", title: "Uragano", sourcePath: "02 Uragano.wav", fileSize: 51, available: true, artworkKey: "a", sourceFolder: "Caravelle" };
+        const older = { id: "local-11", source: "local", title: "Uragano", sourcePath: "02 Uragano.wav", fileSize: 51, available: true, onThisDevice: true, artworkKey: "a", sourceFolder: "Caravelle" };
         const current = { ...older, id: "local-12", sourcePath: "09 LVDI.wav", fileSize: 52 };
         mocks.listTracks.mockResolvedValueOnce([older, current]);
         mocks.listLocalTrackOmissions.mockResolvedValueOnce([]);

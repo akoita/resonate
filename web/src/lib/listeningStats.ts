@@ -1,4 +1,5 @@
 import type { ListeningMoment, ListeningStats, ListeningStatsWindow } from "./api";
+import { dayMonthLocale } from "../i18n/format";
 
 export interface ListeningStatsDay {
   /** Local calendar day, YYYY-MM-DD. */
@@ -125,7 +126,7 @@ export function topMoment(moments: Record<ListeningMoment, number>): ListeningMo
 /** "Tue 12 Nov" for a YYYY-MM-DD local day. */
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }): string {
   const [year, month, date] = day.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, date)).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+  return new Date(Date.UTC(year, month - 1, date)).toLocaleDateString(dayMonthLocale(), { ...options, timeZone: "UTC" });
 }
 
 /**

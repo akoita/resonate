@@ -8,7 +8,7 @@ import { PrismaAnalyticsEventStore } from "../modules/analytics/analytics_event_
 import { AnalyticsIngestService } from "../modules/analytics/analytics_ingest.service";
 import {
   AnalyticsInstrumentationService,
-  PlaybackLifecycleAnalyticsInput,
+  type PlaybackLifecycleAnalyticsInput,
 } from "../modules/analytics/analytics_instrumentation.service";
 import { DiscoveryJournalService } from "../modules/discovery_journal/discovery_journal.service";
 import { DiscoveryPolicyContextService } from "../modules/recommendations/discovery-policy-context.service";

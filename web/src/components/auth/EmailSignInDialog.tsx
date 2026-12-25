@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { forgetRememberedAccount, rememberedAccount, type RememberedAccount } from "../../lib/rememberedAccount";
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth, type EmailSignInResult } from "./AuthProvider";
 import { EMAIL_CODE_LENGTH, openGoogleWindow, type EmailCodeChallenge } from "../../lib/hostedWallet";
 import styles from "./InviteSignupDialog.module.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type Props = {
   open: boolean;
@@ -36,6 +38,8 @@ function problemText(error: unknown): string {
  * invitation dialog whose styles it shares.
  */
 export default function EmailSignInDialog({ open, initialInviteCode = "", intent = "sign-in", google = false, onPasskey, onWaitlist, onClose }: Props) {
+  const t = useTranslations("EmailSignIn");
+  const tSignupEmail = useTranslations("SignupEmail");
   const { emailSendCode, emailVerify, emailFinish, googleSignIn } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const ids = useId();
@@ -197,8 +201,8 @@ export default function EmailSignInDialog({ open, initialInviteCode = "", intent
   return (
     <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={`${ids}-title`} onClose={close}>
       <div className={styles.header}>
-        <h2 id={`${ids}-title`} className={styles.title}>{intent === "create" ? "Create your account" : "Sign in to Resonate"}</h2>
-        <button type="button" className={styles.close} onClick={close} aria-label="Close">×</button>
+        <h2 id={`${ids}-title`} className={styles.title}>{intent === "create" ? t("createTitle") : t("signInTitle")}</h2>
+        <button type="button" className={styles.close} onClick={close} aria-label={tSignupEmail("close")}>×</button>
       </div>
 
       <EmailSignInView
@@ -297,54 +301,58 @@ export function EmailSignInView({
   onEmail, onCode, onInviteCode, onSendCode, onResend, onStartOver, onCheckCode, onFinish,
   intent = "sign-in", via = "email", onGoogle, onCancelGoogle, onPasskey, onWaitlist, remembered, onContinue, onForget,
 }: EmailSignInViewProps) {
+  const t = useTranslations("EmailSignIn");
+  const tCommon = useTranslations("Common");
+  const tAuth = useTranslations("Auth");
+  const say = useKnownText();
   // A remembered Google account is offered only where Google is on.
   const offered = intent === "sign-in" && remembered && onContinue && (remembered.kind !== "google" || onGoogle) ? remembered : null;
-  const proof = via === "google" ? "Your Google account is confirmed" : "Your email is confirmed";
+  const proof = via === "google" ? t("proofGoogle") : t("proofEmail");
   return (
     <>
   {step === "email" ? (
     <>
       {offered ? (
         <>
-          <p className={styles.lead}>Last time on this browser:</p>
+          <p className={styles.lead}>{t("lastTime")}</p>
           <button type="button" className={styles.button} onClick={onContinue} disabled={busy}>
             {offered.kind === "passkey"
-              ? "Continue with your passkey"
-              : offered.kind === "google" ? "Continue with Google" : `Continue as ${offered.label}`}
+              ? t("continuePasskey")
+              : offered.kind === "google" ? t("continueGoogle") : t("continueAs", { label: offered.label })}
           </button>
           <p className={styles.rememberedHint}>
             {offered.kind === "passkey"
-              ? `Account ${offered.label}. Your device asks for its passkey.`
+              ? t("passkeyHint", { label: offered.label })
               : offered.kind === "google"
-                ? "A Google window opens to confirm it's you."
-                : "We email a new code to that address."}
+                ? t("googleHint")
+                : t("emailHint")}
             {onForget ? (
               <>
                 {" "}
                 <button type="button" className="wallet-error-action" onClick={onForget} disabled={busy}>
-                  Forget this account on this browser
+                  {t("forget")}
                 </button>
               </>
             ) : null}
           </p>
           <hr className={styles.divider} />
-          <h3 className={styles.subtitle}>Use another account</h3>
+          <h3 className={styles.subtitle}>{t("useAnother")}</h3>
         </>
       ) : null}
       {onGoogle ? (
         <>
           <button type="button" className={styles.google} onClick={onGoogle} disabled={busy}>
             <GoogleMark />
-            Continue with Google
+            {t("continueGoogle")}
           </button>
-          <p className={styles.orLine}><span>or use your email</span></p>
+          <p className={styles.orLine}><span>{t("orEmail")}</span></p>
         </>
       ) : null}
       <p className={styles.lead}>
-        We&rsquo;ll email you a {EMAIL_CODE_LENGTH}-digit code. No password. The same address always opens the same account.
+        {t("emailLead", { count: EMAIL_CODE_LENGTH })}
       </p>
       <form className={styles.form} onSubmit={onSendCode}>
-        <label className={styles.label} htmlFor={`${ids}-email`}>Email address</label>
+        <label className={styles.label} htmlFor={`${ids}-email`}>{t("emailLabel")}</label>
         <div className={styles.row}>
           <input
             ref={fieldRef}
@@ -359,21 +367,18 @@ export function EmailSignInView({
             aria-describedby={`${ids}-status`}
           />
           <button type="submit" className={styles.button} disabled={busy || !email.trim()}>
-            {busy ? "Sending…" : "Send code"}
+            {busy ? t("sending") : t("sendCode")}
           </button>
         </div>
         <p className={`wallet-legal-links ${styles.legal}`}>
-          By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
-          the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
-          We use this address for required notices about your account, never marketing. You can change or
-          remove it in Settings.
+          {t.rich("legal", { link: (chunks) => <Link href="/terms">{chunks}</Link>, link2: (chunks) => <Link href="/privacy">{chunks}</Link>, link3: (chunks) => <Link href="/refunds">{chunks}</Link> })}
         </p>
       </form>
       {intent === "create" && onWaitlist ? (
         <p className={styles.lead}>
-          New accounts need an invitation code during the preview. No code yet?{" "}
+          {t("needsInvite")}{" "}
           <button type="button" className="wallet-error-action" onClick={onWaitlist} disabled={busy}>
-            Join the waiting list
+            {t("joinWaitlist")}
           </button>
         </p>
       ) : null}
@@ -381,26 +386,23 @@ export function EmailSignInView({
         <>
           <hr className={styles.divider} />
           <h3 className={styles.subtitle}>
-            {intent === "create" ? "Prefer a passkey?" : offered?.kind === "passkey" ? "A different passkey?" : "Have a passkey?"}
+            {intent === "create" ? t("preferPasskey") : offered?.kind === "passkey" ? t("differentPasskey") : t("havePasskey")}
           </h3>
           <p className={styles.lead}>
             {intent === "create"
-              ? "Use your face, fingerprint or device PIN instead of email. The passkey is saved on this device."
-              : "Your device will show the passkeys saved for Resonate. Pick the one for your account."}
+              ? t("createPasskeyLead")
+              : t("signInPasskeyLead")}
           </p>
           <button type="button" className={styles.secondary} onClick={onPasskey} disabled={busy}>
             {intent === "create"
-              ? "Create an account with a passkey"
-              : offered?.kind === "passkey" ? "Sign in with another passkey" : "Sign in with a passkey"}
+              ? t("createWithPasskey")
+              : offered?.kind === "passkey" ? t("signInAnotherPasskey") : t("signInPasskey")}
           </button>
           {intent === "sign-in" ? (
             <details className={styles.lost}>
-              <summary>Lost your passkey or device?</summary>
+              <summary>{t("lostTitle")}</summary>
               <p>
-                Added email sign-in to your account? Use your email address above. Otherwise, passkeys
-                usually sync through your phone&rsquo;s or browser&rsquo;s password manager: try a device
-                signed in to it. A passkey that is gone everywhere cannot be replaced yet.{" "}
-                <Link href="/help/sign-in-and-lost-device#lost-device">What to do</Link>
+                {t.rich("lostBody", { link: (chunks) => <Link href="/help/sign-in-and-lost-device#lost-device">{chunks}</Link> })}
               </p>
             </details>
           ) : null}
@@ -412,14 +414,13 @@ export function EmailSignInView({
   {step === "code" ? (
     <>
       <p className={styles.lead}>
-        Enter the code we sent to <strong>{sentTo}</strong>. It can take a minute; check your spam folder too.
+        {t.rich("codeLead", { sentTo, strong: (chunks) => <strong>{chunks}</strong> })}
       </p>
       <p className={styles.hint}>
-        The email comes from our sign-in provider: look for a sender named &quot;Notifications&quot; and a
-        subject that starts with the code.
+        {t("codeSender")}
       </p>
       <form className={styles.form} onSubmit={onCheckCode}>
-        <label className={styles.label} htmlFor={`${ids}-code`}>{EMAIL_CODE_LENGTH}-digit code</label>
+        <label className={styles.label} htmlFor={`${ids}-code`}>{t("codeLabel", { count: EMAIL_CODE_LENGTH })}</label>
         <div className={styles.row}>
           <input
             ref={fieldRef}
@@ -436,15 +437,15 @@ export function EmailSignInView({
             aria-describedby={`${ids}-status`}
           />
           <button type="submit" className={styles.button} disabled={busy || !code.trim()}>
-            {busy ? "Checking…" : "Continue"}
+            {busy ? t("checking") : t("continue")}
           </button>
         </div>
         <div className={styles.row}>
           <button type="button" className={styles.secondary} onClick={onResend} disabled={busy}>
-            Send a new code
+            {t("sendNew")}
           </button>
           <button type="button" className={styles.secondary} onClick={onStartOver} disabled={busy}>
-            Use another address
+            {t("useAnotherAddress")}
           </button>
         </div>
       </form>
@@ -454,14 +455,14 @@ export function EmailSignInView({
   {step === "google" ? (
     <>
       <p className={styles.lead}>
-        Finish signing in in the Google window. If you don&rsquo;t see it, it may be behind this one.
+        {t("googleWaiting")}
       </p>
       <p className={styles.hint}>
-        We get your name and email address from Google, never your password.
+        {t("googlePrivacy")}
       </p>
       <div className={styles.row}>
         <button type="button" className={styles.secondary} onClick={onCancelGoogle}>
-          Cancel
+          {tCommon("cancel")}
         </button>
       </div>
     </>
@@ -473,28 +474,28 @@ export function EmailSignInView({
         <>
           <p className={styles.lead}>
             {via === "google"
-              ? "Your Google account is confirmed, but no Resonate account signs in with it yet."
-              : "Your email is confirmed, but no Resonate account signs in with this address yet."}
+              ? t("noGoogleAccount")
+              : t("noEmailAccount")}
           </p>
           {onPasskey ? (
             <p className={styles.lead}>
-              Created your account with a passkey?{" "}
+              {t("createdWithPasskey")}{" "}
               <button type="button" className="wallet-error-action" onClick={onPasskey} disabled={busy}>
-                Sign in with your passkey
+                {t("signInYourPasskey")}
               </button>
             </p>
           ) : null}
           <p className={styles.lead}>
-            New here? Resonate is open by invitation during the preview: enter your invitation code to create an account.
+            {t("newHere")}
           </p>
         </>
       ) : (
         <p className={styles.lead}>
-          {proof}. Resonate is open by invitation during the preview, so a new account needs an invitation code.
+          {t("needsInviteProof", { proof })}
         </p>
       )}
       <form className={styles.form} onSubmit={onFinish}>
-        <label className={styles.label} htmlFor={`${ids}-invite`}>Invitation code</label>
+        <label className={styles.label} htmlFor={`${ids}-invite`}>{t("inviteLabel")}</label>
         <div className={styles.row}>
           <input
             ref={fieldRef}
@@ -511,15 +512,15 @@ export function EmailSignInView({
             aria-describedby={`${ids}-status`}
           />
           <button type="submit" className={styles.button} disabled={busy || !inviteCode.trim()}>
-            {busy ? "Creating…" : "Create account"}
+            {busy ? t("creating") : tAuth("createAccount")}
           </button>
         </div>
       </form>
       {onWaitlist ? (
         <p className={styles.lead}>
-          No invitation yet?{" "}
+          {t("noInviteYet")}{" "}
           <button type="button" className="wallet-error-action" onClick={onWaitlist} disabled={busy}>
-            Join the waiting list
+            {t("joinWaitlist")}
           </button>
         </p>
       ) : null}
@@ -527,7 +528,7 @@ export function EmailSignInView({
   ) : null}
 
   <p id={`${ids}-status`} className={`${styles.message} ${problem ? styles.problem : styles.ok}`} role="status">
-    {problem ?? (resent ? "We sent a new code." : "")}
+    {say(problem) ?? (resent ? t("newCodeSent") : "")}
   </p>
     </>
   );

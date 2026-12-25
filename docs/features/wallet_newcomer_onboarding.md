@@ -15,6 +15,17 @@ infrastructure/quality (ADR-BM-6): test money only, no real-money flow.
 - **Welcome test money.** On sign-up the backend sends each new account, once,
   a small amount of test USDC (to back a show) and optionally a little ETH for
   network fees. A welcome toast says what the money is for, in plain words.
+  A new account is recognised by the server, so email and Google sign-ups get it
+  too, not only accounts created with a passkey.
+- **Fee money at the moment it is needed.** Wallet actions check the fee
+  balance first (`web/src/lib/feeMoney.ts`). On a test network an account with
+  nothing gets its welcome money there and then, and the action goes on; Publish
+  says so in its first step. When that cannot work, Publish shows
+  `FeeMoneyHelp` in place: why, a Get my test money button when it can still be
+  claimed, and the steps to use a free public faucet. Nothing filled in is lost.
+  Other actions show one plain sentence that points to the Wallet page, which
+  shows the same steps while the fee balance is empty. Checkout payments show
+  the sentence but never claim by themselves. No fee is sponsored.
 - **Wallet page in plain words.** One balance in dollars (stablecoin balances
   added up), a "Test money" badge on test networks, a line about fees, and a
   "Start here" card: find a show, back it, get it back if it doesn't happen.
@@ -61,5 +72,6 @@ Deployment values live in `resonate-iac`.
   test-network guard, claim and status)
 - `backend/src/tests/welcome_funds.controller.spec.ts`
 - `backend/src/tests/product_surface_routes.spec.ts` (wallet switch gate)
+- `web/src/lib/feeMoney.test.ts`, `web/src/components/wallet/FeeMoneyHelp.test.tsx`
 - `web/src/lib/walletPlainWords.test.ts`
 - `web/tests/wallet.authenticated.spec.ts` (WALLET-01..06)

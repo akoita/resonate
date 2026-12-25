@@ -3,7 +3,7 @@ import { X402Middleware } from '../modules/x402/x402.middleware';
 import { X402Config } from '../modules/x402/x402.config';
 import { X402PaymentService } from '../modules/x402/x402.payment.service';
 import { PaymentsService } from '../modules/payments/payments.service';
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
 // Mock prisma
 jest.mock('../db/prisma', () => ({

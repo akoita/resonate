@@ -24,7 +24,7 @@ import { LicenseType, type AiDisclosureLevel, type Prisma } from "@prisma/client
 import { prisma } from "../../db/prisma";
 import { createPublicClient, http, keccak256, toHex, type Address, type Chain } from "viem";
 import { foundry, sepolia, baseSepolia } from "viem/chains";
-import { NATIVE_STAKE_TOKEN, StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
+import { NATIVE_STAKE_TOKEN, type StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
 import { isPubliclyPurchasableListing, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
@@ -638,6 +638,15 @@ export class MetadataController {
     throw new ForbiddenException(options.deniedMessage);
   }
 
+  /** Dispute actions are taken in the caller's own name, admins included. */
+  private assertActsAsSelf(req: any, address: string, paramName: string) {
+    return this.assertCallerOwnsAddress(req?.user, address, {
+      paramName,
+      allowSupportAccess: false,
+      deniedMessage: "You can only do this from your own account",
+    });
+  }
+
   /** A notification read: own addresses, or a support read that is recorded (#2380). */
   private async readNotificationsAccess(req: any, address: string) {
     const access = await this.assertCanAccessNotifications(req?.user, address, "read");
@@ -1217,11 +1226,14 @@ export class MetadataController {
    * File a new dispute
    * POST /api/metadata/disputes
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("disputes")
   async fileDispute(
+    @Request() req: any,
     @Body()
     body: {
       tokenId: string;
+      chainId?: number;
       reporterAddr: string;
       evidenceURI?: string;
       counterStake: string;
@@ -1229,6 +1241,10 @@ export class MetadataController {
       primaryEvidence?: RightsEvidenceDraftInput;
     },
   ) {
+    // The column is a 32-bit integer.
+    if (body.chainId != null && !(Number.isInteger(body.chainId) && body.chainId > 0 && body.chainId <= 2_147_483_647)) {
+      throw new BadRequestException("chainId must be a valid chain number");
+    }
     if (
       !body.tokenId ||
       !body.reporterAddr ||
@@ -1236,8 +1252,10 @@ export class MetadataController {
     ) {
       throw new BadRequestException("Missing required fields");
     }
-    await this.curatorReputationService.assertCanFileDispute(body.reporterAddr.toLowerCase());
-    return this.contractsService.createDispute(body);
+    await this.assertActsAsSelf(req, body.reporterAddr, "reporterAddr");
+    // The reporting limit is checked inside the filing, across the whole account.
+    const accountAddresses = await this.contractsService.getCallerWalletAddresses(req.user.userId);
+    return this.contractsService.createDispute(body, { accountAddresses });
   }
 
   /**
@@ -1271,6 +1289,10 @@ export class MetadataController {
     const submittedByAddress = (body.submittedByAddress || callerAddress).toLowerCase();
     if (!privilegedRoles.has(requestedRole) && submittedByAddress !== callerAddress) {
       throw new ForbiddenException("Evidence bundles can only be submitted for the authenticated wallet");
+    }
+
+    if (body.subjectType === "dispute" && !privilegedRoles.has(requestedRole)) {
+      await this.contractsService.assertCanAttachDisputeEvidence(body.subjectId, requestedRole, submittedByAddress);
     }
 
     const bundle = await this.contractsService.createEvidenceBundle({
@@ -1634,17 +1656,20 @@ export class MetadataController {
   }
 
   /**
-   * Submit evidence to a dispute
+   * Submit evidence to a dispute (its reporter or creator only)
    * POST /api/metadata/disputes/:id/evidence
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("disputes/:id/evidence")
   async submitEvidence(
+    @Request() req: any,
     @Param("id") id: string,
     @Body() body: SubmitDisputeEvidenceDto,
   ) {
     if (!body.submitter || !body.party || !body.evidenceURI) {
       throw new BadRequestException("Missing required fields");
     }
+    await this.assertActsAsSelf(req, body.submitter, "submitter");
     return this.contractsService.submitDisputeEvidence(id, body);
   }
 
@@ -1652,7 +1677,16 @@ export class MetadataController {
    * Resolve a dispute (admin)
    * PATCH /api/metadata/disputes/:id/resolve
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/resolve")
+  @RequireStepUp()
+  @AdminAudit("dispute.resolved", (c) => ({
+    detail: {
+      disputeId: auditRef(c.params.id),
+      outcome: auditCode(auditBody(c).outcome, ["upheld", "rejected", "inconclusive"] as const),
+    },
+  }))
   async resolveDispute(
     @Param("id") id: string,
     @Body() body: { outcome: string },
@@ -1667,7 +1701,10 @@ export class MetadataController {
    * Get pending disputes (admin queue)
    * GET /api/metadata/disputes/pending
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Get("disputes/pending")
+  @AdminAudit("disputes.queue_viewed")
   async getPendingDisputes(@Query("limit") limitStr?: string) {
     const limit = Math.min(parseInt(limitStr || "20"), 100);
     return this.contractsService.getPendingDisputes(limit);
@@ -1686,16 +1723,22 @@ export class MetadataController {
    * Mark dispute as under review (admin)
    * PATCH /api/metadata/disputes/:id/review
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/review")
+  @AdminAudit("dispute.review_started", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async markDisputeUnderReview(@Param("id") id: string) {
     return this.contractsService.markDisputeUnderReview(id);
   }
 
   /**
-   * Escalate dispute into DAO jury arbitration
+   * Escalate dispute into DAO jury arbitration (admin)
    * PATCH /api/metadata/disputes/:id/escalate-jury
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/escalate-jury")
+  @AdminAudit("dispute.escalated_to_jury", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async escalateDisputeToJury(
     @Param("id") id: string,
     @Body() body: EscalateDisputeToJuryDto,
@@ -1707,25 +1750,32 @@ export class MetadataController {
   }
 
   /**
-   * Cast a jury vote on a dispute
+   * Cast a jury vote on a dispute (as the signed-in juror)
    * PATCH /api/metadata/disputes/:id/jury-vote
    */
+  @UseGuards(AuthGuard("jwt"))
   @Patch("disputes/:id/jury-vote")
   async castJuryVote(
+    @Request() req: any,
     @Param("id") id: string,
     @Body() body: CastJuryVoteDto,
   ) {
     if (!body.jurorAddr || !["reporter", "creator"].includes(body.vote)) {
       throw new BadRequestException("Body must include jurorAddr and vote=reporter|creator");
     }
+    await this.assertActsAsSelf(req, body.jurorAddr, "jurorAddr");
     return this.contractsService.castJuryVote(id, body);
   }
 
   /**
-   * Finalize jury decision once majority or deadline is reached
+   * Finalize jury decision once majority or deadline is reached (admin)
    * PATCH /api/metadata/disputes/:id/finalize-jury
    */
+  @UseGuards(AuthGuard("jwt"), RolesGuard)
+  @Roles("admin")
   @Patch("disputes/:id/finalize-jury")
+  @RequireStepUp()
+  @AdminAudit("dispute.jury_finalized", (c) => ({ detail: { disputeId: auditRef(c.params.id) } }))
   async finalizeJuryDecision(@Param("id") id: string) {
     return this.contractsService.finalizeJuryDecision(id);
   }
@@ -1853,14 +1903,17 @@ export class MetadataController {
   }
 
   /**
-   * Submit proof-of-humanity verification
+   * Submit proof-of-humanity verification (for the caller's own address)
    * POST /api/metadata/curators/:address/verification
    */
+  @UseGuards(AuthGuard("jwt"))
   @Post("curators/:address/verification")
   async verifyCuratorHumanity(
+    @Request() req: any,
     @Param("address") address: string,
     @Body() body: VerifyCuratorHumanityDto,
   ) {
+    await this.assertActsAsSelf(req, address, "address");
     const normalized = address.toLowerCase();
     const verification = await this.humanVerificationService.verify({
       walletAddress: normalized,

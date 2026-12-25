@@ -3,7 +3,9 @@
 import { useSyncExternalStore } from "react";
 import { useAuth } from "./AuthProvider";
 import { useTranslations } from "next-intl";
+import { requestCreateAccount } from "../../lib/hostedKernelAccount";
 import ServiceStatusLine from "../notifications/ServiceStatusLine";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 /**
  * Shows its children to a signed-in person, and a sign-in prompt otherwise.
@@ -18,6 +20,7 @@ export default function AuthGate({
   title?: string;
 }) {
   const t = useTranslations("Auth");
+  const say = useKnownText();
   const { status, connectPrivy, error } = useAuth();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -42,7 +45,6 @@ export default function AuthGate({
         <div className="wallet-connect">
           <div className="wallet-connect-label">{t("gateLabel")}</div>
           <button className="wallet-connect-btn" disabled>
-            <span className="wallet-connect-btn-glow" />
             <span className="wallet-connect-btn-content">
               {icon}
               {t("signingIn")}
@@ -66,17 +68,18 @@ export default function AuthGate({
           className="wallet-connect-btn"
           onClick={connectPrivy}
         >
-          <span className="wallet-connect-btn-glow" />
           <span className="wallet-connect-btn-content">
             {icon}
             {t("signIn")}
           </span>
         </button>
-        <p className="auth-new-here">{t("gateNewHere")}</p>
+        <button type="button" className="wallet-connect-btn signup" onClick={requestCreateAccount}>
+          <span className="wallet-connect-btn-content">{t("createAccount")}</span>
+        </button>
       </div>
       <ServiceStatusLine />
       {status === "error" && error ? (
-        <div className="wallet-error">{error}</div>
+        <div className="wallet-error">{say(error)}</div>
       ) : null}
     </div>
   );

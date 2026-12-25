@@ -284,7 +284,7 @@ describe("RemixCreatePanel — Add AI", () => {
     const labels = html.match(/<label[^>]*remix-intent remix-intent-[^>]*>/g) ?? [];
     expect(labels).toHaveLength(4);
     for (const label of labels) expect(label).toContain("min-h-9");
-    expect(html).toMatch(/remix-intent-reimagine[^"]*border-purple-500\/60/);
+    expect(html).toMatch(/remix-intent-reimagine[^"]*border-ds-primary\/60/);
   });
 
   it("leaves the price to the credit meter (no standalone price line)", () => {

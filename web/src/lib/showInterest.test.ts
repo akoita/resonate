@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ApiRequestError } from "./api";
 import { campaignMode, interestConfirmation, interestSummaryLine, showInterestErrorMessage } from "./showInterest";
+import { testTranslator } from "../i18n/testTranslator";
+
+const t = testTranslator("ShowInterest");
 
 describe("show interest copy (#2668)", () => {
   it("treats anything but interest as pledge mode", () => {
@@ -10,18 +13,18 @@ describe("show interest copy (#2668)", () => {
   });
 
   it("confirms in plain words and never says pledge or back", () => {
-    const withCity = interestConfirmation({ city: "Lyon", notifyWhenOpen: true, createdAt: "" });
+    const withCity = interestConfirmation({ city: "Lyon", notifyWhenOpen: true, createdAt: "" }, t);
     expect(withCity).toBe("You said you would come in Lyon. We will tell you when tickets or pledges open.");
-    const plain = interestConfirmation({ city: null, notifyWhenOpen: false, createdAt: "" });
+    const plain = interestConfirmation({ city: null, notifyWhenOpen: false, createdAt: "" }, t);
     expect(plain).toBe("You said you would come.");
     expect(plain).not.toMatch(/\b(pledge|back)\b/i);
-    expect(interestConfirmation(null)).toBeNull();
+    expect(interestConfirmation(null, t)).toBeNull();
   });
 
   it("summarises the count for the artist", () => {
-    expect(interestSummaryLine({ total: 0, notifyCount: 0 })).toContain("Nobody");
-    expect(interestSummaryLine({ total: 1, notifyCount: 1 })).toBe("1 person says they would come; 1 asked to be told when it opens.");
-    expect(interestSummaryLine({ total: 12, notifyCount: 4 })).toContain("12 people");
+    expect(interestSummaryLine({ total: 0, notifyCount: 0 }, t)).toContain("Nobody");
+    expect(interestSummaryLine({ total: 1, notifyCount: 1 }, t)).toBe("1 person says they would come; 1 asked to be told when it opens.");
+    expect(interestSummaryLine({ total: 12, notifyCount: 4 }, t)).toContain("12 people");
   });
 
   it("explains errors plainly", () => {

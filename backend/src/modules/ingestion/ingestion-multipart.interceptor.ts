@@ -1,7 +1,7 @@
 import {
-  CallHandler,
-  ExecutionContext,
-  NestInterceptor,
+  type CallHandler,
+  type ExecutionContext,
+  type NestInterceptor,
 } from "@nestjs/common";
 import multer from "multer";
 import { transformException } from "@nestjs/platform-express/multer/multer/multer.utils";

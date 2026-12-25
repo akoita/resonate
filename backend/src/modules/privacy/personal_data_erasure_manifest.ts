@@ -120,13 +120,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     reason:
       "The account row is kept so its foreign-key references and retained financial history stay valid; "
       + "`id` is rotated to a fresh UUID because for wallet accounts it is the person's wallet address.",
-    scrub: ["email", "lastSignInAt", "lastActiveAt", "confirmationSendCount", "confirmationWindowStartedAt", "lastConfirmationSentAt"],
+    scrub: ["email", "lastSignInAt", "lastActiveAt", "confirmationSendCount", "confirmationWindowStartedAt", "lastConfirmationSentAt", "adultConfirmedAt"],
     matchOn: "id",
     note:
       "`email` is @unique, so the placeholder must be derived from the new UUID — see "
       + "`erasedEmailFor`. `lastSignInAt` and `lastActiveAt` (#2166, operational activity timestamps) are set to "
       + "null by the same update that rotates the id, as are the #2169 confirmation-email limiter columns "
-      + "(`confirmationSendCount` back to 0, the two timestamps to null). `closedAt` and `erasedAt` are set by the engine, not scrubbed. The operator account "
+      + "(`confirmationSendCount` back to 0, the two timestamps to null) and the #3000 18+ confirmation date (`adultConfirmedAt`). `closedAt` and `erasedAt` are set by the engine, not scrubbed. The operator account "
       + "state (#2147: `accountStatus`, `accountStatusReason` category, `accountStatusUntil`, `accountStatusChangedAt`) "
       + "is retained on the anonymized row as the record that the platform restricted or closed the account; it "
       + "holds no free text. `accountStatusChangedBy` names an operator and is in `DANGLING_PERSON_COLUMNS`.",
@@ -784,6 +784,7 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       "humanVerificationThreshold",
       "humanVerifiedAt",
       "humanVerificationExpiresAt",
+      "humanVerificationNullifier",
     ],
     matchOn: "walletAddress",
     note:
@@ -899,6 +900,14 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     note: "Deleting the row makes the link return 404 at once (public reads are cached for at most two minutes per instance).",
   },
   {
+    model: "PlayRecord",
+    disposition: "retain",
+    reason:
+      "Counted plays are the usage record behind artist statements and collecting-society reports, so they are kept; they hold no analytics context.",
+    note:
+      "The listener foreign key cascades to the rotated pseudonymous user id, so the rows no longer point at the person (#3012).",
+  },
+  {
     model: "ArtistFollow",
     disposition: "delete",
     reason:
@@ -918,6 +927,11 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     model: "ListenerTasteMemorySettings",
     disposition: "delete",
     reason: "Consent-shaped switches for taste memory; with the account closed there is nothing left to switch.",
+  },
+  {
+    model: "ListenerRecentPages",
+    disposition: "delete",
+    reason: "The pages the person opened lately, kept only to fill Home's Jump back in on their own devices.",
   },
   {
     model: "ListenerTasteSignalControl",
@@ -1067,11 +1081,23 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "and its stored audio are deleted, and the releases are withdrawn on erasure anyway.",
   },
   {
+    model: "PersonalUpload",
+    disposition: "retain",
+    reason:
+      "Private online copies of the person's own music files (#3081). The files are deleted right after the commit "
+      + "and each row goes with them. A row is kept only while storage still refuses to delete a file, because it is "
+      + "the only record of what is left to delete.",
+    note:
+      "Detached from the library row in the erasure transaction; it then holds sizes, dates and storage locations "
+      + "under the rotated user id, no title or name.",
+  },
+  {
     model: "SupportRequest",
     disposition: "delete",
     reason:
-      "Messages the person sent to support while signed in (#2667). They exist to answer the person and have no "
-      + "retention basis once the account is erased.",
+      "Messages the person sent to support while signed in (#2667), and their feedback with any picture they added "
+      + "(#3034). They exist to answer the person or improve the page, and have no retention basis once the account "
+      + "is erased. The stored picture is deleted after the commit.",
   },
   {
     model: "Invitation",
@@ -1147,10 +1173,11 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     reason:
       "`Artist.userId` is nullable by design: the legacy owner link is cleared while the profile and "
       + "catalogue survive for the people who bought them.",
-    scrub: ["payoutAddress"],
+    scrub: ["payoutAddress", "imageStorageUri", "imageMimeType"],
     matchOn: "userId",
     note:
-      "`displayName`, `summary` and `website` are deliberately kept — the released catalogue is "
+      "A picture the person uploaded (#3031) is likely a photo of them: its file is deleted and `imageUrl` "
+      + "cleared with it, while a web link stays. `displayName`, `summary` and `website` are deliberately kept — the released catalogue is "
       + "published under them. The enrichment reference ids (`musicbrainzArtistId`, `wikidataQid`, "
       + "`externalIdMatchConfidence`, `externalIdMatchedAt`, #2258) are public reference metadata about "
       + "the catalogue's artist, kept for the same reason and the catalog attestation report. `payoutAddress` goes so no later payout routes to the erased person's wallet. "
@@ -1277,6 +1304,11 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     model: "TrackDescriptor",
     disposition: "untouched",
     reason: "Derived genre-family, style and measured-band tags keyed by trackId, with no column naming a person; deleted with its track (#2240).",
+  },
+  {
+    model: "StemLoudness",
+    disposition: "untouched",
+    reason: "How loud a stem is over time, measured from its audio and keyed by stemId, with no column naming a person; deleted with its stem (#3033).",
   },
   {
     model: "Stem",

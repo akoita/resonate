@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import ArtistAnalyticsDashboard from "../../../components/analytics/ArtistAnalyticsDashboard";
@@ -17,9 +18,10 @@ type LoadState =
   | { status: "loading" }
   | { status: "ready"; artist: ArtistProfile; data: ArtistAnalyticsDashboardData }
   | { status: "no-artist" }
-  | { status: "error"; message: string };
+  | { status: "error" };
 
 export default function ArtistAnalyticsPage() {
+  const t = useTranslations("ArtistTools");
   const { token } = useAuth();
   const [days, setDays] = useState(30);
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -43,10 +45,8 @@ export default function ArtistAnalyticsPage() {
       const data = await getArtistAnalyticsDashboard(token, artist.id, days);
       setState({ status: "ready", artist, data });
     } catch (error) {
-      setState({
-        status: "error",
-        message: error instanceof Error ? error.message : "Unable to load analytics.",
-      });
+      console.error("Failed to load artist analytics:", error);
+      setState({ status: "error" });
     }
   }, [days, token]);
 
@@ -71,11 +71,9 @@ export default function ArtistAnalyticsPage() {
           setState({ status: "ready", artist, data });
         }
       } catch (error) {
+        console.error("Failed to load artist analytics:", error);
         if (!cancelled) {
-          setState({
-            status: "error",
-            message: error instanceof Error ? error.message : "Unable to load analytics.",
-          });
+          setState({ status: "error" });
         }
       }
     }
@@ -87,7 +85,7 @@ export default function ArtistAnalyticsPage() {
   }, [days, token]);
 
   return (
-    <AuthGate title="Sign in to view artist analytics.">
+    <AuthGate title={t("analytics.signIn")}>
       {state.status === "loading" ? (
         <ArtistAnalyticsDashboard status="loading" days={days} onDaysChange={setDays} />
       ) : null}
@@ -95,7 +93,6 @@ export default function ArtistAnalyticsPage() {
         <ArtistAnalyticsDashboard
           status="error"
           days={days}
-          message={state.message}
           onRetry={load}
           onDaysChange={setDays}
         />

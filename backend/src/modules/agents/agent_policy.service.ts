@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { calculatePrice, PricingInput } from "../../pricing/pricing";
+import { calculatePrice, type PricingInput } from "../../pricing/pricing";
 
 export interface AgentPolicyInput {
   sessionId: string;

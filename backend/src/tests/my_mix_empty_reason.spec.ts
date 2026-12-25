@@ -21,8 +21,8 @@ import {
 import { DiscoveryRankingService } from "../modules/recommendations/discovery-ranking.service";
 import {
   buildPolicy,
-  TasteMemorySettingsDto,
-  TasteSignalControlDto,
+  type TasteMemorySettingsDto,
+  type TasteSignalControlDto,
 } from "../modules/recommendations/taste_memory.service";
 
 const NOW = new Date("2026-07-01T12:00:00.000Z");
@@ -227,6 +227,7 @@ const SETTINGS: TasteMemorySettingsDto = {
   socialMatchingEnabled: false,
   citySceneDiscoveryEnabled: false,
   agentPlaybackTrainingEnabled: true,
+  showAiGeneratedMusic: false,
   recommendationExplanationPreference: "balanced",
   resetAt: null,
 };

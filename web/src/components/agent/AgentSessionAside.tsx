@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import type { SonicRadarSessionLine } from "../../lib/sonicRadarSummary";
 
 /** A run that failed (#2749): calm, with a retry; what already plays keeps playing. */
@@ -12,15 +16,12 @@ export function AgentRunFailedNotice({
     retrying: boolean;
     onRetry: () => void;
 }) {
+    const t = useTranslations("Dj");
     return (
         <p className="aid-run-notice" role="status" data-testid="agent-run-failed">
-            <span>
-                {stillPlaying
-                    ? "Your DJ couldn't choose more tracks just now. What's queued keeps playing."
-                    : "Your DJ couldn't choose tracks just now."}
-            </span>
+            <span>{t("side.runFailed", { playing: stillPlaying ? "yes" : "no" })}</span>
             <button type="button" className="aid-run-notice-retry" disabled={retrying} onClick={onRetry}>
-                Try again
+                {t("side.tryAgain")}
             </button>
         </p>
     );
@@ -28,26 +29,27 @@ export function AgentRunFailedNotice({
 
 /** The session's Sonic Radar line (#2313): only this session's tracks; nothing when empty. */
 export function AgentSessionRadarLine({ line }: { line: SonicRadarSessionLine }) {
+    const t = useTranslations("Dj");
     if (line.kind === "none") return null;
+    const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
     return (
         <div className="aid-discovery-banner">
             {line.kind === "session" ? (
                 <>
                     <span>
-                        From this session:{" "}
-                        {line.saved > 0 && <><strong>{line.saved}</strong> saved</>}
-                        {line.saved > 0 && line.replayed > 0 && ", "}
-                        {line.replayed > 0 && <><strong>{line.replayed}</strong> replayed</>}
+                        {t.rich("side.radarSession", {
+                            saved: line.saved,
+                            replayed: line.replayed,
+                            both: line.saved > 0 && line.replayed > 0 ? "yes" : "no",
+                            strong,
+                        })}
                     </span>
-                    <Link href="/sonic-radar" className="aid-ghost-btn">Sonic Radar →</Link>
+                    <Link href="/sonic-radar" className="aid-ghost-btn">{t("side.radarOpen")}</Link>
                 </>
             ) : (
                 <>
-                    <span>
-                        <strong>{line.count}</strong> {line.count === 1 ? "track" : "tracks"} you played through this
-                        week {line.count === 1 ? "is" : "are"} one save away from your Sonic Radar
-                    </span>
-                    <Link href="/sonic-radar" className="aid-ghost-btn">Review them →</Link>
+                    <span>{t.rich("side.radarPending", { count: line.count, strong })}</span>
+                    <Link href="/sonic-radar" className="aid-ghost-btn">{t("side.radarReview", { count: line.count })}</Link>
                 </>
             )}
         </div>

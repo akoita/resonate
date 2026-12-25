@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { getDjSet, replaceDjSetTracks, setDjSet, useDjSet } from "../../lib/agentDjSet";
-import { humanPickReason } from "../../lib/agentPickReason";
+import { setDjRefillNotice, useDjRefillNotice } from "../../lib/agentDjRefill";
+import { humanPickReason, noMorePicksReason } from "../../lib/agentPickReason";
 import { buildUpNext, pickNotesFromResponse, type UpNextItem } from "../../lib/agentUpNext";
 import { trackIdsAt, upcomingDjIndices } from "../../lib/agentSessionRequest";
 import {
@@ -16,10 +18,10 @@ import {
     type AgentSessionSteer,
 } from "../../lib/api";
 import type { LocalTrack } from "../../lib/localLibrary";
-import { saveTracksMetadata } from "../../lib/localLibrary";
 import { steerChipLabel } from "../../lib/agentSteer";
 import { usePlayer } from "../../lib/playerContext";
 import { recordProductAnalytics, type ProductAnalyticsPayload } from "../../lib/productAnalytics";
+import type { Translator } from "../../i18n/translator";
 import { pickNewIds } from "./AgentDjContinuation";
 
 export type UpNextAction = "skip" | "not_this" | "more_like_this" | "steer";
@@ -34,15 +36,8 @@ export type DjSteerView = {
     canUndo: boolean;
 };
 
-const STEER_NOT_UNDERSTOOD =
-    'I didn\'t catch that. Try "a bit slower", "calmer", "more like this artist" or "no more drill".';
-const STEER_NOTHING_FITS = "Nothing in the catalog fits that yet, so Up next stays as it was.";
-
 /** Which item an action is working on, so its buttons (and only the busy ones) are disabled. */
 export type UpNextBusy = { action: UpNextAction; id: string } | null;
-
-const RATE_LIMITED_NOTICE = "The DJ needs a moment. Your queue keeps playing.";
-const FAILED_NOTICE = "Couldn't reach the DJ just now. Your queue keeps playing.";
 
 /** The preferences with `steer` replaced (null removes it). */
 function withSteer(preferences: AgentNextPreferences, steer: AgentSessionSteer | null): AgentNextPreferences {
@@ -51,8 +46,8 @@ function withSteer(preferences: AgentNextPreferences, steer: AgentSessionSteer |
     return steer ? { ...next, steer } : next;
 }
 
-function failureNotice(error: unknown): string {
-    return error instanceof ApiRequestError && error.status === 429 ? RATE_LIMITED_NOTICE : FAILED_NOTICE;
+function failureNotice(error: unknown, t: Translator<"Dj">): string {
+    return t(error instanceof ApiRequestError && error.status === 429 ? "upNext.rateLimited" : "upNext.failed");
 }
 
 type Options = {
@@ -66,7 +61,7 @@ type Options = {
     intent?: string;
     intentName?: string;
     /** The DJ asked for new picks: let the host refresh coverage and history. */
-    onPicks?: (result: AgentNextPickResponse) => void;
+    onPicks?: (result: AgentNextPickResponse, info: { swap: boolean }) => void;
     /** #2772: the steer in force (held by the host so every pick carries it). */
     steer?: AgentSessionSteer | null;
     /** #2772: the host stores the new steer; null removes it. */
@@ -97,8 +92,10 @@ export function useDjUpNext({
     steer = null,
     onSteerChange,
 }: Options) {
+    const t = useTranslations("Dj");
     const player = usePlayer();
     const set = useDjSet();
+    const refillNotice = useDjRefillNotice(sessionId);
     const playerRef = useRef(player);
     playerRef.current = player;
     const [busy, setBusy] = useState<UpNextBusy>(null);
@@ -114,8 +111,8 @@ export function useDjUpNext({
     steerRef.current = steer;
 
     const view = useMemo(
-        () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null),
-        [player.queue, player.currentIndex, set, sessionId],
+        () => buildUpNext(player.queue, player.currentIndex, sessionId && set?.sessionId === sessionId ? set : null, t),
+        [player.queue, player.currentIndex, set, sessionId, t],
     );
 
     const record = useCallback(
@@ -132,7 +129,7 @@ export function useDjUpNext({
 
     /** Ask the DJ for picks and resolve the ones that are new to the queue. */
     const requestPicks = useCallback(
-        async (seedTrackId?: string, steerOverride?: AgentSessionSteer | null) => {
+        async (seedTrackId?: string, steerOverride?: AgentSessionSteer | null, count?: number) => {
             if (!token || !sessionId) return null;
             const base = buildPreferences();
             const preferences: AgentNextPreferences =
@@ -140,16 +137,17 @@ export function useDjUpNext({
             const result = await getAgentNextPick(token, {
                 sessionId,
                 preferences: { ...preferences, ...(seedTrackId ? { seedTrackId } : {}) },
+                ...(count ? { count } : {}),
             });
-            onPicks?.(result);
-            if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>> };
+            // A swap brings one track, so it says nothing about how well the batch matched.
+            onPicks?.(result, { swap: count !== undefined });
+            if (result.status !== "ok") return { result, tracks: [] as Awaited<ReturnType<typeof resolveDjQueue>>, unloaded: false };
             const ids = pickNewIds(
                 [result.track?.id, ...(result.tracks ?? []).map((pick) => pick.trackId)],
                 playerRef.current.queue,
             ).filter((id) => !rejectedRef.current.has(id));
             const tracks = ids.length > 0 ? await resolveDjQueue(ids, token) : [];
-            if (tracks.length > 0) await saveTracksMetadata(tracks, "remote");
-            return { result, tracks };
+            return { result, tracks, unloaded: ids.length > 0 && tracks.length === 0 };
         },
         [token, sessionId, buildPreferences, onPicks],
     );
@@ -161,6 +159,8 @@ export function useDjUpNext({
      */
     const recordNextPick = useCallback(
         (result: AgentNextPickResponse) => {
+            // New picks arrived, so an earlier refill problem is over.
+            setDjRefillNotice(null);
             void recordProductAnalytics(token, "agent.next_pick_requested", {
                 source: "agent_next_pick_card",
                 subjectType: "agent_session",
@@ -191,13 +191,13 @@ export function useDjUpNext({
             try {
                 await work();
             } catch (error) {
-                setNotice(failureNotice(error));
+                setNotice(failureNotice(error, t));
             } finally {
                 busyRef.current = false;
                 setBusy(null);
             }
         },
-        [],
+        [t],
     );
 
     /** Skip the playing track (the player records its own skip). */
@@ -212,7 +212,8 @@ export function useDjUpNext({
 
     /**
      * "Not this": write the DJ's existing skip signal, drop the track from the
-     * queue (or move past it when it is playing) and ask the DJ to refill.
+     * queue (or move past it when it is playing) and ask the DJ for one track to
+     * take its place, so the queue keeps its length.
      */
     const notThis = useCallback(
         async (item: UpNextItem) => {
@@ -232,30 +233,45 @@ export function useDjUpNext({
                 }
                 const current = playerRef.current;
                 const isPlaying = view.now?.id === item.id;
+                // The track after the rejected one marks its place in the queue.
+                let followingId: string | null = null;
                 if (isPlaying) {
                     current.nextTrack();
                 } else {
                     const index = current.queue.findIndex(
                         (track, i) => i > current.currentIndex && (track.catalogTrackId || track.id) === item.id,
                     );
-                    if (index >= 0) current.removeFromQueue(index);
+                    if (index >= 0) {
+                        followingId = current.queue[index + 1]?.id ?? null;
+                        current.removeFromQueue(index);
+                    }
                     replaceDjSetTracks([item.id], []);
                 }
                 record("not_this", item.id);
-                const picked = await requestPicks();
+                const picked = await requestPicks(undefined, undefined, 1);
                 const live = getDjSet();
                 if (picked && live?.sessionId === sessionId && picked.tracks.length > 0) {
-                    const batch = playerRef.current.addTracksToQueue(picked.tracks);
-                    const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
+                    const replacement = picked.tracks.slice(0, 1);
+                    const latest = playerRef.current;
+                    const gap = followingId ? latest.queue.findIndex((track) => track.id === followingId) : -1;
+                    const batch =
+                        gap > latest.currentIndex
+                            ? latest.insertTracksAt(replacement, gap)
+                            : latest.addTracksToQueue(replacement);
+                    const added = (batch?.added ?? replacement).map((track) => track.catalogTrackId || track.id);
                     replaceDjSetTracks([], added, pickNotesFromResponse(picked.result));
+                    latest.continueAfterEnd();
                     recordNextPick(picked.result);
+                } else if (picked?.unloaded) {
+                    // The DJ had a pick, but it could not be loaded.
+                    setNotice(t("upNext.failed"));
                 } else if (picked && picked.result.status !== "ok" && picked.result.status !== "session_inactive") {
-                    setNotice(humanPickReason(picked.result.status, picked.result.reason));
+                    setNotice(noMorePicksReason(picked.result.status, picked.result.reason, undefined, t));
                 }
-                if (signalError) setNotice(failureNotice(signalError));
+                if (signalError) setNotice(failureNotice(signalError, t));
             });
         },
-        [token, sessionId, view.now, run, record, requestPicks, recordNextPick],
+        [token, sessionId, view.now, run, record, requestPicks, recordNextPick, t],
     );
 
     /** "More like this": seed the next picks with this track and swap them in for the upcoming ones. */
@@ -270,8 +286,8 @@ export function useDjUpNext({
                 if (picked.tracks.length === 0) {
                     setNotice(
                         picked.result.status === "ok"
-                            ? "Nothing closer to that track yet. Your queue is unchanged."
-                            : humanPickReason(picked.result.status, picked.result.reason),
+                            ? t("upNext.nothingCloser")
+                            : humanPickReason(picked.result.status, picked.result.reason, undefined, t),
                     );
                     record("more_like_this", item.id, { added: 0 });
                     return;
@@ -286,11 +302,12 @@ export function useDjUpNext({
                 const batch = current.addTracksToQueue(picked.tracks);
                 const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
                 replaceDjSetTracks(Array.from(removed), added, pickNotesFromResponse(picked.result));
+                current.continueAfterEnd();
                 recordNextPick(picked.result);
                 record("more_like_this", item.id, { added: added.length });
             });
         },
-        [token, sessionId, run, requestPicks, record, recordNextPick],
+        [token, sessionId, run, requestPicks, record, recordNextPick, t],
     );
 
     /** Keep the live set's preferences in step with the steer, so refills follow it. */
@@ -326,7 +343,7 @@ export function useDjUpNext({
                 if (response.status === "session_inactive") return;
                 const notes = (response.notes ?? []).join(" ");
                 if (response.status !== "ok" || !response.steer) {
-                    setSteerMessage(notes || STEER_NOT_UNDERSTOOD);
+                    setSteerMessage(notes || t("steer.notUnderstood"));
                     record("steer", view.now?.id ?? "", { added: 0, steerKinds: [], steerStatus: response.status });
                     return;
                 }
@@ -336,7 +353,7 @@ export function useDjUpNext({
                 if (picked.result.status === "session_inactive") return;
                 const kinds = response.kinds ?? response.steer.kinds;
                 if (picked.tracks.length === 0) {
-                    setSteerMessage([STEER_NOTHING_FITS, notes].filter(Boolean).join(" "));
+                    setSteerMessage([t("steer.nothingFits"), notes].filter(Boolean).join(" "));
                     record("steer", view.now?.id ?? "", { added: 0, steerKinds: kinds, steerStatus: "nothing_fits" });
                     return;
                 }
@@ -348,23 +365,19 @@ export function useDjUpNext({
                 const batch = current.addTracksToQueue(picked.tracks);
                 const added = (batch?.added ?? picked.tracks).map((track) => track.catalogTrackId || track.id);
                 replaceDjSetTracks(Array.from(removed), added, pickNotesFromResponse(picked.result));
+                current.continueAfterEnd();
                 undoRef.current = { steer: steerRef.current, removed: removedTracks, added };
                 setCanUndo(true);
                 storeSteer(response.steer);
                 const changed = added.filter((id) => !removed.has(id)).length;
                 setSteerMessage(
-                    [
-                        changed === 1 ? "1 new pick in Up next." : `${changed} new picks in Up next.`,
-                        notes,
-                    ]
-                        .filter(Boolean)
-                        .join(" "),
+                    [t("steer.newPicks", { count: changed }), notes].filter(Boolean).join(" "),
                 );
                 recordNextPick(picked.result);
                 record("steer", view.now?.id ?? "", { added: added.length, changed, steerKinds: kinds, steerStatus: "ok" });
             });
         },
-        [token, sessionId, run, view.now, requestPicks, record, recordNextPick, storeSteer],
+        [token, sessionId, run, view.now, requestPicks, record, recordNextPick, storeSteer, t],
     );
 
     /** Undo the last steer: its picks leave, the Up next it replaced comes back, and so does the earlier steer. */
@@ -373,31 +386,36 @@ export function useDjUpNext({
         if (!undo || busyRef.current) return;
         const current = playerRef.current;
         const added = new Set(undo.added);
+        // A pick that already started stays in the set, or the DJ would stop after it.
+        const taken: string[] = [];
         for (let index = current.queue.length - 1; index > current.currentIndex; index -= 1) {
             const track = current.queue[index];
-            if (added.has(track.catalogTrackId || track.id)) current.removeFromQueue(index);
+            const id = track.catalogTrackId || track.id;
+            if (!added.has(id)) continue;
+            current.removeFromQueue(index);
+            taken.push(id);
         }
         const batch = undo.removed.length > 0 ? current.addTracksToQueue(undo.removed) : null;
         const restored = (batch?.added ?? undo.removed).map((track) => track.catalogTrackId || track.id);
-        replaceDjSetTracks(undo.added, restored);
+        replaceDjSetTracks(taken, restored);
         storeSteer(undo.steer);
         undoRef.current = null;
         setCanUndo(false);
-        setSteerMessage("Up next is back to how it was.");
+        setSteerMessage(t("steer.undone"));
         record("steer_undo", view.now?.id ?? "");
-    }, [storeSteer, record, view.now]);
+    }, [storeSteer, record, view.now, t]);
 
     /** Remove the steer chip: later picks follow the session's own filters again. */
     const clearSteer = useCallback(() => {
         storeSteer(null);
         undoRef.current = null;
         setCanUndo(false);
-        setSteerMessage("Steer removed. The next picks follow your session again.");
+        setSteerMessage(t("steer.cleared"));
         record("steer_clear", view.now?.id ?? "");
-    }, [storeSteer, record, view.now]);
+    }, [storeSteer, record, view.now, t]);
 
     const steerView: DjSteerView = {
-        label: steerChipLabel(steer),
+        label: steerChipLabel(steer, t),
         message: steerMessage,
         canUndo,
     };
@@ -405,7 +423,7 @@ export function useDjUpNext({
     return {
         view,
         busy,
-        notice,
+        notice: notice ?? refillNotice,
         dismissNotice: () => setNotice(null),
         skip,
         notThis,

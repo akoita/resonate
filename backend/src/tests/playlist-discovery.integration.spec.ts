@@ -223,8 +223,11 @@ describe('PlaylistService — public playlist discovery (integration)', () => {
       const ownerPl = await makePublic({ name: 'Owner By Catalog Id', trackIds: [cid] });
       // owner2's public playlist references the SAME catalog id, but owner2 has no
       // library row for it → must NOT surface (owner-scoped, not another user's row).
-      const owner2Pl = await service.createPlaylist(owner2, { name: 'Other By Catalog Id', trackIds: [cid] });
-      await service.updatePlaylist(owner2, owner2Pl.id, { visibility: 'public' });
+      // Written straight to the table: a playlist made through the service gets
+      // its owner's row, and this one is from before that.
+      const owner2Pl = await prisma.playlist.create({
+        data: { userId: owner2, name: 'Other By Catalog Id', trackIds: [cid], visibility: 'public' },
+      });
 
       const all = await service.listPublicPlaylists({ limit: 100 });
       const ownerEntry = all.find((p) => p.id === ownerPl.id);

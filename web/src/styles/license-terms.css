@@ -12,8 +12,8 @@
 }
 
 .license-terms--expanded {
-  border-color: rgba(var(--color-accent-rgb), 0.2);
-  background: rgba(10, 10, 18, 0.6);
+  border-color: rgba(var(--r-neutral-rgb), 0.2);
+  background: rgba(24, 24, 24, 0.6);
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -29,7 +29,7 @@
   padding: 10px 16px;
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--r-on-surface-muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -43,13 +43,13 @@
 }
 
 .license-terms--expanded .license-terms__toggle {
-  color: var(--color-accent);
+  color: var(--r-on-surface-variant);
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .license-terms__toggle-icon {
   font-size: 9px;
-  color: var(--color-accent);
+  color: var(--r-on-surface-variant);
   flex-shrink: 0;
   transition: transform 0.2s ease;
 }
@@ -92,7 +92,7 @@
   line-height: 1.6;
   font-style: italic;
   padding-left: 12px;
-  border-left: 2px solid rgba(var(--color-accent-rgb), 0.2);
+  border-left: 2px solid rgba(var(--r-neutral-rgb), 0.2);
 }
 
 /* ---- Terms Table ---- */
@@ -125,7 +125,7 @@
   padding: 8px 12px;
   font-size: 10px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--r-on-surface-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;

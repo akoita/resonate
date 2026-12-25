@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import {
@@ -19,6 +20,8 @@ import {
   subscribeToAccountClosure,
   type AccountClosureState,
 } from "./accountClosureState";
+import type { Translator } from "../../i18n/translator";
+import { activeLocale } from "../../i18n/format";
 
 // Kept importable from here: the closure tests and the panel have always read it from this file.
 export { isPasskeyDismissal };
@@ -52,6 +55,7 @@ type Props = {
  * screen is really for.
  */
 export default function AccountClosurePanel({ token, addToast }: Props) {
+  const t = useTranslations("AccountClosure");
   const { signMessage } = useAuth();
   const [closure, setClosure] = useState<AccountClosureState>(() => getAccountClosureState());
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -83,7 +87,7 @@ export default function AccountClosurePanel({ token, addToast }: Props) {
     if (!token || busy) return;
     setBusy("scheduling");
     try {
-      await scheduleAccountClosure(token, signMessage, addToast);
+      await scheduleAccountClosure(token, signMessage, addToast, t);
     } finally {
       setBusy(null);
     }
@@ -93,7 +97,7 @@ export default function AccountClosurePanel({ token, addToast }: Props) {
     if (!token || busy) return;
     setBusy("cancelling");
     try {
-      await cancelScheduledAccountClosure(token, addToast);
+      await cancelScheduledAccountClosure(token, addToast, t);
     } finally {
       setBusy(null);
     }
@@ -111,10 +115,10 @@ export default function AccountClosurePanel({ token, addToast }: Props) {
       <ConfirmDialog
         isOpen={confirmOpen}
         variant="danger"
-        title={CLOSURE_CONFIRM_TITLE}
-        message={closureConfirmMessage(subscription)}
-        confirmLabel="Yes, delete my account"
-        cancelLabel="Keep my account"
+        title={t("confirm.title")}
+        message={closureConfirmMessage(subscription, new Date(), t)}
+        confirmLabel={t("confirm.yes")}
+        cancelLabel={t("confirm.no")}
         onConfirm={async () => {
           // Close first: the passkey prompt should not appear behind a modal
           // overlay, and the panel's own busy state carries on from here.
@@ -127,21 +131,19 @@ export default function AccountClosurePanel({ token, addToast }: Props) {
   );
 }
 
-export const CLOSURE_CONFIRM_TITLE = "Delete your account and your data?";
-
 /**
  * The words on the confirmation. Exported so the promises made here can be
  * asserted in a test: every one of them is a commitment the rest of the system
  * has to keep, and the escape hatch in the second paragraph is the only way
  * back for someone whose account was scheduled by somebody else.
  */
-export const CLOSURE_CONFIRM_MESSAGE = [
-  "This is permanent. Once it runs it cannot be undone, and we cannot bring your account or your data back.",
-  "Nothing happens for 30 days. Signing in at any point before then cancels the deletion — that is how you stop this if you change your mind, or if you did not ask for it.",
-  "Some things stay. We keep the records the law obliges us to keep. Entries written to the blockchain and files stored on IPFS live outside Resonate, are public by design, and stay where they are.",
-  "If you have released music, it stops streaming on Resonate. People who bought something from you keep it.",
-  "Next, your passkey will ask you to sign — that is how we know this is really you.",
-].join("\n\n");
+export const CLOSURE_CONFIRM_PARAGRAPHS = [
+  "confirm.permanent",
+  "confirm.wait",
+  "confirm.stays",
+  "confirm.music",
+  "confirm.passkey",
+] as const;
 
 const LIVE_SUBSCRIPTION = new Set(["active", "trialing", "past_due"]);
 
@@ -151,22 +153,18 @@ const LIVE_SUBSCRIPTION = new Set(["active", "trialing", "past_due"]);
  * with no refund of the rest of the period, so the person is told how to keep
  * it until the end instead. Null when there is no running period.
  */
-export function erasureProWarning(subscription: BillingState["subscription"], now: Date = new Date()): string | null {
+export function erasureProWarning(subscription: BillingState["subscription"], now: Date | undefined, t: Translator<"AccountClosure">): string | null {
   if (!subscription || !LIVE_SUBSCRIPTION.has(subscription.status) || !subscription.currentPeriodEnd) return null;
   const end = new Date(subscription.currentPeriodEnd);
-  if (Number.isNaN(end.getTime()) || end.getTime() <= now.getTime()) return null;
-  return (
-    "Erasing your account ends Artist Pro straight away, and the unused part of your current period is not refunded. " +
-    `If you want to keep using it until ${formatClosureDate(end.toISOString())}, cancel Artist Pro in Manage billing and ` +
-    "delete your account after that date."
-  );
+  if (Number.isNaN(end.getTime()) || end.getTime() <= (now ?? new Date()).getTime()) return null;
+  return t("proWarning", { closureDate: formatClosureDate(end.toISOString(), t) });
 }
 
 /** The confirmation, with the Artist Pro warning after the first paragraph when it applies. */
-export function closureConfirmMessage(subscription: BillingState["subscription"], now: Date = new Date()): string {
-  const warning = erasureProWarning(subscription, now);
-  if (!warning) return CLOSURE_CONFIRM_MESSAGE;
-  const [first, ...rest] = CLOSURE_CONFIRM_MESSAGE.split("\n\n");
+export function closureConfirmMessage(subscription: BillingState["subscription"], now: Date | undefined, t: Translator<"AccountClosure">): string {
+  const warning = erasureProWarning(subscription, now, t);
+  const [first, ...rest] = CLOSURE_CONFIRM_PARAGRAPHS.map((key) => t(key));
+  if (!warning) return [first, ...rest].join("\n\n");
   return [first, warning, ...rest].join("\n\n");
 }
 
@@ -180,7 +178,7 @@ export function closureConfirmMessage(subscription: BillingState["subscription"]
 export async function scheduleAccountClosure(
   token: string,
   signMessage: (message: string) => Promise<string>,
-  addToast: ToastFn,
+  addToast: ToastFn, t: Translator<"AccountClosure">,
 ): Promise<void> {
   let signature: string;
   let challenge: { address: string; message: string };
@@ -190,8 +188,8 @@ export async function scheduleAccountClosure(
   } catch {
     addToast({
       type: "error",
-      title: "Deletion not scheduled",
-      message: "Something went wrong on our side before we could start. Nothing has changed. Please try again in a moment.",
+      title: t("notScheduled"),
+      message: t("failedStart"),
     });
     return;
   }
@@ -209,8 +207,8 @@ export async function scheduleAccountClosure(
     }
     addToast({
       type: "error",
-      title: "Deletion not scheduled",
-      message: "Your passkey could not confirm this. Nothing has changed. Please try again.",
+      title: t("notScheduled"),
+      message: t("passkeyFailed"),
     });
     return;
   }
@@ -224,8 +222,8 @@ export async function scheduleAccountClosure(
     if (result.status === "wrong_account") {
       addToast({
         type: "error",
-        title: "That is not this account",
-        message: "The signature was for a different account than the one you are signed in to. Nothing has changed. Sign in as the account you want to delete and try again.",
+        title: t("wrongAccount.title"),
+        message: t("wrongAccount.message"),
       });
       return;
     }
@@ -233,8 +231,8 @@ export async function scheduleAccountClosure(
     if (result.status === "signature_rejected") {
       addToast({
         type: "error",
-        title: "We could not verify that signature",
-        message: "The signature did not check out, so nothing has been scheduled. Please try again.",
+        title: t("badSignature.title"),
+        message: t("badSignature.message"),
       });
       return;
     }
@@ -242,14 +240,14 @@ export async function scheduleAccountClosure(
     setAccountClosureRequest(result.request);
     addToast({
       type: "success",
-      title: "Deletion scheduled",
-      message: `Your account and your data will be deleted on ${formatClosureDate(result.request.dueAt)}. Signing in before then cancels it.`,
+      title: t("scheduled.title"),
+      message: t("scheduled.message", { closureDate: formatClosureDate(result.request.dueAt, t) }),
     });
   } catch {
     addToast({
       type: "error",
-      title: "Deletion not scheduled",
-      message: "Something went wrong on our side. Nothing has been scheduled. Please try again in a moment.",
+      title: t("notScheduled"),
+      message: t("failed"),
     });
   }
 }
@@ -257,30 +255,30 @@ export async function scheduleAccountClosure(
 /** Stop a scheduled deletion. One call, no signature, no second question. */
 export async function cancelScheduledAccountClosure(
   token: string,
-  addToast: ToastFn,
+  addToast: ToastFn, t: Translator<"AccountClosure">,
 ): Promise<void> {
   try {
     await cancelAccountClosure(token);
     setAccountClosureRequest(null);
     addToast({
       type: "success",
-      title: "Deletion cancelled",
-      message: "Your account is staying. Nothing has been deleted.",
+      title: t("cancelled.title"),
+      message: t("cancelled.message"),
     });
   } catch {
     addToast({
       type: "error",
-      title: "Deletion not cancelled",
-      message: "We could not cancel it just now. Please try again — and remember that simply signing in also cancels it.",
+      title: t("notCancelled.title"),
+      message: t("notCancelled.message"),
     });
   }
 }
 
 /** The day the deletion runs, in the reader's own locale. */
-export function formatClosureDate(dueAt: string): string {
+export function formatClosureDate(dueAt: string, t: Translator<"AccountClosure">): string {
   const due = new Date(dueAt);
-  if (Number.isNaN(due.getTime())) return "the scheduled date";
-  return due.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  if (Number.isNaN(due.getTime())) return t("scheduledDate");
+  return due.toLocaleDateString(activeLocale(), { year: "numeric", month: "long", day: "numeric" });
 }
 
 /**
@@ -291,13 +289,13 @@ export function formatClosureDate(dueAt: string): string {
  * read as more time than there is. Never counts below zero: if the deletion is
  * due and the job has not run yet, it is still happening today.
  */
-export function describeTimeUntilClosure(dueAt: string, now: Date = new Date()): string {
+export function describeTimeUntilClosure(dueAt: string, now: Date | undefined, t: Translator<"AccountClosure">): string {
   const due = new Date(dueAt);
-  if (Number.isNaN(due.getTime())) return "soon";
-  const hours = (due.getTime() - now.getTime()) / 3_600_000;
-  if (hours <= 12) return "today";
+  if (Number.isNaN(due.getTime())) return t("soon");
+  const hours = (due.getTime() - (now ?? new Date()).getTime()) / 3_600_000;
+  if (hours <= 12) return t("today");
   const days = Math.ceil(hours / 24);
-  return days === 1 ? "tomorrow" : `in ${days} days`;
+  return days === 1 ? t("tomorrow") : t("inDays", { days });
 }
 
 /**
@@ -319,18 +317,16 @@ export function AccountClosureCard({
   onCancelDelete: () => void;
   now?: Date;
 }) {
+  const t = useTranslations("AccountClosure");
   if (request) {
     return (
       <div className="settings-section">
         <div className="settings-section-header">
           <div>
-            <span className="settings-kicker">Your account</span>
-            <h2 className="settings-section-title">Your account is scheduled for deletion</h2>
+            <span className="settings-kicker">{t("yourAccount")}</span>
+            <h2 className="settings-section-title">{t("scheduledTitle")}</h2>
             <p className="settings-copy">
-              Your account and the data we hold about you are due to be deleted on{" "}
-              <strong>{formatClosureDate(request.dueAt)}</strong> — that is{" "}
-              {describeTimeUntilClosure(request.dueAt, now)}. Until then nothing has been deleted and
-              your account works exactly as it did before.
+              {t.rich("scheduledBody", { closureDate: formatClosureDate(request.dueAt, t), describeTimeUntilClosure: describeTimeUntilClosure(request.dueAt, now, t), strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
         </div>
@@ -343,12 +339,11 @@ export function AccountClosureCard({
               onClick={onCancelDelete}
               disabled={!signedIn || busy !== null}
             >
-              {busy === "cancelling" ? "Cancelling..." : "Cancel deletion"}
+              {busy === "cancelling" ? t("cancelling") : t("cancel")}
             </button>
           </div>
           <p className="settings-copy">
-            If you did not ask for this, cancel it now. Signing in also cancels it, so you have not
-            lost anything by being away.
+            {t("notYou")}
           </p>
         </div>
       </div>
@@ -359,11 +354,10 @@ export function AccountClosureCard({
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <span className="settings-kicker">Your account</span>
-          <h2 className="settings-section-title">Delete your account</h2>
+          <span className="settings-kicker">{t("yourAccount")}</span>
+          <h2 className="settings-section-title">{t("deleteTitle")}</h2>
           <p className="settings-copy">
-            You can ask us to delete your Resonate account and the data we hold about you. We will
-            not ask why, and you do not have to give a reason.
+            {t("deleteLead")}
           </p>
         </div>
       </div>
@@ -376,25 +370,17 @@ export function AccountClosureCard({
             onClick={onRequestDelete}
             disabled={!signedIn || busy !== null}
           >
-            {busy === "scheduling" ? "Waiting for your passkey..." : "Delete my account"}
+            {busy === "scheduling" ? t("waitingPasskey") : t("delete")}
           </button>
         </div>
         <p className="settings-copy">
-          It does not happen straight away. We wait <strong>30 days</strong>, then delete.{" "}
-          <strong>Signing in at any point before then cancels it</strong> — so a change of mind, or a
-          request you did not make, costs you nothing more than signing in. After that it is
-          permanent and cannot be undone.
+          {t.rich("deleteWait", { strong: (chunks) => <strong>{chunks}</strong>, strong2: (chunks) => <strong>{chunks}</strong> })}
         </p>
         <p className="settings-copy">
-          Deleting removes what Resonate keeps about you in our own systems, apart from the records
-          we are legally obliged to keep. It does not cover files stored on IPFS or entries written
-          to the blockchain: those live outside Resonate, are public by design, and stay where they
-          are.
+          {t("deleteScope")}
         </p>
         <p className="settings-copy">
-          If you have released music, it stops streaming on Resonate. People who bought something
-          from you keep it — a purchase belongs to the person who made it, and deleting your account
-          does not take it away from them.
+          {t("deleteMusic")}
         </p>
       </div>
     </div>

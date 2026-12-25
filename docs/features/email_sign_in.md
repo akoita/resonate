@@ -27,6 +27,14 @@ payout or price changes.
 - After a page reload the account comes back from the provider session without
   a prompt. When that session has ended, wallet actions ask the person to sign
   in again. Sign-out ends the provider session.
+- The provider session is shorter than Resonate's own. Publishing, protecting a
+  release before minting and turning on the agent wallet therefore ask for the
+  account through `openAccount()` (`AuthProvider`): a live session signs without
+  a prompt, an ended one opens **Confirm it's you** over the page (a new code,
+  or Google) and the action goes on, so a filled-in form is never lost. An
+  address that opens another account is refused and its session ended.
+- `login()` only opens the sign-in window and returns nothing. An action of
+  someone who is already signed in must use `openAccount()`.
 - The server side is unchanged: sign-in is proven with the same signed message
   and the same account checks as a passkey sign-in.
 

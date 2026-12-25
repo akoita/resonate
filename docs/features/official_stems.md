@@ -32,7 +32,7 @@ comes from wherever it is sold.
 | Source | Label | Audio | Delivered as |
 | --- | --- | --- | --- |
 | `official` | **Official** | The artist's own parts, aligned with the published mix | The uploaded WAV or FLAC, unchanged |
-| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`) | MP3 320 kbps |
+| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`, or `scnet-large` when the worker runs with `SEPARATION_MODEL=scnet_large`) | MP3 320 kbps, or FLAC when the worker runs with `STEM_OUTPUT_FORMAT=flac` |
 
 The full-mix rows (`original`, remix `master`) are not stems a buyer licenses and
 have no source.
@@ -174,6 +174,9 @@ confirmation first.
   the Serato path match the file the DJ downloaded. Byte-exact fixtures:
   `backend/src/tests/fixtures/crate-export/entries-lossless.json` and
   `rekordbox-lossless.xml`.
+- The public preview of a separated stem stored as FLAC is the same bounded MP3
+  transcode. `lossless` in the API stays reserved for official stems: a separated
+  stem in a FLAC file is still an AI separation of the mix.
 - The public side doors never serve the lossless file: `GET /catalog/stems/:id/blob`
   returns nothing for an official stem, and `GET /catalog/stems/:id/preview`
   serves a 128 kbps MP3 transcode. Token metadata points `animation_url` at that

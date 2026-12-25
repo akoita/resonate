@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { isResonanceSeason, RESONANCE_HREF, seasonYear } from "../../lib/resonance";
 import { resonanceSerif } from "../../lib/resonanceFont";
@@ -23,15 +24,15 @@ function BannerRings() {
     <svg className="rzb-rings" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="rzb-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9880FF" />
+          <stop offset="0" stopColor="#8C8C8C" />
           <stop offset="1" stopColor="#FF6B4A" />
         </linearGradient>
       </defs>
-      <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(152,128,255,0.35)" strokeDasharray="1 3" />
+      <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(245, 245, 245, 0.2)" strokeDasharray="1 3" />
       <circle cx="50" cy="50" r="38" fill="none" stroke="url(#rzb-ring)" strokeWidth="2.4" />
       <circle cx="49" cy="51" r="27" fill="none" stroke="url(#rzb-ring)" strokeWidth="1.6" opacity="0.8" />
       <circle cx="51" cy="50" r="16" fill="none" stroke="#FF6B4A" strokeWidth="1.2" opacity="0.7" />
-      <circle cx="50" cy="50" r="3" fill="#F4F2FF" />
+      <circle cx="50" cy="50" r="3" fill="#F5F5F5" />
     </svg>
   );
 }
@@ -41,6 +42,7 @@ function BannerRings() {
  * listeners. It sits after the catalog, which stays the first way into music.
  */
 export function ResonanceHomeBanner() {
+  const t = useTranslations("Resonance");
   const { status, sessionChecked } = useAuth();
   const [hidden, setHidden] = useState(true);
   const year = seasonYear();
@@ -67,13 +69,13 @@ export function ResonanceHomeBanner() {
         <BannerRings />
         <div className="rzb-text">
           <p className="rzb-kicker">
-            Resonance <span className="rzb-year">{year}</span> · Ready to play
+            {t("banner.name")}{" "}<span className="rzb-year">{year}</span>{" "}{t("banner.ready")}
           </p>
           <h2 id="rzb-title" className="rzb-title">
-            Your year in resonance is ready
+            {t("banner.title")}
           </h2>
           <p className="rzb-body">
-            The artists your listening reached, your #1 song taken apart into stems, and a card to share. With sound.
+            {t("banner.body")}
           </p>
         </div>
         <div className="rzb-actions">
@@ -84,10 +86,10 @@ export function ResonanceHomeBanner() {
                 fill="currentColor"
               />
             </svg>
-            Play your year
+            {t("playYear")}
           </Link>
           <button type="button" className="rzb-hide" onClick={hide}>
-            Not now
+            {t("banner.notNow")}
           </button>
         </div>
       </div>

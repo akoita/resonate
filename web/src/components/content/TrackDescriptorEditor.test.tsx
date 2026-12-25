@@ -11,6 +11,7 @@ import {
   TrackDescriptorEditForm,
   TrackDescriptorEditor,
 } from "./TrackDescriptorEditor";
+import { testTranslator } from "../../i18n/testTranslator";
 
 const vocabulary: TrackDescriptorVocabulary = {
   families: [
@@ -40,12 +41,12 @@ describe("descriptor draft helpers", () => {
   });
 
   it("adds only vocabulary styles, once, up to the limit", () => {
-    expect(addSubGenre(["senegal"], "  Kora ", vocabulary.subGenres)).toEqual({ subGenres: ["kora", "senegal"], error: null });
-    expect(addSubGenre(["kora"], "kora", vocabulary.subGenres).error).toMatch(/already/);
-    expect(addSubGenre([], "my own invented style", vocabulary.subGenres)).toMatchObject({ subGenres: [], error: expect.stringMatching(/suggestions/) });
-    expect(addSubGenre([], "   ", vocabulary.subGenres).error).not.toBeNull();
+    expect(addSubGenre(["senegal"], "  Kora ", vocabulary.subGenres, testTranslator("TrackTags"))).toEqual({ subGenres: ["kora", "senegal"], error: null });
+    expect(addSubGenre(["kora"], "kora", vocabulary.subGenres, testTranslator("TrackTags")).error).toMatch(/already/);
+    expect(addSubGenre([], "my own invented style", vocabulary.subGenres, testTranslator("TrackTags"))).toMatchObject({ subGenres: [], error: expect.stringMatching(/suggestions/) });
+    expect(addSubGenre([], "   ", vocabulary.subGenres, testTranslator("TrackTags")).error).not.toBeNull();
     const full = Array.from({ length: MAX_DESCRIPTOR_SUB_GENRES }, (_, i) => `s${i}`);
-    expect(addSubGenre(full, "kora", vocabulary.subGenres).error).toMatch(/at most 8/);
+    expect(addSubGenre(full, "kora", vocabulary.subGenres, testTranslator("TrackTags")).error).toMatch(/at most 8/);
   });
 
   it("removes a style and detects whether the draft changed", () => {
@@ -142,7 +143,7 @@ describe("TrackDescriptorEditForm", () => {
 
   it("disables everything while saving and shows a save failure", () => {
     const html = render({ saving: true, error: "Could not save" });
-    expect(html).toContain("Saving...");
+    expect(html).toContain("Saving…");
     expect(html).toContain('role="alert"');
     expect(html).toContain("Could not save");
     expect(html).toMatch(/<button type="button" disabled="">Cancel<\/button>/);

@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { Injectable } from "@nestjs/common";
-import { WalletAccount, WalletProvider } from "../wallet_provider";
+import { type WalletAccount, type WalletProvider } from "../wallet_provider";
 
 @Injectable()
 export class Erc4337WalletProvider implements WalletProvider {

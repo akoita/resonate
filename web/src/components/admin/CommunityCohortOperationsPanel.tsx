@@ -40,7 +40,7 @@ export default function CommunityCohortOperationsPanel(props: PanelState) {
       <header className="analytics-header-section">
         <div className="analytics-title-row">
           <div>
-            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
+            <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
               Community Operations
             </p>
             <h1 style={{ margin: 0 }}>Community Cohorts</h1>
@@ -465,7 +465,7 @@ function ErrorPanel({ message, onRefresh }: { message: string; onRefresh: () => 
 function ForbiddenPanel() {
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
+      <p style={{ color: "var(--r-on-surface-variant)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
         Admin Access
       </p>
       <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Community cohort operations are restricted</h2>

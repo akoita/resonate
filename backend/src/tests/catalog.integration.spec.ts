@@ -867,6 +867,33 @@ describe('CatalogService (integration)', () => {
     })).toBe(4);
   });
 
+  it('credits an account that uploads its own music clearly, and still doubts a manager with the same name', async () => {
+    const statusFor = async (key: string, uploadsFor: string | null) => {
+      const userId = `${TEST_PREFIX}${key}_user`;
+      const displayName = `${TEST_PREFIX}${key} Nova`;
+      await prisma.user.create({ data: { id: userId, email: `${userId}@test.resonate` } });
+      await prisma.artist.create({ data: { id: `${TEST_PREFIX}${key}_account`, userId, displayName, uploadsFor } });
+      const seen: Array<{ artistId: string; identityStatus: string }> = [];
+      for (const title of ['First', 'Second']) {
+        const release = await catalog.createRelease({ userId, title, primaryArtist: displayName });
+        const credit = await prisma.releaseArtistCredit.findFirstOrThrow({ where: { releaseId: release.id } });
+        seen.push({ artistId: credit.artistId, identityStatus: credit.identityStatus });
+      }
+      return seen;
+    };
+
+    const own = await statusFor('own', 'own');
+    expect(own.map((credit) => credit.identityStatus)).toEqual(['created', 'inferred']);
+    expect(own[1].artistId).toBe(own[0].artistId);
+    // The account profile itself is never the credited artist.
+    expect(own[0].artistId).not.toBe(`${TEST_PREFIX}own_account`);
+
+    for (const uploadsFor of ['managed', null]) {
+      const credits = await statusFor(`other_${uploadsFor}`, uploadsFor);
+      expect(credits.map((credit) => credit.identityStatus)).toEqual(['ambiguous', 'ambiguous']);
+    }
+  });
+
   it('records release credit identity provenance without changing artist ownership', async () => {
     const uniqueName = `${TEST_PREFIX}Unique Credit Artist`;
     const duplicateName = `${TEST_PREFIX}Twin Credit Artist`;

@@ -507,7 +507,7 @@ export function GlobalPlaylistPanel({ isOpen, onClose, variant = "drawer", autoO
                     </span>
                     <span className="gpp-name-block">
                         <span className="gpp-name">{p.name}</span>
-                        <span className="gpp-meta">{p.trackIds.length === 1 ? "1 track" : `${p.trackIds.length} tracks`}</span>
+                        <span className="gpp-meta">{t("trackCount", { count: p.trackIds.length })}</span>
                     </span>
 
                     <div className="gpp-item-actions">

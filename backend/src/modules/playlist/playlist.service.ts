@@ -4,9 +4,11 @@ import {
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { resolveCreditedArtistName } from "../shared/artist_attribution";
 import { EventBus } from "../shared/event_bus";
+import { toAiDisclosureRecord, type AiDisclosureRecord } from "../catalog/ai-disclosure.policy";
 import {
     LOCAL_FILE_AVAILABILITY,
     REMOVED_AVAILABILITY,
@@ -16,6 +18,12 @@ import {
     type TrackAvailability,
 } from "../catalog/track-availability";
 import { currentCatalogScope } from "../../db/catalog_scope";
+
+/** What a catalog track needs loaded to become a library row. */
+const PLAYLIST_TRACK_INCLUDE = {
+    release: { include: { artist: true, artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } } } },
+} satisfies Prisma.TrackInclude;
+type PlaylistCatalogTrack = Prisma.TrackGetPayload<{ include: typeof PLAYLIST_TRACK_INCLUDE }>;
 
 /** A listener's own playlist. */
 export const USER_PLAYLIST_KIND = "user";
@@ -74,6 +82,8 @@ export interface PublicPlaylistTrack {
      * catalog track whose availability is anything but "available".
      */
     playable: boolean;
+    /** The catalog track's AI declaration, which the player labels it from. Null for local files. */
+    aiDisclosure: AiDisclosureRecord | null;
     /**
      * Why the entry is or is not streamable (#1793). A withdrawn track KEEPS its
      * place in the playlist and is reported as `{ state: "withdrawn" }` — the
@@ -186,6 +196,39 @@ export class PlaylistService {
         return prisma.folder.delete({ where: { id } });
     }
 
+    /**
+     * A playlist is read back through its owner's library rows, so every catalog
+     * track in one needs a row. Playing a track does not create it; adding the
+     * track to a playlist does. Ids that are not catalog tracks (device files,
+     * owned stems) and tracks no longer in the catalogue are left alone.
+     */
+    private async keepCatalogTracksInLibrary(tx: Prisma.TransactionClient, userId: string, trackIds: string[]) {
+        if (trackIds.length === 0) return;
+        const tracks = await tx.track.findMany({ where: { id: { in: trackIds } }, include: PLAYLIST_TRACK_INCLUDE });
+        await this.keepInLibrary(tx, userId, tracks.filter((track) => {
+            const state = classifyTrackAvailability(track).state;
+            return state === "available" || state === "withdrawn";
+        }));
+    }
+
+    private async keepInLibrary(tx: Prisma.TransactionClient, userId: string, tracks: PlaylistCatalogTrack[]) {
+        for (const track of tracks) {
+            await tx.libraryTrack.upsert({
+                where: { userId_catalogTrackId: { userId, catalogTrackId: track.id } },
+                create: { userId, catalogTrackId: track.id, source: "remote", title: track.title,
+                    artist: resolveCreditedArtistName({
+                        trackArtist: track.artist,
+                        credits: track.release.artistCredits,
+                        primaryArtist: track.release.primaryArtist,
+                        accountDisplayName: track.release.artist.displayName,
+                    }), album: track.release.title,
+                    remoteUrl: catalogPathsFor({ releaseId: track.releaseId, trackId: track.id }).streamPath,
+                    remoteArtworkUrl: catalogPathsFor({ releaseId: track.releaseId, trackId: track.id }).artworkPath },
+                update: {},
+            });
+        }
+    }
+
     async createPlaylist(userId: string, data: CreatePlaylistInput) {
         const context = data.queueContext;
         if (context) {
@@ -212,7 +255,7 @@ export class PlaylistService {
                 // quarantined, restricted, not published), are rejected.
                 const tracks = await tx.track.findMany({
                     where: { id: { in: data.trackIds } },
-                    include: { release: { include: { artist: true, artistCredits: { select: { role: true, displayName: true }, orderBy: { sortOrder: "asc" } } } } },
+                    include: PLAYLIST_TRACK_INCLUDE,
                 });
                 const saveableTracks = tracks.filter((track) => {
                     const state = classifyTrackAvailability(track).state;
@@ -225,21 +268,9 @@ export class PlaylistService {
                         invalidTrackIds: data.trackIds!.filter(id => !saveableIds.has(id)),
                     });
                 }
-                for (const track of saveableTracks) {
-                    await tx.libraryTrack.upsert({
-                        where: { userId_catalogTrackId: { userId, catalogTrackId: track.id } },
-                        create: { userId, catalogTrackId: track.id, source: "remote", title: track.title,
-                            artist: resolveCreditedArtistName({
-                                trackArtist: track.artist,
-                                credits: track.release.artistCredits,
-                                primaryArtist: track.release.primaryArtist,
-                                accountDisplayName: track.release.artist.displayName,
-                            }), album: track.release.title,
-                            remoteUrl: catalogPathsFor({ releaseId: track.releaseId, trackId: track.id }).streamPath,
-                            remoteArtworkUrl: catalogPathsFor({ releaseId: track.releaseId, trackId: track.id }).artworkPath },
-                        update: {},
-                    });
-                }
+                await this.keepInLibrary(tx, userId, saveableTracks);
+            } else {
+                await this.keepCatalogTracksInLibrary(tx, userId, data.trackIds ?? []);
             }
             return tx.playlist.create({
                 data: {
@@ -319,14 +350,19 @@ export class PlaylistService {
         if (data.visibility !== undefined) {
             nextVisibility = normalizeVisibility(data.visibility);
         }
-        const updated = await prisma.playlist.update({
-            where: { id },
-            data: {
-                name: data.name,
-                folderId: data.folderId,
-                trackIds: data.trackIds,
-                visibility: nextVisibility,
-            },
+        const known = new Set(playlist.trackIds);
+        const addedIds = (data.trackIds ?? []).filter((trackId) => typeof trackId === "string" && !known.has(trackId));
+        const updated = await prisma.$transaction(async (tx) => {
+            await this.keepCatalogTracksInLibrary(tx, userId, addedIds);
+            return tx.playlist.update({
+                where: { id },
+                data: {
+                    name: data.name,
+                    folderId: data.folderId,
+                    trackIds: data.trackIds,
+                    visibility: nextVisibility,
+                },
+            });
         });
 
         if (nextVisibility !== undefined && nextVisibility !== playlist.visibility) {
@@ -489,10 +525,25 @@ export class PlaylistService {
 
         // One batched availability lookup for every catalog track referenced here
         // (#1793) — never one query per entry.
-        const availabilityByCatalogId = await resolveTrackAvailability(
-            records
-                .map((record) => extractCatalogRefs(record).trackId)
-                .filter((id): id is string => Boolean(id)),
+        const catalogIds = records
+            .map((record) => extractCatalogRefs(record).trackId ?? record.catalogTrackId)
+            .filter((id): id is string => Boolean(id));
+        const [availabilityByCatalogId, disclosures] = await Promise.all([
+            resolveTrackAvailability(catalogIds),
+            prisma.track.findMany({
+                where: { id: { in: catalogIds } },
+                select: {
+                    id: true,
+                    aiDisclosureLevel: true,
+                    aiContributionFacets: true,
+                    aiDisclosureSource: true,
+                    aiDisclosureVersion: true,
+                    aiDeclaredAt: true,
+                },
+            }),
+        ]);
+        const disclosureByCatalogId = new Map(
+            disclosures.map(({ id, ...track }) => [id, toAiDisclosureRecord(track)]),
         );
 
         const resolved: PublicPlaylistTrack[] = [];
@@ -523,6 +574,7 @@ export class PlaylistService {
                 catalogTrackId,
                 releaseId: refs.releaseId ?? null,
                 playable: Boolean(streamPath) && isPlayableAvailability(availability),
+                aiDisclosure: (catalogTrackId && disclosureByCatalogId.get(catalogTrackId)) || null,
                 availability,
             });
         }

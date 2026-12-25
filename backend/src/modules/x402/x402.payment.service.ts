@@ -1,18 +1,17 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import path from "node:path";
 import { formatUnits } from "viem";
 import { PaymentsService } from "../payments/payments.service";
 import { X402Config } from "./x402.config";
-import { formatUsdcAmount, QuoteLicenseKey } from "./x402.quote";
+import { formatUsdcAmount, type QuoteLicenseKey } from "./x402.quote";
 import { resolveX402AssetInfo } from "./x402.public";
 import { prisma } from "../../db/prisma";
 
+// A constant specifier, so an ahead-of-time compiled build (#3015) includes it.
+// `require` rather than `import`: the backend's `moduleResolution` predates
+// package `exports`, so TypeScript can't resolve this subpath's types.
 const {
   decodePaymentSignatureHeader,
-}: { decodePaymentSignatureHeader: (header: string) => unknown } = require(path.join(
-  process.cwd(),
-  "node_modules/@x402/core/dist/cjs/http/index.js",
-));
+}: { decodePaymentSignatureHeader: (header: string) => unknown } = require("@x402/core/http");
 
 export type X402ProtectedResource = {
   stemId: string;

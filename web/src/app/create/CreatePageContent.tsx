@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../components/auth/AuthGate";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { useGeneration } from "../../hooks/useGeneration";
@@ -31,6 +31,7 @@ import { DuplicatePublishWarningModal } from "../../components/create/DuplicateP
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { useToast } from "../../components/ui/Toast";
 import "../../styles/create.css";
+import { activeLocale } from "../../i18n/format";
 
 const STYLE_PRESETS = [
   { label: "Lo-fi Chill", prompt: "Lo-fi chill beat, relaxed, warm vinyl crackle" },
@@ -63,11 +64,13 @@ function formatProviderLabel(provider?: string): string {
 }
 
 export default function CreatePageContent() {
+  const t = useTranslations("Create");
   const { token, status } = useAuth();
   const router = useRouter();
   const { addToast } = useToast();
   const [artistId, setArtistId] = useState<string | null>(null);
-  const [artistDisplayName, setArtistDisplayName] = useState<string>("");
+  /** Published as a credit, so only ever the artist name: a listener's own name may be private. */
+  const [artistDisplayName, setArtistDisplayName] = useState("");
   const [prompt, setPrompt] = useState("");
   const [durationSeconds, setDurationSeconds] = useState<SupportedGenerationDuration>(30);
   const [activeStyles, setActiveStyles] = useState<Set<string>>(new Set());
@@ -107,12 +110,12 @@ export default function CreatePageContent() {
     try {
       await requestGenerationCredits(token);
       setCreditRequestState('sent');
-      addToast({ type: 'success', title: 'Operator notified', message: 'You’ll get generation credits soon.' });
+      addToast({ type: 'success', title: t("credits.notified"), message: t("credits.soon") });
     } catch {
       setCreditRequestState('idle');
-      addToast({ type: 'error', title: 'Request failed', message: 'Could not send the request. Please try again.' });
+      addToast({ type: 'error', title: t("credits.failed"), message: t("credits.failedBody") });
     }
-  }, [token, creditRequestState, addToast]);
+  }, [token, creditRequestState, addToast, t]);
 
   // Restore session state on mount
   useEffect(() => {
@@ -156,7 +159,7 @@ export default function CreatePageContent() {
     }
   }, [state, result, prompt, durationSeconds, hasPublished, activeTrackId]);
 
-  // Fetch artist profile on mount
+  // An artist's tracks go to their profile; a listener has none and needs none (#3000).
   useEffect(() => {
     if (token && status === "authenticated") {
       getArtistMe(token).then((artist) => {
@@ -408,12 +411,10 @@ export default function CreatePageContent() {
         await retryRelease(token, targetReleaseId);
       }
       setHasPublished(true);
-
-      const actionLabel = publishActionQueue === "demucs" ? "sent to Demucs" : "published";
       addToast({
         type: "success",
-        title: `Track ${actionLabel}!`,
-        message: "Click here to view your release →",
+        title: t("done.title", { action: publishActionQueue === "demucs" ? "demucs" : "published" }),
+        message: t("done.view"),
         duration: 8000,
         onClick: async () => {
           try {
@@ -430,7 +431,7 @@ export default function CreatePageContent() {
       setIsPublishModalOpen(false);
       setPublishActionQueue(null);
     }
-  }, [activeTrack, token, publishActionQueue, addToast, router]);
+  }, [activeTrack, token, publishActionQueue, addToast, router, t]);
 
   const getStreamUrl = useCallback(() => {
     if (!activeTrack) return "";
@@ -468,25 +469,24 @@ export default function CreatePageContent() {
   };
 
   return (
-    <AuthGate title="Sign in to create with AI.">
+    <AuthGate title={t("signIn")}>
       <div className="create-page">
         <div className="create-header">
-          <h1>✨ Create with AI</h1>
-          <p>Describe the track you want and Lyria 4 will plan, generate, and refine tracks up to 5 minutes.</p>
+          <h1>{t("title")}</h1>
+          <p>{t("lead")}</p>
           <p className="create-policy-note">
-            Made for fun, not for sale: generated tracks are yours to keep, play and share with an
-            AI-generated label, but they are never sold or paid on Resonate.
+            {t("forFun")}
           </p>
         </div>
 
-        <form className="create-card" onSubmit={handleFormSubmit} aria-label="Create AI track">
+        <form className="create-card" onSubmit={handleFormSubmit} aria-label={t("formAria")}>
           {/* Prompt Input */}
-          <label className="prompt-label" htmlFor="create-prompt-input">What kind of track do you want?</label>
+          <label className="prompt-label" htmlFor="create-prompt-input">{t("what")}</label>
           <textarea
             id="create-prompt-input"
             name="prompt"
             className="prompt-textarea"
-            placeholder="A funky bass-heavy beat with analog synths, 115 BPM, groovy and warm..."
+            placeholder={t("placeholder")}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             disabled={isGenerating}
@@ -496,7 +496,7 @@ export default function CreatePageContent() {
           />
 
           <fieldset className="style-chips-section create-fieldset">
-            <legend className="style-chips-label">Duration</legend>
+            <legend className="style-chips-label">{t("duration")}</legend>
             <div className="style-chips">
               {DURATION_OPTIONS.map((option) => (
                 <button
@@ -515,7 +515,7 @@ export default function CreatePageContent() {
 
           {/* Style Presets */}
           <fieldset className="style-chips-section create-fieldset">
-            <legend className="style-chips-label">Style Presets</legend>
+            <legend className="style-chips-label">{t("presets")}</legend>
             <div className="style-chips">
               {STYLE_PRESETS.map((preset) => (
                 <button
@@ -541,7 +541,7 @@ export default function CreatePageContent() {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="9 18 15 12 9 6" />
             </svg>
-            Advanced: Exclude elements
+            {t("advanced")}
           </button>
 
           {showAdvanced && (
@@ -555,7 +555,7 @@ export default function CreatePageContent() {
                     onChange={(e) => setNoVocals(e.target.checked)}
                     disabled={isGenerating}
                   />
-                  No vocals
+                  {t("noVocals")}
                 </label>
                 <label className="exclude-checkbox" htmlFor="create-exclude-drums">
                   <input
@@ -565,14 +565,14 @@ export default function CreatePageContent() {
                     onChange={(e) => setNoDrums(e.target.checked)}
                     disabled={isGenerating}
                   />
-                  No drums
+                  {t("noDrums")}
                 </label>
               </div>
-              <label className="style-chips-label" htmlFor="create-custom-exclude">Custom exclusions</label>
+              <label className="style-chips-label" htmlFor="create-custom-exclude">{t("customExclusions")}</label>
               <input
                 id="create-custom-exclude"
                 className="negative-prompt-input"
-                placeholder="Custom exclusions: e.g. no piano, no reverb"
+                placeholder={t("exclusionsPlaceholder")}
                 value={customExclude}
                 onChange={(e) => setCustomExclude(e.target.value)}
                 disabled={isGenerating}
@@ -584,15 +584,14 @@ export default function CreatePageContent() {
           {initialQuote && (
             <div className="create-quote-banner" aria-live="polite">
               <div className="create-quote-row">
-                <span className="create-quote-label">Quote</span>
+                <span className="create-quote-label">{t("quote")}</span>
                 <span className="create-quote-value">
                   {formatProviderLabel(initialQuote.provider)} · {DURATION_OPTIONS.find((o) => o.value === initialQuote.durationSeconds)?.label ?? `${initialQuote.durationSeconds}s`} ·{" "}
                   <strong>{formatUsdCents(initialQuote.costCents)}</strong>
                 </span>
               </div>
               <p className="create-quote-note">
-                Status stays Fully AI-generated (not for sale). Replaying any saved version is free ($0.00).
-                {!initialQuote.sufficientBalance ? " Insufficient credits for this quote." : ""}
+                {t("quoteNote", { isSufficientBalance: (!initialQuote.sufficientBalance) ? "yes" : "no" })}
               </p>
             </div>
           )}
@@ -612,12 +611,12 @@ export default function CreatePageContent() {
                 </>
               )}
               <div className="create-analytics-item">
-                <span className="create-analytics-label">Generations</span>
+                <span className="create-analytics-label">{t("generations")}</span>
                 <span className="create-analytics-value">{analytics.totalGenerations}</span>
               </div>
               <div className="create-analytics-divider" />
               <div className="create-analytics-item">
-                <span className="create-analytics-label">Rate Limit</span>
+                <span className="create-analytics-label">{t("rateLimit")}</span>
                 <span className={`create-analytics-value rate-status ${
                   analytics.rateLimit.remaining === 0 ? "exhausted" :
                   analytics.rateLimit.remaining <= 2 ? "low" : "ok"
@@ -629,8 +628,8 @@ export default function CreatePageContent() {
                 <>
                   <div className="create-analytics-divider" />
                   <div className="create-analytics-item">
-                    <span className="create-analytics-label">Resets</span>
-                    <span className="create-analytics-value">{new Date(analytics.rateLimit.resetsAt).toLocaleTimeString()}</span>
+                    <span className="create-analytics-label">{t("resets")}</span>
+                    <span className="create-analytics-value">{new Date(analytics.rateLimit.resetsAt).toLocaleTimeString(activeLocale())}</span>
                   </div>
                 </>
               )}
@@ -640,21 +639,11 @@ export default function CreatePageContent() {
           {/* Generate Button */}
           <button
             className="generate-btn"
-            disabled={!prompt.trim() || isGenerating || !artistId}
+            disabled={!prompt.trim() || isGenerating}
             type="submit"
           >
-            {isGenerating ? "Generating..." : "✨ Generate Track"}
+            {isGenerating ? t("generating") : t("generate")}
           </button>
-
-          {/* No Artist Profile Warning */}
-          {!artistId && status === "authenticated" && (
-            <div className="error-section" style={{ marginTop: "var(--space-4)" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <span>Set up an <Link href="/artist/onboarding?returnUrl=/create" style={{ color: "inherit", textDecoration: "underline" }}>artist profile</Link> to start generating.</span>
-            </div>
-          )}
         </form>
 
         {/* Progress */}
@@ -663,15 +652,15 @@ export default function CreatePageContent() {
             <div className="progress-phases">
               <div className={`progress-phase ${state === "submitting" || state === "queued" ? "active" : (["generating", "storing"].includes(state) ? "done" : "")}`}>
                 <span className="progress-phase-dot" />
-                Queuing
+                {t("step.queuing")}
               </div>
               <div className={`progress-phase ${state === "generating" ? "active" : (state === "storing" ? "done" : "")}`}>
                 <span className="progress-phase-dot" />
-                Generating
+                {t("step.generating")}
               </div>
               <div className={`progress-phase ${state === "storing" ? "active" : ""}`}>
                 <span className="progress-phase-dot" />
-                Finalizing
+                {t("step.finalizing")}
               </div>
             </div>
             <div className="progress-bar-track">
@@ -697,7 +686,7 @@ export default function CreatePageContent() {
                   onClick={() => { reset(); void startFreshGeneration(); }}
                   type="button"
                 >
-                  🔄 Try Again
+                  {t("tryAgain")}
                 </button>
                 {isCreditsError && (
                   <button
@@ -707,10 +696,10 @@ export default function CreatePageContent() {
                     type="button"
                   >
                     {creditRequestState === 'sent'
-                      ? '✓ Operator notified'
+                      ? t("credits.notifiedShort")
                       : creditRequestState === 'sending'
-                        ? 'Sending…'
-                        : '📨 Request credits from an operator'}
+                        ? t("credits.sending")
+                        : t("credits.request")}
                   </button>
                 )}
               </div>
@@ -728,19 +717,19 @@ export default function CreatePageContent() {
                   <polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
                 <span>
-                  Track Generated {activeVersion ? `(v${activeVersion.versionNumber})` : ""}
+                  {t("generated", { isActiveVersion: (activeVersion) ? "yes" : "no", versionNumber: activeVersion?.versionNumber ?? 0 })}
                 </span>
               </div>
               <div className="result-badges">
                 <span className="create-badge">{formatProviderLabel(activeProvider)}</span>
-                <span className="create-badge create-badge-policy">Fully AI-generated · Not for sale</span>
+                <span className="create-badge create-badge-policy">{t("notForSale")}</span>
               </div>
             </div>
 
             {/* Version History */}
             {versions.length > 0 && (
               <fieldset className="version-history-card create-fieldset">
-                <legend className="style-chips-label">Version History (Replay $0.00)</legend>
+                <legend className="style-chips-label">{t("history")}</legend>
                 <div className="version-list">
                   {versions.map((ver) => {
                     const isSelected = ver.trackId === activeTrack.trackId;
@@ -759,7 +748,7 @@ export default function CreatePageContent() {
                         <span className="version-chip-meta">
                           {ver.editInstruction
                             ? `${ver.targetSection ? `${ver.targetSection}: ` : ""}${ver.editInstruction}`
-                            : "Initial generation"}
+                            : t("initial")}
                         </span>
                       </button>
                     );
@@ -777,7 +766,7 @@ export default function CreatePageContent() {
             {/* Song Plan & Section Selector */}
             {activeSongPlan && (
               <fieldset className="song-plan-card create-fieldset">
-                <legend className="style-chips-label">Song Plan & Section Selector</legend>
+                <legend className="style-chips-label">{t("plan")}</legend>
                 <div className="section-selector-grid">
                   <label className={`section-option ${selectedSection === "" ? "active" : ""}`} htmlFor="section-whole-track">
                     <input
@@ -788,8 +777,8 @@ export default function CreatePageContent() {
                       checked={selectedSection === ""}
                       onChange={() => setSelectedSection("")}
                     />
-                    <span className="section-option-name">Whole track</span>
-                    <span className="section-option-summary">Apply edit across the full arrangement</span>
+                    <span className="section-option-name">{t("whole")}</span>
+                    <span className="section-option-summary">{t("wholeHint")}</span>
                   </label>
                   {activeSongPlan.sections.map((section) => {
                     const value = section.timestampLabel
@@ -828,7 +817,7 @@ export default function CreatePageContent() {
                       className="advanced-toggle"
                       onClick={() => setShowRawPlan((v) => !v)}
                     >
-                      {showRawPlan ? "Hide song plan & lyrics" : "Show full song plan & lyrics"}
+                      {showRawPlan ? t("hidePlan") : t("showPlan")}
                     </button>
                     {showRawPlan && (
                       <pre className="song-plan-raw">{activeSongPlan.rawText}</pre>
@@ -839,16 +828,15 @@ export default function CreatePageContent() {
             )}
 
             {/* Iterative Edit Branching Form */}
-            <form className="edit-branch-form" onSubmit={handleApplyEdit} aria-label="Refine active version">
+            <form className="edit-branch-form" onSubmit={handleApplyEdit} aria-label={t("refineAria")}>
               <label className="prompt-label" htmlFor="create-edit-instruction">
-                Refine {activeVersion ? `v${activeVersion.versionNumber}` : "this track"}
-                {selectedSection ? ` (${selectedSection})` : ""}
+                {t("refine", { isActiveVersion: (activeVersion) ? "yes" : "no", versionNumber: activeVersion?.versionNumber ?? 0, isSelectedSection: (selectedSection) ? "yes" : "no", selectedSection })}
               </label>
               <textarea
                 id="create-edit-instruction"
                 name="editInstruction"
                 className="edit-branch-textarea"
-                placeholder="e.g. Make the chorus synth brighter and swap brushed snare for tight rimshots..."
+                placeholder={t("refinePlaceholder")}
                 value={editInstruction}
                 onChange={(e) => setEditInstruction(e.target.value)}
                 maxLength={500}
@@ -858,34 +846,34 @@ export default function CreatePageContent() {
               <div className="edit-branch-footer">
                 <div className="edit-quote-text" aria-live="polite">
                   {editQuote
-                    ? `Edit turn quote (${formatProviderLabel(editQuote.provider)}): ${formatUsdCents(editQuote.costCents)} · Replaying saved versions stays $0.00`
-                    : "Each new edit creates a separate version and charges the quoted edit cost."}
+                    ? t("editQuote", { providerLabel: formatProviderLabel(editQuote.provider), usdCents: formatUsdCents(editQuote.costCents) })
+                    : t("editNote")}
                 </div>
                 <button
                   type="submit"
                   className="result-action-btn primary"
-                  disabled={!editInstruction.trim() || isGenerating || !artistId}
+                  disabled={!editInstruction.trim() || isGenerating}
                 >
-                  Apply Edit (New Version)
+                  {t("apply")}
                 </button>
               </div>
             </form>
 
             <div className="result-actions">
               <button className="result-action-btn" onClick={handleRegenerate} type="button">
-                🔄 Regenerate
+                {t("regenerate")}
               </button>
               <button className="result-action-btn primary" onClick={handleSaveToLibrary} type="button">
-                💾 Save to Library
+                {t("save")}
               </button>
               <button className="result-action-btn" onClick={handleDownload} type="button">
-                📥 Download
+                {t("download")}
               </button>
               <button className="result-action-btn primary" onClick={handleSendToDemucs} type="button">
-                🎛️ Send to Demucs
+                {t("sendDemucs")}
               </button>
               <button className="result-action-btn" onClick={reset} type="button">
-                🗑️ Discard
+                {t("discard")}
               </button>
             </div>
           </div>
@@ -894,10 +882,10 @@ export default function CreatePageContent() {
 
       <ConfirmDialog
         isOpen={isReplaceConfirmOpen}
-        title="Replace generated track?"
-        message="You already have a generated track that has not been saved to your library or sent to Demucs. Generating a new track will replace it."
-        confirmLabel="Replace Track"
-        cancelLabel="Keep Current"
+        title={t("replace.title")}
+        message={t("replace.body")}
+        confirmLabel={t("replace.confirm")}
+        cancelLabel={t("replace.cancel")}
         variant="warning"
         onConfirm={handleReplaceConfirm}
         onCancel={() => setIsReplaceConfirmOpen(false)}

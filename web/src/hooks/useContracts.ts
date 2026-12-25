@@ -32,6 +32,7 @@ import {
 } from "../lib/api";
 import { CurationRewardsABI, DisputeResolutionABI } from "../contracts_abi/index";
 import { normalizeContractWriteError } from "../lib/contractErrors";
+import { ensureFeeMoney } from "../lib/feeMoney";
 import { persistStemMarketplaceStatus } from "../lib/stemMarketplaceStatus";
 import { getBundlerUrl, isLocalDevEnvironment, isPaymasterEnabled } from "../lib/bundlerConfig";
 import { getPasskeyRpId, getPasskeyServerUrl, getZeroDevProjectId } from "../lib/passkeyConfig";
@@ -385,6 +386,7 @@ export async function sendContractTransaction(
 
   // Auto-fund on local dev (Anvil has pre-funded accounts)
   await ensureLocalFunding(publicClient, account.address as Address, value);
+  await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
 
   const bundlerUrl = getBundlerUrl(chainId);
   const mappedTransport = createMappedTransport(bundlerUrl);
@@ -2210,6 +2212,7 @@ export async function sendBatchContractTransactions(
   // Auto-fund on local dev
   const totalValue = calls.reduce((sum, c) => sum + (c.value || BigInt(0)), BigInt(0));
   await ensureLocalFunding(publicClient, account.address as Address, totalValue);
+  await ensureFeeMoney({ client: publicClient, chainId, address: account.address as Address });
 
   const bundlerUrl = getBundlerUrl(chainId);
   const mappedTransport = createMappedTransport(bundlerUrl);

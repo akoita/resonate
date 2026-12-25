@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AnalyticsConsentBanner } from "./AnalyticsConsentPrompt";
+import { AnalyticsConsentBanner, isConsentQuietRoute } from "./AnalyticsConsentPrompt";
 
 function render(overrides: Partial<React.ComponentProps<typeof AnalyticsConsentBanner>> = {}) {
   return renderToStaticMarkup(
@@ -70,6 +70,26 @@ describe("analytics consent prompt (#1772)", () => {
     expect(html).toContain("/help/product-analytics");
   });
 
+  it("shows one sentence, with the full text one tap away in the same place (#3027)", () => {
+    const html = render();
+    const [summary, full] = html.split("<details");
+
+    expect(summary).toContain("what you play, save and search for");
+    expect(summary).toContain("It is optional");
+    expect(summary).not.toContain("wallet, IP address");
+    expect(full).toContain("What this covers");
+    expect(full).toContain("wallet, IP address or campaign city");
+    expect(full).toContain("expires after 28 days");
+    // Closed at first, and the answers never sit inside the folded part.
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html.indexOf("</details>")).toBeLessThan(html.indexOf("No, do not measure"));
+  });
+
+  it("stays out of setup, upload and the page that asks in place (#3027)", () => {
+    expect(["/artist/onboarding", "/artist/upload", "/listening"].every(isConsentQuietRoute)).toBe(true);
+    expect(["/", "/artist/analytics", "/listening-room"].some(isConsentQuietRoute)).toBe(false);
+  });
+
   it("explains the re-ask when the consent text has changed", () => {
     expect(render({ textChanged: true })).toContain("has changed since you were last asked");
     expect(render({ textChanged: false })).not.toContain("has changed since you were last asked");
@@ -79,6 +99,6 @@ describe("analytics consent prompt (#1772)", () => {
     const html = render({ submitting: "granted" });
 
     expect(html.match(/disabled/g) ?? []).toHaveLength(2);
-    expect(html).toContain("Saving...");
+    expect(html).toContain("Saving…");
   });
 });

@@ -1,4 +1,4 @@
-import { type NextFunction, type Request, type Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { normalizeRequestId, writeStructuredLog } from "./structured_logging";
 
 export interface RequestWithObservability extends Request {

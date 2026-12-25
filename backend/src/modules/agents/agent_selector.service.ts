@@ -2,8 +2,8 @@ import { steerCandidateFilter, type SessionSteerExclusions } from "./agent_sessi
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ToolRegistry } from "./tools/tool_registry";
 import { expandAgentTasteQueries } from "./agent_taste_expansion";
-import { AgentAudioFeatureService, AgentAudioFeatures } from "./agent_audio_feature.service";
-import { AgentBigQueryTasteSignalService, AgentTasteScore } from "./agent_bigquery_taste_signal.service";
+import { AgentAudioFeatureService, type AgentAudioFeatures } from "./agent_audio_feature.service";
+import { AgentBigQueryTasteSignalService, type AgentTasteScore } from "./agent_bigquery_taste_signal.service";
 import { CommunityCohortService } from "../community/community_cohort.service";
 import {
   applyFirstListenerReservationOutcome,
@@ -21,9 +21,10 @@ import { FirstListenerDiscoveryService } from "../recommendations/first_listener
 import { FIRST_LISTENER_CANDIDATE_LIMIT } from "../recommendations/first_listener.contracts";
 import {
   hasSignal,
-  TasteMemoryPolicy,
+  type TasteMemoryPolicy,
   TasteMemoryService,
 } from "../recommendations/taste_memory.service";
+import { tieBreakRank } from "./agent_set_order";
 import { DISCOVERY_EXPLANATION_VARIANTS, type DiscoveryReasonCode } from "../recommendations/discovery-explanations";
 import { logDegradedFallback } from "../shared/degraded_fallback";
 import { resolveCreditedArtistName, resolveCreditedArtistNames } from "../shared/artist_attribution";
@@ -37,16 +38,19 @@ import {
   hasAudioRangeRequest,
   hybridRetrievalConfig,
   HybridRetrievalUnavailableError,
-  RankedList,
+  type RankedList,
   reciprocalRankFusion,
-  RetrievalReport,
-  RetrievalSource,
+  type RetrievalReport,
+  type RetrievalSource,
   runSource,
 } from "./agent_hybrid_retrieval";
 import {
   requestTierOf,
   constrainsCatalog,
   effectiveEnergyBand,
+  allowsNearestEnergy,
+  nearestEnergyDistance,
+  neighbouringEnergies,
   REQUEST_TIER_ORDER,
   type AgentRequestCapRelaxed,
   type AgentRequestCoveragePick,
@@ -59,8 +63,8 @@ import { DISCOVERY_EXPLANATIONS, trendingExplanation } from "../recommendations/
 import {
   buildMixCoverage,
   matchingMyMixLaneIds,
-  MixCoverage,
-  ResolvedMyMixPlan,
+  type MixCoverage,
+  type ResolvedMyMixPlan,
 } from "./agent_my_mix";
 
 // Expanded catalog queries can return many candidates; keep the freshness
@@ -84,6 +88,8 @@ export interface AgentSelectorInput {
   limit?: number;
   /** Let a caller reserve only the fresh placement it actually returns. */
   reserveFirstListenerPlacements?: boolean;
+  /** Leave out tracks that need a reserved placement. */
+  skipFirstListener?: boolean;
   energy?: "low" | "medium" | "high";
   /**
    * Learned genre weights from the caller. The selector prefers the shared
@@ -300,9 +306,21 @@ const SEED_ARTIST_CANDIDATES = 20;
 /**
  * One selection pass. `strict` is the normal pass; `relaxed` drops the "two
  * per artist per 10 session tracks" window but keeps the per-pick cap;
- * `widened` is `relaxed` plus the newest catalog-wide tracks.
+ * `widened` is `relaxed` plus the newest catalog-wide tracks; `nearest_energy`
+ * is `relaxed` over the energy bands next to the requested one.
  */
-type SelectionPass = "strict" | "relaxed" | "widened";
+type SelectionPass = "strict" | "relaxed" | "nearest_energy" | "widened";
+
+const NEAREST_ENERGY_SENTENCE: Record<"low" | "medium" | "high", string> = {
+  low: DISCOVERY_EXPLANATION_VARIANTS.nearest_low_energy,
+  medium: DISCOVERY_EXPLANATION_VARIANTS.nearest_medium_energy,
+  high: DISCOVERY_EXPLANATION_VARIANTS.nearest_high_energy,
+};
+
+/** The energy value only when it was measured; an inferred one is a guess from the genre. */
+function measuredEnergyOf(features: AgentAudioFeatures | undefined): number | undefined {
+  return features?.featureSources?.energy === "measured" ? features.energy : undefined;
+}
 
 /** How many newest catalog-wide tracks a widened pass adds. */
 const CATALOG_WIDE_CANDIDATES = 50;
@@ -351,7 +369,7 @@ export interface AgentSelectionResult {
   selected: AgentCandidateTrack[];
   rejected: Array<{ trackId: string; reason: string }>;
   reason: string;
-  fallback?: "relaxed_artist_window" | "widened";
+  fallback?: "relaxed_artist_window" | "nearest_energy" | "widened";
   mixCoverage?: MixCoverage;
   /** Hybrid retrieval only (`hybrid_rrf_v1`): what each source did, and what each added alone. */
   retrieval?: RetrievalReport;
@@ -422,13 +440,21 @@ export class AgentSelectorService {
    * which pass served:
    *  1. `relaxed_artist_window`: same matching tracks, without the per-session
    *     artist window (two per artist per pick still holds);
-   *  2. `widened`: mid session only, once the strict pass found matching
+   *  2. `nearest_energy`: a request for an energy or moment (no genre, seed or tempo)
+   *     that nothing fits gets the tracks closest in energy, never the opposite
+   *     band. They stay tier C: marked, and counted as unmet demand;
+   *  3. `widened`: mid session only, once the strict pass found matching
    *     tracks and every one is used up, the newest catalog-wide tracks too.
-   * A request nothing in the catalog matches is never widened: the session
+   * Any other request nothing in the catalog matches is never widened: the session
    * says so and the gap stays recorded as unmet demand (ADR-TE-4).
    */
   async select(input: AgentSelectorInput): Promise<AgentSelectionResult> {
     const strict = await this.selectPass(input, "strict");
+    const nearest = async (): Promise<AgentSelectionResult | undefined> => {
+      if (!input.fallback || !allowsNearestEnergy(input.requestScope)) return undefined;
+      const result = await this.selectPass(input, "nearest_energy");
+      return result.selected.length > 0 ? { ...result, fallback: "nearest_energy" as const } : undefined;
+    };
     // Nothing matched at all: no relaxation can help, and widening would hide the gap.
     // (Request-first sessions leave their own tracks out of the search, so
     // "matching tracks were all played" is told apart by `sessionMatchesUsed`.)
@@ -437,10 +463,12 @@ export class AgentSelectorService {
       strict.selected.length > 0 ||
       (strict.candidates.length === 0 && !strict.sessionMatchesUsed)
     ) {
-      return strict;
+      return strict.selected.length > 0 ? strict : (await nearest()) ?? strict;
     }
     const relaxed = await this.selectPass(input, "relaxed");
     if (relaxed.selected.length > 0) return { ...relaxed, fallback: "relaxed_artist_window" as const };
+    const near = await nearest();
+    if (near) return near;
     // A request that gates the catalog never widens to off-request tracks unless
     // the listener allowed similar sounds (#2316): the widened tracks would all be tier C.
     if (constrainsCatalog(input.requestScope) && !input.requestScope?.fillSimilar) return strict;
@@ -483,7 +511,8 @@ export class AgentSelectorService {
     // end in the same shared ranking core and policy stage.
     const semanticQuery = input.semanticQuery?.trim();
     const retrievalVariant = input.retrievalVariant ?? discoveryVariantForUser(input.userId).rankerVariant;
-    const gathered = retrievalVariant === HYBRID_RETRIEVAL_VARIANT
+    // The nearest-energy pass needs only the audio-range source, which the default path has.
+    const gathered = retrievalVariant === HYBRID_RETRIEVAL_VARIANT && pass !== "nearest_energy"
       ? await this.gatherHybridOrDefault(input, pass, queries, semanticQuery, policy)
       : await this.gatherLegacy(input, pass, queries, semanticQuery);
     const { byId, semanticScores } = gathered;
@@ -493,7 +522,7 @@ export class AgentSelectorService {
     const trendingFamilyById = gathered.trendingFamilyById;
     const sessionMatchesUsed = (gathered.excludedMatches ?? 0) > 0;
 
-    const firstListenerCandidates = input.userId && this.firstListenerDiscovery
+    const firstListenerCandidates = input.userId && this.firstListenerDiscovery && !input.skipFirstListener
       ? await this.firstListenerDiscovery
           .getFreshCandidates({
             userId: input.userId,
@@ -585,6 +614,8 @@ export class AgentSelectorService {
     }
 
     const similarityScores = new Map<string, number>();
+    /** Tracks whose score is only a place in the ranking; it says nothing about how close they are. */
+    const rankOnlySimilarity = new Set<string>();
     // Optionally rank by embedding similarity to the combined query (or, when
     // the session is described in words, to that description).
     if (
@@ -599,6 +630,7 @@ export class AgentSelectorService {
       });
       const rankedIds = (ranked.ranked as { trackId: string }[]) ?? [];
       rankedIds.forEach((entry, index) => {
+        rankOnlySimilarity.add(entry.trackId);
         similarityScores.set(entry.trackId, Math.max(0, 1 - index / Math.max(1, rankedIds.length)));
       });
 
@@ -621,6 +653,7 @@ export class AgentSelectorService {
     // over the rank-derived position score for the tracks it returned.
     for (const [trackId, score] of semanticScores) {
       similarityScores.set(trackId, Math.max(0, Math.min(1, score)));
+      rankOnlySimilarity.delete(trackId);
     }
 
     const canUseWarehouseTaste = input.userId
@@ -714,6 +747,8 @@ export class AgentSelectorService {
         expandedQueries: queries,
         learnedGenreWeights,
         similarityScores,
+        rankOnlySimilarity,
+        similarityBasis: scope || semanticQuery ? ("request" as const) : ("taste" as const),
         bigQueryTasteScores,
         cohortContext,
         // Tracks the listener was already served (Home impressions) are
@@ -730,11 +765,34 @@ export class AgentSelectorService {
         audioFeaturesByTrack,
       };
     let ranked = await this.rankingService.rank(rankingCandidates, rankingContext);
+    // Many tracks can tie, and ties used to play in upload order in every session.
+    // Break exact ties by the session, but only when nothing ranked them: an
+    // embedding or fused order is a relevance order and stands.
+    const unrankedTies =
+      Boolean(input.sessionId) &&
+      !input.myMixPlan &&
+      similarityScores.size === 0 &&
+      (!retrieval || (queries.length === 0 && !semanticQuery));
+    const breakTies = <T extends (typeof ranked)[number]>(list: readonly T[]): T[] => {
+      if (!unrankedTies) return [...list];
+      const seed = input.sessionId as string;
+      const weightOf = (entry: T) => learnedGenreWeights?.[entry.release?.genre ?? ""] ?? 0;
+      return [...list].sort(
+        (a, b) =>
+          b.score - a.score ||
+          weightOf(b) - weightOf(a) ||
+          (b.matchedQueries?.length ?? 0) - (a.matchedQueries?.length ?? 0) ||
+          tieBreakRank(seed, a.id) - tieBreakRank(seed, b.id),
+      );
+    };
+    ranked = breakTies(ranked);
 
     // Request-first selection (#2316): one shared predicate tiers every
     // candidate, and selection order is tier first, then score. A tier never
     // moves with taste; taste only orders tracks inside it.
     const tierById = new Map<string, RequestTier>();
+    /** Nearest-energy pass only: the tier C tracks that may stand in, and how close each is. */
+    const standInDistance = new Map<string, number>();
     const tierOrdered = <T extends { id: string }>(list: readonly T[]): T[] =>
       list
         .map((entry, index) => ({ entry, index }))
@@ -744,6 +802,16 @@ export class AgentSelectorService {
             a.index - b.index,
         )
         .map(({ entry }) => entry);
+    /** Nearest-energy pass: matches, then the stand-ins from the closest energy on; nothing else. */
+    const nearestFirst = <T extends { id: string }>(list: readonly T[]): T[] =>
+      pass !== "nearest_energy"
+        ? [...list]
+        : [
+            ...list.filter((entry) => tierById.get(entry.id) !== "C"),
+            ...list
+              .filter((entry) => standInDistance.has(entry.id))
+              .sort((a, b) => (standInDistance.get(a.id) ?? 0) - (standInDistance.get(b.id) ?? 0)),
+          ];
     if (scope) {
       const factsById = new Map(
         rankingCandidates.map((candidate) => {
@@ -764,6 +832,18 @@ export class AgentSelectorService {
         tierById.set(entry.id, requestTierOf(scope, factsById.get(entry.id) as AgentRequestCoveragePick));
       }
       ranked = tierOrdered(ranked);
+      if (pass === "nearest_energy") {
+        for (const entry of ranked) {
+          if (tierById.get(entry.id) !== "C") continue;
+          const distance = nearestEnergyDistance(
+            scope,
+            factsById.get(entry.id) as AgentRequestCoveragePick,
+            measuredEnergyOf(audioFeaturesByTrack.get(entry.id)),
+          );
+          if (distance !== undefined) standInDistance.set(entry.id, distance);
+        }
+        ranked = nearestFirst(ranked);
+      }
     }
     const laneCandidateOrderByLaneId = new Map<string, string[]>();
     if (input.myMixPlan) {
@@ -833,6 +913,9 @@ export class AgentSelectorService {
           matchedQueries: track.matchedQueries,
           signals: entry.signals,
           explanation: [
+            ...(scope?.request.energy && standInDistance.has(entry.id)
+              ? [NEAREST_ENERGY_SENTENCE[scope.request.energy]]
+              : []),
             ...(lane ? [`Selected for your ${lane.label} mix.`] : []),
             ...(steeringSentenceById.has(entry.id) ? [steeringSentenceById.get(entry.id) as string] : []),
             // "Catalog candidate" explains nothing once the trending sentence does.
@@ -886,7 +969,7 @@ export class AgentSelectorService {
       priorSessionArtistKeys: pass === "strict" ? policyContext.priorSessionArtistKeys : undefined,
       priorExplorationCount: policyContext.priorExplorationCount,
       ...(scope
-        ? { requestFirst: { tierById, allowOffRequest: constrainsCatalog(scope) && scope.fillSimilar } }
+        ? { requestFirst: { tierById, allowOffRequest: pass === "nearest_energy" || (constrainsCatalog(scope) && scope.fillSimilar) } }
         : {}),
       ...(input.myMixPlan
         ? {
@@ -936,7 +1019,7 @@ export class AgentSelectorService {
       const sentences = await this.steeringSentences({
         candidates: rankingCandidates,
         context: rankingContext,
-        tierOrdered,
+        arrange: (list) => nearestFirst(tierOrdered(breakTies(list))),
         sessionTrackIds,
         policyInput,
         policyOptions,
@@ -951,7 +1034,8 @@ export class AgentSelectorService {
     // The batch is shorter than the limit and the listener did not allow similar
     // sounds: say why, never pad silently.
     const shortfallReason: AgentRequestShortfallReason | undefined =
-      constrainsCatalog(scope) && !scope?.fillSimilar && selected.length < limit ? "catalog_short" : undefined;
+      constrainsCatalog(scope) && !scope?.fillSimilar &&
+      selected.filter((track) => track.requestTier !== "C").length < limit ? "catalog_short" : undefined;
     // Why nothing came back, told apart for a request that gates the catalog:
     // no track matches it at all (unmet demand), or every match is already this
     // session's or held back.
@@ -1030,7 +1114,7 @@ export class AgentSelectorService {
       const tool = this.tools.get("catalog.search");
       const result = await tool.run({
         query,
-        limit: query === "" && pass === "widened" ? CATALOG_WIDE_CANDIDATES : 20,
+        limit: query === "" ? CATALOG_WIDE_CANDIDATES : 20,
         allowExplicit: input.allowExplicit ?? false,
         ...(retrievalRules.excludeTrackIds.length > 0 ? { excludeTrackIds: retrievalRules.excludeTrackIds } : {}),
       });
@@ -1106,12 +1190,18 @@ export class AgentSelectorService {
     // MEASURED sound too, so "calm" or "122 BPM" can reach a track no tag
     // mentions. Fails open like the other additive sources.
     const audioRequest = audioRangeRequestFor(input);
-    if (input.requestScope?.softGated && hasAudioRangeRequest(audioRequest)) {
+    const audioRequests =
+      pass === "nearest_energy" && audioRequest.energy
+        ? neighbouringEnergies(audioRequest.energy).map((energy) => ({ energy, nearestTo: audioRequest.energy }))
+        : input.requestScope?.softGated && hasAudioRangeRequest(audioRequest)
+          ? [audioRequest]
+          : [];
+    for (const request of audioRequests) {
       const ranged = await this.tools
         .get("catalog.audio_range")
         .run({
-          ...audioRequest,
-          limit: LEGACY_AUDIO_RANGE_CANDIDATES,
+          ...request,
+          limit: pass === "nearest_energy" ? CATALOG_WIDE_CANDIDATES : LEGACY_AUDIO_RANGE_CANDIDATES,
           allowExplicit: input.allowExplicit ?? false,
           excludeTrackIds: retrievalRules.excludeTrackIds,
         })
@@ -1670,7 +1760,8 @@ export class AgentSelectorService {
   private async steeringSentences(args: {
     candidates: Parameters<DiscoveryRankingService["rank"]>[0];
     context: Parameters<DiscoveryRankingService["rank"]>[1];
-    tierOrdered: <T extends { id: string }>(list: readonly T[]) => T[];
+    /** The ordering the served batch went through after ranking, so only steering can differ. */
+    arrange: (list: Awaited<ReturnType<DiscoveryRankingService["rank"]>>) => Awaited<ReturnType<DiscoveryRankingService["rank"]>>;
     sessionTrackIds: ReadonlySet<string>;
     policyInput: ReadonlyArray<{ id: string }>;
     policyOptions: Parameters<typeof applyDiscoveryPolicy>[1];
@@ -1681,7 +1772,7 @@ export class AgentSelectorService {
       const unsteered = await this.rankingService.rank(args.candidates, { ...args.context, sessionSteering: undefined });
       const inPolicyInput = new Set(args.policyInput.map((entry) => entry.id));
       const baseline = applyDiscoveryPolicy(
-        args.tierOrdered(unsteered).filter(
+        args.arrange(unsteered).filter(
           (entry) => !args.sessionTrackIds.has(entry.id) && inPolicyInput.has(entry.id),
         ),
         args.policyOptions,

@@ -110,7 +110,7 @@ export function TierPickerDialog({
             type="button"
             onClick={() => onConfirm(validated.tiers)}
             disabled={pending || !check?.ok}
-            className="flex-1 bg-violet-600 hover:bg-violet-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white py-3 rounded-md transition-colors"
+            className="flex-1 bg-ds-primary-container hover:bg-ds-primary-hover disabled:bg-zinc-700 disabled:cursor-not-allowed text-white py-3 rounded-md transition-colors"
           >
             {pending ? "Processing..." : confirmLabel}
           </button>

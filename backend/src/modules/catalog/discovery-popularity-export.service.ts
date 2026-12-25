@@ -6,9 +6,9 @@ import { resolveCreditedArtistIds } from "../shared/artist_attribution";
 import { AI_PROMOTIONAL_ELIGIBILITY_WHERE } from "./ai-disclosure.policy";
 import { reconcileArtistEngagement } from "./discovery-artist-reconcile";
 import {
-  DiscoveryPopularityConfig,
+  type DiscoveryPopularityConfig,
   DISCOVERY_POPULARITY_CACHE_TTL_SECONDS,
-  PopularityWindow,
+  type PopularityWindow,
   discoveryPopularityConfigFromEnv,
   rotatePopularityCacheGeneration,
 } from "./discovery-popularity.math";

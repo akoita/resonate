@@ -100,7 +100,6 @@ const PRIMARY_ITEMS = [
   {
     labelKey: "shows" as const,
     href: "/shows",
-    badge: "NEW" as const,
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 10h18" /><path d="M7 10V4" /><path d="M17 10V4" /><rect x="3" y="4" width="18" height="16" rx="2" />
@@ -110,7 +109,6 @@ const PRIMARY_ITEMS = [
   {
     labelKey: "drops" as const,
     href: "/drops",
-    badge: "NEW" as const,
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" /><path d="m4 7 8 4 8-4" /><path d="M12 11v10" />
@@ -141,18 +139,29 @@ const PRIMARY_ITEMS = [
       </svg>
     )
   },
-
+  {
+    // #3000: open to listeners and artists alike, so not in the artist group.
+    // Last on purpose: AI generation never comes before listening.
+    labelKey: "createWithAi" as const,
+    href: "/create",
+    surface: "aiGeneration" as ProductSurface,
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v18" /><path d="M18.5 8.5L6 17" /><path d="M6 8.5l12.5 8.5" />
+      </svg>
+    )
+  },
 ];
 
 
-/** #2663: shown to accounts with an artist profile. AI generation comes last. */
+/** #2663: shown to accounts with an artist profile. */
 const ARTIST_ITEMS = [
   {
     labelKey: "upload" as const,
     href: "/artist/upload",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
       </svg>
     )
   },
@@ -196,16 +205,6 @@ const ARTIST_ITEMS = [
         <path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7l8-4Z" />
         <path d="M9 12h6" />
         <path d="M12 9v6" />
-      </svg>
-    )
-  },
-  {
-    labelKey: "createWithAi" as const,
-    href: "/create",
-    surface: "aiGeneration" as ProductSurface,
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3v18" /><path d="M18.5 8.5L6 17" /><path d="M6 8.5l12.5 8.5" />
       </svg>
     )
   },
@@ -267,14 +266,14 @@ export function accountMenuDestinations(
   ];
 }
 
-type NavItem = { labelKey: NavLabelKey; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "NEW" | "dot" };
+type NavItem = { labelKey: NavLabelKey; href: string; surface?: ProductSurface; icon: React.ReactNode; badge?: "dot" };
 
 /**
  * The destinations the sidebar offers (#2663): the listening ones and the
  * account ones for everybody, the artist group only to accounts with an
  * artist profile, and nothing whose surface is switched off. A listener sees
- * ten with Community on, eleven once Sonic Radar has discoveries. Operator links
- * are added separately.
+ * twelve with Community and AI generation on, one more once Sonic Radar has
+ * discoveries. Operator links are added separately.
  */
 export function sidebarDestinations(
   input: {
@@ -283,7 +282,7 @@ export function sidebarDestinations(
     hasDiscoveries?: boolean;
     /** During the Resonance season (December and January), the year it celebrates. */
     resonanceYear?: number | null;
-    /** Whether this device has already opened that year's Resonance (drops the NEW badge). */
+    /** Whether this device has already opened that year's Resonance (drops the dot). */
     resonanceSeen?: boolean;
   },
 ): { primary: NavItem[]; artist: NavItem[]; account: NavItem[] } {
@@ -297,10 +296,10 @@ export function sidebarDestinations(
     const at = primary.findIndex((item) => item.href === "/library");
     primary.splice(at < 0 ? primary.length : at + 1, 0, {
       // Short on purpose: the sidebar sizes to its longest label, and a year
-      // plus the NEW badge widened it enough to squeeze laptop pages.
+      // would widen it enough to squeeze laptop pages.
       labelKey: "resonance" as const,
       href: RESONANCE_HREF,
-      // A dot, not the NEW pill: the pill would widen the sidebar too.
+      // A dot, not a worded pill: a pill would widen the sidebar too.
       ...(input.resonanceSeen ? {} : { badge: "dot" as const }),
       icon: RESONANCE_ICON,
     });
@@ -319,6 +318,15 @@ export function sidebarDestinations(
 function isPrimaryItemActive(pathname: string, href: string): boolean {
   if (href === "/crates" || href === "/catalog") return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href;
+}
+
+/**
+ * Artist and account entries own their sub-pages (an upload's steps, a
+ * release under My catalog, a Settings section), so they stay highlighted
+ * there. Exported for tests.
+ */
+export function isSecondaryItemActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export default function Sidebar() {
@@ -397,7 +405,7 @@ export default function Sidebar() {
   });
 
   const renderLink = (item: NavItem) => {
-    const isActive = pathname === item.href;
+    const isActive = isSecondaryItemActive(pathname, item.href);
     return (
       <Link
         key={item.href}
@@ -461,8 +469,6 @@ export default function Sidebar() {
                 <span className="sidebar-link__dot">
                   <span className="visually-hidden">{t("newDot")}</span>
                 </span>
-              ) : badge === "NEW" ? (
-                <span className="sidebar-link__new">{t("newPill")}</span>
               ) : null}
               {isActive && <div className="active-pill" />}
             </Link>

@@ -12,8 +12,8 @@ owner: "@akoita"
 
 ## Audience
 
-Artists use this to generate Lyria-backed tracks from prompts, publish them to
-their library, send them into Demucs processing, and inspect the resulting
+Listeners and artists alike (#3000) use this to generate Lyria-backed tracks
+from prompts, publish them to their library, send them into Demucs processing, and inspect the resulting
 release in the catalog. Developers and agents use the generation API as the
 durable system-of-record for generated-track provenance.
 
@@ -37,7 +37,9 @@ never-paid rule refuses every sale path before that route is consulted.
 
 ## How To Use
 
-- UI: `/create`
+- UI: `/create`, last of the shared sidebar entries for every account while the
+  `aiGeneration` surface is on. No artist profile is needed.
+- The first time, confirm being 18 or older (see [Who can use it](#who-can-use-it)).
 - Check the live credit quote and generate a track from a prompt and duration (`30s` up to `5 min`).
 - Inspect the parsed timestamped song plan, select a section or the whole track, and branch new versions with an explicit per-edit quote while keeping saved-version replay free (`$0.00`).
 - Every initial track and iterative edit remains labeled `Fully AI-generated` (`ALL`, not for sale); existing `lyria-002` and `lyria-3-pro-preview` tracks remain playable.
@@ -46,8 +48,26 @@ never-paid rule refuses every sale path before that route is consulted.
 - Open the release page to inspect rights status, provenance, stems, and
   marketplace readiness.
 
+## Who can use it
+
+- Every signed-in adult. `User.adultConfirmedAt` records a one-time "I am 18 or
+  older" confirmation, asked of listeners and artists before their first
+  generation. `AdultConfirmedGuard` refuses `quote`, `create`, `complementary`
+  and `artwork` with `403` and code `adult_confirmation_required` until then. The
+  date is in the personal data export and is cleared by account erasure.
+- Credits and limits are per account, so listeners and artists share one set of
+  rules: same price, same starter credits, same hourly limit.
+- A listener stays a listener. Their tracks hang on an `Artist` row with
+  `profileType = "creator"` (`artist/creator-profile.ts`), which
+  `GET /artists/me`, uploads, show campaigns, artist notices and artist search
+  do not treat as an artist profile. Setting up an artist profile, or publishing
+  a remix, turns the same row into a normal one and keeps the tracks.
+- Listener tracks are `ALL` like any other generated track: labelled, never
+  sold or paid, and out of recommendations, charts and default browsing.
+
 ## Surfaces
 
+- `GET` / `POST /generation/adult-confirmation`
 - `POST /generation/quote`
 - `POST /generation/create`
 - `GET /generation/:jobId/status`
@@ -85,8 +105,8 @@ credit is debited or job enqueued:
 
 `artistId` on `POST /generation/create` is optional. When present it must be an
 artist profile the caller owns (`hasArtistManagementAccess(..., "profile_owner")`)
-or the request fails with `403` before any debit; when omitted, the job resolves
-the caller's own artist profile. Internal agent flows call the service directly
+or the request fails with `403` before any debit; when omitted, the job uses the
+caller's own profile, or creates a creator profile for a listener. Internal agent flows call the service directly
 and are not subject to this HTTP-boundary check.
 
 ## Realtime Generation Sessions

@@ -1,11 +1,14 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 import type { Address, PublicClient } from "viem";
 import { addEmailSignInMethod, checkEmailSignInMethod } from "../../lib/api";
 import {
   addEmailProblem,
   emailSignerInstallData,
+  emailSignerRemoveData,
   installedEmailSigner,
   passkeyRecordFields,
   waitForEmailSigner,
@@ -44,24 +47,26 @@ export type AddEmailSignInViewProps = {
 
 /** Settings → Sign-in methods → Add email sign-in (#2877). */
 export function AddEmailSignInView(props: AddEmailSignInViewProps) {
+  const t = useTranslations("SignInMethods");
+  const say = useKnownText();
+  const tCommon = useTranslations("Common");
   const { ids, step, email, code, sentTo, busy, problem } = props;
   return (
     <div className="email-notices__add" data-step={step}>
       {step === "idle" ? (
         <>
           <p className="email-notices__hint">
-            Add your email as a second way in. If you lose your passkey, a code sent to that address
-            still opens this account.
+            {t("email.lead")}
           </p>
           <div className="email-notices__actions">
-            <Button onClick={props.onStart}>Add email sign-in</Button>
+            <Button onClick={props.onStart}>{t("email.add")}</Button>
           </div>
         </>
       ) : null}
 
       {step === "email" ? (
         <form className="email-notices__form" onSubmit={props.onSendCode}>
-          <label className="email-notices__label" htmlFor={`${ids}-email`}>Email address</label>
+          <label className="email-notices__label" htmlFor={`${ids}-email`}>{t("email.address")}</label>
           <input
             id={`${ids}-email`}
             className="ui-input"
@@ -72,8 +77,8 @@ export function AddEmailSignInView(props: AddEmailSignInViewProps) {
             required
           />
           <div className="email-notices__actions">
-            <Button type="submit" disabled={busy || !email.trim()}>{busy ? "Sending…" : "Send code"}</Button>
-            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>Cancel</Button>
+            <Button type="submit" disabled={busy || !email.trim()}>{busy ? t("email.sending") : t("email.send")}</Button>
+            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>{tCommon("cancel")}</Button>
           </div>
         </form>
       ) : null}
@@ -81,10 +86,9 @@ export function AddEmailSignInView(props: AddEmailSignInViewProps) {
       {step === "code" ? (
         <form className="email-notices__form" onSubmit={props.onCheckCode}>
           <p className="email-notices__hint">
-            Enter the code we sent to <strong>{sentTo}</strong>. Your device will then ask for your
-            passkey once, to approve the new sign-in method.
+            {t.rich("email.enterCode", { sentTo, strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
-          <label className="email-notices__label" htmlFor={`${ids}-code`}>{EMAIL_CODE_LENGTH}-digit code</label>
+          <label className="email-notices__label" htmlFor={`${ids}-code`}>{t("email.codeLabel", { EMAIL_CODE_LENGTH })}</label>
           <input
             id={`${ids}-code`}
             className="ui-input"
@@ -97,28 +101,26 @@ export function AddEmailSignInView(props: AddEmailSignInViewProps) {
           />
           <div className="email-notices__actions">
             <Button type="submit" disabled={busy || code.trim().length !== EMAIL_CODE_LENGTH}>
-              {busy ? "Checking…" : "Continue"}
+              {busy ? t("email.checking") : t("email.continue")}
             </Button>
-            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>Cancel</Button>
+            <Button variant="ghost" onClick={props.onCancel} disabled={busy}>{tCommon("cancel")}</Button>
           </div>
         </form>
       ) : null}
 
       {step === "approving" ? (
         <p className="email-notices__note" role="status">
-          Approve with your passkey when your device asks. Adding the email to your account then
-          takes up to a minute; keep this page open.
+          {t("email.approve")}
         </p>
       ) : null}
 
       {step === "done" ? (
         <p className="email-notices__note" role="status">
-          Done. <strong>{sentTo}</strong> now signs in to this account too: choose Sign in and enter
-          that address to get a code.
+          {t.rich("email.done", { sentTo, strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
       ) : null}
 
-      {problem ? <p className="email-notices__warning" role="alert">{problem}</p> : null}
+      {problem ? <p className="email-notices__warning" role="alert">{say(problem)}</p> : null}
     </div>
   );
 }
@@ -127,13 +129,15 @@ type Props = {
   token: string;
   /** Called once the email is recorded, so the list can reload. */
   onAdded: () => void;
+  /** Opens on the address form: the person just removed the old email to replace it. */
+  replacing?: boolean;
 };
 
-export default function AddEmailSignIn({ token, onAdded }: Props) {
+export default function AddEmailSignIn({ token, onAdded, replacing = false }: Props) {
   const ids = useId();
   const { address, kernelAccount } = useAuth();
   const { publicClient, chainId } = useZeroDev();
-  const [step, setStep] = useState<AddEmailStep>("idle");
+  const [step, setStep] = useState<AddEmailStep>(replacing ? "email" : "idle");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<EmailCodeChallenge | null>(null);
@@ -192,9 +196,15 @@ export default function AddEmailSignIn({ token, onAdded }: Props) {
           const validator = await hostedSignerValidator(client, chainId, signer);
           const current = await installedEmailSigner(client, validator.address, account);
           if (current && current.toLowerCase() !== signer.address.toLowerCase()) {
-            throw new Error("This account already has another email sign-in. Removing or replacing it is not available yet.");
+            // An email the list does not show (this block appears only while
+            // none is listed): an earlier try or a removal that stopped half
+            // way. The passkey removes it first, so it cannot stay a hidden
+            // way in.
+            await sendContractTransaction(client, chainId, account, emailSignerRemoveData(validator.address), BigInt(0), account, kernelAccount ?? undefined);
+            const gone = await waitForEmailSigner(client, validator.address, account, null);
+            if (!gone) throw Object.assign(new Error("still_installed"), { code: "still_installed" });
           }
-          if (!current) {
+          if (current?.toLowerCase() !== signer.address.toLowerCase()) {
             const data = await emailSignerInstallData(validator, account);
             await sendContractTransaction(client, chainId, account, data, BigInt(0), account, kernelAccount ?? undefined);
             const installed = await waitForEmailSigner(client, validator.address, account, signer.address);

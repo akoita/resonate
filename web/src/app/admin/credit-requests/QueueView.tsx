@@ -223,7 +223,7 @@ function QueueTabs({
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`min-h-[36px] cursor-pointer rounded-full border-0 px-4 text-[14px] font-semibold transition-colors ${
               selected
-                ? "bg-[rgba(124,92,255,0.22)] text-[var(--r-on-surface)]"
+                ? "bg-[rgba(255,255,255,0.11)] text-[var(--r-on-surface)]"
                 : "bg-transparent text-[var(--r-on-surface-muted)] hover:bg-[rgba(255,255,255,0.06)] hover:text-[var(--r-on-surface)]"
             }`}
           >

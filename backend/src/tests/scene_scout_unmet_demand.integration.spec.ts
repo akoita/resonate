@@ -3,7 +3,7 @@ import { ANALYTICS_CONSENT_POLICY_VERSION } from "../modules/analytics/analytics
 import { AnalyticsGovernanceService } from "../modules/analytics/analytics_governance.service";
 import { AgentConfigController } from "../modules/agents/agent_config.controller";
 import { AgentLearningService } from "../modules/agents/agent_learning.service";
-import { AgentSessionRequest } from "../modules/agents/agent_session_request";
+import { type AgentSessionRequest } from "../modules/agents/agent_session_request";
 import { CrateEntitlementsService } from "../modules/crates/crate-entitlements";
 import { defaultCrateFilters } from "../modules/crates/crate_filters";
 import { deterministicCrateRequestParser } from "../modules/crates/crate_request_parser";
@@ -338,6 +338,22 @@ describe("Scene Scout unmet demand (integration)", () => {
     expect(observation).toMatchObject({ targetType: "genre", targetId: JAZZ_ARTIST, kind: "genre", value: "Jazz" });
     expect(JSON.stringify(observation)).not.toContain(sessionId);
     expect(JSON.stringify(observation)).not.toContain("requesting Jazz music");
+  });
+
+  it("counts marked stand-ins as played, not as found (ADR-TE-4)", async () => {
+    const shortfall = (sessionId: string, offRequestTrackIds: string[]) =>
+      unmetDemand.recordSessionShortfall({
+        userId: SESSION_USER,
+        sessionId: `${PREFIX}${sessionId}`,
+        resultStatus: "approved",
+        observedAt: new Date(),
+        request: { genres: [], moods: ["Focus"], energy: null, bpm: null },
+        requestedCount: 1,
+        foundTrackIds: [TRACK],
+        offRequestTrackIds,
+      });
+    expect(await shortfall("matched_session", [])).toBe(0);
+    expect(await shortfall("stand_in_session", [TRACK])).toBeGreaterThan(0);
   });
 
   it("rejects future, processing, and withdrawn catalog tracks as approved runtime evidence", async () => {

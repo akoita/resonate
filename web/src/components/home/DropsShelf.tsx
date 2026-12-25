@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { fetchFeaturedDrops, type FeaturedDrop, type PunchlineMoment } from "../../lib/api";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import { DropDiscoveryCard, discoveryMoment } from "../drops/DropDiscoveryCard";
 import { HomeShelf } from "./HomeShelf";
+import type { Translator } from "../../i18n/translator";
 
 /*
  * Home "Drops" shelf (#1479) — first-class discovery surface for drops.
@@ -30,8 +32,8 @@ export function shelfMoment(drop: FeaturedDrop): PunchlineMoment | null {
   return discoveryMoment(drop);
 }
 
-export function formatPrice(priceCents: number): string {
-  if (priceCents <= 0) return "Free to collect";
+export function formatPrice(priceCents: number, t: Translator<"HomeShelves">): string {
+  if (priceCents <= 0) return t("drops.free");
   return `$${(priceCents / 100).toFixed(2)}`;
 }
 
@@ -77,14 +79,15 @@ export function DropsShelf({ token }: { token?: string | null }) {
 
 /** Presentational shelf — renders NOTHING when there are no drops (no dead shelf). */
 export function DropsShelfView({ drops }: { drops: FeaturedDrop[] }) {
+  const t = useTranslations("HomeShelves");
   if (drops.length === 0) return null;
 
   return (
     <HomeShelf
-      kicker="Own a piece of the hook"
+      kicker={t("drops.kicker")}
       kickerTone="violet"
-      title="Drops"
-      action={{ href: "/drops", label: "Browse all" }}
+      title={t("drops.title")}
+      action={{ href: "/drops", label: t("browseAll") }}
       itemWidth={280}
       testId="drops-shelf"
     >

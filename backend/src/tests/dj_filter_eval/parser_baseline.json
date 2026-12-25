@@ -156,6 +156,66 @@
       "missing": 0,
       "spurious": 0
     },
+    "region-african-music": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-west-african-vibes": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-musique-africaine": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-songs-from-senegal": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-cote-divoire": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-calm-african": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-brazilian": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-salsa": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-afrobeats-nigeria": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-jazz-and-african-music": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-noise-turkey-dinner": {
+      "verdict": "clean",
+      "missing": 0,
+      "spurious": 0
+    },
+    "region-noise-indian-summer": {
+      "verdict": "clean",
+      "missing": 0,
+      "spurious": 0
+    },
     "combo-calm-to-read": {
       "verdict": "exact",
       "missing": 0,
@@ -357,6 +417,51 @@
       "spurious": 0
     },
     "holdout-french-jazz-tranquille": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-low-energy": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-medium-energy": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-high-energy": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-no-more-than-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-no-less-than-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-under-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-over-bpm": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-chip-bpm-range": {
+      "verdict": "exact",
+      "missing": 0,
+      "spurious": 0
+    },
+    "french-around-bpm": {
       "verdict": "exact",
       "missing": 0,
       "spurious": 0

@@ -58,14 +58,52 @@ The desktop shell must not hardcode staging or production URLs.
 
 ## Native Capabilities
 
-Initial shell responsibilities:
+Shell responsibilities:
 
-- create the native application window
+- create the native application window, without a system title bar
+- show its own start screen until the web app answers, and again when it stops
+- keep the mini player's window on top
+- send menu and Dock playback commands to the page
 - keep product navigation inside the configured app origin
 - open external origins in the system browser
 - prompt before saving downloads
 - provide a small preload bridge for runtime detection and future native file
   picker adapters
+
+### How the shell and the web app meet
+
+They ship separately, so an installed shell can be older or newer than the
+deployed web app. The preload script exposes `window.resonateDesktop` with a
+`features` list (`title-bar`, `mini-player`, `commands`,
+`updates`, `now-playing`); the web app asks for
+each one through `web/src/lib/desktopApp.ts` and does nothing special without it.
+
+| Concern | Shell | Web app |
+| --- | --- | --- |
+| Title bar | hidden, with the system's buttons drawn over the page | `<html data-desktop>` before first paint; `styles/desktop-app.css` uses `env(titlebar-area-*)` |
+| Start and errors | `src/connection.cjs` checks the server before each load; `src/start/` is the screen | nothing |
+| Mini player | recognises the window name `resonate-mini-player`, makes it frameless and always on top, closes it with its page | `lib/miniPlayer.ts` opens it; React renders into it, so there is one player |
+| Commands | menu, Dock, taskbar, shortcuts | `DesktopCommands` in `components/player/DesktopControls.tsx` |
+| Taskbar and Dock | `src/system-controls.cjs` shows what the page reports; `src/icons.cjs` draws the icons | `DesktopNowPlaying` reports the song and where its cover is; `DesktopRecent` sends "Jump back in" |
+| Updates | `src/updates.cjs`, `electron-updater` | `components/system/DesktopUpdatePrompt.tsx` |
+
+A shortcut outside the window starts the program again with
+`--resonate-command=<name>` or `--resonate-open=<path>`, and the running app
+receives it. Only the four playback commands and paths of the configured origin
+are accepted. After a cold start the shell waits for the page's first report
+before passing it on. Windows keeps the "Jump back in" titles while the app is
+closed; signing out or clearing the row removes them.
+
+An update starts only when the person asks. The page can ask the shell to
+install the update it found, never which one: the feed's address is baked into
+the package. The downloaded file must match the feed's SHA-512. Without a
+signing certificate that proves the file is the published one, not who
+published it, so write access to the repository's releases is the trust
+boundary.
+
+Electron exposes Document Picture-in-Picture but closes its window at once
+([electron#39633](https://github.com/electron/electron/issues/39633)), so the
+web app only uses that API in browsers.
 
 Existing web file inputs and drag/drop continue to use Chromium-native behavior.
 Audio playback remains browser-based inside the app window for this slice.
@@ -76,7 +114,7 @@ Planned follow-up capabilities:
 - macOS signing/notarization
 - Linux AppImage/deb QA
 - deep-link protocol handlers for auth callbacks or app links
-- auto-update channel and signing strategy
+- signing strategy, and with it updates that prove who made them
 - notification integration for long-running upload or marketplace events
 
 ## Security Posture
@@ -87,7 +125,9 @@ The shell uses:
 - `nodeIntegration: false`
 - `sandbox: true`
 - a preload bridge with narrow IPC methods
-- external navigation interception
+- external navigation interception, applied to every window
+- IPC that answers only pages of the configured origin (or the start screen)
+- permission requests granted only to the configured origin
 - external OS handoff limited to `http:`, `https:`, and `mailto:` URLs
 - save-dialog mediation for downloads
 
@@ -113,7 +153,7 @@ short-lived smoke artifacts.
 
 The `Desktop Release Artifacts` workflow builds installer/distribution files
 with `npm run dist:win`, `npm run dist:mac`, and `npm run dist:linux`. It runs
-automatically for `v*` and `desktop-v*` tags, can be started manually for one or
+automatically for `v*` tags, can be started manually for one or
 all platforms, uploads downloadable workflow artifacts, and attaches artifacts
 to a GitHub Release for tag builds. Tag builds require the `DESKTOP_WEB_URL`
 repository variable so release packages do not accidentally ship with the local

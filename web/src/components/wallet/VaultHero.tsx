@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { WalletRecord } from "../../lib/api";
 import {
     hasSeenFundingAnnouncement,
@@ -15,10 +16,12 @@ import {
     isTestMoneyChain,
     welcomeMoneyMessage,
 } from "../../lib/walletPlainWords";
+import { feesAreCovered } from "../../lib/feeMoney";
 import { useOnChainBalance } from "../../hooks/useOnChainBalance";
 import { usePaymentAssetBalances, usePaymentAssets } from "../../hooks/usePaymentAssets";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import { useToast } from "../ui/Toast";
+import { FeeMoneyHelp } from "./FeeMoneyHelp";
 
 type VaultHeroProps = {
     wallet: WalletRecord | null;
@@ -36,9 +39,10 @@ type VaultHeroProps = {
  * account technicalities live under "Technical details" further down.
  */
 export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultHeroProps) {
+    const t = useTranslations("Wallet");
     const { addToast } = useToast();
     const { chainId } = useZeroDev();
-    const { balance, balanceEth, loading: ethLoading } = useOnChainBalance(address);
+    const { balance, balanceEth, loading: ethLoading } = useOnChainBalance(address, refreshKey);
     const { assets } = usePaymentAssets(chainId);
     const stablecoins = assets.filter((asset) => asset.kind === "stablecoin" && asset.enabled);
     const { balances, loading: dollarsLoading } = usePaymentAssetBalances({
@@ -62,11 +66,11 @@ export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultH
         addToast({
             type: "success",
             visual: "funding",
-            title: "Test money arrived",
+            title: t("hero.arrived"),
             message: welcomeMoneyMessage({ amountEth: balanceEth }),
             duration: 9000,
         });
-    }, [addToast, address, balance, balanceEth, ethLoading, chainId]);
+    }, [addToast, address, balance, balanceEth, ethLoading, chainId, t]);
 
     return (
         <div className="vault-hero">
@@ -77,7 +81,7 @@ export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultH
                     {testMoney ? (
                         <div className="vault-network-badge vault-test-money-badge" data-testid="wallet-test-money-badge">
                             <span className="vault-network-dot" />
-                            Test money
+                            {t("hero.testMoney")}
                         </div>
                     ) : <span />}
                     <button className="vault-btn vault-btn--ghost vault-btn--sm" onClick={onRefresh}>
@@ -85,24 +89,24 @@ export default function VaultHero({ address, onRefresh, refreshKey = 0 }: VaultH
                             <polyline points="23 4 23 10 17 10" />
                             <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
                         </svg>
-                        Refresh
+                        {t("hero.refresh")}
                     </button>
                 </div>
 
                 <div className="vault-balance-group">
-                    <h1 className="vault-balance-label">Your balance</h1>
+                    <h1 className="vault-balance-label">{t("hero.balance")}</h1>
                     <div className="vault-balance" data-testid="wallet-dollar-balance">
                         {loading ? (
-                            <span className="vault-balance-skeleton">Loading…</span>
+                            <span className="vault-balance-skeleton">{t("hero.loading")}</span>
                         ) : (
                             formatDollars(dollars)
                         )}
                     </div>
                     {fees ? <div className="vault-balance-usd">{fees}</div> : null}
+                    {balance === 0n && !feesAreCovered(chainId) ? <FeeMoneyHelp onWallet onReady={onRefresh} /> : null}
                     {testMoney ? (
                         <p className="vault-hero-note">
-                            This is test money on a practice network. It has no real value, so try anything:
-                            back a show, then get it back if the show doesn&apos;t happen.
+                            {t("hero.testNote")}
                         </p>
                     ) : null}
                 </div>

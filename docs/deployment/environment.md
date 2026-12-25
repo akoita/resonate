@@ -32,6 +32,10 @@ When adding a new environment variable:
 | `PUNCHLINE_FULL_MIX_CLIP_MAX_MS` | Backend | Optional maximum length (ms) of a full-mix moment (#1476). Defaults to `10000`; never above `PUNCHLINE_CLIP_MAX_MS` (default `15000`) and ignored if at or below `PUNCHLINE_CLIP_MIN_MS`. |
 | `PUBLISH_DEPOSIT_MODE` | Backend | Optional (#2659). `none` makes every trust tier publish with no Content Protection deposit: the stake requirement reads zero and the upload page attests without staking. Anything else, or unset, keeps the deposit (`required`). Existing stakes are untouched. See [Publishing Without a Deposit, With Upload Limits](../features/publish_deposit_and_upload_limits.md). |
 | `UPLOAD_LIMIT_RELEASES_PER_DAY` / `UPLOAD_LIMIT_TRACKS_PER_DAY` | Backend | Optional (#2659). Releases (default `5`) and tracks (default `50`) an account that is not yet verified may upload in a rolling 24 hours. `unlimited`, `off` or `0` turns a limit off; an unreadable value keeps the default. Verified artists and accounts an admin lifted are not limited. |
+| `PUBLIC_STREAMING_REQUIRES_CHECK` | Backend | Optional (#3011). Default on: a release from an uploader who is not verified (no platform trust, no trusted source) stays out of public listening (`QUARANTINED_REVIEW` with the `AWAITING_AUDIO_CHECK` flag) until every track's audio check passed, then follows the limited route; a reviewer's route decision also ends the wait. `false` or `off` publishes such releases on the limited route at once (local development). |
+| `FINGERPRINT_REQUIRED` | Demucs worker | Optional (#3010). Default `true`: when the audio fingerprint cannot be made, or the backend cannot record it, the job fails instead of separating and publishing unchecked audio. `false` keeps the old behaviour for local development without `fpcalc`. |
+| `COMPOSITION_CLEARANCE_MODE` | Backend | Optional (#3009). `required` refuses new sales of reuse rights (stem pricing, marketplace mint authorization, assistant stem purchases) unless the track's composition details say everyone who owns the song agrees to reuse and it is neither a cover nor contains samples; a published remix is checked through its sources. Default off. Always required when `BILLING_LIVE_MODE=true`. |
+| `PLAY_COUNT_DAILY_REPEAT_CAP` | Backend | Optional (#3012). Counted plays per listener and track in a rolling 24 hours (default `10`); further plays are recorded as not counted (`repeat_cap`). A positive whole number; anything else keeps the default. |
 | `UPLOAD_LIMIT_RELEASES_TOTAL` / `UPLOAD_LIMIT_TRACKS_TOTAL` | Backend | Optional (#2659). Releases (default `50`) and tracks (default `500`) in total for an account that is not yet verified. Same values as the daily limits. |
 | `REGISTRATION_MODE` | Backend | Optional (#2662). `invite` makes a new account need a valid invitation code; signing in to an existing account is unaffected. Anything else, or unset, keeps registration open (`open`). See [Invitation-Only Sign-Up](../features/invitation_only_signup.md). |
 | `FOUNDING_ARTIST_CAP` | Backend | Optional (#2662). The number of founding-artist invitations that can be redeemed. Unset, `0` or not a whole number means no cap. When it is reached, artist codes are refused with a plain message and the waiting list is offered. |
@@ -139,6 +143,11 @@ When adding a new environment variable:
 | `APP_VERSION` | Backend | Deployed build version surfaced by `GET /health` for client version-skew detection (#1199). Falls back to the backend package version |
 | `DEMUCS_WORKER_URL` | Backend | Demucs worker base URL for separation requests and the HTTP transport of the stem feature backfill (`POST /admin/stems/backfill-audio-features` → worker `/analyze`). Separation defaults to `http://localhost:8000`. When it is unset, the backfill dispatches through Pub/Sub (job mode, #2013) or reports `worker_unavailable`; it never falls back to `localhost` |
 | `WORKER_MAX_UPLOAD_BYTES` | Demucs worker | Optional upload ceiling for the worker's `/separate` and `/analyze` endpoints (default `209715200` = 200 MiB). Oversized uploads are refused with HTTP 413 before touching disk-backed processing (#1184) |
+| `STEM_OUTPUT_FORMAT` | Demucs worker | Optional. Format separated stems are stored and delivered in: `mp3` (320 kbps, default) or `flac` (lossless, 16-bit; on test songs 2% to 20% larger than the MP3 files). Applies to tracks separated from then on. Deploy a backend that reads FLAC stems before setting `flac` |
+| `SEPARATION_MODEL` | Demucs worker | Optional. Model that separates tracks: `htdemucs_6s` (default; vocals, drums, bass, other, piano, guitar) or `scnet_large` (vocals, drums, bass, other; no piano or guitar stem). `scnet_large` needs a GPU and never falls back to CPU, where it takes about six times the length of the track; without a GPU the track fails, unless `DEMUCS_DEVICE=cpu` asks for CPU. Applies to tracks separated from then on |
+| `SCNET_CHECKPOINT` | Demucs worker | Optional. Path of the SCNet-large checkpoint file. Default: the torch hub cache, filled at image build with `--build-arg CACHE_SCNET=1`, or downloaded on first use. The file is used only if its SHA-256 matches the pinned one |
+| `DEMUCS_SHIFTS` | Demucs worker | Optional. Prediction passes averaged per track, whole number 1 to 5 (default `1`); `htdemucs_6s` only. Separation time grows in proportion, and the limits around the worker do not: the HTTP transport gives a track 10 minutes, and a job has its own task timeout. Check both before raising it, above all on CPU |
+| `DEMUCS_OVERLAP` | Demucs worker | Optional. Overlap between the windows Demucs works on, 0 to 0.9 (default `0.25`); `htdemucs_6s` only. A higher value is slower |
 | `DEMUCS_CLOUD_RUN_JOB_NAME` | Backend | Cloud Run Job name to execute after publishing each `stem-separate` message |
 | `GCP_BILLING_QUOTA_PROJECT` | Release image publisher | Optional quota/billing project for Cloud Build submission; release publication defaults it to `GCP_PROJECT_ID` |
 | `GCP_CLOUD_BUILD_SOURCE_STAGING_DIR` | Release image publisher | Optional Cloud Storage prefix for `gcloud builds submit` source archives; release publication defaults it from `GCP_PROJECT_ID` |
@@ -361,7 +370,7 @@ When adding a new environment variable:
 | `WORLD_ID_APP_ID` | Backend | World ID app identifier for verify calls |
 | `WORLD_ID_ACTION` | Backend | World ID action string used by the verification payload |
 | `WORLD_ID_API_URL` | Backend | Optional override for the World ID verification base URL |
-| `WORLD_ID_VERIFICATION_LEVEL` | Backend | Optional verification level such as `orb` |
+| `WORLD_ID_VERIFICATION_LEVEL` | Backend | Lowest accepted World ID level: `device`, `document`, `secure_document` or `orb` (default `orb`). Weaker proofs are refused. |
 | `INTERNAL_SERVICE_KEY` | Backend + internal workers | Shared secret for backend-originated privileged requests and Demucs callback authentication; required in production for internal worker callbacks |
 | `STEM_WATCHDOG_TIMEOUT_MS` | Backend | Optional timeout before active stem-processing tracks are failed as stale; defaults to `900000` locally |
 | `STEM_WATCHDOG_INTERVAL_MS` | Backend | Optional watchdog sweep interval for stale stem-processing tracks; defaults to `60000` locally |
@@ -538,6 +547,8 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 | `WALLET_ENABLED` | The Wallet page, self-custody and budget-cap panels | `POST /wallet/fund`, `POST /wallet/budget`, `POST /wallet/provider` |
 | `AGENT_PAYMENTS_ENABLED` | Agent payments and the agent storefront purchase tools | `POST /wallet/agent/enable`, `POST /wallet/agent/session-key/activate`, `POST /wallet/agent/purchase`; MCP `stem.quote`/`stem.download` answer `X402_DISABLED` |
 | `AI_GENERATION_ENABLED` | AI generation and prompted remix drafts. Stem-mix renders (no AI) stay available | `POST /generation/create`, `/generation/complementary`, `/generation/artwork`; prompted remix drafts and AI parts answer `provider_disabled` (also requires `REMIX_GENERATION_ENABLED=true`) |
+| `FEEDBACK_ENABLED` | "Tell us" feedback from signed-in people (#3034) | `POST /support/feedback` |
+| `PERSONAL_UPLOADS_ENABLED` | Uploading your own music (#3081). Copies already online still play and can be removed | `POST /library/uploads` |
 | `DISPUTES_ENABLED` | Navigation only (#2663): the Disputes item in the artist group | None; the page stays reachable by link |
 | `COMMUNITY_ENABLED` | Navigation only (#2663): the artist Community tab and the Settings card | None |
 | `SCENE_SCOUT_ENABLED` | Navigation only (#2663): Scene Scout cards in artist analytics | None |
@@ -547,6 +558,21 @@ signal (every image sets it to `production`). Accepted values: `true`/`false`
 Routes that complete something already paid (pledge confirm and refund, paid
 collect and x402 smart-account settlement, crate quote settle) stay open so an
 in-flight payment is never stranded when a switch is turned off.
+
+## Listeners' Own Music
+
+Limits of [personal uploads](../features/personal_uploads.md) (#3081). Counted
+in hours of music; about 86 MB of storage per hour at the streaming quality.
+Lowering a value never deletes anything: listeners above it keep what they have
+and cannot add more.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PERSONAL_UPLOAD_HOURS` | `10` | Hours of their own music one listener can keep online |
+| `PERSONAL_UPLOAD_TOTAL_HOURS` | `500` | Hours kept online for all listeners together; above it new uploads answer `503 service_full` |
+
+The files live in the stems bucket under the `personal/` prefix, which must
+stay private like the rest of that bucket.
 
 ## Release-Gated Deployment Workflows
 
@@ -806,6 +832,9 @@ If a provider is shown as unavailable:
 - World ID requires both `WORLD_ID_APP_ID` and `WORLD_ID_ACTION`
 - `HUMAN_VERIFICATION_PROVIDER` only sets the preferred default; it does not
   force-enable an unconfigured provider
+- the mock provider is available only while `HUMAN_VERIFICATION_PROVIDER` is
+  `mock` or unset; any other value turns it off, and wallets verified with the mock stop
+  counting as verified (they verify again with the real provider)
 - restart the backend after changing env vars
 - if upstream requests hang, check `HUMAN_VERIFICATION_TIMEOUT_MS`
 

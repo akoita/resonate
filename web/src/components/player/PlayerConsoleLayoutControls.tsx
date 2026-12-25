@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import type { PlayerConsoleLayoutState } from "./usePlayerConsoleLayout";
 
@@ -50,9 +51,9 @@ export function MoveGripIcon() {
 }
 
 const DOCK_LABEL = {
-  right: "docked to the right",
-  left: "docked to the left",
-  floating: "floating",
+  right: "dock.right",
+  left: "dock.left",
+  floating: "dock.floating",
 } as const;
 
 /**
@@ -60,6 +61,7 @@ const DOCK_LABEL = {
  * move the console, or focus it and use the arrow keys.
  */
 export function PlayerConsoleMoveHandle({ layout }: { layout: PlayerConsoleLayoutState }) {
+  const t = useTranslations("ConsoleLayout");
   if (layout.compact) return null;
   const floating = layout.dock === "floating";
   return (
@@ -68,15 +70,15 @@ export function PlayerConsoleMoveHandle({ layout }: { layout: PlayerConsoleLayou
       className="console-move-handle"
       data-console-move-handle=""
       onKeyDown={layout.onMoveHandleKeyDown}
-      aria-label={`Move player console, ${DOCK_LABEL[layout.layout.dock]}`}
+      aria-label={t("move", { dock: t(DOCK_LABEL[layout.layout.dock]) })}
       aria-describedby="console-move-help"
-      title={floating ? "Drag to move. Drop on a side edge to dock." : "Drag to undock and move"}
+      title={floating ? t("dragHint") : t("undockHint")}
     >
       <MoveGripIcon />
       <span id="console-move-help" className="visually-hidden">
         {floating
-          ? "Use the arrow keys to move the console; hold Shift for larger steps."
-          : "Use the left and right arrow keys to dock the console to that side."}
+          ? t("keysMove")
+          : t("keysDock")}
       </span>
     </button>
   );
@@ -90,16 +92,17 @@ export function PlayerConsoleLayoutButtons({
   layout: PlayerConsoleLayoutState;
   bodyId: string;
 }) {
+  const t = useTranslations("ConsoleLayout");
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const current = layout.layout.dock;
 
   const items: ContextMenuItem[] = [
-    { label: "Dock left", icon: <DockGlyph side="left" />, onClick: () => layout.setDock("left"), disabled: current === "left" },
-    { label: "Dock right", icon: <DockGlyph side="right" />, onClick: () => layout.setDock("right"), disabled: current === "right" },
-    { label: "Undock (float)", icon: <DockGlyph side="floating" />, onClick: () => layout.setDock("floating"), disabled: current === "floating" },
+    { label: t("dockLeft"), icon: <DockGlyph side="left" />, onClick: () => layout.setDock("left"), disabled: current === "left" },
+    { label: t("dockRight"), icon: <DockGlyph side="right" />, onClick: () => layout.setDock("right"), disabled: current === "right" },
+    { label: t("undock"), icon: <DockGlyph side="floating" />, onClick: () => layout.setDock("floating"), disabled: current === "floating" },
     { label: "", onClick: () => {}, separator: true },
-    { label: "Reset layout", icon: <DockGlyph side="reset" />, onClick: layout.reset },
+    { label: t("reset"), icon: <DockGlyph side="reset" />, onClick: layout.reset },
   ];
 
   const openMenu = () => {
@@ -124,10 +127,10 @@ export function PlayerConsoleLayoutButtons({
             if (menu) event.stopPropagation();
           }}
           onClick={() => (menu ? setMenu(null) : openMenu())}
-          aria-label="Console layout"
+          aria-label={t("layout")}
           aria-haspopup="menu"
           aria-expanded={Boolean(menu)}
-          title="Dock, undock or reset the console"
+          title={t("layoutHint")}
         >
           <DockGlyph side={current} />
         </button>
@@ -136,10 +139,10 @@ export function PlayerConsoleLayoutButtons({
         type="button"
         className="console-icon-btn"
         onClick={layout.toggleMinimized}
-        aria-label={minimized ? "Restore player console" : "Minimize player console"}
+        aria-label={minimized ? t("restoreConsole") : t("minimizeConsole")}
         aria-expanded={!minimized}
         aria-controls={bodyId}
-        title={minimized ? "Restore" : "Minimize"}
+        title={minimized ? t("restore") : t("minimize")}
       >
         {minimized ? (
           <Glyph>
@@ -158,7 +161,7 @@ export function PlayerConsoleLayoutButtons({
           items={items}
           onClose={() => setMenu(null)}
           openerRef={menuButtonRef}
-          ariaLabel="Console layout"
+          ariaLabel={t("layout")}
         />
       )}
     </>

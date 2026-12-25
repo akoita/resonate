@@ -7,7 +7,7 @@
   border: 1px solid rgb(63 63 70);
   border-radius: 999px;
   padding: 2px;
-  background: rgb(9 9 11);
+  background: rgb(9 9 9);
 }
 
 .remix-view-switch button {
@@ -21,8 +21,8 @@
 }
 
 .remix-view-switch button[aria-pressed="true"] {
-  background: #7c5cff;
-  color: white;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .remix-play {
@@ -42,12 +42,9 @@
 }
 
 .remix-play-stage {
-  border: 1px solid rgb(39 39 42);
+  border: 1px solid rgb(39 39 39);
   border-radius: 0.75rem;
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(124 92 255 / 0.16), transparent 60%),
-    radial-gradient(120% 140% at 100% 100%, rgb(255 107 74 / 0.12), transparent 60%),
-    rgb(17 17 22);
+  background: rgb(18 18 18);
   padding: 1rem;
 }
 
@@ -76,11 +73,11 @@
 /* The played copy is scaled with its box, so it is drawn at full width and
    masked by the box's scale: keep it a plain fill. */
 .remix-play-wave-played {
-  fill: #a58bff;
+  fill: var(--r-play);
 }
 
 .remix-play-wave.is-playing .remix-play-wave-played {
-  fill: #c4b2ff;
+  fill: var(--r-on-surface-variant);
 }
 
 .remix-play-wave-loading {
@@ -103,8 +100,8 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 999px;
-  background: #7c5cff;
-  color: white;
+  background: var(--r-play);
+  color: var(--r-on-play);
   font-size: 1.1rem;
   transition: transform 120ms ease;
 }
@@ -125,7 +122,7 @@
   padding: 0 1rem;
   border-radius: 999px;
   border: 1px solid rgb(82 82 91);
-  background: rgb(24 24 27);
+  background: rgb(24 24 24);
   color: rgb(228 228 231);
   font-size: 0.875rem;
   touch-action: none;
@@ -176,14 +173,14 @@
   min-height: 44px;
   padding: 0 1rem;
   border-radius: 999px;
-  border: 1px solid rgb(124 92 255 / 0.6);
-  background: rgb(124 92 255 / 0.15);
-  color: rgb(221 214 254);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+  color: #F5F5F5;
   font-size: 0.875rem;
 }
 
 .remix-surprise-roll:hover:not(:disabled) {
-  background: rgb(124 92 255 / 0.25);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .remix-surprise-roll:active:not(:disabled) .remix-surprise-die {
@@ -224,7 +221,7 @@
   padding: 0 0.7rem;
   border-radius: 999px;
   border: 1px solid rgb(63 63 70);
-  background: rgb(24 24 27);
+  background: rgb(24 24 24);
   color: rgb(212 212 216);
 }
 
@@ -286,7 +283,7 @@
   padding: 0.9rem;
   border-radius: 0.75rem;
   border: 1px solid rgb(63 63 70);
-  background: rgb(24 24 27);
+  background: rgb(24 24 24);
   text-align: left;
   transition:
     transform 120ms ease,
@@ -295,13 +292,13 @@
 
 .remix-play-vibe:hover:not(:disabled),
 .remix-play-vibe:focus-visible {
-  border-color: rgb(124 92 255 / 0.7);
+  border-color: rgba(255, 255, 255, 0.55);
   transform: translateY(-2px);
 }
 
 .remix-play-vibe.is-active {
-  border-color: #7c5cff;
-  background: rgb(124 92 255 / 0.16);
+  border-color: var(--r-selected-border);
+  background: var(--r-selected);
 }
 
 .remix-play-vibe.is-auditioning {
@@ -354,7 +351,7 @@
 
 .remix-mood-value {
   font-weight: 400;
-  color: rgb(196 178 255);
+  color: var(--r-on-surface-variant);
 }
 
 .remix-mood-pad {
@@ -365,8 +362,7 @@
   border-radius: 0.75rem;
   border: 1px solid rgb(63 63 70);
   background:
-    linear-gradient(to right, rgb(56 189 248 / 0.16), transparent 50%, rgb(255 107 74 / 0.2)),
-    linear-gradient(to top, rgb(9 9 11 / 0.9), rgb(250 204 21 / 0.08));
+    linear-gradient(to right, rgb(56 189 248 / 0.16), transparent 50%, rgb(255 107 74 / 0.2)), linear-gradient(to top, rgb(9 9 9 / 0.9), rgb(250 204 21 / 0.08));
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -374,7 +370,7 @@
 }
 
 .remix-mood-pad:focus-visible {
-  outline: 2px solid #7c5cff;
+  outline: 2px solid var(--r-focus);
   outline-offset: 2px;
 }
 
@@ -420,8 +416,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(rgb(63 63 70 / 0.6), rgb(63 63 70 / 0.6)) center / 1px 100% no-repeat,
-    linear-gradient(rgb(63 63 70 / 0.6), rgb(63 63 70 / 0.6)) center / 100% 1px no-repeat;
+    linear-gradient(rgb(63 63 70 / 0.6), rgb(63 63 70 / 0.6)) center / 1px 100% no-repeat, linear-gradient(rgb(63 63 70 / 0.6), rgb(63 63 70 / 0.6)) center / 100% 1px no-repeat;
   pointer-events: none;
 }
 
@@ -432,8 +427,8 @@
   margin: -0.875rem 0 0 -0.875rem;
   border-radius: 999px;
   border: 2px solid white;
-  background: #7c5cff;
-  box-shadow: 0 0 0 6px rgb(124 92 255 / 0.25);
+  background: var(--r-primary);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.13);
   pointer-events: none;
   transition: transform 120ms ease;
 }
@@ -451,7 +446,7 @@
   justify-self: start;
   background: none;
   font-size: 0.8125rem;
-  color: rgb(196 178 255);
+  color: var(--r-on-surface-variant);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -494,8 +489,8 @@
     bottom: 0;
     margin-inline: -1rem;
     padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
-    border-top: 1px solid rgb(39 39 42);
-    background: rgb(9 9 11 / 0.97);
+    border-top: 1px solid rgb(39 39 39);
+    background: rgb(9 9 9 / 0.97);
     flex-wrap: nowrap;
     gap: 0.5rem;
   }

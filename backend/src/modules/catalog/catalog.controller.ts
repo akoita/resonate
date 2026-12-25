@@ -24,7 +24,7 @@ import { OptionalJwtAuthGuard } from "../auth/optional-jwt.guard";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { FileFieldsInterceptor } from "@nestjs/platform-express";
-import { Response } from "express";
+import type { Response } from "express";
 import { CatalogService, type StreamableStemRecord } from "./catalog.service";
 import { STREAM_CACHE_CONTROL, StreamRenditionService } from "./stream_rendition.service";
 import { withPublicStemUris } from "./public_stem_uri";
@@ -35,7 +35,7 @@ import { trackDescriptorVocabulary } from "../descriptors/track_descriptor";
 import { getArtworkMaxBytes } from "../shared/artwork-validation";
 import {
   DiscoveryPopularityService,
-  PopularityWindow,
+  type PopularityWindow,
 } from "./discovery-popularity.service";
 import { AdminAudit, auditBody, auditRef } from "../admin_audit/admin_audit.interceptor";
 import { SkipCatalogScope } from "../catalog_access/skip_catalog_scope.decorator";
@@ -387,11 +387,14 @@ export class CatalogController {
   listPublished(
     @Query("limit") limit?: string,
     @Query("primaryArtist") primaryArtist?: string,
+    @Query("includeAiGenerated") includeAiGenerated?: string,
   ) {
     console.log(`[Catalog] Fetching published releases (limit: ${limit}, artist: ${primaryArtist})`);
     const parsedLimit = limit ? Number(limit) : 20;
     return this.catalogService
-      .listPublished(Number.isNaN(parsedLimit) ? 20 : parsedLimit, primaryArtist)
+      .listPublished(Number.isNaN(parsedLimit) ? 20 : parsedLimit, primaryArtist, {
+        includeAiGenerated: includeAiGenerated === "true",
+      })
       .then(withPublicStemUris);
   }
 

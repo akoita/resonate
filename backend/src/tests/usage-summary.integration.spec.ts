@@ -1,7 +1,7 @@
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { sign } from "jsonwebtoken";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { AppModule } from "../modules/app.module";
 import { UsageService } from "../modules/usage/usage.service";
 import { GenerationCreditsService } from "../modules/credits/generation-credits.service";

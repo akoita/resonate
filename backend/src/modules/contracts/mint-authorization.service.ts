@@ -1,3 +1,5 @@
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
+import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import {
   BadRequestException,
   ForbiddenException,
@@ -327,6 +329,10 @@ export class MintAuthorizationService {
     // every source stem — otherwise a remix built entirely from
     // remix-tier (non-commercial) licenses could be minted and listed.
     await this.assertRemixSellRightsIfApplicable(userId, stem);
+    // #3009: selling a stem or remix sells a right to reuse the song too, so
+    // everyone who owns the song must have agreed. For a remix the songs are
+    // its sources'.
+    await this.assertCompositionCleared(stem);
 
     const chainId = Number(input.chainId);
     if (!Number.isInteger(chainId) || chainId <= 0) {
@@ -385,6 +391,17 @@ export class MintAuthorizationService {
         nonce,
       },
     };
+  }
+
+  /**
+   * Song clearance (#3009) for the tracks whose songs this stem carries: a
+   * remix's sources for any of its stems, otherwise the stem's own track.
+   */
+  private async assertCompositionCleared(stem: StemAuthorizationRecord): Promise<void> {
+    const clearance = await checkCompositionClearanceForStem(stem.id);
+    if (!clearance.cleared) {
+      throw new ForbiddenException(compositionRefusalBody(clearance));
+    }
   }
 
   /**

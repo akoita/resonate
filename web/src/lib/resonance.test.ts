@@ -1,3 +1,4 @@
+import { testTranslator } from "../i18n/testTranslator";
 import { describe, expect, it } from "vitest";
 import { yearRecapMock, emptyYearRecapMock, artistYearRecapMock } from "../../tests/fixtures/resonance-mock.mjs";
 import type { ArtistYearRecap, YearRecap } from "./api";
@@ -109,7 +110,7 @@ describe("Resonance numbers", () => {
 
   it("writes share text and card lines from numbers and names only", () => {
     const recap = full();
-    const text = shareText(recap, resonanceArchetype(recap));
+    const text = shareText(recap, resonanceArchetype(recap), testTranslator("Resonance"));
     expect(text).toContain("My 2026 in music: The Studio Hand.");
     expect(text).toContain("Made on Resonate");
     expect(text).toContain("38 artists,");
@@ -119,7 +120,7 @@ describe("Resonance numbers", () => {
   });
 
   it("thanks listeners without naming any", () => {
-    const text = artistShareText(artistYearRecapMock(2026, NOW) as ArtistYearRecap);
+    const text = artistShareText(artistYearRecapMock(2026, NOW) as ArtistYearRecap, testTranslator("Resonance"));
     expect(text).toBe("My 2026 on Resonate: 612 listeners played my music, 143 new followers, 19 remixes of my work. Thank you!");
   });
 });

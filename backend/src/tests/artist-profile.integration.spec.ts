@@ -70,6 +70,26 @@ describe('ArtistService.updateProfile (integration)', () => {
     });
   });
 
+  it('keeps whose music the account uploads, and lets only the owner change it', async () => {
+    const owner = `${TEST_PREFIX}label`;
+    await prisma.user.create({ data: { id: owner, email: `${owner}@test.resonate` } });
+    const artist = await service.createProfile(owner, { displayName: 'Label', uploadsFor: 'managed' });
+    expect(artist).toMatchObject({ uploadsFor: 'managed', profileType: 'manager' });
+
+    const settings = await service.updateSettings(owner, artist.id, { uploadsFor: 'own' });
+    expect(settings).toMatchObject({ uploadsFor: 'own', remixConsent: 'allowed' });
+    // Not a consent choice, so it leaves no consent history.
+    expect(await prisma.artistConsentChange.count({ where: { artistId: artist.id } })).toBe(0);
+    // A consent change leaves the answer alone.
+    expect(await service.updateSettings(owner, artist.id, { remixConsent: 'disabled' }))
+      .toMatchObject({ uploadsFor: 'own', remixConsent: 'disabled' });
+
+    await expect(service.updateSettings(owner, artist.id, { uploadsFor: 'everyone' }))
+      .rejects.toMatchObject({ status: 400 });
+    await expect(service.updateSettings(`${TEST_PREFIX}owner`, artist.id, { uploadsFor: 'managed' }))
+      .rejects.toMatchObject({ status: 403 });
+  });
+
   it('rejects a non-owner with 403 (ForbiddenException) and leaves the profile untouched', async () => {
     const ownedArtist = (await service.getProfile(`${TEST_PREFIX}owner`))!;
     // The intruder must own a *different* artist profile — requireOwnedArtist
@@ -133,5 +153,70 @@ describe('ArtistService.updateProfile (integration)', () => {
 
     const fetched = await service.findById(artist.id);
     expect(fetched?.remixConsent).toBe('allowed');
+  });
+
+  describe('uploaded picture (#3031)', () => {
+    // 1x1 PNG
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const files = new Map<string, Buffer>();
+    const storage = {
+      upload: jest.fn(async (data: Buffer, name: string) => {
+        files.set(name, data);
+        return { uri: name, provider: 'local' as const };
+      }),
+      download: jest.fn(async (uri: string) => files.get(uri) ?? null),
+      delete: jest.fn(async (uri: string) => {
+        files.delete(uri);
+      }),
+    };
+    const owner = `${TEST_PREFIX}picture_owner`;
+    let pictures: ArtistService;
+    let artistId: string;
+
+    beforeAll(async () => {
+      pictures = new ArtistService(new EventBus(), storage as any);
+      const artist = await pictures.createProfile(owner, { displayName: 'Picture Owner' });
+      artistId = artist.id;
+      expect(artist.payoutAddress).toBeNull();
+    });
+
+    it('stores the file, serves it, and drops the file it replaces', async () => {
+      const first = await pictures.uploadImage(owner, artistId, { buffer: png, mimetype: 'image/png' });
+      expect(first.imageUrl).toMatch(new RegExp(`^/artists/${artistId}/image\\?v=[0-9a-f]{8}$`));
+      expect(await pictures.getImage(artistId)).toEqual({ data: png, mimeType: 'image/png' });
+
+      const second = await pictures.uploadImage(owner, artistId, { buffer: png, mimetype: 'image/png' });
+      expect(second.imageUrl).not.toBe(first.imageUrl);
+      expect([...files.keys()]).toEqual([second.imageStorageUri]);
+    });
+
+    it('keeps the picture when the editor sends its own address back', async () => {
+      const before = (await pictures.findById(artistId))!;
+      const updated = await pictures.updateProfile(owner, artistId, {
+        imageUrl: `https://api.example.test${before.imageUrl}`,
+        summary: 'New bio',
+      });
+      expect(updated).toMatchObject({ summary: 'New bio', imageUrl: before.imageUrl, imageStorageUri: before.imageStorageUri });
+    });
+
+    it('refuses a file that is not an image, and anyone who may not edit the profile', async () => {
+      await expect(
+        pictures.uploadImage(owner, artistId, { buffer: Buffer.from('<svg/>'), mimetype: 'image/png' }),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(pictures.uploadImage(owner, artistId, undefined)).rejects.toMatchObject({ status: 400 });
+      await expect(
+        pictures.uploadImage(`${TEST_PREFIX}intruder`, artistId, { buffer: png, mimetype: 'image/png' }),
+      ).rejects.toMatchObject({ status: 403 });
+    });
+
+    it('removes the file when the picture is cleared or replaced by a link', async () => {
+      const updated = await pictures.updateProfile(owner, artistId, { imageUrl: '' });
+      expect(updated).toMatchObject({ imageUrl: null, imageStorageUri: null, imageMimeType: null });
+      expect(files.size).toBe(0);
+      expect(await pictures.getImage(artistId)).toBeNull();
+    });
   });
 });

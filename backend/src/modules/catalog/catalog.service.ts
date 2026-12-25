@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, OnModuleInit, NotFoundException } from "@nestjs/common";
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, type OnModuleInit, NotFoundException } from "@nestjs/common";
 import { mcpSearchTerms, mcpTermScore, moodSpellings } from "./mcp_search_terms";
 import { LicenseType, Prisma, type AiDisclosureLevel, type Artist, type ShowArtistAuthorityStatus } from "@prisma/client";
 import { EventBus } from "../shared/event_bus";
@@ -13,11 +14,11 @@ import {
   resolveLocalStorageUri,
 } from "../storage/storage_uri_policy";
 import {
-  CatalogTrackStatusEvent,
-  IpNftMintedEvent,
-  StemsFailedEvent,
-  StemsProcessedEvent,
-  StemsUploadedEvent,
+  type CatalogTrackStatusEvent,
+  type IpNftMintedEvent,
+  type StemsFailedEvent,
+  type StemsProcessedEvent,
+  type StemsUploadedEvent,
 } from "../../events/event_types";
 import { UploadRightsRoutingService } from "../rights/upload-rights-routing.service";
 import { withPublicAudioFeatures } from "./track-audio-features";
@@ -57,13 +58,14 @@ import {
 } from "./catalog_values";
 import {
   AI_DISCLOSURE_VERSION,
+  AI_BROWSE_DEFAULT_WHERE,
   AiDisclosureValidationError,
   deriveReleaseAiDisclosureSummary,
   normalizeAiDisclosureInput,
   toAiDisclosureRecord,
   type AiDisclosureInput,
 } from "./ai-disclosure.policy";
-import { DEFAULT_SEPARATION_MODEL } from "../shared/stem-source";
+import { DEFAULT_SEPARATION_MODEL, isPaidLosslessStem } from "../shared/stem-source";
 import type { ArtistRemixConsentUpdatedEvent } from "../../events/event_types";
 import {
   currentSourceHoldReason,
@@ -92,7 +94,7 @@ const RELEASE_HAS_PUBLISHED_REMIXES = {
   message: "Published remixes are built on this release, so it can't be deleted.",
 } as const;
 import { lossyPreviewFor } from "../shared/stem-preview";
-import { catalogScopeCacheTag } from "../../db/catalog_scope";
+import { catalogScopeCacheTag, currentCatalogScope } from "../../db/catalog_scope";
 
 export const PUBLIC_RELEASE_ROUTES: UploadRightsRoute[] = [
   "LIMITED_MONITORING",
@@ -1552,7 +1554,30 @@ export class CatalogService implements OnModuleInit {
     });
   }
 
-  async listPublished(limit = 20, primaryArtist?: string): Promise<any[]> {
+  /** Whether the signed-in caller chose to see fully AI-generated music while browsing; never for a visitor. */
+  private async viewerShowsAiGeneratedMusic(): Promise<boolean> {
+    const viewerUserId = currentCatalogScope()?.viewerUserId;
+    if (!viewerUserId) return false;
+    const settings = await prisma.listenerTasteMemorySettings.findUnique({
+      where: { userId: viewerUserId },
+      select: { showAiGeneratedMusic: true },
+    });
+    return settings?.showAiGeneratedMusic ?? false;
+  }
+
+  /**
+   * The newest public releases (Home, the catalog). Fully AI-generated releases
+   * are left out unless the caller opted in; one artist's releases
+   * (`primaryArtist`) are always complete, because the listener went to them,
+   * and management forms ask for everything with `includeAiGenerated`.
+   */
+  async listPublished(
+    limit = 20,
+    primaryArtist?: string,
+    options: { includeAiGenerated?: boolean } = {},
+  ): Promise<any[]> {
+    const hideAiGenerated =
+      !primaryArtist && !options.includeAiGenerated && !(await this.viewerShowsAiGeneratedMusic());
     const releases = await prisma.release.findMany({
       where: {
         status: { in: ['ready', 'published'] },
@@ -1563,6 +1588,7 @@ export class CatalogService implements OnModuleInit {
               { rightsRoute: { in: PUBLIC_RELEASE_ROUTES } },
             ],
           },
+          ...(hideAiGenerated ? [AI_BROWSE_DEFAULT_WHERE] : []),
           ...(primaryArtist
             ? [{
                 OR: [
@@ -1659,7 +1685,7 @@ export class CatalogService implements OnModuleInit {
     );
 
     if (consolidated.some(Boolean)) {
-      return this.listPublished(limit, primaryArtist);
+      return this.listPublished(limit, primaryArtist, options);
     }
 
     return releases
@@ -1689,8 +1715,8 @@ export class CatalogService implements OnModuleInit {
       aiDisclosure: AiDisclosureInput;
     }>;
   }) {
-    const artist = await prisma.artist.findUnique({
-      where: { userId: input.userId },
+    const artist = await prisma.artist.findFirst({
+      where: { userId: input.userId, ...ARTIST_ACCOUNT_WHERE },
     });
 
     if (!artist) {
@@ -1796,7 +1822,7 @@ export class CatalogService implements OnModuleInit {
   ) {
     const managerArtist = await tx.artist.findUnique({
       where: { id: input.managerArtistId },
-      select: { id: true, displayName: true },
+      select: { id: true, displayName: true, uploadsFor: true },
     });
     if (!managerArtist) {
       throw new BadRequestException("Release manager artist profile was not found");
@@ -1840,6 +1866,7 @@ export class CatalogService implements OnModuleInit {
         const resolution = await this.findOrCreatePublicArtistProfile(
           tx,
           credit.displayName || managerArtist.displayName,
+          managerArtist.uploadsFor === "own" ? managerArtist.id : null,
         );
         artist = resolution.artist;
         identityStatus = resolution.identityStatus;
@@ -1864,6 +1891,8 @@ export class CatalogService implements OnModuleInit {
   private async findOrCreatePublicArtistProfile(
     tx: Prisma.TransactionClient,
     displayName: string,
+    /** The uploader's account profile when it is the artist: its name is no sign of a second artist. */
+    ownAccountArtistId: string | null,
   ) {
     const normalizedDisplayName = normalizeCreditName(displayName);
     if (!normalizedDisplayName) {
@@ -1871,7 +1900,10 @@ export class CatalogService implements OnModuleInit {
     }
 
     const matches = await tx.artist.findMany({
-      where: { displayName: { equals: normalizedDisplayName, mode: "insensitive" } },
+      where: {
+        displayName: { equals: normalizedDisplayName, mode: "insensitive" },
+        ...(ownAccountArtistId ? { id: { not: ownAccountArtistId } } : {}),
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     if (matches.length === 1 && matches[0].profileType === "public_artist" && matches[0].userId === null) {
@@ -4247,7 +4279,7 @@ export class CatalogService implements OnModuleInit {
     // #1976: an official stem is a lossless file buyers pay for. This route is
     // unauthenticated, so it never serves one; buyers download through
     // `POST /encryption/download`, and internal callers pass `includeRestricted`.
-    if (!options?.includeRestricted && stem.source === "official") return null;
+    if (!options?.includeRestricted && isPaidLosslessStem(stem)) return null;
 
     // Replaced and pending stems are retained for audit and existing entitlements,
     // but the unauthenticated blob route must only serve the active revision.
@@ -4408,7 +4440,11 @@ export class CatalogService implements OnModuleInit {
     const load = () => this.loadStemPreviewAudio(stem);
     // #1976: an official stem is a lossless file buyers pay for; the public route
     // sends only a lossy MP3 transcode of it, bounded and cached (stem-preview.ts).
-    if (stem.source === "official") return lossyPreviewFor(stem.id, load);
+    // A separated stem kept as FLAC follows the same rule, but waits its turn: a
+    // page that mixes the stems of a new track asks for all six at once.
+    if (isPaidLosslessStem(stem)) {
+      return lossyPreviewFor(stem.id, load, { queue: stem.source === "separated" });
+    }
     return load();
   }
 

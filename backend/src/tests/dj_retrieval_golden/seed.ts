@@ -4,7 +4,7 @@
  * Tests only.
  */
 import { prisma } from "../../db/prisma";
-import { GOLDEN_CATALOG, GoldenTrack } from "./fixtures";
+import { GOLDEN_CATALOG, type GoldenTrack } from "./fixtures";
 import { stemFeaturesPayload } from "./harness";
 
 

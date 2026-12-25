@@ -42,7 +42,7 @@
 }
 
 .track-about__summary:focus-visible {
-  outline: 2px solid var(--brand-hyacinth-text);
+  outline: 2px solid var(--r-primary-soft);
   outline-offset: 2px;
   border-radius: var(--radius-md);
 }
@@ -81,7 +81,7 @@
 .track-about__credits a,
 .track-about__fact a,
 .track-about__show {
-  color: var(--brand-hyacinth-text);
+  color: var(--r-primary-soft);
   text-decoration: none;
 }
 
@@ -94,7 +94,7 @@
 .track-about__note blockquote {
   margin: 0;
   padding-left: var(--space-3);
-  border-left: 2px solid rgba(var(--color-accent-rgb), 0.5);
+  border-left: 2px solid rgba(var(--r-neutral-rgb), 0.5);
   font-size: 13px;
   line-height: 1.55;
   color: var(--color-text);
@@ -103,7 +103,7 @@
 
 /* #2794: the artist's own note about the track reads first, in their accent. */
 .track-about__note--track blockquote {
-  border-left-color: var(--color-accent);
+  border-left-color: var(--ds-outline-variant);
   font-size: 14px;
 }
 
@@ -172,7 +172,7 @@
   background: none;
   border: 0;
   padding: 0;
-  color: var(--brand-hyacinth-text);
+  color: var(--r-primary-soft);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

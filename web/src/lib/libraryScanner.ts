@@ -209,7 +209,7 @@ export async function scanAndIndex(
         } else if (existing) {
             // Already in the library: make sure this device can play it, and
             // give rows imported before folder fallbacks their names and cover.
-            if (!existing.available) {
+            if (!existing.onThisDevice) {
                 await attachFileHandle(existing, handle);
                 linked++;
             }

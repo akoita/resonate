@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   getMyCommunityProfile,
   updateMyCommunityProfile,
@@ -10,7 +11,9 @@ import {
   type CommunityVisibilitySettings,
 } from "../../lib/api";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
+import { refreshAccountName } from "../../hooks/useAccountName";
 import { Button } from "../ui/Button";
+import type { Translator } from "../../i18n/translator";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -19,71 +22,73 @@ type Props = {
   addToast: ToastFn;
 };
 
-const VISIBILITY_OPTIONS: { value: CommunityProfileVisibility; label: string; description: string }[] = [
-  { value: "private", label: "Private", description: "Only you can manage the profile." },
-  { value: "community", label: "Community", description: "Prepared for future in-network visibility." },
-  { value: "followers", label: "Followers", description: "Prepared for future follower-scoped visibility." },
-  { value: "public", label: "Public", description: "Anyone with the profile route can view enabled sections." },
+const VISIBILITY_OPTIONS: { value: CommunityProfileVisibility; labelKey: Parameters<Translator<"CommunityProfileSettings">>[0]; descriptionKey: Parameters<Translator<"CommunityProfileSettings">>[0] }[] = [
+  { value: "private", labelKey: "visibility.private.label", descriptionKey: "visibility.private.description" },
+  { value: "community", labelKey: "visibility.community.label", descriptionKey: "visibility.community.description" },
+  { value: "followers", labelKey: "visibility.followers.label", descriptionKey: "visibility.followers.description" },
+  { value: "public", labelKey: "visibility.public.label", descriptionKey: "visibility.public.description" },
 ];
 
 const SHOWCASE_TOGGLES: {
   key: keyof CommunityVisibilitySettings;
-  label: string;
-  description: string;
+  labelKey: Parameters<Translator<"CommunityProfileSettings">>[0];
+  descriptionKey: Parameters<Translator<"CommunityProfileSettings">>[0];
 }[] = [
   {
     key: "showTasteBadges",
-    label: "Taste badges",
-    description: "Allow future badges from governed taste summaries to appear.",
+    labelKey: "show.badges.label",
+    descriptionKey: "show.badges.description",
   },
   {
     key: "showOwnedItems",
-    label: "Owned marketplace items",
-    description: "Show selected ownership-based profile items without changing benefit eligibility.",
+    labelKey: "show.items.label",
+    descriptionKey: "show.items.description",
   },
   {
     key: "showCampaignSupport",
-    label: "Campaign support",
-    description: "Allow future campaign support proofs to appear on your profile.",
+    labelKey: "show.campaigns.label",
+    descriptionKey: "show.campaigns.description",
   },
   {
     key: "showSupporterBadges",
-    label: "Supporter badges",
-    description: "Show a \"Supporter of\" badge for artists you back. Never shows amounts, refunds, or private rooms.",
+    labelKey: "show.supporter.label",
+    descriptionKey: "show.supporter.description",
   },
   {
     key: "showCollectorBadges",
-    label: "Collector badges",
-    description: "Show a \"Collector of\" badge for artists you collect. Never shows your wallet or what you hold.",
+    labelKey: "show.collector.label",
+    descriptionKey: "show.collector.description",
   },
   {
     key: "showShowAttendance",
-    label: "Show attendance",
-    description: "Allow future attendance proofs and city show moments to appear.",
+    labelKey: "show.attendance.label",
+    descriptionKey: "show.attendance.description",
   },
   {
     key: "showPlaylists",
-    label: "Playlists",
-    description: "Allow public playlist showcase sections when playlist profiles mature.",
+    labelKey: "show.playlists.label",
+    descriptionKey: "show.playlists.description",
   },
   {
     key: "showWalletAddress",
-    label: "Wallet address",
-    description: "Expose your wallet address on public profile reads.",
+    labelKey: "show.wallet.label",
+    descriptionKey: "show.wallet.description",
   },
   {
     key: "allowTasteMatching",
-    label: "Community taste matching",
-    description: "Allow future community matching to use governed taste summaries.",
+    labelKey: "show.matching.label",
+    descriptionKey: "show.matching.description",
   },
   {
     key: "allowCityScenes",
-    label: "City and scene community",
-    description: "Allow future scene matching to use declared coarse city or scene preferences.",
+    labelKey: "show.city.label",
+    descriptionKey: "show.city.description",
   },
 ];
 
 export default function CommunityProfileSettingsPanel({ token, addToast }: Props) {
+  const t = useTranslations("CommunityProfileSettings");
+  const tCommon = useTranslations("Common");
   const [profileState, setProfileState] = useState<CommunityProfileResponse | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
@@ -103,8 +108,8 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
     } catch {
       addToast({
         type: "error",
-        title: "Community profile unavailable",
-        message: "Could not load your community profile controls.",
+        title: t("loadFailed.title"),
+        message: t("loadFailed.message"),
       });
     } finally {
       setLoading(false);
@@ -126,14 +131,15 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
         avatarUrl: avatarUrl || null,
       });
       setProfileState(response);
+      refreshAccountName();
       void recordProductAnalytics(token, "community.profile_updated", {
         source: "settings",
         subjectType: "community_profile",
         payload: { hasBio: Boolean(bio.trim()), hasAvatarUrl: Boolean(avatarUrl.trim()) },
       });
-      addToast({ type: "success", title: "Community profile saved", message: "Your profile foundation is up to date." });
+      addToast({ type: "success", title: t("saved.title"), message: t("saved.message") });
     } catch {
-      addToast({ type: "error", title: "Profile not saved", message: "Check the fields and try again." });
+      addToast({ type: "error", title: t("notSaved.title"), message: t("notSaved.message") });
     } finally {
       setSavingKey(null);
     }
@@ -157,7 +163,7 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
       });
     } catch {
       setProfileState(previous);
-      addToast({ type: "error", title: "Visibility not saved", message: "Please try again." });
+      addToast({ type: "error", title: t("visibilityFailed"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingKey(null);
     }
@@ -183,7 +189,7 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
       });
     } catch {
       setProfileState(previous);
-      addToast({ type: "error", title: "Showcase setting not saved", message: "Please try again." });
+      addToast({ type: "error", title: t("showcaseFailed"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingKey(null);
     }
@@ -198,37 +204,37 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <h3 className="settings-section-title">Community Profile</h3>
+          <h3 className="settings-section-title">{t("title")}</h3>
           <p className="home-subtitle">
-            Shape what future listener, holder, and artist community surfaces may show about you.
+            {t("lead")}
           </p>
         </div>
         <Button variant="ghost" onClick={load} disabled={loading || !token}>
-          {loading ? "Refreshing..." : "Refresh"}
+          {loading ? t("refreshing") : t("refresh")}
         </Button>
       </div>
 
       <div className="community-profile-form">
         <label className="taste-memory-field">
-          <span>Display name</span>
+          <span>{t("displayName")}</span>
           <input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
             maxLength={80}
-            placeholder="Community display name"
+            placeholder={t("displayNamePlaceholder")}
           />
         </label>
         <label className="taste-memory-field">
-          <span>Bio</span>
+          <span>{t("bio")}</span>
           <textarea
             value={bio}
             onChange={(event) => setBio(event.target.value)}
             maxLength={280}
-            placeholder="A short listener, collector, or curator note"
+            placeholder={t("bioPlaceholder")}
           />
         </label>
         <label className="taste-memory-field">
-          <span>Avatar URL</span>
+          <span>{t("avatar")}</span>
           <input
             value={avatarUrl}
             onChange={(event) => setAvatarUrl(event.target.value)}
@@ -238,11 +244,11 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
         </label>
         <div className="settings-source-actions">
           <Button onClick={saveProfile} disabled={!displayName.trim() || savingKey === "profile" || !profileState}>
-            Save profile
+            {t("save")}
           </Button>
           {selectedVisibility === "public" && publicProfileHref ? (
             <Link href={publicProfileHref} className="community-profile-public-link">
-              View public profile
+              {t("viewPublic")}
             </Link>
           ) : null}
         </div>
@@ -257,8 +263,8 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
             disabled={!profileState || savingKey === "profileVisibility"}
             onClick={() => updateVisibility(option.value)}
           >
-            <strong>{option.label}</strong>
-            <span>{option.description}</span>
+            <strong>{t(option.labelKey)}</strong>
+            <span>{t(option.descriptionKey)}</span>
           </button>
         ))}
       </div>
@@ -267,8 +273,8 @@ export default function CommunityProfileSettingsPanel({ token, addToast }: Props
         {SHOWCASE_TOGGLES.map((toggle) => (
           <CommunityToggle
             key={toggle.key}
-            label={toggle.label}
-            description={toggle.description}
+            label={t(toggle.labelKey)}
+            description={t(toggle.descriptionKey)}
             checked={profileState?.visibility[toggle.key] ?? false}
             disabled={!profileState || savingKey === toggle.key}
             onChange={(checked) => updateShowcase(toggle.key, checked)}

@@ -49,14 +49,30 @@ appears as its Remix release.
   Unavailable tracks (withdrawn, removed, under review, restricted) are left
   out. Device files never appear: they are not catalog tracks and the player
   never sends their ids. Release tiles carry the release's AI disclosure.
-- **Opened pages:** recorded in this browser only (`localStorage`,
-  `resonate.recentViews.v1.<userId>`, 30 entries max) by the artist, release,
-  playlist, show, stem and Remix Studio pages, for signed-in listeners only. Never sent to
-  the server and not telemetry. Entries are validated on read (same-origin
-  links, http(s) or same-origin images). A full local reset removes them.
-- **Clear** empties this device's list and hides everything up to that moment,
-  plays included, on this device (`resonate.recentViews.clearedAt.v1.<userId>`).
-  It does not delete play history; Settings → Taste Memory reset does.
+- **Opened pages:** recorded by the artist, release, playlist, show, stem and
+  Remix Studio pages, for signed-in listeners only. An entry is written to this
+  browser first (`localStorage`, `resonate.recentViews.v1.<userId>`), then to the
+  account (`PUT /listening/recent/pages`, one `ListenerRecentPages` row per
+  listener: 30 entries, 180 days). `GET /listening/recent` returns the account's
+  list as `pages`; the web app merges it into the browser's copy and sends back
+  whatever only that browser had, so pages opened before sync existed, or
+  offline, reach the other devices too.
+- **Permission:** the account keeps opened pages only while the listener lets
+  Resonate remember their plays (the same `recording` rule). Otherwise they are
+  never sent, not even after the listener later agrees (`localOnly` entries), and
+  the account's list is emptied at the next read or save.
+  They are not telemetry and no other feature reads them. They are part of the
+  data export and are deleted on erasure. Entries are validated on write and on
+  read (same-origin links, http(s) or same-origin images).
+- **Freshness:** an open Home reads again every 30 seconds while visible, and as
+  soon as the listener returns to the tab.
+- **Clear** (`DELETE /listening/recent`) empties the list and hides everything
+  up to that moment, plays included, on every device. It does not delete play
+  history; Settings → Taste Memory reset does, and it empties this row as well.
+  When the account can't be reached, nothing is cleared and the listener is told
+  to try again.
+- **Clocks:** the server returns `serverTime`; a device whose clock is wrong dates
+  its opened pages in server time, so they compare correctly with a Clear.
 - **Layout:** a compact two-row tray (`HomeShelf` with `JumpBackInCard`), so the
   catalog stays near the top. A skeleton keeps the space while a stored session
   is restored (`html[data-session="stored"]`), and the row collapses when there
@@ -64,10 +80,13 @@ appears as its Remix release.
 
 ## Code
 
-- Backend: `backend/src/modules/listening_stats/listening_recent.{aggregate,service,controller}.ts`;
+- Backend: `backend/src/modules/listening_stats/listening_recent.{aggregate,service,controller}.ts`,
+  `listening_recent_pages{,.service,.dto}.ts`;
   tests `listening_recent_aggregate.spec.ts`, `listening_recent.controller.http.spec.ts`,
-  `listening_recent.integration.spec.ts`.
+  `listening_recent.integration.spec.ts`, `listening_recent_pages.spec.ts`,
+  `listening_recent_pages.integration.spec.ts`.
 - Web: `web/src/components/home/JumpBackIn.tsx`, `RecordRecentView.tsx`,
-  `web/src/lib/jumpBackIn.ts`, `web/src/lib/recentViews.ts`; tests next to each.
+  `web/src/lib/jumpBackIn.ts`, `web/src/lib/recentViews.ts`,
+  `web/src/lib/recentViewsSync.ts`; tests next to each.
   Sample data for screenshots: `web/tests/fixtures/jump-back-in-mock.mjs`.
 - User Guide: `/help/discover-music#jump-back-in`.

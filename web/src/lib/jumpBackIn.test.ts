@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RecentPlayItem } from "./api";
-import { formatRecentAge, mergeJumpBackIn } from "./jumpBackIn";
+import { testTranslator } from "../i18n/testTranslator";
+import { formatRecentAge, jumpBadgeLabel, mergeJumpBackIn } from "./jumpBackIn";
 import type { RecentView } from "./recentViews";
 
 const HOUR = 3_600_000;
@@ -34,12 +35,14 @@ const view = (kind: RecentView["kind"], id: string, agoMs: number): RecentView =
 });
 
 describe("mergeJumpBackIn", () => {
+  const t = testTranslator("JumpBackIn");
+
   it("mixes plays and opened pages newest first with type badges", () => {
     const items = mergeJumpBackIn(
       [releasePlay("r1", 3 * HOUR), releasePlay("r2", 30 * 24 * HOUR, { isRemix: true } as Partial<RecentPlayItem>)],
       [view("artist", "a1", HOUR), view("show", "s1", 5 * 24 * HOUR)],
     );
-    expect(items.map((item) => `${item.key} ${item.badge}`)).toEqual([
+    expect(items.map((item) => `${item.key} ${jumpBadgeLabel(item.badge, t)}`)).toEqual([
       "artist:a1 Artist",
       "release:r1 Album",
       "show:s1 Show",
@@ -60,13 +63,13 @@ describe("mergeJumpBackIn", () => {
 
   it("reopens a Remix Studio draft without a play button", () => {
     const [draft] = mergeJumpBackIn([], [{ ...view("remixDraft", "p1", HOUR), href: "/remix/studio/p1" }]);
-    expect(draft).toMatchObject({ badge: "Remix draft", href: "/remix/studio/p1", last: "opened" });
+    expect(draft).toMatchObject({ badge: "remixDraft", href: "/remix/studio/p1", last: "opened" });
     expect(draft.play).toBeUndefined();
   });
 
   it("keeps the release and its mixer apart", () => {
     const items = mergeJumpBackIn([], [view("release", "r1", HOUR), view("mixer", "r1", 2 * HOUR)]);
-    expect(items.map((item) => item.badge)).toEqual(["Release", "Stems"]);
+    expect(items.map((item) => item.badge)).toEqual(["release", "stems"]);
   });
 
   it("hides everything up to a clear and stops at the limit", () => {
@@ -99,6 +102,8 @@ describe("mergeJumpBackIn", () => {
 });
 
 describe("formatRecentAge", () => {
+  const t = testTranslator("JumpBackIn");
+
   it.each([
     [10_000, "just now"],
     [5 * 60_000, "5 min ago"],
@@ -108,6 +113,6 @@ describe("formatRecentAge", () => {
     [21 * 24 * HOUR, "3 weeks ago"],
     [90 * 24 * HOUR, "3 months ago"],
   ])("%d ms → %s", (ago, label) => {
-    expect(formatRecentAge(NOW - ago, NOW)).toBe(label);
+    expect(formatRecentAge(NOW - ago, NOW, t)).toBe(label);
   });
 });

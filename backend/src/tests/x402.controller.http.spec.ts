@@ -1,8 +1,8 @@
 import {
-  INestApplication,
-  MiddlewareConsumer,
+  type INestApplication,
+  type MiddlewareConsumer,
   Module,
-  NestModule,
+  type NestModule,
   RequestMethod,
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';

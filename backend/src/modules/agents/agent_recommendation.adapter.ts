@@ -17,6 +17,8 @@ export interface AgentRecommendationInput {
   recentTrackIds: string[];
   preferences: AgentRuntimeInput["preferences"];
   limit: number;
+  /** Leave out tracks that need a reserved first-listener placement (a batch that will be cut). */
+  skipFirstListener?: boolean;
   /** Trusted server-resolved plan; never accepted from runtime wire input. */
   myMixPlan?: ResolvedMyMixPlan;
 }

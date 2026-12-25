@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { ListeningVolume } from "../../lib/remixListeningVolume";
+import type { Translator } from "../../i18n/translator";
 
 /**
  * Sticky transport for the Remix Studio session view (#1879): play/stop,
@@ -69,23 +71,23 @@ function clockText(position: number | null, durationSec: number | null) {
 
 const SOURCE_OPTIONS: {
   kind: RemixTransportSourceChange["kind"];
-  label: string;
-  title: string;
+  labelKey: Parameters<Translator<"Remix">>[0];
+  titleKey: Parameters<Translator<"Remix">>[0];
 }[] = [
   {
     kind: "arrangement",
-    label: "Arrangement",
-    title: "Hear your stems as arranged here",
+    labelKey: "transport.arrangement",
+    titleKey: "transport.arrangementTitle",
   },
   {
     kind: "draft",
-    label: "Draft",
-    title: "Hear the latest rendered draft",
+    labelKey: "transport.draft",
+    titleKey: "transport.draftTitle",
   },
   {
     kind: "original",
-    label: "Original",
-    title: "Hear the track's original full mix",
+    labelKey: "transport.original",
+    titleKey: "transport.originalTitle",
   },
 ];
 
@@ -112,6 +114,7 @@ export function RemixTransportBar({
   onStopAudition,
   volume,
 }: RemixTransportBarProps) {
+  const t = useTranslations("Remix");
   const options = SOURCE_OPTIONS.filter(
     (option) =>
       option.kind === "arrangement" ||
@@ -119,7 +122,7 @@ export function RemixTransportBar({
       (option.kind === "original" && hasOriginal),
   );
   const active = status !== "idle";
-  const buttonLabel = active ? "Stop" : "Play";
+  const buttonLabel = active ? t("stop") : t("playWord");
 
   return (
     <div className="remix-transport-bar sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-800 bg-zinc-900 px-3 py-2">
@@ -129,16 +132,12 @@ export function RemixTransportBar({
         aria-busy={status === "loading"}
         title={
           status === "loading"
-            ? "Loading preview… click to cancel"
+            ? t("transport.loadingCancel")
             : status === "playing"
-              ? "Stop"
-              : "Play"
+              ? t("stop")
+              : t("playWord")
         }
-        className={`remix-transport-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
-          active
-            ? "bg-purple-500 text-white hover:bg-purple-400"
-            : "bg-purple-500/90 text-white hover:bg-purple-400"
-        }`}
+        className="remix-transport-toggle flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 bg-[var(--r-play)] text-[var(--r-on-play)] hover:bg-[var(--r-play-soft)]"
         onClick={onToggle}
       >
         {status === "loading" ? (
@@ -162,7 +161,7 @@ export function RemixTransportBar({
       {options.length > 1 && (
         <div
           role="group"
-          aria-label="Preview source"
+          aria-label={t("transport.sourceAria")}
           className="remix-transport-source inline-flex overflow-hidden rounded-md border border-zinc-700"
         >
           {options.map((option) => {
@@ -172,17 +171,17 @@ export function RemixTransportBar({
                 key={option.kind}
                 type="button"
                 aria-pressed={pressed}
-                title={option.title}
-                className={`px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-300 ${
+                title={t(option.titleKey)}
+                className={`px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${
                   pressed
-                    ? "bg-purple-500/25 text-purple-100"
+                    ? "bg-ds-primary-container/25 text-ds-primary"
                     : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"
                 }`}
                 onClick={() => {
                   if (!pressed) onSourceChange(sourceChange(option.kind));
                 }}
               >
-                {option.label}
+                {t(option.labelKey)}
               </button>
             );
           })}
@@ -190,13 +189,13 @@ export function RemixTransportBar({
       )}
 
       {loopLabel && (
-        <span className="remix-transport-loop inline-flex items-center gap-1 rounded-full border border-purple-400/50 bg-purple-500/15 py-0.5 pl-2.5 pr-1 text-xs text-purple-100">
+        <span className="remix-transport-loop inline-flex items-center gap-1 rounded-full border border-ds-primary/50 bg-ds-primary-container/15 py-0.5 pl-2.5 pr-1 text-xs text-ds-primary">
           <span>{loopLabel}</span>
           <button
             type="button"
-            aria-label="Clear loop"
-            title="Clear loop"
-            className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-purple-200 hover:bg-purple-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+            aria-label={t("transport.clearLoop")}
+            title={t("transport.clearLoop")}
+            className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-ds-primary hover:bg-ds-primary-container/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
             onClick={onClearLoop}
           >
             <span aria-hidden="true">×</span>
@@ -213,9 +212,9 @@ export function RemixTransportBar({
           {onStopAudition && (
             <button
               type="button"
-              aria-label="Stop auditioning"
-              title="Back to your arrangement"
-              className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-sky-200 hover:bg-sky-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+              aria-label={t("transport.stopAudition")}
+              title={t("transport.backToArrangement")}
+              className="flex h-4 w-4 items-center justify-center rounded-full bg-transparent text-sky-200 hover:bg-sky-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
               onClick={onStopAudition}
             >
               <span aria-hidden="true">×</span>
@@ -247,19 +246,20 @@ function TransportVolume({
   onLevelChange,
   onToggleMute,
 }: NonNullable<RemixTransportBarProps["volume"]>) {
+  const t = useTranslations("Remix");
   const silent = value.muted || value.level <= 0;
   const percent = Math.round(value.level * VOLUME_SLIDER_MAX);
   return (
     <div
       className="remix-transport-volume flex items-center gap-1.5"
-      title="Volume on this device — not saved to your remix"
+      title={t("transport.volumeTitle")}
     >
       <button
         type="button"
-        aria-label={value.muted ? "Unmute" : "Mute"}
+        aria-label={value.muted ? t("transport.unmute") : t("transport.mute")}
         aria-pressed={value.muted}
-        title={value.muted ? "Unmute" : "Mute"}
-        className="remix-transport-mute flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-transparent text-zinc-300 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+        title={value.muted ? t("transport.unmute") : t("transport.mute")}
+        className="remix-transport-mute flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-transparent text-zinc-300 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
         onClick={onToggleMute}
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4">
@@ -285,13 +285,13 @@ function TransportVolume({
       </button>
       <input
         type="range"
-        aria-label="Volume"
-        aria-valuetext={value.muted ? "Muted" : `${percent}%`}
+        aria-label={t("transport.volume")}
+        aria-valuetext={value.muted ? t("transport.muted") : `${percent}%`}
         min={0}
         max={VOLUME_SLIDER_MAX}
         step={1}
         value={value.muted ? 0 : percent}
-        className="remix-transport-volume-slider h-1 w-20 cursor-pointer bg-transparent accent-purple-400"
+        className="remix-transport-volume-slider h-1 w-20 cursor-pointer bg-transparent accent-ds-primary"
         onChange={(event) =>
           onLevelChange(Number(event.target.value) / VOLUME_SLIDER_MAX)
         }
@@ -311,6 +311,7 @@ function TransportClock({
   getPositionSec: () => number | null;
   durationSec: number | null;
 }) {
+  const t = useTranslations("Remix");
   const textRef = useRef<HTMLSpanElement>(null);
   const getPositionRef = useRef(getPositionSec);
 
@@ -337,7 +338,7 @@ function TransportClock({
     <span
       ref={textRef}
       role="timer"
-      title="Playback position / length"
+      title={t("transport.clock")}
       className="remix-transport-clock shrink-0 font-mono text-xs tabular-nums text-zinc-300"
     >
       {clockText(null, durationSec)}

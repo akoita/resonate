@@ -2,8 +2,8 @@ import { prisma } from "../db/prisma";
 import { buildAgentSignalMetadata } from "../modules/agents/agent_learning.service";
 import {
   DISCOVERY_JOURNAL_SCHEMA_VERSION,
-  DiscoveryJournal,
-  DiscoveryJournalItem,
+  type DiscoveryJournal,
+  type DiscoveryJournalItem,
   DiscoveryJournalService,
   NEW_RELEASES_LIMIT,
   PENDING_LIMIT,

@@ -20,9 +20,11 @@ import {
   requiredReason,
   validateContactEmailInput,
 } from "../../lib/contactEmail";
-import { NOTICE_CATEGORY_LABELS } from "../../lib/platformNotices";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { useTranslations } from "next-intl";
+import { activeLocale } from "../../i18n/format";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -62,14 +64,14 @@ export function formatConfirmationSent(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return date.toLocaleString(activeLocale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 const DISABLED_EXPLANATION = {
   hard_bounce:
-    "Emails to this address bounced, so we stopped sending to it. Check it for typos, or use a different address.",
+    "stopped.bounce",
   complaint:
-    "This address marked a notice as unwanted, so we stopped sending to it. Use a different address if you still want notices by email.",
+    "stopped.complaint",
 } as const;
 
 function AddressForm({
@@ -91,6 +93,8 @@ function AddressForm({
   onSubmit: () => void;
   onCancel: () => void;
 }) {
+  const t = useTranslations("EmailNotices");
+  const tCommon = useTranslations("Common");
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
@@ -98,7 +102,7 @@ function AddressForm({
   return (
     <form className="email-notices__form" onSubmit={handleSubmit} noValidate>
       <label className="email-notices__label" htmlFor="email-notices-address">
-        Email address
+        {t("address")}
       </label>
       <input
         id="email-notices-address"
@@ -107,7 +111,7 @@ function AddressForm({
         inputMode="email"
         autoComplete="email"
         maxLength={CONTACT_EMAIL_MAX_LENGTH}
-        placeholder="you@example.com"
+        placeholder={t("placeholder")}
         value={draft}
         onChange={(event) => onDraftChange(event.target.value)}
         aria-invalid={draftError ? true : undefined}
@@ -121,11 +125,11 @@ function AddressForm({
       ) : null}
       <div className="email-notices__actions">
         <button type="submit" className="ui-btn ui-btn-primary" disabled={busy !== null}>
-          {busy === "saving" ? "Sending..." : submitLabel}
+          {busy === "saving" ? t("sending") : submitLabel}
         </button>
         {allowCancel ? (
           <Button variant="ghost" onClick={onCancel} disabled={busy !== null}>
-            Cancel
+            {tCommon("cancel")}
           </Button>
         ) : null}
       </div>
@@ -150,12 +154,16 @@ function AddressRow({ address, chip }: { address: string; chip: { label: string;
  * statically; `EmailNoticesPanel` below owns the requests.
  */
 export function EmailNoticesView(props: EmailNoticesViewProps) {
+  const say = useKnownText();
+  const t = useTranslations("EmailNotices");
+  const tCommon = useTranslations("Common");
+  const tNotice = useTranslations("PlatformNotice");
   const { load, busy, actionError } = props;
 
   if (load.status === "loading") {
     return (
       <div className="usage-empty" role="status">
-        Loading your email settings...
+        {t("loading")}
       </div>
     );
   }
@@ -165,7 +173,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
       <div className="usage-error" role="alert">
         <p>{load.message}</p>
         <Button variant="ghost" onClick={props.onRetry}>
-          Try again
+          {tCommon("tryAgain")}
         </Button>
       </div>
     );
@@ -182,15 +190,14 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
     return (
       <div className="email-notices" data-state="unavailable">
         <p className="email-notices__note" role="status">
-          Email notices aren&apos;t available on this deployment. Notices still reach you in the app, in
-          the notification bell.
+          {t("unavailable")}
         </p>
         {contact.address ? (
           <>
-            <AddressRow address={contact.address} chip={{ label: "Saved", tone: "neutral" }} />
+            <AddressRow address={contact.address} chip={{ label: t("state.saved"), tone: "neutral" }} />
             <div className="email-notices__actions">
               <Button variant="ghost" onClick={props.onRemove} disabled={busy !== null}>
-                {busy === "removing" ? "Removing..." : "Remove address"}
+                {busy === "removing" ? t("removing") : t("remove")}
               </Button>
             </div>
             {error}
@@ -202,10 +209,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
 
   const intro = (
     <p className="email-notices__promise">
-      <strong>{CONTACT_EMAIL_PROMISE}</strong> Every notice also stays in the app, whether or not you add
-      an address. Your account doesn&apos;t need one: adding it links the address to your account, and so
-      to your wallet, in our records only. It is never shown publicly or put on-chain, and removing it
-      deletes it.
+      {t.rich("lead", { CONTACT_EMAIL_PROMISE: say(CONTACT_EMAIL_PROMISE), strong: (chunks) => <strong>{chunks}</strong> })}
     </p>
   );
 
@@ -217,14 +221,14 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
           draft={props.draft}
           draftError={props.draftError}
           busy={busy}
-          submitLabel="Send confirmation"
+          submitLabel={t("sendConfirmation")}
           allowCancel={false}
           onDraftChange={props.onDraftChange}
           onSubmit={props.onSubmit}
           onCancel={props.onCancelEditing}
         />
         <p className="email-notices__hint">
-          We will email a link to confirm it. Nothing is sent to an address you have not confirmed.
+          {t("confirmHint")}
         </p>
         {error}
       </div>
@@ -236,15 +240,15 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
     return (
       <div className="email-notices" data-state="disabled">
         {intro}
-        <AddressRow address={contact.address} chip={{ label: "Stopped", tone: "warning" }} />
+        <AddressRow address={contact.address} chip={{ label: t("state.stopped"), tone: "warning" }} />
         <p className="email-notices__warning" role="status">
-          {reason ?? "We stopped sending to this address."} Notices still reach you in the app.
+          {t("stoppedLine", { reason: t(reason ?? "stopped.fallback") })}
         </p>
         <AddressForm
           draft={props.draft}
           draftError={props.draftError}
           busy={busy}
-          submitLabel="Send confirmation"
+          submitLabel={t("sendConfirmation")}
           allowCancel={false}
           onDraftChange={props.onDraftChange}
           onSubmit={props.onSubmit}
@@ -252,7 +256,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
         />
         <div className="email-notices__actions">
           <Button variant="ghost" onClick={props.onRemove} disabled={busy !== null}>
-            {busy === "removing" ? "Removing..." : "Remove address"}
+            {busy === "removing" ? t("removing") : t("remove")}
           </Button>
         </div>
         {error}
@@ -266,7 +270,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
       draft={props.draft}
       draftError={props.draftError}
       busy={busy}
-      submitLabel="Send confirmation"
+      submitLabel={t("sendConfirmation")}
       allowCancel
       onDraftChange={props.onDraftChange}
       onSubmit={props.onSubmit}
@@ -275,7 +279,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
   ) : null;
   const changeHint = props.editing ? (
     <p className="email-notices__hint">
-      A new address has to be confirmed. Until you do, notices reach you in the app only.
+      {t("mustConfirm")}
     </p>
   ) : null;
 
@@ -283,22 +287,20 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
     return (
       <div className="email-notices" data-state="pending">
         {intro}
-        <AddressRow address={contact.address} chip={{ label: "Waiting for confirmation", tone: "pending" }} />
+        <AddressRow address={contact.address} chip={{ label: t("state.waiting"), tone: "pending" }} />
         <p className="email-notices__note" role="status">
-          <strong>Check your inbox.</strong> We sent a confirmation link
-          {sentAt ? ` on ${sentAt}` : ""}. It works for 24 hours. Until you open it, nothing is emailed to
-          you.
+          {t.rich("checkInbox", { isSentAt: (sentAt) ? "yes" : "no", sentAt: sentAt ?? "", strong: (chunks) => <strong>{chunks}</strong> })}
         </p>
         {props.editing ? null : (
           <div className="email-notices__actions">
             <Button onClick={props.onResend} disabled={busy !== null}>
-              {busy === "resending" ? "Sending..." : "Resend confirmation"}
+              {busy === "resending" ? t("sending") : t("resend")}
             </Button>
             <Button variant="ghost" onClick={props.onStartEditing} disabled={busy !== null}>
-              Change address
+              {t("change")}
             </Button>
             <Button variant="ghost" onClick={props.onRemove} disabled={busy !== null}>
-              {busy === "removing" ? "Removing..." : "Remove"}
+              {busy === "removing" ? t("removing") : t("removeShort")}
             </Button>
           </div>
         )}
@@ -312,14 +314,14 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
   return (
     <div className="email-notices" data-state="confirmed">
       {intro}
-      <AddressRow address={contact.address} chip={{ label: "Confirmed", tone: "good" }} />
+      <AddressRow address={contact.address} chip={{ label: t("state.confirmed"), tone: "good" }} />
       {props.editing ? null : (
         <div className="email-notices__actions">
           <Button variant="ghost" onClick={props.onStartEditing} disabled={busy !== null}>
-            Change address
+            {t("change")}
           </Button>
           <Button variant="ghost" onClick={props.onRemove} disabled={busy !== null}>
-            {busy === "removing" ? "Removing..." : "Remove"}
+            {busy === "removing" ? t("removing") : t("removeShort")}
           </Button>
         </div>
       )}
@@ -327,9 +329,9 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
       {changeHint}
 
       <fieldset className="email-notices__categories" disabled={busy === "preferences"}>
-        <legend>Which notices to email</legend>
+        <legend>{t("which")}</legend>
         <p className="email-notices__hint">
-          Switching one off only stops the email. You still see every notice in the app.
+          {t("whichHint")}
         </p>
         <ul className="email-notices__category-list">
           {contact.categories.map((entry) => {
@@ -346,12 +348,12 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
                     onChange={(event) => props.onToggleCategory(entry.category, event.target.checked)}
                   />
                   <span className="email-notices__category-name">
-                    {NOTICE_CATEGORY_LABELS[entry.category]}
-                    {entry.required ? <span className="email-notices__chip" data-tone="neutral">Required</span> : null}
+                    {tNotice(`category.${entry.category}`)}
+                    {entry.required ? <span className="email-notices__chip" data-tone="neutral">{t("required")}</span> : null}
                   </span>
                 </label>
                 <span id={`${id}-copy`} className="email-notices__category-copy">
-                  {entry.required ? requiredReason(entry.category) : EMAIL_CATEGORY_DESCRIPTIONS[entry.category]}
+                  {say(entry.required ? requiredReason(entry.category) : EMAIL_CATEGORY_DESCRIPTIONS[entry.category])}
                 </span>
               </li>
             );
@@ -369,6 +371,7 @@ export function EmailNoticesView(props: EmailNoticesViewProps) {
  * it is still there after the toast is gone.
  */
 export default function EmailNoticesPanel({ token, addToast }: Props) {
+  const t = useTranslations("EmailNotices");
   const errorText = useErrorText();
   const [load, setLoad] = useState<EmailNoticesLoad>({ status: "loading" });
   const [draft, setDraft] = useState("");
@@ -411,11 +414,11 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
       apply(contact);
       addToast({
         type: "success",
-        title: contact.status === "confirmed" ? "Already confirmed" : "Check your inbox",
+        title: contact.status === "confirmed" ? t("already.title") : t("inbox.title"),
         message:
           contact.status === "confirmed"
-            ? "That address is already confirmed."
-            : "We sent a link to confirm your address.",
+            ? t("already.message")
+            : t("inbox.message"),
       });
     } catch (error) {
       setActionError(errorText(describeContactEmailError(error)));
@@ -438,7 +441,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
     try {
       const result = await resendContactEmailConfirmation(token);
       setLoad({ status: "ready", contact: result ?? (await getContactEmail(token)) });
-      addToast({ type: "success", title: "Confirmation sent", message: "Check your inbox for the new link." });
+      addToast({ type: "success", title: t("resent.title"), message: t("resent.message") });
     } catch (error) {
       setActionError(errorText(describeContactEmailError(error)));
     } finally {
@@ -456,7 +459,7 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
       await refresh();
       setEditing(false);
       setDraft("");
-      addToast({ type: "success", title: "Address removed", message: "We will not email you any more." });
+      addToast({ type: "success", title: t("removed.title"), message: t("removed.message") });
     } catch (error) {
       setActionError(errorText(describeContactEmailError(error)));
     } finally {
@@ -512,10 +515,10 @@ export default function EmailNoticesPanel({ token, addToast }: Props) {
       <ConfirmDialog
         isOpen={confirmRemove}
         variant="warning"
-        title="Remove your email address?"
-        message="We will stop emailing you. Notices keep arriving in the app, and you can add an address again any time."
-        confirmLabel="Remove address"
-        cancelLabel="Keep it"
+        title={t("removeConfirm.title")}
+        message={t("removeConfirm.message")}
+        confirmLabel={t("remove")}
+        cancelLabel={t("keep")}
         onConfirm={() => void remove()}
         onCancel={() => setConfirmRemove(false)}
       />

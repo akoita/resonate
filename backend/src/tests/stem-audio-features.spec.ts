@@ -29,6 +29,16 @@ describe("sanitizeStemAudioFeatures (#1184)", () => {
     expect(sanitizeStemAudioFeatures(validFeatures)).toEqual(validFeatures);
   });
 
+  it("keeps a valid separation measurement, bounded, and drops a malformed one (#3084)", () => {
+    const withSeparation = (separation: unknown) =>
+      sanitizeStemAudioFeatures({ ...validFeatures, separation })?.separation;
+    expect(withSeparation({ levelDb: -12.4, clarity: 0.87, extra: 1 })).toEqual({ levelDb: -12.4, clarity: 0.87 });
+    expect(withSeparation({ levelDb: 3, clarity: 1.4 })).toEqual({ levelDb: 0, clarity: 1 });
+    expect(withSeparation({ levelDb: "loud", clarity: 0.5 })).toBeUndefined();
+    expect(withSeparation({ levelDb: -3 })).toBeUndefined();
+    expect(withSeparation(null)).toBeUndefined();
+  });
+
   it("rejects unknown schema versions and non-objects", () => {
     expect(
       sanitizeStemAudioFeatures({ ...validFeatures, schemaVersion: "v999" }),

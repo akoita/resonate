@@ -1,3 +1,4 @@
+import { ARTIST_ACCOUNT_WHERE } from "../artist/creator-profile";
 import { randomBytes } from "node:crypto";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -97,7 +98,7 @@ export class YearRecapService {
         orderBy: { createdAt: "asc" },
         select: { trackId: true, createdAt: true },
       }),
-      prisma.artist.count({ where: { OR: [{ userId }, { managementOwnerUserId: userId }] } }),
+      prisma.artist.count({ where: { OR: [{ userId }, { managementOwnerUserId: userId }], ...ARTIST_ACCOUNT_WHERE } }),
     ]);
 
     const yearTrackIds = [...new Set(plays.map((row) => row.trackId))];

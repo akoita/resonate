@@ -97,8 +97,8 @@
 
 .button {
   border: 0;
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
 }
 
 .secondary {
@@ -205,7 +205,7 @@
   height: 22px;
   border-radius: 50%;
   background: #7be0a4;
-  color: #08080f;
+  color: #090909;
   font-size: 13px;
 }
 
@@ -230,7 +230,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent);
+  color: var(--r-primary-soft);
   font: inherit;
   font-size: 13px;
   text-decoration: underline;

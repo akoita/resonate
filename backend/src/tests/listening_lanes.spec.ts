@@ -1,9 +1,9 @@
 import {
   AGENT_TASTE_HISTORY_LIMIT,
 } from "../config/agent_learning";
-import { AgentTasteSignalInput } from "../modules/agents/agent_learning.service";
+import { type AgentTasteSignalInput } from "../modules/agents/agent_learning.service";
 import { computeListeningLanes } from "../modules/agents/listening_lanes";
-import { TasteMemoryPolicy, TasteSignalType } from "../modules/recommendations/taste_memory.service";
+import { type TasteMemoryPolicy, type TasteSignalType } from "../modules/recommendations/taste_memory.service";
 import { TASTE_EDIT_GENRES } from "../modules/recommendations/taste_edit_vocabulary";
 
 const NOW = new Date("2026-07-01T12:00:00.000Z");
@@ -248,6 +248,7 @@ function policy(options: {
       socialMatchingEnabled: false,
       citySceneDiscoveryEnabled: false,
       agentPlaybackTrainingEnabled: true,
+      showAiGeneratedMusic: false,
       recommendationExplanationPreference: "balanced",
       resetAt: options.resetAt?.toISOString() ?? null,
     },

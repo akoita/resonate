@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listeningRequestFromCrateParse } from "../../../../backend/src/modules/agents/agent_session_request";
+import { readListenerWords } from "../../../../backend/src/modules/agents/agent_session_listener_words";
 import { parseCrateRequestText } from "../../../../backend/src/modules/crates/crate_request_parser";
 import { CATALOG_GENRE_OPTIONS, MOOD_TAG_OPTIONS } from "../../lib/catalogVocabulary";
 import {
@@ -7,21 +8,23 @@ import {
   EXTRA_SOUND_PRESETS,
   LEGACY_PRESET_NAMES,
   SESSION_PRESETS,
-  SESSION_PROMPT_EXAMPLES,
+  SESSION_PROMPT_EXAMPLE_KEYS,
   newArtistsPresetFor,
   plainPresetLabel,
   soundCountLabel,
   soundPresetsForFamilies,
 } from "./sessionPresetData";
+import { presetNameLabel, presetText } from "../../lib/djPresetLabels";
+import { testTranslator } from "../../i18n/testTranslator";
 
 /**
  * The prompt's sentence is read server-side by the deterministic parser
- * (`POST /agents/config/session/parse`, which runs `parseCrateRequestText`
- * through `listeningRequestFromCrateParse`). Both are pure, so these tests run
+ * (`POST /agents/config/session/parse`, which runs `parseCrateRequestText` and
+ * `readListenerWords` through `listeningRequestFromCrateParse`). All are pure, so these tests run
  * the very same functions the server does against every starter sentence.
  */
 function read(sentence: string) {
-  return listeningRequestFromCrateParse(parseCrateRequestText(sentence));
+  return listeningRequestFromCrateParse(readListenerWords(parseCrateRequestText(sentence), sentence));
 }
 
 const MOMENTS = SESSION_PRESETS.filter((preset) => preset.group === "mood");
@@ -94,13 +97,46 @@ describe("session starters", () => {
   });
 });
 
-describe("prompt placeholder examples", () => {
-  it("offers several examples", () => {
-    expect(SESSION_PROMPT_EXAMPLES.length).toBeGreaterThanOrEqual(3);
+describe("starter texts in each language", () => {
+  const fields = ["name", "description", "output", "sentence"] as const;
+
+  it("words the English messages exactly as the starters", () => {
+    const t = testTranslator("Dj");
+    for (const preset of [...SESSION_PRESETS, ...EXTRA_SOUND_PRESETS]) {
+      for (const field of fields) expect(presetText(preset.intent, field, t)).toBe(preset[field]);
+      expect(presetNameLabel(preset.name, t)).toBe(preset.name);
+    }
   });
 
-  it("reads every example fully, with something to filter on", () => {
-    for (const example of SESSION_PROMPT_EXAMPLES) {
+  it("writes a French sentence the DJ reads fully, with the starter's own energy and tempo", () => {
+    const t = testTranslator("Dj", "fr");
+    for (const preset of [...SESSION_PRESETS, ...EXTRA_SOUND_PRESETS]) {
+      const sentence = presetText(preset.intent, "sentence", t) ?? "";
+      const parsed = read(sentence);
+      expect([sentence, parsed.unparsed]).toEqual([sentence, []]);
+      expect([sentence, parsed.request.energy]).toEqual([sentence, preset.request.energy]);
+      expect([sentence, parsed.request.bpm]).toEqual([sentence, preset.request.bpm]);
+      expect([sentence, parsed.request.genres]).toEqual([sentence, preset.request.genres]);
+      expect([sentence, parsed.request.moods]).toEqual([sentence, preset.request.moods]);
+    }
+  });
+
+  it("translates a recorded starter name and leaves any other name alone", () => {
+    const t = testTranslator("Dj", "fr");
+    expect(presetNameLabel("High energy", t)).toBe("Pleine énergie");
+    expect(presetNameLabel("My own mix", t)).toBe("My own mix");
+    expect(presetNameLabel("constructor", t)).toBe("constructor");
+  });
+});
+
+describe("prompt placeholder examples", () => {
+  it("offers several examples", () => {
+    expect(SESSION_PROMPT_EXAMPLE_KEYS.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["en", "fr"] as const)("reads every example fully, with something to filter on (%s)", (locale) => {
+    const t = testTranslator("Dj", locale);
+    for (const example of SESSION_PROMPT_EXAMPLE_KEYS.map((key) => t(key))) {
       const parsed = read(example);
       expect([example, parsed.unparsed]).toEqual([example, []]);
       expect([example, parsed.ignored]).toEqual([example, []]);

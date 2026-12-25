@@ -25,6 +25,22 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 
 > **Frozen (ADR-TE-6, 2026-09-30).** ERC-8004 identity and reputation publishing and on-chain curator agents proved the technology but serve no current customer. The code stays behind `ERC8004_ENABLED` and `ERC8004_REPUTATION_SCHEDULER_ENABLED` (both default off); no new work without a new ADR naming a user and a revenue line. The listener taste score and tier described here are learned taste and stay; the flags gate only on-chain identity and reputation, and the agent dashboard hides identity mint and attest controls while `ERC8004_ENABLED` is off. Stem quality ratings from #322 stay as data, for the future Crate Digger quality filter; only their on-chain publishing is frozen. See [ADR-TE-6](../strategy/taste-engine-decisions.md).
 
+> **A first session in one tap (#3028).** Vision-neutral quality: no money, payout
+> or fee changes. A listener with no DJ sees six moments (Discover something new,
+> Focus, Late night, Chill, High energy, Warm) and a sentence box
+> (`DjFirstVisit`). One tap creates a default DJ ("My DJ", no saved vibes) and
+> starts the session; nothing asks for a name. Discover something new sets no
+> filters and Discovery to New. A `/dj?starter=` link followed in the app and
+> "Start a DJ session from this" start the same way. While the set's first track
+> plays, one line says why the DJ opened with it (`openingLine`): the moment or
+> filters it matched, else the server's reason, else that it is a first guess.
+> After a finished session the page offers a name and vibes to a DJ nobody named;
+> Settings can save a name with no vibes. The setup dialog no longer opens by
+> itself on Home. `POST /agents/config` only creates: an existing DJ keeps its
+> name and vibes, and changes go through `PATCH`. A failed read of the DJ shows
+> Try again and never creates one. Signed out, `/dj` offers sign-in and the same
+> short set as Home (`DjMeanwhile`).
+
 > **AI DJ surface (#2032).** The standalone AI DJ page is gone. `/agent`
 > redirects to Home's **Your AI DJ** section (`/#ai-dj`): signed in, the
 > listener starts and stops a session, picks an intent preset, and sees status,
@@ -120,6 +136,35 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > "You've heard everything that fits this session" or "Nothing in the catalog
 > matches this session's filters yet".
 
+> **The nearest energy when none fits.** Vision-neutral quality: no money,
+> payout or fee changes. The mood starters ask for an energy and no genre. On a
+> catalog of loud masters no track measures as low energy, so Focus, Late
+> night, Chill and Warm played nothing. When the strict and relaxed passes find
+> nothing and the request sets an energy without a genre, seed or tempo, the
+> selector now adds a pass between (1) and (2) above
+> (`fallback: "nearest_energy"`): tracks whose MEASURED energy is one band
+> away, closest first (`catalog.audio_range` with `nearestTo`, which reads the
+> 1,000 newest tracks of the band), never the opposite band. They are stand-ins, not
+> matches. They stay tier C, so they are marked "Outside your request", their
+> reason says "Among the calmest tracks in the catalog", and the
+> unmet demand is still recorded even when they fill the batch: they do not
+> count towards what was found (ADR-TE-4).
+>
+> **Play order.** `agent_set_order.ts` orders each batch after selection; it
+> never adds, drops or re-scores a track. The first track stays first, the same
+> artist does not play twice in a row when the batch allows it, and matches
+> stay ahead of marked tracks. A rules batch also takes the smoothest step in
+> energy and measured tempo among the next five; an LLM batch keeps the
+> model's order apart from artist spacing. My Mix keeps its own ordering.
+> Exact score ties are broken per session instead of by upload order, unless an
+> embedding or fused ranking already ordered them. This is
+> order only: mixing stays with #1971.
+>
+> **Reasons say only what is known.** "Close to your taste" needs a signal from
+> the listener's own taste; without one a discovery pick reads "verified artist
+> you haven't played yet", and similarity to a request reads "Close to what you
+> asked for". An energy reason needs a measured energy or a matching descriptor.
+
 > **Everyday genre quick starts (#2052).** Vision-neutral UX quality: no money,
 > payout or fee changes. The quick starts come in two labelled rows. **Genres**
 > holds seven everyday presets (Hip-Hop & Rap, R&B & Soul, Pop Hits, Afrobeats &
@@ -145,6 +190,17 @@ issues: [977, 978, 979, 980, 981, 982, 983, 989, 1954, 1955, 1956, 1456, 1957, 1
 > session is live. Every next-pick track is recorded on the session like the
 > start picks, so session history counts the whole set and refills never
 > repeat a track.
+> A refill that fails is tried again after 5, 15, 45 and 120 seconds, then
+> every two minutes for about an hour, and at once when the browser is back
+> online. When the DJ has run out, or cannot be reached after the first four
+> tries, a toast and the Now & Up next card say so (`agentDjRefill.ts`). New
+> filters, a steer or a new set ask again.
+> If the queue ran out before new picks arrived, the player starts the first of
+> them by itself (`continueAfterEnd` in `playerContext`), and never when the
+> listener paused, stopped or sought. A background refill does this for five
+> minutes after the music ended; later it only shows a toast, so a forgotten tab
+> does not start playing. Not this, More like this, a steer and a filter change
+> are the listener's own action, so they have no limit.
 
 ## Status
 
@@ -442,6 +498,18 @@ The player feeds bounded feedback through analytics instrumentation into
 | Segment loop enabled or finite repeat count set | `loop` | +2.5 |
 | Library save / removal | `save` / `unsave` | +3 / −2 |
 | Track added to playlist | `add_to_playlist` | +3 |
+
+Playing is not saving. Tracks the DJ queues, and a vibe started from Home, are
+not written to the listener's library: a library row means the listener chose
+to keep the track, and it feeds the save signal above, the saved mark, Sonic
+Radar and community groups. Until 24 December 2026 the web app wrote every
+queued pick there; rows written that way cannot be told from real saves and
+were left in place.
+
+A playlist is read back through its owner's library rows, so the server writes
+the row when a catalog track joins a playlist (`PlaylistService.createPlaylist`
+and `updatePlaylist`). Saving a DJ session as a playlist therefore still keeps
+its tracks; playing them does not.
 
 A replay replaces the completion signal for that occurrence. Repeat-one cycles
 qualify through their preceding completion; merely enabling repeat-one does not
@@ -1340,6 +1408,38 @@ parser.
   174 to 18. Overall they fell from 376 to 220, and silent leaks from 978 to
   820.
 
+## Regions, places and regional styles in the session sentence
+
+Vision-neutral quality (ADR-BM-6). "African music" named no genre the session
+knew, so it started an unfiltered session of the newest uploads. The listener
+layer now also reads, in English and French:
+
+- **African music** ("musique africaine", "afro music") as the African family.
+- **Regional and other styles** under their own name: salsa, soukous, mbalax,
+  zouk, cumbia, flamenco, fado, celtic, bebop and others
+  (`LISTENER_STYLE_WORDS`). "Salsa" asks for salsa, not all Latin music.
+- **Places and peoples** ("songs from Senegal", "musique malienne") as African,
+  Latin or World, from the lexicon that already describes releases
+  (`place_lexicon.ts`).
+
+A place sets a genre only when the sentence names no other. "House from South
+Africa" stays House, and the place is listed under "Didn't catch". It must also
+sit next to a music word ("indian music", "songs from Senegal") or be all the
+phrase says ("african"), so "mexican dinner" and "Africa by Toto" set nothing.
+Names that double as common words (Chad, Jordan) are not read.
+
+A region or style the listener rules out ("no salsa", "sans musique africaine")
+is never played; it stays under "Didn't catch". Main genres do not do this yet:
+"no jazz" still reads as Jazz.
+
+These are session genres only. The upload form, taste lanes and Crate Digger
+keep their vocabulary: adding "African" there would move existing listening
+lanes. A request for a country is only as precise as its family, so "songs from
+Senegal" plays African music, not only Senegalese music.
+
+**Measured:** 12 `region` cases joined the parser suite, and all its cases with
+an expected parse are exact (93/93).
+
 ## Exact-first genre matching (#2453)
 
 Vision-neutral quality (ADR-BM-6).
@@ -1806,7 +1906,7 @@ listener typed or picked.
 
 - The prompt's button is the only start action ("Start session", then "Update
   session" while live). The command bar (`AgentCommandBar`) shows the DJ name
-  and live state, plus **Stop Session** only while a session is live.
+  and live state, plus **Stop session** only while a session is live.
 - `AgentStatusCard` (name, status, saved-vibes chips, Start/Stop, counts) and the
   unused `AgentDashboard` copy are deleted. The saved vibes now appear as the
   labelled line in the prompt (#2239). The lifetime session and track counts
@@ -3106,8 +3206,11 @@ Vision-neutral quality (ADR-BM-6): no money, payout or fee change. Phase 2
   (`POST /agents/config/signals`, `recordAgentSignal`; the server enforces the
   playback-training consent), removes the track from the player queue and the
   DJ set (on the playing track it advances the player instead, so that track
-  also gets the player's own skip), and requests a refill with the set's
-  filters. Every pick is already logged on the session and sent back as
+  also gets the player's own skip), and asks for one track (`count: 1`) with
+  the set's filters. The replacement takes the rejected track's place, so the
+  queue keeps its length; for the playing track it joins the end. The
+  rules choose it (no model call), it is the only pick the server records, and
+  the match line keeps describing the last full batch. Every pick is already logged on the session and sent back as
   `recentTrackIds`, so the DJ never offers the track again in that session
   (`agent_up_next_seed.integration.spec.ts`); the web additionally filters
   rejected ids out of its refill.
@@ -3648,9 +3751,32 @@ in `web/src/lib/djPickRules.ts` so the page and the User Guide cannot drift.
 - **Related list.** `/help/how-recommendations-work` keeps the six
   engine-wide rules for Home and the DJ (including variety); this list is the
   DJ's view of the same decisions plus ADR-TE-1, 4 and 8.
-- **Changing a rule.** Edit the list only when the decision behind it changes.
+- **Changing a rule.** Edit the list only when the decision behind it changes,
+  and its messages under `Dj.rules` with it (a test keeps the English equal).
   The taste export promised by ADR-TE-5.3 is not offered yet, so the list does
   not mention it.
 - **Tests.** `web/src/components/agent/DjPickRules.test.tsx` (closed by default,
   every rule present, the decisions stated, opening from a link, the same terms
   in the User Guide) and the coverage-line link in `AgentSessionPrompt.test.tsx`.
+
+## The AI DJ page in French, and plainer words (#838)
+
+Vision-neutral quality (ADR-BM-6): text only, no change to what the DJ picks.
+
+- **Every card reads its text from the message catalog** (`Dj` and `TrackAbout`
+  in `web/src/i18n/messages/`), so the page is in French from its title to its
+  notices. Starters keep their English name in history, in analytics and in what
+  the DJ is sent; `djPresetLabels.ts` words them on screen, and a tapped starter
+  writes its sentence in the listener's language.
+- **Pick reasons are plain words in both languages.** The server's bounded
+  sentences (`discovery-explanations.ts`) and history's reason codes map to
+  messages in `djPickReasonText.ts`: "Selected vibe match" reads "Matches the
+  vibes you chose". A test covers every sentence the server can send. A stored
+  code such as `taste_match` and the numeric score are no longer shown.
+- **Stopping says what happens.** "Session stopped. Your DJ won't add more
+  tracks. What's queued keeps playing."
+- **The DJ reads its own French.** The words the page uses for a filter
+  ("énergie faible", "moins de 120 BPM", "entre 110 et 120 BPM") are understood
+  when typed; the cases are in `dj_filter_eval/parser_cases.ts`.
+- **Still in English.** Steer the DJ and Ask the DJ read English only, and the
+  French hints say so. Settings → AI DJ is not translated yet.

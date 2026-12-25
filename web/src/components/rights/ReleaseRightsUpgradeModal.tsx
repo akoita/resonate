@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import {
@@ -18,6 +19,7 @@ import {
   normalizeRightsEvidenceUrlList,
 } from "../../lib/rightsEvidence";
 import type { RightsOnboardingContext } from "../../lib/rightsOnboarding";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type ReleaseRightsUpgradeModalProps = {
   releaseId: string;
@@ -36,6 +38,10 @@ export default function ReleaseRightsUpgradeModal({
   existingDecisionReason,
   onboardingContext,
 }: ReleaseRightsUpgradeModalProps) {
+  const say = useKnownText();
+  const t = useTranslations("RightsEvidence");
+  const tErrorDetails = useTranslations("ErrorDetails");
+  const tCommon = useTranslations("Common");
   const { token } = useAuth();
   const { addToast } = useToast();
   const guidedContext =
@@ -94,8 +100,8 @@ export default function ReleaseRightsUpgradeModal({
     if (!token) {
       addToast({
         type: "error",
-        title: "Sign in required",
-        message: "You need to be signed in as the release owner to request a rights upgrade.",
+        title: t("signIn"),
+        message: t("signInBody"),
       });
       return;
     }
@@ -103,10 +109,10 @@ export default function ReleaseRightsUpgradeModal({
     if (!canSubmit) {
       addToast({
         type: "warning",
-          title: "More information needed",
+          title: t("moreInfo"),
           message: guidedContext
-            ? "Please complete the summary, rightsholder, and reviewer context before submitting."
-            : "Please complete the summary and primary evidence fields before submitting.",
+            ? t("moreInfoGuided")
+            : t("moreInfoBody"),
         });
       return;
     }
@@ -122,11 +128,11 @@ export default function ReleaseRightsUpgradeModal({
       } catch (error) {
         addToast({
           type: "warning",
-          title: "Invalid URL",
+          title: t("invalidUrl"),
           message:
             error instanceof Error
               ? error.message
-              : "Please provide valid evidence URLs before submitting.",
+              : t("invalidUrlBody"),
         });
         return;
       }
@@ -170,18 +176,18 @@ export default function ReleaseRightsUpgradeModal({
 
       addToast({
         type: "success",
-        title: "Rights review submitted",
+        title: t("submitted"),
         message:
           request.status === "submitted"
-            ? "Your request is now in the review queue."
-            : "Your additional evidence has been submitted for review.",
+            ? t("submittedBody")
+            : t("moreSubmitted"),
       });
       onSubmitted(request);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not submit the rights-upgrade request.";
+      const message = error instanceof Error ? error.message : t("submitFailedBody");
       addToast({
         type: "error",
-        title: "Submission failed",
+        title: t("submitFailed"),
         message,
       });
     } finally {
@@ -194,8 +200,8 @@ export default function ReleaseRightsUpgradeModal({
       <div className="rights-modal" style={modalStyle} onClick={(event) => event.stopPropagation()}>
         <style>{`
           .rights-modal input:focus, .rights-modal select:focus, .rights-modal textarea:focus {
-            border-color: rgba(124,92,255,0.5) !important;
-            box-shadow: 0 0 0 3px rgba(124,92,255,0.12) !important;
+            border-color: rgba(255, 255, 255, 0.25) !important;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12) !important;
           }
           .rights-modal button:not(:disabled):hover {
             filter: brightness(1.1);
@@ -204,23 +210,23 @@ export default function ReleaseRightsUpgradeModal({
         <div style={headerStyle}>
           <div>
             <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
-              {guidedContext ? "Guided Rights Evidence" : "Submit Rights Evidence"}
+              {guidedContext ? t("guidedTitle") : t("submitTitle")}
             </h3>
-            <p style={{ margin: "6px 0 0", color: "rgba(255,255,255,0.48)", fontSize: "13px", lineHeight: 1.5 }}>
+            <p style={{ margin: "6px 0 0", color: "var(--r-on-surface-muted)", fontSize: "13px", lineHeight: 1.5 }}>
               {guidedContext
                 ? (
                     <>
-                      Use the trusted-source context for <strong style={{ color: "rgba(255,255,255,0.72)" }}>{releaseTitle}</strong>. Reviewers still decide whether it supports marketplace access.
+                      {t.rich("guidedLead", { releaseTitle, strong: (chunks) => <strong style={{ color: "rgba(255,255,255,0.72)" }}>{chunks}</strong> })}
                     </>
                   )
                 : (
                     <>
-                      Share structured evidence for <strong style={{ color: "rgba(255,255,255,0.72)" }}>{releaseTitle}</strong>. Reviewers decide whether it supports marketplace access.
+                      {t.rich("lead", { releaseTitle, strong: (chunks) => <strong style={{ color: "rgba(255,255,255,0.72)" }}>{chunks}</strong> })}
                     </>
                   )}
             </p>
           </div>
-          <button style={closeButtonStyle} onClick={onClose} aria-label="Close">
+          <button style={closeButtonStyle} onClick={onClose} aria-label={tErrorDetails("close")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -229,17 +235,16 @@ export default function ReleaseRightsUpgradeModal({
 
         {existingDecisionReason && (
           <div style={calloutStyle}>
-            <strong style={{ display: "block", marginBottom: 6 }}>Latest reviewer note</strong>
+            <strong style={{ display: "block", marginBottom: 6 }}>{t("latestNote")}</strong>
             <span>{existingDecisionReason}</span>
           </div>
         )}
 
         {guidedContext && (
           <div style={guidedCalloutStyle}>
-            <span style={guidedBadgeStyle}>Guided proof-of-control</span>
+            <span style={guidedBadgeStyle}>{t("guided")}</span>
             <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.64)", lineHeight: 1.5 }}>
-              Suggested path: <strong>{guidedContext.recommendedRoute.replaceAll("_", " ")}</strong>.
-              This uses {guidedContext.signalLabel}; it is not ownership verification.
+              {t.rich("suggestedPath", { replaceAll: guidedContext.recommendedRoute.replaceAll("_", " "), signalLabel: guidedContext.signalLabel, strong: (chunks) => <strong>{chunks}</strong> })}
             </div>
             <div style={guidedReasonListStyle}>
               {guidedContext.reasons.map((reason) => (
@@ -250,16 +255,16 @@ export default function ReleaseRightsUpgradeModal({
         )}
 
         <div style={submittedEvidenceNoticeStyle}>
-          <span style={submittedEvidenceBadgeStyle}>Submitted evidence</span>
+          <span style={submittedEvidenceBadgeStyle}>{t("submittedEvidence")}</span>
           <span>{SUBMITTED_RIGHTS_EVIDENCE_COPY}</span>
         </div>
 
         {/* ── Required Fields ────────────────────────────────── */}
-        <div style={sectionHeaderStyle}>Required</div>
+        <div style={sectionHeaderStyle}>{t("required")}</div>
 
         <div style={gridStyle}>
           <label style={fieldStyle}>
-            <span style={labelStyle}>Requested path *</span>
+            <span style={labelStyle}>{t("path")}</span>
             <select
               value={requestedRoute}
               onChange={(event) =>
@@ -267,13 +272,13 @@ export default function ReleaseRightsUpgradeModal({
               }
               style={inputStyle}
             >
-              <option value="STANDARD_ESCROW">Standard Escrow</option>
-              <option value="TRUSTED_FAST_PATH">Trusted Fast Path</option>
+              <option value="STANDARD_ESCROW">{t("standard")}</option>
+              <option value="TRUSTED_FAST_PATH">{t("fast")}</option>
             </select>
           </label>
 
           <label style={fieldStyle}>
-            <span style={labelStyle}>Primary evidence type *</span>
+            <span style={labelStyle}>{t("primaryType")}</span>
             <select
               value={evidenceKind}
               onChange={(event) => setEvidenceKind(event.target.value as RightsEvidenceKind)}
@@ -281,24 +286,24 @@ export default function ReleaseRightsUpgradeModal({
             >
               {CREATOR_RIGHTS_EVIDENCE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {say(option.label)}
                 </option>
               ))}
             </select>
             {selectedEvidence && (
-              <span style={hintStyle}>{selectedEvidence.hint}</span>
+              <span style={hintStyle}>{say(selectedEvidence.hint)}</span>
             )}
           </label>
         </div>
 
         <label style={fieldStyle}>
-          <span style={labelStyle}>Rights summary *</span>
+          <span style={labelStyle}>{t("summaryRequired")}</span>
           <textarea
             value={summary}
             onChange={(event) => setSummary(event.target.value)}
             rows={3}
             style={{ ...inputStyle, resize: "vertical", minHeight: 80 }}
-            placeholder="Summarize the rightsholder, publishing authority, prior distribution history, and proof-of-control context reviewers should consider."
+            placeholder={t("summaryLong")}
           />
           <span
             style={{
@@ -307,35 +312,35 @@ export default function ReleaseRightsUpgradeModal({
               textAlign: "right",
             }}
           >
-            {summary.trim().length}/20 min characters
+            {t("minChars", { count: summary.trim().length })}
           </span>
         </label>
 
         <div style={gridStyle}>
           <label style={fieldStyle}>
-            <span style={labelStyle}>Evidence title *</span>
+            <span style={labelStyle}>{t("titleRequired")}</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               style={inputStyle}
-              placeholder={selectedEvidence?.titlePlaceholder || "Official distributor dashboard"}
+              placeholder={selectedEvidence?.titlePlaceholder || t("titlePlaceholder")}
             />
           </label>
 
           <label style={fieldStyle}>
-            <span style={labelStyle}>Claimed rightsholder *</span>
+            <span style={labelStyle}>{t("rightsholderRequired")}</span>
             <input
               value={claimedRightsholder}
               onChange={(event) => setClaimedRightsholder(event.target.value)}
               style={inputStyle}
-              placeholder="Artist, label, or company name"
+              placeholder={t("rightsholderShort")}
             />
           </label>
         </div>
 
         <div style={gridStyle}>
           <label style={fieldStyle}>
-            <span style={labelStyle}>Evidence URL {guidedContext ? "" : "*"}</span>
+            <span style={labelStyle}>{t("urlRequired", { isGuidedContext: (guidedContext) ? "yes" : "no" })}</span>
             <input
               value={sourceUrl}
               onChange={(event) => setSourceUrl(event.target.value)}
@@ -343,12 +348,12 @@ export default function ReleaseRightsUpgradeModal({
               placeholder={selectedEvidence?.sourceUrlPlaceholder || "https://..."}
             />
             {guidedContext && (
-              <span style={hintStyle}>Optional when the trusted-source context below is enough for review.</span>
+              <span style={hintStyle}>{t("urlOptional")}</span>
             )}
           </label>
 
           <label style={fieldStyle}>
-            <span style={labelStyle}>Evidence strength *</span>
+            <span style={labelStyle}>{t("strengthRequired")}</span>
             <select
               value={strength}
               onChange={(event) => setStrength(event.target.value as RightsEvidenceStrength)}
@@ -356,7 +361,7 @@ export default function ReleaseRightsUpgradeModal({
             >
               {RIGHTS_EVIDENCE_STRENGTH_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {say(option.label)}
                 </option>
               ))}
             </select>
@@ -377,22 +382,22 @@ export default function ReleaseRightsUpgradeModal({
             >
               <polyline points="9 18 15 12 9 6" />
             </svg>
-            <span>Additional metadata</span>
+            <span>{t("additional")}</span>
             {optionalFieldCount > 0 && (
               <span style={{
                 padding: "1px 7px",
                 borderRadius: "999px",
-                background: "rgba(124,92,255,0.15)",
-                color: "#a78bfa",
+                background: "rgba(255, 255, 255, 0.08)",
+                color: "var(--r-primary-soft)",
                 fontSize: "10px",
                 fontWeight: 700,
               }}>
-                {optionalFieldCount} filled
+                {t("filled", { optionalFieldCount })}
               </span>
             )}
           </div>
-          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.32)" }}>
-            ISRC, UPC, artist, publication date, docs
+          <span style={{ fontSize: "11px", color: "var(--r-on-surface-muted)" }}>
+            {t("additionalHint")}
           </span>
         </button>
 
@@ -400,29 +405,29 @@ export default function ReleaseRightsUpgradeModal({
           <div style={optionalSectionStyle}>
             <div style={gridStyle}>
               <label style={fieldStyle}>
-                <span style={labelStyle}>Source label</span>
+                <span style={labelStyle}>{t("source")}</span>
                 <input
                   value={sourceLabel}
                   onChange={(event) => setSourceLabel(event.target.value)}
                   style={inputStyle}
-                  placeholder={selectedEvidence?.sourceLabelPlaceholder || "Spotify artist page, distributor portal"}
+                  placeholder={selectedEvidence?.sourceLabelPlaceholder || t("sourcePlaceholder")}
                 />
               </label>
 
               <label style={fieldStyle}>
-                <span style={labelStyle}>Artist name</span>
+                <span style={labelStyle}>{t("artistName")}</span>
                 <input
                   value={artistName}
                   onChange={(event) => setArtistName(event.target.value)}
                   style={inputStyle}
-                  placeholder="Official artist name"
+                  placeholder={t("artistPlaceholder")}
                 />
               </label>
             </div>
 
             <div style={gridStyle}>
               <label style={fieldStyle}>
-                <span style={labelStyle}>Publication date</span>
+                <span style={labelStyle}>{t("date")}</span>
                 <input
                   type="date"
                   value={publicationDate}
@@ -432,7 +437,7 @@ export default function ReleaseRightsUpgradeModal({
               </label>
 
               <label style={fieldStyle}>
-                <span style={labelStyle}>ISRC</span>
+                <span style={labelStyle}>{t("isrc")}</span>
                 <input
                   value={isrc}
                   onChange={(event) => setIsrc(event.target.value.toUpperCase())}
@@ -444,7 +449,7 @@ export default function ReleaseRightsUpgradeModal({
 
             <div style={gridStyle}>
               <label style={fieldStyle}>
-                <span style={labelStyle}>UPC</span>
+                <span style={labelStyle}>{t("upc")}</span>
                 <input
                   value={upc}
                   onChange={(event) => setUpc(event.target.value)}
@@ -454,13 +459,13 @@ export default function ReleaseRightsUpgradeModal({
               </label>
 
               <label style={fieldStyle}>
-                <span style={labelStyle}>Supporting document URLs</span>
+                <span style={labelStyle}>{t("docs")}</span>
                 <textarea
                   value={attachmentUrls}
                   onChange={(event) => setAttachmentUrls(event.target.value)}
                   rows={2}
                   style={{ ...inputStyle, resize: "vertical", minHeight: 60 }}
-                  placeholder="One URL per line"
+                  placeholder={t("onePerLine")}
                 />
               </label>
             </div>
@@ -469,23 +474,23 @@ export default function ReleaseRightsUpgradeModal({
 
         {/* ── Context ─────────────────────────────────────────── */}
         <label style={fieldStyle}>
-          <span style={labelStyle}>Evidence context</span>
+          <span style={labelStyle}>{t("context")}</span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             rows={2}
             style={{ ...inputStyle, resize: "vertical", minHeight: 60 }}
-            placeholder={selectedEvidence?.contextPlaceholder || "Add any details that help a reviewer understand the evidence quickly."}
+            placeholder={selectedEvidence?.contextPlaceholder || t("contextPlaceholder")}
           />
         </label>
 
         <div style={footerStyle}>
-          <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", lineHeight: 1.5 }}>
-            This packet is stored as submitted evidence. Only reviewer approval can move the release to Platform Reviewed or Rights Verified.
+          <div style={{ color: "var(--r-on-surface-muted)", fontSize: "12px", lineHeight: 1.5 }}>
+            {t("stored")}
           </div>
           <div style={{ display: "flex", gap: 10 }}>
             <button style={secondaryButtonStyle} onClick={onClose} disabled={submitting}>
-              Cancel
+              {tCommon("cancel")}
             </button>
             <button
               style={{
@@ -496,7 +501,7 @@ export default function ReleaseRightsUpgradeModal({
               onClick={handleSubmit}
               disabled={!canSubmit || submitting}
             >
-              {submitting ? "Submitting…" : "Submit for Review"}
+              {submitting ? t("submitting") : t("submit")}
             </button>
           </div>
         </div>
@@ -521,7 +526,7 @@ const modalStyle: React.CSSProperties = {
   width: "min(760px, 100%)",
   maxHeight: "90vh",
   overflowY: "auto",
-  background: "linear-gradient(180deg, rgba(20,20,28,0.98), rgba(14,14,22,0.98))",
+  background: "linear-gradient(180deg, rgba(21, 21, 21, 0.98), rgba(15, 15, 15, 0.98))",
   border: "1px solid rgba(255,255,255,0.08)",
   borderRadius: "24px",
   padding: "24px",
@@ -539,7 +544,7 @@ const headerStyle: React.CSSProperties = {
 const closeButtonStyle: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.08)",
   background: "rgba(255,255,255,0.04)",
-  color: "rgba(255,255,255,0.5)",
+  color: "var(--r-on-surface-muted)",
   borderRadius: "10px",
   width: "36px",
   height: "36px",
@@ -651,7 +656,7 @@ const labelStyle: React.CSSProperties = {
 
 const hintStyle: React.CSSProperties = {
   fontSize: "12px",
-  color: "rgba(255,255,255,0.42)",
+  color: "var(--r-on-surface-muted)",
   lineHeight: 1.45,
 };
 
@@ -672,7 +677,7 @@ const sectionHeaderStyle: React.CSSProperties = {
   fontWeight: 700,
   textTransform: "uppercase",
   letterSpacing: "0.1em",
-  color: "rgba(255,255,255,0.35)",
+  color: "var(--r-on-surface-muted)",
   marginBottom: "12px",
   paddingBottom: "8px",
   borderBottom: "1px solid rgba(255,255,255,0.05)",
@@ -726,8 +731,8 @@ const secondaryButtonStyle: React.CSSProperties = {
 const primaryButtonStyle: React.CSSProperties = {
   borderRadius: "12px",
   border: "none",
-  background: "linear-gradient(135deg, #7c5cff, #a855f7)",
-  color: "white",
+  background: "var(--r-primary)",
+  color: "var(--r-on-primary)",
   padding: "12px 18px",
   fontWeight: 700,
   transition: "opacity 0.15s, transform 0.1s",

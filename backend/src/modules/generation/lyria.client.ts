@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 import { GoogleAuth } from 'google-auth-library';
-import { SupportedGenerationDuration } from './generation.dto';
+import { type SupportedGenerationDuration } from './generation.dto';
 import { parseLyriaSongPlan, type LyriaSongPlan } from './lyria-song-plan';
 
 export type GeminiCreateModelId = 'lyria-4' | 'lyria-3-pro-preview';

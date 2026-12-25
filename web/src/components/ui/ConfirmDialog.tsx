@@ -56,27 +56,30 @@ function QuestionIcon() {
 
 const variantConfig = {
     danger: {
-        color: "#ef4444",
+        iconColor: "#ef4444",
+        buttonButton: "#ef4444",
+        onButton: "#0A0A0A",
         bgLight: "rgba(239, 68, 68, 0.08)",
         bgMedium: "rgba(239, 68, 68, 0.12)",
         borderColor: "rgba(239, 68, 68, 0.20)",
-        glow: "0 0 40px rgba(239, 68, 68, 0.15)",
         Icon: TrashIcon,
     },
     warning: {
-        color: "#f59e0b",
+        iconColor: "#f59e0b",
+        buttonButton: "#f59e0b",
+        onButton: "#0A0A0A",
         bgLight: "rgba(245, 158, 11, 0.08)",
         bgMedium: "rgba(245, 158, 11, 0.12)",
         borderColor: "rgba(245, 158, 11, 0.20)",
-        glow: "0 0 40px rgba(245, 158, 11, 0.15)",
         Icon: WarningIcon,
     },
     default: {
-        color: "#8b5cf6",
-        bgLight: "rgba(139, 92, 246, 0.08)",
-        bgMedium: "rgba(139, 92, 246, 0.12)",
-        borderColor: "rgba(139, 92, 246, 0.20)",
-        glow: "0 0 40px rgba(139, 92, 246, 0.15)",
+        iconColor: "var(--r-on-surface)",
+        buttonButton: "var(--r-primary)",
+        onButton: "var(--r-on-primary)",
+        bgLight: "rgba(255, 255, 255, 0.04)",
+        bgMedium: "rgba(255, 255, 255, 0.06)",
+        borderColor: "rgba(255, 255, 255, 0.1)",
         Icon: QuestionIcon,
     },
 };
@@ -226,9 +229,8 @@ export function ConfirmDialog({
                 onClick={(e) => e.stopPropagation()}
                 style={{
                     // design.md §Elevation → Floating layer:
-                    // 12% white fill + 64px backdrop blur + primary-tinted
-                    // outer glow. Variant color only influences the outer
-                    // glow halo + top accent line, not the base surface.
+                    // 12% white fill + 64px backdrop blur, no coloured glow. The
+                    // variant colour shows on the icon and the confirm button.
                     maxWidth: "420px",
                     width: "100%",
                     background: "rgba(255, 255, 255, 0.12)",
@@ -238,21 +240,12 @@ export function ConfirmDialog({
                     borderRadius: "20px",
                     boxShadow: `
                         0 24px 80px rgba(0, 0, 0, 0.6),
-                        0 0 0 1px rgba(255, 255, 255, 0.04),
-                        0 0 60px rgba(138, 63, 252, 0.18),
-                        ${v.glow}
+                        0 0 0 1px rgba(255, 255, 255, 0.04)
                     `,
                     overflow: "hidden",
                     animation: "confirm-dialog-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
                 }}
             >
-                {/* Top accent line */}
-                <div style={{
-                    height: "2px",
-                    background: `linear-gradient(90deg, transparent, ${v.color}, transparent)`,
-                    opacity: 0.6,
-                }} />
-
                 {/* Content */}
                 <div style={{
                     display: "flex",
@@ -272,7 +265,7 @@ export function ConfirmDialog({
                         justifyContent: "center",
                         background: v.bgLight,
                         border: `1px solid ${v.borderColor}`,
-                        color: v.color,
+                        color: v.iconColor,
                         animation: "confirm-icon-pulse 2s ease-in-out infinite",
                         boxShadow: `inset 0 1px 0 rgba(255,255,255,0.04)`,
                     }}>
@@ -295,7 +288,7 @@ export function ConfirmDialog({
                     <p id={messageId} style={{
                         fontSize: "13.5px",
                         lineHeight: 1.65,
-                        color: "rgba(255, 255, 255, 0.5)",
+                        color: "var(--r-on-surface-muted)",
                         margin: 0,
                         maxWidth: "320px",
                         // Honor paragraph breaks in multi-line messages
@@ -341,8 +334,8 @@ export function ConfirmDialog({
                         }}
                         disabled={loading}
                         style={{
-                            background: `linear-gradient(135deg, ${v.color}, ${v.color}dd)`,
-                            boxShadow: `0 2px 12px ${v.color}40`,
+                            background: v.buttonButton,
+                            color: v.onButton,
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -352,9 +345,9 @@ export function ConfirmDialog({
                         {loading && (
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
                                 style={{ animation: "confirm-spinner 0.8s linear infinite" }}>
-                                <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.3)"
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.3"
                                     strokeWidth="3" />
-                                <path d="M12 2a10 10 0 0 1 10 10" stroke="#fff"
+                                <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor"
                                     strokeWidth="3" strokeLinecap="round" />
                             </svg>
                         )}

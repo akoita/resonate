@@ -18,9 +18,9 @@ import {
   hasPositiveFirstListenerTasteSignal,
 } from "../modules/recommendations/discovery-policy";
 import {
-  DiscoveryCandidate,
+  type DiscoveryCandidate,
   DiscoveryRankingService,
-  RankedDiscoveryCandidate,
+  type RankedDiscoveryCandidate,
 } from "../modules/recommendations/discovery-ranking.service";
 import type { TasteMemoryPolicy } from "../modules/recommendations/taste_memory.service";
 
@@ -60,6 +60,7 @@ function tastePolicy(
       socialMatchingEnabled: false,
       citySceneDiscoveryEnabled: false,
       agentPlaybackTrainingEnabled: true,
+      showAiGeneratedMusic: false,
       recommendationExplanationPreference: "balanced",
       resetAt: null,
     },
@@ -219,7 +220,27 @@ describe("discovery policy (ADR-TE-2)", () => {
       expect(result.exploration).toEqual({ reserved: 2, served: 2 });
       const picks = result.items.filter((i) => i.reasonCode === "discovery_pick");
       expect(ids(picks)).toEqual(["new-b", "new-a"]);
-      expect(picks[0].explanation[0]).toBe(DISCOVERY_EXPLANATIONS.discovery_pick);
+      // Nothing here comes from the listener's own taste, so the reason does not claim it.
+      expect(picks[0].explanation[0]).toBe(DISCOVERY_EXPLANATION_VARIANTS.discovery_pick_unplayed);
+    });
+
+    it("says a discovery pick is close to your taste only when your own taste backs it", () => {
+      const sentence = (label: string, requestFirst: boolean) =>
+        applyDiscoveryPolicy(
+          [ranked("new-a", 40, { artistId: "new1", signals: [{ label, weight: 10, reason: label }] })],
+          {
+            limit: 5,
+            verifiedHumanArtistIds: verified,
+            playedArtistIds: played,
+            ...(requestFirst ? { requestFirst: { tierById: new Map(), allowOffRequest: false } } : {}),
+          },
+        ).items[0].explanation[0];
+
+      expect(sentence("learned_preference", true)).toBe(DISCOVERY_EXPLANATIONS.discovery_pick);
+      // A query match is taste when the queries are saved vibes, and the request when the session has one.
+      expect(sentence("taste_match", false)).toBe(DISCOVERY_EXPLANATIONS.discovery_pick);
+      expect(sentence("taste_match", true)).toBe(DISCOVERY_EXPLANATION_VARIANTS.discovery_pick_unplayed);
+      expect(sentence("audio_features", false)).toBe(DISCOVERY_EXPLANATION_VARIANTS.discovery_pick_unplayed);
     });
 
     it("pulls a discovery pick onto a short page ahead of higher-scoring familiar items", () => {

@@ -19,7 +19,7 @@ import {
 } from "./discovery-explanations";
 import { applyDiscoveryPolicy } from "./discovery-policy";
 import type { RankedDiscoveryCandidate } from "./discovery-ranking.service";
-import { TasteMemoryPolicy, TasteMemoryService } from "./taste_memory.service";
+import { type TasteMemoryPolicy, TasteMemoryService } from "./taste_memory.service";
 import { discoveryVariantForUser } from "./discovery_experiment";
 import { listeningGenre, type LearnedTasteView } from "./taste_drift";
 

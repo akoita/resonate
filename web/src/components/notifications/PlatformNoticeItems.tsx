@@ -1,7 +1,8 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import type { PlatformNotice } from "../../lib/api";
-import { NOTICE_CATEGORY_LABELS, formatNoticeEffectiveDate } from "../../lib/platformNotices";
+import { formatNoticeEffectiveDate } from "../../lib/platformNotices";
 
 /**
  * #2146: platform notices as rows in the notification bell, each labelled
@@ -19,29 +20,31 @@ export default function PlatformNoticeItems({
    */
   onSelect?: (notice: PlatformNotice) => void;
 }) {
+  const t = useTranslations("PlatformNotice");
+  const locale = useLocale();
   return (
     <>
       {notices.map((notice) => {
-        const effective = formatNoticeEffectiveDate(notice.effectiveAt);
+        const effective = formatNoticeEffectiveDate(notice.effectiveAt, t, locale);
         const unread = !notice.readAt;
         const style = {
           ...itemStyle,
-          background: unread ? "rgba(99, 102, 241, 0.06)" : "transparent",
+          background: unread ? "rgba(255, 255, 255, 0.03)" : "transparent",
         };
         const content = (
           <>
             <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-              <span style={chipStyle}>{NOTICE_CATEGORY_LABELS[notice.category]}</span>
+              <span style={chipStyle}>{t(`category.${notice.category}`)}</span>
               <span style={{ fontWeight: 600, fontSize: "12px" }}>{notice.title}</span>
             </div>
             <div style={bodyStyle}>{notice.body}</div>
             {effective ? <div style={metaStyle}>{effective}</div> : null}
             {onSelect ? (
               <div style={hintStyle}>
-                {notice.link ? "Open →" : unread ? "Mark as read" : notice.kind === "broadcast" ? "Platform notice" : "Notice for you"}
+                {notice.link ? t("open") : unread ? t("markRead") : notice.kind === "broadcast" ? t("platform") : t("forYou")}
               </div>
             ) : null}
-            {unread ? <span aria-label="Unread" style={unreadDotStyle} /> : null}
+            {unread ? <span aria-label={t("unread")} style={unreadDotStyle} /> : null}
           </>
         );
         return onSelect ? (
@@ -74,8 +77,8 @@ const itemStyle: React.CSSProperties = {
 const chipStyle: React.CSSProperties = {
   padding: "1px 6px",
   borderRadius: "999px",
-  border: "1px solid rgba(167, 139, 250, 0.45)",
-  color: "#c4b5fd",
+  border: "1px solid rgba(255, 255, 255, 0.23)",
+  color: "var(--r-on-surface-variant)",
   fontSize: "9px",
   fontWeight: 700,
   textTransform: "uppercase",
@@ -93,7 +96,7 @@ const bodyStyle: React.CSSProperties = {
 
 const metaStyle: React.CSSProperties = { fontSize: "10px", opacity: 0.5, marginTop: "4px" };
 
-const hintStyle: React.CSSProperties = { fontSize: "10px", color: "#a78bfa", marginTop: "6px", fontWeight: 600 };
+const hintStyle: React.CSSProperties = { fontSize: "10px", color: "var(--r-on-surface-variant)", marginTop: "6px", fontWeight: 600 };
 
 const unreadDotStyle: React.CSSProperties = {
   position: "absolute",
@@ -103,5 +106,5 @@ const unreadDotStyle: React.CSSProperties = {
   width: "6px",
   height: "6px",
   borderRadius: "50%",
-  background: "#6366f1",
+  background: "var(--r-primary)",
 };

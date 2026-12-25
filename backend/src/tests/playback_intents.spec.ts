@@ -1,5 +1,5 @@
 import {
-  PlaybackIntentCatalogResolver,
+  type PlaybackIntentCatalogResolver,
   PlaybackIntentsService,
 } from "../modules/sessions/playback_intents.service";
 

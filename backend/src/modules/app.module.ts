@@ -11,6 +11,7 @@ import { AnalyticsModule } from "./analytics/analytics.module";
 import { AgentsModule } from "./agents/agents.module";
 import { ArtistModule } from "./artist/artist.module";
 import { ArtistFollowModule } from "./artist_follows/artist_follow.module";
+import { PlaysModule } from "./plays/plays.module";
 import { AuthModule } from "./auth/auth.module";
 import { RolesGuard } from "./auth/roles.guard";
 import { CatalogModule } from "./catalog/catalog.module";
@@ -66,6 +67,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { AccountStatusInterceptor } from "./accounts/account_status.interceptor";
 import { UserActivityInterceptor } from "./accounts/user_activity.interceptor";
 import { UserActivityModule } from "./accounts/user_activity.module";
+import { AdminAccessModule } from "./admin_access/admin_access.module";
 import { AdminUsersModule } from "./admin_users/admin_users.module";
 import { AdminAgentSessionsModule } from "./admin_agent_sessions/admin_agent_sessions.module";
 import { AdminAuditModule } from "./admin_audit/admin_audit.module";
@@ -100,6 +102,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     AgentsModule,
     ArtistModule,
     ArtistFollowModule,
+    PlaysModule,
     CurationModule,
     IngestionModule,
     CatalogModule,
@@ -146,6 +149,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     CratesModule,
     AccountsModule,
     UserActivityModule,
+    AdminAccessModule,
     AdminUsersModule,
     AdminAgentSessionsModule,
     AdminAuditModule,

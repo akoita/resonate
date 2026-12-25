@@ -27,8 +27,11 @@ import "../styles/track-artist-note.css";
 import "../styles/ask-dj.css";
 // The calm /player console (Session dock as the reference); last so it wins.
 import "../styles/player-calm.css";
-import { NextIntlClientProvider } from "next-intl";
+// The desktop app's window; only matches inside it, except the mini player button.
+import "../styles/desktop-app.css";
 import { getLocale } from "next-intl/server";
+import { CatalogProvider } from "../i18n/CatalogProvider";
+import { catalogScriptUrl } from "../i18n/catalogScript";
 import { localeDirection } from "../i18n/config";
 import AppShell from "../components/layout/AppShell";
 import AuthProvider from "../components/auth/AuthProvider";
@@ -48,7 +51,8 @@ import {
   publicMetadata,
   socialImageUrl,
 } from "../lib/seo";
-import { BRAND_COLORS } from "../lib/brand";
+import { APP_CANVAS } from "../lib/brand";
+import { DESKTOP_FIRST_PAINT_SCRIPT } from "../lib/desktopApp";
 import { SIDEBAR_FIRST_PAINT_SCRIPT } from "../lib/sidebarLayout";
 
 const geistSans = Geist({
@@ -114,7 +118,7 @@ export const metadata: Metadata = {
 
 // Browser chrome (mobile address bar, installed-app title bar) in Jet Black.
 export const viewport: Viewport = {
-  themeColor: BRAND_COLORS.jetBlack,
+  themeColor: APP_CANVAS,
 };
 
 export default async function RootLayout({
@@ -145,15 +149,20 @@ export default async function RootLayout({
           * sets one attribute; it never exposes their values. The key names
           * mirror TOKEN_KEY / ADDRESS_KEY in lib/authSession.ts. It also
           * applies the sidebar width and fold this device chose
-          * (lib/sidebarLayout.ts), so a resized sidebar does not jump. */}
+          * (lib/sidebarLayout.ts), so a resized sidebar does not jump, and
+          * marks the desktop app's window (lib/desktopApp.ts). */}
         <script
           // eslint-disable-next-line react/no-danger -- a fixed inline script with no dynamic text
           dangerouslySetInnerHTML={{
             __html:
               'try{if(localStorage.getItem("resonate.token")&&localStorage.getItem("resonate.address"))document.documentElement.setAttribute("data-session","stored")}catch(e){}' +
-              SIDEBAR_FIRST_PAINT_SCRIPT,
+              SIDEBAR_FIRST_PAINT_SCRIPT +
+              DESKTOP_FIRST_PAINT_SCRIPT,
           }}
         />
+        {/* The page's messages, before any app code runs; cached until they change (i18n/catalogScript.ts). */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- hydration reads it */}
+        <script src={catalogScriptUrl(locale)} />
         {/* Material Symbols icon font — used by the Stitch-designed home.
          * Lives in the root layout so it applies app-wide; the lint rule
          * flags page-scoped font links, not root-layout ones.
@@ -172,12 +181,12 @@ export default async function RootLayout({
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,album,arrow_forward,auto_awesome,campaign,check,chevron_left,chevron_right,close,error,expand_more,folder,forum,graphic_eq,group,hourglass_top,insights,library_add,library_add_check,library_music,location_on,lock,mic,person_add,person_search,play_arrow,playlist_add,progress_activity,public,queue_music,redeem,rocket_launch,search,search_off,table_rows,tune,upload_file,visibility_off,workspace_premium&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,album,arrow_forward,auto_awesome,campaign,check,chevron_left,chevron_right,close,cloud_done,error,expand_more,folder,forum,graphic_eq,group,hourglass_top,insights,library_add,library_add_check,library_music,location_on,lock,mic,person_add,person_search,play_arrow,playlist_add,progress_activity,public,queue_music,redeem,rocket_launch,search,search_off,table_rows,tune,upload_file,visibility_off,workspace_premium&display=swap"
         />
       </head>
       <body>
-        {/* Inherits the locale and messages from src/i18n/request.ts. */}
-        <NextIntlClientProvider>
+        {/* The locale comes from src/i18n/request.ts, the messages from the catalog script in <head>. */}
+        <CatalogProvider locale={locale}>
           <ToastProvider>
             <ZeroDevProviderClient projectId={process.env.NEXT_PUBLIC_ZERODEV_PROJECT_ID}>
               <AuthProvider>
@@ -190,7 +199,7 @@ export default async function RootLayout({
             <IdleAnimationGuard />
             <ServiceWorkerRegistrar />
           </ToastProvider>
-        </NextIntlClientProvider>
+        </CatalogProvider>
       </body>
     </html>
   );

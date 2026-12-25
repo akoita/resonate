@@ -7,14 +7,15 @@
 import { isColdStart } from "../modules/recommendations/home-feed.service";
 import {
   buildPolicy,
-  TasteMemorySettingsDto,
-  TasteSignalControlDto,
+  type TasteMemorySettingsDto,
+  type TasteSignalControlDto,
 } from "../modules/recommendations/taste_memory.service";
 
 const settings: TasteMemorySettingsDto = {
   socialMatchingEnabled: false,
   citySceneDiscoveryEnabled: false,
   agentPlaybackTrainingEnabled: true,
+  showAiGeneratedMusic: false,
   recommendationExplanationPreference: "balanced",
   resetAt: null,
 };

@@ -2,6 +2,7 @@ import type {
   AgentRequestCoverage,
   AgentSessionRequest,
 } from "../agents/agent_session_request";
+import { genreMatchesRequest } from "../recommendations/genre_families";
 import { parseKeyToCamelot } from "../crates/crate_camelot";
 import { canonicalCrateGenre, canonicalCrateMood } from "../crates/crate_filters";
 import {
@@ -179,10 +180,13 @@ export function deriveCrateUnmetDemand(input: {
 
 function sessionFailures(candidate: SessionDemandCandidate, request: AgentSessionRequest): Array<"genres" | "moods" | "energy" | "bpm"> {
   const failed: Array<"genres" | "moods" | "energy" | "bpm"> = [];
-  const genres = canonicalGenres(request.genres);
-  if (genres.length > 0 && !genres.some((genre) => {
-    const actual = canonicalCrateGenre(candidate.genre ?? "");
-    return actual === genre;
+  // A session can also ask for a genre outside the upload vocabulary ("African",
+  // "Salsa"). It still counts as asked for, so other artists are not credited.
+  const wanted = request.genres.filter((genre) => genre.trim());
+  const actual = candidate.genre ?? "";
+  if (wanted.length > 0 && !wanted.some((genre) => {
+    const canonical = canonicalCrateGenre(genre);
+    return canonical ? canonicalCrateGenre(actual) === canonical : genreMatchesRequest(actual, genre);
   })) failed.push("genres");
   const moods = canonicalMoods(request.moods);
   if (moods.length > 0 && !candidate.moods.some((mood) => moods.includes(canonicalCrateMood(mood) ?? ""))) {

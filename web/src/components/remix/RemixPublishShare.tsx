@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { ActionShare } from "../share/ActionShare";
 import {
   remixShareAnalytics,
@@ -28,6 +29,7 @@ export function RemixPublishShare({
   sourceTrackTitle?: string | null;
   sourceArtistName?: string | null;
 }) {
+  const t = useTranslations("Remix");
   const shareUrl = useCallback(
     (origin: string, channel: ShareChannel) => remixShareUrl(origin, releaseId, channel),
     [releaseId],
@@ -47,7 +49,7 @@ export function RemixPublishShare({
   return (
     <ActionShare
       kind="remix"
-      label="Share your remix"
+      label={t("share.yourRemix")}
       shareUrl={shareUrl}
       message={message}
       onShared={onShared}

@@ -31,7 +31,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-accent, #7c5cff);
+  background: var(--r-play);
 }
 
 .focus-banner__text {
@@ -63,7 +63,7 @@
 
 .focus-banner__stop:hover:not(:disabled),
 .focus-banner__stop:focus-visible {
-  border-color: var(--color-accent, #7c5cff);
+  border-color: var(--color-accent, rgba(255, 255, 255, 0.55));
 }
 
 .focus-banner__stop:disabled {

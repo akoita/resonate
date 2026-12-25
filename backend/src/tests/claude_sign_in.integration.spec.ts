@@ -5,7 +5,7 @@
  */
 import { createHash, generateKeyPairSync, randomBytes } from "crypto";
 import request from "supertest";
-import { INestApplication } from "@nestjs/common";
+import { type INestApplication } from "@nestjs/common";
 import { SignJWT } from "jose";
 import { prisma } from "../db/prisma";
 import {

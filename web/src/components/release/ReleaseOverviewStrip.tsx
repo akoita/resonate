@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 type ReleaseOverviewItem = {
   label: string;
   value: string;
@@ -13,8 +15,9 @@ type ReleaseOverviewStripProps = {
 };
 
 export function ReleaseOverviewStrip({ items }: ReleaseOverviewStripProps) {
+  const t = useTranslations("ReleasePage");
   return (
-    <div className="release-overview-strip" aria-label="Release summary">
+    <div className="release-overview-strip" aria-label={t("summary")}>
       {items.map((item) =>
         item.onClick ? (
           <button
@@ -72,7 +75,7 @@ export function ReleaseOverviewStrip({ items }: ReleaseOverviewStripProps) {
         .release-overview-strip__label {
           display: block;
           margin-bottom: 5px;
-          color: rgba(255,255,255,0.42);
+          color: var(--r-on-surface-muted);
           font-size: 0.64rem;
           font-weight: 800;
           letter-spacing: 0.1em;
@@ -102,7 +105,7 @@ export function ReleaseOverviewStrip({ items }: ReleaseOverviewStripProps) {
         }
 
         .release-overview-strip__item--accent .release-overview-strip__value {
-          color: var(--color-accent);
+          color: var(--r-on-surface-variant);
         }
 
         @media (max-width: 900px) {

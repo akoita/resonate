@@ -9,7 +9,7 @@
  */
 
 import "reflect-metadata";
-import { INestApplication, Type } from "@nestjs/common";
+import { type INestApplication, type Type } from "@nestjs/common";
 import request from "supertest";
 import { AgentConfigController } from "../modules/agents/agent_config.controller";
 import { AgentsController } from "../modules/agents/agents.controller";
@@ -20,6 +20,7 @@ import { MetadataController } from "../modules/contracts/metadata.controller";
 import { MintAuthorizationController } from "../modules/contracts/mint-authorization.controller";
 import { CurationController } from "../modules/curation/curation.controller";
 import { EncryptionController } from "../modules/encryption/encryption.controller";
+import { AdultConfirmationService } from "../modules/generation/adult-confirmation";
 import { GenerationController } from "../modules/generation/generation.controller";
 import { WalletController } from "../modules/identity/wallet.controller";
 import { LibraryController } from "../modules/library/library.controller";
@@ -64,7 +65,8 @@ const ADMIN_ID = "admin-1";
 const admin = authToken(ADMIN_ID, "admin");
 // A step-up proof rides along on every call: routes that need one (#2362) accept it and the others ignore it.
 
-const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
+/** `guards` answers for what a controller's route guards inject. */
+const SUITES: Array<{ controller: Type<unknown>; cases: Case[]; guards?: Array<{ provide: unknown; useValue: object }> }> = [
   {
     controller: LibraryController,
     cases: [
@@ -178,6 +180,7 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
   },
   {
     controller: GenerationController,
+    guards: [{ provide: AdultConfirmationService, useValue: { confirmedAt: async () => new Date() } }],
     cases: [
       { name: "artwork", verb: "post", url: "/generation/artwork", bad: { prompt: 5 }, ok: { prompt: "a cover" } },
     ],
@@ -226,12 +229,12 @@ const SUITES: Array<{ controller: Type<unknown>; cases: Case[] }> = [
 ];
 
 describe("converted request bodies (HTTP, #2197)", () => {
-  for (const { controller, cases } of SUITES) {
+  for (const { controller, cases, guards } of SUITES) {
     describe(controller.name, () => {
       let app: INestApplication;
 
       beforeAll(async () => {
-        app = await createControllerTestApp(controller, stubProviders(controller));
+        app = await createControllerTestApp(controller, [...stubProviders(controller), ...(guards ?? [])]);
       });
 
       afterAll(async () => {

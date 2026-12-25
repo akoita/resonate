@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { claimWelcomeFunds, getWelcomeFunds, type WelcomeFundsStatus } from "../../lib/api";
 import { formatWelcomeDollars, welcomeMoneyMessage } from "../../lib/walletPlainWords";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
+import type { Translator } from "../../i18n/translator";
 
-const SKIP_MESSAGES: Record<string, string> = {
-  daily_limit: "Today's welcome money has all been handed out. Please try again tomorrow.",
-  no_verified_wallet: "Sign out and sign in again, then try once more.",
-  already_attempted: "Your welcome money is already on its way.",
+const SKIP_MESSAGES: Record<string, Parameters<Translator<"Wallet">>[0]> = {
+  daily_limit: "welcome.dailyLimit",
+  no_verified_wallet: "welcome.noWallet",
+  already_attempted: "welcome.alreadyAttempted",
 };
 
 /**
@@ -20,6 +22,7 @@ const SKIP_MESSAGES: Record<string, string> = {
  * money (production).
  */
 export default function WelcomeMoneyCard({ onFunded }: { onFunded?: () => void }) {
+  const t = useTranslations("Wallet");
   const { token, sessionChecked } = useAuth();
   const { addToast } = useToast();
   const [welcome, setWelcome] = useState<WelcomeFundsStatus | null>(null);
@@ -46,23 +49,23 @@ export default function WelcomeMoneyCard({ onFunded }: { onFunded?: () => void }
         addToast({
           type: "success",
           visual: "funding",
-          title: "Your test money is on its way",
+          title: t("welcome.onItsWay"),
           message: welcomeMoneyMessage(result),
           duration: 9000,
         });
         // The network needs a few seconds to settle the transfer.
         window.setTimeout(() => onFunded?.(), 6000);
       } else if (result.status === "failed") {
-        setNote("That didn't work this time. Please try again in a few minutes.");
+        setNote(t("welcome.failed"));
       } else {
-        setNote(SKIP_MESSAGES[result.reason] ?? "There's nothing to add right now.");
+        setNote(t(SKIP_MESSAGES[result.reason] ?? "welcome.nothing"));
       }
     } catch {
-      setNote("That didn't work this time. Please try again in a few minutes.");
+      setNote(t("welcome.failed"));
     } finally {
       setClaiming(false);
     }
-  }, [addToast, onFunded, token]);
+  }, [addToast, onFunded, token, t]);
 
   if (!welcome?.available) return null;
 
@@ -72,26 +75,26 @@ export default function WelcomeMoneyCard({ onFunded }: { onFunded?: () => void }
   return (
     <section className="vault-card vault-welcome-card" aria-labelledby="wallet-welcome-title" data-testid="wallet-welcome-card">
       <div className="vault-card-header">
-        <h2 className="vault-card-title" id="wallet-welcome-title">Start here</h2>
+        <h2 className="vault-card-title" id="wallet-welcome-title">{t("welcome.startHere")}</h2>
       </div>
       <p className="vault-welcome-lead">
         {dollars
           ? received
-            ? `Welcome! We added ${dollars} to your wallet so you can try everything for free.`
-            : `Every new account gets ${dollars} to try Resonate for free.`
+            ? t("welcome.added", { dollars })
+            : t("welcome.everyAccount", { dollars })
           : received
-            ? "Welcome! We covered your fees with a little test money. Get free test dollars below to back a show."
-            : "Every new account gets a little test money for fees. Get free test dollars below to back a show."}
+            ? t("welcome.feesCovered")
+            : t("welcome.feesEvery")}
       </p>
       <ol className="vault-welcome-steps">
         <li>
-          <strong>Find a show you&apos;d go to.</strong> <Link href="/shows">Browse shows</Link>
+          <strong>{t("welcome.step1")}</strong> <Link href="/shows">{t("welcome.browse")}</Link>
         </li>
         <li>
-          <strong>Back it with a few test dollars.</strong> The artist sees that fans are ready.{dollars ? null : " Get them free from the card below."}
+          {t.rich("welcome.step2", { needDollars: dollars ? "no" : "yes", strong: (chunks) => <strong>{chunks}</strong> })}
         </li>
         <li>
-          <strong>If the show doesn&apos;t happen, you get it back.</strong> Nothing is ever taken for good.
+          {t.rich("welcome.step3", { strong: (chunks) => <strong>{chunks}</strong> })}
         </li>
       </ol>
       {welcome.canClaim ? (
@@ -103,7 +106,7 @@ export default function WelcomeMoneyCard({ onFunded }: { onFunded?: () => void }
             disabled={claiming}
             data-testid="wallet-claim-welcome"
           >
-            {claiming ? "Adding…" : "Get my test money"}
+            {claiming ? t("welcome.adding") : t("welcome.get")}
           </button>
           {note ? <p className="vault-welcome-note" role="status">{note}</p> : null}
         </div>

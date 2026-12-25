@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { SplitButton } from "../ui/SplitButton";
 import { useQueueActions } from "../../lib/useQueueActions";
 import type { QueueFeedbackMode } from "../../lib/queueFeedback";
@@ -26,11 +27,12 @@ interface QueueActionsButtonProps {
  */
 export function QueueActionsButton({
   tracks,
-  label = "Add to queue",
-  nextLabel = "Play next",
+  label,
+  nextLabel,
   disabled = false,
   className,
 }: QueueActionsButtonProps) {
+  const t = useTranslations("Queue");
   const { queue } = useQueueActions();
 
   const run = (mode: QueueFeedbackMode) => {
@@ -41,16 +43,16 @@ export function QueueActionsButton({
     <SplitButton
       className={className}
       variant="ghost"
-      label={label}
-      menuLabel="More queue actions"
+      label={label ?? t("add")}
+      menuLabel={t("moreActions")}
       disabled={disabled}
       icon={<QueueGlyph />}
       onClick={() => run("queue")}
       items={[
         {
           key: "next",
-          label: nextLabel,
-          description: "Jump the line, right after the current track",
+          label: nextLabel ?? t("playNext"),
+          description: t("nextHint"),
           icon: <NextGlyph />,
           onSelect: () => run("next"),
         },

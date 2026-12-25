@@ -92,6 +92,8 @@ Orchestrates the economic layer:
 | `processRejection()`    | Slashes counter-stake → creator after `Rejected` |
 | `processInconclusive()` | Refunds counter-stake after `Inconclusive`       |
 
+The losing party can appeal a ruling within **14 days** of it (`DisputeResolution.APPEAL_WINDOW`); after that `appeal()` reverts with `AppealWindowClosed`. Counter-stake payouts (`claimBounty`, `processRejection`, `processInconclusive`) wait until the ruling is final (`DisputeResolution.isFinal`): the appeal window has closed, both appeals are used, or the outcome is `Inconclusive`, which cannot be appealed. Before that they revert with `AppealWindowOpen`, so a reporter or creator waits up to 14 days after an `Upheld` or `Rejected` ruling to be paid, and an appeal that overturns a ruling pays the side that won the final one. A counter-stake is still paid at most once per dispute (`counterStakeSettled`). A new appeal first settles any appeal stake still pending from the previous round against the current ruling, so each appeal stake goes back to, or is taken from, the party that deposited it.
+
 Counter-stake starts at **20% of the creator's stake** (`counterStakeBps = 2000`, admin-configurable), then shifts by curator reputation tier:
 
 - negative score: **30%**
@@ -100,6 +102,8 @@ Counter-stake starts at **20% of the creator's stake** (`counterStakeBps = 2000`
 - elite (`score >= 50`): **10%**
 
 On-chain reputation tracks `successfulReports` and `rejectedReports` per curator, while the backend adds decay, badges, and proof-of-humanity state for higher-volume reporters.
+
+The reporting limit counts every address of the reporter's account together (the signed-in wallet and its linked smart account), and reports are checked against it one at a time. A proof of humanity on any of the account's addresses lifts it. A stored proof counts only while it has not expired, and a mock proof counts only while the mock is the configured provider. One World ID verifies one wallet: its nullifier is stored, and a proof below `WORLD_ID_VERIFICATION_LEVEL` is refused.
 
 ## Backend API
 
@@ -110,17 +114,17 @@ Base path: `/api/metadata/`
 | GET    | `disputes/token/:tokenId` | Disputes by token                                  |
 | GET    | `disputes/reporter/:addr` | Disputes filed by reporter                         |
 | GET    | `disputes/creator/:addr`  | Disputes against creator                           |
-| POST   | `disputes`                | File new dispute                                   |
-| POST   | `disputes/:id/evidence`   | Submit evidence                                    |
+| POST   | `disputes`                | File new dispute (signed in, as yourself; counts toward the reporting limit; `chainId` needed when the token exists on several chains) |
+| POST   | `disputes/:id/evidence`   | Submit evidence (signed in, the dispute's reporter or creator) |
 | PATCH  | `disputes/:id/resolve`    | Admin resolve (`upheld`/`rejected`/`inconclusive`) |
 | GET    | `disputes/juror/:addr`    | Disputes assigned to juror                         |
-| PATCH  | `disputes/:id/escalate-jury` | Escalate dispute to DAO jury arbitration        |
-| PATCH  | `disputes/:id/jury-vote`  | Cast jury vote (`reporter`/`creator`)              |
-| PATCH  | `disputes/:id/finalize-jury` | Finalize jury decision                          |
+| PATCH  | `disputes/:id/escalate-jury` | Escalate dispute to DAO jury arbitration (admin) |
+| PATCH  | `disputes/:id/jury-vote`  | Cast jury vote (`reporter`/`creator`), signed in as the juror |
+| PATCH  | `disputes/:id/finalize-jury` | Finalize jury decision (admin)                  |
 | GET    | `curators/:address`       | Get curator reputation                             |
 | GET    | `curators/:address/reporting-policy` | Get reporting gate + stake tier policy |
 | GET    | `curators/:address/verification` | Get proof-of-humanity status |
-| POST   | `curators/:address/verification` | Verify via Passport / World ID / mock |
+| POST   | `curators/:address/verification` | Verify your own signed-in account via Passport / World ID (mock only when it is the configured provider) |
 | GET    | `curators/leaderboard`    | Top curators by score                              |
 
 ### Data Models (Prisma)
@@ -134,7 +138,7 @@ CuratorReputation (per wallet)
 - `Dispute`: tokenId, reporterAddr, creatorAddr, status, outcome, evidenceURI, counterStake, escalatedToJuryAt, juryDeadlineAt, jurySize, juryVotesForReporter, juryVotesForCreator, juryFinalizedAt
 - `DisputeEvidence`: submitter, party (reporter/creator), evidenceURI, description
 - `DisputeJurorAssignment`: disputeId, jurorAddr, vote, assignedAt, votedAt (unique on disputeId+jurorAddr)
-- `CuratorReputation`: score, successfulFlags, rejectedFlags, totalBounties, reportsFiled, lastActiveAt, proof-of-humanity state
+- `CuratorReputation`: score, successfulFlags, rejectedFlags, totalBounties, reportsFiled, lastActiveAt, proof-of-humanity state (including the World ID nullifier, unique)
 
 ## Frontend
 
@@ -168,7 +172,7 @@ The table below captures the historical verification for the shipped slices. Pro
 
 ## Sprint 2 (Complete)
 
-- ✅ Appeal process (max 2 appeals, 2× stake, losing-party-only)
+- ✅ Appeal process (max 2 appeals, 2× stake, losing-party-only, 14-day window; payouts wait for a final ruling)
 - ✅ Indexer integration for `DisputeFiled`/`DisputeResolved`/`DisputeAppealed`/`BountyClaimed`
 - ✅ Admin dispute queue (`GET /disputes/pending`, `PATCH /:id/review`)
 - ✅ Curator leaderboard (`/disputes/leaderboard`)

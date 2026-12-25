@@ -15,6 +15,7 @@ import {
   TASTE_EDIT_MEDIUM_ENERGY_WORDS,
   TASTE_EDIT_MOODS,
 } from "../recommendations/taste_edit_vocabulary";
+import { PLACE_LEXICON } from "../descriptors/place_lexicon";
 
 /**
  * The listener layer of the AI DJ session parser (#2452).
@@ -31,7 +32,11 @@ import {
  *  - listener words for energy ("calm", "relaxing", "upbeat", "tranquille"),
  *  - activity words for mood ("gym" is Hype, "party" is Club, "to read" is Focus),
  *  - French and adjectival genre names ("classique", "jazzy", "ambiant"),
- *  - one-edit typos of genre names ("afrobaet", "techo", "hip hpo").
+ *  - one-edit typos of genre names ("afrobaet", "techo", "hip hpo"),
+ *  - "african music", regional styles ("salsa", "soukous") and places ("songs
+ *    from Senegal"), which the upload vocabulary has no entry for. They are
+ *    session genres only: `genre_families.ts` already matches them, so the
+ *    upload form, the taste profile and Crate Digger keep their vocabulary.
  * Nothing downstream changes: the session maps the result exactly as before.
  *
  * Rules that keep it honest:
@@ -141,6 +146,11 @@ export const LISTENER_LOW_ENERGY_WORDS: readonly string[] = [
   "dormir",
   "sommeil",
   "berceuse",
+  // As the French AI DJ page names the band.
+  "energie faible",
+  "faible energie",
+  "energie basse",
+  "basse energie",
 ];
 
 /**
@@ -166,10 +176,21 @@ export const LISTENER_HIGH_ENERGY_WORDS: readonly string[] = [
   "dynamiques",
   "entrainant",
   "entrainante",
+  // As the French AI DJ page names the band.
+  "energie forte",
+  "forte energie",
+  "energie haute",
+  "haute energie",
+  "energie elevee",
+  "pleine energie",
 ];
 
 /** Explicit MEDIUM energy (the taste-edit words). */
-export const LISTENER_MEDIUM_ENERGY_WORDS: readonly string[] = [...TASTE_EDIT_MEDIUM_ENERGY_WORDS];
+export const LISTENER_MEDIUM_ENERGY_WORDS: readonly string[] = [
+  ...TASTE_EDIT_MEDIUM_ENERGY_WORDS,
+  "energie moyenne",
+  "energie moderee",
+];
 
 /**
  * Words for each catalog mood. "Chill" is energy, never a mood. Hype and Club
@@ -354,6 +375,8 @@ export const LISTENER_GUARD_PHRASES: readonly string[] = [
   "apres le travail",
   "apres le boulot",
   "diner entre amis",
+  "african american",
+  "indian summer",
 ];
 
 /** Genre names a listener types that the crate vocabulary does not carry: French names and adjectival forms. */
@@ -379,6 +402,102 @@ export const LISTENER_GENRE_WORDS: Readonly<Record<string, string>> = {
   latino: "Latin",
   latina: "Latin",
   "classical music": "Classical",
+};
+
+/** Ways to ask for African music as a genre of its own ({@link PLACE_GENRE_WORDS} has the bare adjective). */
+const AFRICAN_MUSIC_WORDS: readonly string[] = [
+  "african music", "africa music", "afro music", "music from africa", "music of africa",
+  "musique africaine", "musiques africaines", "musique d'afrique", "musiques d'afrique", "musique afro",
+];
+
+/**
+ * Styles the genre families know but the upload vocabulary does not. Each keeps
+ * its own name, so "salsa" asks for salsa and not for all Latin music. A word
+ * that is also ordinary speech ("swing", "traditional", "chanson") is left out.
+ */
+export const LISTENER_STYLE_WORDS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(AFRICAN_MUSIC_WORDS.map((phrase) => [phrase, "African"])),
+  highlife: "Highlife",
+  soukous: "Soukous",
+  ndombolo: "Ndombolo",
+  "rumba congolaise": "Rumba congolaise",
+  "congolese rumba": "Rumba congolaise",
+  mbalax: "Mbalax",
+  makossa: "Makossa",
+  mandingue: "Mandingue",
+  wassoulou: "Wassoulou",
+  "coupe decale": "Coupé-Décalé",
+  gqom: "Gqom",
+  gnawa: "Gnawa",
+  "afro fusion": "Afro Fusion",
+  "afro swing": "Afro Swing",
+  zouk: "Zouk",
+  kompa: "Kompa",
+  konpa: "Kompa",
+  salsa: "Salsa",
+  bachata: "Bachata",
+  cumbia: "Cumbia",
+  merengue: "Merengue",
+  samba: "Samba",
+  dembow: "Dembow",
+  flamenco: "Flamenco",
+  fado: "Fado",
+  celtic: "Celtic",
+  celtique: "Celtic",
+  arabic: "Arabic",
+  arabe: "Arabic",
+  bebop: "Bebop",
+  grunge: "Grunge",
+  shoegaze: "Shoegaze",
+};
+
+/** The one genre a place asks for, from the families the place lexicon gives it. */
+function placeGenre(families: readonly string[]): string {
+  if (families.includes("african")) return "African";
+  return families.includes("latin") ? "Latin" : "World";
+}
+
+/** Lexicon places that are ordinary words on their own ("turkey"). "From turkey" is listed instead. */
+const AMBIGUOUS_PLACES: ReadonlySet<string> = new Set(["turkey"]);
+
+/**
+ * Places and peoples, English and French. They name a genre only when the
+ * sentence names no other: in "house from South Africa" the genre is house, and
+ * adding "African" next to it would widen the request instead of narrowing it.
+ */
+export const PLACE_GENRE_WORDS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    PLACE_LEXICON.flatMap((group) =>
+      group.terms
+        .filter((term) => !AMBIGUOUS_PLACES.has(term))
+        .map((term) => [term, placeGenre(group.families)]),
+    ),
+  ),
+  ...Object.fromEntries(
+    [
+      "africa", "african", "west african", "east african", "north african", "south african", "central african",
+      "senegalese", "malian", "nigerian", "ghanaian", "ivorian", "congolese", "cameroonian", "ethiopian", "kenyan",
+      "moroccan", "algerian", "tunisian", "egyptian", "cape verdean", "angolan", "guinean",
+      "afrique", "afrique de l'ouest", "afrique du sud", "afrique du nord", "africain", "africaine", "africains",
+      "africaines", "cote d'ivoire", "maroc", "algerie", "tunisie", "cameroun", "egypte", "ethiopie", "cap vert",
+      "senegalais", "senegalaise", "malien", "malienne", "ivoirien", "ivoirienne", "congolais", "congolaise",
+      "camerounais", "camerounaise", "ethiopien", "ethiopienne", "marocain", "marocaine", "algerien", "algerienne",
+      "tunisien", "tunisienne", "egyptien", "egyptienne", "capverdien", "capverdienne",
+    ].map((term) => [term, "African"]),
+  ),
+  ...Object.fromEntries(
+    [
+      "brazilian", "cuban", "colombian", "mexican", "argentinian", "argentine", "peruvian",
+      "bresil", "mexique", "colombie", "amerique latine", "bresilien", "bresilienne", "cubain", "cubaine",
+      "colombien", "colombienne", "mexicain", "mexicaine", "argentin",
+    ].map((term) => [term, "Latin"]),
+  ),
+  ...Object.fromEntries(
+    [
+      "indian", "turkish", "from turkey", "lebanese", "iranian", "armenian", "pakistani", "middle eastern",
+      "inde", "turquie", "liban", "moyen orient", "indien", "indienne", "libanais", "libanaise",
+    ].map((term) => [term, "World"]),
+  ),
 };
 
 /**
@@ -443,11 +562,12 @@ const GLUE_WORDS: ReadonlySet<string> = new Set([
   "make", "get", "key", "keys", "stem", "stems", "tempo", "energy", "budget", "total", "licence",
   "license", "licensed", "available", "only", "mix", "under", "max", "about", "around", "no",
   "play", "put", "can", "you", "your", "music", "playlist", "while", "when", "during", "good",
+  "from", "vibe", "vibes", "sound", "sounds", "beats", "tunes",
   // French
   "de", "du", "des", "la", "le", "les", "un", "une", "et", "ou", "en", "sur", "dans", "au", "aux",
   "pour", "faire", "avec", "quelque", "quelques", "chose", "choses", "truc", "mets", "moi", "veux", "voudrais",
   "jai", "jaimerais", "envie", "dun", "dune", "qui", "que", "musique", "musiques", "morceaux",
-  "titres", "chansons",
+  "titre", "titres", "chansons", "d", "l", "sons", "energie", "ambiance", "ambiances", "autour", "environ",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -484,6 +604,10 @@ function phraseRegex(phrase: string): RegExp {
 
 interface ListenerEffect {
   genre?: string;
+  /** A genre outside the upload vocabulary, kept under its own name. */
+  style?: string;
+  /** The genre a place asks for when nothing else names one. */
+  place?: string;
   mood?: string;
   /** An explicit energy word. */
   energy?: EnergyBand;
@@ -519,6 +643,8 @@ function buildEntries(): ListenerEntry[] {
   }
   for (const word of LISTENER_GUARD_PHRASES) add(word, { guard: true });
   for (const [word, genre] of Object.entries(LISTENER_GENRE_WORDS)) add(word, { genre });
+  for (const [word, style] of Object.entries(LISTENER_STYLE_WORDS)) add(word, { style });
+  for (const [word, place] of Object.entries(PLACE_GENRE_WORDS)) add(word, { place });
   for (const [word, genre] of Object.entries(ACCENT_ONLY_GENRE_WORDS)) add(word, { genre, accentOnly: true });
 
   // Every catalog genre and alias, but only when typed WITH an accent
@@ -643,6 +769,55 @@ interface Hit {
   start: number;
   end: number;
   effect: ListenerEffect;
+  /** Where the "no" that rules this hit out starts. */
+  negatedFrom?: number;
+}
+
+const MUSIC_CUE =
+  "(?:music|songs?|tracks?|tunes?|beats?|vibes?|sounds?|rhythms?|grooves?|drums?|percussions?|guitars?|artists?|singers?|musique|musiques|chansons?|morceaux|titres|sons|rythmes?|artistes?|chanteurs?|chanteuses?)";
+const NEGATION_BEFORE = new RegExp(
+  "(?:^|[^a-z0-9])((?:no|not|without|avoid|never|except|anything but|sans|pas|sauf|evite|jamais)" +
+    `(?:\\s+(?:any|more|too|much|the|some|of|from|in|de|du|des|la|le|les|trop|plus|${MUSIC_CUE}))*(?:\\s+d')?\\s*)$`,
+);
+const NEGATION_CARRIES_ON = /^\s*(?:or|nor|and|ou|ni|et)\s*(?:de\s+|d')?$/;
+
+/** The crate rules trim a leading "no" off what they leave unread; the sentence still has it. */
+function withLeadingNo(phrase: string, text: string): string {
+  const [sentence, piece] = [text, phrase].map((value) => foldListenerText(value).replaceAll(/\s+/g, " ").trim());
+  const at = piece ? sentence.indexOf(piece) : -1;
+  return at > 0 && /(?:^|[^a-z0-9])no $/.test(sentence.slice(0, at)) ? `no ${phrase}` : phrase;
+}
+
+/** Marks the styles and places a listener rules out: "no salsa or bachata", "sans musique africaine". */
+function markNegated(phrase: string, hits: readonly Hit[]): void {
+  const folded = foldListenerText(phrase);
+  let previous: Hit | undefined;
+  for (const hit of hits) {
+    if (!hit.effect.style && !hit.effect.place) continue;
+    const before = folded.slice(0, hit.start);
+    const negation = NEGATION_BEFORE.exec(before);
+    if (negation) hit.negatedFrom = before.length - negation[1].length;
+    else if (previous?.negatedFrom !== undefined && NEGATION_CARRIES_ON.test(folded.slice(previous.end, hit.start))) {
+      hit.negatedFrom = previous.negatedFrom;
+    }
+    previous = hit;
+  }
+}
+
+const CUE_AFTER_PLACE = new RegExp(`^\\s+${MUSIC_CUE}(?![a-z0-9])`);
+const CUE_BEFORE_PLACE = new RegExp(
+  `(?:^|[^a-z0-9])(?:from(?:\\s+the)?|${MUSIC_CUE}(?:\\s+(?:of|in|de|du|des|de la|d'|de l'))?)\\s*$`,
+);
+
+/**
+ * A place asks for music only next to a music word ("indian music", "songs from
+ * Senegal") or when the phrase says nothing else ("african"). "Mexican dinner"
+ * and "Africa by Toto" are about something else.
+ */
+function placeAsksForMusic(phrase: string, hits: readonly Hit[], place: Hit): boolean {
+  const folded = foldListenerText(phrase);
+  if (CUE_AFTER_PLACE.test(folded.slice(place.end)) || CUE_BEFORE_PLACE.test(folded.slice(0, place.start))) return true;
+  return leftoverPieces(phrase, hits.filter((hit) => !hit.effect.guard)).length === 0;
 }
 
 function scanPhrase(original: string): Hit[] {
@@ -695,7 +870,7 @@ function scanPhrase(original: string): Hit[] {
 }
 
 /** Edge glue is trimmed from a leftover piece; what remains is returned, or undefined when only glue was left. */
-function trimGlue(piece: string): string | undefined {
+function trimGlue(piece: string, keepFrom = Number.POSITIVE_INFINITY): string | undefined {
   const words = [...piece.matchAll(/[^\s,;.!?:()[\]"]+/g)].map((match) => ({
     start: match.index,
     end: match.index + match[0].length,
@@ -704,7 +879,7 @@ function trimGlue(piece: string): string | undefined {
   const isGlue = (bare: string) => bare === "" || GLUE_WORDS.has(bare) || GLUE_WORDS.has(foldListenerText(bare));
   let first = 0;
   let last = words.length - 1;
-  while (first <= last && isGlue(words[first].bare)) first += 1;
+  while (first <= last && words[first].start < keepFrom && isGlue(words[first].bare)) first += 1;
   while (last >= first && isGlue(words[last].bare)) last -= 1;
   if (first > last) return undefined;
   const text = piece
@@ -715,11 +890,13 @@ function trimGlue(piece: string): string | undefined {
   return /[a-z0-9]/i.test(text) ? text : undefined;
 }
 
-function leftoverPieces(original: string, consumed: readonly Hit[]): string[] {
+/** `negatedFrom` lists where a "no" starts, so "no salsa" is reported whole and not as "salsa". */
+function leftoverPieces(original: string, consumed: readonly Hit[], negatedFrom: readonly number[] = []): string[] {
   const pieces: string[] = [];
   let cursor = 0;
   const push = (end: number) => {
-    const piece = trimGlue(original.slice(cursor, end));
+    const negation = negatedFrom.find((start) => start >= cursor && start < end);
+    const piece = trimGlue(original.slice(cursor, end), negation === undefined ? undefined : negation - cursor);
     if (piece) pieces.push(piece);
   };
   for (const hit of consumed) {
@@ -747,17 +924,30 @@ function bandOf(range: CrateNumberRange | null | undefined): EnergyBand | null {
  * genres, moods and energy it found merged in and the words it consumed removed
  * from `unparsed`; everything else (tempo, count, keys, artists, strategy) is
  * carried over untouched. A result with nothing to read is returned unchanged.
+ * `text` is the listener's sentence, used only to see a "no" in front of a phrase.
  */
-export function readListenerWords(parsed: CrateParseResult): CrateParseResult {
+export function readListenerWords(parsed: CrateParseResult, text = ""): CrateParseResult {
   const phrases = parsed.unparsed ?? [];
   if (phrases.length === 0) return parsed;
 
-  const scanned = phrases.map((phrase) => ({ phrase, hits: scanPhrase(phrase) }));
+  const scanned = phrases.map((unread) => {
+    const phrase = withLeadingNo(unread, text);
+    const hits = scanPhrase(phrase);
+    markNegated(phrase, hits);
+    return phrase === unread || hits.some((hit) => hit.negatedFrom !== undefined)
+      ? { phrase, hits }
+      : { phrase: unread, hits: scanPhrase(unread) };
+  });
   const all = scanned.flatMap((entry) => entry.hits);
   if (all.length === 0) return parsed;
 
   const filters = parsed.filters;
   const dropped = new Set<Hit>(all.filter((hit) => hit.effect.guard));
+  for (const { phrase, hits } of scanned) {
+    for (const hit of hits) {
+      if (hit.negatedFrom !== undefined || (hit.effect.place && !placeAsksForMusic(phrase, hits, hit))) dropped.add(hit);
+    }
+  }
 
   // Energy: the crate rules win; otherwise one explicit band, else one implied band.
   const crateBand = bandOf(filters.energy);
@@ -802,12 +992,28 @@ export function readListenerWords(parsed: CrateParseResult): CrateParseResult {
     }
   }
 
+  // Styles and places are outside the crate vocabulary, so they join after its sanitizer.
+  const sessionGenres: string[] = [];
+  const addSessionGenre = (hit: Hit, genre: string) => {
+    if (sessionGenres.includes(genre)) return;
+    if (genres.length + sessionGenres.length >= CRATE_MAX_GENRES) dropped.add(hit);
+    else sessionGenres.push(genre);
+  };
+  for (const hit of all) if (hit.effect.style && !dropped.has(hit)) addSessionGenre(hit, hit.effect.style);
+  const genreNamed = genres.length + sessionGenres.length > 0;
+  for (const hit of all) {
+    if (!hit.effect.place || dropped.has(hit)) continue;
+    if (genreNamed) dropped.add(hit);
+    else addSessionGenre(hit, hit.effect.place);
+  }
+
   const next: CrateFilters = { ...filters, genres, moods, energy };
   const unparsed: string[] = [];
   const seen = new Set<string>();
   for (const { phrase, hits } of scanned) {
     const consumed = hits.filter((hit) => !dropped.has(hit));
-    const kept = consumed.length === 0 ? [phrase] : leftoverPieces(phrase, consumed);
+    const negatedFrom = hits.flatMap((hit) => hit.negatedFrom ?? []);
+    const kept = consumed.length === 0 ? [phrase] : leftoverPieces(phrase, consumed, negatedFrom);
     for (const piece of kept) {
       const key = piece.toLowerCase();
       if (seen.has(key)) continue;
@@ -816,9 +1022,10 @@ export function readListenerWords(parsed: CrateParseResult): CrateParseResult {
     }
   }
 
+  const sanitized = sanitizeCrateFilters(next).filters;
   return {
     ...parsed,
-    filters: sanitizeCrateFilters(next).filters,
+    filters: { ...sanitized, genres: [...sanitized.genres, ...sessionGenres] },
     unparsed: unparsed.slice(0, CRATE_MAX_UNPARSED),
   };
 }

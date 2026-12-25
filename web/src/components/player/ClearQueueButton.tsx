@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { usePlayer } from "../../lib/playerContext";
 import type { LocalTrack } from "../../lib/localLibrary";
 import type { QueueSource } from "../../lib/listeningSession";
@@ -37,22 +38,23 @@ export interface ClearQueueButtonViewProps {
  * chip row with Save queue / View playlist, and its Undo line wraps below.
  */
 export function ClearQueueButtonView({ clearableCount, undoCount, onClear, onUndo, compact = false }: ClearQueueButtonViewProps) {
+  const t = useTranslations("Queue");
   return <>
     {clearableCount > 0 && (
       <button
         type="button"
         className={`player-action-chip player-action-chip--available${compact ? " player-action-chip--icon" : ""}`}
         onClick={onClear}
-        aria-label={compact ? "Clear queue" : undefined}
-        title={compact ? "Clear queue: remove every track except the one playing" : "Remove every track except the one playing"}
+        aria-label={compact ? t("clear") : undefined}
+        title={compact ? t("clearHint") : t("clearTitle")}
       >
-        <ClearQueueIcon />{compact ? null : "Clear queue"}
+        <ClearQueueIcon />{compact ? null : t("clear")}
       </button>
     )}
     {undoCount !== null && (
       <p className="lc-status queue-clear-status" role="status">
-        Cleared {undoCount} {undoCount === 1 ? "track" : "tracks"} from the queue.{" "}
-        <button type="button" className="queue-clear-undo" onClick={onUndo}>Undo</button>
+        {t("cleared", { undoCount })}{" "}
+        <button type="button" className="queue-clear-undo" onClick={onUndo}>{t("undo")}</button>
       </p>
     )}
   </>;

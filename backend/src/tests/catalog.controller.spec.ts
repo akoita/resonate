@@ -242,20 +242,26 @@ describe('CatalogController', () => {
     it('defaults to 20 when limit is undefined', async () => {
       const ctrl = makeController();
       await ctrl.listPublished(undefined);
-      expect(mockCatalogService.listPublished).toHaveBeenCalledWith(20, undefined);
+      expect(mockCatalogService.listPublished).toHaveBeenCalledWith(20, undefined, { includeAiGenerated: false });
     });
 
     it('parses valid limit string to number', async () => {
       const ctrl = makeController();
       await ctrl.listPublished('5');
-      expect(mockCatalogService.listPublished).toHaveBeenCalledWith(5, undefined);
+      expect(mockCatalogService.listPublished).toHaveBeenCalledWith(5, undefined, { includeAiGenerated: false });
     });
 
     it('falls back to 20 for NaN limit', async () => {
       const ctrl = makeController();
       await ctrl.listPublished('abc');
-      expect(mockCatalogService.listPublished).toHaveBeenCalledWith(20, undefined);
+      expect(mockCatalogService.listPublished).toHaveBeenCalledWith(20, undefined, { includeAiGenerated: false });
     });
+  });
+
+  it('listPublished passes on an explicit request for AI-generated releases', async () => {
+    const ctrl = makeController();
+    await ctrl.listPublished('100', undefined, 'true');
+    expect(mockCatalogService.listPublished).toHaveBeenCalledWith(100, undefined, { includeAiGenerated: true });
   });
 
   // ===== trending / top-artists — query param handling (#1451) =====

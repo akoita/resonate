@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { QuoteLicenseKey, formatUsdcAmount, quoteEntitledNet } from './x402.quote';
+import { type QuoteLicenseKey, formatUsdcAmount, quoteEntitledNet } from './x402.quote';
 import { ZERO_PAYMENT_TOKEN } from '../payments/payment-asset-metadata';
 import { plainLicenseTerms } from '../contracts/stem_license_tier';
 import { stemSourceFacts } from '../shared/stem-source';
@@ -96,6 +96,7 @@ export function buildStemX402Receipt(input: X402ReceiptInput) {
             type: input.stemType,
             source: input.stemSource.source,
             separationModel: input.stemSource.separationModel,
+            mimeType: input.mimeType,
           })
         : null,
       endpoint: input.resource,

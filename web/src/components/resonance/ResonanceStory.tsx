@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useTranslations } from "next-intl";
 import { getReleaseTrackStreamUrl, getStemPreviewUrl, type YearRecap } from "../../lib/api";
 import { usePlayer } from "../../lib/playerContext";
 import {
@@ -12,7 +13,6 @@ import {
   type ResonanceCardKind,
   type ResonanceCardSound,
   resonanceArchetype,
-  stemLabel,
   yearDays,
 } from "../../lib/resonance";
 import { ResonanceSound } from "../../lib/resonanceSound";
@@ -24,6 +24,7 @@ import { ResonanceStoryShare } from "./ResonanceStoryShare";
 import { BRAND_MARK_SRC } from "../../lib/brand";
 import { resonanceSerif } from "../../lib/resonanceFont";
 import { libraryPlaylistHref, useResonancePlaylist } from "./useResonancePlaylist";
+import { useResonanceWords } from "./useResonanceWords";
 
 /** How long a card stays before the story moves on, in seconds. */
 const CARD_SECONDS = 7;
@@ -121,6 +122,8 @@ export function ResonanceStory({
    */
   shared?: { start: ResonanceCardKind | null };
 }) {
+  const words = useResonanceWords();
+  const t = useTranslations("Resonance");
   const cards = useMemo(() => buildResonanceCards(recap), [recap]);
   const months = useMemo(() => monthlyMinutes(recap), [recap]);
   const days = useMemo(() => yearDays(recap), [recap]);
@@ -249,9 +252,9 @@ export function ResonanceStory({
         ),
         0,
       );
-      addToast({ type: "success", title: "Playing your year", message: `${tracks.length} songs, starting with ${tracks[0].title}.` });
+      addToast({ type: "success", title: t("story.playing"), message: t("story.playingBody", { count: tracks.length, title: tracks[0].title }) });
     } catch {
-      addToast({ type: "error", title: "Couldn't play", message: "Please try again." });
+      addToast({ type: "error", title: t("story.playFailed"), message: t("story.tryAgain") });
     }
   };
 
@@ -282,11 +285,11 @@ export function ResonanceStory({
 
   const caption = (() => {
     if (!started || !soundOn) return null;
-    if (soundBlocked) return "Sound is blocked by your browser. Press the sound button to try again.";
-    if (active.kind === "track") return `Now playing: ${active.track.title} by ${active.track.artistName}`;
+    if (soundBlocked) return t("story.soundBlocked");
+    if (active.kind === "track") return t("story.nowPlaying", { title: active.track.title, artistName: active.track.artistName });
     if (active.kind === "stems" && recap.soundtrack) {
-      const layers = recap.soundtrack.stems.slice(0, Math.max(1, stemsIn)).map((stem) => stemLabel(stem.type));
-      return `Now playing: ${recap.soundtrack.title}, stem by stem. ${layers.join(", ")}${stemsIn > 0 ? " in." : "…"}`;
+      const layers = recap.soundtrack.stems.slice(0, Math.max(1, stemsIn)).map((stem) => words.stem(stem.type));
+      return t("story.nowPlayingStems", { title: recap.soundtrack.title, layers: layers.join(", "), isStemsIn: (stemsIn > 0) ? "yes" : "no" });
     }
     return null;
   })();
@@ -297,13 +300,13 @@ export function ResonanceStory({
       if (!saved) return;
       addToast({
         type: "success",
-        title: `Saved as “${saved.name}”`,
-        message: `${saved.trackCount} ${saved.trackCount === 1 ? "song" : "songs"} in your Library. Resonance keeps the list, so it stays your ${recap.year}.`,
-        actionLabel: "Open",
+        title: t("story.saved", { name: saved.name }),
+        message: t("story.savedBody", { trackCount: saved.trackCount, year: recap.year }),
+        actionLabel: t("story.open"),
         onClick: () => router.push(libraryPlaylistHref(saved.playlistId)),
       });
     } catch {
-      addToast({ type: "error", title: "Couldn't save your year", message: "Try again in a moment." });
+      addToast({ type: "error", title: t("story.saveFailed"), message: t("story.tryLater") });
     }
   };
 
@@ -312,36 +315,36 @@ export function ResonanceStory({
   const saveYearAction = !canSaveYear ? null : yearPlaylist.playlist ? (
     <span className="rz-save-year">
       <Link className="rz-button" href={libraryPlaylistHref(yearPlaylist.playlist.playlistId)}>
-        Open “{yearPlaylist.playlist.name}”
+        {t("story.openNamed", { name: yearPlaylist.playlist.name })}
       </Link>
       {yearStillOpen && (
         <button type="button" className="rz-inline-link" onClick={() => void saveYear()} disabled={yearPlaylist.busy}>
-          {yearPlaylist.busy ? "Updating…" : "Update with my latest top songs"}
+          {yearPlaylist.busy ? t("story.updating") : t("story.update")}
         </button>
       )}
     </span>
   ) : (
     <button type="button" className="rz-button" onClick={() => void saveYear()} disabled={yearPlaylist.busy}>
-      {yearPlaylist.busy ? "Saving…" : "Save as a playlist"}
+      {yearPlaylist.busy ? t("story.saving") : t("story.save")}
     </button>
   );
 
   const startActions = !started && shared ? (
     <div className="rz-start">
       <button type="button" className="rz-button rz-button-primary" onClick={() => begin(false)}>
-        <Icon name="play" /> Watch the story
+        <Icon name="play" />{" "}{t("story.watch")}
       </button>
-      <p className="rz-hint">Use the arrow keys or the arrows at the bottom to move between cards.</p>
+      <p className="rz-hint">{t("story.keysHint")}</p>
     </div>
   ) : !started ? (
     <div className="rz-start">
       <button type="button" className="rz-button rz-button-primary" onClick={() => begin(true)}>
-        <Icon name="soundOn" /> Play with sound
+        <Icon name="soundOn" />{" "}{t("story.withSound")}
       </button>
       <button type="button" className="rz-button" onClick={() => begin(false)}>
-        Play silently
+        {t("story.silent")}
       </button>
-      <p className="rz-hint">Use the arrow keys or the arrows at the bottom to move between cards.</p>
+      <p className="rz-hint">{t("story.keysHint")}</p>
     </div>
   ) : null;
 
@@ -349,10 +352,10 @@ export function ResonanceStory({
     <div className="rz-outro-actions">
       <div className="rz-outro-links">
         <Link className="rz-button rz-button-primary" href="/resonance">
-          See your own year
+          {t("story.seeYours")}
         </Link>
         <button type="button" className="rz-button" onClick={replay}>
-          Watch again
+          {t("story.again")}
         </button>
       </div>
     </div>
@@ -360,38 +363,38 @@ export function ResonanceStory({
     <div className="rz-outro-actions">
       <ResonanceSharePanel recap={recap} archetype={archetype} seed={seed} />
       <button type="button" className="rz-button rz-back" onClick={() => setSharing(false)}>
-        Back
+        {t("story.back")}
       </button>
     </div>
   ) : (
     <div className="rz-outro-actions">
       <div className="rz-outro-links">
         <button type="button" className="rz-button rz-button-primary" onClick={() => setSharing(true)}>
-          Share your year
+          {t("outro.share")}
         </button>
         {recap.listening.topTracks.some((track) => track.available) && (
           <button type="button" className="rz-button" onClick={() => void playYear()}>
-            Play your year
+            {t("playYear")}
           </button>
         )}
         {saveYearAction}
         <button type="button" className="rz-button" onClick={replay}>
-          Watch again
+          {t("story.again")}
         </button>
       </div>
       <div className="rz-outro-links">
         <Link className="rz-inline-link" href="/listening">
-          All your listening stats
+          {t("story.allStats")}
         </Link>
         {artistRecapAvailable && (
           <Link className="rz-inline-link" href="/resonance/artist">
-            Your artist recap
+            {t("story.artistRecap")}
           </Link>
         )}
       </div>
       {recap.years.length > 1 && (
         <label className="rz-year">
-          <span>Year</span>
+          <span>{t("story.year")}</span>
           <select value={recap.year} onChange={(event) => onYear(Number(event.target.value))}>
             {recap.years.map((year) => (
               <option key={year} value={year}>
@@ -434,7 +437,7 @@ export function ResonanceStory({
         className={`rz-stage is-${card.kind}`}
         role="region"
         aria-roledescription="story"
-        aria-label={shared ? `A ${recap.year} in Resonance, shared with you` : `Your ${recap.year} in Resonance`}
+        aria-label={shared ? t("story.sharedAria", { year: recap.year }) : t("story.yourAria", { year: recap.year })}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
@@ -442,8 +445,8 @@ export function ResonanceStory({
           {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG mark */}
           <img className="rz-mark" src={BRAND_MARK_SRC} alt="" width={28} height={28} />
           <span className="rz-brand">
-            Resonance <strong>{recap.year}</strong>
-            {started && <span className="rz-brand-chapter"> · {card.label}</span>}
+            {t.rich("story.brand", { year: recap.year, strong: (chunks) => <strong>{chunks}</strong> })}
+            {started && <span className="rz-brand-chapter"> · {t(`card.${card.kind}`)}</span>}
           </span>
           {started && (
             <span className="rz-counter" aria-hidden="true">
@@ -458,9 +461,9 @@ export function ResonanceStory({
                 setPaused(true);
                 setStorySharing(true);
               }}
-              aria-label="Share this story"
+              aria-label={t("story.shareStory")}
               aria-haspopup="dialog"
-              title="Share this story"
+              title={t("story.shareStory")}
             >
               <Icon name="share" />
             </button>
@@ -473,8 +476,8 @@ export function ResonanceStory({
                   className="rz-icon-button"
                   onClick={toggleSound}
                   aria-pressed={soundOn}
-                  aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
-                  title={soundOn ? "Sound off (M)" : "Sound on (M)"}
+                  aria-label={soundOn ? t("story.soundOff") : t("story.soundOn")}
+                  title={soundOn ? t("story.soundOffKey") : t("story.soundOnKey")}
                 >
                   <Icon name={soundOn ? "soundOn" : "soundOff"} />
                 </button>
@@ -484,15 +487,15 @@ export function ResonanceStory({
                   type="button"
                   className="rz-icon-button"
                   onClick={() => setPaused((value) => !value)}
-                  aria-label={paused ? "Resume the story" : "Pause the story"}
-                  title={paused ? "Resume (Space)" : "Pause (Space)"}
+                  aria-label={paused ? t("story.resume") : t("story.pause")}
+                  title={paused ? t("story.resumeKey") : t("story.pauseKey")}
                 >
                   <Icon name={paused ? "play" : "pause"} />
                 </button>
               )}
             </>
           )}
-          <Link className="rz-icon-button" href={shared ? "/" : "/listening"} aria-label={shared ? "Open Resonate" : "Close Resonance"}>
+          <Link className="rz-icon-button" href={shared ? "/" : "/listening"} aria-label={shared ? t("story.openResonate") : t("story.close")}>
             <Icon name="close" />
           </Link>
         </div>
@@ -501,16 +504,16 @@ export function ResonanceStory({
           key={`${recap.year}-${index}`}
           className={`rz-card is-${direction}`}
           aria-roledescription="slide"
-          aria-label={`${index + 1} of ${cards.length}: ${card.label}`}
+          aria-label={t("story.cardOf", { index: index + 1, count: cards.length, label: t(`card.${card.kind}`) })}
         >
           <ResonanceCardContent kind={card.kind} ctx={ctx} />
         </section>
 
         {started && index > 0 && (
-          <button type="button" className="rz-tap rz-tap-prev" onClick={() => go(index - 1)} aria-label="Previous card" tabIndex={-1} />
+          <button type="button" className="rz-tap rz-tap-prev" onClick={() => go(index - 1)} aria-label={t("story.previous")} tabIndex={-1} />
         )}
         {started && !last && (
-          <button type="button" className="rz-tap rz-tap-next" onClick={() => go(index + 1)} aria-label="Next card" tabIndex={-1} />
+          <button type="button" className="rz-tap rz-tap-next" onClick={() => go(index + 1)} aria-label={t("story.next")} tabIndex={-1} />
         )}
 
         {started && (
@@ -520,7 +523,7 @@ export function ResonanceStory({
               className="rz-icon-button"
               onClick={() => go(index - 1)}
               disabled={index === 0}
-              aria-label="Previous card"
+              aria-label={t("story.previous")}
             >
               <Icon name="prev" />
             </button>
@@ -541,7 +544,7 @@ export function ResonanceStory({
               type="button"
               className="rz-icon-button"
               onClick={() => (last ? replay() : go(index + 1))}
-              aria-label={last ? "Watch again" : "Next card"}
+              aria-label={last ? t("story.again") : t("story.next")}
             >
               <Icon name={last ? "replay" : "next"} />
             </button>
@@ -552,7 +555,7 @@ export function ResonanceStory({
           <ResonanceStoryShare
             recap={recap}
             kind={card.kind}
-            label={card.label}
+            label={t(`card.${card.kind}`)}
             seed={seed}
             onClose={() => {
               setStorySharing(false);
@@ -563,7 +566,7 @@ export function ResonanceStory({
         )}
 
         <p className="visually-hidden" aria-live="polite">
-          {started ? `Card ${index + 1} of ${cards.length}: ${card.label}` : ""}
+          {started ? t("story.cardLive", { index: index + 1, count: cards.length, label: t(`card.${card.kind}`) }) : ""}
         </p>
         <p className={`rz-caption${caption ? " is-visible" : ""}`} role="status">
           {caption ? (

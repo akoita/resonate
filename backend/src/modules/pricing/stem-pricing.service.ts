@@ -1,3 +1,5 @@
+import { checkCompositionClearanceForStem } from "../composition/composition-clearance";
+import { compositionRefusalBody } from "../composition/composition-clearance.policy";
 import {
   ConflictException,
   Injectable,
@@ -6,7 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "../../db/prisma";
-import { calculatePrice, PricingInput } from "../../pricing/pricing";
+import { calculatePrice, type PricingInput } from "../../pricing/pricing";
 import { resolveStemSource, type StemSourceValue } from "../shared/stem-source";
 import {
   FULLY_AI_NOT_PAID_REFUSAL,
@@ -388,7 +390,7 @@ export class StemPricingService {
   private async validateCurrentStemForPricing(stemId: string): Promise<void> {
     const stem = await prisma.stem.findUnique({
       where: { id: stemId },
-      select: { isCurrent: true, track: { select: { aiDisclosureLevel: true } } },
+      select: { isCurrent: true, trackId: true, track: { select: { aiDisclosureLevel: true } } },
     });
 
     if (!stem) {
@@ -402,6 +404,12 @@ export class StemPricingService {
     // ADR-BM-5 amendment (2026-12-05): fully AI-generated music is never sold.
     if (!isEarningEligible(stem.track?.aiDisclosureLevel)) {
       throw new ForbiddenException(FULLY_AI_NOT_PAID_REFUSAL);
+    }
+    // #3009: a price offers licences to reuse the song, which everyone who
+    // owns it must have agreed to.
+    const clearance = await checkCompositionClearanceForStem(stemId);
+    if (!clearance.cleared) {
+      throw new ForbiddenException(compositionRefusalBody(clearance));
     }
   }
 

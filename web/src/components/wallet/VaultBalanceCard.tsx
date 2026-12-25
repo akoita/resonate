@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { WalletRecord } from "../../lib/api";
 import { getExplorerAddressUrl } from "../../lib/explorer";
 
@@ -9,6 +10,7 @@ type VaultBalanceCardProps = {
 };
 
 export default function VaultBalanceCard({ wallet, address }: VaultBalanceCardProps) {
+    const t = useTranslations("Wallet");
     const shortAddr = (addr: string | null | undefined) =>
         addr ? `${addr.slice(0, 8)}...${addr.slice(-6)}` : "N/A";
     const explorerAddressUrl = getExplorerAddressUrl(address);
@@ -21,14 +23,14 @@ export default function VaultBalanceCard({ wallet, address }: VaultBalanceCardPr
                         <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
                         <line x1="1" y1="10" x2="23" y2="10" />
                     </svg>
-                    Account Details
+                    {t("account.details")}
                 </span>
             </div>
 
             {/* Meta Grid */}
             <div className="vault-meta-grid" style={{ marginTop: "var(--space-3)" }}>
                 <div className="vault-meta-item" style={{ gridColumn: "1 / -1" }}>
-                    <span className="vault-meta-label">Smart Account</span>
+                    <span className="vault-meta-label">{t("account.smartAccount")}</span>
                     <span className="vault-meta-value">
                         {address && explorerAddressUrl ? (
                             <a
@@ -50,26 +52,26 @@ export default function VaultBalanceCard({ wallet, address }: VaultBalanceCardPr
                 </div>
 
                 <div className="vault-meta-item">
-                    <span className="vault-meta-label">Entry Point</span>
+                    <span className="vault-meta-label">{t("account.entryPoint")}</span>
                     <span className="vault-meta-value">{shortAddr(wallet?.entryPoint)}</span>
                 </div>
 
                 <div className="vault-meta-item">
-                    <span className="vault-meta-label">Factory</span>
+                    <span className="vault-meta-label">{t("account.factory")}</span>
                     <span className="vault-meta-value">{shortAddr(wallet?.factory)}</span>
                 </div>
 
                 <div className="vault-meta-item">
-                    <span className="vault-meta-label">Paymaster</span>
+                    <span className="vault-meta-label">{t("account.paymaster")}</span>
                     <span className="vault-meta-value">
-                        {wallet?.paymaster ? "Pimlico (Sponsored)" : "Self-funded"}
+                        {wallet?.paymaster ? t("account.sponsored") : t("account.selfFunded")}
                     </span>
                 </div>
 
                 <div className="vault-meta-item">
-                    <span className="vault-meta-label">Bundler</span>
+                    <span className="vault-meta-label">{t("account.bundler")}</span>
                     <span className="vault-meta-value">
-                        {wallet?.bundler?.includes("pimlico") ? "Pimlico" : shortAddr(wallet?.bundler)}
+                        {wallet?.bundler?.includes("pimlico") ? t("account.pimlico") : shortAddr(wallet?.bundler)}
                     </span>
                 </div>
             </div>

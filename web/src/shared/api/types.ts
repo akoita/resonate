@@ -339,6 +339,8 @@ export type PublicPlaylistTrack = {
   catalogTrackId: string | null;
   releaseId: string | null;
   playable: boolean;
+  /** The track's AI declaration; null for local files, absent on older responses. */
+  aiDisclosure?: AiDisclosure | null;
   /**
    * Why the entry is (not) playable (#1793). Absent on older responses, in
    * which case `playable` alone decides.
@@ -416,7 +418,12 @@ export type ArtistProfile = {
   website?: string | null;
   socialLinks?: ArtistSocialLinks | null;
   remixConsent?: ArtistRemixConsent | null;
+  /** Whose music the account uploads. Only the owner's own view carries it; null when never answered. */
+  uploadsFor?: ArtistUploadsFor | null;
 };
+
+/** "own": the account is the artist. "managed": a manager or label credits each release's artist. */
+export type ArtistUploadsFor = "own" | "managed";
 
 export type ArtistRemixConsent = "allowed" | "disabled";
 
@@ -424,6 +431,7 @@ export type ArtistSettingsResponse = {
   schemaVersion: "artist-settings/v1";
   artistId: string;
   remixConsent: ArtistRemixConsent;
+  uploadsFor: ArtistUploadsFor | null;
   updatedAt: string;
 };
 
@@ -1652,7 +1660,8 @@ export type UploadAllowance = {
 };
 
 /** #1968: private follow state of the signed-in listener; there is no public follower count. */
-export type ArtistFollowStatus = { following: boolean };
+/** `own`: the caller owns or manages this profile, so there is nothing to follow. */
+export type ArtistFollowStatus = { following: boolean; own?: true };
 
 /** Where the listener was when they followed; only used if it belongs to the artist. */
 export type ArtistFollowContext = {
@@ -2295,6 +2304,8 @@ export type TasteMemorySettings = {
   socialMatchingEnabled: boolean;
   citySceneDiscoveryEnabled: boolean;
   agentPlaybackTrainingEnabled: boolean;
+  /** Home and the catalog list fully AI-generated releases. Older servers omit it. */
+  showAiGeneratedMusic?: boolean;
   recommendationExplanationPreference: "compact" | "balanced" | "detailed";
   resetAt: string | null;
 };
@@ -3911,8 +3922,49 @@ export type APILibraryTrack = {
   purchaseDate?: string | null;
   isOwned?: boolean;
   previewUrl?: string | null;
+  /** Local files only: the listener's private online copy, when they made one (#3081). */
+  onlineCopy?: PersonalUpload | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Where a file the listener put online stands. */
+/** A song the listener brought themselves that its artist released on Resonate. */
+export type CatalogMatch = {
+  /** The listener's own library row. */
+  trackId: string;
+  catalogTrackId: string;
+  releaseId: string;
+  title: string;
+  artist: string;
+  releaseTitle: string;
+};
+
+export type PersonalUploadStatus = "uploading" | "processing" | "ready" | "failed";
+
+/** A private online copy of one of the listener's own files (#3081). */
+export type PersonalUpload = {
+  id: string;
+  /** The library row the copy belongs to. */
+  trackId: string;
+  status: PersonalUploadStatus;
+  failureCode: string | null;
+  durationSeconds: number;
+  partBytes: number;
+  partCount: number;
+  receivedParts: number;
+  /** Signed path on the API, readable without a session. */
+  artworkUrl: string | null;
+};
+
+export type PersonalUploadOverview = {
+  enabled: boolean;
+  usedSeconds: number;
+  limitSeconds: number;
+  maxFileBytes: number;
+  maxTrackSeconds: number;
+  extensions: string[];
+  uploads: PersonalUpload[];
 };
 
 /** A MusicBrainz release offered by "Look up details" in Edit album (#2538). */
@@ -4792,6 +4844,34 @@ export interface AdminSupportRequest {
   replyTo: string | null;
   createdAt: string;
   statusChangedAt: string | null;
+  kind: SupportKind;
+  feeling: FeedbackFeeling | null;
+  /** The page's route, such as `/release/[id]`: never which release. */
+  page: string | null;
+  appVersion: string | null;
+  moment: FeedbackMoment | null;
+  hasScreenshot: boolean;
+}
+
+/** "Tell us" feedback (#3034) shares the support queue as its own kind. */
+export type SupportKind = "request" | "feedback";
+export type FeedbackFeeling = "love" | "confusing" | "broken";
+export type FeedbackMoment = "dj_session" | "release_live";
+
+export interface FeedbackInput {
+  feeling: FeedbackFeeling;
+  message: string;
+  page: string;
+  appVersion: string;
+  moment?: FeedbackMoment;
+  screenshot: File | null;
+}
+
+export interface AdminSupportList {
+  requests: AdminSupportRequest[];
+  counts: Record<SupportRequestStatus, number>;
+  /** Feedback only: how many each page received. */
+  pages: Array<{ page: string; count: number }>;
 }
 
 // ============ Email notices (#2169) ============
@@ -4879,6 +4959,11 @@ export type AdminAuditAction =
   | "entitlement_grant.created"
   | "entitlement_grant.revoked"
   | "dmca.reports_viewed"
+  | "disputes.queue_viewed"
+  | "dispute.review_started"
+  | "dispute.resolved"
+  | "dispute.escalated_to_jury"
+  | "dispute.jury_finalized"
   | "dmca.report_resolved"
   | "trust.artist_verified"
   | "trust.upload_limits_changed"
@@ -4970,6 +5055,7 @@ export type AdminAuditAction =
   | "remix_watermark.evidence_attached"
   | "support.requests_viewed"
   | "support.request_status_changed"
+  | "support.screenshot_viewed"
   | "preview_measures.viewed"
   | "composition.usage_exported"
   | "composition.support_viewed";
@@ -5716,6 +5802,11 @@ export type ListeningRecent = {
   schemaVersion: string;
   recording: boolean;
   items: RecentPlayItem[];
+  /** Pages opened on any device (`RecentView` entries). Absent from an older backend. */
+  pages?: unknown[];
+  /** Last Clear or taste reset; hides everything up to it, plays included. */
+  clearedAt?: string | null;
+  serverTime?: string;
 };
 
 export type TrustTier = {

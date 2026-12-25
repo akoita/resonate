@@ -1,6 +1,6 @@
 import { trackByUser } from "../modules/shared/rate_limits";
 import {
-  RateLimitRedisClient,
+  type RateLimitRedisClient,
   RedisRateLimitStorage,
   rateLimitStoreKind,
 } from "../modules/shared/rate_limit_storage";

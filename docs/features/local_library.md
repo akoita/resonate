@@ -9,9 +9,10 @@
 
 Listeners can add folders of their own music and use those files in their
 library, playlists and queue next to Resonate tracks. A local file is private
-and **device-only**: it plays only on the device where its folder was added,
-it is never uploaded or copied, and it never behaves like a release. Putting
-music on Resonate for others stays an artist operation (release upload).
+and stays on the device where its folder was added, unless the listener asks
+for a [private online copy](personal_uploads.md) to play it on their other
+devices. Either way it never behaves like a release. Putting music on Resonate
+for others stays an artist operation (release upload).
 
 ## Who it's for
 
@@ -37,12 +38,15 @@ music on Resonate for others stays an artist operation (release upload).
 - **Playing.** `resolveTrackPlayback()` returns a URL or a reason:
   `other_device`, `needs_permission` (browser read permission lapsed after a
   restart; pressing play asks again) or `missing` (moved, renamed, deleted).
-  The player shows a message for each. Only a few object URLs are kept alive.
+  With a [private online copy](personal_uploads.md) it plays from that copy in
+  all three cases, and adds `preparing` and `unreachable`. The player shows a
+  message for each. Only a few object URLs are kept alive.
 - **Across devices.** The library list follows the account; the audio does
   not. A file plays on any device that can reach it: adding a folder there
   links every row whose path inside the folder and size match (or file name
   and size, for a parent or subfolder), and those rows become playable on that
-  device. Rows with no link on this device resolve to `available: false`.
+  device. Rows with neither a link on this device nor an online copy that is
+  ready resolve to `available: false`.
   They are **hidden by default**; *Show them greyed out* (in the library
   notice, and *Show files that are not on this device* in Settings › Library,
   stored per device as `showUnreachableFiles`) shows them greyed out as
@@ -204,5 +208,6 @@ section of Settings explains this; the rest of Settings works.
 
 ## Related
 
+- [Your own music on every device](personal_uploads.md)
 - [Removing music from My Library](library_removal.md)
 - [Public Playlists](public_playlists.md)

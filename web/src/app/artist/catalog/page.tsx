@@ -3,6 +3,7 @@
 import { formatRightsRoute } from "../../../lib/rightsRoute";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import AuthGate from "../../../components/auth/AuthGate";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import { getArtistMe, getMyManagement, listMyReleases, type ArtistProfile, type Release, type Track } from "../../../lib/api";
@@ -28,12 +29,14 @@ import {
   withdrawConfirmMessage,
   withdrawConfirmTitle,
 } from "./releaseAvailability";
+import type { Translator } from "../../../i18n/translator";
+import { useKnownText } from "../../../i18n/CatalogProvider";
 
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; artist: ArtistProfile | null; releases: Release[] }
   | { status: "no-artist" }
-  | { status: "error"; message: string };
+  | { status: "error" };
 
 type CatalogTab = "releases" | "tracks";
 
@@ -45,6 +48,7 @@ type TrackRow = {
 const DAY_OPTIONS = [7, 30, 90] as const;
 
 export default function ArtistCatalogPage() {
+  const t = useTranslations("ArtistCatalog");
   const { token } = useAuth();
   const { addToast } = useToast();
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -79,9 +83,11 @@ export default function ArtistCatalogPage() {
               : prev,
           );
         },
-      }),
-    [token, addToast, requestGate],
+      }, t),
+    [token, addToast, requestGate, t],
   );
+
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const refreshCatalog = useCallback(async () => {
     if (!token || loadedTokenRef.current !== token) return;
@@ -172,12 +178,8 @@ export default function ArtistCatalogPage() {
         setOwnerReleaseIds(new Set(management?.ownedReleases.map((release) => release.id) ?? []));
         setState({ status: "ready", artist, releases: sortedReleases });
       } catch (error) {
-        if (isCurrentRequest()) {
-          setState({
-            status: "error",
-            message: error instanceof Error ? error.message : "Unable to load catalog.",
-          });
-        }
+        console.error("Failed to load the artist catalog:", error);
+        if (isCurrentRequest()) setState({ status: "error" });
       }
     }
 
@@ -187,7 +189,7 @@ export default function ArtistCatalogPage() {
       requestGate.invalidate();
       if (loadedTokenRef.current === token) loadedTokenRef.current = null;
     };
-  }, [requestGate, token]);
+  }, [requestGate, token, loadAttempt]);
 
   useEffect(() => {
     releasesRef.current = state.status === "ready" ? state.releases : [];
@@ -216,24 +218,24 @@ export default function ArtistCatalogPage() {
   }, [refreshCatalog, state.status, token]);
 
   return (
-    <AuthGate title="Sign in to view artist catalog.">
+    <AuthGate title={t("signIn")}>
       <main className="analytics-container" style={{ padding: "4px 0" }}>
         <header className="analytics-header-section">
           <div className="analytics-title-row">
             <div>
-              <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", opacity: 0.5, margin: "0 0 4px" }}>
-                Artist Catalog
+              <p className="artist-analytics-eyebrow" style={{ fontSize: "12px", margin: "0 0 4px" }}>
+                {t("title")}
               </p>
               <h1 style={{ margin: 0 }}>
-                {state.status === "ready" ? state.artist?.displayName ?? "Managed Catalog" : "Managed Catalog"}
+                {state.status === "ready" ? state.artist?.displayName ?? t("managed") : t("managed")}
               </h1>
             </div>
             <div className="artist-catalog-actions" style={{ display: "flex", gap: "12px" }}>
               <Link href="/artist/management" className="wallet-connect-btn" style={{ padding: "8px 20px" }}>
-                Manage access
+                {t("manageAccess")}
               </Link>
               <Link href="/artist/upload" className="wallet-connect-btn" style={{ padding: "8px 20px" }}>
-                Upload
+                {t("upload")}
               </Link>
               <Link
                 href="/artist/analytics"
@@ -245,16 +247,17 @@ export default function ArtistCatalogPage() {
                   color: "var(--r-on-surface)",
                 }}
               >
-                Analytics
+                {t("analytics")}
               </Link>
             </div>
           </div>
         </header>
 
         {state.status === "loading" ? <LoadingCatalog /> : null}
-        {state.status === "error" ? <ErrorCatalog message={state.message} /> : null}
+        {state.status === "error" ? <ErrorCatalog onRetry={() => setLoadAttempt((attempt) => attempt + 1)} /> : null}
         {state.status === "no-artist" ? <NoArtistCatalog /> : null}
-        {state.status === "ready" ? (
+        {state.status === "ready" && state.releases.length === 0 ? <EmptyCatalog /> : null}
+        {state.status === "ready" && state.releases.length > 0 ? (
           <ReadyCatalog
             releases={state.releases}
             ownerReleaseIds={ownerReleaseIds}
@@ -270,10 +273,10 @@ export default function ArtistCatalogPage() {
 
         <ConfirmDialog
           isOpen={pendingWithdrawal !== null}
-          title={pendingWithdrawal ? withdrawConfirmTitle(pendingWithdrawal) : ""}
-          message={pendingWithdrawal ? withdrawConfirmMessage(pendingWithdrawal) : ""}
-          confirmLabel={WITHDRAW_CONFIRM_CONFIRM_LABEL}
-          cancelLabel={WITHDRAW_CONFIRM_CANCEL_LABEL}
+          title={pendingWithdrawal ? withdrawConfirmTitle(pendingWithdrawal, t) : ""}
+          message={pendingWithdrawal ? withdrawConfirmMessage(pendingWithdrawal, t) : ""}
+          confirmLabel={t(WITHDRAW_CONFIRM_CONFIRM_LABEL)}
+          cancelLabel={t(WITHDRAW_CONFIRM_CANCEL_LABEL)}
           variant="warning"
           onConfirm={async () => {
             if (!pendingWithdrawal) return;
@@ -310,6 +313,8 @@ function ReadyCatalog({
   onWithdraw: (release: Release) => void;
   onRestore: (release: Release) => void;
 }) {
+  const t = useTranslations("ArtistCatalog");
+  const tLabels = useTranslations("Labels");
   const tracks = useMemo(() => flattenTracks(releases), [releases]);
   const filteredReleases = useMemo(() => filterReleases(releases, query), [releases, query]);
   const filteredTracks = useMemo(() => filterTracks(tracks, query), [tracks, query]);
@@ -318,37 +323,37 @@ function ReadyCatalog({
 
   return (
     <>
-      <section className="artist-catalog-summary" aria-label="Managed catalog summary">
-        <CatalogMetric label="Releases" value={releases.length} detail={`${readyCount} ready`} />
-        <CatalogMetric label="Tracks" value={tracks.length} detail={`${stemCount} resources`} />
-        <CatalogMetric label="Rights ready" value={countMarketplaceReady(releases)} detail="marketplace route" />
-        <CatalogMetric label="Latest" value={formatRelativeDate(latestReleaseTime(releases))} detail="catalog update" />
+      <section className="artist-catalog-summary" aria-label={t("summary")}>
+        <CatalogMetric label={t("releases")} value={releases.length} detail={t("readyCount", { count: readyCount })} />
+        <CatalogMetric label={t("tracks")} value={tracks.length} detail={t("resourceCount", { count: stemCount })} />
+        <CatalogMetric label={t("rightsReady")} value={countMarketplaceReady(releases)} detail={t("marketRoute")} />
+        <CatalogMetric label={t("latest")} value={formatRelativeDate(latestReleaseTime(releases), t, tLabels)} detail={t("catalogUpdate")} />
       </section>
 
-      <section className="artist-catalog-controls" aria-label="Catalog controls" style={{ display: "flex", gap: "16px", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", margin: "12px 0 4px" }}>
+      <section className="artist-catalog-controls" aria-label={t("controls")} style={{ display: "flex", gap: "16px", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", margin: "12px 0 4px" }}>
         <div className="artist-catalog-search" style={{ border: "1px solid rgba(255,255,255,0.06)", borderRadius: "20px", display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", background: "rgba(255,255,255,0.02)", width: "380px" }}>
           <span className="ms-icon" style={{ opacity: 0.4 }} aria-hidden>search</span>
           <input
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search releases, tracks, status..."
+            placeholder={t("search")}
             style={{ background: "transparent", border: "none", outline: "none", color: "var(--r-on-surface)", fontSize: "14px", width: "100%" }}
           />
         </div>
-        <div className="date-selector-pill-row" aria-label="Catalog view">
+        <div className="date-selector-pill-row" aria-label={t("view")}>
           <button
             type="button"
             className={`date-selector-pill ${tab === "releases" ? "active" : ""}`}
             onClick={() => onTabChange("releases")}
           >
-            Releases
+            {t("releases")}
           </button>
           <button
             type="button"
             className={`date-selector-pill ${tab === "tracks" ? "active" : ""}`}
             onClick={() => onTabChange("tracks")}
           >
-            Tracks
+            {t("tracks")}
           </button>
         </div>
       </section>
@@ -356,8 +361,8 @@ function ReadyCatalog({
       {tab === "releases" ? (
         <div className="premium-table-wrapper">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-            <h2 style={{ margin: 0, fontSize: "18px" }}>Releases</h2>
-            <div className="chart-card-header-badge">{filteredReleases.length} shown</div>
+            <h2 style={{ margin: 0, fontSize: "18px" }}>{t("releases")}</h2>
+            <div className="chart-card-header-badge">{t("shownReleases", { count: filteredReleases.length })}</div>
           </div>
           <ReleaseInventory
             releases={filteredReleases}
@@ -370,8 +375,8 @@ function ReadyCatalog({
       ) : (
         <div className="premium-table-wrapper">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-            <h2 style={{ margin: 0, fontSize: "18px" }}>Tracks</h2>
-            <div className="chart-card-header-badge">{filteredTracks.length} shown</div>
+            <h2 style={{ margin: 0, fontSize: "18px" }}>{t("tracks")}</h2>
+            <div className="chart-card-header-badge">{t("shownTracks", { count: filteredTracks.length })}</div>
           </div>
           <TrackInventory rows={filteredTracks} />
         </div>
@@ -437,7 +442,7 @@ function ArtworkThumbnail({ src, title, fallbackChar }: { src?: string | null; t
         alignItems: "center",
         justifyContent: "center",
         fontSize: "14px",
-        color: "rgba(255, 255, 255, 0.4)",
+        color: "var(--r-on-surface-muted)",
       }}
     >
       {fallbackChar}
@@ -458,22 +463,24 @@ function ReleaseInventory({
   onWithdraw: (release: Release) => void;
   onRestore: (release: Release) => void;
 }) {
+  const t = useTranslations("ArtistCatalog");
+  const tLabels = useTranslations("Labels");
   if (releases.length === 0) {
-    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>No releases match this search query.</p>;
+    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>{t("noReleases")}</p>;
   }
 
   return (
     <table className="premium-table">
       <thead>
         <tr>
-          <th>Release</th>
-          <th>Credit</th>
-          <th>Status</th>
-          <th style={{ textAlign: "right" }}>Tracks</th>
-          <th style={{ textAlign: "right" }}>Resources</th>
-          <th>Rights</th>
-          <th>Updated</th>
-          <th>Streaming</th>
+          <th>{t("column.release")}</th>
+          <th>{t("column.credit")}</th>
+          <th>{t("column.status")}</th>
+          <th style={{ textAlign: "right" }}>{t("column.tracks")}</th>
+          <th style={{ textAlign: "right" }}>{t("column.resources")}</th>
+          <th>{t("column.rights")}</th>
+          <th>{t("column.updated")}</th>
+          <th>{t("column.streaming")}</th>
         </tr>
       </thead>
       <tbody>
@@ -488,7 +495,7 @@ function ReleaseInventory({
                 <AiDisclosureBadge disclosure={release.aiDisclosure} />
               </div>
             </td>
-            <td>{release.primaryArtist || release.artist?.displayName || "Unknown"}</td>
+            <td>{release.primaryArtist || release.artist?.displayName || t("unknown")}</td>
             <td>
               {isWithdrawnRelease(release) ? (
                 <ReleaseWithdrawnMarker release={release} />
@@ -499,14 +506,14 @@ function ReleaseInventory({
             <td className="premium-table-cell-mono" style={{ textAlign: "right" }}>{formatNumber(release.tracks?.length ?? 0)}</td>
             <td className="premium-table-cell-mono" style={{ textAlign: "right" }}>{formatNumber(releaseResourceCount(release))}</td>
             <td><RightsBadge route={release.rightsRoute} /></td>
-            <td className="premium-table-cell-mono">{formatRelativeDate(releaseTime(release))}</td>
+            <td className="premium-table-cell-mono">{formatRelativeDate(releaseTime(release), t, tLabels)}</td>
             <td>
               {ownerReleaseIds.has(release.id) ? <ReleaseAvailabilityActions
                 release={release}
                 busy={busyReleaseId === release.id}
                 onWithdraw={onWithdraw}
                 onRestore={onRestore}
-              /> : <span className="analytics-muted">View only</span>}
+              /> : <span className="analytics-muted">{t("viewOnly")}</span>}
             </td>
           </tr>
         ))}
@@ -516,20 +523,21 @@ function ReleaseInventory({
 }
 
 function TrackInventory({ rows }: { rows: TrackRow[] }) {
+  const t = useTranslations("ArtistCatalog");
   if (rows.length === 0) {
-    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>No tracks match this search query.</p>;
+    return <p className="analytics-muted" style={{ textAlign: "center", padding: "40px 0", opacity: 0.5 }}>{t("noTracks")}</p>;
   }
 
   return (
     <table className="premium-table">
       <thead>
         <tr>
-          <th>Track</th>
-          <th>Release</th>
-          <th>Credit</th>
-          <th>Status</th>
-          <th style={{ textAlign: "right" }}>Resources</th>
-          <th>Rights</th>
+          <th>{t("column.track")}</th>
+          <th>{t("column.release")}</th>
+          <th>{t("column.credit")}</th>
+          <th>{t("column.status")}</th>
+          <th style={{ textAlign: "right" }}>{t("column.resources")}</th>
+          <th>{t("column.rights")}</th>
         </tr>
       </thead>
       <tbody>
@@ -545,7 +553,7 @@ function TrackInventory({ rows }: { rows: TrackRow[] }) {
               </div>
             </td>
             <td>{release.title}</td>
-            <td>{track.artist || release.primaryArtist || release.artist?.displayName || "Unknown"}</td>
+            <td>{track.artist || release.primaryArtist || release.artist?.displayName || t("unknown")}</td>
             <td><StatusPill status={track.processingStatus || release.status} /></td>
             <td className="premium-table-cell-mono" style={{ textAlign: "right" }}>{formatNumber(track.stems?.length ?? 0)}</td>
             <td><RightsBadge route={track.rightsRoute || release.rightsRoute} /></td>
@@ -557,6 +565,7 @@ function TrackInventory({ rows }: { rows: TrackRow[] }) {
 }
 
 function StatusPill({ status }: { status?: string | null }) {
+  const t = useTranslations("ArtistCatalog");
   const norm = status?.toLowerCase();
   let badgeClass = "pending";
   if (norm === "ready" || norm === "published" || norm === "complete") {
@@ -564,43 +573,58 @@ function StatusPill({ status }: { status?: string | null }) {
   } else if (norm === "failed" || norm === "blocked") {
     badgeClass = "slashed";
   }
-  return <span className={`status-capsule-badge ${badgeClass}`} style={{ fontSize: "10px", padding: "2px 8px" }}>{formatStatus(status)}</span>;
+  return <span className={`status-capsule-badge ${badgeClass}`} style={{ fontSize: "10px", padding: "2px 8px" }}>{formatStatus(status, t)}</span>;
 }
 
 function RightsBadge({ route }: { route?: string | null }) {
-  return <span className="status-capsule-badge inactive" style={{ fontSize: "10px", padding: "2px 8px" }}>{formatRightsRoute(route)}</span>;
+  const say = useKnownText();
+  return <span className="status-capsule-badge inactive" style={{ fontSize: "10px", padding: "2px 8px" }}>{say(formatRightsRoute(route))}</span>;
 }
 
 function LoadingCatalog() {
+  const t = useTranslations("ArtistCatalog");
   return (
     <div className="analytics-skeleton" style={{ padding: "80px", textAlign: "center", opacity: 0.5 }}>
       <span className="aid-spinner" style={{ marginBottom: "16px" }} />
-      <div>Loading managed catalog inventory…</div>
+      <div>{t("loading")}</div>
     </div>
   );
 }
 
-function ErrorCatalog({ message }: { message: string }) {
+/** A new artist's first visit: nothing to search or count yet, one thing to do. */
+function EmptyCatalog() {
+  const t = useTranslations("ArtistCatalog");
+  return (
+    <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>{t("emptyTitle")}</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 0" }}>{t("emptyBody")}</p>
+      <Link className="wallet-connect-btn" href="/artist/upload" style={{ display: "inline-block", marginTop: "16px", padding: "8px 24px" }}>
+        {t("emptyUpload")}
+      </Link>
+    </section>
+  );
+}
+
+function ErrorCatalog({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations("ArtistCatalog");
+  const tCommon = useTranslations("Common");
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }} role="alert">
-      <p style={{ color: "var(--r-error)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        Catalog Unavailable
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Could not load managed catalog</h2>
-      <p style={{ opacity: 0.6, fontSize: "13px", margin: "8px 0" }}>{message}</p>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>{t("unavailableTitle")}</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 16px" }}>{t("unavailableBody")}</p>
+      <button type="button" className="wallet-connect-btn" style={{ padding: "8px 24px" }} onClick={onRetry}>{tCommon("tryAgain")}</button>
     </section>
   );
 }
 
 function NoArtistCatalog() {
+  const t = useTranslations("ArtistCatalog");
   return (
     <section className="premium-table-wrapper" style={{ textAlign: "center", padding: "40px" }}>
-      <p style={{ color: "var(--r-primary-soft)", fontSize: "12px", fontWeight: 600, textTransform: "uppercase" }}>
-        No Artist Profile
-      </p>
-      <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Create an artist profile to manage releases</h2>
+      <h2 style={{ fontSize: "20px", margin: 0 }}>{t("noProfileTitle")}</h2>
+      <p style={{ opacity: 0.7, fontSize: "14px", margin: "8px 0 0" }}>{t("noProfileBody")}</p>
       <Link className="wallet-connect-btn" href="/artist/onboarding" style={{ display: "inline-block", marginTop: "16px", padding: "8px 24px" }}>
-        Open Artist Onboarding
+        {t("openSetup")}
       </Link>
     </section>
   );
@@ -665,12 +689,12 @@ function releaseTime(release: Release) {
 
 
 // Fixed formatStatus helper to map ready/published/complete consistently
-function formatStatus(status?: string | null) {
-  if (!status) return "Unknown";
+function formatStatus(status: string | null | undefined, t: Translator<"ArtistCatalog">) {
+  if (!status) return t("unknown");
   const norm = status.toLowerCase();
-  if (norm === "ready" || norm === "published" || norm === "complete") return "Active ✓";
-  if (norm === "failed") return "Failed ✕";
-  if (norm === "blocked") return "Blocked ✕";
+  if (norm === "ready" || norm === "published" || norm === "complete") return t("status.active");
+  if (norm === "failed") return t("status.failed");
+  if (norm === "blocked") return t("status.blocked");
   return status.split(/[_\s-]+/).map(capitalize).join(" ");
 }
 
@@ -685,15 +709,15 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function formatRelativeDate(timestamp: number) {
-  if (!timestamp) return "None";
+function formatRelativeDate(timestamp: number, t: Translator<"ArtistCatalog">, tLabels: Translator<"Labels">) {
+  if (!timestamp) return t("none");
   const diffMs = Date.now() - timestamp;
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  if (diffMs < hour) return `${Math.max(1, Math.floor(diffMs / minute))}m ago`;
-  if (diffMs < day) return `${Math.floor(diffMs / hour)}h ago`;
-  return `${Math.floor(diffMs / day)}d ago`;
+  if (diffMs < hour) return tLabels("age.minutes", { count: Math.max(1, Math.floor(diffMs / minute)) });
+  if (diffMs < day) return tLabels("age.hours", { count: Math.floor(diffMs / hour) });
+  return tLabels("age.days", { count: Math.floor(diffMs / day) });
 }
 
 function formatNumber(value: number) {

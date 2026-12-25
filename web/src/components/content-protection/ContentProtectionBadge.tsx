@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { useStakeInfo, useAttestationInfo } from "../../hooks/useContracts";
 import {
   formatStakeAmount,
@@ -14,6 +15,7 @@ import {
 } from "../../lib/stakeConstants";
 import { CONTENT_PROVENANCE_COPY } from "../../lib/verificationSemantics";
 import { API_BASE } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 interface ContentProtectionBadgeProps {
   /** The on-chain tokenId to look up stake / attestation for. */
@@ -41,6 +43,7 @@ export default function ContentProtectionBadge({
   parentTrackId,
   expanded = false,
 }: ContentProtectionBadgeProps) {
+  const t = useTranslations("ContentProtection");
   const protectionId = parentTrackId ?? tokenId;
   const inheritedProtection = parentTrackId !== undefined && parentTrackId !== tokenId;
   const { data: stakeData, loading: stakeLoading } = useStakeInfo(protectionId);
@@ -66,9 +69,9 @@ export default function ContentProtectionBadge({
       <div style={cardStyle}>
         <div style={headerStyle}>
           <span style={iconStyle}>🛡️</span>
-          <span style={{ fontWeight: 600, fontSize: "14px" }}>Content Protection</span>
+          <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("title")}</span>
         </div>
-        <div style={{ opacity: 0.5, fontSize: "13px" }}>Loading…</div>
+        <div style={{ opacity: 0.5, fontSize: "13px" }}>{t("loading")}</div>
       </div>
     );
   }
@@ -112,12 +115,12 @@ export default function ContentProtectionBadge({
     <div style={cardStyle}>
       <div style={headerStyle}>
         <span style={iconStyle}>🛡️</span>
-        <span style={{ fontWeight: 600, fontSize: "14px" }}>Content Protection</span>
+        <span style={{ fontWeight: 600, fontSize: "14px" }}>{t("title")}</span>
       </div>
 
       {/* Stake Status */}
       <div style={rowStyle}>
-        <span style={{ opacity: 0.6, fontSize: "12px" }}>Stake Status</span>
+        <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("badge.stakeStatus")}</span>
         <span style={{
           fontWeight: 600,
           fontSize: "13px",
@@ -130,7 +133,7 @@ export default function ContentProtectionBadge({
       {/* Stake Amount */}
       {stakeData.amount > 0n && (
         <div style={rowStyle}>
-          <span style={{ opacity: 0.6, fontSize: "12px" }}>Stake Amount</span>
+          <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("badge.stakeAmount")}</span>
           <span style={{ fontWeight: 600, fontSize: "13px" }}>
             {stakeAmountLabel}
           </span>
@@ -140,7 +143,7 @@ export default function ContentProtectionBadge({
       {/* Economic trust tier */}
       {tierLabel && (
         <div style={rowStyle}>
-          <span style={{ opacity: 0.6, fontSize: "12px" }}>Economic Trust Tier</span>
+          <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("badge.tier")}</span>
           <span style={{ fontWeight: 600, fontSize: "13px", color: tierColor || undefined }}>
             {tierLabel}
           </span>
@@ -150,10 +153,10 @@ export default function ContentProtectionBadge({
       {/* Escrow Status */}
       {escrow.status !== "none" && (
         <div style={rowStyle}>
-          <span style={{ opacity: 0.6, fontSize: "12px" }}>Escrow</span>
+          <span style={{ opacity: 0.6, fontSize: "12px" }}>{t("escrow")}</span>
           <span style={{ fontWeight: 500, fontSize: "13px" }}>
             {ESCROW_STATUS_LABELS[escrow.status]}
-            {escrow.daysRemaining > 0 && ` (${escrow.daysRemaining}d remaining)`}
+            {escrow.daysRemaining > 0 && t("badge.daysRemaining", { daysRemaining: escrow.daysRemaining })}
           </span>
         </div>
       )}
@@ -170,17 +173,17 @@ export default function ContentProtectionBadge({
           }}
           title={CONTENT_PROVENANCE_COPY.self_attested.description}
         >
-          ✓ {inheritedProtection ? `Self-attestation inherited from track #${protectionId.toString()}` : CONTENT_PROVENANCE_COPY.self_attested.label}
+          ✓ {inheritedProtection ? t("badge.inherited", { protectionId: protectionId.toString() }) : CONTENT_PROVENANCE_COPY.self_attested.label}
           {attestData.timestamp > 0n && (
             <span style={{ opacity: 0.6, marginLeft: "8px" }}>
-              {new Date(Number(attestData.timestamp) * 1000).toLocaleDateString()}
+              {new Date(Number(attestData.timestamp) * 1000).toLocaleDateString(activeLocale())}
             </span>
           )}
         </div>
       )}
 
       <div style={noteStyle}>
-        Economic trust affects stake and escrow only. Self-attestation is a creator wallet statement, not independent rights verification.
+        {t("badge.note")}
       </div>
     </div>
   );
@@ -230,5 +233,5 @@ const noteStyle: React.CSSProperties = {
   marginTop: "10px",
   fontSize: "11px",
   lineHeight: 1.5,
-  color: "rgba(255,255,255,0.42)",
+  color: "var(--r-on-surface-muted)",
 };

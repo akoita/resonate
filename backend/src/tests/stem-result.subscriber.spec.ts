@@ -56,7 +56,10 @@ jest.mock("../db/prisma", () => ({
 }));
 
 import { StemResultSubscriber } from "../modules/ingestion/stem-result.subscriber";
+import { Logger } from "@nestjs/common";
 import { EventBus } from "../modules/shared/event_bus";
+import { StorageUriPolicyError } from "../modules/storage/storage_uri_policy";
+import { prisma } from "../db/prisma";
 
 describe("StemResultSubscriber", () => {
   let subscriber: StemResultSubscriber;
@@ -126,6 +129,17 @@ describe("StemResultSubscriber", () => {
         "stem-results-backend",
         expect.objectContaining({ ackDeadlineSeconds: 120 })
       );
+    });
+
+    it("listens without a warning when it may not look the subscription up", async () => {
+      mockTopicExists.mockRejectedValue(Object.assign(new Error("7 PERMISSION_DENIED"), { code: 7 }));
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      await subscriber.onModuleInit();
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(mockSubscriptionOn).toHaveBeenCalledWith("message", expect.any(Function));
+      warn.mockRestore();
     });
 
     it("registers message handler on subscription", async () => {
@@ -207,6 +221,122 @@ describe("StemResultSubscriber", () => {
 
       // Verify message was acked
       expect(mockMessage.ack).toHaveBeenCalled();
+    });
+  });
+
+  describe("separated stem format", () => {
+    it("stores a FLAC stem as FLAC, an MP3 stem as MP3, and records the worker's model", async () => {
+      mockTopicExists.mockResolvedValue([true]);
+      mockSubExists.mockResolvedValue([true]);
+      await subscriber.onModuleInit();
+      const handler = mockSubscriptionOn.mock.calls.find((call: any[]) => call[0] === "message")?.[1];
+      const processed: any[] = [];
+      eventBus.subscribe("stems.processed", (event: any) => { processed.push(event); });
+
+      const message = {
+        data: Buffer.from(JSON.stringify({
+          jobId: "sep_rel1_trk1",
+          releaseId: "rel_1",
+          artistId: "artist_1",
+          trackId: "trk_1",
+          status: "completed",
+          separationModel: "demucs-htdemucs-ft",
+          stems: { vocals: "gs://bucket/vocals.flac", drums: "gs://bucket/drums.mp3" },
+        })),
+        ack: jest.fn(),
+        nack: jest.fn(),
+      };
+      await handler(message);
+
+      expect(message.ack).toHaveBeenCalled();
+      const uploads = mockStorageProvider.upload.mock.calls.map((call: any[]) => [call[1].split(".").pop(), call[2]]);
+      expect(uploads).toEqual([["flac", "audio/flac"], ["mp3", "audio/mpeg"]]);
+      expect(processed).toHaveLength(1);
+      expect(processed[0].modelVersion).toBe("demucs-htdemucs-ft");
+      const stems = processed[0].tracks[0].stems;
+      expect(stems.map((stem: any) => stem.mimeType)).toEqual(["audio/flac", "audio/mpeg"]);
+      for (const stem of stems) expect(stem).not.toHaveProperty("data");
+    });
+  });
+
+  describe("separated stems at an absolute address", () => {
+    const workerUrl = (stem: string) => `https://storage.googleapis.com/stems-bucket/stems/rel_1/trk_1/${stem}.mp3`;
+    let handler: (message: any) => Promise<void>;
+    let processed: any[];
+    let failed: any[];
+    let fetchSpy: jest.SpyInstance;
+
+    const deliver = async (stems: Record<string, string>) => {
+      const message = {
+        data: Buffer.from(JSON.stringify({
+          jobId: "sep_rel1_trk1",
+          releaseId: "rel_1",
+          artistId: "artist_1",
+          trackId: "trk_1",
+          status: "completed",
+          stems,
+          originalStemMeta: { id: "stem_original", uri: "/catalog/stems/stem_original/blob" },
+        })),
+        ack: jest.fn(),
+        nack: jest.fn(),
+      };
+      await handler(message);
+      return message;
+    };
+
+    beforeEach(async () => {
+      mockTopicExists.mockResolvedValue([true]);
+      mockSubExists.mockResolvedValue([true]);
+      await subscriber.onModuleInit();
+      handler = mockSubscriptionOn.mock.calls.find((call: any[]) => call[0] === "message")?.[1];
+      processed = [];
+      failed = [];
+      eventBus.subscribe("stems.processed", (event: any) => { processed.push(event); });
+      eventBus.subscribe("stems.failed", (event: any) => { failed.push(event); });
+      fetchSpy = jest.spyOn(globalThis, "fetch");
+      (prisma.release.findUnique as jest.Mock).mockResolvedValue({ id: "rel_1" });
+    });
+
+    afterEach(() => {
+      fetchSpy.mockRestore();
+      mockStorageProvider.download.mockReset().mockResolvedValue(Buffer.from("audio data"));
+    });
+
+    it("reads them through the storage provider, which holds the credentials", async () => {
+      fetchSpy.mockRejectedValue(new Error("a private bucket refuses a plain fetch"));
+
+      await deliver({ vocals: workerUrl("vocals"), drums: workerUrl("drums") });
+
+      expect(mockStorageProvider.download.mock.calls.map((call: any[]) => call[0])).toEqual([
+        workerUrl("vocals"),
+        workerUrl("drums"),
+      ]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(processed).toHaveLength(1);
+      expect(processed[0].tracks[0].stems.map((stem: any) => stem.type)).toEqual(["original", "vocals", "drums"]);
+    });
+
+    it("falls back to a plain fetch for an address the provider does not own", async () => {
+      mockStorageProvider.download.mockRejectedValue(new StorageUriPolicyError("local"));
+      fetchSpy.mockResolvedValue(new Response(Buffer.from("audio data"), { status: 200 }));
+
+      await deliver({ vocals: "https://worker.example/outputs/vocals.mp3" });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(processed).toHaveLength(1);
+      expect(processed[0].tracks[0].stems.map((stem: any) => stem.type)).toEqual(["original", "vocals"]);
+    });
+
+    it("fails the track when no separated stem could be stored", async () => {
+      mockStorageProvider.download.mockResolvedValue(null);
+      fetchSpy.mockResolvedValue(new Response("forbidden", { status: 403 }));
+
+      const message = await deliver({ vocals: workerUrl("vocals"), drums: workerUrl("drums") });
+
+      expect(message.ack).toHaveBeenCalled();
+      expect(processed).toHaveLength(0);
+      expect(failed).toHaveLength(1);
+      expect(failed[0]).toMatchObject({ releaseId: "rel_1", trackId: "trk_1", error: "No separated stems could be stored" });
     });
   });
 

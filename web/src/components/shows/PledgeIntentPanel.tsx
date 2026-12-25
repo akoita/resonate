@@ -1,5 +1,5 @@
 "use client";
-import { useLocale } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../auth/AuthProvider";
@@ -30,6 +30,7 @@ import {
   type ShowPledgeIntent,
   type ShowPledgeReceipt,
 } from "../../lib/shows";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 interface Props {
   campaign: Campaign;
@@ -37,6 +38,9 @@ interface Props {
 }
 
 export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
+  const say = useKnownText();
+  const t = useTranslations("ShowPledge");
+  const tCommon = useTranslations("Common");
   const locale = useLocale();
   const { address, smartAccountAddress, token, status, connect } = useAuth();
   const { chainId } = useZeroDev();
@@ -111,20 +115,20 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
   );
 
   const buttonLabel = useMemo(() => {
-    if (loading) return "Getting your pledge ready...";
-    if (phase === "checking") return "Checking your balance...";
-    if (phase === "signing") return "Confirm in your wallet...";
-    if (phase === "confirming") return "Confirming your pledge...";
-    if (status !== "authenticated") return "Sign in to pledge";
-    return selectedTier ? `Pledge ${formatMoney(selectedTier.amountCents, selectedTier.currency, locale)}` : "Pledge";
-  }, [loading, phase, status, selectedTier, locale]);
+    if (loading) return t("busy.ready");
+    if (phase === "checking") return t("busy.balance");
+    if (phase === "signing") return t("busy.wallet");
+    if (phase === "confirming") return t("busy.confirming");
+    if (status !== "authenticated") return t("signIn");
+    return selectedTier ? t("pledgeAmount", { money: formatMoney(selectedTier.amountCents, selectedTier.currency, locale) }) : t("pledge");
+  }, [loading, phase, status, selectedTier, locale, t]);
 
   const refundButtonLabel = useMemo(() => {
-    if (refundPhase === "checking") return "Checking refund...";
-    if (refundPhase === "signing") return "Confirm the refund in your wallet...";
-    if (refundPhase === "confirming") return "Confirming refund...";
-    return "Claim refund";
-  }, [refundPhase]);
+    if (refundPhase === "checking") return t("refund.checking");
+    if (refundPhase === "signing") return t("refund.wallet");
+    if (refundPhase === "confirming") return t("refund.confirming");
+    return t("refund.claim");
+  }, [refundPhase, t]);
 
   useEffect(() => {
     if (!token || !walletAddress) {
@@ -141,7 +145,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Could not load your pledge receipts.");
+        setError(err instanceof Error ? err.message : t("error.receipts"));
       })
       .finally(() => {
         if (active) setMyPledgesLoading(false);
@@ -150,7 +154,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
     return () => {
       active = false;
     };
-  }, [campaign.backendId, chainId, token, walletAddress]);
+  }, [campaign.backendId, chainId, token, walletAddress, t]);
 
   async function pledge() {
     if (!selectedTier) return;
@@ -187,7 +191,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
         ]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete pledge.");
+      setError(err instanceof Error ? err.message : t("error.pledge"));
     } finally {
       setLoading(false);
     }
@@ -222,19 +226,19 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
         ...pledges.filter((pledge) => pledge.id !== result.confirmation.pledge.id),
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not claim refund.");
+      setError(err instanceof Error ? err.message : t("error.refund"));
     }
   }
 
   return (
-    <article className="show-detail__pledge-panel" aria-label="Pledge tiers">
+    <article className="show-detail__pledge-panel" aria-label={t("tiers")}>
       <div className="show-detail__pledge-header">
-        <span className="shows-home-section__kicker">Back this show</span>
-        <span className="show-detail__soon-pill">{pledgingOpen ? "Open" : "Not open yet"}</span>
+        <span className="shows-home-section__kicker">{t("back")}</span>
+        <span className="show-detail__soon-pill">{pledgingOpen ? t("open") : t("notOpen")}</span>
       </div>
 
       {pledgingOpen ? (
-        <div className="show-detail__tiers" role="group" aria-label="Pledge tiers">
+        <div className="show-detail__tiers" role="group" aria-label={t("tiers")}>
           {tiers.map((tier, index) => {
             const selected = tier.id === selectedTier?.id;
             return (
@@ -248,9 +252,9 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
                 aria-pressed={selected}
               >
                 <strong>{formatMoney(tier.amountCents, tier.currency, locale)}</strong>
-                <span>{tier.title}</span>
+                <span>{say(tier.title)}</span>
                 {tier.description ? (
-                  <small>{tier.description}</small>
+                  <small>{say(tier.description)}</small>
                 ) : null}
               </button>
             );
@@ -258,8 +262,8 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
         </div>
       ) : (
         <div className="show-detail__pledge-empty" role="note" data-state={availability.key}>
-          <strong>{availability.title}</strong>
-          <p>{availability.message}</p>
+          <strong>{say(availability.title)}</strong>
+          <p>{say(availability.message)}</p>
         </div>
       )}
 
@@ -274,14 +278,14 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
 
       {latestPledge || myPledgesLoading ? (
         <div className="show-detail__my-pledge" aria-live="polite">
-          <span>Your pledge</span>
+          <span>{t("yours")}</span>
           {latestPledge ? (
             <>
               <strong>{latestPledgeAmount}</strong>
-              <small>{pledgeStateLabel(latestPledge.status, latestPledge.confirmationStatus)}</small>
+              <small>{say(pledgeStateLabel(latestPledge.status, latestPledge.confirmationStatus))}</small>
               {latestPledgeTxUrl ? (
                 <a href={latestPledgeTxUrl} target="_blank" rel="noreferrer noopener">
-                  See it on the public ledger
+                  {t("ledger")}
                 </a>
               ) : null}
               {refundAvailable ? (
@@ -296,13 +300,13 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
               ) : null}
             </>
           ) : (
-            <small>Loading your pledge...</small>
+            <small>{t("loading")}</small>
           )}
         </div>
       ) : null}
 
       {pledgingOpen && refundNotice ? (
-        <p className="show-detail__refund-note">{refundNotice}</p>
+        <p className="show-detail__refund-note">{say(refundNotice)}</p>
       ) : null}
 
       {pledgingOpen ? (
@@ -317,21 +321,21 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
       ) : null}
 
       {pledgingOpen && feeNotice ? (
-        <p className="show-detail__fee-note">{feeNotice}</p>
+        <p className="show-detail__fee-note">{say(feeNotice)}</p>
       ) : null}
 
       {intent ? (
         <div className="show-detail__pledge-result" role="status">
-          <strong>{execution ? "Pledge confirmed. Thank you!" : "Pledge saved"}</strong>
-          <span>Receipt {intent.pledge.receiptId ?? intent.pledge.id}</span>
+          <strong>{execution ? t("confirmed") : t("saved")}</strong>
+          <span>{t("receipt", { receiptId: intent.pledge.receiptId ?? intent.pledge.id })}</span>
           {execution ? (
             explorerTxUrl ? (
               <a href={explorerTxUrl} target="_blank" rel="noreferrer noopener">
-                See it on the public ledger
+                {t("ledger")}
               </a>
             ) : null
           ) : intent.contractCall ? null : (
-            <span>This campaign isn&apos;t taking payments yet, so nothing was charged.</span>
+            <span>{t("noCharge")}</span>
           )}
         </div>
       ) : null}
@@ -341,7 +345,7 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
         <CampaignShare
           campaign={{ ...campaign, rawStatus: execution.confirmation.pledge.campaign?.status ?? campaign.rawStatus }}
           trigger="after_pledge"
-          label="Share this campaign. Your pledge amount stays private."
+          label={t("share")}
           className="show-share--prompt"
         />
       ) : null}
@@ -360,10 +364,10 @@ export function PledgeIntentPanel({ campaign, fallbackTiers }: Props) {
       {pledgingOpen && selectedTier ? (
         <ConfirmDialog
           isOpen={confirmOpen}
-          title="Confirm your pledge"
-          message={pledgeConfirmSummary(campaign, selectedTier)}
-          confirmLabel="Confirm pledge"
-          cancelLabel="Cancel"
+          title={t("confirmTitle")}
+          message={pledgeConfirmSummary(campaign, selectedTier, { locale, say })}
+          confirmLabel={t("confirm")}
+          cancelLabel={tCommon("cancel")}
           onCancel={() => setConfirmOpen(false)}
           onConfirm={async () => {
             setConfirmOpen(false);
@@ -391,12 +395,13 @@ export function PledgeCityEntry({
   onCityChange: (value: string) => void;
   onCountryCodeChange: (value: string) => void;
 }) {
+  const t = useTranslations("ShowPledge");
   return (
     <fieldset className="show-detail__city-entry">
-      <legend>Your city (optional)</legend>
+      <legend>{t("city")}</legend>
       <div className="show-detail__city-entry-fields">
         <label>
-          <span>City</span>
+          <span>{t("cityLabel")}</span>
           <input
             type="text"
             name="pledge-city"
@@ -407,7 +412,7 @@ export function PledgeCityEntry({
           />
         </label>
         <label>
-          <span>Country code</span>
+          <span>{t("country")}</span>
           <input
             type="text"
             name="pledge-country"
@@ -420,8 +425,7 @@ export function PledgeCityEntry({
         </label>
       </div>
       <p className="show-detail__city-entry-note">
-        The artist only sees an anonymous city count once enough fans share the same city.
-        Leave this blank to skip.
+        {t("cityNote")}
       </p>
     </fieldset>
   );

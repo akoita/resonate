@@ -17,16 +17,13 @@ test("home hero renders", async ({ page }) => {
   await expect(hero).toBeVisible();
 });
 
-test("wallet page renders", async ({ page }) => {
+test("wallet page asks a signed-out visitor to sign in", async ({ page }) => {
   await page.goto("/wallet");
-  await expect(page.getByRole("heading", { name: "Your balance" })).toBeVisible();
-});
-
-test("wallet recovery panel renders under technical details", async ({ page }) => {
-  await page.goto("/wallet");
-  // #2720: the account's technical side is folded away for newcomers.
-  await page.getByTestId("wallet-technical-details").locator("summary").click();
-  await expect(page.getByText("Security & Recovery")).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("button", { name: "Create account" })).toBeVisible();
+  // An empty $0 wallet would look like theirs: it only shows once signed in
+  // (WALLET-01 in wallet.authenticated.spec.ts covers the signed-in page).
+  await expect(main.getByRole("heading", { name: "Your balance" })).toHaveCount(0);
 });
 
 test("player controls visible", async ({ page }) => {

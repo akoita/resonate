@@ -9,8 +9,8 @@ import {
   DOWNRANKED_SCORE_MULTIPLIER,
   filterPreferencesWithPolicy,
   scoreMultiplierForSignal,
-  TasteSignalControlDto,
-  TasteMemorySettingsDto,
+  type TasteSignalControlDto,
+  type TasteMemorySettingsDto,
 } from "../modules/recommendations/taste_memory.service";
 import {
   DECLARED_PREFERENCE_WEIGHT,
@@ -22,6 +22,7 @@ const settings: TasteMemorySettingsDto = {
   socialMatchingEnabled: false,
   citySceneDiscoveryEnabled: false,
   agentPlaybackTrainingEnabled: true,
+  showAiGeneratedMusic: false,
   recommendationExplanationPreference: "balanced",
   resetAt: null,
 };

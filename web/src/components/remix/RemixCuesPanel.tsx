@@ -7,6 +7,7 @@
  * more times right after itself, plus a sidecar with the beat grid and cues.
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { RemixCueLoop, RemixCues } from "../../lib/api";
 import {
   CUE_LOOP_BAR_CHOICES,
@@ -24,13 +25,14 @@ import {
   type CueName,
   type CueSpan,
 } from "../../lib/remixCues";
+import type { Translator } from "../../i18n/translator";
 
 const btn =
   "rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed";
 const field = "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100";
 
 const EMPTY: RemixCues = { schemaVersion: REMIX_CUES_SCHEMA_VERSION, intro: null, outro: null };
-const NAMES: Record<CueName, string> = { intro: "Intro", outro: "Outro" };
+const NAMES: Record<CueName, Parameters<Translator<"Remix">>[0]> = { intro: "cues.intro", outro: "cues.outro" };
 
 function seconds(sec: number): string {
   return `${sec.toFixed(1)} s`;
@@ -67,6 +69,7 @@ export function RemixCuesPanel({
   onLoop(name: CueName, span: CueSpan | null): void;
   dj: { enabled: boolean; reason: string | null; busy: boolean; onExport(): void };
 }) {
+  const t = useTranslations("Remix");
   const [draft, setDraft] = useState<RemixCues>(saved ?? EMPTY);
   const [syncedFrom, setSyncedFrom] = useState(saved);
   if (syncedFrom !== saved) {
@@ -77,7 +80,7 @@ export function RemixCuesPanel({
   if (downbeats.length < 2) {
     return (
       <p className="mt-3 text-xs text-zinc-500 remix-cues-panel">
-        Cues: this source has no bar grid, so there are no bars to mark.
+        {t("cues.noGrid")}
       </p>
     );
   }
@@ -92,9 +95,9 @@ export function RemixCuesPanel({
     const loop = draft[name];
     const span = loop ? cueLoopSpan(downbeats, barSec, endSec, loop) : null;
     const maxStart = loop ? lastLoopStartBar(downbeats, barSec, endSec, loop.bars) : -1;
-    const label = NAMES[name];
+    const label = t(NAMES[name]);
     return (
-      <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={`${label} loop`}>
+      <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={t("cues.loopAria", { label })}>
         <label className="flex min-w-[5.5rem] items-center gap-1 font-medium text-zinc-100">
           <input
             type="checkbox"
@@ -118,7 +121,7 @@ export function RemixCuesPanel({
         {loop ? (
           <>
             <label className="flex items-center gap-1">
-              <span>from bar</span>
+              <span>{t("cues.fromBar")}</span>
               <input
                 type="number"
                 min={1}
@@ -131,37 +134,37 @@ export function RemixCuesPanel({
                   if (Number.isFinite(n) && n >= 1) setLoop(name, { ...loop, startBar: n - 1 });
                 }}
                 className={`${field} w-16`}
-                aria-label={`${label} loop start bar`}
+                aria-label={t("cues.startAria", { label })}
               />
             </label>
             <label className="flex items-center gap-1">
-              <span>for</span>
+              <span>{t("cues.for")}</span>
               <select
                 value={loop.bars}
                 disabled={locked}
                 onChange={(e) => setLoop(name, { ...loop, bars: Number(e.target.value) })}
                 className={field}
-                aria-label={`${label} loop length`}
+                aria-label={t("cues.lengthAria", { label })}
               >
                 {CUE_LOOP_BAR_CHOICES.map((bars) => (
                   <option key={bars} value={bars}>
-                    {bars} bar{bars === 1 ? "" : "s"}
+                    {t("cues.bars", { bars })}
                   </option>
                 ))}
               </select>
             </label>
             <label className="flex items-center gap-1">
-              <span>DJ version plays it</span>
+              <span>{t("cues.djPlays")}</span>
               <select
                 value={loop.repeats}
                 disabled={locked}
                 onChange={(e) => setLoop(name, { ...loop, repeats: Number(e.target.value) })}
                 className={field}
-                aria-label={`${label} loop extra plays`}
+                aria-label={t("cues.extraAria", { label })}
               >
                 {Array.from({ length: CUE_MAX_REPEATS - CUE_MIN_REPEATS + 1 }, (_, i) => i + CUE_MIN_REPEATS).map((n) => (
                   <option key={n} value={n}>
-                    {n} more time{n === 1 ? "" : "s"}
+                    {t("cues.moreTimes", { n })}
                   </option>
                 ))}
               </select>
@@ -173,16 +176,16 @@ export function RemixCuesPanel({
               disabled={!span}
               onClick={() => onLoop(name, looping === name ? null : span)}
             >
-              {looping === name ? "Stop loop" : "Loop"}
+              {looping === name ? t("cues.stopLoop") : t("cues.loop")}
             </button>
             <span className="text-zinc-500">
               {span
-                ? `${cueBarsLabel(loop)} · ${seconds(span.endSec - span.startSec)} · adds ${seconds(cueAddedSeconds(span, loop.repeats))}`
+                ? t("cues.summary", { cueBarsLabel: cueBarsLabel(loop), seconds: seconds(span.endSec - span.startSec), seconds2: seconds(cueAddedSeconds(span, loop.repeats)) })
                 : cueBarsLabel(loop)}
             </span>
           </>
         ) : (
-          <span className="text-zinc-500">Off</span>
+          <span className="text-zinc-500">{t("cues.off")}</span>
         )}
       </div>
     );
@@ -192,22 +195,22 @@ export function RemixCuesPanel({
     <div
       className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-300 remix-cues-panel"
       role="group"
-      aria-label="Cue and loop points"
+      aria-label={t("cues.aria")}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-semibold text-zinc-100">Cues</span>
-        <span className="text-zinc-500">Mark an intro and an outro in whole bars, then loop them or export a DJ version.</span>
+        <span className="font-semibold text-zinc-100">{t("cues.title")}</span>
+        <span className="text-zinc-500">{t("cues.lead")}</span>
       </div>
       {loopRow("intro")}
       {loopRow("outro")}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-md border border-purple-400/60 bg-purple-600/70 px-3 py-1 text-xs font-semibold text-white hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-md border border-ds-primary/60 bg-ds-primary-container px-3 py-1 text-xs font-semibold text-white hover:bg-ds-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={locked || !changed || problems.length > 0}
           onClick={() => onSave(cuesPayload(draft))}
         >
-          {saving ? "Saving…" : "Save cues"}
+          {saving ? t("saving") : t("cues.save")}
         </button>
         {changed && !locked && (
           <button
@@ -215,7 +218,7 @@ export function RemixCuesPanel({
             className="border-0 bg-transparent text-xs text-zinc-400 hover:text-zinc-200"
             onClick={() => setDraft(saved ?? EMPTY)}
           >
-            Undo changes
+            {t("undoChanges")}
           </button>
         )}
         <span className="mx-1 h-4 w-px bg-zinc-800" aria-hidden />
@@ -226,14 +229,13 @@ export function RemixCuesPanel({
           aria-busy={dj.busy || undefined}
           onClick={dj.onExport}
         >
-          {dj.busy ? "Exporting…" : "Export DJ version"}
+          {dj.busy ? t("cues.exporting") : t("cues.exportDj")}
         </button>
       </div>
       <p className="mt-2 text-zinc-500">
-        The DJ version is your current draft with each loop played again right after itself, so the bars stay even. It downloads
-        as a zip: the MP3 and a .cues.json file with the beat grid and the cues.
+        {t("cues.djNote")}
       </p>
-      {changed && <p className="mt-1 text-zinc-500">Save the cues before exporting.</p>}
+      {changed && <p className="mt-1 text-zinc-500">{t("cues.saveFirst")}</p>}
       {!changed && dj.reason && <p className="mt-1 text-zinc-500">{dj.reason}</p>}
       {disabledReason && <p className="mt-1 text-zinc-500">{disabledReason}</p>}
       {problems.map((problem) => (

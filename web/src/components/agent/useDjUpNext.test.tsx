@@ -20,8 +20,13 @@ const player = {
   queue: [] as LocalTrack[],
   currentIndex: 0,
   nextTrack: vi.fn(),
+  continueAfterEnd: vi.fn(() => null),
   removeFromQueue: vi.fn((index: number) => {
     player.queue = player.queue.filter((_, i) => i !== index);
+  }),
+  insertTracksAt: vi.fn((tracks: LocalTrack[], gap: number) => {
+    player.queue = [...player.queue.slice(0, gap), ...tracks, ...player.queue.slice(gap)];
+    return { queue: player.queue, added: tracks, skipped: [] };
   }),
   addTracksToQueue: vi.fn((tracks: LocalTrack[]) => {
     player.queue = [...player.queue, ...tracks];
@@ -75,6 +80,7 @@ vi.mock("./AgentDjContinuation", () => ({
   },
 }));
 
+import { getDjRefillNotice, setDjRefillNotice } from "../../lib/agentDjRefill";
 import { useDjUpNext } from "./useDjUpNext";
 
 type Hook = ReturnType<typeof useDjUpNext>;
@@ -132,7 +138,7 @@ describe("useDjUpNext (#2243)", () => {
     const hook = mount();
     expect(hook.view.now?.id).toBe("now");
     expect(hook.view.upNext.map((entry) => [entry.id, entry.reason])).toEqual([
-      ["n1", "Selected vibe match"],
+      ["n1", "Matches the vibes you chose"],
       ["n2", null],
       ["n3", null],
     ]);
@@ -155,7 +161,7 @@ describe("useDjUpNext (#2243)", () => {
     expect(nextPickEvents()).toHaveLength(0);
   });
 
-  it("Not this writes the existing skip signal, removes the track, and asks the DJ to refill", async () => {
+  it("Not this writes the existing skip signal, and puts one new track in the rejected one's place", async () => {
     getAgentNextPick.mockResolvedValueOnce(
       okPick(["r1", "r2"], { runtimeStatus: "approved", score: 42, rankerVariant: "v2", experimentKey: "exp-1" }),
     );
@@ -170,10 +176,12 @@ describe("useDjUpNext (#2243)", () => {
     });
     expect(queueIds()).not.toContain("n2");
     expect(currentSet?.trackIds).not.toContain("n2");
-    // The refill asks with the DJ's filters and no seed.
-    expect(getAgentNextPick).toHaveBeenCalledWith("tok", { sessionId: "s-1", preferences: { genres: ["Soul"] } });
-    expect(queueIds()).toEqual(["played", "now", "n1", "n3", "r1", "r2"]);
-    expect(currentSet?.trackIds).toEqual(expect.arrayContaining(["r1", "r2"]));
+    // One pick, with the DJ's filters and no seed.
+    expect(getAgentNextPick).toHaveBeenCalledWith("tok", { sessionId: "s-1", preferences: { genres: ["Soul"] }, count: 1 });
+    // A server that still answers with a full batch does not flood the queue.
+    expect(queueIds()).toEqual(["played", "now", "n1", "r1", "n3"]);
+    expect(currentSet?.trackIds).toContain("r1");
+    expect(currentSet?.trackIds).not.toContain("r2");
     expect(currentSet?.picks?.r1).toEqual({ reason: "Sounds close to your taste", source: "ai" });
     expect(onPicks).toHaveBeenCalledTimes(1);
     expect(recordProductAnalytics).toHaveBeenCalledWith(
@@ -200,6 +208,41 @@ describe("useDjUpNext (#2243)", () => {
       },
     });
     expect(nextPickEvents()).toHaveLength(1);
+    // Playing is not saving: the replacement stays out of the library.
+    expect(saveTracksMetadata).not.toHaveBeenCalled();
+  });
+
+  it("Not this reports a swap, so the match line keeps describing the batch", async () => {
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[0]);
+    expect(onPicks).toHaveBeenLastCalledWith(expect.objectContaining({ status: "ok" }), { swap: true });
+    await hook.moreLikeThis(hook.view.upNext[1]);
+    expect(onPicks).toHaveBeenLastCalledWith(expect.anything(), { swap: false });
+  });
+
+  it("new picks clear an earlier refill notice", async () => {
+    setDjRefillNotice({ sessionId: "s-1", message: "Trying again" });
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[0]);
+    expect(getDjRefillNotice()).toBeNull();
+  });
+
+  it("Not this keeps the queue the same length, tap after tap", async () => {
+    for (const [index, id] of ["r1", "r2", "r3"].entries()) {
+      getAgentNextPick.mockResolvedValueOnce(okPick([id, `extra-${index}`]));
+      const hook = mount();
+      await hook.notThis(hook.view.upNext[0]);
+    }
+    expect(queueIds()).toEqual(["played", "now", "r3", "n2", "n3"]);
+  });
+
+  it("Not this on the last track adds the replacement at the end", async () => {
+    getAgentNextPick.mockResolvedValueOnce(okPick(["r1"]));
+    const hook = mount();
+    await hook.notThis(hook.view.upNext[2]);
+    expect(queueIds()).toEqual(["played", "now", "n1", "n2", "r1"]);
   });
 
   it("Not this never queues the rejected track again, even if the DJ returns it", async () => {
@@ -309,6 +352,19 @@ describe("useDjUpNext (#2243)", () => {
       expect(currentSet?.trackIds).not.toContain("s1");
       expect(onSteerChange).toHaveBeenLastCalledWith(null);
       expect(currentSet?.preferences.steer).toBeUndefined();
+    });
+
+    it("undo keeps a steer pick that already started in the set, so the DJ refills after it", async () => {
+      steerAgentSession.mockResolvedValue({ status: "ok", steer: slower, label: "Slower, no drill", notes: [] });
+      getAgentNextPick.mockResolvedValue(okPick(["s1", "s2"]));
+      const hook = mount();
+      await hook.steerWith(SENTENCE);
+      player.currentIndex = queueIds().indexOf("s1");
+
+      hook.undoSteer();
+      expect(queueIds()).not.toContain("s2");
+      expect(currentSet?.trackIds).toContain("s1");
+      expect(currentSet?.trackIds).not.toContain("s2");
     });
 
     it("keeps Up next as it was when nothing fits or nothing was understood", async () => {

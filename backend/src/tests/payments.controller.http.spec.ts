@@ -8,7 +8,7 @@
  */
 
 import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { PaymentsController } from '../modules/payments/payments.controller';
 import { PaymentsService } from '../modules/payments/payments.service';
 import { createControllerTestApp, authToken } from './e2e-helpers';

@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import {
-  EmbeddingProviderConfig,
+  type EmbeddingProviderConfig,
   resolveEmbeddingProviderConfig,
 } from "./embedding.config";
 import { logDegradedFallback } from "../shared/degraded_fallback";

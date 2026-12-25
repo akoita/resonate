@@ -12,7 +12,7 @@ import {
 } from "../lib/api";
 
 export function useAgentWallet() {
-  const { status: authStatus, token, kernelAccount, login } = useAuth();
+  const { status: authStatus, token, openAccount } = useAuth();
   const {
     grantSessionKey,
     revokeSessionKey,
@@ -67,12 +67,9 @@ export function useAgentWallet() {
       if (!token) return;
       setIsEnabling(true);
       try {
-        // Step 0: Reconnect Kernel account if lost (e.g. after page refresh)
-        let account = kernelAccount;
-        if (!account) {
-          const result = await login();
-          account = result?.account;
-        }
+        // Step 0: Open the signed-in account (it is lost after a page refresh)
+        const account = (await openAccount())?.account;
+        if (!account) return;
 
         // Step 1: Enable wallet — backend generates agent keypair and returns the address
         const { agentAddress } = await enableAgentWallet(token);
@@ -91,7 +88,7 @@ export function useAgentWallet() {
         setIsEnabling(false);
       }
     },
-    [token, kernelAccount, login, grantSessionKey, fetchStatus, walletStatus]
+    [token, openAccount, grantSessionKey, fetchStatus, walletStatus]
   );
 
   /**

@@ -6,14 +6,14 @@ import { EncryptionService } from "../encryption/encryption.service";
 import { EventBus } from "../shared/event_bus";
 import { X402Config } from "../x402/x402.config";
 import {
-  X402PaymentChallenge,
+  type X402PaymentChallenge,
   X402PaymentService,
 } from "../x402/x402.payment.service";
 import {
   buildStemX402Receipt,
   encodeX402ReceiptHeader,
 } from "../x402/x402.receipt";
-import { formatUsdcAmount, QuoteLicenseKey } from "../x402/x402.quote";
+import { formatUsdcAmount, type QuoteLicenseKey } from "../x402/x402.quote";
 import { getX402ChainId } from "../x402/x402.public";
 import { MCP_ERROR_RECOVERY, type McpErrorCode } from "./mcp.constants";
 import { knownStemFileExtension } from "../shared/stem-media";

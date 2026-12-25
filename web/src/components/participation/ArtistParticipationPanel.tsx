@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ApiRequestError,
   acceptParticipationAgreement,
@@ -20,11 +21,14 @@ import {
   changedChoices,
   choiceIsOn,
   describeChange,
+  groupStateLine,
   withChoice,
 } from "../../lib/participationChoices";
 import { AgreementText } from "../legal/AgreementText";
 import { Button } from "../ui/Button";
 import styles from "./ArtistParticipationPanel.module.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
+import { formatDate } from "../../i18n/format";
 
 type Props = {
   token: string;
@@ -34,16 +38,16 @@ type Props = {
   onAccepted?: (status: ArtistParticipationStatus) => void;
 };
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
-}
-
 /**
  * The artist participation agreement and the artist's consent choices
  * (#2666): read and accept the current version, change the choices later,
  * and see every change with its date.
  */
 export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: Props) {
+  const say = useKnownText();
+  const locale = useLocale();
+  const day = (iso: string) => formatDate(iso, { year: "numeric", month: "long", day: "numeric" }, locale);
+  const t = useTranslations("Participation");
   const [agreement, setAgreement] = useState<ParticipationAgreementText | null>(null);
   const [status, setStatus] = useState<ArtistParticipationStatus | null>(null);
   const [draft, setDraft] = useState<ParticipationConsentChoices | null>(null);
@@ -63,17 +67,17 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
         setMessage(null);
       })
       .catch(() => {
-        if (!cancelled) setMessage("Could not load the participation agreement. Try again in a moment.");
+        if (!cancelled) setMessage(t("loadFailed"));
       });
     return () => {
       cancelled = true;
     };
-  }, [token, artistId, reload]);
+  }, [token, artistId, reload, t]);
 
   if (!status || !draft || !agreement) {
     return (
       <div className={styles.panel}>
-        <p className={styles.muted} role="status">{message ?? "Loading the participation agreement…"}</p>
+        <p className={styles.muted} role="status">{message ?? t("loading")}</p>
       </div>
     );
   }
@@ -99,12 +103,12 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
     } catch (err) {
       const code = err instanceof ApiRequestError ? (err.details as { code?: unknown } | null)?.code : null;
       if (code === "participation_agreement_changed") {
-        setMessage("The agreement was updated while you were reading it. Please read the new version.");
+        setMessage(t("updated"));
         setReload((n) => n + 1);
       } else if (code === "participation_agreement_unavailable") {
-        setMessage("Artist sign-up is not open yet: the agreement has not been published.");
+        setMessage(t("notOpen"));
       } else {
-        setMessage("Your acceptance was not saved. Please try again.");
+        setMessage(t("acceptFailed"));
       }
     } finally {
       setBusy(false);
@@ -119,17 +123,17 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
       const next = await updateParticipationChoices(token, artistId, pending);
       setStatus(next);
       setDraft(next.choices);
-      setMessage("Your choices are saved. They apply to new uses from now on.");
+      setMessage(t("saved"));
     } catch {
-      setMessage("Your choices were not saved. Please try again.");
+      setMessage(t("saveFailed"));
     } finally {
       setBusy(false);
     }
   };
 
-  const choiceGroup = (group: ChoiceGroup) => (
+  const choiceGroup = (group: ChoiceGroup, folded = false) => (
     <fieldset key={group} className={styles.choices} disabled={busy || (needsAcceptance && unavailable)}>
-      <legend className={styles.legend}>{CHOICE_GROUP_LEGENDS[group]}</legend>
+      <legend className={folded ? styles.hiddenLegend : styles.legend}>{say(CHOICE_GROUP_LEGENDS[group])}</legend>
       {PARTICIPATION_CHOICES.filter((choice) => choice.group === group).map((choice) => (
         <label key={choice.setting} className={styles.choice}>
           <input
@@ -138,19 +142,19 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
             onChange={(event) => setDraft(withChoice(draft, choice.setting, event.target.checked))}
           />
           <span>
-            <strong>{choice.label}</strong>
-            <small>{choice.help}</small>
+            <strong>{say(choice.label)}</strong>
+            <small>{say(choice.help)}</small>
           </span>
         </label>
       ))}
-      {group === "music" && choiceIsOn(draft, "aiRemixApproval") ? (
+      {mode === "settings" && group === "music" && choiceIsOn(draft, "aiRemixApproval") ? (
         <p className={styles.notice}>
-          <Link href="/artist/remix-approvals">See remixes waiting for your approval</Link>
+          <Link href="/artist/remix-approvals">{t("remixes")}</Link>
         </p>
       ) : null}
       {group === "agents" ? (
         <p className={styles.notice}>
-          <Link href="/agent-rules">Rules every agent on Resonate follows</Link>
+          <Link href="/agent-rules">{t("rules")}</Link>
         </p>
       ) : null}
     </fieldset>
@@ -159,7 +163,18 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
   const choiceList = (
     <>
       {choiceGroup("music")}
-      {choiceGroup("agents")}
+      {mode === "onboarding" ? (
+        // #3031: folded during setup. The summary keeps each default in sight.
+        <details className={styles.fold}>
+          <summary>
+            <strong>{say(CHOICE_GROUP_LEGENDS.agents)}</strong>
+            <small>{groupStateLine(draft, "agents", say)}</small>
+          </summary>
+          {choiceGroup("agents", true)}
+        </details>
+      ) : (
+        choiceGroup("agents")
+      )}
     </>
   );
 
@@ -167,7 +182,7 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
     <div className={styles.panel}>
       {agreement.placeholder ? (
         <p className={styles.notice}>
-          The final agreement has not been published yet. This test version binds no one.
+          {t("draft")}
         </p>
       ) : null}
 
@@ -175,23 +190,23 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
         <>
           <p className={styles.lead}>
             {status.acceptances.length > 0
-              ? "The agreement has changed since you last accepted it. Please read the new version."
-              : "Before you upload, read the agreement and choose how your music may be used. You can change these choices at any time in Settings."}
+              ? t("changed")
+              : t("before")}
           </p>
-          <div className={styles.agreement} tabIndex={0} aria-label="Artist participation agreement">
+          <div className={styles.agreement} tabIndex={0} aria-label={t("agreement")}>
             <AgreementText markdown={agreement.text} />
           </div>
           {choiceList}
           {unavailable ? (
-            <p className={styles.notice}>Artist sign-up is not open yet: the agreement has not been published.</p>
+            <p className={styles.notice}>{t("notOpen")}</p>
           ) : (
             <>
               <label className={styles.agree}>
                 <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} disabled={busy} />
-                <span>I have read the artist participation agreement (version {agreement.version}) and accept it.</span>
+                <span>{t("haveRead", { version: agreement.version })}</span>
               </label>
               <Button variant="primary" onClick={accept} disabled={!agreed || busy}>
-                {busy ? "Saving…" : mode === "onboarding" ? "Accept and continue" : "Accept"}
+                {busy ? t("saving") : mode === "onboarding" ? t("acceptContinue") : t("accept")}
               </Button>
             </>
           )}
@@ -199,37 +214,37 @@ export function ArtistParticipationPanel({ token, artistId, mode, onAccepted }: 
       ) : (
         <>
           <p className={styles.lead}>
-            You accepted version {status.accepted?.version} on {status.accepted ? formatDate(status.accepted.acceptedAt) : ""}.
+            {t("accepted", { version: status.accepted?.version ?? "", date: status.accepted ? day(status.accepted.acceptedAt) : "" })}
           </p>
           <details className={styles.read}>
-            <summary>Read the agreement you accepted</summary>
-            <div className={styles.agreement} tabIndex={0} aria-label="Artist participation agreement">
+            <summary>{t("readAccepted")}</summary>
+            <div className={styles.agreement} tabIndex={0} aria-label={t("agreement")}>
               <AgreementText markdown={agreement.text} />
             </div>
           </details>
           {choiceList}
           <div className={styles.actions}>
             <Button variant="primary" onClick={saveChoices} disabled={!hasChanges || busy}>
-              {busy ? "Saving…" : "Save choices"}
+              {busy ? t("saving") : t("save")}
             </Button>
             {hasChanges ? (
               <Button variant="ghost" onClick={() => setDraft(status.choices)} disabled={busy}>
-                Undo changes
+                {t("undo")}
               </Button>
             ) : null}
           </div>
           <p className={styles.muted}>
-            A change applies to new uses from the moment you save it. Remixes already published stay up unless you turn remixing off.
+            {t("applies")}
           </p>
           {status.history.length > 0 ? (
             <details className={styles.read}>
-              <summary>Change history</summary>
+              <summary>{t("history")}</summary>
               <ul className={styles.history}>
                 {status.history.map((change) => (
                   <li key={`${change.setting}-${change.changedAt}`}>
-                    <time dateTime={change.changedAt}>{formatDate(change.changedAt)}</time>
-                    <span>{describeChange(change)}</span>
-                    <small>{change.source === "onboarding" ? "at sign-up" : "in Settings"}</small>
+                    <time dateTime={change.changedAt}>{day(change.changedAt)}</time>
+                    <span>{describeChange(change, say)}</span>
+                    <small>{change.source === "onboarding" ? "at sign-up" : t("inSettings")}</small>
                   </li>
                 ))}
               </ul>

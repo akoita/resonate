@@ -39,9 +39,11 @@ describe("@RequireStepUp routes", () => {
       "accounts/accounts.controller.ts:suspend",
       // Taking an outside assistant's access away from every listener (#2863).
       "assistant_auth/admin_assistants.controller.ts:revoke",
-      // Indexer reset and manual reindex.
+      // Dispute decisions; indexer reset and manual reindex.
+      "contracts/metadata.controller.ts:finalizeJuryDecision",
       "contracts/metadata.controller.ts:reindexTransaction",
       "contracts/metadata.controller.ts:resetIndexer",
+      "contracts/metadata.controller.ts:resolveDispute",
       // Credit grants.
       "credits/credits.controller.ts:grant",
       "credits/credits.controller.ts:grantRequest",

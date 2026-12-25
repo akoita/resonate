@@ -11,7 +11,7 @@
  */
 
 import request from 'supertest';
-import { BadRequestException, ForbiddenException, INestApplication } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { prisma } from '../db/prisma';
 import { CatalogService } from '../modules/catalog/catalog.service';

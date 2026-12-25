@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { listPublishedReleases, type Release } from "../../../../lib/api";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
@@ -19,6 +20,8 @@ function getReleaseYear(release: Release) {
 }
 
 export default function CatalogArtistPage() {
+  const t = useTranslations("CatalogArtist");
+  const tLabels = useTranslations("Labels");
   const params = useParams();
   const router = useRouter();
   const { playQueue } = usePlayer();
@@ -69,7 +72,7 @@ export default function CatalogArtistPage() {
     <div className="page-container artist-page">
       <div className="artist-hero glass-panel">
         <Button variant="ghost" className="back-btn" onClick={() => router.push("/catalog?view=artists")}>
-          ← Back to Artists
+          {t("back")}
         </Button>
         <div className="artist-hero-content">
           {heroArtwork ? (
@@ -82,20 +85,20 @@ export default function CatalogArtistPage() {
           )}
           <div className="artist-info">
             <div className="flex items-center gap-3 mb-3">
-              <span className="artist-label mb-0">Artist</span>
+              <span className="artist-label mb-0">{t("artist")}</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-gray-400 border border-white/10">
-                CATALOG CREDIT
+                {t("credit")}
               </span>
             </div>
             <h1 className="artist-name-lg text-gradient">
-              {artistName || "Unknown Artist"}
+              {artistName || tLabels("unknownArtist")}
             </h1>
             <p className="artist-stats">
               {loading
-                ? "Loading catalog"
-                : `${releaseCount} release${releaseCount !== 1 ? "s" : ""}`}
+                ? t("loading")
+                : tLabels("count.releases", { count: releaseCount })}
               {!loading && trackCount > 0
-                ? ` • ${trackCount} track${trackCount !== 1 ? "s" : ""}`
+                ? ` • ${tLabels("count.tracks", { count: trackCount })}`
                 : ""}
             </p>
             {playbackTracks.length > 0 || libraryArtistName ? (
@@ -106,12 +109,12 @@ export default function CatalogArtistPage() {
                       trackIds={playbackTracks.map((track) => track.id)}
                       collectionName={artistName}
                       onPlay={() => void playQueue(playbackTracks, 0)}
-                      label="Play all"
+                      label={t("playAll")}
                     />
                     <QueueActionsButton
                       tracks={playbackTracks}
-                      label="Queue artist"
-                      nextLabel="Play artist next"
+                      label={t("queueArtist")}
+                      nextLabel={t("playNext")}
                     />
                   </>
                 ) : null}
@@ -120,7 +123,7 @@ export default function CatalogArtistPage() {
                     variant="ghost"
                     onClick={() => router.push(libraryArtistHref(libraryArtistName))}
                   >
-                    Open in My Library
+                    {t("openLibrary")}
                   </Button>
                 ) : null}
               </div>
@@ -136,14 +139,14 @@ export default function CatalogArtistPage() {
             <div className="flex items-center gap-3">
               <span className="ms-icon" aria-hidden>public</span>
               <div>
-                <h2 className="text-xl font-bold">Catalog Releases</h2>
-                <p className="text-sm text-gray-400 mt-1">Releases credited to this artist name</p>
+                <h2 className="text-xl font-bold">{t("releases")}</h2>
+                <p className="text-sm text-gray-400 mt-1">{t("releasesHint")}</p>
               </div>
             </div>
           </div>
 
           {loading ? (
-            <div className="loading-spinner">Loading...</div>
+            <div className="loading-spinner">{t("loadingShort")}</div>
           ) : (
             <div className="releases-grid">
               {releases.map((release) => (
@@ -167,9 +170,9 @@ export default function CatalogArtistPage() {
 
       {!loading && releases.length === 0 && (
         <div className="empty-state">
-          <h3>No catalog releases found</h3>
+          <h3>{t("noneTitle")}</h3>
           <p className="text-sm text-gray-400">
-            No public releases currently credit this artist name.
+            {t("none")}
           </p>
         </div>
       )}

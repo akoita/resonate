@@ -1,3 +1,4 @@
+import { testTranslator } from "../../i18n/testTranslator";
 import { describe, expect, it } from "vitest";
 import type { CommunityArtistRoom, CommunityDiscordBridge } from "../../lib/api";
 import {
@@ -7,6 +8,8 @@ import {
   roomAccessCopy,
   sortArtistCommunityRooms,
 } from "./ArtistCommunityTab";
+
+const tCommunity = testTranslator("Community");
 
 function room(overrides: Partial<CommunityArtistRoom>): CommunityArtistRoom {
   return {
@@ -74,7 +77,7 @@ describe("ArtistCommunityTab helpers", () => {
     });
 
     expect(isJoinedRoom(activeRoom)).toBe(true);
-    expect(roomAccessCopy(activeRoom, true)).toMatchObject({
+    expect(roomAccessCopy(activeRoom, true, tCommunity)).toMatchObject({
       label: "Joined",
       disabled: false,
     });
@@ -87,11 +90,11 @@ describe("ArtistCommunityTab helpers", () => {
       access: { joinable: false, reason: "holder_required", reasons: ["holder_required"] },
     });
 
-    expect(roomAccessCopy(holderRoom, true)).toMatchObject({
+    expect(roomAccessCopy(holderRoom, true, tCommunity)).toMatchObject({
       label: "Holder access required",
       disabled: true,
     });
-    expect(roomAccessCopy(holderRoom, true).reason).toContain("holdings stay private");
+    expect(roomAccessCopy(holderRoom, true, tCommunity).reason).toContain("holdings stay private");
   });
 
   it("lets authenticated eligible listeners join holder rooms", () => {
@@ -101,31 +104,31 @@ describe("ArtistCommunityTab helpers", () => {
       access: { joinable: true, reason: "eligible", reasons: ["stem_nft_holder"] },
     });
 
-    expect(roomAccessCopy(holderRoom, true)).toMatchObject({
+    expect(roomAccessCopy(holderRoom, true, tCommunity)).toMatchObject({
       label: "Join holder room",
       disabled: false,
     });
-    expect(roomAccessCopy(holderRoom, true).reason).toContain("holder proof is checked privately");
-    expect(roomAccessCopy(holderRoom, false).reason).toContain("holder proof");
+    expect(roomAccessCopy(holderRoom, true, tCommunity).reason).toContain("holder proof is checked privately");
+    expect(roomAccessCopy(holderRoom, false, tCommunity).reason).toContain("holder proof");
   });
 
   it("describes Discord bridge disconnected, connected, and failed states", () => {
-    expect(discordBridgeSummary(null)).toContain("Connect an official Discord webhook");
-    expect(discordBridgeActionLabel(null)).toBe("Connect Discord");
+    expect(discordBridgeSummary(null, tCommunity)).toContain("Connect an official Discord webhook");
+    expect(discordBridgeActionLabel(null, tCommunity)).toBe("Connect Discord");
 
     const connected = bridge({
       status: "connected",
       serverName: "Resonate Server",
       channelName: "announcements",
     });
-    expect(discordBridgeSummary(connected)).toBe("Connected to Resonate Server / announcements.");
-    expect(discordBridgeActionLabel(connected)).toBe("Update Discord");
+    expect(discordBridgeSummary(connected, tCommunity)).toBe("Connected to Resonate Server / announcements.");
+    expect(discordBridgeActionLabel(connected, tCommunity)).toBe("Update Discord");
 
     const failed = bridge({
       status: "failed",
       lastFailureReason: "discord_http_500",
     });
-    expect(discordBridgeSummary(failed)).toContain("discord_http_500");
-    expect(discordBridgeActionLabel(failed)).toBe("Update Discord");
+    expect(discordBridgeSummary(failed, tCommunity)).toContain("discord_http_500");
+    expect(discordBridgeActionLabel(failed, tCommunity)).toBe("Update Discord");
   });
 });

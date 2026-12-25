@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "./AuthProvider";
 import { getArtistMe, getArtistParticipation } from "../../lib/api";
 import { Button } from "../ui/Button";
@@ -13,6 +14,8 @@ interface ArtistGateProps {
 type ArtistGateState = "checking" | "ready" | "missing" | "agreement" | "unavailable";
 
 export default function ArtistGate({ children }: ArtistGateProps) {
+    const t = useTranslations("ArtistGate");
+    const tAuth = useTranslations("Auth");
     const { token, status, disconnect } = useAuth();
     const [gateState, setGateState] = useState<ArtistGateState>("checking");
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -61,7 +64,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     console.error("Failed to check artist status:", error);
                     if (cancelled) return;
 
-                    const message = error instanceof Error ? error.message : "Unable to verify artist profile.";
+                    const message = error instanceof Error ? error.message : t("unverified");
                     setErrorMessage(message);
 
                     if (message.includes("API 401")) {
@@ -81,7 +84,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
             }
 
             if (status === "error") {
-                setErrorMessage("Authentication is unavailable right now.");
+                setErrorMessage(t("unavailable"));
                 setGateState("unavailable");
             }
         }
@@ -91,7 +94,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
         return () => {
             cancelled = true;
         };
-    }, [token, status, retryTick]);
+    }, [token, status, retryTick, t]);
 
     if (gateState === "checking") {
         return (
@@ -113,11 +116,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             </svg>
                         </div>
                     </div>
-                    <h2 className="gate-title">Couldn&apos;t verify your artist profile</h2>
+                    <h2 className="gate-title">{t("couldNotVerify")}</h2>
                     <p className="gate-description">
                         {errorMessage?.includes("API 401")
-                            ? "Your session expired while checking your artist account. Sign in again, then retry."
-                            : "The app lost contact with the backend while checking your artist account. Retry once the dev servers have settled."}
+                            ? t("sessionExpired")
+                            : t("lostContact")}
                     </p>
                     <div className="gate-actions">
                         <Button
@@ -126,7 +129,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             className="gate-submit-btn"
                         >
                             <span className="btn-content">
-                                Retry
+                                {t("retry")}
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                     <polyline points="23 4 23 10 17 10"></polyline>
                                     <polyline points="1 20 1 14 7 14"></polyline>
@@ -141,14 +144,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                                 variant="ghost"
                                 className="gate-secondary-btn"
                             >
-                                Sign out
+                                {tAuth("signOut")}
                             </Button>
                         )}
                     </div>
                 </div>
-
-                <div className="gate-blob-1"></div>
-                <div className="gate-blob-2"></div>
 
                 <style jsx>{`
                     .gate-container {
@@ -167,7 +167,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         z-index: 10;
                         width: 100%;
                         max-width: 480px;
-                        background: rgba(13, 17, 23, 0.6);
+                        background: rgba(28, 28, 28, 0.6);
                         backdrop-filter: blur(20px);
                         border: 1px solid rgba(255, 255, 255, 0.08);
                         border-radius: 24px;
@@ -182,11 +182,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     .gate-icon-wrapper {
                         display: inline-flex;
                         padding: 1rem;
-                        background: rgba(124, 92, 255, 0.1);
+                        background: rgba(255, 255, 255, 0.05);
                         border-radius: 20px;
                         margin-bottom: 2rem;
-                        border: 1px solid rgba(124, 92, 255, 0.2);
-                        color: #7c5cff;
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        color: var(--r-on-surface-variant);
                     }
 
                     .gate-title {
@@ -233,36 +233,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         gap: 0.75rem;
                     }
 
-                    .gate-blob-1, .gate-blob-2 {
-                        position: absolute;
-                        width: 300px;
-                        height: 300px;
-                        border-radius: 50%;
-                        filter: blur(80px);
-                        z-index: 1;
-                        opacity: 0.1;
-                        pointer-events: none;
-                    }
-
-                    .gate-blob-1 {
-                        top: -50px;
-                        left: -50px;
-                        background: #7c5cff;
-                        animation: float 15s infinite alternate;
-                    }
-
-                    .gate-blob-2 {
-                        bottom: -50px;
-                        right: -50px;
-                        background: #a855f7;
-                        animation: float 18s infinite alternate-reverse;
-                    }
-
-                    @keyframes float {
-                        0% { transform: translate(0, 0) scale(1); }
-                        100% { transform: translate(40px, 40px) scale(1.1); }
-                    }
-
                     @keyframes scaleUp {
                         from { opacity: 0; transform: scale(0.95); }
                         to { opacity: 1; transform: scale(1); }
@@ -285,11 +255,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                             </svg>
                         </div>
                     </div>
-                    <h2 className="gate-title">{agreement ? "One step before you upload" : "Artist Profile Required"}</h2>
+                    <h2 className="gate-title">{agreement ? t("oneStep") : t("profileRequired")}</h2>
                     <p className="gate-description">
                         {agreement
-                            ? "Read the artist participation agreement and choose how your music may be used."
-                            : "To share your music with the world and manage your tracks, you first need to create your artist identity."}
+                            ? t("agreementLead")
+                            : t("profileLead")}
                     </p>
                     <Button
                         onClick={navigateToOnboarding}
@@ -297,7 +267,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         className="gate-submit-btn"
                     >
                         <span className="btn-content">
-                            {agreement ? "Read the agreement" : "Create Artist Profile"}
+                            {agreement ? t("readAgreement") : t("createProfile")}
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>
@@ -307,8 +277,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                 </div>
 
                 {/* Decorative background elements */}
-                <div className="gate-blob-1"></div>
-                <div className="gate-blob-2"></div>
 
                 <style jsx>{`
                     .gate-container {
@@ -327,7 +295,7 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         z-index: 10;
                         width: 100%;
                         max-width: 480px;
-                        background: rgba(13, 17, 23, 0.6);
+                        background: rgba(28, 28, 28, 0.6);
                         backdrop-filter: blur(20px);
                         border: 1px solid rgba(255, 255, 255, 0.08);
                         border-radius: 24px;
@@ -342,11 +310,11 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                     .gate-icon-wrapper {
                         display: inline-flex;
                         padding: 1rem;
-                        background: rgba(124, 92, 255, 0.1);
+                        background: rgba(255, 255, 255, 0.05);
                         border-radius: 20px;
                         margin-bottom: 2rem;
-                        border: 1px solid rgba(124, 92, 255, 0.2);
-                        color: #7c5cff;
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        color: var(--r-on-surface-variant);
                     }
 
                     .gate-title {
@@ -372,16 +340,15 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         font-weight: 700 !important;
                         letter-spacing: 0.01em;
                         transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
-                        background: linear-gradient(135deg, #7c5cff 0%, #a855f7 100%) !important;
+                        background: var(--r-primary) !important;
+                        color: var(--r-on-primary) !important;
                         border: 1px solid rgba(255, 255, 255, 0.1) !important;
-                        box-shadow: 
-                            0 8px 16px -4px rgba(124, 92, 255, 0.4),
-                            0 0 20px rgba(124, 92, 255, 0.1) !important;
+                        box-shadow: none !important;
                     }
 
                     .gate-submit-btn:hover {
                         transform: translateY(-2px);
-                        box-shadow: 0 12px 24px -4px rgba(124, 92, 255, 0.5) !important;
+                        background: #FFFFFF !important;
                     }
 
                     .btn-content {
@@ -389,36 +356,6 @@ export default function ArtistGate({ children }: ArtistGateProps) {
                         align-items: center;
                         justify-content: center;
                         gap: 0.75rem;
-                    }
-
-                    .gate-blob-1, .gate-blob-2 {
-                        position: absolute;
-                        width: 300px;
-                        height: 300px;
-                        border-radius: 50%;
-                        filter: blur(80px);
-                        z-index: 1;
-                        opacity: 0.1;
-                        pointer-events: none;
-                    }
-
-                    .gate-blob-1 {
-                        top: -50px;
-                        left: -50px;
-                        background: #7c5cff;
-                        animation: float 15s infinite alternate;
-                    }
-
-                    .gate-blob-2 {
-                        bottom: -50px;
-                        right: -50px;
-                        background: #a855f7;
-                        animation: float 18s infinite alternate-reverse;
-                    }
-
-                    @keyframes float {
-                        0% { transform: translate(0, 0) scale(1); }
-                        100% { transform: translate(40px, 40px) scale(1.1); }
                     }
 
                     @keyframes scaleUp {

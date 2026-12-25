@@ -3,7 +3,7 @@
  * audit record, and the scope the global interceptor gives each request.
  */
 import request from "supertest";
-import { Controller, Get, INestApplication, Post } from "@nestjs/common";
+import { Controller, Get, type INestApplication, Post } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { RolesGuard } from "../modules/auth/roles.guard";
 import {

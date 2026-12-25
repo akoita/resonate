@@ -1,4 +1,4 @@
-import { CanActivate, UseGuards } from "@nestjs/common";
+import { type CanActivate, UseGuards } from "@nestjs/common";
 import { assertSurfaceEnabled, type ProductSurface } from "../../config/product_surfaces";
 
 /**

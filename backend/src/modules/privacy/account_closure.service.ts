@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { AccountClosureRequest, AccountClosureStatus, Prisma } from "@prisma/client";
+import { type AccountClosureRequest, AccountClosureStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 
 /**

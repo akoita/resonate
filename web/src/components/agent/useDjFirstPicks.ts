@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { AgentEvent } from "../../hooks/useAgentEvents";
 import { resolveDjQueue } from "../../lib/agentDjPlayback";
 import { addDjSetTracks, getDjSet, type DjPickNote } from "../../lib/agentDjSet";
 import { pickNotesFromLicenses } from "../../lib/agentUpNext";
 import type { AgentSession } from "../../lib/api";
-import { saveTracksMetadata } from "../../lib/localLibrary";
 import type { usePlayer } from "../../lib/playerContext";
 import { recordProductAnalytics } from "../../lib/productAnalytics";
 import { useToast } from "../ui/Toast";
@@ -58,6 +58,7 @@ export function useDjFirstPicks({
     whileWaiting,
 }: Options) {
     const { addToast } = useToast();
+    const t = useTranslations("Dj");
     // The session whose first picks should autoplay once they appear. The ref is the synchronous
     // source of truth so the picks play only once; the state drives the catch-up effect.
     const [awaitingAutoplayId, setAwaitingAutoplayId] = useState<string | null>(null);
@@ -132,15 +133,15 @@ export function useDjFirstPicks({
             clearAwaitingAutoplay();
             addToast({
                 type: "info",
-                title: "The DJ found nothing to play yet",
-                message: "Try other filters, or start a session with another quick start.",
+                title: t("toast.nothingTitle"),
+                message: t("toast.nothingBody"),
             });
         }, AUTOPLAY_MAX_WAIT_MS);
         return () => {
             catchUps.forEach(clearTimeout);
             clearTimeout(giveUp);
         };
-    }, [awaitingAutoplayId, refetchHistory, clearAwaitingAutoplay, addToast]);
+    }, [awaitingAutoplayId, refetchHistory, clearAwaitingAutoplay, addToast, t]);
 
     // Picks recorded, or a DJ decision, for a session the panel is waiting on: fetch the picks, or
     // show that the run failed.
@@ -195,10 +196,10 @@ export function useDjFirstPicks({
             const live = getDjSet();
             const current = currentPlayer();
             if (resolved.length === 0 || !live || live.sessionId !== refinement.sessionId || !current) return;
-            await saveTracksMetadata(resolved, "remote");
             const batch = current.addTracksToQueue(resolved);
             const added = (batch?.added ?? resolved).map((track) => track.catalogTrackId || track.id);
             addDjSetTracks(added, pickNotesFromLicenses(session.licenses));
+            current.continueAfterEnd();
         })().catch((error: unknown) => {
             console.warn("AI DJ could not add the refined picks", error);
         });

@@ -1,3 +1,4 @@
+import messages from "../../i18n/messages/en.json";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,6 +49,7 @@ vi.mock("react", async (importOriginal) => {
 const hookState = {
   config: null as AgentConfig | null,
   isLoading: false,
+  loadFailed: false,
   sessions: [] as AgentSession[],
   historyLoading: false,
   events: [] as AgentEvent[],
@@ -102,6 +104,7 @@ vi.mock("../../hooks/useAgentConfig", () => ({
   useAgentConfig: () => ({
     config: hookState.config,
     isLoading: hookState.isLoading,
+    loadFailed: hookState.loadFailed,
     createConfig,
     updateConfig,
     startSession,
@@ -128,6 +131,7 @@ vi.mock("../../lib/playerContext", () => ({
     playQueue,
     removeFromQueue,
     addTracksToQueue,
+    continueAfterEnd: () => null,
     queue: hookState.queue,
     currentIndex: hookState.currentIndex,
   }),
@@ -251,7 +255,30 @@ vi.mock("../../lib/agentPage", () => ({
   pageSoundsAllowExplicit: () => null,
 }));
 vi.mock("./AgentEventsDebug", () => ({ default: () => null }));
-vi.mock("./AgentSetupWizard", () => ({ default: () => null }));
+type FirstVisitProps = {
+  starting: string | null;
+  text: string;
+  onTextChange: (value: string) => void;
+  onDiscover: () => void;
+  onSelectPreset: (preset: unknown) => void;
+  onSubmit: () => void;
+};
+const firstVisit: { props?: FirstVisitProps } = {};
+vi.mock("./DjFirstVisit", () => ({
+  default: (props: FirstVisitProps) => {
+    firstVisit.props = props;
+    return null;
+  },
+}));
+vi.mock("./DjNameOffer", () => ({ default: () => "NAME_OFFER" }));
+vi.mock("next-intl", async (importOriginal) => {
+    const original = await importOriginal<typeof import("next-intl")>();
+    const { default: messages } = await import("../../i18n/messages/en.json");
+    return {
+        ...original,
+        useTranslations: (namespace: "Dj") => original.createTranslator({ locale: "en", messages, namespace }),
+    };
+});
 
 import AgentSessionPanel, { starterAutoStartStep, starterLinkMayStart, toIntentPreferences } from "./AgentSessionPanel";
 import { SESSION_PRESETS } from "./sessionPresetData";
@@ -308,6 +335,7 @@ describe("AgentSessionPanel", () => {
     });
     hookState.config = null;
     hookState.isLoading = false;
+    hookState.loadFailed = false;
     hookState.sessions = [];
     hookState.historyLoading = false;
     captured.onStop = undefined;
@@ -497,11 +525,60 @@ describe("AgentSessionPanel", () => {
     });
   });
 
-  it("with no config shows the empty state and a Set up your DJ action", () => {
-    const html = render();
-    expect(html).toContain("Set up your DJ");
-    expect(html).toContain("aid-empty");
-    expect(html).not.toContain("Start Session");
+  describe("a first session (#3028)", () => {
+    const becomesDefault = () =>
+      createConfig.mockImplementationOnce(async () => {
+        hookState.config = config({ name: "My DJ", vibes: [], isActive: false });
+        return undefined;
+      });
+    const settle = async () => {
+      for (let turn = 0; turn < 4; turn += 1) {
+        render();
+        effects.forEach((run) => run());
+        await vi.advanceTimersByTimeAsync(0);
+      }
+    };
+
+    it("starts from one tapped moment, with a default DJ and no name asked", async () => {
+      firstVisit.props = undefined;
+      render();
+      becomesDefault();
+      const focus = SESSION_PRESETS.find((preset) => preset.intent === "Focus")!;
+      firstVisit.props!.onSelectPreset(focus);
+      await settle();
+      expect(createConfig).toHaveBeenCalledExactlyOnceWith({ name: "My DJ", vibes: [], monthlyCapUsd: 10 });
+      expect(startSession).toHaveBeenCalledTimes(1);
+      expect(startSession).toHaveBeenCalledWith({ preferences: expect.objectContaining({ sessionIntentName: "Focus" }) });
+    });
+
+    it("starts Discover something new with no filters and more new artists", async () => {
+      render();
+      becomesDefault();
+      firstVisit.props!.onDiscover();
+      await settle();
+      const [input] = startSession.mock.calls[0] as unknown as [{ preferences: Record<string, unknown> }];
+      expect(input.preferences).toMatchObject({ discovery: "new" });
+      expect(input.preferences).not.toHaveProperty("sessionIntent");
+    });
+
+    it("never creates a DJ when the read failed: there may be one already", () => {
+      hookState.loadFailed = true;
+      firstVisit.props = undefined;
+      const html = render();
+      expect(firstVisit.props).toBeUndefined();
+      expect(html).toContain(messages.DjFirstVisit.loadFailed);
+      expect(createConfig).not.toHaveBeenCalled();
+    });
+
+    it("offers a name after a finished session, only to a DJ nobody named", () => {
+      const ended = [{ id: "s-0", startedAt: "2026-12-01T10:00:00Z", endedAt: "2026-12-01T10:30:00Z", licenses: [] }];
+      hookState.config = config({ name: "My DJ", vibes: [], isActive: false });
+      expect(render()).not.toContain("NAME_OFFER");
+      hookState.sessions = ended as unknown as typeof hookState.sessions;
+      expect(render()).toContain("NAME_OFFER");
+      hookState.config = config({ isActive: false });
+      expect(render()).not.toContain("NAME_OFFER");
+    });
   });
 
   it("shows a loader only while the first config load is in flight", () => {
@@ -535,7 +612,7 @@ describe("AgentSessionPanel", () => {
       "agent.session_started",
       expect.objectContaining({ payload: expect.objectContaining({ surface: "home" }) }),
     );
-    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session Started" }));
+    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session started" }));
   });
 
   it("starts a preset exactly as before, plus its request, without overwriting saved vibes (#2036)", async () => {
@@ -1834,7 +1911,7 @@ describe("AgentSessionPanel", () => {
     await captured.onStop?.();
     expect(stopSession).toHaveBeenCalledTimes(1);
     expect(startSession).not.toHaveBeenCalled();
-    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session Stopped" }));
+    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Session stopped" }));
   });
 
   it("refetches config and history when refreshKey bumps, not on first mount", () => {
@@ -2030,7 +2107,8 @@ describe("AgentSessionPanel", () => {
       const [queue, startIndex] = playQueue.mock.calls[0] as unknown as [LocalTrack[], number];
       expect(queue.map((entry) => entry.id)).toEqual(["t-main", "t-extra"]);
       expect(startIndex).toBe(0);
-      expect(saveTracksMetadata).toHaveBeenCalledWith(queue, "remote");
+      // Playing is not saving: the library holds only what the listener chose to keep.
+      expect(saveTracksMetadata).not.toHaveBeenCalled();
     });
 
     it("gives the first picks their reasons from Session History", async () => {
@@ -2264,7 +2342,7 @@ describe("AgentSessionPanel", () => {
         } as Partial<AgentSession>),
       ];
       render();
-      expect(captured.card?.resume?.label).toBe("Jazz · Energy low");
+      expect(captured.card?.resume?.label).toBe("Jazz · Low energy");
       expect(captured.card?.starting).toBe(false);
 
       captured.card?.resume?.onResume();

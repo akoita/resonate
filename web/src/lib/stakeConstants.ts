@@ -6,6 +6,7 @@
  */
 
 import { formatUnits } from "viem";
+import { activeLocale } from "../i18n/format";
 
 // ============ Economic Trust Tier Display ============
 
@@ -19,7 +20,7 @@ export const TIER_LABELS: Record<string, string> = {
 export const TIER_COLORS: Record<string, string> = {
   new: "#f59e0b",
   established: "#3b82f6",
-  trusted: "#8b5cf6",
+  trusted: "#D4D4D4",
   verified: "#10b981",
 };
 
@@ -184,7 +185,7 @@ export function formatOptionalDate(value?: string | null): string {
   const timestamp = Date.parse(value);
   if (Number.isNaN(timestamp)) return "\u2014";
 
-  return new Date(timestamp).toLocaleDateString();
+  return new Date(timestamp).toLocaleDateString(activeLocale());
 }
 
 // ============ Status Derivation ============
@@ -228,7 +229,7 @@ export const STAKE_STATUS_COLORS: Record<StakeStatus, string> = {
   releasable: "#3b82f6",
   refunded: "#a1a1aa",
   slashed: "#ef4444",
-  not_staked: "#6b7280",
+  not_staked: "#9ca3af",
 };
 
 // ============ Escrow Helpers ============
@@ -307,11 +308,11 @@ export function deriveStakeClaimAction(stake: StakeClaimInfo, nowMs: number = Da
       label: "On hold: under dispute",
       detail: Number.isNaN(failSafeMs)
         ? "Claimable once the dispute is resolved in your favour."
-        : `Claimable once the dispute is resolved in your favour, and on ${new Date(failSafeMs).toLocaleDateString()} at the latest.`,
+        : `Claimable once the dispute is resolved in your favour, and on ${new Date(failSafeMs).toLocaleDateString(activeLocale())} at the latest.`,
     };
   }
   if (!Number.isNaN(claimableAtMs) && nowMs < claimableAtMs) {
-    return { kind: "scheduled", label: `Claimable on ${new Date(claimableAtMs).toLocaleDateString()}` };
+    return { kind: "scheduled", label: `Claimable on ${new Date(claimableAtMs).toLocaleDateString(activeLocale())}` };
   }
   return {
     kind: "pending",

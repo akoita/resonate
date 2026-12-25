@@ -2,6 +2,7 @@
 
 import { AI_DJ_HREF } from "../../lib/aiDjRoute";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { describeDjSetRequest } from "../../lib/agentDjRequestSummary";
 import { useDjSet, type DjSet } from "../../lib/agentDjSet";
 import type { LocalTrack } from "../../lib/localLibrary";
@@ -28,6 +29,8 @@ type ViewProps = {
 
 /** The header itself; renders nothing without a set or without any of its tracks in the queue. */
 export function PlayerDjQueueHeaderView({ set, queue }: ViewProps) {
+    const t = useTranslations("PlayerDj");
+    const tDj = useTranslations("Dj");
     if (!set || !queueHoldsDjSet(set, queue)) return null;
     return (
         <div className="queue-dj-header" data-testid="queue-dj-header">
@@ -35,16 +38,16 @@ export function PlayerDjQueueHeaderView({ set, queue }: ViewProps) {
                 <span className="queue-dj-live" />
             </span>
             <div className="queue-dj-header-text">
-                <span className="queue-dj-header-title">AI DJ</span>
-                <span className="queue-dj-header-summary">{describeDjSetRequest(set.preferences)}</span>
+                <span className="queue-dj-header-title">{t("name")}</span>
+                <span className="queue-dj-header-summary">{describeDjSetRequest(set.preferences, tDj)}</span>
             </div>
             <Link
                 href={AI_DJ_HREF}
                 className="queue-dj-steer"
-                aria-label="Steer the AI DJ"
-                title="Opens the Now & Up next card on the AI DJ page, where you can steer the DJ"
+                aria-label={t("steerLabel")}
+                title={t("steerHint")}
             >
-                Steer
+                {t("steer")}
             </Link>
         </div>
     );

@@ -32,3 +32,9 @@ try {
 // machine with ambient GCP credentials; suites that exercise embeddings opt in
 // explicitly (e.g. `TRACK_EMBEDDING_PROVIDER=hash`).
 process.env.TRACK_EMBEDDING_PROVIDER ??= 'disabled';
+
+// Releases from unverified uploaders wait for their audio check before public
+// listening (#3011). Suites seed releases without running the fingerprint
+// worker, so the wait is off here; `audio_check_hold.integration.spec.ts`
+// turns it on.
+process.env.PUBLIC_STREAMING_REQUIRES_CHECK ??= 'false';

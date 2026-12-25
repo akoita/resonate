@@ -35,3 +35,22 @@ vi.mock("next-intl", async (importOriginal) => {
     }) as typeof actual.useLocale,
   };
 });
+
+/**
+ * Same idea for `useKnownText`: a test that calls a component as a plain
+ * function has no React render in progress, so the hook cannot read its
+ * context. English is the fallback there too, i.e. the sentence unchanged.
+ */
+vi.mock("./CatalogProvider", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./CatalogProvider")>();
+  return {
+    ...actual,
+    useKnownText: (() => {
+      try {
+        return actual.useKnownText();
+      } catch {
+        return (text: string) => text;
+      }
+    }) as typeof actual.useKnownText,
+  };
+});

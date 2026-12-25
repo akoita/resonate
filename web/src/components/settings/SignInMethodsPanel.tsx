@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { emailSignInEnabled, signedInWithEmail } from "../../lib/hostedKernelAccount";
 import { rememberedAccount } from "../../lib/rememberedAccount";
 import AddEmailSignIn from "./AddEmailSignIn";
 import AddPasskeySignIn from "./AddPasskeySignIn";
+import ManageEmailSignIn from "./ManageEmailSignIn";
 import { getSignInMethods, type SignInMethodsState } from "../../lib/api";
 import { Button } from "../ui/Button";
+import { activeLocale } from "../../i18n/format";
 
 type Props = {
   token: string | null | undefined;
@@ -32,20 +35,32 @@ export type SignInMethodsViewProps = {
   emailAccount?: { label: string | null; google?: boolean };
   /** The "Add a passkey" block (or its removal), for an account that signs in with email. */
   addPasskey?: ReactNode;
+  /** Replace or remove the email sign-in of a passkey account, offered in a passkey session. */
+  manageEmail?: ReactNode;
 };
 
 export function formatSignInDate(iso: string, withTime = false): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
+  return date.toLocaleString(activeLocale(), withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
 }
 
 /** Settings → Sign-in methods (#2877): what this account signs in with today. */
-export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailAccount, addPasskey }: SignInMethodsViewProps) {
+export function SignInMethodsView({
+  load,
+  onRetry,
+  onOpenEmail,
+  addEmail,
+  emailAccount,
+  addPasskey,
+  manageEmail,
+}: SignInMethodsViewProps) {
+  const t = useTranslations("SignInMethods");
+  const tCommon = useTranslations("Common");
   if (load.status === "loading") {
     return (
       <div className="usage-empty" role="status">
-        Loading your sign-in methods...
+        {t("loading")}
       </div>
     );
   }
@@ -53,9 +68,9 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
   if (load.status === "error") {
     return (
       <div className="usage-error" role="alert">
-        <p>We couldn&apos;t load your sign-in methods. Please try again.</p>
+        <p>{t("loadFailed")}</p>
         <Button variant="ghost" onClick={onRetry}>
-          Try again
+          {tCommon("tryAgain")}
         </Button>
       </div>
     );
@@ -74,19 +89,19 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
       <div className="email-notices" data-state={hasPasskey ? "email-passkey" : "email"}>
         <ul className="sign-in-methods__list">
           <li className="email-notices__address">
-            <span className="email-notices__address-text">{google ? "Google" : "Email code"}</span>
+            <span className="email-notices__address-text">{google ? t("google") : t("emailCode")}</span>
             <span className="email-notices__hint">
               {google
-                ? "The Google account you signed up with"
-                : emailAccount?.label ? `Sent to ${emailAccount.label}` : "Sent to the address you signed up with"}
+                ? t("googleAccount")
+                : emailAccount?.label ? t("sentTo", { label: emailAccount.label }) : t("sentToSignup")}
             </span>
           </li>
           {addedPasskeys.map((passkey) => {
             const added = formatSignInDate(passkey.addedAt);
             return (
               <li key={passkey.id} className="email-notices__address">
-                <span className="email-notices__address-text">Passkey</span>
-                <span className="email-notices__hint">{added ? `Added ${added}` : null}</span>
+                <span className="email-notices__address-text">{t("passkeyName")}</span>
+                <span className="email-notices__hint">{added ? t("added", { added }) : null}</span>
               </li>
             );
           })}
@@ -94,37 +109,37 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
         {hasPasskey ? (
           <p className="email-notices__note">
             {google
-              ? "You have two ways in: your Google account, or your passkey. Either one can sign in and pay, so keep both safe. If you lose one, sign in with the other."
-              : "You have two ways in: a 6-digit code we email you, or your passkey. Either one can sign in and pay, so keep both safe. If you lose one, sign in with the other."}
+              ? t("two.google")
+              : t("two.email")}
           </p>
         ) : (
           <p className="email-notices__note">
             {google
-              ? "You sign in with your Google account. There is no password here and no passkey on this account. The same Google account always opens this account."
-              : "You sign in with a 6-digit code we email you. There is no password and no passkey on this account. The same address always opens this account."}
+              ? t("one.google")
+              : t("one.email")}
           </p>
         )}
         <p className="email-notices__warning">
           {google
             ? hasPasskey
-              ? "Whoever can sign in to that Google account can sign in here, so protect it with a strong password and two-step verification."
-              : "Whoever can sign in to that Google account can sign in here, so protect it with a strong password and two-step verification. If you lose access to it, you lose the way into this account."
+              ? t("protect.google")
+              : t("protect.googleOnly")
             : hasPasskey
-              ? "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification."
-              : "Whoever can read that mailbox can sign in here, so protect it with a strong password and two-step verification. If you lose access to the mailbox, you lose the way into this account."}
+              ? t("protect.email")
+              : t("protect.emailOnly")}
         </p>
         {addPasskey}
         {hasPasskey && !emailAccount ? (
-          <p className="email-notices__hint">To remove the passkey, sign in with your email code first.</p>
+          <p className="email-notices__hint">{t("removeFirst")}</p>
         ) : null}
         <p className="email-notices__hint">
           {google
-            ? "Changing your address for notices does not change the Google account you sign in with."
-            : "The code always goes to the address you signed up with. Changing your address for notices does not change it."}
+            ? t("noticesGoogle")
+            : t("noticesEmail")}
         </p>
         <div className="email-notices__actions">
           <Button variant="ghost" onClick={onOpenEmail}>
-            Manage email notices
+            {t("manageNotices")}
           </Button>
         </div>
       </div>
@@ -141,10 +156,10 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
             return (
               <li key={passkey.id} className="email-notices__address">
                 <span className="email-notices__address-text">
-                  {passkeys.length > 1 ? `Passkey ${index + 1}` : "Passkey"}
+                  {passkeys.length > 1 ? t("passkeyNumber", { index: index + 1 }) : t("passkeyName")}
                 </span>
                 <span className="email-notices__hint">
-                  {[added ? `Added ${added}` : null, lastUsed ? `Last sign-in ${lastUsed}` : null]
+                  {[added ? t("added", { added }) : null, lastUsed ? t("lastSignIn", { lastUsed }) : null]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -155,36 +170,37 @@ export function SignInMethodsView({ load, onRetry, onOpenEmail, addEmail, emailA
             const added = formatSignInDate(entry.addedAt);
             return (
               <li key={entry.id} className="email-notices__address">
-                <span className="email-notices__address-text">Email code</span>
-                <span className="email-notices__hint">{added ? `Added ${added}` : null}</span>
+                <span className="email-notices__address-text">{t("emailCode")}</span>
+                <span className="email-notices__hint">{added ? t("addedEmail", { added }) : null}</span>
               </li>
             );
           })}
         </ul>
       ) : (
         <p className="email-notices__note" role="status">
-          No passkey is recorded for this account. It signs in with the wallet it was created with.
+          {t("noPasskey")}
         </p>
       )}
       {passkeys.length === 0 ? null : emails.length > 0 ? (
         <p className="email-notices__note">
-          You have two ways in. If you lose your passkey, choose Sign in, enter your email address
-          and use the code we send. Either method can sign in and pay, so keep both safe.
+          {t("two.passkey")}
         </p>
       ) : (
         <p className="email-notices__warning">
-          Your passkey is the only way into this account. If you lose every device that holds it, the
-          account and its wallet cannot be recovered. Keep it in a synced password manager (iCloud
-          Keychain, Google Password Manager or similar) so it follows you to a new device.
+          {t("one.passkey")}
         </p>
       )}
       {emails.length === 0 ? addEmail : null}
+      {emails.length > 0 ? manageEmail : null}
+      {emails.length > 0 && !manageEmail && emailAccount ? (
+        <p className="email-notices__hint">{t("emailNeedsPasskey")}</p>
+      ) : null}
       {emails.length === 0 ? (
-        <p className="email-notices__hint">Your email address for notices is not a way to sign in.</p>
+        <p className="email-notices__hint">{t("noticesNotSignIn")}</p>
       ) : null}
       <div className="email-notices__actions">
         <Button variant="ghost" onClick={onOpenEmail}>
-          Manage email notices
+          {t("manageNotices")}
         </Button>
       </div>
     </div>
@@ -196,6 +212,8 @@ const subscribeNothing = () => () => {};
 export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
   const [load, setLoad] = useState<SignInMethodsLoad>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // Set after the old email was removed to replace it: the add form opens at once.
+  const [replacingEmail, setReplacingEmail] = useState(false);
   const emailEnabled = useSyncExternalStore(subscribeNothing, () => emailSignInEnabled(), () => false);
   // Read as a string so the snapshot is stable between renders.
   const emailSession = useSyncExternalStore(
@@ -232,6 +250,11 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
   const canAddEmail =
     emailEnabled && Boolean(token) && load.status === "ready" && load.methods.passkeys.length > 0;
 
+  // Replacing or removing the email is approved by the passkey, so it is
+  // offered only in a session opened with the passkey.
+  const canManageEmail =
+    Boolean(token) && !emailSession && load.status === "ready" && load.methods.passkeys.length > 0;
+
   // Adding or removing a passkey is approved by the email key, so it is
   // offered only in a session opened with the emailed code.
   const canManagePasskey =
@@ -256,7 +279,30 @@ export default function SignInMethodsPanel({ token, onOpenEmail }: Props) {
           />
         ) : undefined
       }
-      addEmail={canAddEmail && token ? <AddEmailSignIn token={token} onAdded={() => setAttempt((n) => n + 1)} /> : undefined}
+      addEmail={
+        canAddEmail && token ? (
+          <AddEmailSignIn
+            token={token}
+            replacing={replacingEmail}
+            onAdded={() => {
+              setReplacingEmail(false);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : undefined
+      }
+      manageEmail={
+        canManageEmail && token ? (
+          <ManageEmailSignIn
+            token={token}
+            canReplace={emailEnabled}
+            onChanged={(replace) => {
+              setReplacingEmail(replace);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : undefined
+      }
     />
   );
 }

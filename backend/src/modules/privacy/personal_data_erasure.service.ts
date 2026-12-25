@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import {
-  AccountClosureRequest,
+  type AccountClosureRequest,
   ManagementGrantStatus,
   ManagementTransferStatus,
   Prisma,
@@ -20,11 +20,12 @@ import {
 } from "../catalog/track-availability";
 import {
   PersonalDataResolverService,
-  ResolvedPersonalIdentifiers,
+  type ResolvedPersonalIdentifiers,
 } from "../identity/personal_data_resolver.service";
 import { reconcileAndAnnounceRemixSourceHolds } from "../catalog/remix-source-hold";
 import { EventBus } from "../shared/event_bus";
 import { StorageProvider } from "../storage/storage_provider";
+import { purgeUpload } from "../library/personal_upload.service";
 import { writeStructuredLog } from "../shared/structured_logging";
 import { AccountClosureService } from "./account_closure.service";
 import {
@@ -32,7 +33,7 @@ import {
   ERASED_NOTICE_BODY,
   ERASED_NOTICE_TITLE,
   ERASURE_RULES,
-  ErasureRule,
+  type ErasureRule,
   erasedEmailFor,
 } from "./personal_data_erasure_manifest";
 
@@ -492,6 +493,20 @@ export class PersonalDataErasureService {
     const introUris = introWhere
       ? (await prisma.trackArtistIntro.findMany({ where: introWhere, select: { uri: true } })).map((row) => row.uri)
       : [];
+    // Pictures added to feedback (#3034), likewise.
+    const feedbackUris = (
+      await prisma.supportRequest.findMany({
+        where: { userId, screenshotUri: { not: null } },
+        select: { screenshotUri: true },
+      })
+    ).flatMap((row) => (row.screenshotUri ? [row.screenshotUri] : []));
+    // The picture this person uploaded for their artist profile (#3031), likewise.
+    const pictureUris = (
+      await prisma.artist.findMany({
+        where: { userId, imageStorageUri: { not: null } },
+        select: { imageStorageUri: true },
+      })
+    ).flatMap((row) => (row.imageStorageUri ? [row.imageStorageUri] : []));
 
     // 3. Everything else, atomically.
     const transactionResult = await prisma.$transaction(
@@ -508,6 +523,9 @@ export class PersonalDataErasureService {
         const lockedUser = lockedUsers[0];
         if (!lockedUser) return { counts: null, alreadyErasedAt: null };
         if (lockedUser.erasedAt) return { counts: null, alreadyErasedAt: lockedUser.erasedAt };
+        // Music this person kept online (#3081): detached with the rest, so
+        // whatever happens next the sweep owes the deletion of its files.
+        await tx.personalUpload.updateMany({ where: { userId }, data: { libraryTrackId: null } });
         return {
           counts: await this.applyManifest(tx, identifiers, newUserId, erasedAt),
           alreadyErasedAt: null,
@@ -532,7 +550,11 @@ export class PersonalDataErasureService {
 
     // 3c. A recorded voice is personal data: its files go too. After the
     //     commit, and a failed delete is logged by count, never by path.
-    await this.deleteErasedIntroAudio(introUris);
+    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris]);
+
+    // 3d. Their own music, now. What storage refuses keeps its row and the
+    //     sweep tries again; so does a file being prepared at this moment.
+    await this.deletePersonalMusic(newUserId);
 
     const summary: AccountErasureSummary = {
       status: "erased",
@@ -566,7 +588,19 @@ export class PersonalDataErasureService {
     return summary;
   }
 
-  private async deleteErasedIntroAudio(uris: string[]): Promise<void> {
+  private async deletePersonalMusic(newUserId: string): Promise<void> {
+    if (!this.storage) return;
+    try {
+      const uploads = await prisma.personalUpload.findMany({
+        where: { userId: newUserId, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
+      });
+      for (const upload of uploads) await purgeUpload(this.storage, upload);
+    } catch {
+      // The erasure is done; the sweep finishes this from the detached rows.
+    }
+  }
+
+  private async deleteErasedFiles(uris: string[]): Promise<void> {
     if (uris.length === 0 || !this.storage) return;
     let failed = 0;
     for (const uri of uris) {
@@ -580,7 +614,7 @@ export class PersonalDataErasureService {
       writeStructuredLog({
         level: "error",
         event: "privacy.account_erasure.intro_audio_delete_failed",
-        message: "Account erased, but some recorded intro files could not be deleted from storage",
+        message: "Account erased, but some of the files the person uploaded could not be deleted from storage",
         failedCount: failed,
         totalCount: uris.length,
       });
@@ -793,6 +827,11 @@ export class PersonalDataErasureService {
     // id. `Release` is the exception, because a withdrawn release is a status
     // change rather than a re-pointing.
     const artistRule = ruleFor("Artist");
+    // An uploaded picture's address points at the file that is about to go (#3031).
+    await tx.artist.updateMany({
+      where: { userId: oldUserId, imageStorageUri: { not: null } },
+      data: { imageUrl: null },
+    });
     const artistDetached = await delegateFor(tx, "Artist").updateMany({
       where: { userId: oldUserId },
       data: { userId: null, ...scrubPayloadFor(artistRule) },
@@ -986,6 +1025,8 @@ export class PersonalDataErasureService {
         confirmationSendCount: 0,
         confirmationWindowStartedAt: null,
         lastConfirmationSentAt: null,
+        // #3000: so is the 18+ confirmation.
+        adultConfirmedAt: null,
       },
     });
 

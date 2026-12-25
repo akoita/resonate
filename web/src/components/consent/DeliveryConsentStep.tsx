@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import "../../styles/delivery-consent.css";
 import type { PurchaseConsentWording } from "../../lib/api";
 import {
@@ -35,6 +36,7 @@ export function isConsentWording(value: unknown): value is PurchaseConsentWordin
 
 /** Loads the checkout wording from the backend once the checkout is open. */
 export function useConsentWording(enabled: boolean) {
+  const t = useTranslations("DeliveryConsent");
   const [wording, setWording] = useState<PurchaseConsentWording | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -44,15 +46,15 @@ export function useConsentWording(enabled: boolean) {
       .then((value) => {
         if (cancelled) return;
         if (isConsentWording(value)) setWording(value);
-        else setError("We could not load the delivery terms. Reload and try again.");
+        else setError(t("loadFailed"));
       })
       .catch(() => {
-        if (!cancelled) setError("We could not load the delivery terms. Reload and try again.");
+        if (!cancelled) setError(t("loadFailed"));
       });
     return () => {
       cancelled = true;
     };
-  }, [enabled, wording]);
+  }, [enabled, wording, t]);
   return { wording, error };
 }
 
@@ -79,6 +81,7 @@ export function DeliveryConsentStep({
   /** Shown under "Wait" when the date is already known. */
   waitDate?: string | null;
 }) {
+  const t = useTranslations("DeliveryConsent");
   const groupId = useId();
   if (error) {
     return (
@@ -90,7 +93,7 @@ export function DeliveryConsentStep({
   if (!wording) {
     return (
       <div className="delivery-consent" role="status" aria-busy="true">
-        Loading delivery terms…
+        {t("loading")}
       </div>
     );
   }
@@ -137,7 +140,7 @@ export function DeliveryConsentStep({
               <span className="delivery-consent__hint">
                 {" "}
                 {wording.wait.description}
-                {waitDate ? ` Expected delivery: ${waitDate}.` : ""}
+                {waitDate ? t("expected", { waitDate }) : ""}
               </span>
             </span>
           </label>
@@ -146,12 +149,12 @@ export function DeliveryConsentStep({
       {!complete && (
         <p className="delivery-consent__required" role="status">
           {mintOnly
-            ? "Tick the box to continue."
-            : "Choose one to continue. Nothing is selected for you."}
+            ? t("tick")
+            : t("choose")}
         </p>
       )}
       <p className="delivery-consent__footer">{wording.confirmation}</p>
-      <p className="delivery-consent__review">Wording version {wording.version} — draft, for legal review before production.</p>
+      <p className="delivery-consent__review">{t("version", { version: wording.version })}</p>
     </fieldset>
   );
 }

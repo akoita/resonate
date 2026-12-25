@@ -26,6 +26,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { useTranslations } from "next-intl";
 import { searchArtists, type ArtistSearchResult } from "../../lib/api";
 import { artistProfileHref } from "../../lib/artistRoutes";
 
@@ -160,6 +161,8 @@ type ArtistSuggestInputProps = {
   allowCreateRow?: boolean;
   /** Fired on Backspace when the input is empty (chip removal for the tag input). */
   onBackspaceEmpty?: () => void;
+  /** id of the message that says what is wrong with this field. */
+  errorId?: string;
 };
 
 /**
@@ -179,7 +182,9 @@ function ArtistSuggestInput({
   excludeNames,
   allowCreateRow = true,
   onBackspaceEmpty,
+  errorId,
 }: ArtistSuggestInputProps) {
+  const t = useTranslations("ArtistPicker");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   // Reset the explicit highlight when the query changes, using the
@@ -267,6 +272,8 @@ function ArtistSuggestInput({
         id={id}
         name={name}
         aria-label={ariaLabel}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         role="combobox"
         aria-expanded={dropdownOpen}
         aria-controls={listId}
@@ -289,8 +296,7 @@ function ArtistSuggestInput({
         <ul className="artist-suggest__dropdown" role="listbox" id={listId}>
           {sharedNameCount > 0 && (
             <li className="artist-suggest__notice" role="presentation">
-              {sharedNameCount} artists are named “{exactMatches[0].displayName.trim()}”. Choose the
-              right one.
+              {t("sharedName", { sharedNameCount, displayName: exactMatches[0].displayName.trim() })}
             </li>
           )}
           {options.map((opt, i) => {
@@ -321,12 +327,12 @@ function ArtistSuggestInput({
                   </span>
                   <span className="artist-suggest__name">{a.displayName}</span>
                   {duplicateNames.has(normalizeName(a.displayName)) && (
-                    <span className="artist-suggest__id" title={`Profile ID ${a.id}`}>
-                      ID {a.id.slice(0, 8)}
+                    <span className="artist-suggest__id" title={t("profileId", { id: a.id })}>
+                      {t("shortId", { id: a.id.slice(0, 8) })}
                     </span>
                   )}
                   {a.claimStatus === "unclaimed" && (
-                    <span className="artist-suggest__badge">Unclaimed</span>
+                    <span className="artist-suggest__badge">{t("unclaimed")}</span>
                   )}
                 </li>
               );
@@ -350,15 +356,15 @@ function ArtistSuggestInput({
                 {sharedNameCount > 0 ? (
                   <span className="artist-suggest__name artist-suggest__name--stacked">
                     <span className="artist-suggest__create-label">
-                      Add another artist named <strong>“{opt.name}”</strong>
+                      {t.rich("addAnother", { name: opt.name, strong: (chunks) => <strong>{chunks}</strong> })}
                     </span>
                     <span className="artist-suggest__create-note">
-                      Held for review before it links to a profile
+                      {t("held")}
                     </span>
                   </span>
                 ) : (
                   <span className="artist-suggest__name">
-                    Add new artist <strong>“{opt.name}”</strong>
+                    {t.rich("addNew", { name: opt.name, strong: (chunks) => <strong>{chunks}</strong> })}
                   </span>
                 )}
               </li>
@@ -366,7 +372,7 @@ function ArtistSuggestInput({
           })}
           {loading && (
             <li className="artist-suggest__status" aria-hidden>
-              Searching…
+              {t("searching")}
             </li>
           )}
         </ul>
@@ -389,6 +395,10 @@ type ArtistAutocompleteProps = {
    * which of several same-name artists they chose.
    */
   linksProfile?: boolean;
+  /** Leave out the advice shown while no profile is picked. */
+  hideAdvice?: boolean;
+  /** id of the message that says what is wrong with this field. */
+  errorId?: string;
 };
 
 /** Single-artist field with reuse-vs-create guidance. */
@@ -401,7 +411,10 @@ export function ArtistAutocomplete({
   name,
   ariaLabel,
   linksProfile = false,
+  hideAdvice = false,
+  errorId,
 }: ArtistAutocompleteProps) {
+  const t = useTranslations("ArtistPicker");
   const [picked, setPicked] = useState<ArtistSearchResult | null>(null);
   const matchesPicked =
     !!picked && picked.displayName.trim().toLowerCase() === value.trim().toLowerCase();
@@ -422,32 +435,28 @@ export function ArtistAutocomplete({
           id={id}
           name={name}
           ariaLabel={ariaLabel}
+          errorId={errorId}
         />
       </div>
       {value.trim().length > 0 &&
         (effectivePicked ? (
           linksProfile ? (
             <span className="artist-suggest__hint artist-suggest__hint--existing">
-              ✓ Credited to this exact profile ·{" "}
-              <a
-                href={artistProfileHref(effectivePicked.id)}
+              {t.rich("exact", { link: (chunks) => <a href={artistProfileHref(effectivePicked.id)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`View ${effectivePicked.displayName}'s profile in a new tab`}
-              >
-                View profile ↗
-              </a>
+                aria-label={`View ${effectivePicked.displayName}'s profile in a new tab`}>{chunks}</a> })}
             </span>
           ) : (
             <span className="artist-suggest__hint artist-suggest__hint--existing">
-              ✓ Linked to existing artist “{effectivePicked.displayName}”
+              {t("linked", { displayName: effectivePicked.displayName })}
             </span>
           )
-        ) : (
+        ) : hideAdvice ? null : (
           <span className="artist-suggest__hint">
             {linksProfile
-              ? "Pick a profile from the list to credit it exactly, or keep typing to add a new artist."
-              : "Pick a match from the list to reuse an existing artist, or keep typing to create a new one."}
+              ? t("pickExact")
+              : t("pickMatch")}
           </span>
         ))}
     </div>
@@ -473,6 +482,7 @@ export function ArtistTagInput({
   id,
   ariaLabel,
 }: ArtistTagInputProps) {
+  const tArtistPicker = useTranslations("ArtistPicker");
   const tags = useMemo(
     () => value.split(",").map((s) => s.trim()).filter(Boolean),
     [value],
@@ -525,7 +535,7 @@ export function ArtistTagInput({
             <button
               type="button"
               className="artist-tag__remove"
-              aria-label={`Remove ${tag}`}
+              aria-label={tArtistPicker("remove", { tag })}
               onClick={() => removeTag(i)}
             >
               ×
@@ -553,7 +563,7 @@ export function ArtistTagInput({
         </div>
       </div>
       <span className="artist-suggest__hint">
-        Pick existing artists from the list to avoid duplicates. Press Enter or comma to add.
+        {tArtistPicker("pickHint")}
       </span>
     </div>
   );

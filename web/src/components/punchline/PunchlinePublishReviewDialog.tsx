@@ -1,7 +1,9 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import type { PunchlineDrop } from "../../lib/api";
 import { formatClipDuration } from "./PunchlineClipSelector";
 import {
@@ -9,6 +11,7 @@ import {
   formatPriceCents,
   totalEditions,
 } from "./punchlineDropHelpers";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * Publish review step for a Punchline Drop (#484).
@@ -28,15 +31,15 @@ export interface PunchlinePublishReviewContentProps {
 export function PunchlinePublishReviewContent({
   drop,
 }: PunchlinePublishReviewContentProps) {
+  const t = useTranslations("Drops");
+  const say = useKnownText();
   const moments = drop.moments;
   const editions = totalEditions(drop);
 
   return (
     <div className="punchline-review">
       <p className="punchline-review-summary">
-        Publishing <strong>{moments.length}</strong>{" "}
-        {moments.length === 1 ? "moment" : "moments"} ·{" "}
-        <strong>{editions.toLocaleString()}</strong> total editions.
+        {t.rich("review.summary", { count: moments.length, editions: editions.toLocaleString(activeLocale()), strong: (chunks) => <strong>{chunks}</strong>, strong2: (chunks) => <strong>{chunks}</strong> })}
       </p>
 
       <ul className="punchline-review-moments">
@@ -47,8 +50,8 @@ export function PunchlinePublishReviewContent({
             </span>
             <span className="punchline-review-moment-meta">
               {formatClipDuration(moment.endMs - moment.startMs)} ·{" "}
-              {formatEditionLabel(moment.editionSize)} ·{" "}
-              {formatPriceCents(moment.priceCents)}
+              {say(formatEditionLabel(moment.editionSize))} ·{" "}
+              {say(formatPriceCents(moment.priceCents))}
             </span>
           </li>
         ))}
@@ -62,14 +65,13 @@ export function PunchlinePublishReviewContent({
       </div>
 
       <p className="punchline-review-note">
-        Publishing extracts each clip from the vocals stem and makes the drop
-        public. Published drops can’t be edited.
+        {t("review.explain")}
       </p>
 
       <p className="punchline-review-note punchline-review-note-muted">
         {drop.unlock
-          ? "🎁 Fans who collect every moment unlock your set bonus."
-          : "No set bonus configured — you can add one before publishing."}
+          ? t("review.bonus")
+          : t("review.noBonus")}
       </p>
     </div>
   );
@@ -82,7 +84,7 @@ export interface PunchlinePublishReviewDialogProps {
   onCancel: () => void;
 }
 
-const ACCENT = "#a78bfa";
+const ACCENT = "var(--r-primary-soft)";
 
 export function PunchlinePublishReviewDialog({
   isOpen,
@@ -90,6 +92,7 @@ export function PunchlinePublishReviewDialog({
   onConfirm,
   onCancel,
 }: PunchlinePublishReviewDialogProps) {
+  const t = useTranslations("Drops");
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -122,7 +125,7 @@ export function PunchlinePublishReviewDialog({
         className="punchline-review-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Review and publish Punchline Drop"
+        aria-label={t("review.aria")}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -132,8 +135,8 @@ export function PunchlinePublishReviewDialog({
           }}
         />
         <div className="punchline-review-header">
-          <h3>Review &amp; publish</h3>
-          <p>Confirm the collectible moments before they go live.</p>
+          <h3>{t("review.title")}</h3>
+          <p>{t("review.lead")}</p>
         </div>
 
         <div className="punchline-review-scroll">
@@ -147,7 +150,7 @@ export function PunchlinePublishReviewDialog({
             onClick={onCancel}
             disabled={loading}
           >
-            Keep editing
+            {t("review.keep")}
           </button>
           <button
             type="button"
@@ -162,7 +165,7 @@ export function PunchlinePublishReviewDialog({
               }
             }}
           >
-            {loading ? "Extracting clips…" : "Publish drop"}
+            {loading ? t("review.extracting") : t("publishDrop")}
           </button>
         </div>
       </div>

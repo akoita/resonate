@@ -17,6 +17,9 @@ import {
   type RemixDraftsPanelProps,
   type RemixDraftVersion,
 } from "./RemixDraftsPanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("Remix");
 
 const noop = () => undefined;
 
@@ -266,7 +269,7 @@ describe("RemixDraftsPanel — watermark disclosure (#2574)", () => {
   it("tells the creator before export that a marked draft carries the mark", () => {
     const html = render({ current: draft({ watermarked: true }) });
     expect(html).toContain("remix-watermark-disclosure");
-    expect(html).toContain(WATERMARK_DISCLOSURE);
+    expect(html).toContain(t(WATERMARK_DISCLOSURE));
     expect(html).toContain(`href="${WATERMARK_DISCLOSURE_HREF}"`);
     // Shown with the actions it is about, before them being used.
     expect(html.indexOf("Export audio")).toBeLessThan(html.indexOf("remix-watermark-disclosure"));
@@ -274,9 +277,9 @@ describe("RemixDraftsPanel — watermark disclosure (#2574)", () => {
   });
 
   it("says what the mark identifies and what it does not", () => {
-    expect(WATERMARK_DISCLOSURE).toContain("identifies this remix project");
-    expect(WATERMARK_DISCLOSURE).toContain("not you");
-    expect(WATERMARK_DISCLOSURE).toContain("no name, wallet or email");
+    expect(t(WATERMARK_DISCLOSURE)).toContain("identifies this remix project");
+    expect(t(WATERMARK_DISCLOSURE)).toContain("not you");
+    expect(t(WATERMARK_DISCLOSURE)).toContain("no name, wallet or email");
   });
 
   it("claims no mark on a draft that has none", () => {
@@ -346,15 +349,15 @@ describe("RemixDraftsPanel — no internal identifiers", () => {
 
 describe("formatters", () => {
   it("formats completion times relative within a day, absolute beyond", () => {
-    expect(formatCompletedAt(null, NOW)).toBeNull();
-    expect(formatCompletedAt("not a date", NOW)).toBeNull();
-    expect(formatCompletedAt(new Date(NOW - 10_000).toISOString(), NOW)).toBe("just now");
-    expect(formatCompletedAt(new Date(NOW + 10_000).toISOString(), NOW)).toBe("just now");
-    expect(formatCompletedAt(new Date(NOW - 45 * 60_000).toISOString(), NOW)).toBe(
+    expect(formatCompletedAt(null, NOW, t)).toBeNull();
+    expect(formatCompletedAt("not a date", NOW, t)).toBeNull();
+    expect(formatCompletedAt(new Date(NOW - 10_000).toISOString(), NOW, t)).toBe("just now");
+    expect(formatCompletedAt(new Date(NOW + 10_000).toISOString(), NOW, t)).toBe("just now");
+    expect(formatCompletedAt(new Date(NOW - 45 * 60_000).toISOString(), NOW, t)).toBe(
       "45 min ago",
     );
-    expect(formatCompletedAt(new Date(NOW - 5 * 3600_000).toISOString(), NOW)).toBe("5 h ago");
-    const absolute = formatCompletedAt("2026-09-20T09:30:00Z", NOW);
+    expect(formatCompletedAt(new Date(NOW - 5 * 3600_000).toISOString(), NOW, t)).toBe("5 h ago");
+    const absolute = formatCompletedAt("2026-09-20T09:30:00Z", NOW, t);
     expect(absolute).not.toBeNull();
     expect(absolute).not.toMatch(/ago/);
   });
@@ -362,13 +365,13 @@ describe("formatters", () => {
 
 describe("provenance with an added beat (#1902)", () => {
   it("reads \"Your stems + your beat\" for a stem render with a beat", () => {
-    expect(draftProvenanceChip("stem_audio", ["beat"])?.label).toBe(
+    expect(draftProvenanceChip("stem_audio", t, ["beat"])?.label).toBe(
       "Your stems + your beat",
     );
-    expect(draftProvenanceChip("stem_audio", [])?.label).toBe("Your stems only");
-    expect(draftProvenanceChip("stem_audio", null)?.label).toBe("Your stems only");
+    expect(draftProvenanceChip("stem_audio", t, [])?.label).toBe("Your stems only");
+    expect(draftProvenanceChip("stem_audio", t, null)?.label).toBe("Your stems only");
     // AI groundings keep their own honest label.
-    expect(draftProvenanceChip("stem_plus_ai", ["beat"])?.label).toBe(
+    expect(draftProvenanceChip("stem_plus_ai", t, ["beat"])?.label).toBe(
       "Your stems + AI layer",
     );
   });
@@ -427,15 +430,15 @@ describe("RemixDraftsPanel — delete previous versions (#1910)", () => {
   });
 
   it("names the version by time, falling back to its label", () => {
-    expect(deleteVersionLabel(version(), NOW)).toBe("Delete version from 2 h ago");
-    expect(deleteVersionLabel(version({ completedAt: null }), NOW)).toBe(
+    expect(deleteVersionLabel(version(), t, NOW)).toBe("Delete version from 2 h ago");
+    expect(deleteVersionLabel(version({ completedAt: null }), t, NOW)).toBe(
       "Delete version: AI layer added",
     );
   });
 
   it("asks before deleting, with honest copy", () => {
-    expect(DELETE_VERSION_CONFIRM_TITLE).toBe("Delete this version?");
-    expect(DELETE_VERSION_CONFIRM_MESSAGE).toBe("This can't be undone.");
+    expect(t(DELETE_VERSION_CONFIRM_TITLE)).toBe("Delete this version?");
+    expect(t(DELETE_VERSION_CONFIRM_MESSAGE)).toBe("This can't be undone.");
   });
 
   it("removes a version optimistically and brings it back on rollback", () => {

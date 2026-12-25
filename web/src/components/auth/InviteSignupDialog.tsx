@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { checkInvitationCode, joinWaitlist, type InvitationCheck, type InvitationRole } from "../../lib/api";
 import { describeInvitationCheck, looksLikeSignInCode, NOT_AN_INVITATION_CODE } from "../../lib/invitationCopy";
 import styles from "./InviteSignupDialog.module.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type Props = {
   open: boolean;
@@ -22,6 +24,12 @@ type Props = {
  * browser handles focus, Escape and the inert page.
  */
 export default function InviteSignupDialog({ open, initialCode = "", notice, onClose, onCreateAccount }: Props) {
+  const t = useTranslations("InviteSignup");
+  const tErrors = useTranslations("Errors");
+  const tEmailSignIn = useTranslations("EmailSignIn");
+  const tSignupEmail = useTranslations("SignupEmail");
+  const tAuth = useTranslations("Auth");
+  const say = useKnownText();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const ids = useId();
   const [code, setCode] = useState(initialCode);
@@ -76,7 +84,7 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
       setCheck(await checkInvitationCode(code.trim()));
     } catch (error) {
       setCheck(null);
-      setCodeError(error instanceof Error ? error.message : "The code could not be checked. Please try again.");
+      setCodeError(error instanceof Error ? error.message : t("codeCheckFailed"));
     } finally {
       setChecking(false);
     }
@@ -90,7 +98,7 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
       const result = await joinWaitlist({ email: email.trim(), kind, consent });
       setJoined({ email: email.trim(), emailSent: result?.confirmationEmail === true });
     } catch (error) {
-      setJoinError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+      setJoinError(error instanceof Error ? error.message : tErrors("generic"));
     } finally {
       setJoining(false);
     }
@@ -112,15 +120,15 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
       onClose={onClose}
     >
       <div className={styles.header}>
-        <h2 id={`${ids}-title`} className={styles.title}>Create your account</h2>
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close">×</button>
+        <h2 id={`${ids}-title`} className={styles.title}>{tEmailSignIn("createTitle")}</h2>
+        <button type="button" className={styles.close} onClick={onClose} aria-label={tSignupEmail("close")}>×</button>
       </div>
       <p className={styles.lead}>
-        {notice ?? "Resonate is open by invitation during the preview. Your account is protected by a passkey on this device: no password, nothing to install."}
+        {notice ?? t("lead")}
       </p>
 
       <form className={styles.form} onSubmit={submitCode}>
-        <label className={styles.label} htmlFor={`${ids}-code`}>Invitation code</label>
+        <label className={styles.label} htmlFor={`${ids}-code`}>{tEmailSignIn("inviteLabel")}</label>
         <div className={styles.row}>
           <input
             id={`${ids}-code`}
@@ -136,42 +144,41 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
             aria-describedby={`${ids}-code-status`}
           />
           <button type="submit" className={styles.button} disabled={checking || !code.trim()}>
-            {valid ? "Create account" : checking ? "Checking…" : "Check code"}
+            {valid ? tAuth("createAccount") : checking ? tEmailSignIn("checking") : t("checkCode")}
           </button>
         </div>
         <p id={`${ids}-code-status`} className={`${styles.message} ${valid ? styles.ok : styles.problem}`} role="status">
-          {check ? describeInvitationCheck(check) : codeError ?? ""}
+          {say(check ? describeInvitationCheck(check) : codeError ?? "")}
         </p>
         <p className={`wallet-legal-links ${styles.legal}`}>
-          By creating an account, you agree to the <Link href="/terms">Terms</Link> and acknowledge
-          the <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.
+          {t.rich("legal", { link: (chunks) => <Link href="/terms">{chunks}</Link>, link2: (chunks) => <Link href="/privacy">{chunks}</Link>, link3: (chunks) => <Link href="/refunds">{chunks}</Link> })}
         </p>
       </form>
 
       <hr className={styles.divider} />
 
-      <h3 className={styles.subtitle}>No invitation yet?</h3>
+      <h3 className={styles.subtitle}>{tEmailSignIn("noInviteYet")}</h3>
       {joined ? (
         <div ref={joinedRef} className={styles.joined} role="status" tabIndex={-1}>
           <p className={styles.joinedTitle}>
-            <span aria-hidden="true" className={styles.joinedIcon}>✓</span> You&rsquo;re on the waiting list
+            <span aria-hidden="true" className={styles.joinedIcon}>✓</span>{" "}{t("onList")}
           </p>
           <p className={styles.joinedText}>
             {joined.emailSent
-              ? <>We&rsquo;ve sent a confirmation to <strong>{joined.email}</strong>. </>
-              : <>We saved <strong>{joined.email}</strong>. </>}
-            We&rsquo;ll write to you there with an invitation code when there is room.
+              ? <>{t.rich("sentConfirmation", { email: joined.email, strong: (chunks) => <strong>{chunks}</strong> })}{" "}</>
+              : <>{t.rich("saved", { email: joined.email, strong: (chunks) => <strong>{chunks}</strong> })}{" "}</>}
+            {t("willWrite")}
           </p>
           {joined.emailSent ? (
-            <p className={styles.joinedHint}>No email in a few minutes? Check your spam folder.</p>
+            <p className={styles.joinedHint}>{t("noEmailYet")}</p>
           ) : null}
           <button type="button" className={styles.linkButton} onClick={() => setJoined(null)}>
-            Use another address
+            {tEmailSignIn("useAnotherAddress")}
           </button>
         </div>
       ) : (
         <form className={styles.form} onSubmit={submitWaitlist}>
-          <label className={styles.label} htmlFor={`${ids}-email`}>Email address</label>
+          <label className={styles.label} htmlFor={`${ids}-email`}>{tEmailSignIn("emailLabel")}</label>
           <input
             id={`${ids}-email`}
             className={styles.input}
@@ -183,18 +190,18 @@ export default function InviteSignupDialog({ open, initialCode = "", notice, onC
             required
           />
           <fieldset className={styles.choices}>
-            <legend>I&rsquo;m joining as</legend>
-            <label><input type="radio" name={`${ids}-kind`} checked={kind === "listener"} onChange={() => setKind("listener")} /> A listener</label>
-            <label><input type="radio" name={`${ids}-kind`} checked={kind === "artist"} onChange={() => setKind("artist")} /> An artist</label>
+            <legend>{t("joiningAs")}</legend>
+            <label><input type="radio" name={`${ids}-kind`} checked={kind === "listener"} onChange={() => setKind("listener")} />{" "}{t("listener")}</label>
+            <label><input type="radio" name={`${ids}-kind`} checked={kind === "artist"} onChange={() => setKind("artist")} />{" "}{t("artist")}</label>
           </fieldset>
           <label className={styles.consent}>
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
-            <span>Write to me at this address about my invitation. I can ask for it to be removed at any time.</span>
+            <span>{t("consent")}</span>
           </label>
           <button type="submit" className={styles.secondary} disabled={joining || !consent || !email.trim()}>
-            {joining ? "Joining…" : "Join the waiting list"}
+            {joining ? t("joining") : tEmailSignIn("joinWaitlist")}
           </button>
-          {joinError ? <p className={`${styles.message} ${styles.problem}`} role="alert">{joinError}</p> : null}
+          {joinError ? <p className={`${styles.message} ${styles.problem}`} role="alert">{say(joinError)}</p> : null}
         </form>
       )}
     </dialog>

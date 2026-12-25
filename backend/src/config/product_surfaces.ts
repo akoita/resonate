@@ -67,6 +67,16 @@ export const PRODUCT_SURFACES = {
     env: "DESKTOP_APP_ENABLED",
     label: "Desktop app link",
   },
+  // #3034: "Tell us" on every page, for testers.
+  feedback: {
+    env: "FEEDBACK_ENABLED",
+    label: "Feedback",
+  },
+  // #3081. Off: no new uploads. Copies already online still play and can be removed.
+  personalUploads: {
+    env: "PERSONAL_UPLOADS_ENABLED",
+    label: "Uploading your own music",
+  },
 } as const;
 
 export type ProductSurface = keyof typeof PRODUCT_SURFACES;
