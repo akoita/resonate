@@ -40,6 +40,9 @@ model User {
   /// #3000: when the person confirmed they are 18 or older, asked once before
   /// the first AI generation. Null until they do.
   adultConfirmedAt            DateTime?
+  /// #3081: when an operator stopped this listener from adding more of their
+  /// own music online. Null unless blocked. The reason lives in the audit record.
+  personalUploadsBlockedAt    DateTime?
   artist                      Artist?
   catalogAccess               CatalogAccess?
   artistClaimsSubmitted       ArtistClaimRequest[]           @relation("ArtistClaimRequestClaimant")

@@ -7,8 +7,9 @@ owner: "@akoita"
 # Your own music on every device
 
 **Status:** `partial` ([#3081](https://github.com/akoita/resonate/issues/3081)).
-Sending, playing, and the "Also on Resonate" suggestion all work on the web. The
-mobile app and an operator view are not built (tracked on
+Sending, playing, the "Also on Resonate" suggestion and the operator view all
+work on the web. The mobile app is not built, and a larger allowance waits for
+a listener membership (both tracked on
 [#3081](https://github.com/akoita/resonate/issues/3081)).
 
 A listener can keep a private online copy of music files they own and play them
@@ -17,7 +18,7 @@ on any of their devices, next to artists' releases.
 ## Who it's for
 
 - **Listeners** with music that is not on Resonate, or that they already own.
-- **Operators**, who set how much is kept.
+- **Operators**, who set how much is kept and can stop misuse.
 - **Developers**, who must keep these files apart from releases.
 
 ## The rules
@@ -155,3 +156,25 @@ membership.
 - [Local Audio Library](local_library.md)
 - [Audio delivery](audio_delivery.md)
 - [Product surface switches](product_surface_switches.md)
+
+## Operator view
+
+`/admin/listener-uploads` (admins only) shows the room used: the total against
+the deployment's limit, files by state, and the listeners who use the most (up
+to 200, plus every blocked one). It shows amounts only. Titles, covers and the
+audio are never sent to this page, and no route lets staff play a listener's
+file.
+
+| Route | Who | Notes |
+|---|---|---|
+| `GET /admin/personal-uploads` | admin | `@AdminAudit("personal_uploads.viewed")` |
+| `PUT /admin/personal-uploads/listeners/:userId/block` | admin | Body `{ blocked }`. `@AdminAudit("personal_uploads.block_set")` |
+| `DELETE /admin/personal-uploads/listeners/:userId/files` | admin | `@AdminAudit("personal_uploads.files_removed")`; needs a fresh step-up proof |
+
+- **Block** sets `User.personalUploadsBlockedAt`. The listener can no longer
+  add music (`403`, code `blocked`, with its own message in the app); what they
+  already added keeps playing. The reason is not stored: say it to the listener
+  through support.
+- **Take offline** detaches all of one listener's copies. The sweep then
+  deletes the stored files, as when the listener removes them. Their library
+  rows and the files on their own devices are not touched. It cannot be undone.
