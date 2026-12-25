@@ -75,6 +75,7 @@ model User {
   folders                     Folder[]
   libraryTracks               LibraryTrack[]
   personalUploads             PersonalUpload[]
+  libraryArtistPictures       LibraryArtistPicture[]
   assistantConnections        AssistantConnection[]
   assistantPlayChecks AssistantPlayCheck[]
   assistantFocusSessions AssistantFocusSession[]
@@ -3089,6 +3090,23 @@ model PersonalUpload {
 
   @@index([userId])
   @@index([status, updatedAt])
+}
+
+// A picture a listener chose for an artist of their own music (#3081). Private
+// to that listener: it is never an Artist row and never shown to anyone else.
+model LibraryArtistPicture {
+  id       String @id @default(uuid())
+  userId   String
+  // The artist's name as the listener's tracks spell it, trimmed and lower-cased.
+  nameKey  String
+  imageUri String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, nameKey])
 }
 
 model WebAuthnCredential {

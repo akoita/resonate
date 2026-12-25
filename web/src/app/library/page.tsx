@@ -54,6 +54,7 @@ import {
 import { useAutoScan } from "../../lib/useAutoScan";
 import { getSettings as getLibrarySettings, updateSettings as updateLibrarySettings } from "../../lib/librarySettings";
 import { groupByArtist, groupByAlbum } from "../../lib/libraryGrouping";
+import { artistPictureKey, useArtistPictures } from "../../lib/libraryArtists";
 import { usePlayer } from "../../lib/playerContext";
 import { useQueueActions } from "../../lib/useQueueActions";
 import { QueueActionsButton } from "../../components/player/QueueActionsButton";
@@ -315,6 +316,7 @@ function LibraryPageContent() {
 
     // Grouped data from filtered tracks
     const artists = useMemo(() => groupByArtist(filteredTracks), [filteredTracks]);
+    const { pictures: artistPictures } = useArtistPictures(token);
     const albums = useMemo(() => groupByAlbum(filteredTracks), [filteredTracks]);
 
     // The heading and the tabs count the whole library, whichever tab or search is open.
@@ -1135,7 +1137,8 @@ function LibraryPageContent() {
             {artists.map((artist) => {
                 // Find first track with artwork for this artist
                 const trackWithArt = filteredTracks.find(t => (t.artist || "Unknown Artist") === artist.name && (t.remoteArtworkUrl || artworkUrls.has(t.id)));
-                const artUrl = trackWithArt ? (trackWithArt.remoteArtworkUrl || artworkUrls.get(trackWithArt.id)) : null;
+                const artUrl = artistPictures.get(artistPictureKey(artist.name))
+                    ?? (trackWithArt ? (trackWithArt.remoteArtworkUrl || artworkUrls.get(trackWithArt.id)) : null);
                 return (
                     <div
                         key={artist.name}

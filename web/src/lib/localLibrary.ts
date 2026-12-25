@@ -452,6 +452,37 @@ export function normalizeLocalEdit(edit: LocalTrackEdit): LocalTrackEdit {
  */
 export const LOCAL_TAGS_VERSION = 2;
 
+/** Which cover an online copy shows: the `v` of its address changes with the picture. */
+function onlineCoverVersion(artworkUrl: string | null | undefined): string | null {
+    return artworkUrl ? new URLSearchParams(artworkUrl.split("?")[1] ?? "").get("v") : null;
+}
+
+/**
+ * Sends a cover the listener chose to the online copy of a song, so that their
+ * other devices show it too. Answers the version of the cover the online copy
+ * now shows; when sending fails, the one it showed before, which this device's
+ * cover is newer than.
+ */
+async function sendCoverToOnlineCopy(track: LocalTrack, thumbnail: Blob, token: string | null): Promise<string | null> {
+    const copy = track.onlineCopy;
+    if (!copy) return null;
+    const before = onlineCoverVersion(copy.artworkUrl);
+    if (!token) return before;
+    try {
+        const response = await fetch(`${API_BASE}/library/uploads/${encodeURIComponent(copy.id)}/artwork`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": thumbnail.type || "image/jpeg" },
+            body: thumbnail,
+        });
+        if (!response.ok) return before;
+        const saved = (await response.json()) as { artworkUrl?: string | null };
+        if (saved.artworkUrl) track.onlineCopy = { ...copy, artworkUrl: saved.artworkUrl };
+        return onlineCoverVersion(saved.artworkUrl) ?? before;
+    } catch {
+        return before;
+    }
+}
+
 async function storeArtwork(trackId: string, previousKey: string | null, thumbnail: Blob): Promise<string> {
     const artworkKey = `artwork_${trackId}_${Date.now()}`;
     await artworkStore.setItem(artworkKey, thumbnail);
@@ -466,7 +497,8 @@ async function storeArtwork(trackId: string, previousKey: string | null, thumbna
 
 /**
  * Edit the listener's own files: their tags in Resonate, and their cover on
- * this device. The files on disk are never written. Each track gets its own
+ * this device and, for a song kept online, on its online copy so that every
+ * device shows it. The files on disk are never written. Each track gets its own
  * edit (a track number differs per track, an album name does not), and the
  * whole batch reaches the API in one request. Catalog tracks are never edited
  * here; a release's metadata belongs to its artist.
@@ -479,6 +511,7 @@ export async function updateLocalTracks(
     const thumbnail = artworkBlob ? await makeArtworkThumbnail(artworkBlob) : null;
     const updated: LocalTrack[] = [];
     const changed: LocalTrack[] = [];
+    const token = getToken();
     for (const { track, edit } of edits) {
         const cached = await trackStore.getItem<LocalTrack>(track.id);
         const base = storable({ ...(cached ?? {}), ...track });
@@ -487,13 +520,13 @@ export async function updateLocalTracks(
             ? await storeArtwork(track.id, base.artworkKey ?? null, thumbnail)
             : base.artworkKey ?? null;
         const next: LocalTrack = { ...base, ...patch, artworkKey, source: "local" };
+        if (thumbnail) next.coverOnlineVersion = await sendCoverToOnlineCopy(track, thumbnail, token);
         await trackStore.setItem(track.id, next);
         if (Object.keys(patch).length > 0) changed.push(next);
         const { available, onThisDevice, onlineCopy } = track;
         updated.push({ ...next, available, onThisDevice, onlineCopy });
     }
 
-    const token = getToken();
     if (token && changed.length > 0) {
         await saveLibraryTracksAPI(token, changed.map((t) => localTrackToApi(t, "local")));
     }
@@ -1055,6 +1088,10 @@ export async function getArtworkUrl(track: LocalTrack): Promise<string | null> {
         ? sanitizeStemUrl(track.remoteArtworkUrl) ?? null : track.remoteArtworkUrl;
     const onlineUrl = track.onlineCopy?.artworkUrl ? `${API_BASE}${track.onlineCopy.artworkUrl}` : null;
     if (!track.artworkKey) return onlineUrl;
+    // A cover chosen on another device replaces the one kept here. This device's
+    // own cover stays in front only while it is the one the online copy shows,
+    // or a newer one that has not reached it yet.
+    if (onlineUrl && onlineCoverVersion(onlineUrl) !== (track.coverOnlineVersion ?? null)) return onlineUrl;
 
     // Check cache first
     const cached = artworkUrlCache.get(track.artworkKey);
@@ -1092,6 +1129,7 @@ export async function listTracks(): Promise<LocalTrack[]> {
                     if (track.available) {
                         const cached = await trackStore.getItem<LocalTrack>(track.id);
                         if (cached?.artworkKey) track.artworkKey = cached.artworkKey;
+                        if (cached?.coverOnlineVersion) track.coverOnlineVersion = cached.coverOnlineVersion;
                         if (cached?.blobKey) track.blobKey = cached.blobKey;
                     }
                 } else {

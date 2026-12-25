@@ -349,7 +349,7 @@ Full list: `GenerationCreditAccount`, `GenerationCreditTransaction`,
 `AgentSignal`, `AgentPickNote`, `FirstListenerExposure`, `ListenerTasteMemorySettings`,
 `ListenerRecentPages`, `ListenerTasteSignalControl`,
 `Playlist`, `SavedPlaylist`, `Folder`, `AgentConfig`,
-`AgentReputationFeedback`, `SessionKey`, `LibraryTrack`, `PersonalUpload`, `ShowCampaignDispute`,
+`AgentReputationFeedback`, `SessionKey`, `LibraryTrack`, `PersonalUpload`, `LibraryArtistPicture`, `ShowCampaignDispute`,
 `ShowPledge`, `ShowPledgeDemandContext`, `ArtistFollow`, `ShowCampaignEvent`, `PunchlineCollectible`,
 `RecommendationProfile`, `PunchlineUnlockGrant`, `PurchaseConsent`, `Crate`, `CrateItem`,
 `CrateRequest`, `DemandObservation`, `CrateQuote`, `CrateQuoteLine`,
@@ -363,6 +363,11 @@ not kept. Exported without the storage locations. On erasure the files are
 **deleted** with their rows; if storage refuses, the detached row is kept until
 the sweep has deleted the file. `User.personalUploadsBlockedAt` is the date an
 operator stopped the account from adding more; it is cleared on erasure.
+
+`LibraryArtistPicture` (#3081) is a picture a listener chose for an artist of
+their own music: the artist's name as their tracks spell it, lower-cased, and
+where the picture is stored. Only they see it. Exported without the storage
+location; deleted, row and file, on erasure.
 
 Immediate-delivery consent (#1776) adds `PurchaseConsent`: for each consumer
 digital purchase, the buyer's recorded choice made before paying (asked for

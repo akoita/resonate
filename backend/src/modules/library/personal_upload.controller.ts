@@ -108,7 +108,7 @@ function userIdOf(req: Request): string {
 }
 
 /** Reads a binary body without trusting its declared length. */
-async function readBody(req: Request, maxBytes: number): Promise<Buffer> {
+export async function readBody(req: Request, maxBytes: number): Promise<Buffer> {
   if (Number(req.headers["content-length"] ?? 0) > maxBytes) throw new PayloadTooLargeException();
   const chunks: Buffer[] = [];
   let size = 0;

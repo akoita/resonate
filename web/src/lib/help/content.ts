@@ -3463,6 +3463,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               { term: "Edit details", description: "In the track menu. Fixes one file's details." },
               { term: "Edit album", description: "On one of your albums. A CD rip often has no year: set it once here." },
+              { term: "Edit artist", description: "On an artist from your own files. Changes the name on your tracks and lets you pick a picture only you see, on all your devices." },
               { term: "Edit files", description: "Select several of your files. Fields that differ show Mixed and stay as they are unless you type a value." },
               { term: "Look up details", description: "In Edit album. Finds the album on MusicBrainz so you can pick the right release. It fills only empty year, genre and label fields, and sends only the artist, album name and track count, when you click." },
             ],

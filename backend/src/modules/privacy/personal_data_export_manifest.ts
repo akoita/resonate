@@ -541,6 +541,11 @@ export const EXPORTED_MODELS: readonly ExportedModel[] = [
     keys: [{ kind: "userId", column: "userId" }],
   },
   {
+    model: "LibraryArtistPicture",
+    primaryKey: "id",
+    keys: [{ kind: "userId", column: "userId" }],
+  },
+  {
     model: "ShowCampaignDispute",
     primaryKey: "id",
     // Not `userId`: the initiator column is `initiatorUserId`.
@@ -1110,6 +1115,9 @@ export const REDACTED_FIELDS: Readonly<Record<string, Readonly<Record<string, st
     fileUri: "Where the copy is stored: a location inside our storage, not a fact about the person.",
     partUris: "Where parts of a file being sent are stored: locations inside our storage.",
     artworkUri: "Where the cover is stored: a location inside our storage.",
+  },
+  LibraryArtistPicture: {
+    imageUri: "Where the picture is stored: a location inside our storage.",
   },
   SupportRequest: {
     screenshotUri: "Where the picture added to feedback is stored (#3034): a location inside our storage, not a fact about the person.",

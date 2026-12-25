@@ -1092,6 +1092,13 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
       + "under the rotated user id, no title or name.",
   },
   {
+    model: "LibraryArtistPicture",
+    disposition: "delete",
+    reason:
+      "Pictures the person chose for the artists of their own music (#3081): private to them, with no retention "
+      + "basis once the account is erased. The stored pictures are deleted after the commit.",
+  },
+  {
     model: "SupportRequest",
     disposition: "delete",
     reason:

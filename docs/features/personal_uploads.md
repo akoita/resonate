@@ -45,6 +45,10 @@ deployment ([environment](../deployment/environment.md#listeners-own-music)).
 2. `PUT /library/uploads/:id/parts/:index` sends the parts in order. Sending one
    again after a lost answer changes nothing.
 3. `PUT /library/uploads/:id/artwork` (optional) sends a cover of up to 512 KB.
+   A cover the listener later chooses in *Edit details* or *Edit album* is sent
+   the same way, so every device shows it. A device shows its own stored cover
+   only while that is the one online (`v` in the cover's address), or a newer
+   one that could not be sent yet.
 4. `POST /library/uploads/:id/complete` queues it. The `personalUploadSweep`
    loop checks that it is audio, removes every tag and picture, makes the MP3 at
    the streaming quality (an MP3 already at or under 192 kbps is not encoded
@@ -178,3 +182,26 @@ file.
 - **Take offline** detaches all of one listener's copies. The sweep then
   deletes the stored files, as when the listener removes them. Their library
   rows and the files on their own devices are not touched. It cannot be undone.
+
+## Editing an artist
+
+On an artist of your own files (`/library/artists/:name`), *Edit artist* changes
+the name and the picture.
+
+- The **name** is the one on your tracks: every file of yours under it is edited
+  (the album artist follows where it was the same). Catalog tracks and artists
+  are never changed, and the files on disk are not written.
+- The **picture** is private to your account and shows on all your devices. It
+  is matched by the artist's name, moves with a rename, and is not an `Artist`
+  record. It needs online copies to be available in the deployment.
+
+| Route | Notes |
+|---|---|
+| `GET /library/artist-pictures` | Your pictures, as signed addresses |
+| `PUT /library/artist-pictures?name=` | Image of up to 512 KB; at most 500 per account |
+| `POST /library/artist-pictures/rename` | `{ from, to }` |
+| `DELETE /library/artist-pictures?name=` | Back to an album cover |
+| `GET /library/artist-pictures/:id/file` | No session; checks the signature |
+
+A picture stays stored when its artist no longer has any track; it is deleted
+when removed or when the account is erased.

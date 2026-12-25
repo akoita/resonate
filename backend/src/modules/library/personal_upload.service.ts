@@ -694,11 +694,11 @@ function storedFilename(uri: string): string {
 }
 
 /** Changes with the picture, so a browser never shows a replaced cover. */
-function artworkVersion(uri: string): string {
+export function artworkVersion(uri: string): string {
   return storedFilename(uri).slice(0, 8);
 }
 
-function imageMimeType(uri: string): string {
+export function imageMimeType(uri: string): string {
   const name = storedFilename(uri);
   if (name.endsWith(".png")) return "image/png";
   return name.endsWith(".webp") ? "image/webp" : "image/jpeg";
