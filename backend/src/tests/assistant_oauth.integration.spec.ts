@@ -38,6 +38,23 @@ import { ListeningStatsService } from "../modules/listening_stats/listening_stat
 import { YearRecapService } from "../modules/listening_stats/year_recap.service";
 
 const TEST_PREFIX = `assistant_oauth_${Date.now()}_`;
+
+/**
+ * Retries an assertion until it passes. Confirming a play is handled off the
+ * event bus after `confirmCommand` returns, so a fixed sleep races on a busy
+ * runner; poll for the outcome instead.
+ */
+async function eventually<T>(assertion: () => Promise<T>, timeoutMs = 5_000): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      return await assertion();
+    } catch (error) {
+      if (Date.now() >= deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+}
 // The in-chat player's plays go through the web player's analytics calls.
 const playStats = {
   recordPlaybackLifecycle: jest.fn(async () => ({ status: "ok" })),
@@ -683,9 +700,10 @@ describe("assistant sign-in (integration)", () => {
       expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
         .toMatchObject({ userId: USER_ID, clientId, trackCount: 2, status: "pending" });
       await intents.confirmCommand(USER_ID, { commandId: play.structuredContent.commandId, outcome: "playing" });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
-        .toMatchObject({ status: "passed", reason: "listener_confirmed_on_device" });
+      await eventually(async () => {
+        expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: play.structuredContent.commandId } }))
+          .toMatchObject({ status: "passed", reason: "listener_confirmed_on_device" });
+      });
 
       // A whole release plays in release order, and the player names the assistant asking.
       const release = await call("playback.play", { releaseId: RELEASE_ID });
@@ -1222,9 +1240,11 @@ describe("assistant sign-in (integration)", () => {
       expect(intents.status(USER_ID, row.commandId!)).toMatchObject({ initiator: "external_agent", trackIds: ids });
       expect(await prisma.assistantPlayCheck.findUnique({ where: { commandId: row.commandId! } })).toMatchObject({ status: "pending", clientId });
       await intents.confirmCommand(USER_ID, { commandId: row.commandId!, outcome: "playing" });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      const status = await call("focus.status");
-      expect(status.structuredContent.session).toMatchObject({ state: "playing", minutesLeft: 30 });
+      const status = await eventually(async () => {
+        const current = await call("focus.status");
+        expect(current.structuredContent.session).toMatchObject({ state: "playing", minutesLeft: 30 });
+        return current;
+      });
       expect(status.structuredContent.session.artists).toEqual(
         expect.arrayContaining([
           { artistId: null, name: "Night Signals", trackCount: expect.any(Number), url: "http://localhost:3001/catalog/artists/Night%20Signals" },
@@ -1283,8 +1303,9 @@ describe("assistant sign-in (integration)", () => {
       // A declined confirmation starts nothing and ends the session.
       const declinedRow = await prisma.assistantFocusSession.findFirstOrThrow({ where: { userId: USER_ID, status: "active" } });
       await intents.confirmCommand(USER_ID, { commandId: declinedRow.commandId!, outcome: "blocked_by_policy", reason: "listener_declined" });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect((await call("focus.status")).structuredContent.session).toMatchObject({ state: "declined", endReason: "declined" });
+      await eventually(async () => {
+        expect((await call("focus.status")).structuredContent.session).toMatchObject({ state: "declined", endReason: "declined" });
+      });
 
       // A new session replaces nothing that is still running, and Stop on the player ends it.
       const second = await call("focus.start", { minutes: 15, vocals: false });
