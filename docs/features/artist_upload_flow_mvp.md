@@ -52,6 +52,7 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 |-----------|---------|
 | Model | `htdemucs_6s` - 6-stem separation |
 | Output Stems | vocals, drums, bass, guitar, piano, other |
+| Optional model | `SEPARATION_MODEL=scnet_large`: vocals, drums, bass, other; needs a GPU ([#3107](https://github.com/akoita/resonate/issues/3107)) |
 | Output Format | MP3 320kbps, or FLAC (`STEM_OUTPUT_FORMAT=flac`) |
 | Processing | GPU (~45 sec/song, default) or CPU (~10 min/song, fallback) |
 
@@ -62,6 +63,11 @@ The stem separation is handled by a containerized Demucs worker using the `htdem
 4. Worker separates stems, converts to MP3
 5. Stems uploaded to storage provider
 6. `stems.processed` event emitted with stem URIs
+
+The backend reads the worker's stems with its own storage credentials, so the
+bucket needs no public read. A result whose stems cannot be stored is a failed
+separation, not a release with the original alone
+([#3111](https://github.com/akoita/resonate/issues/3111)).
 
 ### GPU Acceleration
 GPU is enabled by default in the `resonate-iac` stack. Requires NVIDIA GPU + Container Toolkit.
