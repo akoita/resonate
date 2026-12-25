@@ -64,6 +64,7 @@ import {
     listTracks,
     resolveTrackPlayback,
     saveTrack,
+    updateLocalTracks,
     saveTrackForOnlineCopy,
     type LocalTrack,
 } from "./localLibrary";
@@ -318,5 +319,42 @@ describe("online copies of the listener's own files (#3081)", () => {
     it("shows the cover kept with the copy when this device has none", async () => {
         const track = own({ onlineCopy: online("ready", "/library/uploads/up/artwork?t=x") });
         await expect(getArtworkUrl(track)).resolves.toBe("https://api.test/library/uploads/up/artwork?t=x");
+    });
+
+    it("sends a cover chosen here to the online copy, so every device shows it", async () => {
+        const copy = online("ready", "/library/uploads/up/artwork?v=old&t=x");
+        const fetched = vi.fn(async () => ({ ok: true, json: async () => ({ artworkUrl: "/library/uploads/up/artwork?v=new&t=y" }) }));
+        vi.stubGlobal("fetch", fetched);
+        const cover = new Blob(["cover"], { type: "image/png" });
+        const [updated] = await updateLocalTracks([{ track: own({ onlineCopy: copy }), edit: {} }], cover);
+
+        expect(fetched).toHaveBeenCalledWith(
+            `https://api.test/library/uploads/${copy.id}/artwork`,
+            expect.objectContaining({ method: "PUT", body: cover }),
+        );
+        expect(updated?.onlineCopy?.artworkUrl).toBe("/library/uploads/up/artwork?v=new&t=y");
+        // This device keeps showing its own picture, which is the one online.
+        await expect(getArtworkUrl(updated!)).resolves.toMatch(/^blob:/);
+        vi.unstubAllGlobals();
+    });
+
+    it("keeps the cover chosen here in front when it could not be sent yet", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+        const copy = online("ready", "/library/uploads/up/artwork?v=old&t=x");
+        const [updated] = await updateLocalTracks([{ track: own({ onlineCopy: copy }), edit: {} }], new Blob(["cover"]));
+        await expect(getArtworkUrl(updated!)).resolves.toMatch(/^blob:/);
+        vi.unstubAllGlobals();
+    });
+
+    it("shows a cover chosen on another device instead of the older one kept here", async () => {
+        mocks.store("artwork").set("artwork_local-1", new Blob(["old"]));
+        const track = own({
+            artworkKey: "artwork_local-1",
+            coverOnlineVersion: "old",
+            onlineCopy: online("ready", "/library/uploads/up/artwork?v=new&t=x"),
+        });
+        await expect(getArtworkUrl(track)).resolves.toBe("https://api.test/library/uploads/up/artwork?v=new&t=x");
+        // A device that never recorded a version treats the online cover as the chosen one.
+        await expect(getArtworkUrl({ ...track, coverOnlineVersion: undefined })).resolves.toContain("v=new");
     });
 });

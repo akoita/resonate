@@ -45,6 +45,10 @@ deployment ([environment](../deployment/environment.md#listeners-own-music)).
 2. `PUT /library/uploads/:id/parts/:index` sends the parts in order. Sending one
    again after a lost answer changes nothing.
 3. `PUT /library/uploads/:id/artwork` (optional) sends a cover of up to 512 KB.
+   A cover the listener later chooses in *Edit details* or *Edit album* is sent
+   the same way, so every device shows it. A device shows its own stored cover
+   only while that is the one online (`v` in the cover's address), or a newer
+   one that could not be sent yet.
 4. `POST /library/uploads/:id/complete` queues it. The `personalUploadSweep`
    loop checks that it is audio, removes every tag and picture, makes the MP3 at
    the streaming quality (an MP3 already at or under 192 kbps is not encoded

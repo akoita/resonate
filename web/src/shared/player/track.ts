@@ -30,6 +30,8 @@ export interface LocalTrack {
   tagsVersion?: number;
   blobKey?: string; // Optional for remote tracks
   artworkKey?: string | null;
+  /** The online copy's cover that this device's own cover matches, or is newer than. Kept on this device only. */
+  coverOnlineVersion?: string | null;
   createdAt: string;
   catalogTrackId?: string | null;
   artistId?: string | null;
