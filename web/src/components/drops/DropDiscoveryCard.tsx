@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type {
   FeaturedDrop,
   PunchlineMoment,
@@ -58,6 +59,7 @@ export function DropDiscoveryCard({
   testId?: string;
   enablePreview?: boolean;
 }) {
+  const t = useTranslations("Drops");
   const moment = discoveryMoment(drop, price);
   const [playingMomentId, setPlayingMomentId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -134,12 +136,12 @@ export function DropDiscoveryCard({
       data-testid={testId}
     >
       {drop.availability?.soldOut && (
-        <span className="drops-card-sold-out">Sold out</span>
+        <span className="drops-card-sold-out">{t("soldOut")}</span>
       )}
       <Link
         href={`/release/${drop.context.releaseId}?focus=moments`}
         className="ng-drops-card__link"
-        aria-label={`${momentSoldOut ? "View sold-out" : "Collect"} ${moment.title} from ${drop.context.trackTitle}`}
+        aria-label={t("card.aria", { isMomentSoldOut: (momentSoldOut) ? "yes" : "no", title: moment.title, trackTitle: drop.context.trackTitle })}
       >
         <PunchlineCollectibleCard
           title={moment.title}
@@ -166,7 +168,7 @@ export function DropDiscoveryCard({
         >
           <span className="punchline-kind-chip">{DROP_KIND_LABEL}</span>
           <strong className="ng-drops-card__artist" style={{ fontWeight: 700 }}>
-            {drop.context.artistName ?? "Unknown artist"}
+            {drop.context.artistName ?? t("unknownArtist")}
           </strong>
           <span className="ng-drops-card__track" style={{ opacity: 0.7 }}>
             · {drop.context.trackTitle}
@@ -183,14 +185,14 @@ export function DropDiscoveryCard({
             aria-pressed={clipUrl ? isPlaying : undefined}
             aria-label={
               clipUrl
-                ? `${isPlaying ? "Stop" : "Play"} preview of ${moment.title}`
-                : `Preview unavailable for ${moment.title}`
+                ? t("card.previewAria", { isIsPlaying: (isPlaying) ? "yes" : "no", title: moment.title })
+                : t("card.previewUnavailableAria", { title: moment.title })
             }
           >
             <span aria-hidden="true">{isPlaying ? "■" : "▶"}</span>
             {clipUrl
-              ? `${isPlaying ? "Stop" : "Play"} preview`
-              : "Preview unavailable"}
+              ? t("card.preview", { isIsPlaying: (isPlaying) ? "yes" : "no" })
+              : t("card.previewUnavailable")}
           </button>
         </div>
       ) : null}

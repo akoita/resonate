@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { EMAIL_SESSION_EXPIRED_MESSAGE, restoreHostedKernelAccount, signedInWithEmail } from "../../lib/hostedKernelAccount";
 import {
@@ -31,6 +32,7 @@ function AddressValue({ value, href, badge }: {
     href?: string;
     badge?: string;
 }) {
+    const t = useTranslations("Wallet");
     const [expanded, setExpanded] = useState(false);
     const [copied, setCopied] = useState(false);
 
@@ -53,14 +55,14 @@ function AddressValue({ value, href, badge }: {
                     <button
                         className="vault-addr-toggle"
                         onClick={() => setExpanded(!expanded)}
-                        title={expanded ? "Collapse" : "Show full address"}
+                        title={expanded ? t("address.collapse") : t("address.showFull")}
                     >
                         <span className={expanded ? "vault-addr-full" : "vault-addr-short"}>
                             {expanded ? value : short}
                         </span>
                     </button>
 
-                    <button className="vault-addr-action" onClick={copy} title="Copy to clipboard">
+                    <button className="vault-addr-action" onClick={copy} title={t("address.copy")}>
                         {copied ? (
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2ec486" strokeWidth="2.5">
                                 <polyline points="20 6 9 17 4 12" />
@@ -79,7 +81,7 @@ function AddressValue({ value, href, badge }: {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="vault-addr-action"
-                            title="View in explorer"
+                            title={t("address.explorer")}
                             onClick={(e) => e.stopPropagation()}
                         >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -99,6 +101,7 @@ function AddressValue({ value, href, badge }: {
 }
 
 export default function VaultSmartAccountCard({ wallet, address, isDeployed, recheck }: Props) {
+    const t = useTranslations("Wallet");
     const { token, refreshWallet, webAuthnKey, kernelAccount } = useAuth();
     const { publicClient, chainId } = useZeroDev();
     const { assets: paymentAssets, loading: paymentAssetsLoading } = usePaymentAssets(chainId);
@@ -126,7 +129,7 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
 
     const run = async (action: () => Promise<void>) => {
         if (!address || !token) {
-            setStatus("Sign in to continue.");
+            setStatus(t("smart.signIn"));
             return;
         }
         try {
@@ -135,7 +138,7 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
             await action();
             await refreshWallet();
             recheck(); // re-check on-chain deployment status
-            setStatus("✓ Updated");
+            setStatus(t("smart.updated"));
         } catch (err) {
             setStatus(normalizeContractWriteError(err).message);
         } finally {
@@ -244,50 +247,50 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
                         <path d="M2 17l10 5 10-5" />
                         <path d="M2 12l10 5 10-5" />
                     </svg>
-                    Smart Account
+                    {t("account.smartAccount")}
                 </span>
                 <span className={`vault-status-badge ${isDeployed ? "vault-status-badge--active" : "vault-status-badge--inactive"}`}>
                     <span className="vault-status-dot" />
-                    {isDeployed ? "Deployed" : "Pending"}
+                    {isDeployed ? t("smart.deployed") : t("security.pending")}
                 </span>
             </div>
 
             {/* Account Details */}
             <div className="vault-detail-list">
                 <div className="vault-detail-row">
-                    <span className="vault-detail-label">Address</span>
+                    <span className="vault-detail-label">{t("smart.address")}</span>
                     <AddressValue value={address} href={getExplorerAddressUrl(address)} />
                 </div>
                 <div className="vault-detail-row">
-                    <span className="vault-detail-label">Entry Point</span>
+                    <span className="vault-detail-label">{t("account.entryPoint")}</span>
                     <AddressValue value={wallet?.entryPoint} href={getExplorerAddressUrl(wallet?.entryPoint)} />
                 </div>
                 <div className="vault-detail-row">
-                    <span className="vault-detail-label">Factory</span>
+                    <span className="vault-detail-label">{t("account.factory")}</span>
                     <AddressValue value={wallet?.factory} href={getExplorerAddressUrl(wallet?.factory)} />
                 </div>
                 <div className="vault-detail-row">
-                    <span className="vault-detail-label">Paymaster</span>
+                    <span className="vault-detail-label">{t("account.paymaster")}</span>
                     <span className="vault-detail-value">
                         {wallet?.paymaster ? (
                             <a href="https://dashboard.pimlico.io" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                                Pimlico
+                                {t("account.pimlico")}
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ opacity: 0.5 }}>
                                     <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
                                     <polyline points="15 3 21 3 21 9" />
                                     <line x1="10" y1="14" x2="21" y2="3" />
                                 </svg>
                             </a>
-                        ) : "Self-funded"}
+                        ) : t("account.selfFunded")}
                         {wallet?.paymaster && <span className="vault-detail-badge">✓</span>}
                     </span>
                 </div>
                 <div className="vault-detail-row">
-                    <span className="vault-detail-label">Bundler</span>
+                    <span className="vault-detail-label">{t("account.bundler")}</span>
                     <span className="vault-detail-value">
                         {wallet?.bundler?.includes("pimlico") ? (
                             <a href="https://dashboard.pimlico.io" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                                Pimlico
+                                {t("account.pimlico")}
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ opacity: 0.5 }}>
                                     <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
                                     <polyline points="15 3 21 3 21 9" />
@@ -301,7 +304,7 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
                 </div>
                 {wallet?.deploymentTxHash && (
                     <div className="vault-detail-row">
-                        <span className="vault-detail-label">Deploy TX</span>
+                        <span className="vault-detail-label">{t("smart.deployTx")}</span>
                         <AddressValue
                             value={wallet.deploymentTxHash}
                             href={getExplorerTxUrl(wallet.deploymentTxHash)}
@@ -324,7 +327,7 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
                         <polyline points="23 4 23 10 17 10" />
                         <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
                     </svg>
-                    Refresh
+                    {t("hero.refresh")}
                 </button>
                 {!isDeployed && (
                     <>
@@ -333,14 +336,14 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
                             disabled={pending}
                             onClick={() => run(async () => { await enableSmartAccount(token!); })}
                         >
-                            Enable
+                            {t("smart.enable")}
                         </button>
                         <button
                             className="vault-btn vault-btn--primary vault-btn--sm"
                             disabled={pending}
                             onClick={() => run(async () => { await deployFromFrontend(); })}
                         >
-                            Deploy
+                            {t("smart.deploy")}
                         </button>
                     </>
                 )}
@@ -348,17 +351,17 @@ export default function VaultSmartAccountCard({ wallet, address, isDeployed, rec
 
             <div className="vault-asset-balances">
                 <div className="vault-asset-balances__header">
-                    <span className="vault-asset-balances__title">Stablecoin balances</span>
-                    <span className="vault-asset-balances__hint">Enabled settlement assets</span>
+                    <span className="vault-asset-balances__title">{t("smart.stablecoins")}</span>
+                    <span className="vault-asset-balances__hint">{t("smart.settlement")}</span>
                 </div>
                 {paymentAssetsLoading || stableBalancesLoading ? (
-                    <div className="vault-asset-balances__status">Loading balances...</div>
+                    <div className="vault-asset-balances__status">{t("smart.loadingBalances")}</div>
                 ) : stableBalancesError ? (
                     <div className="vault-asset-balances__status vault-asset-balances__status--warning">
-                        Could not load stablecoin balances. Refresh and try again.
+                        {t("smart.balancesFailed")}
                     </div>
                 ) : supportedStableAssets.length === 0 ? (
-                    <div className="vault-asset-balances__status">No stablecoins are enabled for this network.</div>
+                    <div className="vault-asset-balances__status">{t("smart.noStablecoins")}</div>
                 ) : (
                     <div className="vault-asset-balances__list">
                         {supportedStableAssets.map((asset) => {

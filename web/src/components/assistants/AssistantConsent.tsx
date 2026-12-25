@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import AuthGate from "../auth/AuthGate";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../ui/Button";
@@ -44,6 +45,7 @@ function errorText(error: unknown, fallback: string): string {
  * their Claude account.
  */
 export default function AssistantConsent() {
+  const t = useTranslations("AssistantConsent");
   const params = useSearchParams();
   const uid = params.get("uid") ?? "";
   const ticket = params.get("claude") ?? "";
@@ -81,12 +83,12 @@ export default function AssistantConsent() {
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        setState({ kind: "error", message: errorText(error, "This request could not be loaded. Start again from your assistant.") });
+        setState({ kind: "error", message: errorText(error, t("error.load")) });
       });
     return () => {
       cancelled = true;
     };
-  }, [token, uid, linked, waitingForClaude]);
+  }, [token, uid, linked, waitingForClaude, t]);
 
   const answer = async (choice: "allow" | "cancel") => {
     if (state.kind !== "ready") return;
@@ -97,10 +99,10 @@ export default function AssistantConsent() {
         ? await answerAssistantSignInRequestWithClaude(uid, ticket, choice)
         : await answerAssistantSignInRequest(token!, uid, choice, claude.kind === "ready" ? ticket : null);
       const next = safeResumeUrl(redirectTo);
-      if (!next) throw new Error("Resonate could not finish this sign-in. Start again from your assistant.");
+      if (!next) throw new Error(t("error.finish"));
       window.location.assign(next);
     } catch (error) {
-      setState({ kind: "error", message: errorText(error, "Something went wrong. Try again from your assistant.") });
+      setState({ kind: "error", message: errorText(error, t("error.generic")) });
     }
   };
 
@@ -108,8 +110,8 @@ export default function AssistantConsent() {
     return (
       <main className={styles.page}>
         <section className={styles.card}>
-          <h1 className={styles.title}>No sign-in request</h1>
-          <p className={styles.copy}>Open this page from the assistant you want to connect.</p>
+          <h1 className={styles.title}>{t("none.title")}</h1>
+          <p className={styles.copy}>{t("none.body")}</p>
         </section>
       </main>
     );
@@ -126,38 +128,38 @@ export default function AssistantConsent() {
     <section className={styles.card} aria-busy={state.kind === "loading" || state.kind === "sending"}>
       {state.kind === "loading" ? (
         <p className={styles.copy}>
-          {!linked && !sessionChecked ? "Checking your session…" : "Loading the request…"}
+          {!linked && !sessionChecked ? t("checkingSession") : t("loadingRequest")}
         </p>
       ) : null}
 
       {state.kind === "error" ? (
         <>
-          <h1 className={styles.title}>Could not connect</h1>
+          <h1 className={styles.title}>{t("couldNot")}</h1>
           <p className={styles.copy} role="alert">{state.message}</p>
         </>
       ) : null}
 
       {state.kind === "ready" || state.kind === "sending" ? (
         <>
-          <span className={styles.kicker}>Connect an assistant</span>
+          <span className={styles.kicker}>{t("title")}</span>
           <h1 className={styles.title}>
-            Allow <span className={styles.client}>{state.request.client.name}</span> to use Resonate for you?
+            {t("allowBefore")}{" "}<span className={styles.client}>{state.request.client.name}</span>{" "}{t("allowAfter")}
           </h1>
           {linked && claude.kind === "ready" ? (
             <p className={styles.copy}>
-              Signed in with Claude{claude.request.claude.email ? <> as <strong>{claude.request.claude.email}</strong></> : null}.
+              {t("claude")}{claude.request.claude.email ? <>{" "}{t.rich("asEmail", { email: claude.request.claude.email, strong: (chunks) => <strong>{chunks}</strong> })}</> : null}.
             </p>
           ) : null}
           <p className={styles.copy}>
             {state.request.client.redirectHost ? (
               <>
-                It will return to <strong>{state.request.client.redirectHost}</strong>.{" "}
+                {t.rich("returnTo", { redirectHost: state.request.client.redirectHost, strong: (chunks) => <strong>{chunks}</strong> })}{" "}
               </>
             ) : null}
-            Resonate has not reviewed this assistant. Only allow it if you started this from an assistant you trust.
+            {t("notReviewed")}
           </p>
 
-          <h2 className={styles.subtitle}>It will be able to</h2>
+          <h2 className={styles.subtitle}>{t("able")}</h2>
           <ul className={styles.scopes}>
             {state.request.scopes.map((scope) => (
               <li key={scope.scope} className={styles.scope}>
@@ -168,18 +170,18 @@ export default function AssistantConsent() {
           </ul>
 
           <p className={styles.never}>
-            It can never buy anything, pay, sign with your wallet or move money for you.
+            {t("never")}
           </p>
           <p className={styles.fine}>
-            It stays connected until you disconnect it in Settings, under Connected assistants.
+            {t("stays")}
           </p>
 
           <div className={styles.actions}>
             <Button variant="ghost" onClick={() => void answer("cancel")} disabled={state.kind === "sending"}>
-              {state.kind === "sending" && state.answer === "cancel" ? "Cancelling…" : "Cancel"}
+              {state.kind === "sending" && state.answer === "cancel" ? t("cancelling") : t("cancel")}
             </Button>
             <Button onClick={() => void answer("allow")} disabled={state.kind === "sending"}>
-              {state.kind === "sending" && state.answer === "allow" ? "Connecting…" : "Allow"}
+              {state.kind === "sending" && state.answer === "allow" ? t("connecting") : t("allow")}
             </Button>
           </div>
         </>
@@ -197,12 +199,12 @@ export default function AssistantConsent() {
         ) : null}
         {waitingForClaude ? (
           <section className={styles.card} aria-busy="true">
-            <p className={styles.copy}>Checking your Claude sign-in…</p>
+            <p className={styles.copy}>{t("checkingClaude")}</p>
           </section>
         ) : linked ? (
           card
         ) : (
-          <AuthGate title="Sign in to Resonate to connect your assistant">{card}</AuthGate>
+          <AuthGate title={t("signIn")}>{card}</AuthGate>
         )}
       </div>
     </main>

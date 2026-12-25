@@ -1,22 +1,24 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import type { ProductSurface } from "../../lib/productSurfaces";
+import type { Translator } from "../../i18n/translator";
 
-const SURFACE_LABELS: Record<ProductSurface, string> = {
-  showsPledging: "pledging to Shows",
-  paidCollects: "paid collectible editions",
-  stemPurchases: "buying stems and licences",
-  wallet: "the wallet",
-  agentPayments: "agent payments",
-  aiGeneration: "AI music generation",
-  disputes: "disputes",
-  community: "community rooms and cohorts",
-  sceneScout: "Scene Scout cards",
-  sonicRadar: "Sonic Radar",
-  desktopApp: "the desktop app",
-  feedback: "the Tell us button",
-  personalUploads: "playing your own music on all your devices",
+const SURFACE_LABELS: Record<ProductSurface, Parameters<Translator<"Help">>[0]> = {
+  showsPledging: "surface.showsPledging",
+  paidCollects: "surface.paidCollects",
+  stemPurchases: "surface.stemPurchases",
+  wallet: "surface.wallet",
+  agentPayments: "surface.agentPayments",
+  aiGeneration: "surface.aiGeneration",
+  disputes: "surface.disputes",
+  community: "surface.community",
+  sceneScout: "surface.sceneScout",
+  sonicRadar: "surface.sonicRadar",
+  desktopApp: "surface.desktopApp",
+  feedback: "surface.feedback",
+  personalUploads: "surface.personalUploads",
 };
 
 /**
@@ -25,14 +27,14 @@ const SURFACE_LABELS: Record<ProductSurface, string> = {
  * guide's surfaces are on.
  */
 export function HelpSurfaceNotice({ surfaces }: { surfaces: ProductSurface[] }) {
+  const t = useTranslations("Help");
   const { surfaces: state, loaded } = useProductSurfaces();
   if (!loaded) return null;
   const off = surfaces.filter((surface) => !state[surface]);
   if (off.length === 0) return null;
   return (
     <p className="help-callout help-callout--warning" role="note">
-      Not offered in this version of Resonate: {off.map((surface) => SURFACE_LABELS[surface]).join(", ")}.
-      This guide describes how it works where it is available.
+      {t("surface.notOffered", { map: off.map((surface) => t(SURFACE_LABELS[surface])).join(", ") })}
     </p>
   );
 }

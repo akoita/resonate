@@ -4,6 +4,7 @@ import { useRecordRecentView } from "../../../components/home/RecordRecentView";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
     useStemData,
     useTokenURI,
@@ -96,6 +97,7 @@ type TierPricing = {
 };
 
 export default function StemDetailPage() {
+    const t = useTranslations("StemPage");
     // Product surface switch (#2658): no Buy entry point while buying is off.
     const stemPurchasesEnabled = useSurfaceEnabled("stemPurchases");
     const params = useParams();
@@ -408,13 +410,13 @@ export default function StemDetailPage() {
         return (
             <div className="min-h-screen bg-ds-surface flex items-center justify-center">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-white mb-2">Stem Not Found</h1>
-                    <p className="text-zinc-400 mb-4">This link does not point to a stem.</p>
+                    <h1 className="text-2xl font-bold text-white mb-2">{t("notFound.title")}</h1>
+                    <p className="text-zinc-400 mb-4">{t("notFound.badLink")}</p>
                     <Link
                         href="/crates?tab=stems"
                         className="text-emerald-500 hover:text-emerald-400"
                     >
-                        Browse Marketplace →
+                        {t("notFound.browse")}
                     </Link>
                 </div>
             </div>
@@ -438,15 +440,15 @@ export default function StemDetailPage() {
         return (
             <div className="min-h-screen bg-ds-surface flex items-center justify-center">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-white mb-2">Stem Not Found</h1>
+                    <h1 className="text-2xl font-bold text-white mb-2">{t("notFound.title")}</h1>
                     <p className="text-zinc-400 mb-4">
-                        Token #{tokenId.toString()} does not exist or has not been minted.
+                        {t("notFound.noToken", { tokenId: tokenId.toString() })}
                     </p>
                     <Link
                         href="/crates?tab=stems"
                         className="text-emerald-500 hover:text-emerald-400"
                     >
-                        Browse Marketplace →
+                        {t("notFound.browse")}
                     </Link>
                 </div>
             </div>
@@ -488,8 +490,7 @@ export default function StemDetailPage() {
             <div className="max-w-6xl mx-auto px-4 pb-16">
                 {metaState === "failed" && (
                     <div className="mb-6 px-4 py-3 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm stem-meta-fallback">
-                        Catalog details are unavailable right now — showing on-chain data only.
-                        Purchasing and remixing need the catalog connection; try reloading.
+                        {t("catalogDown")}
                     </div>
                 )}
 
@@ -505,8 +506,7 @@ export default function StemDetailPage() {
                                     background: `rgb(${theme.accentRgb})`,
                                 }}
                             >
-                                Buy · {primaryListing.licenseType ?? "personal"} license
-                                {primaryListingPriceLabel ? ` · ${primaryListingPriceLabel}` : ""}
+                                {t("buy", { license: primaryListing.licenseType ?? "personal", isPrimaryListingPriceLabel: (primaryListingPriceLabel) ? "yes" : "no", primaryListingPriceLabel: primaryListingPriceLabel ?? "" })}
                             </button>
                         )}
                         {primaryListing && isOwnListing && (
@@ -514,7 +514,7 @@ export default function StemDetailPage() {
                                 href="/artist/listings"
                                 className="px-7 py-3 rounded-lg font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition-colors"
                             >
-                                Your Listing · Manage
+                                {t("yourListing")}
                             </Link>
                         )}
                         {catalogTrackId && (
@@ -522,7 +522,7 @@ export default function StemDetailPage() {
                                 href={`/crates?referenceTrackId=${encodeURIComponent(catalogTrackId)}`}
                                 className="px-7 py-3 rounded-lg font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition-colors"
                             >
-                                Start a crate from this track
+                                {t("startCrate")}
                             </Link>
                         )}
                         {catalogTrackId && catalogStemId && (
@@ -538,7 +538,7 @@ export default function StemDetailPage() {
                                         ? FULLY_AI_NOT_FOR_SALE_REASON
                                         : remixTierBuyable
                                         ? undefined
-                                        : "The seller hasn't listed a remix license for this stem yet."
+                                        : t("noRemixLicense")
                                 }
                                 // The primary buy button already sells the remix
                                 // tier here; a second "Get remix license" entry
@@ -561,7 +561,7 @@ export default function StemDetailPage() {
                                 onClick={() => setShowListModal(true)}
                                 className="px-7 py-3 rounded-lg font-medium bg-emerald-600/90 hover:bg-emerald-600 text-white transition-colors"
                             >
-                                List for Sale
+                                {t("listForSale")}
                             </button>
                         )}
                         {settling && (
@@ -579,23 +579,23 @@ export default function StemDetailPage() {
                         )}
                         {!settling && !primaryListing && !notForSale && metaState !== "loading" && (
                             <span className="px-4 py-2.5 rounded-lg border border-zinc-800 bg-zinc-950/60 text-sm text-zinc-500">
-                                Not listed right now — tier prices below are seller defaults
+                                {t("notListed")}
                             </span>
                         )}
                     </div>
                     <div className="flex items-center gap-3">
                         {canList && (
                             <span className="text-xs text-zinc-500">
-                                You own {balance.toString()} edition{balance > 1n ? "s" : ""}
+                                {t("youOwn", { count: Number(balance) })}
                             </span>
                         )}
                         <button
                             type="button"
                             onClick={copyLink}
-                            title="Copy link to this stem"
+                            title={t("copyTitle")}
                             className="px-4 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white transition-colors text-sm"
                         >
-                            {linkCopied ? "✓ Copied" : "⧉ Copy link"}
+                            {linkCopied ? t("copied") : t("copy")}
                         </button>
                     </div>
                 </div>
@@ -603,7 +603,7 @@ export default function StemDetailPage() {
                 {/* Details: commerce-first main column + provenance side rail.
                     items-start keeps the rail cards at natural height instead
                     of stretching to the tallest row. */}
-                <div className="rs-kicker mb-4">Rights & provenance</div>
+                <div className="rs-kicker mb-4">{t("rights")}</div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                     <div className="lg:col-span-2 space-y-6">
                         {/* License tiers */}
@@ -616,14 +616,14 @@ export default function StemDetailPage() {
 
                         {/* On-Chain Metadata */}
                         <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
-                        <h2 className="text-lg font-semibold text-white mb-4">On-Chain Metadata</h2>
+                        <h2 className="text-lg font-semibold text-white mb-4">{t("onchain")}</h2>
                         <div className="space-y-4">
                             <div className="flex justify-between">
-                                <span className="text-zinc-400">Token ID</span>
+                                <span className="text-zinc-400">{t("tokenId")}</span>
                                 <span className="text-white font-mono">{tokenId.toString()}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-zinc-400">Creator</span>
+                                <span className="text-zinc-400">{t("creator")}</span>
                                 {creatorExplorerUrl ? (
                                     <a
                                         href={creatorExplorerUrl}
@@ -640,26 +640,26 @@ export default function StemDetailPage() {
                                 )}
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-zinc-400">Royalty</span>
+                                <span className="text-zinc-400">{t("royalty")}</span>
                                 <span className="text-white">{formatRoyaltyBps(stemData.royaltyBps)}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-zinc-400">Royalty Receiver</span>
+                                <span className="text-zinc-400">{t("royaltyReceiver")}</span>
                                 <span className="text-white font-mono text-sm">
                                     {isZeroAddress(stemData.royaltyReceiver)
-                                        ? "Creator"
+                                        ? t("creator")
                                         : shortAddress(stemData.royaltyReceiver)}
                                 </span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-zinc-400">Remixable</span>
+                                <span className="text-zinc-400">{t("remixable")}</span>
                                 <span className={stemData.remixable ? "text-emerald-400" : "text-zinc-500"}>
-                                    {stemData.remixable ? "Yes" : "No"}
+                                    {stemData.remixable ? t("yes") : t("no")}
                                 </span>
                             </div>
                             {uri && (
                                 <div className="flex justify-between">
-                                    <span className="text-zinc-400">Metadata URI</span>
+                                    <span className="text-zinc-400">{t("metadataUri")}</span>
                                     <a
                                         href={uri.startsWith("ipfs://")
                                             ? `https://ipfs.io/ipfs/${uri.replace("ipfs://", "")}`
@@ -668,7 +668,7 @@ export default function StemDetailPage() {
                                         rel="noopener noreferrer"
                                         className="text-emerald-500 hover:text-emerald-400 text-sm truncate max-w-[150px]"
                                     >
-                                        View →
+                                        {t("view")}
                                     </a>
                                 </div>
                             )}
@@ -685,11 +685,11 @@ export default function StemDetailPage() {
 
                         {/* Remix Lineage */}
                         <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-5">
-                            <h2 className="text-sm font-semibold text-white mb-3">Remix lineage</h2>
+                            <h2 className="text-sm font-semibold text-white mb-3">{t("lineage")}</h2>
                             {isRemix && parentIds.length > 0 ? (
                                 <div className="space-y-2">
                                     <p className="text-xs text-zinc-500 mb-3">
-                                        Remix of {parentIds.length} parent stem{parentIds.length > 1 ? "s" : ""}:
+                                        {t("remixOf", { count: parentIds.length })}
                                     </p>
                                     {parentIds.map((parentId, idx) => (
                                         <Link
@@ -697,7 +697,7 @@ export default function StemDetailPage() {
                                             href={`/stem/${parentId.toString()}`}
                                             className="flex items-center justify-between px-3 py-2 bg-zinc-800 rounded-lg hover:bg-zinc-700 transition-colors text-sm"
                                         >
-                                            <span className="text-white font-mono">Stem #{parentId.toString()}</span>
+                                            <span className="text-white font-mono">{t("stemNumber", { parentId: parentId.toString() })}</span>
                                             <span className="text-zinc-400">→</span>
                                         </Link>
                                     ))}
@@ -711,9 +711,9 @@ export default function StemDetailPage() {
                                         <span aria-hidden>✦</span>
                                     </div>
                                     <div>
-                                        <p className="text-sm text-zinc-200">Original stem</p>
+                                        <p className="text-sm text-zinc-200">{t("original")}</p>
                                         <p className="text-xs text-zinc-500">
-                                            First generation — not derived from another stem
+                                            {t("firstGen")}
                                         </p>
                                     </div>
                                 </div>
@@ -722,7 +722,7 @@ export default function StemDetailPage() {
 
                         {/* Network stat */}
                         <section className="bg-zinc-900 border border-zinc-800 rounded-lg px-5 py-4 flex items-baseline justify-between">
-                            <span className="text-xs text-zinc-500">Stems minted on Resonate</span>
+                            <span className="text-xs text-zinc-500">{t("minted")}</span>
                             <span className="text-white font-semibold">{totalStems.toString()}</span>
                         </section>
                     </div>
@@ -796,7 +796,7 @@ export default function StemDetailPage() {
                         prefetch={false}
                         className="text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
                     >
-                        Report this stem
+                        {t("report")}
                     </Link>
                 </div>
             )}

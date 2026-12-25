@@ -6,6 +6,7 @@
  * `fetch` stubbed, and the markup through static rendering — the pattern used
  * by `src/components/settings/DataExportPanel.test.tsx`.
  */
+import { testTranslator } from "../../../i18n/testTranslator";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,7 +66,7 @@ function harness(token: string | null = "jwt-token") {
     onUpdated: (r) => updated.push(r),
     setPending: (r) => pending.push(r),
     setBusyReleaseId: (id) => busy.push(id),
-  });
+  }, testTranslator("ArtistCatalog"));
 
   return { handlers, toasts, updated, pending, busy };
 }
@@ -183,10 +184,10 @@ describe("withdraw and restore requests (#1793)", () => {
 });
 
 describe("what the confirmation tells the artist (#1793)", () => {
-  const message = withdrawConfirmMessage(release()).toLowerCase();
+  const message = withdrawConfirmMessage(release(), testTranslator("ArtistCatalog")).toLowerCase();
 
   it("names the release it is about", () => {
-    expect(withdrawConfirmTitle(release())).toContain("Blue Hour");
+    expect(withdrawConfirmTitle(release(), testTranslator("ArtistCatalog"))).toContain("Blue Hour");
   });
 
   it("says plainly that buyers keep what they bought", () => {

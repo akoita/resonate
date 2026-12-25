@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   COLLECTING_SOCIETIES,
   EMPTY_WRITER,
@@ -35,6 +36,7 @@ export function CompositionEditor({
   onChange: (next: CompositionDraft) => void;
   disabled?: boolean;
 }) {
+  const t = useTranslations("Composition");
   const set = (patch: Partial<CompositionDraft>) => onChange({ ...value, ...patch });
   const setWriter = (index: number, patch: Partial<WriterDraft>) =>
     set({ writers: value.writers.map((writer, i) => (i === index ? { ...writer, ...patch } : writer)) });
@@ -45,11 +47,11 @@ export function CompositionEditor({
   return (
     <div className="composition-editor">
       <fieldset className="composition-editor__group" disabled={disabled} aria-describedby={errors.writers ? writersErrorId : undefined}>
-        <legend>Writers</legend>
+        <legend>{t("writers")}</legend>
         <p className="composition-editor__hint">
-          Who wrote the song. Shares are optional; if you enter them, they must add up to 100%.
+          {t("writersHint")}
         </p>
-        {value.writers.length === 0 && <p className="composition-editor__empty">No writers listed yet.</p>}
+        {value.writers.length === 0 && <p className="composition-editor__empty">{t("noWriters")}</p>}
         <ol className="composition-editor__writers">
           {value.writers.map((writer, index) => {
             const rowError = errors.writerRows?.[index];
@@ -57,7 +59,7 @@ export function CompositionEditor({
             return (
               <li key={index} className="composition-editor__writer">
                 <label>
-                  <span>Name</span>
+                  <span>{t("name")}</span>
                   <input
                     type="text"
                     value={writer.name}
@@ -69,7 +71,7 @@ export function CompositionEditor({
                   />
                 </label>
                 <label>
-                  <span>Role</span>
+                  <span>{t("role")}</span>
                   <select value={writer.role} onChange={(event) => setWriter(index, { role: event.target.value as WriterRole })}>
                     {WRITER_ROLES.map((role) => (
                       <option key={role} value={role}>
@@ -79,33 +81,33 @@ export function CompositionEditor({
                   </select>
                 </label>
                 <label className="composition-editor__share">
-                  <span>Share %</span>
+                  <span>{t("share")}</span>
                   <input
                     type="text"
                     inputMode="decimal"
                     value={writer.share}
-                    placeholder="optional"
+                    placeholder={t("optional")}
                     onChange={(event) => setWriter(index, { share: event.target.value })}
                   />
                 </label>
                 <label>
-                  <span>Society</span>
+                  <span>{t("society")}</span>
                   <select value={writer.society} onChange={(event) => setWriter(index, { society: event.target.value })}>
-                    <option value="">Not given</option>
+                    <option value="">{t("notGiven")}</option>
                     {COLLECTING_SOCIETIES.map((society) => (
                       <option key={society} value={society}>
-                        {society === "none" ? "None (not a member)" : society === "other" ? "Another society" : society}
+                        {society === "none" ? t("societyNone") : society === "other" ? t("societyOther") : society}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  <span>IPI number</span>
+                  <span>{t("ipi")}</span>
                   <input
                     type="text"
                     inputMode="numeric"
                     value={writer.ipi}
-                    placeholder="optional"
+                    placeholder={t("optional")}
                     onChange={(event) => setWriter(index, { ipi: event.target.value })}
                   />
                 </label>
@@ -113,9 +115,9 @@ export function CompositionEditor({
                   type="button"
                   className="ui-btn ui-btn-ghost composition-editor__remove"
                   onClick={() => removeWriter(index)}
-                  aria-label={`Remove writer ${writer.name.trim() || index + 1}`}
+                  aria-label={t("removeWriter", { name: writer.name.trim() || index + 1 })}
                 >
-                  Remove
+                  {t("remove")}
                 </button>
                 {rowError && (
                   <p id={rowErrorId} className="composition-editor__error" role="alert">
@@ -128,7 +130,7 @@ export function CompositionEditor({
         </ol>
         {value.writers.length < MAX_WRITERS && (
           <button type="button" className="ui-btn ui-btn-ghost composition-editor__add" onClick={addWriter}>
-            Add a writer
+            {t("addWriter")}
           </button>
         )}
         {errors.writers && (
@@ -139,23 +141,23 @@ export function CompositionEditor({
       </fieldset>
 
       <fieldset className="composition-editor__group" disabled={disabled}>
-        <legend>Publishing</legend>
+        <legend>{t("publishing")}</legend>
         <label className="composition-editor__check">
           <input
             type="checkbox"
             checked={value.selfPublished}
             onChange={(event) => set({ selfPublished: event.target.checked })}
           />
-          <span>Self-published (no publisher)</span>
+          <span>{t("selfPublished")}</span>
         </label>
         {!value.selfPublished && (
           <label>
-            <span>Publisher</span>
+            <span>{t("publisher")}</span>
             <input
               type="text"
               value={value.publisher}
               maxLength={MAX_PUBLISHER}
-              placeholder="optional"
+              placeholder={t("optional")}
               aria-invalid={errors.publisher ? true : undefined}
               onChange={(event) => set({ publisher: event.target.value })}
             />
@@ -163,7 +165,7 @@ export function CompositionEditor({
         )}
         {errors.publisher && <p className="composition-editor__error" role="alert">{errors.publisher}</p>}
         <label>
-          <span>Work code (ISWC)</span>
+          <span>{t("workCode")}</span>
           <input
             type="text"
             value={value.iswc}
@@ -182,23 +184,23 @@ export function CompositionEditor({
       </fieldset>
 
       <fieldset className="composition-editor__group" disabled={disabled}>
-        <legend>Covers and samples</legend>
+        <legend>{t("covers")}</legend>
         <label className="composition-editor__check">
           <input
             type="checkbox"
             checked={value.coverOrSamples}
             onChange={(event) => set({ coverOrSamples: event.target.checked })}
           />
-          <span>This recording is a cover, or contains samples</span>
+          <span>{t("isCover")}</span>
         </label>
         {value.coverOrSamples && (
           <label>
-            <span>What it covers or samples</span>
+            <span>{t("coverWhat")}</span>
             <textarea
               rows={3}
               value={value.coverNote}
               maxLength={MAX_COVER_NOTE}
-              placeholder="The original song and its writers, or what is sampled and from where."
+              placeholder={t("coverPlaceholder")}
               onChange={(event) => set({ coverNote: event.target.value })}
             />
           </label>
@@ -207,19 +209,19 @@ export function CompositionEditor({
       </fieldset>
 
       <fieldset className="composition-editor__group" disabled={disabled || value.coverOrSamples}>
-        <legend>Selling stems and licences</legend>
+        <legend>{t("selling")}</legend>
         <label className="composition-editor__check">
           <input
             type="checkbox"
             checked={value.reuseAuthorized && !value.coverOrSamples}
             onChange={(event) => set({ reuseAuthorized: event.target.checked })}
           />
-          <span>Everyone who owns this song agrees to licences for reuse</span>
+          <span>{t("allAgree")}</span>
         </label>
         <p className="composition-editor__hint">
           {value.coverOrSamples
-            ? "Covers and recordings with samples can be played, but their stems and licences are not sold."
-            : "Tick this only if you own the whole song, or have the written agreement of every co-writer and publisher. It is needed before stems or licences of this track can be sold."}
+            ? t("coverNote")
+            : t("agreeNote")}
         </p>
       </fieldset>
     </div>

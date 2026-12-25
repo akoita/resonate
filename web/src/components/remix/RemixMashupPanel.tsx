@@ -7,7 +7,9 @@
  * B's first bar lands, and B's first downbeat when the measured one is off.
  * Track A always leads: its grid, sections and cues stay as they are.
  */
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type {
   RemixMashupCandidate,
   RemixProjectSource,
@@ -156,6 +158,8 @@ export function RemixMashupPanel({
   onRemove(): void;
   onSave(mashup: RemixMashup): void;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<RemixMashupCandidate[] | null>(null);
@@ -185,11 +189,11 @@ export function RemixMashupPanel({
         })
         .catch(() => {
           if (requestRef.current !== request) return;
-          setLoadError("Couldn't load tracks. Check your connection and try again.");
+          setLoadError(t("mashup.loadError"));
         });
     }, 250);
     return () => clearTimeout(timer);
-  }, [picking, query]);
+  }, [picking, query, t]);
 
   const locked = disabled || saving;
 
@@ -198,12 +202,12 @@ export function RemixMashupPanel({
       <div
         className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-300 remix-mashup-panel"
         role="group"
-        aria-label="Mashup"
+        aria-label={t("mashup.title")}
       >
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-semibold text-zinc-100">Mashup</span>
+          <span className="font-semibold text-zinc-100">{t("mashup.title")}</span>
           <span className="text-zinc-500">
-            Play stems of a second track over “{leadTitle}”, matched to its tempo and key.
+            {t("mashup.intro", { leadTitle })}
           </span>
         </div>
         {!picking ? (
@@ -214,7 +218,7 @@ export function RemixMashupPanel({
             title={disabledReason ?? undefined}
             onClick={() => setPicking(true)}
           >
-            Add a second track
+            {t("mashup.add")}
           </button>
         ) : (
           <div className="mt-2">
@@ -223,23 +227,22 @@ export function RemixMashupPanel({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search tracks you can remix"
-                aria-label="Search tracks you can remix"
+                placeholder={t("mashup.search")}
+                aria-label={t("mashup.search")}
                 className={`${input} w-64 max-w-full`}
                 autoFocus
               />
               <button type="button" className={btn} onClick={() => setPicking(false)}>
-                Cancel
+                {t("mashup.cancel")}
               </button>
             </div>
             {loadError ? (
               <p className="mt-2 text-red-300" role="alert">{loadError}</p>
             ) : candidates === null ? (
-              <p className="mt-2 text-zinc-500" aria-live="polite">Loading tracks…</p>
+              <p className="mt-2 text-zinc-500" aria-live="polite">{t("mashup.loading")}</p>
             ) : candidates.length === 0 ? (
               <p className="mt-2 text-zinc-500" aria-live="polite">
-                No track you can remix matches. Only tracks whose stems you hold a
-                license for, and whose artist allows remixes, can be paired.
+                {t("mashup.none")}
               </p>
             ) : (
               <ul className="mt-2 space-y-1 remix-mashup-candidates">
@@ -263,8 +266,8 @@ export function RemixMashupPanel({
                         </div>
                         <div className="text-zinc-500">
                           {facts.length > 0 ? `${facts.join(" · ")} · ` : ""}
-                          {candidateRightsText(candidate)}
-                          {tempo && !tempo.inRange ? " · too far apart in tempo to match" : ""}
+                          {say(candidateRightsText(candidate))}
+                          {tempo && !tempo.inRange ? ` · ${t("mashup.tooFar")}` : ""}
                         </div>
                       </div>
                       <button
@@ -276,7 +279,7 @@ export function RemixMashupPanel({
                           onAttach(candidate);
                         }}
                       >
-                        Use this track
+                        {t("mashup.use")}
                       </button>
                     </li>
                   );
@@ -303,34 +306,32 @@ export function RemixMashupPanel({
     <div
       className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-300 remix-mashup-panel"
       role="group"
-      aria-label="Mashup"
+      aria-label={t("mashup.title")}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-semibold text-zinc-100">Mashup</span>
+        <span className="font-semibold text-zinc-100">{t("mashup.title")}</span>
         <span>
-          Track A “{leadTitle}” leads · Track B “{secondary.trackTitle}”
-          {secondary.artistName ? ` by ${secondary.artistName}` : ""}
+          {t("mashup.pair", { leadTitle, trackTitle: secondary.trackTitle, isArtistName: (secondary.artistName) ? "yes" : "no", artistName: secondary.artistName ?? "" })}
         </span>
         <button
           type="button"
           className={`${btn} remix-mashup-remove`}
           disabled={locked}
           onClick={onRemove}
-          title="Removes track B and its stems from this draft"
+          title={t("mashup.removeTitle")}
         >
-          Remove track B
+          {t("mashup.remove")}
         </button>
       </div>
       {secondaryExportBlocked ? (
         <p className="mt-1 text-amber-200 remix-mashup-export-note">
-          Track B needs a commercial license to export. You can still draft and
-          release this mashup on Resonate.
+          {t("mashup.exportNote")}
         </p>
       ) : null}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          <span>Tempo ratio</span>
+          <span>{t("mashup.tempoRatio")}</span>
           <input
             type="number"
             inputMode="decimal"
@@ -341,13 +342,13 @@ export function RemixMashupPanel({
             disabled={locked}
             onChange={(e) => setDraft({ ...draft, tempoRatio: e.target.value })}
             className={`${input} w-20`}
-            aria-label="Tempo ratio of track B"
+            aria-label={t("mashup.tempoRatioAria")}
           />
         </label>
         <span className="text-zinc-500">
           {secondaryBpm && leadBpm
-            ? `B ${formatBpm(secondaryBpm)} → ${formatBpm(conformedBpm)} (A is ${formatBpm(leadBpm)})`
-            : "Track B has no measured tempo; set the ratio by ear."}
+            ? t("mashup.bpm", { bpm: formatBpm(secondaryBpm) ?? "", bpm2: formatBpm(conformedBpm) ?? "", bpm3: formatBpm(leadBpm) ?? "" })
+            : t("mashup.noTempo")}
         </span>
         {suggestion?.inRange ? (
           <button
@@ -356,49 +357,46 @@ export function RemixMashupPanel({
             disabled={locked || Number(draft.tempoRatio) === suggestion.ratio}
             onClick={() => setDraft({ ...draft, tempoRatio: String(suggestion.ratio) })}
           >
-            Match tempo ({suggestion.ratio}
-            {suggestion.feel === "half" ? ", half time" : suggestion.feel === "double" ? ", double time" : ""})
+            {t("mashup.match", { ratio: suggestion.ratio, feel: suggestion.feel ?? "other" })}
           </button>
         ) : null}
       </div>
       {suggestion && !suggestion.inRange ? (
         <p className="mt-1 text-amber-200 remix-mashup-far-apart" role="status">
-          These tracks are too far apart in tempo to match: track B can be sped
-          up or slowed down by about a third at most ({MASHUP_TEMPO_RATIO_MIN}–
-          {MASHUP_TEMPO_RATIO_MAX}), even at half or double time.
+          {t("mashup.tooFarLong", { MASHUP_TEMPO_RATIO_MIN, MASHUP_TEMPO_RATIO_MAX })}
         </p>
       ) : null}
       {draft.tempoRatio.trim() !== "" && next === null && !Number.isNaN(ratio) &&
       (ratio < MASHUP_TEMPO_RATIO_MIN || ratio > MASHUP_TEMPO_RATIO_MAX) ? (
         <p className="mt-1 text-red-300">
-          The ratio must be between {MASHUP_TEMPO_RATIO_MIN} and {MASHUP_TEMPO_RATIO_MAX}.
+          {t("mashup.ratioRange", { MASHUP_TEMPO_RATIO_MIN, MASHUP_TEMPO_RATIO_MAX })}
         </p>
       ) : null}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          <span>Key shift</span>
+          <span>{t("mashup.keyShift")}</span>
           <select
             value={draft.semitones}
             disabled={locked}
             onChange={(e) => setDraft({ ...draft, semitones: Number(e.target.value) })}
             className={input}
-            aria-label="Key shift of track B in semitones"
+            aria-label={t("mashup.keyShiftAria")}
           >
             {Array.from(
               { length: MASHUP_SEMITONES_MAX - MASHUP_SEMITONES_MIN + 1 },
               (_, i) => MASHUP_SEMITONES_MIN + i,
             ).map((value) => (
               <option key={value} value={value}>
-                {value === 0 ? "0 (as it is)" : `${signed(value)} semitones`}
+                {value === 0 ? t("mashup.noShift") : t("mashup.semitones", { signed: signed(value) })}
               </option>
             ))}
           </select>
         </label>
         <span className="text-zinc-500">
           {leadKey && secondaryKey
-            ? `A is ${keyLabel(leadKey)}, B is ${keyLabel(secondaryKey)}`
-            : "A key is not measured; shift by ear."}
+            ? t("mashup.keys", { keyLabel: say(keyLabel(leadKey)) ?? "", keyLabel2: say(keyLabel(secondaryKey)) ?? "" })
+            : t("mashup.noKey")}
         </span>
         {suggestedKey !== null ? (
           <button
@@ -407,14 +405,14 @@ export function RemixMashupPanel({
             disabled={locked || draft.semitones === suggestedKey}
             onClick={() => setDraft({ ...draft, semitones: suggestedKey })}
           >
-            Suggested: {suggestedKey === 0 ? "no shift" : `${signed(suggestedKey)}`}
+            {t("mashup.suggested", { isSuggestedKey: (suggestedKey === 0) ? "yes" : "no", signed: signed(suggestedKey) })}
           </button>
         ) : null}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          <span>B starts at bar</span>
+          <span>{t("mashup.startsAt")}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -425,17 +423,17 @@ export function RemixMashupPanel({
             disabled={locked}
             onChange={(e) => setDraft({ ...draft, offsetBars: e.target.value })}
             className={`${input} w-20`}
-            aria-label="Bar of track A where track B starts"
+            aria-label={t("mashup.startsAtAria")}
           />
         </label>
         <span className="text-zinc-500">
-          of track A{maxOffsetBars ? ` (0–${offsetMax})` : ""}
+          {t("mashup.ofTrackA", { isMaxOffsetBars: (maxOffsetBars) ? "yes" : "no", offsetMax })}
         </span>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          <span>B’s first downbeat</span>
+          <span>{t("mashup.downbeat")}</span>
           <input
             type="number"
             inputMode="decimal"
@@ -443,11 +441,11 @@ export function RemixMashupPanel({
             min={0}
             max={MASHUP_FIRST_BEAT_MAX_SEC}
             value={draft.firstBeatSec}
-            placeholder="measured"
+            placeholder={t("mashup.measured")}
             disabled={locked}
             onChange={(e) => setDraft({ ...draft, firstBeatSec: e.target.value })}
             className={`${input} w-24`}
-            aria-label="First downbeat of track B in seconds"
+            aria-label={t("mashup.downbeatAria")}
           />
           <span>s</span>
         </label>
@@ -458,15 +456,15 @@ export function RemixMashupPanel({
             disabled={locked}
             onClick={() => setDraft({ ...draft, firstBeatSec: "" })}
           >
-            Use measured
+            {t("mashup.useMeasured")}
           </button>
         ) : (
-          <span className="text-zinc-500">Correct it when B’s bars land off A’s.</span>
+          <span className="text-zinc-500">{t("mashup.downbeatHint")}</span>
         )}
       </div>
 
       {skipped ? (
-        <p className="mt-2 text-amber-200" role="status">{MASHUP_SKIP_TEXT[skipped]}</p>
+        <p className="mt-2 text-amber-200" role="status">{say(MASHUP_SKIP_TEXT[skipped])}</p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -476,11 +474,11 @@ export function RemixMashupPanel({
           disabled={locked || !changed}
           onClick={() => next && onSave(next)}
         >
-          {saving ? "Applying…" : "Apply"}
+          {saving ? t("mashup.applying") : t("mashup.apply")}
         </button>
         {changed ? (
           <button type="button" className={btn} disabled={locked} onClick={() => setDraft(draftFrom(saved))}>
-            Undo
+            {t("mashup.undo")}
           </button>
         ) : null}
         {disabledReason ? <span className="text-zinc-500">{disabledReason}</span> : null}

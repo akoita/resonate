@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { audiencesForReader, entriesForReader } from "../../lib/help/audience";
 import { helpArticleHref, matchedHelpLevel } from "../../lib/help/levels";
@@ -24,6 +25,7 @@ interface Props {
  * Guides and the filter for operators and admins show only to them.
  */
 export function HelpBrowser({ entries: allEntries, categories, audiences: allAudiences }: Props) {
+  const t = useTranslations("Help");
   const operator = useOperatorReader();
   const entries = useMemo(() => entriesForReader(allEntries, operator), [allEntries, operator]);
   const audiences = useMemo(() => audiencesForReader(allAudiences, operator), [allAudiences, operator]);
@@ -52,14 +54,14 @@ export function HelpBrowser({ entries: allEntries, categories, audiences: allAud
   );
 
   const countLabel = isFiltering
-    ? `${results.length} ${results.length === 1 ? "guide" : "guides"}${trimmedQuery ? ` for “${trimmedQuery}”` : ""}`
+    ? t("browser.count", { count: results.length, isTrimmedQuery: (trimmedQuery) ? "yes" : "no", trimmedQuery })
     : `${entries.length} guides`;
 
   return (
     <div className="help-browser">
       <form className="help-search" role="search" onSubmit={(e) => e.preventDefault()}>
         <label htmlFor={searchId} className="help-sr-only">
-          Search the guide
+          {t("browser.search")}
         </label>
         <div className="help-search__field">
           <SearchIcon />
@@ -67,7 +69,7 @@ export function HelpBrowser({ entries: allEntries, categories, audiences: allAud
             id={searchId}
             type="search"
             className="help-search__input"
-            placeholder="Search — try “passkey”, “remix”, or “refund”…"
+            placeholder={t("browser.placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -77,7 +79,7 @@ export function HelpBrowser({ entries: allEntries, categories, audiences: allAud
               type="button"
               className="help-search__clear"
               onClick={() => setQuery("")}
-              aria-label="Clear search"
+              aria-label={t("browser.clear")}
             >
               ×
             </button>
@@ -85,14 +87,14 @@ export function HelpBrowser({ entries: allEntries, categories, audiences: allAud
         </div>
       </form>
 
-      <div className="help-filter" role="group" aria-label="Filter guides by who you are">
+      <div className="help-filter" role="group" aria-label={t("browser.filter")}>
         <button
           type="button"
           className={`help-filter__btn ${audience === "all" ? "is-active" : ""}`}
           aria-pressed={audience === "all"}
           onClick={() => setAudience("all")}
         >
-          All
+          {t("browser.all")}
         </button>
         {audiences.map((a) => (
           <button
@@ -114,7 +116,7 @@ export function HelpBrowser({ entries: allEntries, categories, audiences: allAud
 
       {results.length === 0 ? (
         <div className="help-empty">
-          <p>No guides match that yet.</p>
+          <p>{t("browser.none")}</p>
           <button
             type="button"
             className="help-textbtn"
@@ -123,13 +125,13 @@ export function HelpBrowser({ entries: allEntries, categories, audiences: allAud
               setAudience("all");
             }}
           >
-            Clear filters
+            {t("browser.clearFilters")}
           </button>
         </div>
       ) : isFiltering ? (
         <section className="help-catsection" aria-labelledby="help-results-h">
           <h2 id="help-results-h" className="help-sr-only">
-            Matching guides
+            {t("browser.matching")}
           </h2>
           <ul className="help-cardgrid">
             {results.map((entry) => (

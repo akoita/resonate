@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { isResonanceSeason, RESONANCE_HREF, seasonYear } from "../../lib/resonance";
 import { resonanceSerif } from "../../lib/resonanceFont";
@@ -41,6 +42,7 @@ function BannerRings() {
  * listeners. It sits after the catalog, which stays the first way into music.
  */
 export function ResonanceHomeBanner() {
+  const t = useTranslations("Resonance");
   const { status, sessionChecked } = useAuth();
   const [hidden, setHidden] = useState(true);
   const year = seasonYear();
@@ -67,13 +69,13 @@ export function ResonanceHomeBanner() {
         <BannerRings />
         <div className="rzb-text">
           <p className="rzb-kicker">
-            Resonance <span className="rzb-year">{year}</span> · Ready to play
+            {t("banner.name")}{" "}<span className="rzb-year">{year}</span>{" "}{t("banner.ready")}
           </p>
           <h2 id="rzb-title" className="rzb-title">
-            Your year in resonance is ready
+            {t("banner.title")}
           </h2>
           <p className="rzb-body">
-            The artists your listening reached, your #1 song taken apart into stems, and a card to share. With sound.
+            {t("banner.body")}
           </p>
         </div>
         <div className="rzb-actions">
@@ -84,10 +86,10 @@ export function ResonanceHomeBanner() {
                 fill="currentColor"
               />
             </svg>
-            Play your year
+            {t("playYear")}
           </Link>
           <button type="button" className="rzb-hide" onClick={hide}>
-            Not now
+            {t("banner.notNow")}
           </button>
         </div>
       </div>

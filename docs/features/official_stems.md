@@ -32,7 +32,7 @@ comes from wherever it is sold.
 | Source | Label | Audio | Delivered as |
 | --- | --- | --- | --- |
 | `official` | **Official** | The artist's own parts, aligned with the published mix | The uploaded WAV or FLAC, unchanged |
-| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`) | MP3 320 kbps, or FLAC when the worker runs with `STEM_OUTPUT_FORMAT=flac` |
+| `separated` | **Separated (AI)** | Split from the mix by the ingestion worker; the model is recorded (`demucs-htdemucs-6s`, or `scnet-large` when the worker runs with `SEPARATION_MODEL=scnet_large`) | MP3 320 kbps, or FLAC when the worker runs with `STEM_OUTPUT_FORMAT=flac` |
 
 The full-mix rows (`original`, remix `master`) are not stems a buyer licenses and
 have no source.

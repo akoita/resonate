@@ -177,6 +177,7 @@ and counts, never free text.
 | `POST /credits/requests/:id/grant` | `credit_request.granted` | yes |
 | `POST /credits/requests/:id/dismiss`; `GET /credits/requests` | `credit_request.dismissed`; `credit_requests.viewed` | no |
 | `POST /admin/entitlements/grants`; `DELETE /admin/entitlements/grants/:id` (#2406) | `entitlement_grant.created` (recipient, `grantId`, `plan`, `source`, `validUntil`); `entitlement_grant.revoked` (recipient, `grantId`, `plan`); never the admin's note | yes |
+| `GET /admin/personal-uploads`; `PUT /admin/personal-uploads/listeners/:userId/block`; `DELETE /admin/personal-uploads/listeners/:userId/files` (#3081) | `personal_uploads.viewed`; `personal_uploads.block_set` (listener, `blocked`); `personal_uploads.files_removed` (listener, `removed`) | no; no; yes |
 | `PATCH /api/dmca/:id/resolve` | `dmca.report_resolved` (`reportId`, `outcome`) | yes |
 | `GET /api/dmca` | `dmca.reports_viewed` | no |
 | `PATCH /metadata/disputes/:id/resolve`; `/finalize-jury` | `dispute.resolved` (`disputeId`, `outcome`); `dispute.jury_finalized` (`disputeId`) | yes |

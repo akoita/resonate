@@ -23,7 +23,7 @@
 import { createWalletClient, http } from "viem";
 import { baseSepolia } from "viem/chains";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { RUN_ID, SmokeError, authHeaders, createRun, failAndExit, fetchJson, int, req, sleep } from "./lib.mjs";
+import { RUN_ID, SmokeError, authHeaders, createRun, failAndExit, fetchJson, int, missingSeparatedStems, req, sleep } from "./lib.mjs";
 
 const API_BASE = req("API_BASE").replace(/\/$/, "");
 const CHAIN_ID = int("CHAIN_ID", 84532);
@@ -262,6 +262,9 @@ async function main() {
     const release = await fetchJson(`${API_BASE}/catalog/releases/${ctx.upload.releaseId}`, {}, "stems play through the backend");
     const stems = (release.tracks ?? []).flatMap((t) => t.stems ?? []).filter((s) => typeof s.uri === "string" && s.uri.startsWith("/"));
     if (stems.length === 0) throw new Error("public release lists no playable stem");
+    // The original alone is not enough: it plays even when separation stored nothing.
+    const missing = missingSeparatedStems(release);
+    if (missing.length > 0) throw new Error(`public release lacks separated stems: ${missing.join(", ")}`);
     const results = [];
     for (const stem of stems) {
       let status = 0;

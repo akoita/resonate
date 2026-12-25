@@ -1,7 +1,9 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import { useId, useState } from "react";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   intentForSwitch,
   isAiIntent,
@@ -350,11 +352,13 @@ function StructureShapeSection({
   onApply(id: RemixStructureShapeId): void;
   locked: boolean;
 }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const labelId = `${useId()}-shape`;
   return (
     <div className="mt-4 remix-structure-shapes">
       <div className="text-xs text-zinc-500 mb-2" id={labelId}>
-        Song length &amp; shape
+        {t("create.shape")}
       </div>
       <div className="grid gap-2" role="group" aria-labelledby={labelId}>
         {options.map((option) => (
@@ -363,7 +367,7 @@ function StructureShapeSection({
             type="button"
             aria-pressed={option.pressed}
             disabled={locked || !option.enabled}
-            title={option.reason ?? undefined}
+            title={say(option.reason) ?? undefined}
             className={`text-left rounded-md border px-3 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-structure-shape-btn remix-structure-shape-${option.id} ${
               option.pressed
                 ? "border-ds-primary/60 bg-ds-primary-container/15"
@@ -375,7 +379,7 @@ function StructureShapeSection({
               <span
                 className={`text-sm ${option.pressed ? "text-ds-primary" : "text-zinc-200"}`}
               >
-                {option.label}
+                {say(option.label)}
               </span>
               {option.lengthLabel && (
                 <span className="shrink-0 text-xs tabular-nums text-zinc-400 remix-structure-shape-length">
@@ -383,10 +387,10 @@ function StructureShapeSection({
                 </span>
               )}
             </span>
-            <span className="block text-xs text-zinc-500">{option.description}</span>
+            <span className="block text-xs text-zinc-500">{say(option.description)}</span>
             {option.reason && (
               <span className="block text-xs text-zinc-500 remix-structure-shape-reason">
-                {option.reason}
+                {say(option.reason)}
               </span>
             )}
           </button>
@@ -443,6 +447,8 @@ export function BeatMakerView({
   onChange,
   locked,
 }: BeatMakerViewProps) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const labelId = `${idPrefix}-beat`;
   const presetsLabelId = `${idPrefix}-beat-presets`;
   const grooveId = `${idPrefix}-beat-groove`;
@@ -454,11 +460,11 @@ export function BeatMakerView({
   return (
     <div className="mt-4 remix-beat-maker">
       <div className="text-xs text-zinc-500 mb-2" id={labelId}>
-        Add a beat
+        {t("create.addBeat")}
       </div>
       {!available ? (
         <p className="text-xs text-zinc-400 remix-beat-needs-tempo">
-          {BEAT_NEEDS_TEMPO_NOTE}
+          {say(BEAT_NEEDS_TEMPO_NOTE)}
         </p>
       ) : (
         <div className="space-y-3" role="group" aria-labelledby={labelId}>
@@ -466,7 +472,7 @@ export function BeatMakerView({
             <div
               className="grid grid-cols-3 rounded-md border border-zinc-700 overflow-hidden remix-beat-kits"
               role="group"
-              aria-label="Drum kit"
+              aria-label={t("create.drumKit")}
             >
               {REMIX_BEAT_KIT_IDS.map((kit) => {
                 const active = beat.kit === kit;
@@ -494,13 +500,13 @@ export function BeatMakerView({
           <div>
             {beat && (
               <div className="text-[11px] text-zinc-500 mb-1" id={presetsLabelId}>
-                Start from a pattern
+                {t("create.startPattern")}
               </div>
             )}
             <div
               className="grid grid-cols-2 gap-2 sm:grid-cols-3"
               role="group"
-              aria-label={beat ? "Beat patterns" : "Choose a beat"}
+              aria-label={beat ? t("create.beatPatterns") : t("create.chooseBeat")}
             >
               {BEAT_PRESETS.map((preset) => {
                 const active = preset.id === activePreset;
@@ -510,7 +516,7 @@ export function BeatMakerView({
                     type="button"
                     aria-pressed={beat ? active : undefined}
                     disabled={locked}
-                    title={preset.description}
+                    title={say(preset.description)}
                     className={`rounded-md border px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-beat-preset remix-beat-preset-${preset.id} ${
                       active
                         ? "border-ds-primary/60 bg-ds-primary-container/15 text-ds-primary"
@@ -518,7 +524,7 @@ export function BeatMakerView({
                     }`}
                     onClick={() => choosePreset(preset.id)}
                   >
-                    {preset.label}
+                    {say(preset.label)}
                   </button>
                 );
               })}
@@ -530,10 +536,10 @@ export function BeatMakerView({
               <div className="remix-beat-groove">
                 <div className="flex items-baseline justify-between text-xs">
                   <label htmlFor={grooveId} className="text-zinc-300">
-                    Groove
+                    {t("create.groove")}
                   </label>
                   <span className="tabular-nums text-zinc-400">
-                    {formatBeatGroove(beat.swing)}
+                    {say(formatBeatGroove(beat.swing))}
                   </span>
                 </div>
                 <input
@@ -544,7 +550,7 @@ export function BeatMakerView({
                   step={0.05}
                   value={beat.swing}
                   disabled={locked}
-                  aria-valuetext={formatBeatGroove(beat.swing)}
+                  aria-valuetext={say(formatBeatGroove(beat.swing))}
                   className="mt-1 h-1 w-full cursor-pointer accent-ds-primary disabled:cursor-not-allowed disabled:opacity-50"
                   onChange={(event) => {
                     if (!locked) {
@@ -556,8 +562,8 @@ export function BeatMakerView({
                   aria-hidden="true"
                   className="mt-0.5 flex justify-between text-[10px] text-zinc-500"
                 >
-                  <span>Straight</span>
-                  <span>Swung</span>
+                  <span>{t("create.straight")}</span>
+                  <span>{t("create.swung")}</span>
                 </div>
               </div>
               <button
@@ -568,7 +574,7 @@ export function BeatMakerView({
                   if (!locked) onChange(null);
                 }}
               >
-                Remove beat
+                {t("create.removeBeat")}
               </button>
             </>
           )}
@@ -588,6 +594,7 @@ export function BeatStepGrid({
   locked: boolean;
   onChange(beat: RemixBeatRecipe): void;
 }) {
+  const t = useTranslations("Remix");
   const quarters = Array.from({ length: REMIX_BEAT_STEPS / 4 }, (_, quarter) =>
     Array.from({ length: 4 }, (_, step) => quarter * 4 + step),
   );
@@ -595,7 +602,7 @@ export function BeatStepGrid({
     <div
       className="space-y-1 overflow-x-auto remix-beat-grid"
       role="group"
-      aria-label="Beat steps"
+      aria-label={t("create.beatSteps")}
     >
       {REMIX_BEAT_INSTRUMENTS.map((instrument) => {
         const label = REMIX_BEAT_INSTRUMENT_LABELS[instrument];
@@ -616,7 +623,7 @@ export function BeatStepGrid({
                         key={step}
                         type="button"
                         aria-pressed={on}
-                        aria-label={`${label} step ${step + 1}`}
+                        aria-label={t("create.beatStep", { label, step: step + 1 })}
                         disabled={locked}
                         className={`h-5 min-w-[0.75rem] flex-1 rounded-sm border transition-colors disabled:cursor-not-allowed disabled:opacity-50 remix-beat-step ${
                           on
@@ -707,6 +714,8 @@ export function DescribeRemixView({
   onDismiss,
   locked,
 }: DescribeRemixViewProps) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const id = useId();
   const inputId = `${id}-describe`;
   const privacyId = `${id}-describe-privacy`;
@@ -719,7 +728,7 @@ export function DescribeRemixView({
   return (
     <form className="remix-describe" onSubmit={handleSubmit}>
       <label htmlFor={inputId} className="block text-xs text-zinc-500 mb-1">
-        Describe the remix you want
+        {t("create.describe")}
       </label>
       <div className="flex flex-wrap gap-2">
         <input
@@ -727,7 +736,7 @@ export function DescribeRemixView({
           type="text"
           value={text}
           maxLength={REMIX_DESCRIBE_MAX_LENGTH}
-          placeholder="e.g. slower and dreamy, no drums, longer"
+          placeholder={t("create.describePlaceholder")}
           disabled={locked}
           autoComplete="off"
           enterKeyHint="go"
@@ -742,24 +751,24 @@ export function DescribeRemixView({
           disabled={!canSubmit}
           className="shrink-0 rounded-md border border-ds-primary bg-ds-primary-container px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-ds-primary-hover disabled:cursor-not-allowed disabled:opacity-50 remix-describe-submit"
         >
-          Try it
+          {t("create.tryIt")}
         </button>
       </div>
       <p id={privacyId} className="mt-1 text-xs text-zinc-500 remix-describe-privacy">
-        {DESCRIBE_PRIVACY_NOTE}
+        {say(DESCRIBE_PRIVACY_NOTE)}
       </p>
       <div aria-live="polite" className="remix-describe-proposal">
         {applied && (
           <div className="mt-2 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 remix-describe-applied">
             <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
-              <span>{DESCRIBE_APPLIED_NOTE}</span>
+              <span>{say(DESCRIBE_APPLIED_NOTE)}</span>
               <button
                 type="button"
                 disabled={locked}
                 className="shrink-0 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 remix-describe-undo"
                 onClick={onUndo}
               >
-                Undo all
+                {t("create.undoAll")}
               </button>
             </div>
             <ul className="mt-2 flex flex-wrap gap-1.5 remix-describe-changes">
@@ -768,17 +777,17 @@ export function DescribeRemixView({
                   key={`${change.label}-${index}`}
                   className="flex items-center gap-1 rounded-full border border-ds-primary/40 bg-ds-primary-container/10 py-0.5 pl-2.5 pr-1 text-xs remix-describe-change"
                 >
-                  <span className="text-zinc-200">{change.label}</span>
+                  <span className="text-zinc-200">{say(change.label)}</span>
                   <span className="tabular-nums text-zinc-400">
-                    {change.from} <span aria-hidden="true">→</span>
-                    <span className="sr-only">to</span>{" "}
-                    <span className="text-ds-primary">{change.to}</span>
+                    {say(change.from)} <span aria-hidden="true">→</span>
+                    <span className="sr-only">{t("create.to")}</span>{" "}
+                    <span className="text-ds-primary">{say(change.to)}</span>
                   </span>
                   <button
                     type="button"
                     disabled={locked}
-                    aria-label={`Remove ${change.label} change`}
-                    title="Remove this change"
+                    aria-label={t("create.removeChange", { label: say(change.label) })}
+                    title={t("create.removeChangeTitle")}
                     className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full border-0 bg-transparent text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 remix-describe-remove"
                     onClick={() => onRemoveChange(index)}
                   >
@@ -794,19 +803,19 @@ export function DescribeRemixView({
             {result.understood ? (
               <p className="text-sm text-zinc-300 remix-describe-nothing">
                 {result.changes.length > 0
-                  ? "Those changes are no longer in place."
+                  ? t("create.noLonger")
                   : result.skipped.length > 0
-                    ? "Nothing to change."
-                    : "Nothing to change — it already sounds like that."}
+                    ? t("create.nothing")
+                    : t("create.nothingAlready")}
               </p>
             ) : (
               <p className="text-sm text-zinc-300 remix-describe-not-understood">
-                {DESCRIBE_NOT_UNDERSTOOD}
+                {say(DESCRIBE_NOT_UNDERSTOOD)}
               </p>
             )}
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={t("create.dismiss")}
               className="shrink-0 rounded-md bg-transparent px-1.5 text-sm text-zinc-500 hover:text-zinc-200 remix-describe-dismiss"
               onClick={onDismiss}
             >
@@ -821,7 +830,7 @@ export function DescribeRemixView({
         ))}
         {result?.understood && result.unrecognizedWords.length > 0 && (
           <p className="mt-1 text-xs text-zinc-500 remix-describe-unrecognized">
-            Not understood: {result.unrecognizedWords.join(", ")}
+            {t("create.notUnderstood", { unrecognizedWords: result.unrecognizedWords.join(", ") })}
           </p>
         )}
       </div>
@@ -990,6 +999,8 @@ export function TempoKeyView({
   locked,
   showStatus = true,
 }: TempoKeyViewProps) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const keepLabelId = `${id}-keep`;
   const keepHintId = `${id}-keep-hint`;
   const keyLabelId = `${id}-key`;
@@ -1004,7 +1015,7 @@ export function TempoKeyView({
       <div>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span id={keepLabelId} className="text-zinc-300">
-            Keep original pitch
+            {t("create.keepPitch")}
           </span>
           <button
             type="button"
@@ -1029,7 +1040,7 @@ export function TempoKeyView({
           </button>
         </div>
         <p id={keepHintId} className="mt-0.5 text-[11px] text-zinc-500">
-          {KEEP_PITCH_HINT}
+          {say(KEEP_PITCH_HINT)}
         </p>
       </div>
       <div
@@ -1038,14 +1049,14 @@ export function TempoKeyView({
         aria-labelledby={keyLabelId}
       >
         <span id={keyLabelId} className="text-zinc-300">
-          Key
+          {t("create.key")}
         </span>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Lower the key"
+            aria-label={t("create.lowerKey")}
             disabled={locked || atLowest}
-            title={atLowest ? KEY_LOWEST_TITLE : undefined}
+            title={atLowest ? say(KEY_LOWEST_TITLE) : undefined}
             className={`${stepButton} remix-key-lower`}
             onClick={() => onPitchChange({ semitones: semitones - 1 })}
           >
@@ -1059,9 +1070,9 @@ export function TempoKeyView({
           </output>
           <button
             type="button"
-            aria-label="Raise the key"
+            aria-label={t("create.raiseKey")}
             disabled={locked || atHighest}
-            title={atHighest ? KEY_HIGHEST_TITLE : undefined}
+            title={atHighest ? say(KEY_HIGHEST_TITLE) : undefined}
             className={`${stepButton} remix-key-raise`}
             onClick={() => onPitchChange({ semitones: semitones + 1 })}
           >
@@ -1080,20 +1091,22 @@ export function TempoKeyView({
  * visible whichever card is open.
  */
 export function TempoKeyStatus({ preview }: { preview?: TempoKeyViewProps["preview"] }) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   return (
     <div aria-live="polite" className="text-[11px] remix-tempo-key-status">
       {preview?.status === "preparing" && (
-        <p className="text-zinc-400">{tempoKeyPreparingLabel(preview.fraction)}</p>
+        <p className="text-zinc-400">{say(tempoKeyPreparingLabel(preview.fraction))}</p>
       )}
       {preview?.status === "failed" && (
         <p className="flex flex-wrap items-center gap-2 text-amber-200">
-          <span>{TEMPO_KEY_FAILED_NOTE}</span>
+          <span>{say(TEMPO_KEY_FAILED_NOTE)}</span>
           <button
             type="button"
             className="rounded border border-amber-500/50 px-2 py-0.5 text-amber-100 hover:bg-amber-500/15 remix-tempo-key-retry"
             onClick={preview.onRetry}
           >
-            Try again
+            {t("create.tryAgain")}
           </button>
         </p>
       )}
@@ -1182,12 +1195,15 @@ export function createCardSummaries(input: {
 export function CreateCardHeader({
   label,
   summary,
+  unchanged,
   open,
   controls,
   onToggle,
 }: {
   label: string;
   summary: string;
+  /** The card changes nothing: the summary is shown dimmed. Defaults to comparing with "Original". */
+  unchanged?: boolean;
   open: boolean;
   controls: string;
   onToggle(): void;
@@ -1206,7 +1222,7 @@ export function CreateCardHeader({
           <span
             aria-live="polite"
             className={`truncate text-xs remix-create-card-summary ${
-              summary === CARD_UNCHANGED ? "text-zinc-500" : "text-ds-primary"
+              (unchanged ?? summary === CARD_UNCHANGED) ? "text-zinc-500" : "text-ds-primary"
             }`}
           >
             {summary}
@@ -1241,6 +1257,7 @@ function MasterSlider({
   locked: boolean;
   children?: ReactNode;
 }) {
+  const say = useKnownText();
   const inputId = `${useId()}-${control.key}`;
   const range = REMIX_FX_MASTER_RANGES[control.key];
   const value = remixFxMaster(effects)[control.key];
@@ -1248,7 +1265,7 @@ function MasterSlider({
     <div className={`remix-vibe-control remix-vibe-control-${control.key}`}>
       <div className="flex items-baseline justify-between text-xs">
         <label htmlFor={inputId} className="text-zinc-300">
-          {control.label}
+          {say(control.label)}
         </label>
         <span className="tabular-nums text-zinc-400">{control.format(value)}</span>
       </div>
@@ -1265,9 +1282,9 @@ function MasterSlider({
         onChange={(event) => onMasterFxChange(control.key, parseFloat(event.target.value))}
       />
       <div aria-hidden="true" className="mt-0.5 grid grid-cols-3 text-[10px] text-zinc-500">
-        <span>{control.low}</span>
-        <span className="text-center">{control.center ?? ""}</span>
-        <span className="text-right">{control.high}</span>
+        <span>{say(control.low)}</span>
+        <span className="text-center">{say(control.center) ?? ""}</span>
+        <span className="text-right">{say(control.high)}</span>
       </div>
       {children}
     </div>
@@ -1316,6 +1333,8 @@ function showShapeCard(
  * (hidden), so their controls keep their state and tests can read them.
  */
 function CreateCards(props: CreateCardsProps) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const {
     effects,
     onApplyVibe,
@@ -1397,7 +1416,7 @@ function CreateCards(props: CreateCardsProps) {
         {recipes.length > 0 && (
           <div className="mt-4">
             <div className="text-xs text-zinc-500 mb-2" id={recipesLabelId}>
-              One-click arrangements
+              {t("create.oneClick")}
             </div>
             <div className="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby={recipesLabelId}>
               {recipes.map((recipe) => (
@@ -1408,8 +1427,8 @@ function CreateCards(props: CreateCardsProps) {
                   className="text-left rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 transition-colors hover:border-ds-primary/60 hover:bg-ds-primary-container/10 disabled:cursor-not-allowed disabled:opacity-60 remix-recipe-btn"
                   onClick={() => onApplyRecipe(recipe.id)}
                 >
-                  <span className="block text-sm text-zinc-200">{recipe.label}</span>
-                  <span className="block text-xs text-zinc-500">{recipe.description}</span>
+                  <span className="block text-sm text-zinc-200">{say(recipe.label)}</span>
+                  <span className="block text-xs text-zinc-500">{say(recipe.description)}</span>
                 </button>
               ))}
             </div>
@@ -1432,8 +1451,12 @@ function CreateCards(props: CreateCardsProps) {
             }`}
           >
             <CreateCardHeader
-              label={card.label}
-              summary={summaries[card.id]}
+              label={say(card.label)}
+              summary={summaries[card.id]
+                .split(" · ")
+                .map((part) => say(part))
+                .join(" · ")}
+              unchanged={summaries[card.id] === CARD_UNCHANGED}
               open={open}
               controls={bodyId}
               onToggle={() => setOpenCard(open ? null : card.id)}
@@ -1455,10 +1478,12 @@ function VibeStarters({
   onApplyVibe,
   locked,
 }: Pick<RemixCreatePanelProps, "effects" | "onApplyVibe" | "locked">) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const activeId = activeVibeId(effects);
   return (
     <div className="remix-vibe">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Vibe">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("create.vibe")}>
         {REMIX_VIBES.map((vibe) => {
           const active = vibe.id === activeId;
           return (
@@ -1467,7 +1492,7 @@ function VibeStarters({
               type="button"
               disabled={locked}
               aria-pressed={active}
-              title={vibe.description}
+              title={say(vibe.description)}
               className={`rounded-md border px-2 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 remix-vibe-btn remix-vibe-${vibe.id} ${
                 active
                   ? "border-ds-primary/60 bg-ds-primary-container/15 text-ds-primary"
@@ -1475,7 +1500,7 @@ function VibeStarters({
               }`}
               onClick={() => onApplyVibe(vibe.id)}
             >
-              {vibe.label}
+              {say(vibe.label)}
             </button>
           );
         })}
@@ -1488,6 +1513,8 @@ const SWITCH_BUTTON =
   "px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed";
 
 export function RemixCreatePanel(props: RemixCreatePanelProps) {
+  const t = useTranslations("Remix");
+  const say = useKnownText();
   const {
     intent,
     onIntentChange,
@@ -1549,25 +1576,25 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
       aria-labelledby={headingId}
     >
       <h2 id={headingId} className="text-lg font-semibold text-white mb-3">
-        Create
+        {t("create.title")}
       </h2>
       {locked && (
         <p
           id={lockedId}
           className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 remix-create-locked">
-          {REMIX_STUDIO_LOCKED_NOTE}
+          {say(REMIX_STUDIO_LOCKED_NOTE)}
         </p>
       )}
 
       <div
         className="grid grid-cols-2 rounded-md border border-zinc-700 overflow-hidden remix-create-switch"
         role="group"
-        aria-label="What to create"
+        aria-label={t("create.what")}
       >
         {(
           [
-            { side: "mix", label: "Mix stems" },
-            { side: "ai", label: "Add AI" },
+            { side: "mix", label: t("create.mixStems") },
+            { side: "ai", label: t("create.addAi") },
           ] as const
         ).map((option) => {
           const active = option.side === "ai" ? ai : !ai;
@@ -1605,7 +1632,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
               />
             </div>
           )}
-          <p className="text-xs text-zinc-400 remix-create-free-note">{STEM_MIX_FREE_NOTE}</p>
+          <p className="text-xs text-zinc-400 remix-create-free-note">{say(STEM_MIX_FREE_NOTE)}</p>
           <CreateCards
             effects={effects}
             onApplyVibe={onApplyVibe}
@@ -1635,7 +1662,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                 className="flex w-full items-center justify-between gap-2 rounded border-0 bg-transparent px-0 py-1 text-left text-xs font-medium text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary remix-experimental-toggle"
                 onClick={() => setExperimentalOpen((open) => !open)}
               >
-                <span>{EXPERIMENTAL_AI_LABEL}</span>
+                <span>{say(EXPERIMENTAL_AI_LABEL)}</span>
                 <span aria-hidden="true" className="text-zinc-500">
                   {experimentalOpen ? "\u2212" : "+"}
                 </span>
@@ -1649,14 +1676,14 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
             >
               {parts && (
                 <p className="mb-2 text-xs text-zinc-500 remix-experimental-note">
-                  {EXPERIMENTAL_AI_NOTE}
+                  {say(EXPERIMENTAL_AI_NOTE)}
                 </p>
               )}
               {/* One compact line per intent; only the selected intent's
                   description is shown, once, as helper text (#1879 layout). */}
               <div
                 role="radiogroup"
-                aria-label="AI intent"
+                aria-label={t("create.aiIntent")}
                 aria-describedby={activeIntent ? intentDescriptionId : undefined}
                 className="space-y-1.5 remix-intents"
               >
@@ -1682,7 +1709,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                         disabled={locked}
                         onChange={() => onIntentChange(entry.intent)}
                       />
-                      <span className="truncate">{entry.label}</span>
+                      <span className="truncate">{say(entry.label)}</span>
                     </label>
                   );
                 })}
@@ -1692,14 +1719,14 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                   id={intentDescriptionId}
                   className="mt-2 text-xs text-zinc-500 remix-intent-description"
                 >
-                  {activeIntent.description}
+                  {say(activeIntent.description)}
                 </p>
               )}
 
               {intent === "replace_stem" && (
                 <div className="mt-3 remix-replace-stem">
                   <label className="block text-xs text-zinc-500 mb-1" htmlFor={replaceId}>
-                    Stem to replace
+                    {t("create.stemToReplace")}
                   </label>
                   <select
                     id={replaceId}
@@ -1708,7 +1735,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                     disabled={locked}
                     onChange={(event) => onReplaceStemChange(event.target.value || null)}
                   >
-                    <option value="">Choose stem…</option>
+                    <option value="">{t("create.chooseStem")}</option>
                     {replaceStemOptions.map((option) => (
                       <option key={option.stemId} value={option.stemId}>
                         {option.name}
@@ -1720,7 +1747,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
 
               <div className="mt-3">
                 <label className="block text-sm text-zinc-400 mb-1" htmlFor={promptId}>
-                  Prompt
+                  {t("create.prompt")}
                 </label>
                 {/* Presets are transparent templates (#1177): a click fills the
                     editable textarea with the full text, never a hidden augmentation. */}
@@ -1728,7 +1755,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                   <div
                     className="flex items-center gap-2 flex-wrap mb-2"
                     role="group"
-                    aria-label="Prompt presets"
+                    aria-label={t("create.promptPresets")}
                   >
                     {presets.map((preset) => {
                       const active = activePresetLabel === preset.label;
@@ -1746,7 +1773,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                           }`}
                           onClick={() => onPromptChange(preset.prompt)}
                         >
-                          {preset.label}
+                          {say(preset.label)}
                         </button>
                       );
                     })}
@@ -1756,7 +1783,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                   id={promptId}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-md p-3 text-sm text-zinc-200 disabled:opacity-50"
                   rows={3}
-                  placeholder="Describe the sound you want…"
+                  placeholder={t("create.promptPlaceholder")}
                   value={prompt}
                   disabled={locked}
                   onChange={(event) => onPromptChange(event.target.value)}
@@ -1782,7 +1809,7 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
         <>
           {parts && ai && (
             <p className="mt-5 text-xs text-zinc-400 remix-create-parts-render-note">
-              {PARTS_RENDER_NOTE}
+              {say(PARTS_RENDER_NOTE)}
             </p>
           )}
           {renderStems && !ai && (
@@ -1795,9 +1822,9 @@ export function RemixCreatePanel(props: RemixCreatePanelProps) {
                 onChange={(event) => renderStems.onChange(event.target.checked)}
               />
               <span>
-                Also render stems
+                {t("create.alsoStems")}
                 <span className="block text-xs text-zinc-500">
-                  {RENDER_STEMS_NOTE}
+                  {say(RENDER_STEMS_NOTE)}
                 </span>
               </span>
             </label>

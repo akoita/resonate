@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useKnownText } from "../../i18n/CatalogProvider";
 import type { Address, PublicClient } from "viem";
 import { removeEmailSignInMethod } from "../../lib/api";
 import { addEmailProblem, emailSignerRemoveData, installedEmailSigner, waitForEmailSigner } from "../../lib/addEmailSignIn";
@@ -29,6 +31,8 @@ export type ManageEmailSignInViewProps = {
  * passkey account (#2877). The passkey approves the removal.
  */
 export function ManageEmailSignInView({ step, intent, problem, canReplace, onReplace, onRemove }: ManageEmailSignInViewProps) {
+  const t = useTranslations("SignInMethods");
+  const say = useKnownText();
   const busy = step === "removing";
   return (
     <div className="email-notices__add" data-step={step}>
@@ -36,29 +40,28 @@ export function ManageEmailSignInView({ step, intent, problem, canReplace, onRep
         <div className="email-notices__actions">
           {canReplace ? (
             <Button variant="ghost" onClick={onReplace} disabled={busy}>
-              {busy && intent === "replace" ? "Removing the old email…" : "Use another email"}
+              {busy && intent === "replace" ? t("manage.removingOld") : t("manage.useAnother")}
             </Button>
           ) : null}
           <Button variant="ghost" onClick={onRemove} disabled={busy}>
-            {busy && intent === "remove" ? "Removing…" : "Remove email sign-in"}
+            {busy && intent === "remove" ? t("manage.removing") : t("manage.remove")}
           </Button>
         </div>
       ) : null}
 
       {busy ? (
         <p className="email-notices__note" role="status">
-          Approve with your passkey when your device asks. Removing the email from your account then
-          takes up to a minute; keep this page open.
+          {t("manage.approve")}
         </p>
       ) : null}
 
       {step === "removed" ? (
         <p className="email-notices__note" role="status">
-          The email code no longer opens this account. Your passkey is now the only way in.
+          {t("manage.removed")}
         </p>
       ) : null}
 
-      {problem ? <p className="email-notices__warning" role="alert">{problem}</p> : null}
+      {problem ? <p className="email-notices__warning" role="alert">{say(problem)}</p> : null}
     </div>
   );
 }
@@ -71,6 +74,7 @@ type Props = {
 };
 
 export default function ManageEmailSignIn({ token, canReplace, onChanged }: Props) {
+  const t = useTranslations("SignInMethods");
   const { address, kernelAccount } = useAuth();
   const { publicClient, chainId } = useZeroDev();
   const [step, setStep] = useState<ManageEmailStep>("idle");
@@ -113,13 +117,13 @@ export default function ManageEmailSignIn({ token, canReplace, onChanged }: Prop
       />
       <ConfirmDialog
         isOpen={confirming !== null}
-        title={confirming === "replace" ? "Use another email?" : "Remove email sign-in?"}
+        title={confirming === "replace" ? t("manage.replaceTitle") : t("manage.removeTitle")}
         message={
           confirming === "replace"
-            ? "Your passkey first removes the current email, which stops opening this account. You then enter the new address and approve it with your passkey. Until you finish, your passkey is the only way in."
-            : "The email code will stop opening this account, and your passkey becomes the only way in. If you lose it, the account cannot be recovered. This is one transaction on your account."
+            ? t("manage.replaceBody")
+            : t("manage.removeBody")
         }
-        confirmLabel={confirming === "replace" ? "Remove the current email" : "Remove email sign-in"}
+        confirmLabel={confirming === "replace" ? t("manage.removeCurrent") : t("manage.remove")}
         variant="warning"
         onConfirm={() => {
           if (confirming) void remove(confirming);

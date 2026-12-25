@@ -22,6 +22,9 @@ vi.mock("../../hooks/useAgentConfig", () => ({
 vi.mock("../agent/AgentSetupWizard", () => ({ default: () => null }));
 
 import AgentDjSettingsPanel, { canSaveDjPreferences, saveDjPreferences } from "./AgentDjSettingsPanel";
+import { testTranslator } from "../../i18n/testTranslator";
+
+const t = testTranslator("DjSettings");
 
 function config(overrides: Partial<AgentConfig> = {}): AgentConfig {
   return { id: "agent-1", name: "Night DJ", vibes: ["Focus", "Jazz"], isActive: false, ...overrides } as unknown as AgentConfig;
@@ -87,7 +90,7 @@ describe("AgentDjSettingsPanel", () => {
 
   it("save calls updateConfig with the trimmed name and vibes, then toasts success", async () => {
     await expect(
-      saveDjPreferences({ draft: { name: " Day DJ ", vibes: ["Lo-fi"] }, updateConfig, addToast }),
+      saveDjPreferences({ draft: { name: " Day DJ ", vibes: ["Lo-fi"] }, updateConfig, addToast }, t),
     ).resolves.toBe(true);
     expect(updateConfig).toHaveBeenCalledWith({ name: "Day DJ", vibes: ["Lo-fi"] });
     expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "DJ Updated" }));
@@ -96,7 +99,7 @@ describe("AgentDjSettingsPanel", () => {
   it("toasts an error and resolves false when the update fails", async () => {
     updateConfig.mockRejectedValueOnce(new Error("boom"));
     await expect(
-      saveDjPreferences({ draft: { name: "Day DJ", vibes: ["Lo-fi"] }, updateConfig, addToast }),
+      saveDjPreferences({ draft: { name: "Day DJ", vibes: ["Lo-fi"] }, updateConfig, addToast }, t),
     ).resolves.toBe(false);
     expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error", message: "boom" }));
   });

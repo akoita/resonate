@@ -8,6 +8,7 @@
  */
 
 import { API_BASE, type PunchlineDrop, type PunchlineMoment } from "../../lib/api";
+import { activeLocale } from "../../i18n/format";
 
 /**
  * Resolve a stored clip asset uri into something the browser can play.
@@ -69,7 +70,7 @@ export function formatEditionsRemaining(
   if (remaining === 0) {
     return "Sold out";
   }
-  return `${remaining.toLocaleString()} of ${editionSize.toLocaleString()} left`;
+  return `${remaining.toLocaleString(activeLocale())} of ${editionSize.toLocaleString(activeLocale())} left`;
 }
 
 /** Drops that actually have moments, for rendering. */

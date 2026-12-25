@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   EXPORT_FOLDER_MAX_LENGTH,
   EXPORT_FORMAT_LABELS,
@@ -11,6 +12,7 @@ import {
 } from "../../lib/crateExport";
 import type { CrateExportFormat, CrateExportManifest } from "../../lib/crates";
 import "../../styles/crates.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 export type CrateExportBusy =
   | { kind: "stems"; done: number; total: number }
@@ -51,6 +53,8 @@ export function CrateExportView({
   onDownloadStems,
   onExport,
 }: CrateExportViewProps) {
+  const t = useTranslations("Crates");
+  const say = useKnownText();
   const entries = manifest?.entries ?? [];
   const skipped = manifest?.skipped ?? [];
   const folderValid = isAbsoluteFolder(folder);
@@ -59,35 +63,33 @@ export function CrateExportView({
 
   return (
     <section className="crates-panel crates-export-panel" aria-labelledby="crate-export-heading">
-      <h2 id="crate-export-heading">Export to rekordbox or Serato</h2>
+      <h2 id="crate-export-heading">{t("export.title")}</h2>
       <p className="crates-hint">
-        Take the stems you own from this crate into your DJ software. Export only lists stems you
-        already own under a personal, remix or commercial license. It never buys or licenses
-        anything.
+        {t("export.lead")}
       </p>
 
       {hasUnsavedChanges ? (
         <p className="crates-notice" data-testid="crate-export-unsaved">
-          This list comes from your saved crate. Save your changes to see them here.
+          {t("export.fromSaved")}
         </p>
       ) : null}
 
       <p className="crates-hint" role="status" aria-live="polite" data-testid="crate-export-progress">
         {busy?.kind === "stems"
-          ? `Downloading stem ${Math.min(busy.done + 1, busy.total)} of ${busy.total}…`
+          ? t("export.downloading", { done: Math.min(busy.done + 1, busy.total), total: busy.total })
           : busy?.kind === "file"
-            ? `Building your ${EXPORT_FORMAT_LABELS[busy.format]}…`
+            ? t("export.building", { format: EXPORT_FORMAT_LABELS[busy.format] })
             : ""}
       </p>
 
       {loadState === "loading" ? (
         <p className="crates-hint" aria-busy="true">
-          Checking which stems you own…
+          {t("export.checking")}
         </p>
       ) : null}
       {loadState === "error" ? (
         <p className="crates-error" role="alert">
-          {loadError}
+          {say(loadError)}
         </p>
       ) : null}
 
@@ -95,33 +97,32 @@ export function CrateExportView({
         <>
           {entries.length === 0 ? (
             <p className="crates-notice" data-testid="crate-export-empty">
-              Nothing to export yet. Buy stems from this crate and they will show up here.
+              {t("export.nothing")}
             </p>
           ) : (
             <>
               <h3 className="crates-export-title">
-                Stems you can export ({entries.length})
+                {t("export.canExport", { count: entries.length })}
               </h3>
-              <ul className="crates-export-list" aria-label="Stems you can export">
+              <ul className="crates-export-list" aria-label={t("export.canExportAria")}>
                 {entries.map((entry) => (
                   <li key={entry.stemId} className="crates-export-entry" data-stem-id={entry.stemId}>
                     <strong>{exportEntryLabel(entry)}</strong>
                     <span className="crates-hint">
-                      {entry.artistName} · {exportLicenseText(entry.licenseType)}
+                      {entry.artistName} · {say(exportLicenseText(entry.licenseType))}
                     </span>
-                    <span className="crates-hint">{exportEntryDetails(entry)}</span>
+                    <span className="crates-hint">{exportEntryDetails(entry).split(" · ").map((part) => say(part)).join(" · ")}</span>
                     <span className="crates-hint">
-                      Saved as <code>{entry.fileName}</code>
+                      {t.rich("export.savedAs", { fileName: entry.fileName, code: (chunks) => <code>{chunks}</code> })}
                     </span>
                   </li>
                 ))}
               </ul>
 
               <div className="crates-export-step">
-                <h3 className="crates-export-title">1. Download the stems</h3>
+                <h3 className="crates-export-title">{t("export.step1")}</h3>
                 <p className="crates-hint">
-                  Your browser saves one file per stem. If it asks, allow multiple downloads, then
-                  move the files into one folder on this computer.
+                  {t("export.step1Body")}
                 </p>
                 <div className="crates-row">
                   <button
@@ -130,18 +131,18 @@ export function CrateExportView({
                     onClick={() => onDownloadStems()}
                     disabled={busy !== null || !canDownload}
                   >
-                    Download stems
+                    {t("export.download")}
                   </button>
-                  {!canDownload ? <span className="crates-hint">Sign in to download.</span> : null}
+                  {!canDownload ? <span className="crates-hint">{t("export.signIn")}</span> : null}
                 </div>
                 {notice ? <p className="crates-notice">{notice}</p> : null}
                 {failedStems.length > 0 ? (
                   <div role="alert" className="crates-error">
-                    <p>These stems could not be downloaded:</p>
+                    <p>{t("export.failedList")}</p>
                     <ul className="crates-export-failures">
                       {failedStems.map((item) => (
                         <li key={item.label}>
-                          {item.label}: {item.message}
+                          {item.label}: {say(item.message)}
                         </li>
                       ))}
                     </ul>
@@ -150,9 +151,9 @@ export function CrateExportView({
               </div>
 
               <div className="crates-export-step">
-                <h3 className="crates-export-title">2. Tell us where you saved them</h3>
+                <h3 className="crates-export-title">{t("export.step2")}</h3>
                 <div className="crates-field">
-                  <label htmlFor="crate-export-folder">Folder where you saved these files</label>
+                  <label htmlFor="crate-export-folder">{t("export.folder")}</label>
                   <input
                     id="crate-export-folder"
                     className="crates-title-input"
@@ -167,19 +168,18 @@ export function CrateExportView({
                     onChange={(event) => onFolderChange(event.target.value)}
                   />
                   <p id="crate-export-folder-hint" className="crates-hint">
-                    The full path, for example {placeholder}. The export files point at it. It stays
-                    in this browser; Resonate does not keep it.
+                    {t("export.folderHelp", { placeholder })}
                   </p>
                   {folderTyped && !folderValid ? (
                     <p className="crates-error" role="status">
-                      Type the full path, starting with / or a drive letter like C:\
+                      {t("export.fullPath")}
                     </p>
                   ) : null}
                 </div>
               </div>
 
               <div className="crates-export-step">
-                <h3 className="crates-export-title">3. Export your crate</h3>
+                <h3 className="crates-export-title">{t("export.step3")}</h3>
                 <div className="crates-row">
                   <button
                     type="button"
@@ -200,19 +200,14 @@ export function CrateExportView({
                 </div>
                 <ul className="crates-export-help">
                   <li>
-                    <strong>rekordbox:</strong> open File &gt; Import &gt; rekordbox xml, or point
-                    Preferences &gt; Advanced &gt; rekordbox xml at the file. It carries each
-                    stem&apos;s measured tempo and key, and a cue at the first beat where we
-                    measured one.
+                    {t.rich("export.rekordbox", { strong: (chunks) => <strong>{chunks}</strong> })}
                   </li>
                   <li>
-                    <strong>Serato:</strong> copy the crate file into the <code>_Serato_/Subcrates</code>{" "}
-                    folder on the same drive as your stems. It lists the files only; Serato works
-                    out tempo, key and cues from its own analysis.
+                    {t.rich("export.serato", { strong: (chunks) => <strong>{chunks}</strong>, code: (chunks) => <code>{chunks}</code> })}
                   </li>
                 </ul>
                 {manifest.notes.length > 0 ? (
-                  <ul className="crates-export-notes" aria-label="Good to know">
+                  <ul className="crates-export-notes" aria-label={t("export.goodToKnow")}>
                     {manifest.notes.map((note) => (
                       <li key={note} className="crates-hint">
                         {note}
@@ -226,11 +221,11 @@ export function CrateExportView({
 
           {skipped.length > 0 ? (
             <div className="crates-export-step">
-              <h3 className="crates-export-title">Left out ({skipped.length})</h3>
-              <ul className="crates-export-skipped" aria-label="Lines left out of the export">
+              <h3 className="crates-export-title">{t("export.leftOut", { count: skipped.length })}</h3>
+              <ul className="crates-export-skipped" aria-label={t("export.leftOutAria")}>
                 {skipped.map((item) => (
                   <li key={item.trackId} data-track-id={item.trackId}>
-                    <strong>{item.title || "Untitled track"}</strong>: {skipReasonText(item.reason)}
+                    <strong>{item.title || t("quote.untitledTrack")}</strong>: {say(skipReasonText(item.reason))}
                   </li>
                 ))}
               </ul>

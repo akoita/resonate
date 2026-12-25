@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   applyTasteEdits,
   previewTasteEdits,
@@ -21,6 +22,7 @@ import {
   toggleRow,
   type TasteEditDraft,
 } from "./tasteEdits";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -46,6 +48,7 @@ const MAX_TEXT_LENGTH = 500;
  * them, and only then applies. Nothing is stored before Apply.
  */
 export default function TasteEditSection({ token, addToast, onApplied, proposal }: Props) {
+  const t = useTranslations("TasteMemory");
   const fieldId = useId();
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<TasteEditDraft | null>(null);
@@ -66,8 +69,8 @@ export default function TasteEditSection({ token, addToast, onApplied, proposal 
     } catch {
       addToast({
         type: "error",
-        title: "Preview unavailable",
-        message: "We could not read that just now. Nothing was changed. Please try again.",
+        title: t("edit.previewFailed.title"),
+        message: t("edit.previewFailed.message"),
       });
     } finally {
       setBusy(null);
@@ -85,14 +88,14 @@ export default function TasteEditSection({ token, addToast, onApplied, proposal 
       setText("");
       addToast({
         type: "success",
-        title: "Taste edits applied",
-        message: `${result.edits.appliedCount} change${result.edits.appliedCount === 1 ? "" : "s"} saved. Remove any of them from the list below.`,
+        title: t("edit.applied.title"),
+        message: t("edit.applied.message", { appliedCount: result.edits.appliedCount }),
       });
     } catch {
       addToast({
         type: "error",
-        title: "Edits not applied",
-        message: "Nothing was changed. Please try again.",
+        title: t("edit.failed.title"),
+        message: t("edit.failed.message"),
       });
     } finally {
       setBusy(null);
@@ -147,34 +150,35 @@ export function TasteEditSectionContent({
   onApply,
   onDiscard,
 }: ContentProps) {
+  const say = useKnownText();
+  const t = useTranslations("TasteMemory");
   const selected = draft ? selectedRows(draft).length : 0;
   const hintId = `${fieldId}-hint`;
 
   return (
     <section className="taste-edit" aria-labelledby={`${fieldId}-title`}>
       <h4 className="taste-edit-title" id={`${fieldId}-title`}>
-        Tell us what you want more or less of
+        {t("edit.title")}
       </h4>
       <p className="taste-edit-hint" id={hintId}>
-        Type it in your own words, for example &ldquo;less drill, more live instruments&rdquo;. We show exactly
-        what would change, and nothing is saved until you apply it.
+        {t("edit.lead")}
       </p>
 
       <label className="taste-memory-field" htmlFor={`${fieldId}-text`}>
-        <span>Your words</span>
+        <span>{t("edit.words")}</span>
         <textarea
           id={`${fieldId}-text`}
           value={text}
           maxLength={MAX_TEXT_LENGTH}
           aria-describedby={hintId}
-          placeholder="Less drill, more live instruments"
+          placeholder={t("edit.placeholder")}
           onChange={(event) => onTextChange(event.target.value)}
         />
       </label>
 
       <div className="taste-edit-actions">
         <Button onClick={onPreview} disabled={!canUse || !text.trim() || busy !== null}>
-          {busy === "preview" ? "Reading..." : "Preview changes"}
+          {busy === "preview" ? t("edit.reading") : t("edit.preview")}
         </Button>
       </div>
 
@@ -182,15 +186,14 @@ export function TasteEditSectionContent({
         {draft ? (
           draft.length === 0 ? (
             <p className="taste-edit-empty">
-              We could not find anything to change in that. Try something like &ldquo;less drill&rdquo; or
-              &ldquo;more jazz&rdquo;.
+              {t("edit.nothing")}
             </p>
           ) : (
             <>
               <p className="taste-edit-preview-title">
-                Proposed changes. Untick or remove anything you do not want.
+                {t("edit.proposed")}
               </p>
-              <ul className="taste-edit-list" aria-label="Proposed taste changes">
+              <ul className="taste-edit-list" aria-label={t("edit.proposedLabel")}>
                 {draft.map(({ item, included }) => {
                   const applicable = isApplicable(item);
                   const rowId = `${fieldId}-${item.id}`;
@@ -209,19 +212,19 @@ export function TasteEditSectionContent({
                               disabled={busy !== null}
                               onChange={() => onToggle(item.id)}
                             />
-                            <span>{item.statement}</span>
+                            <span>{say(item.statement)}</span>
                           </label>
                         ) : (
                           <p className="taste-edit-row-label">
-                            <span>{item.statement}</span>
+                            <span>{say(item.statement)}</span>
                           </p>
                         )}
                         <small>
                           {applicable
                             ? item.kind === "written_preference"
-                              ? "Saved as a note you can read back. Where music matching is on, it gently nudges recommendations toward music like it."
-                              : `From: “${item.phrase}”`
-                            : "Not selectable, so it will not be saved."}
+                              ? t("edit.note")
+                              : t("edit.from", { phrase: item.phrase })
+                            : t("edit.notSelectable")}
                         </small>
                       </div>
                       <div className="taste-edit-row-actions">
@@ -230,18 +233,18 @@ export function TasteEditSectionContent({
                             variant="ghost"
                             onClick={() => onSwitch(item.id)}
                             disabled={busy !== null}
-                            aria-label={`${directionLabel(item)}: ${item.statement}`}
+                            aria-label={`${say(directionLabel(item))}: ${say(item.statement)}`}
                           >
-                            {directionLabel(item)}
+                            {say(directionLabel(item))}
                           </Button>
                         ) : null}
                         <Button
                           variant="ghost"
                           onClick={() => onRemove(item.id)}
                           disabled={busy !== null}
-                          aria-label={`Remove from this list: ${item.statement}`}
+                          aria-label={t("edit.removeNamed", { statement: say(item.statement) })}
                         >
-                          Remove
+                          {t("edit.remove")}
                         </Button>
                       </div>
                     </li>
@@ -251,11 +254,11 @@ export function TasteEditSectionContent({
               <div className="taste-edit-actions">
                 <Button onClick={onApply} disabled={selected === 0 || busy !== null}>
                   {busy === "apply"
-                    ? "Applying..."
-                    : `Apply ${selected} selected change${selected === 1 ? "" : "s"}`}
+                    ? t("edit.applying")
+                    : t("edit.apply", { selected })}
                 </Button>
                 <Button variant="ghost" onClick={onDiscard} disabled={busy !== null}>
-                  Discard
+                  {t("edit.discard")}
                 </Button>
               </div>
             </>
@@ -264,8 +267,7 @@ export function TasteEditSectionContent({
       </div>
 
       <p className="taste-edit-footnote">
-        Changes you apply stay until you remove them, and they count for more than what we have inferred from your
-        listening.
+        {t("edit.footnote")}
       </p>
     </section>
   );

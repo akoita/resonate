@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { fileTakedownNotice, getContactEmail, getRelease, type TakedownNoticeReceipt } from "../../lib/api";
 import {
@@ -18,6 +19,7 @@ import {
   type TakedownFormValues,
 } from "../../lib/takedownForm";
 import styles from "./TakedownReportForm.module.css";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type TrackOption = { id: string; title: string };
 type LoadedRelease = { id: string; title: string; tracks: TrackOption[] };
@@ -45,6 +47,8 @@ export default function TakedownReportForm({
   initialReleaseId?: string;
   initialTrackId?: string;
 }) {
+  const say = useKnownText();
+  const tReport = useTranslations("Report");
   const { token } = useAuth();
   const idBase = useId();
   const fieldId = (name: string) => `${idBase}-${name}`;
@@ -141,22 +145,21 @@ export default function TakedownReportForm({
   if (receipt) {
     return (
       <section className={styles.done} aria-labelledby={fieldId("done")}>
-        <h2 id={fieldId("done")}>Your notice was sent</h2>
+        <h2 id={fieldId("done")}>{tReport("sent.title")}</h2>
         <p>
-          Reference: <span className={styles.reference}>{shortReference(receipt.id)}</span>
+          {tReport("sent.reference")}{" "}<span className={styles.reference}>{shortReference(receipt.id)}</span>
         </p>
         <p>
-          An operator reviews every notice. Nothing is removed before that review. If the content is removed, the person
-          who uploaded it is told why and may send a counter-notice.
+          {tReport("sent.body")}
         </p>
         <p>
           {receipt.receiptSent
-            ? "We also emailed you this reference."
-            : "Keep this reference: quote it if you write to us about this notice."}
+            ? tReport("sent.emailed")
+            : tReport("sent.keep")}
         </p>
-        <p className={styles.hint}>Full reference: {receipt.id}</p>
+        <p className={styles.hint}>{tReport("sent.full", { id: receipt.id })}</p>
         <p>
-          <Link href="/">Back to Resonate</Link>
+          <Link href="/">{tReport("sent.back")}</Link>
         </p>
       </section>
     );
@@ -165,7 +168,7 @@ export default function TakedownReportForm({
   const errorFor = (name: keyof TakedownFormValues) =>
     errors[name] ? (
       <p className={styles.error} id={fieldId(`${name}-error`)}>
-        {errors[name]}
+        {say(errors[name])}
       </p>
     ) : null;
   const describedBy = (name: keyof TakedownFormValues, hint?: boolean) =>
@@ -174,16 +177,16 @@ export default function TakedownReportForm({
   const invalid = (name: keyof TakedownFormValues) => (errors[name] ? "true" : "false");
 
   return (
-    <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate aria-label="Report content">
+    <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate aria-label={tReport("aria")}>
       <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>The content</legend>
+        <legend className={styles.legend}>{tReport("content.legend")}</legend>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor={fieldId("contentLocation")}>
-            Link to the content on Resonate
+            {tReport("content.link")}
           </label>
           <p className={styles.hint} id={fieldId("contentLocation-hint")}>
-            Paste the address of the release page. We use it to find the track.
+            {tReport("content.linkHint")}
           </p>
           <input
             id={fieldId("contentLocation")}
@@ -198,14 +201,14 @@ export default function TakedownReportForm({
           />
           {releaseState === "missing" && (
             <p className={styles.error} role="status">
-              That release could not be found. Check the link.
+              {tReport("content.notFound")}
             </p>
           )}
         </div>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor={fieldId("trackId")}>
-            Track
+            {tReport("content.track")}
           </label>
           <select
             id={fieldId("trackId")}
@@ -220,23 +223,23 @@ export default function TakedownReportForm({
           >
             <option value="">
               {releaseState === "loading"
-                ? "Loading tracks…"
+                ? tReport("content.loadingTracks")
                 : release
-                  ? `Choose a track from "${release.title}"`
-                  : "Paste a release link first"}
+                  ? tReport("content.chooseTrack", { title: release.title })
+                  : tReport("content.pasteFirst")}
             </option>
             {release?.tracks.map((track) => (
               <option key={track.id} value={track.id}>
                 {track.title}
               </option>
             ))}
-            {!release && values.trackId && <option value={values.trackId}>The track you were viewing</option>}
+            {!release && values.trackId && <option value={values.trackId}>{tReport("content.viewedTrack")}</option>}
           </select>
           {errorFor("trackId")}
         </div>
 
         <fieldset className={styles.choices} data-field="category" tabIndex={-1} aria-describedby={describedBy("category")}>
-          <legend className={styles.label}>Reason</legend>
+          <legend className={styles.label}>{tReport("reason")}</legend>
           {TAKEDOWN_CATEGORIES.map((category) => (
             <label key={category.value} className={styles.choice}>
               <input
@@ -249,8 +252,8 @@ export default function TakedownReportForm({
                 required
               />
               <span>
-                {category.label}
-                <small>{category.hint}</small>
+                {say(category.label)}
+                <small>{say(category.hint)}</small>
               </span>
             </label>
           ))}
@@ -259,10 +262,10 @@ export default function TakedownReportForm({
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor={fieldId("originalWorkUrl")}>
-            The work concerned
+            {tReport("work")}
           </label>
           <p className={styles.hint} id={fieldId("originalWorkUrl-hint")}>
-            Its title, or a link to where it is published. For impersonation, the name of the person or artist.
+            {tReport("workHint")}
           </p>
           <input
             id={fieldId("originalWorkUrl")}
@@ -280,11 +283,10 @@ export default function TakedownReportForm({
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor={fieldId("reason")}>
-            What is wrong
+            {tReport("wrong")}
           </label>
           <p className={styles.hint} id={fieldId("reason-hint")}>
-            Explain in your own words. The person who uploaded the content does not see this text or your contact
-            details.
+            {tReport("wrongHint")}
           </p>
           <textarea
             id={fieldId("reason")}
@@ -302,11 +304,11 @@ export default function TakedownReportForm({
       </fieldset>
 
       <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>About you</legend>
+        <legend className={styles.legend}>{tReport("you.legend")}</legend>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor={fieldId("claimantName")}>
-            Your name or organisation
+            {tReport("you.name")}
           </label>
           <input
             id={fieldId("claimantName")}
@@ -329,7 +331,7 @@ export default function TakedownReportForm({
           tabIndex={-1}
           aria-describedby={describedBy("claimantCapacity")}
         >
-          <legend className={styles.label}>How you are connected to the work</legend>
+          <legend className={styles.label}>{tReport("you.link")}</legend>
           {TAKEDOWN_CAPACITIES.map((capacity) => (
             <label key={capacity.value} className={styles.choice}>
               <input
@@ -341,7 +343,7 @@ export default function TakedownReportForm({
                 onChange={() => set("claimantCapacity", capacity.value)}
                 required
               />
-              <span>{capacity.label}</span>
+              <span>{say(capacity.label)}</span>
             </label>
           ))}
           {errorFor("claimantCapacity")}
@@ -349,10 +351,10 @@ export default function TakedownReportForm({
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor={fieldId("claimantEmail")}>
-            Email
+            {tReport("you.email")}
           </label>
           <p className={styles.hint} id={fieldId("claimantEmail-hint")}>
-            We use it only to handle this notice.
+            {tReport("you.emailHint")}
           </p>
           <input
             id={fieldId("claimantEmail")}
@@ -372,7 +374,7 @@ export default function TakedownReportForm({
 
         {/* Hidden from people; a value here marks the submission as automated. */}
         <div className={styles.honeypot} aria-hidden="true">
-          <label htmlFor={fieldId("website")}>Website</label>
+          <label htmlFor={fieldId("website")}>{tReport("website")}</label>
           <input
             id={fieldId("website")}
             tabIndex={-1}
@@ -396,8 +398,7 @@ export default function TakedownReportForm({
             aria-describedby={describedBy("goodFaith")}
           />
           <span>
-            I believe in good faith that this use is not authorised by the rights holder or the law, and the information
-            in this notice is accurate.
+            {tReport("goodFaith")}
           </span>
         </label>
         {errorFor("goodFaith")}
@@ -405,15 +406,15 @@ export default function TakedownReportForm({
 
       {submitError && (
         <p className={styles.alert} role="alert">
-          {submitError}
+          {say(submitError)}
         </p>
       )}
 
       <div className={styles.actions}>
         <button className={styles.button} type="submit" disabled={submitting}>
-          {submitting ? "Sending…" : "Send notice"}
+          {submitting ? tReport("sending") : tReport("send")}
         </button>
-        <span className={styles.hint}>No account needed. You will get a reference.</span>
+        <span className={styles.hint}>{tReport("noAccount")}</span>
       </div>
     </form>
   );

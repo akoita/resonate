@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { useZeroDev } from "../auth/ZeroDevProviderClient";
 import {
   useBatchMintAndList,
@@ -79,13 +80,14 @@ export function BatchMintListModal({
   onClose,
   onComplete,
 }: BatchMintListModalProps) {
+  const t = useTranslations("Listing");
   const { executeBatch, pending } = useBatchMintAndList();
   const { addToast } = useToast();
   // One non-blocking notice per batch when listing intents could not be
   // recorded; the listings still exist and the indexer records them.
   const notifyFailed = useCallback(() => {
-    addToast({ type: "warning", title: "Listings created", message: NOTIFY_LISTING_DELAYED_MESSAGE });
-  }, [addToast]);
+    addToast({ type: "warning", title: t("batch.created"), message: NOTIFY_LISTING_DELAYED_MESSAGE });
+  }, [addToast, t]);
   const { chainId } = useZeroDev();
   const {
     assets: paymentAssets,
@@ -152,7 +154,7 @@ export function BatchMintListModal({
   const handleConfirm = useCallback(async () => {
     setBatchError(null);
     if (!plannedTiers) {
-      setBatchError("Choose at least one license tier with a valid price and edition count.");
+      setBatchError(t("batch.chooseTier"));
       return;
     }
     setPhase("progress");
@@ -176,10 +178,10 @@ export function BatchMintListModal({
       onClose();
     } catch (err) {
       setBatchError(
-        err instanceof Error ? err.message : "Batch transaction failed"
+        err instanceof Error ? err.message : t("batch.failed")
       );
     }
-  }, [stems, executeBatch, notifyFailed, plannedTiers, listingToken, releaseProtectionId, resolveReleaseProtectionId, onClose, onComplete]);
+  }, [stems, executeBatch, notifyFailed, plannedTiers, listingToken, releaseProtectionId, resolveReleaseProtectionId, onClose, onComplete, t]);
 
   const handleRetryFailed = useCallback(async () => {
     const failedStems = stems.filter(s =>
@@ -216,10 +218,10 @@ export function BatchMintListModal({
       onClose();
     } catch (err) {
       setBatchError(
-        err instanceof Error ? err.message : "Retry failed"
+        err instanceof Error ? err.message : t("batch.retryFailed")
       );
     }
-  }, [stems, results, executeBatch, notifyFailed, plannedTiers, listingToken, releaseProtectionId, resolveReleaseProtectionId, onClose, onComplete]);
+  }, [stems, results, executeBatch, notifyFailed, plannedTiers, listingToken, releaseProtectionId, resolveReleaseProtectionId, onClose, onComplete, t]);
 
   const doneCount = results.filter(r => r.status === "done").length;
   const failedCount = results.filter(r => r.status === "failed").length;
@@ -234,7 +236,7 @@ export function BatchMintListModal({
         {/* Header */}
         <div className="batch-modal-header">
           <h3 className="batch-modal-title">
-            {phase === "confirm" ? "Batch Mint & List" : "Processing Batch"}
+            {phase === "confirm" ? t("batch.title") : t("batch.processingTitle")}
           </h3>
           <button className="batch-modal-close" onClick={onClose}>✕</button>
         </div>
@@ -243,18 +245,18 @@ export function BatchMintListModal({
         {phase === "confirm" && (
           <>
             <p className="batch-modal-desc">
-              The following <strong>{stems.length} stems</strong> will be minted as NFTs and listed on the marketplace under the license tiers you choose, using the configured marketplace settlement asset. Everything happens in one confirmation.
+              {t.rich("batch.lead", { count: stems.length, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
 
             {listingPriceCapped && (
               <div className="batch-cap-note">
-                Current Content Protection stake caps this release to <strong>{listingPriceLabel}</strong> per edition.
+                {t.rich("batch.cap", { listingPriceLabel, strong: (chunks) => <strong>{chunks}</strong> })}
               </div>
             )}
 
             {listingPriceUnavailable && (
               <div className="batch-error">
-                Marketplace listing price must be greater than zero.
+                {t("priceAboveZero")}
               </div>
             )}
 
@@ -271,13 +273,12 @@ export function BatchMintListModal({
                 summary={
                   plannedTiers ? (
                     <p>
-                      Each stem:{" "}
-                      {describeTierPlan({
+                      {t("batch.each", { describeTierPlan: describeTierPlan({
                         tierCount: plannedTiers.tiers.length,
                         totalAmount: plannedTiers.totalAmount,
                         mintAmount: plannedTiers.totalAmount,
                         mode: "mint",
-                      })}
+                      }, t) })}
                     </p>
                   ) : null
                 }
@@ -303,14 +304,14 @@ export function BatchMintListModal({
 
             <div className="batch-modal-footer">
               <button className="batch-btn-cancel" onClick={onClose}>
-                Cancel
+                {t("cancel")}
               </button>
               <button
                 className="batch-btn-confirm"
                 onClick={handleConfirm}
                 disabled={pending || paymentAssetsLoading || listingPriceUnavailable || !plannedTiers}
               >
-                {paymentAssetsLoading ? "Loading asset..." : pending ? "Starting..." : listingPriceUnavailable ? "Price unavailable" : `Confirm All (${stems.length})`}
+                {paymentAssetsLoading ? t("loadingAsset") : pending ? t("batch.starting") : listingPriceUnavailable ? t("priceUnavailable") : t("batch.confirmAll", { count: stems.length })}
               </button>
             </div>
           </>
@@ -328,12 +329,12 @@ export function BatchMintListModal({
             </div>
             <p className="batch-progress-text">
               {allDone
-                ? `All ${stems.length} stems submitted for marketplace indexing`
+                ? t("batch.allSubmitted", { count: stems.length })
                 : pending
-                  ? `Processing ${stems.length} stems... (one passkey prompt)`
+                  ? t("batch.processing", { count: stems.length })
                   : failedCount > 0
-                    ? `${doneCount} succeeded, ${failedCount} failed`
-                    : `${doneCount} of ${stems.length} complete`}
+                    ? t("batch.result", { doneCount, failedCount })
+                    : t("batch.progress", { doneCount, count: stems.length })}
             </p>
 
             <div className="batch-stems-list">
@@ -351,7 +352,7 @@ export function BatchMintListModal({
                       <span className="batch-stem-type">
                         {stem?.stemType
                           ? stem.stemType.charAt(0).toUpperCase() + stem.stemType.slice(1)
-                          : "Unknown"}
+                          : t("batch.unknown")}
                       </span>
                       <span className="batch-stem-track">{stem?.trackTitle || ""}</span>
                     </div>
@@ -361,7 +362,7 @@ export function BatchMintListModal({
                         <span className="batch-token-id"> #{result.tokenId.toString()}</span>
                       )}
                       {result.status === "failed" && (
-                        <span className="batch-error-hint"> Failed</span>
+                        <span className="batch-error-hint">{" "}{t("batch.failedLabel")}</span>
                       )}
                     </span>
                   </div>
@@ -378,7 +379,7 @@ export function BatchMintListModal({
             <div className="batch-modal-footer">
               {failedCount > 0 && !pending && (
                 <button className="batch-btn-retry" onClick={handleRetryFailed}>
-                  Retry Failed ({failedCount})
+                  {t("batch.retry", { failedCount })}
                 </button>
               )}
               <button
@@ -386,7 +387,7 @@ export function BatchMintListModal({
                 onClick={onClose}
                 disabled={pending}
               >
-                {pending ? "Processing..." : "Close"}
+                {pending ? t("processing") : t("batch.close")}
               </button>
             </div>
           </>

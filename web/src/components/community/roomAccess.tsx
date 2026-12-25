@@ -1,6 +1,9 @@
 "use client";
 
-import { useKnownText } from "../../i18n/CatalogProvider";
+import { useTranslations } from "next-intl";
+import type { Translator } from "../../i18n/translator";
+
+type CommunityKey = Parameters<Translator<"Community">>[0];
 
 /**
  * Shared access vocabulary for every community room (listener cohorts, artist
@@ -14,26 +17,26 @@ import { useKnownText } from "../../i18n/CatalogProvider";
 
 export type RoomAccessModel = "open" | "consent" | "holder" | "support";
 
-const MODEL_LABEL: Record<RoomAccessModel, string> = {
-  open: "Open",
-  consent: "Consent",
-  holder: "Holder",
-  support: "Support",
+const MODEL_LABEL: Record<RoomAccessModel, CommunityKey> = {
+  open: "accessKind.open",
+  consent: "accessKind.consent",
+  holder: "accessKind.holder",
+  support: "accessKind.support",
 };
 
-const LOCKED_REASON: Record<RoomAccessModel, string> = {
-  open: "Open to everyone — jump in.",
-  consent: "Turn on community matching in Settings to receive and join these rooms.",
-  holder: "Reserved for eligible holders. Your holdings stay private.",
-  support: "Confirm a campaign pledge to unlock. Your pledge and wallet stay private.",
+const LOCKED_REASON: Record<RoomAccessModel, CommunityKey> = {
+  open: "accessHint.open",
+  consent: "accessHint.consent",
+  holder: "accessHint.holder",
+  support: "accessHint.support",
 };
 
-export function roomAccessModelLabel(model: RoomAccessModel) {
-  return MODEL_LABEL[model];
+export function roomAccessModelLabel(model: RoomAccessModel, t: Translator<"Community">) {
+  return t(MODEL_LABEL[model]);
 }
 
-export function roomAccessLockedReason(model: RoomAccessModel) {
-  return LOCKED_REASON[model];
+export function roomAccessLockedReason(model: RoomAccessModel, t: Translator<"Community">) {
+  return t(LOCKED_REASON[model]);
 }
 
 /** Classify an artist room (`artist_public` | `artist_holder`) into an access model. */
@@ -47,13 +50,13 @@ export function campaignRoomAccessModel(roomType: string): RoomAccessModel {
 }
 
 export function RoomAccessBadge({ model, locked = false }: { model: RoomAccessModel; locked?: boolean }) {
-  const say = useKnownText();
+  const t = useTranslations("Community");
   return (
     <span
       className={`room-access-badge room-access-badge--${model}${locked ? " is-locked" : ""}`}
-      title={say(roomAccessLockedReason(model))}
+      title={roomAccessLockedReason(model, t)}
     >
-      {say(roomAccessModelLabel(model))}
+      {roomAccessModelLabel(model, t)}
     </span>
   );
 }

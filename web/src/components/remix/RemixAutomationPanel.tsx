@@ -7,6 +7,7 @@
  * plays the unsaved lanes; the render applies the saved ones.
  */
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { RemixAutomation } from "../../lib/api";
 import { registerVisibleInterval } from "../../lib/visibleInterval";
 import {
@@ -76,6 +77,7 @@ function LaneCurve({
   onMove(fromBar: number, to: CurvePoint): void;
   onRemove(bar: number): void;
 }) {
+  const t = useTranslations("Remix");
   const spec = AUTOMATION_LANES[lane];
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<{ fromBar: number; to: CurvePoint } | null>(null);
@@ -128,7 +130,7 @@ function LaneCurve({
       viewBox={`0 0 ${w} ${h}`}
       className={`mt-2 h-16 w-full touch-none select-none rounded border border-zinc-800 bg-zinc-900/70 ${disabled ? "" : "cursor-crosshair"}`}
       role="group"
-      aria-label={`${spec.label} lane: ${points.length === 0 ? "no points" : `${points.length} point${points.length === 1 ? "" : "s"}`}`}
+      aria-label={t("auto.laneAria", { label: spec.label, count: points.length })}
       preserveAspectRatio="none"
       onPointerDown={(e) => {
         if (disabled || e.button !== 0 || e.target !== e.currentTarget) return;
@@ -159,11 +161,11 @@ function LaneCurve({
             data-bar={p.bar}
             role="slider"
             tabIndex={disabled ? -1 : 0}
-            aria-label={`${spec.label} point at bar ${p.bar + 1}`}
+            aria-label={t("auto.pointAria", { label: spec.label, bar: p.bar + 1 })}
             aria-valuemin={spec.min}
             aria-valuemax={spec.max}
             aria-valuenow={p.value}
-            aria-valuetext={`Bar ${p.bar + 1}, ${automationValueLabel(lane, p.value)}`}
+            aria-valuetext={t("auto.valueText", { bar: p.bar + 1, automationValueLabel: automationValueLabel(lane, p.value) })}
             aria-disabled={disabled || undefined}
             onPointerDown={(e) => {
               if (disabled || e.button !== 0) return;
@@ -236,6 +238,7 @@ export function RemixAutomationPanel({
   onSave(automation: RemixAutomation | null): void;
   onUndo(): void;
 }) {
+  const t = useTranslations("Remix");
   const [stemId, setStemId] = useState<string>(stems[0]?.stemId ?? "");
   const [lane, setLane] = useState<AutomationLaneName>("level");
   const [playheadBar, setPlayheadBar] = useState(0);
@@ -256,7 +259,7 @@ export function RemixAutomationPanel({
   if (barCount < 2 || stems.length === 0) {
     return (
       <p className="mt-3 text-xs text-zinc-500 remix-automation-panel">
-        Automation: this source has no bar grid, so there are no bars to draw on.
+        {t("auto.noGrid")}
       </p>
     );
   }
@@ -281,23 +284,23 @@ export function RemixAutomationPanel({
     <div
       className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-300 remix-automation-panel"
       role="group"
-      aria-label="Automation lanes"
+      aria-label={t("auto.aria")}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-semibold text-zinc-100">Automation</span>
+        <span className="font-semibold text-zinc-100">{t("auto.title")}</span>
         <span className="text-zinc-500">
-          Move a stem&apos;s level or filter over the song: set points on bars, and it glides from one to the next.
+          {t("auto.lead")}
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1">
-          <span>Stem</span>
+          <span>{t("auto.stem")}</span>
           <select
             value={selected}
             disabled={locked}
             onChange={(e) => setStemId(e.target.value)}
             className={field}
-            aria-label="Automation stem"
+            aria-label={t("auto.stemAria")}
           >
             {stems.map((stem) => (
               <option key={stem.stemId} value={stem.stemId}>
@@ -306,7 +309,7 @@ export function RemixAutomationPanel({
             ))}
           </select>
         </label>
-        <div className="flex gap-1" role="group" aria-label="Automation lane">
+        <div className="flex gap-1" role="group" aria-label={t("auto.laneSelectAria")}>
           {LANES.map((name) => (
             <button
               key={name}
@@ -333,7 +336,7 @@ export function RemixAutomationPanel({
             )
           }
         >
-          Add point at bar {here + 1}
+          {t("auto.addPoint", { here: here + 1 })}
         </button>
         {points.length > 0 && (
           <button
@@ -342,7 +345,7 @@ export function RemixAutomationPanel({
             disabled={locked}
             onClick={() => onChange(clearAutomationLane(draft, selected, lane))}
           >
-            Clear lane
+            {t("auto.clear")}
           </button>
         )}
       </div>
@@ -368,14 +371,14 @@ export function RemixAutomationPanel({
       />
       {points.length === 0 ? (
         <p className="mt-2 text-zinc-500">
-          No {spec.label.toLowerCase()} points on {stemLabel(selected)}. Click the lane to add one, or move the playhead to a bar and use Add point.
+          {t("auto.noPoints", { label: spec.label.toLowerCase(), stemLabel: stemLabel(selected) })}
         </p>
       ) : (
-        <ul className="mt-2 space-y-1" aria-label={`${stemLabel(selected)} ${spec.label.toLowerCase()} points`}>
+        <ul className="mt-2 space-y-1" aria-label={t("auto.pointsAria", { stemLabel: stemLabel(selected), label: spec.label.toLowerCase() })}>
           {points.map((point) => (
             <li key={point.bar} className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-1">
-                <span>Bar</span>
+                <span>{t("auto.bar")}</span>
                 <input
                   type="number"
                   min={1}
@@ -396,7 +399,7 @@ export function RemixAutomationPanel({
                     }
                   }}
                   className={`${field} w-16`}
-                  aria-label={`Point bar (now ${point.bar + 1})`}
+                  aria-label={t("auto.pointBarAria", { bar: point.bar + 1 })}
                 />
               </label>
               <input
@@ -408,7 +411,7 @@ export function RemixAutomationPanel({
                 disabled={locked}
                 onChange={(e) => onChange(setAutomationPoint(draft, selected, lane, point.bar, Number(e.target.value)))}
                 className="w-40 accent-ds-primary"
-                aria-label={`${spec.label} at bar ${point.bar + 1}`}
+                aria-label={t("auto.atBarAria", { label: spec.label, bar: point.bar + 1 })}
               />
               <span className="min-w-[7rem] tabular-nums text-zinc-200">{automationValueLabel(lane, point.value)}</span>
               <button
@@ -416,20 +419,19 @@ export function RemixAutomationPanel({
                 className="border-0 bg-transparent text-xs text-zinc-400 hover:text-red-300"
                 disabled={locked}
                 onClick={() => onChange(removeAutomationPoint(draft, selected, lane, point.bar))}
-                aria-label={`Remove the point at bar ${point.bar + 1}`}
+                aria-label={t("auto.removeAria", { bar: point.bar + 1 })}
               >
-                Remove
+                {t("auto.remove")}
               </button>
             </li>
           ))}
         </ul>
       )}
       {lane === "filter" && (
-        <p className="mt-2 text-zinc-500">Below the middle a low-pass closes (darker), above it a high-pass opens (thinner).</p>
+        <p className="mt-2 text-zinc-500">{t("auto.filterHint")}</p>
       )}
       <p className="mt-2 text-zinc-500">
-        {automated.length > 0 ? `Automated: ${automated.join(" · ")}.` : "Nothing automated yet."} The preview plays your
-        changes right away; the render uses the saved lanes.
+        {t("auto.status", { isCount: (automated.length > 0) ? "yes" : "no", automated: automated.join(" · ") })}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
@@ -438,7 +440,7 @@ export function RemixAutomationPanel({
           disabled={locked || !changed || problems.length > 0}
           onClick={() => onSave(payload)}
         >
-          {saving ? "Saving…" : "Save automation"}
+          {saving ? t("saving") : t("auto.save")}
         </button>
         {changed && !locked && (
           <button
@@ -446,7 +448,7 @@ export function RemixAutomationPanel({
             className="border-0 bg-transparent text-xs text-zinc-400 hover:text-zinc-200"
             onClick={onUndo}
           >
-            Undo changes
+            {t("undoChanges")}
           </button>
         )}
       </div>

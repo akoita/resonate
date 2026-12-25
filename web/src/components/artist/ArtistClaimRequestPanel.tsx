@@ -6,6 +6,7 @@ import { ApiRequestError, submitArtistClaim, type ArtistClaim } from "../../lib/
 import { useToast } from "../ui/Toast";
 import { Button } from "../ui/Button";
 import type { Translator } from "../../i18n/translator";
+import { activeLocale } from "../../i18n/format";
 
 export const CLAIM_EVIDENCE_MIN = 20;
 export const CLAIM_EVIDENCE_MAX = 4000;
@@ -60,7 +61,7 @@ function formatClaimDate(value: string | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return date.toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric" });
 }
 
 /** Evidence request for an explicitly selected profile in the signed-in workspace. */

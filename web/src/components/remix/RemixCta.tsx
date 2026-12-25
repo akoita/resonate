@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import {
@@ -16,6 +17,7 @@ import {
   recordProductAnalytics,
   type ProductAnalyticsPayload,
 } from "../../lib/productAnalytics";
+import type { Translator } from "../../i18n/translator";
 
 export type RemixCtaVariant = "button" | "chip";
 
@@ -35,12 +37,12 @@ export function resolveRemixCtaState(input: {
   signedIn: boolean;
   loading: boolean;
   eligibility: RemixEligibilityResponse | null;
-}): RemixCtaState {
+}, t: Translator<"RemixCta">): RemixCtaState {
   if (!input.signedIn) {
     return {
       kind: "signed_out",
-      label: "Remix",
-      reason: "Sign in to check remix availability for this track.",
+      label: t("remix"),
+      reason: t("signInReason"),
     };
   }
   if (input.loading || !input.eligibility) {
@@ -48,19 +50,19 @@ export function resolveRemixCtaState(input: {
     return { kind: "hidden" };
   }
   if (input.eligibility.allowed) {
-    return { kind: "remix", label: "Remix" };
+    return { kind: "remix", label: t("remix") };
   }
   if (input.eligibility.requiredLicense === "remix") {
     return {
       kind: "license_required",
-      label: "Get remix license",
+      label: t("getLicense"),
       reason: REMIX_LICENSE_REQUIRED_REASON,
     };
   }
   const reason =
     input.eligibility.reasons[0]?.message ||
-    "Remixing is not available for this source.";
-  return { kind: "blocked", label: "Remix unavailable", reason };
+    t("notAvailable");
+  return { kind: "blocked", label: t("unavailable"), reason };
 }
 
 /**
@@ -161,6 +163,7 @@ export function RemixCta({
    */
   licenseRequiredLabel?: string;
 }) {
+  const t = useTranslations("RemixCta");
   const { token, login } = useAuth();
   const router = useRouter();
   const { addToast } = useToast();
@@ -212,7 +215,7 @@ export function RemixCta({
     signedIn: !!token,
     loading,
     eligibility,
-  });
+  }, t);
 
   // Funnel impression (#1143): once per resolved visible state per source.
   // Signed-out states cannot be recorded (the analytics endpoint is
@@ -273,8 +276,8 @@ export function RemixCta({
     } catch {
       addToast({
         type: "error",
-        title: "Could not open Remix Studio",
-        message: "Creating the remix project failed. Please try again.",
+        title: t("openFailed"),
+        message: t("openFailedBody"),
       });
       setCreating(false);
     }
@@ -333,7 +336,7 @@ export function RemixCta({
   const inert = !interactive || creating;
   const title =
     state.kind === "remix"
-      ? "Create a private remix draft from this track's licensed stems."
+      ? t("title")
       : licenseBlocked
         ? licenseUnavailableReason!
         : state.reason;
@@ -363,7 +366,7 @@ export function RemixCta({
         aria-disabled={inert || undefined}
         title={title}
       >
-        {creating ? "Opening Remix Studio..." : label}
+        {creating ? t("opening") : label}
         {!interactive && <span className="sr-only"> — {title}</span>}
       </button>
     );
@@ -403,7 +406,7 @@ export function RemixCta({
       aria-disabled={inert || undefined}
       title={title}
     >
-      {creating ? "Opening..." : label}
+      {creating ? t("openingShort") : label}
       {!interactive && (
         <span className="sr-only"> — {title}</span>
       )}

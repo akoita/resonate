@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { fetchPayoutEligibility, getArtistMe, type ArtistProfile, type PayoutEligibility } from "../../lib/api";
 import { useAuth } from "../auth/AuthProvider";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
@@ -16,6 +17,7 @@ type Props = { token: string | null | undefined };
  * deployment can actually earn money.
  */
 export default function ArtistPayoutPanel({ token }: Props) {
+  const t = useTranslations("ArtistSettings");
   // The verified-human check belongs to the account's own wallet, not to the payout address.
   const { address } = useAuth();
   const { surfaces } = useProductSurfaces();
@@ -51,18 +53,18 @@ export default function ArtistPayoutPanel({ token }: Props) {
 
   return (
     <section className="email-notices" aria-labelledby="artist-payout-title" data-testid="artist-payout" style={{ marginTop: 32 }}>
-      <h3 id="artist-payout-title" style={{ margin: 0, fontSize: "1.15rem" }}>Your artist payouts</h3>
+      <h3 id="artist-payout-title" style={{ margin: 0, fontSize: "1.15rem" }}>{t("payouts.title")}</h3>
       {artist.payoutAddress ? (
         <>
           <div className="email-notices__address">
             <span className="email-notices__address-text">{artist.payoutAddress}</span>
           </div>
           <p className="email-notices__hint">
-            Artist earnings go to this address. It was set when you created your artist profile.
+            {t("payouts.lead")}
           </p>
         </>
       ) : (
-        <p className="email-notices__note">Your artist profile has no payout address yet. Contact support to add one.</p>
+        <p className="email-notices__note">{t("payouts.none")}</p>
       )}
       <PayoutEligibilityNotice
         eligibility={eligibility}

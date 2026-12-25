@@ -26,6 +26,8 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import TasteDriftHint from "./TasteDriftHint";
 import TasteEditSection from "./TasteEditSection";
 import { controlLabel, controlRemoveLabel, driftProposal, isDeclaredControl } from "./tasteEdits";
+import type { Translator } from "../../i18n/translator";
+import { useKnownText } from "../../i18n/CatalogProvider";
 
 type ToastFn = (toast: { type: "success" | "error" | "info" | "warning"; title: string; message: string }) => void;
 
@@ -43,36 +45,38 @@ const SIGNAL_TYPES: Array<"genre" | "mood" | "artist" | "scene" | "intent"> = [
 ];
 
 type TasteMemorySummaryData = TasteMemoryResponse["summary"];
+type TasteKey = Parameters<Translator<"TasteMemory">>[0];
 type SummaryItem = { label: string; values: string[]; separator?: string };
 
-const ENERGY_BAND_LABELS: Record<string, string> = { low: "Low", medium: "Medium", high: "High" };
-const TEMPO_BAND_LABELS: Record<string, string> = { slow: "Slow", mid: "Medium", medium: "Medium", fast: "Fast" };
-const LOCAL_HOUR_LABELS: Record<TasteMemoryContextSummary["localHourBucket"], string> = {
-  night: "Nights",
-  morning: "Mornings",
-  afternoon: "Afternoons",
-  evening: "Evenings",
+const ENERGY_BAND_LABELS: Record<string, TasteKey> = { low: "energy.low", medium: "energy.medium", high: "energy.high" };
+const TEMPO_BAND_LABELS: Record<string, TasteKey> = { slow: "tempo.slow", mid: "tempo.medium", medium: "tempo.medium", fast: "tempo.fast" };
+const LOCAL_HOUR_LABELS: Record<TasteMemoryContextSummary["localHourBucket"], TasteKey> = {
+  night: "time.night",
+  morning: "time.morning",
+  afternoon: "time.afternoon",
+  evening: "time.evening",
 };
 const MAX_CONTEXT_ROWS = 8;
 const MAX_CONTEXT_VALUES = 5;
-const LANE_CONTEXT_LABELS: Record<ListeningLaneContextKey, string> = {
-  "night:weekday": "Weekday nights",
-  "night:weekend": "Weekend nights",
-  "morning:weekday": "Weekday mornings",
-  "morning:weekend": "Weekend mornings",
-  "afternoon:weekday": "Weekday afternoons",
-  "afternoon:weekend": "Weekend afternoons",
-  "evening:weekday": "Weekday evenings",
-  "evening:weekend": "Weekend evenings",
+const LANE_CONTEXT_LABELS: Record<ListeningLaneContextKey, TasteKey> = {
+  "night:weekday": "time.nightWeekday",
+  "night:weekend": "time.nightWeekend",
+  "morning:weekday": "time.morningWeekday",
+  "morning:weekend": "time.morningWeekend",
+  "afternoon:weekday": "time.afternoonWeekday",
+  "afternoon:weekend": "time.afternoonWeekend",
+  "evening:weekday": "time.eveningWeekday",
+  "evening:weekend": "time.eveningWeekend",
 };
-const LANE_ENERGY_LABELS: Record<NonNullable<ListeningLane["energyBand"]>, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
+const LANE_ENERGY_LABELS: Record<NonNullable<ListeningLane["energyBand"]>, TasteKey> = {
+  low: "energy.low",
+  medium: "energy.medium",
+  high: "energy.high",
 };
 
-function bandLabel(value: string, labels: Record<string, string>) {
-  return labels[value.trim().toLowerCase()] ?? value;
+function bandLabel(value: string, labels: Record<string, TasteKey>, t: Translator<"TasteMemory">) {
+  const key = labels[value.trim().toLowerCase()];
+  return key ? t(key) : value;
 }
 
 /** Older servers omit `tasteDrift`; treat that the same as no drift. */
@@ -80,30 +84,30 @@ export function tasteDriftOf(summary: TasteMemorySummaryData | null | undefined)
   return summary?.tasteDrift ?? null;
 }
 
-export function buildTasteMemorySummaryItems(summary: TasteMemorySummaryData | null | undefined): SummaryItem[] {
+export function buildTasteMemorySummaryItems(summary: TasteMemorySummaryData | null | undefined, t: Translator<"TasteMemory">): SummaryItem[] {
   if (!summary) return [];
   const items: SummaryItem[] = [
-    { label: "Genres", values: summary.favoredGenres },
-    { label: "Moods", values: summary.favoredMoods },
-    { label: "Artists", values: summary.favoredArtists },
-    { label: "Energy", values: (summary.favoredEnergyBands ?? []).map((value) => bandLabel(value, ENERGY_BAND_LABELS)) },
-    { label: "Tempo", values: (summary.favoredTempoBands ?? []).map((value) => bandLabel(value, TEMPO_BAND_LABELS)) },
-    { label: "Recent intents", values: summary.recentIntents },
-    { label: "Novelty", values: [summary.noveltyPattern] },
-    { label: "Commerce", values: [summary.commercePreference] },
+    { label: t("summary.genres"), values: summary.favoredGenres },
+    { label: t("summary.moods"), values: summary.favoredMoods },
+    { label: t("summary.artists"), values: summary.favoredArtists },
+    { label: t("summary.energy"), values: (summary.favoredEnergyBands ?? []).map((value) => bandLabel(value, ENERGY_BAND_LABELS, t)) },
+    { label: t("summary.tempo"), values: (summary.favoredTempoBands ?? []).map((value) => bandLabel(value, TEMPO_BAND_LABELS, t)) },
+    { label: t("summary.intents"), values: summary.recentIntents },
+    { label: t("summary.novelty"), values: [summary.noveltyPattern] },
+    { label: t("summary.commerce"), values: [summary.commercePreference] },
   ];
 
   for (const context of (summary.contexts ?? []).slice(0, MAX_CONTEXT_ROWS)) {
     const values = [
       context.favoredGenres.length
-        ? `Genres: ${context.favoredGenres.slice(0, MAX_CONTEXT_VALUES).join(", ")}`
+        ? t("summary.contextGenres", { favoredGenres: context.favoredGenres.slice(0, MAX_CONTEXT_VALUES).join(", ") })
         : "",
       context.favoredMoods.length
-        ? `Moods: ${context.favoredMoods.slice(0, MAX_CONTEXT_VALUES).join(", ")}`
+        ? t("summary.contextMoods", { favoredMoods: context.favoredMoods.slice(0, MAX_CONTEXT_VALUES).join(", ") })
         : "",
     ].filter(Boolean);
     items.push({
-      label: `${LOCAL_HOUR_LABELS[context.localHourBucket]} · ${context.weekdayKind === "weekday" ? "weekdays" : "weekends"}`,
+      label: t("summary.contextLabel", { LOCAL_HOUR_LABELS: t(LOCAL_HOUR_LABELS[context.localHourBucket]), isWeekdayKind: (context.weekdayKind === "weekday") ? "yes" : "no" }),
       values,
       separator: " · ",
     });
@@ -147,27 +151,28 @@ export async function resetTasteMemoryState(args: {
 }
 
 export function TasteMemorySummary({ summary }: { summary: TasteMemorySummaryData | null | undefined }) {
-  const items = buildTasteMemorySummaryItems(summary);
+  const t = useTranslations("TasteMemory");
+  const items = buildTasteMemorySummaryItems(summary, t);
   return (
     <div className="taste-memory-grid">
       {items.map((item) => (
         <div className="taste-memory-stat" key={item.label}>
           <span>{item.label}</span>
-          <strong>{item.values.length ? item.values.join(item.separator ?? ", ") : "Not enough signal yet"}</strong>
+          <strong>{item.values.length ? item.values.join(item.separator ?? ", ") : t("notEnough")}</strong>
         </div>
       ))}
     </div>
   );
 }
 
-export function buildListeningLaneContextLabels(lane: ListeningLane): string[] {
+export function buildListeningLaneContextLabels(lane: ListeningLane, t: Translator<"TasteMemory">): string[] {
   return Object.entries(lane.contexts)
     .filter((entry): entry is [string, number] => {
       const [key, weight] = entry;
       return key in LANE_CONTEXT_LABELS && weight !== undefined && Number.isFinite(weight) && weight > 0;
     })
     .sort((a, b) => b[1] - a[1])
-    .map(([key]) => LANE_CONTEXT_LABELS[key as ListeningLaneContextKey]);
+    .map(([key]) => t(LANE_CONTEXT_LABELS[key as ListeningLaneContextKey]));
 }
 
 export function ListeningLaneSection({
@@ -187,32 +192,33 @@ export function ListeningLaneSection({
   onRestore: (lane: ListeningLane) => void;
 }) {
   const tDj = useTranslations("Dj");
+  const t = useTranslations("TasteMemory");
   return (
     <section className="taste-memory-lanes" data-testid="listening-lanes">
-      <h4>Your listening lanes</h4>
+      <h4>{t("lanes.title")}</h4>
       {lanes.length ? (
         <>
-          <p>Hide a lane to keep it out of My Mix in the AI DJ. Restore it whenever you want it back.</p>
+          <p>{t("lanes.lead")}</p>
           <div className="taste-memory-lane-grid">
             {lanes.map((lane) => {
-              const contextLabels = buildListeningLaneContextLabels(lane);
+              const contextLabels = buildListeningLaneContextLabels(lane, t);
               const laneControl = controls.find((control) => control.signalType === "lane" && control.value === lane.id);
               return (
                 <article className="taste-memory-lane" data-testid="listening-lane-card" key={lane.id}>
                   <strong>{lane.label}</strong>
-                  <p>{contextLabels.length ? contextLabels.join(" · ") : "More patterns will appear after repeated sessions."}</p>
-                  {lane.energyBand ? <p>Typical energy: {LANE_ENERGY_LABELS[lane.energyBand]}</p> : null}
+                  <p>{contextLabels.length ? contextLabels.join(" · ") : t("lanes.none")}</p>
+                  {lane.energyBand ? <p>{t("lanes.energy", { LANE_ENERGY_LABELS: t(LANE_ENERGY_LABELS[lane.energyBand]) })}</p> : null}
                   {lane.hidden ? (
                     laneControl ? (
                       <Button variant="ghost" onClick={() => onRestore(lane)} disabled={saving}>
-                        Restore to mixes
+                        {t("lanes.restore")}
                       </Button>
                     ) : (
-                      <span>Hidden listening lane</span>
+                      <span>{t("lanes.hidden")}</span>
                     )
                   ) : (
                     <Button variant="ghost" onClick={() => onHide(lane)} disabled={saving}>
-                      Hide from mixes
+                      {t("lanes.hide")}
                     </Button>
                   )}
                 </article>
@@ -243,6 +249,8 @@ export function TasteSignalControlList({
   savingKey: string | null;
   onRestore: (control: TasteSignalControl) => void;
 }) {
+  const say = useKnownText();
+  const t = useTranslations("TasteMemory");
   return controls.length ? (
     <ul className="taste-memory-signal-list">
       {controls.map((control) => {
@@ -252,13 +260,13 @@ export function TasteSignalControlList({
             <div>
               <strong>
                 {isLane
-                  ? "Hidden listening lane"
+                  ? t("lanes.hidden")
                   : control.signalType === "note" ? `\u201c${control.value}\u201d` : control.value}
               </strong>
-              {isLane ? null : <span>{controlLabel(control)}</span>}
+              {isLane ? null : <span>{say(controlLabel(control))}</span>}
               {isDeclaredControl(control) ? (
                 <span className="taste-memory-declared">
-                  Declared by you &middot; stays until you remove it
+                  {t("declared")}
                 </span>
               ) : null}
             </div>
@@ -267,21 +275,23 @@ export function TasteSignalControlList({
               onClick={() => onRestore(control)}
               disabled={savingKey === control.id}
               aria-label={isLane
-                ? "Restore hidden listening lane"
-                : `${controlRemoveLabel(control)}: ${control.value}`}
+                ? t("lanes.restoreHidden")
+                : `${say(controlRemoveLabel(control))}: ${control.value}`}
             >
-              {controlRemoveLabel(control)}
+              {say(controlRemoveLabel(control))}
             </Button>
           </li>
         );
       })}
     </ul>
   ) : (
-    <div className="taste-memory-empty">No taste controls yet.</div>
+    <div className="taste-memory-empty">{t("noControls")}</div>
   );
 }
 
 export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
+  const t = useTranslations("TasteMemory");
+  const tCommon = useTranslations("Common");
   const [memory, setMemory] = useState<TasteMemoryResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -299,8 +309,8 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
     } catch {
       addToast({
         type: "error",
-        title: "Taste memory unavailable",
-        message: "Could not load your taste memory controls.",
+        title: t("unavailable.title"),
+        message: t("unavailable.message"),
       });
     } finally {
       setLoading(false);
@@ -334,7 +344,7 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
       });
     } catch {
       setMemory(previous);
-      addToast({ type: "error", title: "Setting not saved", message: "Please try again." });
+      addToast({ type: "error", title: t("notSaved.title"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingKey(null);
     }
@@ -357,9 +367,9 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
         subjectType: "taste_signal",
         payload: { signalType: control.signalType, action: control.action },
       });
-      addToast({ type: "success", title: "Taste signal updated", message: "Recommendations will respect this." });
+      addToast({ type: "success", title: t("updated.title"), message: t("updated.message") });
     } catch {
-      addToast({ type: "error", title: "Signal not saved", message: "Check the value and try again." });
+      addToast({ type: "error", title: t("signalFailed.title"), message: t("signalFailed.message") });
     } finally {
       setSavingKey(null);
     }
@@ -382,7 +392,7 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
         payload: { signalType: "lane", action: "hidden" },
       });
     } catch {
-      addToast({ type: "error", title: "Lane not hidden", message: "Please try again." });
+      addToast({ type: "error", title: t("laneFailed"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingKey(null);
     }
@@ -401,7 +411,7 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
         payload: { signalType: control.signalType, action: control.action },
       });
     } catch {
-      addToast({ type: "error", title: "Signal not restored", message: "Please try again." });
+      addToast({ type: "error", title: t("restoreFailed"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingKey(null);
     }
@@ -434,9 +444,9 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
         subjectType: "taste_memory",
         payload: { reset: true },
       });
-      addToast({ type: "success", title: "Taste memory reset", message: "New signals will build from here." });
+      addToast({ type: "success", title: t("reset.done.title"), message: t("reset.done.message") });
     } catch {
-      addToast({ type: "error", title: "Reset failed", message: "Please try again." });
+      addToast({ type: "error", title: t("reset.failed"), message: tCommon("pleaseTryAgain") });
     } finally {
       setSavingKey(null);
       setConfirmReset(false);
@@ -447,13 +457,13 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
     <div className="settings-section">
       <div className="settings-section-header">
         <div>
-          <h3 className="settings-section-title">Taste Memory</h3>
+          <h3 className="settings-section-title">{t("title")}</h3>
           <p className="home-subtitle">
-            Inspect and govern the safe taste signals used for recommendations and AI DJ behavior.
+            {t("lead")}
           </p>
         </div>
         <Button variant="ghost" onClick={load} disabled={loading || !token}>
-          {loading ? "Refreshing..." : "Refresh"}
+          {loading ? t("refreshing") : t("refresh")}
         </Button>
       </div>
 
@@ -472,29 +482,29 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
 
       <div className="taste-memory-controls">
         <TasteToggle
-          label="Taste-based social matching"
-          description="Allow future community matching to use governed taste summaries."
+          label={t("option.matching.label")}
+          description={t("option.matching.description")}
           checked={memory?.settings.socialMatchingEnabled ?? false}
           disabled={!memory || savingKey === "socialMatchingEnabled"}
           onChange={(checked) => updateSetting("socialMatchingEnabled", checked)}
         />
         <TasteToggle
-          label="City and scene discovery"
-          description="Allow recommendations to lean on city or scene discovery when those features mature."
+          label={t("option.city.label")}
+          description={t("option.city.description")}
           checked={memory?.settings.citySceneDiscoveryEnabled ?? false}
           disabled={!memory || savingKey === "citySceneDiscoveryEnabled"}
           onChange={(checked) => updateSetting("citySceneDiscoveryEnabled", checked)}
         />
         <TasteToggle
-          label="AI DJ playback trains taste"
-          description="Let your playback and library activity shape taste when analytics consent is enabled."
+          label={t("option.dj.label")}
+          description={t("option.dj.description")}
           checked={memory?.settings.agentPlaybackTrainingEnabled ?? true}
           disabled={!memory || savingKey === "agentPlaybackTrainingEnabled"}
           onChange={(checked) => updateSetting("agentPlaybackTrainingEnabled", checked)}
         />
         <TasteToggle
-          label="Show AI-generated music"
-          description="Include fully AI-generated releases in Home and the catalog. The AI DJ, recommendations and charts never pick them."
+          label={t("option.ai.label")}
+          description={t("option.ai.description")}
           checked={memory?.settings.showAiGeneratedMusic ?? false}
           disabled={!memory || savingKey === "showAiGeneratedMusic"}
           onChange={(checked) => updateSetting("showAiGeneratedMusic", checked)}
@@ -503,7 +513,7 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
 
       <div className="taste-memory-row">
         <label className="taste-memory-field">
-          <span>Recommendation explanations</span>
+          <span>{t("explanations")}</span>
           <select
             value={memory?.settings.recommendationExplanationPreference ?? "balanced"}
             disabled={!memory || savingKey === "recommendationExplanationPreference"}
@@ -511,9 +521,9 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
               updateSetting("recommendationExplanationPreference", event.target.value as TasteMemorySettings["recommendationExplanationPreference"])
             }
           >
-            <option value="compact">Compact</option>
-            <option value="balanced">Balanced</option>
-            <option value="detailed">Detailed</option>
+            <option value="compact">{t("explain.compact")}</option>
+            <option value="balanced">{t("explain.balanced")}</option>
+            <option value="detailed">{t("explain.detailed")}</option>
           </select>
         </label>
       </div>
@@ -534,20 +544,20 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
         <div className="taste-memory-editor-inputs">
           <select value={newSignalType} onChange={(event) => setNewSignalType(event.target.value as typeof newSignalType)}>
             {SIGNAL_TYPES.map((type) => (
-              <option key={type} value={type}>{type}</option>
+              <option key={type} value={type}>{t(`signal.${type}`)}</option>
             ))}
           </select>
           <select value={newSignalAction} onChange={(event) => setNewSignalAction(event.target.value as typeof newSignalAction)}>
-            <option value="hidden">Hide</option>
-            <option value="downranked">Downrank</option>
+            <option value="hidden">{t("hide")}</option>
+            <option value="downranked">{t("downrank")}</option>
           </select>
           <input
             value={newSignalValue}
             onChange={(event) => setNewSignalValue(event.target.value)}
-            placeholder="Signal value, e.g. Techno"
+            placeholder={t("valuePlaceholder")}
           />
           <Button onClick={addControl} disabled={!newSignalValue.trim() || savingKey === "signal"}>
-            Add
+            {t("add")}
           </Button>
         </div>
 
@@ -556,19 +566,19 @@ export default function TasteMemorySettingsPanel({ token, addToast }: Props) {
 
       <div className="taste-memory-danger">
         <div>
-          <strong>Reset taste memory</strong>
-          <p>Keep the audit trail, but stop using older signals for recommendations and AI DJ learning.</p>
+          <strong>{t("reset.title")}</strong>
+          <p>{t("reset.lead")}</p>
         </div>
         <Button variant="ghost" onClick={() => setConfirmReset(true)} disabled={!memory || savingKey === "reset"}>
-          Reset
+          {t("reset.button")}
         </Button>
       </div>
 
       <ConfirmDialog
         isOpen={confirmReset}
-        title="Reset taste memory?"
-        message="Recommendations and AI DJ learning will ignore older taste signals. New listening choices can train a fresh profile."
-        confirmLabel="Reset"
+        title={t("reset.confirmTitle")}
+        message={t("reset.confirmBody")}
+        confirmLabel={t("reset.button")}
         variant="warning"
         onConfirm={confirmResetMemory}
         onCancel={() => setConfirmReset(false)}

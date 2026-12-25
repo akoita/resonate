@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../ui/Toast";
 import { downloadCrateExport, downloadOwnedStem, getCrateExportManifest } from "../../lib/api";
@@ -43,6 +44,7 @@ export function CrateExportPanel({
   hasUnsavedChanges,
   refreshKey,
 }: CrateExportPanelProps) {
+  const t = useTranslations("Crates");
   const { token, address, smartAccountAddress } = useAuth();
   const { addToast } = useToast();
   const wallet = smartAccountAddress || address;
@@ -86,13 +88,13 @@ export function CrateExportPanel({
       })
       .catch((err) => {
         if (cancelled) return;
-        setLoadError(crateExportErrorMessage(err, "The list of stems you can export could not be loaded."));
+        setLoadError(crateExportErrorMessage(err, t("export.loadFailed")));
         setLoadState("error");
       });
     return () => {
       cancelled = true;
     };
-  }, [crateId, refreshKey, token]);
+  }, [crateId, refreshKey, token, t]);
 
   const onFolderChange = (value: string) => {
     setFolder(value);
@@ -119,21 +121,21 @@ export function CrateExportPanel({
       setFailedStems(result.failed.map((item) => ({ label: exportEntryLabel(item.entry), message: item.message })));
       if (result.failed.length === 0) {
         setNotice(
-          `Saved ${result.saved.length} ${result.saved.length === 1 ? "stem" : "stems"}. Move them into one folder, then type that folder below.`,
+          t("export.savedCount", { count: result.saved.length }),
         );
-        addToast({ type: "success", title: "Stems downloaded" });
+        addToast({ type: "success", title: t("export.downloaded") });
       } else {
         addToast({
           type: "error",
-          title: "Some stems could not be downloaded",
-          message: `${result.saved.length} saved, ${result.failed.length} failed.`,
+          title: t("export.someFailed"),
+          message: t("export.savedFailed", { count: result.saved.length, count2: result.failed.length }),
         });
       }
     } finally {
       runningRef.current = false;
       if (mountedRef.current) setBusy(null);
     }
-  }, [addToast, manifest, token, wallet]);
+  }, [addToast, manifest, token, wallet, t]);
 
   const exportFile = useCallback(
     async (format: CrateExportFormat) => {
@@ -145,14 +147,14 @@ export function CrateExportPanel({
         const file = await downloadCrateExport(token, crateId, format, folder.trim());
         saveBlob(file.blob, fileNameFromDisposition(file.contentDisposition, fallbackExportFileName(format, crateTitle)));
         if (mountedRef.current) {
-          addToast({ type: "success", title: `${EXPORT_FORMAT_LABELS[format]} saved` });
+          addToast({ type: "success", title: t("export.fileSaved", { format: EXPORT_FORMAT_LABELS[format] }) });
         }
       } catch (err) {
         if (mountedRef.current) {
           addToast({
             type: "error",
-            title: `Could not export the ${EXPORT_FORMAT_LABELS[format]}`,
-            message: crateExportErrorMessage(err, "Please try again."),
+            title: t("export.fileFailed", { format: EXPORT_FORMAT_LABELS[format] }),
+            message: crateExportErrorMessage(err, t("edit.tryAgain")),
           });
         }
       } finally {
@@ -160,7 +162,7 @@ export function CrateExportPanel({
         if (mountedRef.current) setBusy(null);
       }
     },
-    [addToast, crateId, crateTitle, folder, token],
+    [addToast, crateId, crateTitle, folder, token, t],
   );
 
   return (

@@ -7,6 +7,7 @@ import {
   type BatchCall,
   type NotifyTierEntry,
 } from "./multiTierListing";
+import type { Translator } from "../i18n/translator";
 
 /**
  * Batch relist planner (#2030).
@@ -224,19 +225,19 @@ export function describeRelistFailure(input: {
   reason: string;
   /** Stem the preflight check identified as failing, when known. */
   failingLabel?: string | null;
-}): string {
-  const group = input.chunkCount > 1 ? `Group ${input.chunkIndex + 1} of ${input.chunkCount}` : "The relist";
-  const failingNote = input.failingLabel ? ` ${input.failingLabel} could not be listed.` : "";
+}, t: Translator<"ListingManager">): string {
+  const group = input.chunkCount > 1 ? t("relistFailure.group", { current: input.chunkIndex + 1, total: input.chunkCount }) : t("relistFailure.all");
+  const failingNote = input.failingLabel ? ` ${t("relistFailure.failing", { label: input.failingLabel })}` : "";
   const reason = input.reason.trim().replace(/\.$/, "");
   const lines = [
-    `${group} failed:${failingNote} ${reason}.`,
-    `None of these stems were relisted: ${input.failedLabels.join(", ")}.`,
+    `${group}${failingNote} ${reason}.`,
+    t("relistFailure.none", { names: input.failedLabels.join(", ") }),
   ];
   if (input.succeededLabels.length > 0) {
-    lines.push(`Already relisted in earlier groups: ${input.succeededLabels.join(", ")}.`);
+    lines.push(t("relistFailure.already", { names: input.succeededLabels.join(", ") }));
   }
   if (input.notSentLabels && input.notSentLabels.length > 0) {
-    lines.push(`Not sent yet: ${input.notSentLabels.join(", ")}.`);
+    lines.push(t("relistFailure.notSent", { names: input.notSentLabels.join(", ") }));
   }
   return lines.join(" ");
 }

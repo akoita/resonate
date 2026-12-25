@@ -1,6 +1,8 @@
 "use client";
 
+import { useKnownText } from "../../i18n/CatalogProvider";
 import React, { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   addPunchlineMoment,
   publishPunchlineDrop,
@@ -42,6 +44,7 @@ import {
   momentKindLabel,
   normalizeMomentKind,
 } from "./punchlineMomentKind";
+import { activeLocale } from "../../i18n/format";
 
 /** A pickable source with the server clip bounds for its layer (#1476). */
 export type BuilderSource = MomentSourceOption & {
@@ -88,6 +91,8 @@ export function PunchlineDropBuilder({
   onExit,
   addToast,
 }: PunchlineDropBuilderProps) {
+  const t = useTranslations("Drops");
+  const say = useKnownText();
   const isPublished = drop.status === "published";
 
   // Source picker (#1476): the layer the open moment editor clips from.
@@ -188,7 +193,7 @@ export function PunchlineDropBuilder({
     } catch (error) {
       addToast({
         type: "error",
-        title: "Couldn’t save",
+        title: t("builder.saveFailed"),
         message: cleanApiError(error),
       });
     } finally {
@@ -218,7 +223,7 @@ export function PunchlineDropBuilder({
       setEditor(null);
       addToast({
         type: "success",
-        title: editor?.mode === "edit" ? "Moment updated" : "Moment added",
+        title: editor?.mode === "edit" ? t("builder.momentUpdated") : t("builder.momentAdded"),
       });
     } catch (error) {
       setEditorError(cleanApiError(error));
@@ -236,11 +241,11 @@ export function PunchlineDropBuilder({
         token,
       );
       onDropChange(updated);
-      addToast({ type: "success", title: "Moment removed" });
+      addToast({ type: "success", title: t("builder.momentRemoved") });
     } catch (error) {
       addToast({
         type: "error",
-        title: "Couldn’t remove moment",
+        title: t("builder.removeFailed"),
         message: cleanApiError(error),
       });
     } finally {
@@ -256,10 +261,8 @@ export function PunchlineDropBuilder({
       setReviewOpen(false);
       addToast({
         type: "success",
-        title: "Drop published",
-        message: `${published.moments.length} moment${
-          published.moments.length === 1 ? "" : "s"
-        } are now live.`,
+        title: t("builder.published"),
+        message: t("builder.publishedBody", { count: published.moments.length }),
       });
     } catch (error) {
       // Keep the drop a draft and let the artist retry after fixing the cause.
@@ -276,16 +279,15 @@ export function PunchlineDropBuilder({
       <div className="punchline-builder">
         <div className="punchline-builder-published-head">
           <div>
-            <span className="punchline-status-chip is-published">Published</span>
-            <h4>{drop.title || "Punchline Drop"}</h4>
+            <span className="punchline-status-chip is-published">{t("builder.publishedBadge")}</span>
+            <h4>{drop.title || t("punchlineDrop")}</h4>
             {drop.publishedAt && (
               <p className="punchline-hint">
-                Published{" "}
-                {new Date(drop.publishedAt).toLocaleDateString(undefined, {
+                {t("builder.publishedOn", { localeDateString: new Date(drop.publishedAt).toLocaleDateString(activeLocale(), {
                   year: "numeric",
                   month: "short",
                   day: "numeric",
-                })}
+                }) })}
               </p>
             )}
           </div>
@@ -294,7 +296,7 @@ export function PunchlineDropBuilder({
             className="punchline-btn-secondary"
             onClick={onExit}
           >
-            Done
+            {t("builder.done")}
           </button>
         </div>
 
@@ -304,18 +306,18 @@ export function PunchlineDropBuilder({
         </p>
 
         {metrics && (
-          <div className="punchline-metrics-strip" aria-label="Drop performance">
+          <div className="punchline-metrics-strip" aria-label={t("builder.performanceAria")}>
             <div className="punchline-metric">
               <span className="punchline-metric-value">{metrics.views}</span>
-              <span className="punchline-metric-label">views</span>
+              <span className="punchline-metric-label">{t("builder.views")}</span>
             </div>
             <div className="punchline-metric">
               <span className="punchline-metric-value">{metrics.previews}</span>
-              <span className="punchline-metric-label">previews</span>
+              <span className="punchline-metric-label">{t("builder.previews")}</span>
             </div>
             <div className="punchline-metric">
               <span className="punchline-metric-value">{metrics.collected}</span>
-              <span className="punchline-metric-label">collected</span>
+              <span className="punchline-metric-label">{t("builder.collected")}</span>
             </div>
             <div className="punchline-metric">
               <span className="punchline-metric-value">
@@ -323,13 +325,13 @@ export function PunchlineDropBuilder({
                   ? "—"
                   : `${Math.round(metrics.conversion * 100)}%`}
               </span>
-              <span className="punchline-metric-label">conversion</span>
+              <span className="punchline-metric-label">{t("builder.conversion")}</span>
             </div>
             <div className="punchline-metric">
               <span className="punchline-metric-value">
                 {metrics.setCompletions}
               </span>
-              <span className="punchline-metric-label">sets completed</span>
+              <span className="punchline-metric-label">{t("builder.setsCompleted")}</span>
             </div>
           </div>
         )}
@@ -356,13 +358,13 @@ export function PunchlineDropBuilder({
                 </span>
                 {moment.sourceStemType !== DEFAULT_SOURCE_LAYER && (
                   <span className="punchline-moment-row-source">
-                    {sourceLayerLabel(moment.sourceStemType)}
+                    {say(sourceLayerLabel(moment.sourceStemType))}
                   </span>
                 )}
-                <span>{formatEditionLabel(moment.editionSize)}</span>
-                <span>{formatPriceCents(moment.priceCents)}</span>
+                <span>{say(formatEditionLabel(moment.editionSize))}</span>
+                <span>{say(formatPriceCents(moment.priceCents))}</span>
                 <span className="punchline-moment-row-collected">
-                  {moment.collectedCount} collected
+                  {t("collectedCount", { collectedCount: moment.collectedCount })}
                 </span>
               </div>
             </li>
@@ -378,8 +380,8 @@ export function PunchlineDropBuilder({
     <div className="punchline-builder">
       <div className="punchline-builder-head">
         <div>
-          <span className="punchline-status-chip is-draft">Draft</span>
-          <h4>Build your drop</h4>
+          <span className="punchline-status-chip is-draft">{t("builder.draft")}</span>
+          <h4>{t("builder.build")}</h4>
         </div>
         <button
           type="button"
@@ -387,7 +389,7 @@ export function PunchlineDropBuilder({
           onClick={onExit}
           disabled={metaSaving || editorSaving}
         >
-          Back
+          {t("back")}
         </button>
       </div>
 
@@ -398,13 +400,13 @@ export function PunchlineDropBuilder({
 
       {/* Drop metadata */}
       <div className="punchline-field">
-        <label htmlFor="punchline-drop-title">Drop title</label>
+        <label htmlFor="punchline-drop-title">{t("builder.dropTitle")}</label>
         <input
           id="punchline-drop-title"
           type="text"
           value={title}
           maxLength={120}
-          placeholder="Name this drop (optional)"
+          placeholder={t("builder.dropTitlePlaceholder")}
           onChange={(e) => {
             setTitle(e.target.value);
             setMetaSaved(false);
@@ -412,13 +414,13 @@ export function PunchlineDropBuilder({
         />
       </div>
       <div className="punchline-field">
-        <label htmlFor="punchline-drop-description">Description</label>
+        <label htmlFor="punchline-drop-description">{t("builder.description")}</label>
         <textarea
           id="punchline-drop-description"
           value={description}
           rows={2}
           maxLength={2000}
-          placeholder="What is this drop about? (optional)"
+          placeholder={t("builder.descriptionPlaceholder")}
           onChange={(e) => {
             setDescription(e.target.value);
             setMetaSaved(false);
@@ -433,18 +435,18 @@ export function PunchlineDropBuilder({
           disabled={metaSaving || !metaDirty}
           aria-disabled={metaSaving || !metaDirty}
         >
-          {metaSaving ? "Saving…" : "Save details"}
+          {metaSaving ? t("saving") : t("builder.saveDetails")}
         </button>
         {metaSaved && !metaDirty && (
           <span className="punchline-meta-saved" role="status">
-            Saved
+            {t("builder.saved")}
           </span>
         )}
       </div>
 
       {/* Moment list */}
       <div className="punchline-moments-header">
-        <h5>Moments ({drop.moments.length})</h5>
+        <h5>{t("builder.moments", { count: drop.moments.length })}</h5>
         {!editor && drop.moments.length < 20 && (
           <button
             type="button"
@@ -456,14 +458,14 @@ export function PunchlineDropBuilder({
               setEditor({ mode: "add" });
             }}
           >
-            Add moment
+            {t("addMoment")}
           </button>
         )}
       </div>
 
       {drop.moments.length === 0 && !editor && (
         <p className="punchline-hint">
-          No moments yet. Add your first collectible moment to get started.
+          {t("builder.noMoments")}
         </p>
       )}
 
@@ -490,11 +492,11 @@ export function PunchlineDropBuilder({
                 </span>
                 {moment.sourceStemType !== DEFAULT_SOURCE_LAYER && (
                   <span className="punchline-moment-row-source">
-                    {sourceLayerLabel(moment.sourceStemType)}
+                    {say(sourceLayerLabel(moment.sourceStemType))}
                   </span>
                 )}
-                <span>{formatEditionLabel(moment.editionSize)}</span>
-                <span>{formatPriceCents(moment.priceCents)}</span>
+                <span>{say(formatEditionLabel(moment.editionSize))}</span>
+                <span>{say(formatPriceCents(moment.priceCents))}</span>
               </div>
               {!editor && (
                 <div className="punchline-moment-row-actions">
@@ -508,14 +510,14 @@ export function PunchlineDropBuilder({
                       setEditor({ mode: "edit", moment });
                     }}
                   >
-                    Edit
+                    {t("builder.edit")}
                   </button>
                   <button
                     type="button"
                     className="punchline-link-btn is-danger"
                     onClick={() => setPendingRemove(moment)}
                   >
-                    Remove
+                    {t("remove")}
                   </button>
                 </div>
               )}
@@ -527,7 +529,7 @@ export function PunchlineDropBuilder({
       {/* Moment editor */}
       {editor && (
         <div className="punchline-field punchline-kind-picker">
-          <label htmlFor="punchline-moment-kind">Kind of moment</label>
+          <label htmlFor="punchline-moment-kind">{t("builder.kind")}</label>
           <select
             id="punchline-moment-kind"
             value={momentKind}
@@ -535,20 +537,19 @@ export function PunchlineDropBuilder({
           >
             {MOMENT_KINDS.map((kind) => (
               <option key={kind} value={kind}>
-                {MOMENT_KIND_COPY[kind].label}
+                {say(MOMENT_KIND_COPY[kind].label)}
               </option>
             ))}
           </select>
           <span className="punchline-field-hint">
-            {MOMENT_KIND_COPY[normalizeMomentKind(momentKind)].hint} Names the
-            moment on its card; it changes nothing else.
+            {t("builder.kindHint", { hint: say(MOMENT_KIND_COPY[normalizeMomentKind(momentKind)].hint) })}
           </span>
         </div>
       )}
 
       {editor && sources.length > 1 && (
         <div className="punchline-field punchline-source-picker">
-          <label htmlFor="punchline-moment-source">Source</label>
+          <label htmlFor="punchline-moment-source">{t("builder.source")}</label>
           <select
             id="punchline-moment-source"
             value={activeSource.layer}
@@ -556,13 +557,12 @@ export function PunchlineDropBuilder({
           >
             {sources.map((source) => (
               <option key={source.layer} value={source.layer}>
-                {source.label}
+                {say(source.label)}
               </option>
             ))}
           </select>
           <span className="punchline-field-hint">
-            Clip the moment from one stem or from the full mix. A full-mix
-            moment has a shorter maximum length than a stem moment.
+            {t("builder.sourceHint")}
           </span>
         </div>
       )}
@@ -600,7 +600,7 @@ export function PunchlineDropBuilder({
             setEditorError(null);
           }}
           onPreviewError={(message) =>
-            addToast({ type: "error", title: "Preview failed", message })
+            addToast({ type: "error", title: t("builder.previewFailed"), message })
           }
         />
       )}
@@ -632,11 +632,11 @@ export function PunchlineDropBuilder({
             disabled={drop.moments.length === 0}
             aria-disabled={drop.moments.length === 0}
           >
-            Publish drop
+            {t("publishDrop")}
           </button>
           {drop.moments.length === 0 && (
             <span className="punchline-field-hint">
-              Add at least one moment to publish.
+              {t("builder.addOne")}
             </span>
           )}
           {publishError && (
@@ -656,14 +656,14 @@ export function PunchlineDropBuilder({
 
       <ConfirmDialog
         isOpen={pendingRemove !== null}
-        title="Remove this moment?"
+        title={t("builder.removeAsk")}
         message={
           pendingRemove
-            ? `“${pendingRemove.title}” will be removed from this drop. You can add it again later.`
+            ? t("builder.removeBody", { title: pendingRemove.title })
             : ""
         }
         variant="danger"
-        confirmLabel="Remove"
+        confirmLabel={t("remove")}
         onConfirm={confirmRemove}
         onCancel={() => setPendingRemove(null)}
       />
