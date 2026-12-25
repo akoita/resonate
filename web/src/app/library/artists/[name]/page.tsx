@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   libraryAlbumHref,
+  libraryArtistHref,
   libraryArtistCatalogHref,
   libraryArtistsHref,
   sharedLibraryReleaseId,
@@ -21,6 +22,10 @@ import { getArtworkUrl, listTracks, type LocalTrack } from "../../../../lib/loca
 import { AddToPlaylistIcon } from "../../../../components/ui/MenuIcons";
 import { CollectionPlayButton } from "../../../../components/player/CollectionPlayButton";
 import { useKnownText } from "../../../../i18n/CatalogProvider";
+import { EditArtistDialog } from "../../../../components/library/EditArtistDialog";
+import { useAuth } from "../../../../components/auth/AuthProvider";
+import { artistPictureKey, useArtistPictures } from "../../../../lib/libraryArtists";
+import { isLocalFileTrack } from "../../../../lib/trackIdentity";
 
 const UNKNOWN_ALBUM = "Unknown Album";
 
@@ -51,6 +56,11 @@ export default function LibraryArtistPage() {
   const [tracks, setTracks] = useState<LocalTrack[]>([]);
   const [artworkUrls, setArtworkUrls] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(0);
+  const { token } = useAuth();
+  const { pictures, reload: reloadPictures } = useArtistPictures(token);
+  const picture = pictures.get(artistPictureKey(artistName)) ?? null;
 
   const { playQueue, currentTrack } = usePlayer();
   const queueActions = useQueueActions();
@@ -102,7 +112,7 @@ export default function LibraryArtistPage() {
     return () => {
       cancelled = true;
     };
-  }, [artistName]);
+  }, [artistName, saved]);
 
   /* Albums were counted but never shown — the page listed every track flat,
    * with no cover, no way into an album and nothing to play. Group them so the
@@ -127,9 +137,16 @@ export default function LibraryArtistPage() {
     return Array.from(grouped.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [tracks, artworkUrls]);
 
-  const heroArtwork = tracks
+  const heroArtwork = picture ?? tracks
     .map((track) => track.remoteArtworkUrl || artworkUrls.get(track.id))
     .find(Boolean);
+  const ownTracks = tracks.filter(isLocalFileTrack);
+
+  const afterEdit = (name: string) => {
+    void reloadPictures();
+    if (name !== artistName) router.replace(libraryArtistHref(name));
+    else setSaved((value) => value + 1);
+  };
 
   const albumHref = (album: LibraryAlbum) =>
     libraryAlbumHref(album.name, artistName, sharedLibraryReleaseId(album.tracks));
@@ -160,9 +177,11 @@ export default function LibraryArtistPage() {
             <div className="artist-info">
               <div className="flex items-center gap-3 mb-3">
                 <span className="artist-label mb-0">{tLibraryArtist("kicker")}</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-gray-400 border border-white/10">
-                  {tLibraryArtist("badge")}
-                </span>
+                {ownTracks.length > 0 && ownTracks.length === tracks.length && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-gray-400 border border-white/10">
+                    {tLibraryArtist("badge")}
+                  </span>
+                )}
               </div>
               <h1 className="artist-name-lg text-gradient">
                 {!artistName || artistName === "Unknown Artist" ? tLabels("unknownArtist") : artistName}
@@ -172,7 +191,7 @@ export default function LibraryArtistPage() {
                   ? tLibraryArtist("loading")
                   : tLibraryArtist("count", { count: tracks.length })}
                 {!loading && albums.length > 0
-                  ? tLibraryArtist("albumCount", { count: albums.length })
+                  ? ` ${tLibraryArtist("albumCount", { count: albums.length })}`
                   : ""}
               </p>
 
@@ -195,6 +214,11 @@ export default function LibraryArtistPage() {
                   <Button variant="ghost" onClick={() => router.push(catalogHref)}>
                     {linksToProfile ? tLibraryArtist("viewProfile") : tLibraryArtist("explore")}
                   </Button>
+                  {ownTracks.length > 0 && (
+                    <Button variant="ghost" onClick={() => setEditing(true)}>
+                      {tLibraryArtist("editArtist")}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -312,6 +336,15 @@ export default function LibraryArtistPage() {
           )}
         </section>
       </div>
+      {editing && (
+        <EditArtistDialog
+          name={artistName}
+          tracks={ownTracks}
+          picture={picture}
+          onClose={() => setEditing(false)}
+          onSaved={afterEdit}
+        />
+      )}
     </AuthGate>
   );
 }

@@ -26,6 +26,8 @@ import { PersonalUploadLinkService } from "../modules/library/personal_upload_li
 import { PersonalUploadAdminController } from "../modules/library/personal_upload_admin.controller";
 import { PersonalUploadAdminService } from "../modules/library/personal_upload_admin.service";
 import { RolesGuard } from "../modules/auth/roles.guard";
+import { LibraryArtistPictureController } from "../modules/library/library_artist_picture.controller";
+import { LibraryArtistPictureService } from "../modules/library/library_artist_picture.service";
 import { writeAdminAuditEvent } from "../modules/admin_audit/admin_audit_event";
 import { PersonalUploadService } from "../modules/library/personal_upload.service";
 import { AccountClosureService } from "../modules/privacy/account_closure.service";
@@ -101,8 +103,9 @@ describe("personal uploads", () => {
     process.env.LOCAL_STORAGE_PATH = files;
     storage = new LocalStorageProvider();
     app = await createControllerTestApp(
-      [PersonalUploadController, LibraryController, PersonalUploadAdminController],
+      [PersonalUploadController, LibraryController, PersonalUploadAdminController, LibraryArtistPictureController],
       [
+        LibraryArtistPictureService,
         PersonalUploadAdminService,
         RolesGuard,
         LibraryService,
@@ -141,6 +144,46 @@ describe("personal uploads", () => {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  });
+
+  describe("artist pictures", () => {
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const owner = { Authorization: `Bearer ${authToken(OWNER, "listener")}` };
+    const other = { Authorization: `Bearer ${authToken("someone-else", "listener")}` };
+    const put = (name: string, body: Buffer = png) =>
+      request(app.getHttpServer())
+        .put(`/library/artist-pictures?name=${encodeURIComponent(name)}`)
+        .set(owner).set("Content-Type", "image/png").send(body);
+
+    afterEach(async () => {
+      await prisma.libraryArtistPicture.deleteMany({ where: { userId: OWNER } });
+    });
+
+    it("keeps a picture for one listener only and follows a rename", async () => {
+      const { body } = await put("  Jay-Z ").expect(200);
+      expect(body.name).toBe("jay-z");
+      await request(app.getHttpServer()).get(body.url).expect(200).expect("Content-Type", /image\/png/);
+      // Without its signature the file is not served.
+      await request(app.getHttpServer()).get(body.url.split("&t=")[0]).expect(404);
+      expect((await request(app.getHttpServer()).get("/library/artist-pictures").set(other).expect(200)).body).toEqual([]);
+
+      await request(app.getHttpServer())
+        .post("/library/artist-pictures/rename").set(owner).send({ from: "Jay-Z", to: "JAY Z" }).expect(200);
+      const list = (await request(app.getHttpServer()).get("/library/artist-pictures").set(owner).expect(200)).body;
+      expect(list.map((row: { name: string }) => row.name)).toEqual(["jay z"]);
+
+      await request(app.getHttpServer()).delete("/library/artist-pictures?name=jay%20z").set(owner).expect(204);
+      await request(app.getHttpServer()).get(list[0].url).expect(404);
+    });
+
+    it("refuses a file that is not a picture, a missing name and a signed-out caller", async () => {
+      await put("x", Buffer.from("not an image")).expect(400);
+      await put("   ").expect(400);
+      await request(app.getHttpServer()).get("/library/artist-pictures").expect(401);
+    });
   });
 
   describe("for the operator", () => {
@@ -344,6 +387,7 @@ describe("personal uploads", () => {
     during.mockRestore();
     expect((await row(id))!.discardedUris).toHaveLength(1);
     broken.mockRestore();
+    expect(await prisma.libraryArtistPicture.count({ where: { userId: { in: [OWNER, erasedId] } } })).toBe(0);
     await service.runSweep();
     expect(await row(id)).toBeNull();
     expect(stored()).toHaveLength(0);
@@ -469,7 +513,10 @@ describe("personal uploads", () => {
   it("erasing the account deletes the files, later if storage is down", async () => {
     await send(await saveRow(), shortFlac);
     await service.runSweep();
-    expect(stored()).toHaveLength(1);
+    await app.get(LibraryArtistPictureService).set(OWNER, "Jay-Z", Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64",
+    ), "image/png");
+    expect(stored()).toHaveLength(2);
     const erasure = new PersonalDataErasureService(
       new PersonalDataResolverService(), new AnalyticsGovernanceService(), new AccountClosureService(),
       undefined, undefined, storage,

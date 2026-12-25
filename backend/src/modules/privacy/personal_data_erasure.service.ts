@@ -500,6 +500,10 @@ export class PersonalDataErasureService {
         select: { screenshotUri: true },
       })
     ).flatMap((row) => (row.screenshotUri ? [row.screenshotUri] : []));
+    // Pictures chosen for the artists of their own music (#3081), likewise.
+    const artistPictureUris = (
+      await prisma.libraryArtistPicture.findMany({ where: { userId }, select: { imageUri: true } })
+    ).map((row) => row.imageUri);
     // The picture this person uploaded for their artist profile (#3031), likewise.
     const pictureUris = (
       await prisma.artist.findMany({
@@ -550,7 +554,7 @@ export class PersonalDataErasureService {
 
     // 3c. A recorded voice is personal data: its files go too. After the
     //     commit, and a failed delete is logged by count, never by path.
-    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris]);
+    await this.deleteErasedFiles([...introUris, ...pictureUris, ...feedbackUris, ...artistPictureUris]);
 
     // 3d. Their own music, now. What storage refuses keeps its row and the
     //     sweep tries again; so does a file being prepared at this moment.

@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHmac, timingSafeEqual } from "crypto";
 
-export type PersonalUploadLinkKind = "audio" | "artwork";
+export type PersonalUploadLinkKind = "audio" | "artwork" | "artist-picture";
 
 const AUDIO_LINK_SECONDS = 6 * 60 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -34,6 +34,12 @@ export class PersonalUploadLinkService {
   artworkPath(uploadId: string, version: string, now: number = Date.now()): string {
     const exp = (Math.floor(now / 1000 / DAY_SECONDS) + 2) * DAY_SECONDS;
     return `/library/uploads/${uploadId}/artwork?v=${version}&t=${this.token("artwork", uploadId, exp)}`;
+  }
+
+  /** A picture the listener chose for an artist of their own music. Same day-boundary rule. */
+  artistPicturePath(pictureId: string, version: string, now: number = Date.now()): string {
+    const exp = (Math.floor(now / 1000 / DAY_SECONDS) + 2) * DAY_SECONDS;
+    return `/library/artist-pictures/${pictureId}/file?v=${version}&t=${this.token("artist-picture", pictureId, exp)}`;
   }
 
   verify(kind: PersonalUploadLinkKind, uploadId: string, token: unknown, now: number = Date.now()): boolean {
