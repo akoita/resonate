@@ -169,7 +169,11 @@ function apiTrackToLocal(apiTrack: APILibraryTrack): LocalTrack {
         creditedArtistId: apiTrack.creditedArtistId ?? null,
         creditedArtistName: apiTrack.creditedArtistName ?? null,
         remoteUrl: apiTrack.remoteUrl ?? undefined,
-        remoteArtworkUrl: apiTrack.remoteArtworkUrl ?? undefined,
+        // Rows saved by the server (assistant saves, playlist copies) hold a
+        // path on the API; an <img> would resolve it against this site.
+        remoteArtworkUrl: apiTrack.remoteArtworkUrl?.startsWith("/")
+            ? `${API_BASE}${apiTrack.remoteArtworkUrl}`
+            : apiTrack.remoteArtworkUrl ?? undefined,
         source: apiTrack.source,
         stemType: apiTrack.stemType ?? undefined,
         tokenId: apiTrack.tokenId ?? undefined,
