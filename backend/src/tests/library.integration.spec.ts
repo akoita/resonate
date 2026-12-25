@@ -162,6 +162,28 @@ describe('LibraryService (integration)', () => {
     expect(updatedPlaylist?.trackIds).toEqual([localTrackId]);
   });
 
+  it("shows the catalog track's length on a row saved without a duration", async () => {
+    // The shape an assistant save or a playlist copy writes: paths, no duration.
+    await service.saveTrack(userId, {
+      id: catalogTrackId,
+      source: 'remote',
+      catalogTrackId,
+      title: 'Live Catalog Track',
+      remoteUrl: `/catalog/releases/${releaseId}/tracks/${catalogTrackId}/stream`,
+      remoteArtworkUrl: `/catalog/releases/${releaseId}/artwork`,
+    });
+    await prisma.libraryTrack.updateMany({ where: { userId, catalogTrackId }, data: { duration: null } });
+    const stem = await prisma.stem.create({
+      data: { trackId: catalogTrackId, type: 'original', uri: '/meta/original-duration.mp3', durationSeconds: 215.4 },
+    });
+    try {
+      const tracks = await service.listTracks(userId);
+      expect(tracks.find((track) => track.catalogTrackId === catalogTrackId)?.duration).toBe(215.4);
+    } finally {
+      await prisma.stem.delete({ where: { id: stem.id } });
+    }
+  });
+
   it('keeps an ambiguous catalog credit name without asserting a profile ID', async () => {
     await prisma.releaseArtistCredit.updateMany({
       where: { releaseId, artistId: creditedArtistId },

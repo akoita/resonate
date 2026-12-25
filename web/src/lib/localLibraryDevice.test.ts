@@ -120,6 +120,18 @@ describe("signed-in library on a device (#2504)", () => {
         expect(byId.get("remote-1")?.available).toBe(true);
     });
 
+    it("points a cover the server saved as a path at the API", async () => {
+        mocks.listRemote.mockResolvedValue([
+            apiRow({ id: "by-assistant", source: "remote", catalogTrackId: "trk_1", remoteArtworkUrl: "/catalog/releases/rel_1/artwork" }),
+            apiRow({ id: "by-web", source: "remote", catalogTrackId: "trk_2", remoteArtworkUrl: "https://cdn.test/cover.jpg" }),
+        ]);
+
+        const byId = new Map((await listTracks()).map((track) => [track.id, track]));
+
+        expect(byId.get("by-assistant")?.remoteArtworkUrl).toBe("https://api.test/catalog/releases/rel_1/artwork");
+        expect(byId.get("by-web")?.remoteArtworkUrl).toBe("https://cdn.test/cover.jpg");
+    });
+
     it("still finds a legacy in-browser copy without loading the audio", async () => {
         mocks.store("tracks").set("legacy-1", { id: "legacy-1", source: "local", blobKey: "blob_legacy-1" });
         mocks.store("audioBlobs").set("blob_legacy-1", new Blob(["x"]));

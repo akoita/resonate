@@ -483,6 +483,10 @@ export class LibraryService {
                         id: true,
                         artist: true,
                         releaseId: true,
+                        stems: {
+                            where: { isCurrent: true, durationSeconds: { gt: 0 } },
+                            select: { durationSeconds: true },
+                        },
                         release: {
                             select: {
                                 primaryArtist: true,
@@ -513,6 +517,12 @@ export class LibraryService {
         const catalogIdentities = new Map(
             existingCatalogTracks.map((track) => [track.id, resolveCatalogLibraryIdentity(track)]),
         );
+        const catalogDurations = new Map(
+            existingCatalogTracks.flatMap((track) => {
+                const seconds = Math.max(0, ...track.stems.map((stem) => stem.durationSeconds ?? 0));
+                return seconds > 0 ? [[track.id, seconds] as const] : [];
+            }),
+        );
         const existingCatalogReleaseIds = new Set(existingCatalogReleases.map((release) => release.id));
         const existingCatalogStemIds = new Set(existingCatalogStems.map((stem) => stem.id));
         const staleTracks = remoteTracks.filter((track) => {
@@ -531,7 +541,8 @@ export class LibraryService {
         const availability = await resolveTrackAvailability(catalogTrackIds);
 
         if (staleTrackIds.length === 0) {
-            return withAvailability(tracks, availability, catalogIdentities).map(presentLibraryTrack);
+            return withCatalogDurations(withAvailability(tracks, availability, catalogIdentities), catalogDurations)
+                .map(presentLibraryTrack);
         }
 
         await prisma.libraryTrack.deleteMany({
@@ -558,10 +569,13 @@ export class LibraryService {
             });
         }
 
-        return withAvailability(
-            tracks.filter((track) => !staleTrackIds.includes(track.id)),
-            availability,
-            catalogIdentities,
+        return withCatalogDurations(
+            withAvailability(
+                tracks.filter((track) => !staleTrackIds.includes(track.id)),
+                availability,
+                catalogIdentities,
+            ),
+            catalogDurations,
         ).map(presentLibraryTrack);
     }
 
@@ -667,6 +681,21 @@ function withAvailability<
             availability: availability.get(catalogTrackId) ?? REMOVED_AVAILABILITY,
             ...(identity || {}),
         };
+    });
+}
+
+/**
+ * Give a catalog row saved without a duration its track's length. Several
+ * surfaces save a catalog track in a partial shape (assistant saves, playlist
+ * copies), and the Library showed "--:--" for those rows.
+ */
+export function withCatalogDurations<
+    T extends { source: string; catalogTrackId?: string | null; duration?: number | null },
+>(tracks: T[], catalogDurations: Map<string, number>): T[] {
+    return tracks.map((track) => {
+        if (track.source !== "remote" || !track.catalogTrackId || (track.duration ?? 0) > 0) return track;
+        const seconds = catalogDurations.get(track.catalogTrackId);
+        return seconds ? { ...track, duration: seconds } : track;
     });
 }
 
