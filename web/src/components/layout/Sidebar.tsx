@@ -13,6 +13,7 @@ import { getEnvironment, isProduction } from "../../lib/buildInfo";
 import { AboutModal } from "../ui/AboutModal";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { BrandLogo } from "../brand/BrandLogo";
+import { useAppOffer } from "../../hooks/useAppOffer";
 import { useProductSurfaces } from "../../hooks/useProductSurfaces";
 import { useHasDiscoveries } from "../../hooks/useHasDiscoveries";
 import { useAccountName } from "../../hooks/useAccountName";
@@ -243,6 +244,19 @@ const ACCOUNT_ITEMS = [
       </svg>
     )
   },
+  {
+    // #3117: on a phone or tablet, where the top bar has no room for it.
+    labelKey: "installApp" as const,
+    href: "/download",
+    surface: "desktopApp" as ProductSurface,
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </svg>
+    )
+  },
 ];
 
 
@@ -284,6 +298,8 @@ export function sidebarDestinations(
     resonanceYear?: number | null;
     /** Whether this device has already opened that year's Resonance (drops the dot). */
     resonanceSeen?: boolean;
+    /** A phone or tablet that can put Resonate on its home screen (#3117). */
+    installOffered?: boolean;
   },
 ): { primary: NavItem[]; artist: NavItem[]; account: NavItem[] } {
   const offered = (item: NavItem) => !item.surface || input.surfaces[item.surface] === true;
@@ -307,7 +323,7 @@ export function sidebarDestinations(
   return {
     primary,
     artist: input.isArtist ? ARTIST_ITEMS.filter(offered) : [],
-    account: ACCOUNT_ITEMS.filter(offered),
+    account: ACCOUNT_ITEMS.filter((item) => offered(item) && (item.href !== "/download" || input.installOffered === true)),
   };
 }
 
@@ -382,7 +398,15 @@ export default function Sidebar() {
     () => (resonanceYear ? resonanceSeen(resonanceYear) : false),
     () => false,
   );
-  const destinations = sidebarDestinations({ isArtist, surfaces, hasDiscoveries, resonanceYear, resonanceSeen: seenResonance });
+  const { offer: appOffer } = useAppOffer();
+  const destinations = sidebarDestinations({
+    isArtist,
+    surfaces,
+    hasDiscoveries,
+    resonanceYear,
+    resonanceSeen: seenResonance,
+    installOffered: appOffer !== null && appOffer.kind !== "desktop",
+  });
   const showManagementRecoveryLink = mounted && (role === "admin" || role === "operator");
   const showUserChip = mounted && status === "authenticated" && !!(smartAccountAddress ?? address);
 

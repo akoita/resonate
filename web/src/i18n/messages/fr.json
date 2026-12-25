@@ -29,7 +29,8 @@
       "disputes": "Litiges",
       "createWithAi": "Créer avec l’IA",
       "settings": "Paramètres",
-      "userGuide": "Guide d’utilisation"
+      "userGuide": "Guide d’utilisation",
+      "installApp": "Installer l’application"
     },
     "operator": {
       "adminReview": "Revue admin",
@@ -160,6 +161,10 @@
     "downloadInstead": "Ou téléchargez-la.",
     "tryAgain": "Réessayer",
     "dismiss": "Masquer cette mise à jour"
+  },
+  "AppOffer": {
+    "install": "Installer l’application",
+    "installTitle": "Installer Resonate sur cet ordinateur"
   },
   "AppShell": {
     "skipToContent": "Aller au contenu principal"
@@ -1257,6 +1262,19 @@
     "others": "Autres ordinateurs :",
     "choose": "Choisissez le vôtre :",
     "onComputer": "L’application de bureau est faite pour les ordinateurs. Ouvrez cette page sur le vôtre pour l’installer.",
+    "phone": {
+      "title": "Sur un téléphone ou une tablette",
+      "lead": "Mettez Resonate sur votre écran d’accueil. Resonate s’ouvre en plein écran, comme une application, sans passer par une boutique.",
+      "install": "Ajouter à l’écran d’accueil",
+      "ios": {
+        "menu": "Touchez le bouton Partager de votre navigateur.",
+        "add": "Choisissez Sur l’écran d’accueil."
+      },
+      "android": {
+        "menu": "Ouvrez le menu de votre navigateur.",
+        "add": "Choisissez Ajouter à l’écran d’accueil ou Installer l’application."
+      }
+    },
     "stepsTitle": "La première ouverture",
     "steps": {
       "windows": {

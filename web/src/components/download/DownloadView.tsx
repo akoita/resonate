@@ -11,11 +11,42 @@ import {
   LINUX_DEB_DOWNLOAD,
   type DesktopSystem,
 } from "../../lib/desktopDownloads";
+import { useAppOffer } from "../../hooks/useAppOffer";
+import { installToHomeScreen } from "../../lib/appInstall";
 import { SurfaceGate } from "../system/SurfaceGate";
 import "../../styles/download.css";
 
 const never = () => () => {};
 const visitorSystem = () => detectDesktopSystem(navigator.userAgent, navigator.maxTouchPoints);
+
+/** A phone or tablet: Resonate goes on the home screen, from the browser. */
+function HomeScreen() {
+  const t = useTranslations("Download");
+  const { offer } = useAppOffer();
+  if (!offer || offer.kind === "desktop") return <p className="download-main__note">{t("onComputer")}</p>;
+  return (
+    <section className="download-steps" aria-labelledby="download-phone-title">
+      <h2 id="download-phone-title">{t("phone.title")}</h2>
+      <p className="download-main__note">{t("phone.lead")}</p>
+      {offer.kind === "install" ? (
+        <div className="download-main">
+          <button
+            type="button"
+            className="ui-btn ui-btn-primary download-main__button"
+            onClick={() => void installToHomeScreen()}
+          >
+            {t("phone.install")}
+          </button>
+        </div>
+      ) : (
+        <ol>
+          <li>{t(`phone.${offer.device}.menu`)}</li>
+          <li>{t(`phone.${offer.device}.add`)}</li>
+        </ol>
+      )}
+    </section>
+  );
+}
 
 /** One button for the visitor's computer, and how to open the file. */
 function Downloads() {
@@ -36,7 +67,7 @@ function Downloads() {
           {system === "linux" && <a className="download-link" href={LINUX_DEB_DOWNLOAD}>{t("deb")}</a>}
         </div>
       ) : (
-        <p className="download-main__note">{t("onComputer")}</p>
+        <HomeScreen />
       )}
 
       <div className="download-others" role="group" aria-label={t("others")}>

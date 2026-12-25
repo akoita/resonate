@@ -8116,7 +8116,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "account",
     audiences: ["everyone", "listener", "artist"],
     status: "partial",
-    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version", "taskbar", "dock", "minimize", "right-click"],
+    keywords: ["desktop", "app", "download", "install", "native", "windows", "mac", "linux", "mini player", "always on top", "picture in picture", "small player", "shortcut", "can't reach resonate", "update", "new version", "taskbar", "dock", "minimize", "right-click", "install app", "home screen", "phone", "tablet"],
     sections: [
       {
         id: "about",
@@ -8152,10 +8152,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "steps",
             items: [
-              "Open the download page on your computer and choose Download. It picks the file for Windows, Mac or Linux.",
+              "In your browser, choose Install app in the top bar, then Download. It picks the file for Windows, Mac or Linux.",
               "Open the file. The download page shows the steps for your computer.",
               "Your computer may warn you, because the app isn't signed yet. Only continue with a file from that page.",
             ],
+          },
+          {
+            kind: "paragraph",
+            text: "On a phone or tablet, open the menu and choose Install app. It shows how to put Resonate on your home screen, where it opens full screen like an app.",
           },
         ],
       },

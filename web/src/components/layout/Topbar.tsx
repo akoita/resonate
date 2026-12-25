@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations, type Messages } from "next-intl";
 import { useAuth } from "../auth/AuthProvider";
 import ConnectButton from "../auth/ConnectButton";
+import { InstallAppButton } from "../download/InstallAppButton";
 import { FeedbackButton } from "../feedback/FeedbackButton";
 import NotificationBell from "../notifications/NotificationBell";
 import { HistoryButtons } from "./HistoryButtons";
@@ -110,6 +111,7 @@ export default function Topbar({ title, actions }: TopbarProps) {
       </div>
       <TopbarSearch />
       <div className="topbar-actions">
+        <InstallAppButton />
         <button
           type="button"
           className={`topbar-playlist-btn ${isPlaylistPanelOpen ? 'active' : ''}`}

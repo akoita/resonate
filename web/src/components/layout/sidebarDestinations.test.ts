@@ -17,6 +17,13 @@ describe("sidebar destinations (#2663)", () => {
     expect(names).not.toContain("Disputes");
   });
 
+  it("adds Install app for a phone or tablet only, while its surface is on (#3117)", () => {
+    const names = (input: Parameters<typeof sidebarDestinations>[0]) => sidebarDestinations(input).account.map(label);
+    expect(names({ isArtist: false, surfaces: ALL_ON, installOffered: true })).toEqual(["Settings", "User Guide", "Install app"]);
+    expect(names({ isArtist: false, surfaces: ALL_ON })).not.toContain("Install app");
+    expect(names({ isArtist: false, surfaces: { ...ALL_ON, desktopApp: false }, installOffered: true })).not.toContain("Install app");
+  });
+
   it("lists the AI DJ right after Catalog, which stays right under Home (#2746)", () => {
     const { primary } = sidebarDestinations({ isArtist: false, surfaces: ALL_SURFACES_OFF });
     expect(primary.map(label).slice(0, 3)).toEqual(["Home", "Catalog", "AI DJ"]);
