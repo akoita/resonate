@@ -29,7 +29,8 @@
       "disputes": "Disputes",
       "createWithAi": "Create with AI",
       "settings": "Settings",
-      "userGuide": "User Guide"
+      "userGuide": "User Guide",
+      "installApp": "Install app"
     },
     "operator": {
       "adminReview": "Admin Review",
@@ -160,6 +161,10 @@
     "downloadInstead": "Or download it.",
     "tryAgain": "Try again",
     "dismiss": "Hide this update"
+  },
+  "AppOffer": {
+    "install": "Install app",
+    "installTitle": "Install Resonate on this computer"
   },
   "AppShell": {
     "skipToContent": "Skip to main content"
@@ -1257,6 +1262,19 @@
     "others": "Other computers:",
     "choose": "Choose yours:",
     "onComputer": "The desktop app is for computers. Open this page on yours to install it.",
+    "phone": {
+      "title": "On a phone or tablet",
+      "lead": "Put Resonate on your home screen. It opens full screen, like an app, and nothing comes from a store.",
+      "install": "Add to home screen",
+      "ios": {
+        "menu": "Tap the Share button of your browser.",
+        "add": "Choose Add to Home Screen."
+      },
+      "android": {
+        "menu": "Open your browser's menu.",
+        "add": "Choose Add to Home screen, or Install app."
+      }
+    },
     "stepsTitle": "Open it the first time",
     "steps": {
       "windows": {

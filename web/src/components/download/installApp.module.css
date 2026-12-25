@@ -1,0 +1,27 @@
+/* "Install app" in the top bar: the help button's look, with its name beside the icon. */
+.button.button {
+  width: auto;
+  gap: 0.45rem;
+  padding: 0 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* A narrow window keeps the icon; the link still carries its name. */
+@media (max-width: 1180px) {
+  .button.button {
+    width: 36px;
+    padding: 0;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

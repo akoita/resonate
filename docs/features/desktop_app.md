@@ -25,6 +25,12 @@ product screens.
   visitor's own computer, the others one tap away, and what to do the first time
   the app opens. Files come straight from the newest preview; hidden with the
   `desktopApp` surface and inside the desktop app
+- **Install app** in the web app's top bar on a computer, and in the menu on a
+  phone or tablet, both leading to the Download page (#3117). A page can't ask
+  whether the desktop app is installed, so the entry stays in browsers and is
+  never shown inside the desktop app or the web app opened from a home screen.
+  On a phone or tablet the Download page explains how to add Resonate to the
+  home screen, with one button where the browser can do it itself
 - updates: the app looks for a newer version when it starts and every four hours,
   and offers **Update**. It then downloads it, installs it and restarts
   (Windows installer, Linux AppImage). A Mac app, a portable `.exe` and a `.deb`
@@ -158,4 +164,6 @@ Use the manual checklist in `docs/qa/desktop_app_checklist.md` for OS QA.
 - [Environment variables](../deployment/environment.md)
 - [Issue #781](https://github.com/akoita/resonate/issues/781)
 - `web/src/lib/desktopDownloads.ts`: the files the Download page offers
+- `web/src/lib/appInstall.ts`: what to offer a visitor (desktop app, home screen, nothing)
+- [Issue #3117](https://github.com/akoita/resonate/issues/3117): Install app in the top bar and the menu
 - [Issue #3046](https://github.com/akoita/resonate/issues/3046): one surface, start screen, mini player
