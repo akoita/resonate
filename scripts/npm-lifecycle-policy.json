@@ -32,7 +32,7 @@
           "disposition": "execute",
           "rationale": "Optional macOS filesystem event bindings require platform installation and must not be disabled without macOS coverage."
         },
-        "node_modules/msgpackr-extract@3.0.4": {
+        "node_modules/msgpackr-extract@3.0.7": {
           "disposition": "execute",
           "rationale": "Optional native MessagePack acceleration selects or builds a platform binary during installation."
         },
