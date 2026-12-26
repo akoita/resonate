@@ -4205,6 +4205,34 @@ export async function getRemixEligibility(
   );
 }
 
+/** Who reads "Describe it" words: the device only, or the device then a model. */
+export type RemixDescribeReaderResponse = { reader: "device" | "assisted" };
+
+/** Whether the server's optional model reader for "Describe it" is on. */
+export async function getRemixDescribeReader(token: string) {
+  return apiRequest<RemixDescribeReaderResponse>(
+    "/remix/describe",
+    { silentErrorCodes: [401, 403, 404, 429, 500, 503] },
+    token
+  );
+}
+
+/**
+ * Asks the model reader to read a description the device left partly
+ * unread. The answer is untrusted: check it with `sanitizeAssistedDirectives`.
+ */
+export async function readRemixDescription(token: string, text: string) {
+  return apiRequest<RemixDescribeReaderResponse & { directives: unknown[] }>(
+    "/remix/describe",
+    {
+      method: "POST",
+      body: JSON.stringify({ text }),
+      silentErrorCodes: [400, 401, 403, 404, 429, 500, 503],
+    },
+    token
+  );
+}
+
 export async function createRemixProject(
   token: string,
   input: {

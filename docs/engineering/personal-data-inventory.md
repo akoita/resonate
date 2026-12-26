@@ -413,6 +413,16 @@ preferences; they are not written to `Session.filters`. It is excluded from the
 `session.started` and `agent.track_selected` events, analytics, and
 `sessionStorage`. Nothing about it needs export or erasure handling.
 
+The Remix Studio "Describe it" sentence (#3148) is never persisted either. It
+is read in the browser. Only when `REMIX_DESCRIBE_STRATEGY=model-assisted` (off
+by default, every environment) and only for a sentence the browser could not
+fully read, the bounded sentence (200 characters at most) is sent to the backend
+and on to the configured model provider (Google AI) to be read into control
+moves, with no listener identifier in the payload. The backend does not store or
+log it; its in-memory answer cache is keyed by a hash and holds, for up to an hour,
+the control moves and the few words each one was read from. The studio tells the listener which of the two applies before they type.
+Nothing about it needs export or erasure handling.
+
 Analytics bridge of AI DJ events (#2337): `agent.decision_made` records only the
 keys of `unmetIntent` (which filters went unfilled, such as `["genres","mood"]`),
 never the values the listener typed, and `agent.mix_planned` and

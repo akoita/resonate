@@ -41,12 +41,14 @@ import {
   getCreditsBalance,
   getLyria4Job,
   getUsageSummary,
+  getRemixDescribeReader,
   getRemixEligibility,
   getRemixProjectEligibility,
   getRemixProject,
   listLyria4Jobs,
   listRemixMashupCandidates,
   publishRemixProject,
+  readRemixDescription,
   reconcileLyria4Job,
   requestGenerationCredits,
   updateLyria4JobDecision,
@@ -262,7 +264,9 @@ import { RemixCreatePanel,
   structureShapeResult,
   DescribeRemixSection,
   EMPTY_DESCRIBE_STATE,
+  RemixDescribeAssistContext,
   type DescribeRemixState,
+  type RemixDescribeAssist,
   type RemixStructureShapeId,
 } from "./RemixCreatePanel";
 import {
@@ -1493,9 +1497,9 @@ export function lanePartsFor(
 }
 
 /**
- * Sets a "Describe it" result (#1900) in one update: the mute/mask state of
- * the project's stems, the effects and the structure. Everything else
- * (title, prompt, gains, AI target) keeps the latest value, so a proposal
+ * Sets a "Describe it" result (#1900) in one update: the mute/mask state and
+ * volume of the project's stems, the effects and the structure. Everything
+ * else (title, prompt, AI target) keeps the latest value, so a proposal
  * computed a moment ago never clobbers unrelated typing. When the structure
  * changes, the beat's and every AI part's blocks (#1936) move with their
  * blocks through the Session's structure op path, by source section like
@@ -1520,7 +1524,13 @@ export function applyDescribedEdits(
   for (const [stemId, edit] of Object.entries(next.stems)) {
     const current = stems[stemId];
     if (current) {
-      stems[stemId] = { ...current, muted: edit.muted, sections: edit.sections };
+      stems[stemId] = {
+        ...current,
+        muted: edit.muted,
+        sections: edit.sections,
+        // "more bass", "quieter drums" (#3148): the described volume.
+        gainDb: edit.gainDb,
+      };
     }
   }
   return {
@@ -2091,6 +2101,24 @@ export function RemixStudioEditor({
   const [studioView, setStudioView] = useState<RemixStudioView>(defaultView);
   // A vibe card being auditioned (#2944): heard, never saved.
   const [auditionVibeId, setAuditionVibeId] = useState<RemixVibeId | null>(null);
+  // "Describe it" model reader (#3148): on only when the server says so.
+  // Until then, and on any failure, words are read on the device and never sent.
+  const [describeAssist, setDescribeAssist] = useState<RemixDescribeAssist | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    getRemixDescribeReader(token)
+      .then((answer) => {
+        if (cancelled || answer?.reader !== "assisted") return;
+        setDescribeAssist({ read: (text) => readRemixDescription(token, text) });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      // A new sign-in asks again: never keep saying "sent" on an old answer.
+      setDescribeAssist(null);
+    };
+  }, [token]);
   // Hold to hear the original (#2947).
   const [holdingOriginal, setHoldingOriginal] = useState(false);
   // Surprise me rolls (#2946), newest first; this visit only.
@@ -4615,6 +4643,7 @@ export function RemixStudioEditor({
   );
 
   return (
+    <RemixDescribeAssistContext.Provider value={describeAssist}>
     <div className="min-h-screen bg-ds-surface">
       <div>
         <div className="max-w-6xl mx-auto px-4 py-8">
@@ -5346,5 +5375,6 @@ export function RemixStudioEditor({
         onCancel={() => setConfirmDeleteTakeId(null)}
       />
     </div>
+    </RemixDescribeAssistContext.Provider>
   );
 }
