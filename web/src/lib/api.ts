@@ -174,6 +174,7 @@ import type {
   PunchlineCollectResult,
   PunchlineCollectibleItem,
   PunchlineDrop,
+  PunchlineDropHolders,
   PunchlineDropListResult,
   PunchlineDropMetrics,
   PunchlineEligibility,
@@ -1917,6 +1918,15 @@ export async function removePunchlineDropUnlock(dropId: string, token: string) {
 export async function getPunchlineDropMetrics(dropId: string, token: string) {
   return apiRequest<PunchlineDropMetrics>(
     `/punchline/me/drops/${encodeURIComponent(dropId)}/metrics`,
+    {},
+    token,
+  );
+}
+
+/** Owner-only: who holds a drop's moments (#3146). */
+export async function getPunchlineDropHolders(dropId: string, token: string) {
+  return apiRequest<PunchlineDropHolders>(
+    `/punchline/me/drops/${encodeURIComponent(dropId)}/holders`,
     {},
     token,
   );

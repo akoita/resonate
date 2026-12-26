@@ -43,6 +43,7 @@ This section tracks what is actually built.
 | Purchase + ownership grant | [#485](https://github.com/akoita/resonate/issues/485) | ✅ done | Race-safe collect endpoint: DB-enforced edition scarcity + one-per-fan cap, `owned` grant with payment provenance, sold-out handling, set-completion unlock hook + events, queryable inventory API. Free moments grant via `free_claim`; priced moments now settle on the x402 rail ([#1462](https://github.com/akoita/resonate/issues/1462)). |
 | Paid moment collects (x402 rail) | [#1462](https://github.com/akoita/resonate/issues/1462) | ✅ done | Generalized the x402 personal rail beyond stems so priced moments charge for real. Artist-set band $3.00–$9.99 per edition since #3144 ($0.50–$9.99 before; free still allowed and now the default), settled in USDC at the existing 15% personal take (`personal.feeBps=1500`, artist ≥85% per ADR-BM-4). Public quote endpoint, JWT smart-account collect that verifies the on-chain USDC transfer then grants the edition **and** records the `X402Settlement` in one transaction, idempotent on txHash. A verified payment that can't be fulfilled (sold out / already owned) is recorded `refund_due` and returns `paid_but_unfulfilled` — **automatic refunds are out of scope**; the settlement row is the operator's reconciliation record. **Delivery consent ([#1776](purchase_consent.md)):** a paid collect is delivered at once only against the immediate-delivery consent recorded at checkout; otherwise the edition is allocated as `pending` (scarcity secured, payment settled) and joins the collection, set progress and any set reward 14 days after the purchase. |
 | Earned moments + free by default | [#3144](https://github.com/akoita/resonate/issues/3144) | ✅ done | A free moment can be reserved for fans who listened to the track, listened to the whole release, or backed one of the artist's Shows. New moments are free by default; the paid band floor is $3.00. See "Earned moments" below. |
+| Artist view of moment holders | [#3146](https://github.com/akoita/resonate/issues/3146) | ✅ done | A published drop shows its artist how many fans hold each moment and how they got it. A fan is named only when they already show their collection on a public profile. See "Who holds a drop's moments" below. |
 | Track-page "collect moments" module | [#486](https://github.com/akoita/resonate/issues/486) | ✅ done | Fan-facing "Collect moments" section on the release page: lyric-first collectible cards with clip playback, live "N of M left"/sold-out scarcity, per-set progress, and the Collect CTA. Free moments collect end-to-end; priced moments show their price and check out with the Resonate passkey wallet on the x402 rail ([#1462](https://github.com/akoita/resonate/issues/1462)); signed-out visitors get a working sign-in CTA. |
 | Collector inventory view | [#487](https://github.com/akoita/resonate/issues/487) | ✅ done | "🎤 Moments" tab in the Library: owned moments grouped by drop with set progress ("you own N of M" / "Set complete"), edition number, acquisition date, clip playback, and a link back to the release. Deep-linkable via `/library?tab=moments`. |
 | Complete-set unlock rewards | [#488](https://github.com/akoita/resonate/issues/488) | ✅ done | Artist attaches an optional set bonus (bonus vocal clip + note, extracted at publish with the #481 primitive); completing the set grants it **exactly once** (DB-unique `PunchlineUnlockGrant`), emits `punchline.unlock_granted`, and reveals it in the collect module + Moments tab. Reward content is gated: public payloads carry existence only. |
@@ -343,9 +344,30 @@ moment's claim rule in the builder while the drop is a draft:
   the first 100 fans who earned and claimed it.
 
 Test: `backend/src/tests/punchline-earned-moments.integration.spec.ts`.
-Not built yet: card payment with pay-what-you-want, an artist view of who
-holds a moment, and a fan card on profiles. Moments cannot be resold or
-transferred.
+Not built yet: card payment with pay-what-you-want. Moments cannot be resold
+or transferred.
+
+### Who holds a drop's moments (#3146)
+
+Owner-only `GET /punchline/me/drops/:dropId/holders`, shown under the
+performance numbers of a published drop in the builder
+(`PunchlineDropHolders.tsx`).
+
+- Per drop: distinct collectors and complete sets.
+- Per moment: owned editions, editions still held for delivery, free claims
+  and paid collects.
+- A fan is named (display name, edition number, link to their public profile)
+  only when their community profile is `public` **and** `showOwnedItems` is
+  on, the same two switches that already show the collection on that profile.
+  At most 24 names per moment.
+- Every other holder is counted, never named. The payload carries no wallet,
+  payment reference, price paid per fan, or id of a private holder.
+
+The fan-facing side already exists: a public community profile shows owned
+moments and artist collector badges, both opt-in (#1477, #1106).
+
+Test: `backend/src/tests/punchline-holders.integration.spec.ts`,
+`web/src/components/punchline/PunchlineDropHolders.test.tsx`.
 
 A verified payment that cannot be fulfilled (moment sold out / already owned in
 the race window) fails closed: no edition is granted and the settlement is

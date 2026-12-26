@@ -18,13 +18,16 @@ import {
   formatClipDuration,
   formatClipTime,
 } from "./PunchlineClipSelector";
+import { PunchlineDropHolders } from "./PunchlineDropHolders";
 import { PunchlineMomentEditor } from "./PunchlineMomentEditor";
 import { PunchlinePublishReviewDialog } from "./PunchlinePublishReviewDialog";
 import { PunchlineSetBonusEditor } from "./PunchlineSetBonusEditor";
 import {
+  getPunchlineDropHolders,
   getPunchlineDropMetrics,
   getPunchlineSuggestedRanges,
   type SuggestedMomentRange,
+  type PunchlineDropHolders as DropHolders,
   type PunchlineDropMetrics,
 } from "../../lib/api";
 import {
@@ -157,6 +160,25 @@ export function PunchlineDropBuilder({
 
   // Artist funnel metrics (#489) — fetched for published drops only.
   const [metrics, setMetrics] = useState<PunchlineDropMetrics | null>(null);
+  // Who holds the moments (#3146): an enhancement, like the metrics above.
+  const [holders, setHolders] = useState<DropHolders | null>(null);
+  useEffect(() => {
+    if (!token || drop.status !== "published") {
+      setHolders(null);
+      return;
+    }
+    let cancelled = false;
+    getPunchlineDropHolders(drop.id, token)
+      .then((result) => {
+        if (!cancelled) setHolders(result);
+      })
+      .catch(() => {
+        if (!cancelled) setHolders(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, drop.id, drop.status]);
   useEffect(() => {
     if (!isPublished || !token) {
       setMetrics(null);
@@ -336,6 +358,8 @@ export function PunchlineDropBuilder({
             </div>
           </div>
         )}
+
+        {holders && <PunchlineDropHolders holders={holders} />}
 
         <ul className="punchline-moment-list">
           {drop.moments.map((moment) => (
