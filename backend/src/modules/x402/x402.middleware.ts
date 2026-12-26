@@ -3,7 +3,6 @@ import { compositionRefusalBody } from "../composition/composition-clearance.pol
 import { Injectable, type NestMiddleware, Logger } from '@nestjs/common';
 import type { Request, Response, NextFunction } from 'express';
 import { createHash } from 'node:crypto';
-import { getAddress } from 'viem';
 import { X402Config } from './x402.config';
 import { prisma } from '../../db/prisma';
 import { X402PaymentService } from './x402.payment.service';
@@ -135,7 +134,7 @@ export class X402Middleware implements NestMiddleware {
       return res.status(409).json(compositionRefusalBody(clearance));
     }
 
-    const listedSettlementCheck = await this.validateListedStemSettlementRequest(req, stemId);
+    const listedSettlementCheck = await this.validateListedStemSettlementRequest(stemId);
     if (!listedSettlementCheck.ok) {
       return res.status(listedSettlementCheck.status).json({
         error: listedSettlementCheck.error,
@@ -248,7 +247,6 @@ export class X402Middleware implements NestMiddleware {
     return {
       stemId,
       licenseType: "personal" as const,
-      contractSettlement: this.x402Config.contractSettlementEnabled,
       resourceUrl: `/api/stems/${stemId}/x402`,
       description: `Purchase stem ${stemId} via x402`,
       mimeType,
@@ -266,7 +264,7 @@ export class X402Middleware implements NestMiddleware {
     });
   }
 
-  private async validateListedStemSettlementRequest(req: Request, stemId: string) {
+  private async validateListedStemSettlementRequest(stemId: string) {
     const listing = await prisma.stemListing.findFirst({
       where: {
         stemId,
@@ -274,72 +272,22 @@ export class X402Middleware implements NestMiddleware {
         amount: { gt: 0 },
         expiresAt: { gt: new Date() },
       },
-      select: {
-        paymentToken: true,
-        chainId: true,
-      },
-      orderBy: { listedAt: 'desc' },
+      select: { id: true },
     });
     if (!listing) {
       return { ok: true as const };
     }
 
-    if (!this.x402Config.contractSettlementEnabled) {
-      return {
-        ok: false as const,
-        status: 409,
-        error: 'Marketplace settlement unavailable',
-        message:
-          'This stem has an active marketplace listing. x402 checkout is disabled until marketplace contract settlement is configured.',
-      };
-    }
-
-    const buyer = this.resolveBuyerAddress(req);
-    if (!buyer) {
-      return {
-        ok: false as const,
-        status: 400,
-        error: 'Buyer wallet required',
-        message:
-          'Listed x402 purchases require a buyer wallet address via X-Resonate-Buyer or ?buyer= before payment.',
-      };
-    }
-
-    const asset = this.paymentService.resolveAssetInfo();
-    if (listing.paymentToken.toLowerCase() !== asset.address.toLowerCase()) {
-      return {
-        ok: false as const,
-        status: 409,
-        error: 'Unsupported listing payment asset',
-        message:
-          'The active marketplace listing is not priced in the configured x402 stablecoin asset.',
-      };
-    }
-    if (listing.chainId !== this.x402Config.chainId) {
-      return {
-        ok: false as const,
-        status: 409,
-        error: 'Unsupported listing chain',
-        message:
-          'The active marketplace listing is on a different chain than the configured x402 network.',
-      };
-    }
-
-    return { ok: true as const };
-  }
-
-  private resolveBuyerAddress(req: Request) {
-    const header =
-      (req.headers['x-resonate-buyer'] as string | undefined) ??
-      (req.headers['x-buyer-address'] as string | undefined);
-    const queryBuyer = req.query?.buyer ?? req.query?.recipient;
-    const raw = header || (Array.isArray(queryBuyer) ? queryBuyer[0] : queryBuyer);
-    if (typeof raw !== 'string' || !raw.trim()) return null;
-    try {
-      return getAddress(raw.trim());
-    } catch {
-      return null;
-    }
+    // A listed stem is bought on the marketplace. The server holds no key
+    // that could settle the listing for an x402 payer, so the request stops
+    // here, before any payment is taken.
+    return {
+      ok: false as const,
+      status: 409,
+      error: 'Marketplace settlement unavailable',
+      message:
+        'This stem has an active marketplace listing. Buy it on the marketplace; x402 checkout does not settle marketplace listings.',
+    };
   }
 
   private logX402Event(

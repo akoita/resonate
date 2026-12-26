@@ -116,6 +116,15 @@ export function productionConfigViolations(env: Env = process.env): ConfigViolat
     }
   }
 
+  // Retired with the x402 contract settlement path: nothing reads it, so a
+  // value left behind is a payout-wallet key held for no reason.
+  if (value(env, "X402_SETTLEMENT_PRIVATE_KEY")) {
+    violations.push({
+      variable: "X402_SETTLEMENT_PRIVATE_KEY",
+      message: "is set but no longer read; remove the secret, the backend must not hold the payout wallet's key.",
+    });
+  }
+
   const storage = (value(env, "STORAGE_PROVIDER") || "local").toLowerCase();
   if (storage === "ipfs" || storage === "filecoin") {
     violations.push({

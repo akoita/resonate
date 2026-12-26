@@ -14,7 +14,6 @@ function createMockConfig(overrides: Partial<X402Config> = {}): X402Config {
     facilitatorUrl: 'https://facilitator.payai.network',
     network: 'eip155:8453',
     chainId: 8453,
-    contractSettlementEnabled: false,
     ...overrides,
   } as X402Config;
 }

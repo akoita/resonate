@@ -22,7 +22,6 @@ import type { Request, Response } from 'express';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
-  createWalletClient,
   createPublicClient,
   decodeEventLog,
   formatUnits,
@@ -31,13 +30,11 @@ import {
   type Address,
   type TransactionReceipt,
 } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
 import { base, baseSepolia, foundry } from 'viem/chains';
 import { X402Config } from './x402.config';
 import { prisma } from '../../db/prisma';
 import { EncryptionService } from '../encryption/encryption.service';
 import { buildStemX402Quote } from './x402.quote';
-import type { X402PersonalQuoteOverride } from './x402.quote';
 import { buildStemX402Receipt, encodeX402ReceiptHeader } from './x402.receipt';
 import { getX402ChainId, resolveX402AssetInfo, type X402AssetInfo } from './x402.public';
 import { buildStorefrontStemDetail } from '../storefront/storefront.presenter';
@@ -110,7 +107,6 @@ type ActiveX402Listing = {
 };
 
 type X402SettlementReceipt = ReturnType<typeof buildStemX402Receipt>;
-type X402SettlementStatus = X402SettlementReceipt['settlement']['status'];
 
 const TX_HASH_PATTERN = /^0x[a-fA-F0-9]{64}$/;
 const ERC20_TRANSFER_EVENT = {
@@ -122,51 +118,6 @@ const ERC20_TRANSFER_EVENT = {
     { indexed: false, name: 'value', type: 'uint256' },
   ],
 } as const;
-const ERC20_APPROVE_ABI = [
-  {
-    type: 'function',
-    name: 'approve',
-    stateMutability: 'nonpayable',
-    inputs: [
-      { name: 'spender', type: 'address' },
-      { name: 'amount', type: 'uint256' },
-    ],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-] as const;
-const MARKETPLACE_BUY_FOR_ABI = [
-  {
-    type: 'function',
-    name: 'buyFor',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'listingId', type: 'uint256' },
-      { name: 'amount', type: 'uint256' },
-      { name: 'recipient', type: 'address' },
-    ],
-    outputs: [],
-  },
-] as const;
-const MARKETPLACE_PROTOCOL_FEE_ABI = [
-  {
-    type: 'function',
-    name: 'protocolFeeBps',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-] as const;
-const MARKETPLACE_SOLD_EVENT = {
-  type: 'event',
-  name: 'Sold',
-  inputs: [
-    { indexed: true, name: 'listingId', type: 'uint256' },
-    { indexed: true, name: 'buyer', type: 'address' },
-    { indexed: false, name: 'amount', type: 'uint256' },
-    { indexed: false, name: 'totalPaid', type: 'uint256' },
-  ],
-} as const;
-
 /**
  * X402Controller — Public stem download endpoint gated by x402 USDC payment.
  *
@@ -426,18 +377,14 @@ export class X402Controller {
       }
 
       const activeListing = await this.findActiveListing(stem.id);
-      const paymentTerms = this.resolvePaymentTerms({
-        pricing,
-        activeListing,
-        assetInfo,
-      });
+      const paymentTerms = this.resolvePaymentTerms({ pricing, assetInfo });
       const amountUsd = paymentTerms.amountUsd;
       const buyerAddress = this.resolveBuyerAddress(req, input.payer);
       // The facilitator (or smart-account transaction) has already paid by
-      // this point. Recheck as late as possible before a marketplace contract
-      // buy, so a stem that became historical during verification does not
-      // trigger a new listing purchase. We still grant the exact paid-stem
-      // download below so that an in-flight payment is not stranded.
+      // this point. Recheck as late as possible, so a listing on a stem that
+      // became historical during verification does not hold the payment back.
+      // We still grant the exact paid-stem download below so that an
+      // in-flight payment is not stranded.
       const stemBeforeContractSettlement = await prisma.stem.findUnique({
         where: { id: stem.id },
         select: { isCurrent: true },
@@ -446,20 +393,13 @@ export class X402Controller {
       const settlementListing = stemIsCurrent ? activeListing : null;
       if (activeListing && !settlementListing) {
         this.logger.warn(
-          `x402 payment settled while stem ${stem.id} was no longer current or available; skipping new marketplace settlement and granting exact-stem download access`,
+          `x402 payment settled while stem ${stem.id} was no longer current or available; ignoring its marketplace listing and granting exact-stem download access`,
         );
       }
-      const contractSettlement = await this.resolveContractSettlement({
-        listing: settlementListing,
-        buyerAddress,
-        assetInfo,
-      });
+      const contractSettlement = this.resolveContractSettlement({ listing: settlementListing });
       const responseMimeType = stem.mimeType || 'audio/mpeg';
 
-      if (
-        contractSettlement.status === 'contract_failed' ||
-        contractSettlement.status === 'contract_required_missing'
-      ) {
+      if (contractSettlement.status === 'contract_required_missing') {
         const receipt = buildStemX402Receipt({
           stemId: stem.id,
           stemType: stem.type,
@@ -522,14 +462,8 @@ export class X402Controller {
             purchasedAt: input.purchasedAt,
           },
         });
-        res.status(
-          contractSettlement.status === 'contract_required_missing'
-            ? HttpStatus.CONFLICT
-            : HttpStatus.BAD_GATEWAY,
-        ).json({
-          error: contractSettlement.status === 'contract_required_missing'
-            ? 'Marketplace contract settlement required'
-            : 'Contract settlement failed',
+        res.status(HttpStatus.CONFLICT).json({
+          error: 'Marketplace contract settlement required',
           message: contractSettlement.reason,
           receiptId: receipt.receiptId,
           settlement: receipt.settlement,
@@ -626,8 +560,8 @@ export class X402Controller {
         settlement: contractSettlement,
       });
 
-      // Current-state checks happen before external marketplace settlement;
-      // a later race still grants this already-paid exact-stem entitlement.
+      // Current-state checks happened above; a later race still grants this
+      // already-paid exact-stem entitlement.
       await prisma.$transaction([
         prisma.x402Settlement.create({
           data: {
@@ -838,12 +772,7 @@ export class X402Controller {
       where: { stemId },
     });
     const asset = this.resolveAssetInfo();
-    const activeListing = await this.findActiveListing(stemId);
-    const paymentTerms = this.resolvePaymentTerms({
-      pricing,
-      activeListing,
-      assetInfo: asset,
-    });
+    const paymentTerms = this.resolvePaymentTerms({ pricing, assetInfo: asset });
     const amountUnits = paymentTerms.amountUnits;
     const payTo = getAddress(this.x402Config.payoutAddress);
     const assetAddress = getAddress(asset.address);
@@ -1022,83 +951,18 @@ export class X402Controller {
         }
       | null
       | undefined;
-    activeListing: ActiveX402Listing | null;
     assetInfo: X402AssetInfo;
   }): {
     amount: string;
     amountUsd: number;
     amountUnits: string;
-    contractBacked: boolean;
   } {
-    if (
-      this.x402Config.contractSettlementEnabled &&
-      input.activeListing
-    ) {
-      if (input.activeListing.paymentToken.toLowerCase() !== input.assetInfo.address.toLowerCase()) {
-        throw new Error(
-          'The active marketplace listing is not priced in the configured x402 stablecoin asset.',
-        );
-      }
-      if (input.activeListing.chainId !== this.x402Config.chainId) {
-        throw new Error(
-          'The active marketplace listing is on a different chain than the configured x402 network.',
-        );
-      }
-      const amountUnits = BigInt(input.activeListing.pricePerUnit);
-      if (amountUnits <= BigInt(0)) {
-        throw new Error('The active marketplace listing has an invalid payment amount.');
-      }
-      const amount = formatUnits(amountUnits, input.assetInfo.decimals);
-      return {
-        amount,
-        amountUsd: Number(amount),
-        amountUnits: amountUnits.toString(),
-        contractBacked: true,
-      };
-    }
     const amountUsd = this.x402Config.resolveLicenseAmountUsd(input.pricing, 'personal');
     const amountUnits = this.toTokenAmount(amountUsd, input.assetInfo.decimals);
     return {
       amount: formatUnits(BigInt(amountUnits), input.assetInfo.decimals),
       amountUsd,
       amountUnits,
-      contractBacked: false,
-    };
-  }
-
-  private async resolvePersonalQuote(input: {
-    paymentTerms: ReturnType<X402Controller['resolvePaymentTerms']>;
-    activeListing: ActiveX402Listing | null;
-    assetInfo: X402AssetInfo;
-  }): Promise<X402PersonalQuoteOverride | undefined> {
-    if (!input.paymentTerms.contractBacked || !input.activeListing) {
-      return undefined;
-    }
-
-    const feeBpsValue = await this.getX402PublicClient().readContract({
-      address: getAddress(input.activeListing.contractAddress),
-      abi: MARKETPLACE_PROTOCOL_FEE_ABI,
-      functionName: 'protocolFeeBps',
-    });
-    const feeBps = Number(feeBpsValue);
-    if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > 10_000) {
-      throw new Error('The marketplace contract returned an invalid protocol fee.');
-    }
-
-    const amountUnits = BigInt(input.paymentTerms.amountUnits);
-    const feeUnits = amountUnits * BigInt(feeBps) / BigInt(10_000);
-    const netUnits = amountUnits - feeUnits;
-    const platformFeeAmount = formatUnits(feeUnits, input.assetInfo.decimals);
-    const netToSellerAmount = formatUnits(netUnits, input.assetInfo.decimals);
-    return {
-      currency: input.assetInfo.symbol,
-      amount: input.paymentTerms.amount,
-      amountUsd: input.paymentTerms.amountUsd,
-      feeBps,
-      platformFeeAmount,
-      platformFeeUsd: Number(platformFeeAmount),
-      netToSellerAmount,
-      netToSellerUsd: Number(netToSellerAmount),
     };
   }
 
@@ -1116,185 +980,46 @@ export class X402Controller {
     }
   }
 
-  private async resolveContractSettlement(input: {
-    listing: ActiveX402Listing | null;
-    buyerAddress: Address | null;
-    assetInfo: X402AssetInfo;
-  }) {
+  /**
+   * What a paid redemption is worth against the marketplace. The server holds
+   * no key that could buy a listing for the payer, so a stem with an active
+   * listing is never settled here: the x402 middleware turns such a request
+   * away before payment, and this is the record if a listing appears while a
+   * payment is in flight.
+   */
+  private resolveContractSettlement(input: { listing: ActiveX402Listing | null }) {
     if (!input.listing) {
       return this.describeContractSettlement(null);
     }
-
-    if (input.listing.paymentToken.toLowerCase() !== input.assetInfo.address.toLowerCase()) {
-      if (this.x402Config.contractSettlementEnabled) {
-        return this.describeContractSettlement(input.listing, {
-          status: 'contract_failed',
-          reason:
-            'The active marketplace listing is not priced in the configured x402 stablecoin asset.',
-        });
-      }
-      return this.describeContractSettlement(input.listing, {
-        reason:
-          'An active marketplace listing exists, but it is not priced in the configured x402 stablecoin asset.',
-      });
-    }
-
-    if (!this.x402Config.contractSettlementEnabled) {
-      return this.describeContractSettlement(input.listing, {
-        reason:
-          'This stem has an active marketplace listing, but x402 marketplace contract settlement is not configured.',
-      });
-    }
-
-    if (input.listing.chainId !== this.x402Config.chainId) {
-      return this.describeContractSettlement(input.listing, {
-        status: 'contract_failed',
-        reason:
-          'The active marketplace listing is on a different chain than the configured x402 network.',
-      });
-    }
-
-    if (!input.buyerAddress) {
-      return this.describeContractSettlement(input.listing, {
-        status: 'contract_failed',
-        reason:
-          'Listed x402 purchases require a buyer wallet address to receive contract ownership.',
-      });
-    }
-
-    try {
-      const settlement = await this.executeMarketplaceSettlement({
-        listing: input.listing,
-        buyerAddress: input.buyerAddress,
-      });
-      return this.describeContractSettlement(input.listing, {
-        status: 'contract_backed',
-        transactionHash: settlement.transactionHash,
-        eventName: settlement.eventName,
-        reason: 'x402 payment was settled through the Resonate marketplace contract.',
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`x402 contract settlement failed: ${message}`);
-      return this.describeContractSettlement(input.listing, {
-        status: 'contract_failed',
-        reason: message,
-      });
-    }
-  }
-
-  private async executeMarketplaceSettlement(input: {
-    listing: ActiveX402Listing;
-    buyerAddress: Address;
-  }): Promise<{
-    transactionHash: `0x${string}`;
-    eventName: 'Sold';
-  }> {
-    if (!this.x402Config.settlementPrivateKey) {
-      throw new Error('X402 settlement wallet is not configured.');
-    }
-
-    const account = privateKeyToAccount(this.x402Config.settlementPrivateKey);
-    if (getAddress(account.address) !== getAddress(this.x402Config.payoutAddress)) {
-      throw new Error('X402 settlement wallet must match X402_PAYOUT_ADDRESS.');
-    }
-
-    const publicClient = this.getX402PublicClient();
-    const walletClient = createWalletClient({
-      account,
-      chain: this.getX402ViemChain(this.x402Config.rpcUrl),
-      transport: http(this.x402Config.rpcUrl),
+    return this.describeContractSettlement(input.listing, {
+      reason:
+        'This stem has an active marketplace listing, and x402 payments are not settled through the marketplace contract.',
     });
-    const marketplaceAddress = getAddress(input.listing.contractAddress);
-    const paymentToken = getAddress(input.listing.paymentToken);
-    const pricePerUnit = BigInt(input.listing.pricePerUnit);
-
-    const approveHash = await walletClient.writeContract({
-      address: paymentToken,
-      abi: ERC20_APPROVE_ABI,
-      functionName: 'approve',
-      args: [marketplaceAddress, pricePerUnit],
-    });
-    const approveReceipt = await publicClient.waitForTransactionReceipt({
-      hash: approveHash,
-      timeout: 60_000,
-    });
-    if (approveReceipt.status !== 'success') {
-      throw new Error('Marketplace payment-token approval reverted.');
-    }
-
-    const buyHash = await walletClient.writeContract({
-      address: marketplaceAddress,
-      abi: MARKETPLACE_BUY_FOR_ABI,
-      functionName: 'buyFor',
-      args: [input.listing.listingId, BigInt(1), input.buyerAddress],
-      value: BigInt(0),
-    });
-    const buyReceipt = await publicClient.waitForTransactionReceipt({
-      hash: buyHash,
-      timeout: 60_000,
-    });
-    if (buyReceipt.status !== 'success') {
-      throw new Error('Marketplace buyFor transaction reverted.');
-    }
-
-    const soldLog = buyReceipt.logs.find((log) => {
-      if (getAddress(log.address) !== marketplaceAddress) return false;
-      try {
-        const decoded = decodeEventLog({
-          abi: [MARKETPLACE_SOLD_EVENT],
-          data: log.data,
-          topics: log.topics,
-        });
-        if (decoded.eventName !== 'Sold') return false;
-        const args = decoded.args as {
-          listingId: bigint;
-          buyer: Address;
-        };
-        return args.listingId === input.listing.listingId &&
-          getAddress(args.buyer) === input.buyerAddress;
-      } catch {
-        return false;
-      }
-    });
-    if (!soldLog) {
-      throw new Error('Marketplace buyFor receipt did not include the expected Sold event.');
-    }
-
-    return {
-      transactionHash: buyHash,
-      eventName: 'Sold',
-    };
   }
 
   private describeContractSettlement(
     listing: ActiveX402Listing | null,
-    overrides: {
-      status?: X402SettlementStatus;
-      transactionHash?: string | null;
-      eventName?: string | null;
-      reason?: string | null;
-    } = {},
+    overrides: { reason?: string | null } = {},
   ) {
     if (!listing) {
       return {
         status: 'download_only' as const,
         entitlement: 'download_access' as const,
-        transactionHash: overrides.transactionHash ?? null,
-        eventName: overrides.eventName ?? null,
+        transactionHash: null,
+        eventName: null,
         reason: 'No active marketplace listing was linked to this x402 redemption.',
       };
     }
 
     return {
-      status: overrides.status ?? 'contract_required_missing',
+      status: 'contract_required_missing' as const,
       entitlement: 'marketplace_purchase' as const,
       listingId: listing.listingId.toString(),
       listingChainId: listing.chainId,
       listingContractAddress: listing.contractAddress,
       tokenId: listing.tokenId.toString(),
-      transactionHash: overrides.transactionHash ?? null,
-      eventName: overrides.eventName ?? null,
+      transactionHash: null,
+      eventName: null,
       reason: overrides.reason ??
         'An active marketplace listing exists, but this x402 rail has not yet executed or verified the marketplace contract purchase.',
     };
@@ -1493,16 +1218,6 @@ export class X402Controller {
     });
 
     const assetInfo = this.resolveAssetInfo();
-    const paymentTerms = this.resolvePaymentTerms({
-      pricing,
-      activeListing: listing,
-      assetInfo,
-    });
-    const personalQuote = await this.resolvePersonalQuote({
-      paymentTerms,
-      activeListing: listing,
-      assetInfo,
-    });
     const quote = buildStemX402Quote({
       stemId: stem.id,
       type: stem.type,
@@ -1520,7 +1235,6 @@ export class X402Controller {
       network: this.x402Config.network,
       payTo: this.x402Config.payoutAddress,
       licensePricing: this.x402Config.licensePricing,
-      personalQuote,
     });
 
     const storefrontDetail = buildStorefrontStemDetail(
@@ -1573,14 +1287,15 @@ export class X402Controller {
       tokenId: quote.tokenId,
       purchase: quote.purchase,
       x402: quote.x402,
+      // A listed stem is bought on the marketplace, not over x402: the
+      // server holds no key that could settle a listing for the payer. The
+      // `available` and `contractSettlementEnabled` fields stay, always
+      // false, so existing clients keep parsing the answer.
       marketplaceSettlement: listing
         ? {
             required: true,
-            available:
-              this.x402Config.contractSettlementEnabled &&
-              listing.paymentToken.toLowerCase() === assetInfo.address.toLowerCase() &&
-              listing.chainId === this.x402Config.chainId,
-            contractSettlementEnabled: this.x402Config.contractSettlementEnabled,
+            available: false,
+            contractSettlementEnabled: false,
             listingId: listing.listingId.toString(),
             chainId: listing.chainId,
             paymentToken: listing.paymentToken,
@@ -1588,7 +1303,7 @@ export class X402Controller {
         : {
             required: false,
             available: false,
-            contractSettlementEnabled: this.x402Config.contractSettlementEnabled,
+            contractSettlementEnabled: false,
           },
     };
   }

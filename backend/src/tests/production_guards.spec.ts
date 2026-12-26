@@ -46,6 +46,7 @@ describe("production start-up guards (#2660)", () => {
     ["the legacy sign-up faucet switch", { SIGNUP_SEPOLIA_FAUCET_ENABLED: "1" }, "SIGNUP_SEPOLIA_FAUCET_ENABLED"],
     ["mock authentication", { NEXT_PUBLIC_MOCK_AUTH: "true" }, "NEXT_PUBLIC_MOCK_AUTH"],
     ["plaintext agent keys", { ALLOW_PLAINTEXT_AGENT_KEYS: "true" }, "ALLOW_PLAINTEXT_AGENT_KEYS"],
+    ["a leftover x402 settlement key", { X402_SETTLEMENT_PRIVATE_KEY: "1".repeat(64) }, "X402_SETTLEMENT_PRIVATE_KEY"],
     ["the removed ipfs storage", { STORAGE_PROVIDER: "ipfs" }, "STORAGE_PROVIDER"],
     ["the removed filecoin storage", { STORAGE_PROVIDER: "filecoin" }, "STORAGE_PROVIDER"],
     ["local disk storage (the default)", { STORAGE_PROVIDER: undefined }, "STORAGE_PROVIDER"],

@@ -40,8 +40,6 @@ function createMockConfig(overrides: Partial<X402Config> = {}): X402Config {
     facilitatorUrl: 'https://x402.org/facilitator',
     network: 'eip155:84532',
     chainId: 84532,
-    contractSettlementEnabled: false,
-    settlementPrivateKey: null,
     licensePricing,
     resolveLicenseAmountUsd: (pricing: any, licenseType: string) => {
       if (licenseType === 'remix') return pricing?.remixLicenseUsd ?? licensePricing.remix.amountUsd;
@@ -216,16 +214,14 @@ describe('X402Middleware', () => {
       );
     });
 
-    it('rejects listed stems when marketplace contract settlement is not enabled', async () => {
+    it('turns a listed stem away before any payment is asked for', async () => {
       const { prisma } = jest.requireMock('../db/prisma') as {
         prisma: {
           stemListing: { findFirst: jest.Mock };
         };
       };
-      prisma.stemListing.findFirst.mockResolvedValue({
-        paymentToken: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-      });
-      const config = createMockConfig({ contractSettlementEnabled: false });
+      prisma.stemListing.findFirst.mockResolvedValue({ id: 'listing-1' });
+      const config = createMockConfig();
       const middleware = createMiddleware(config);
       const req = createMockReq('/api/stems/test-stem-id/x402');
       const { res } = createMockRes();
@@ -239,124 +235,6 @@ describe('X402Middleware', () => {
         expect.objectContaining({
           error: 'Marketplace settlement unavailable',
         }),
-      );
-    });
-
-    it('requires a buyer wallet before challenging listed contract-settled x402 stems', async () => {
-      const { prisma } = jest.requireMock('../db/prisma') as {
-        prisma: {
-          stemListing: { findFirst: jest.Mock };
-        };
-      };
-      prisma.stemListing.findFirst.mockResolvedValue({
-        paymentToken: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-      });
-      const config = createMockConfig({ contractSettlementEnabled: true });
-      const middleware = createMiddleware(config);
-      const req = createMockReq('/api/stems/test-stem-id/x402');
-      const { res } = createMockRes();
-      const next = jest.fn();
-
-      await middleware.use(req as Request, res as Response, next);
-
-      expect(next).not.toHaveBeenCalled();
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          error: 'Buyer wallet required',
-        }),
-      );
-    });
-
-    it('rejects listed contract-settled x402 stems when the listing token is not the x402 asset', async () => {
-      const { prisma } = jest.requireMock('../db/prisma') as {
-        prisma: {
-          stemListing: { findFirst: jest.Mock };
-        };
-      };
-      prisma.stemListing.findFirst.mockResolvedValue({
-        paymentToken: '0x9999999999999999999999999999999999999999',
-      });
-      const config = createMockConfig({ contractSettlementEnabled: true });
-      const middleware = createMiddleware(config);
-      const req = createMockReq('/api/stems/test-stem-id/x402', {
-        'x-resonate-buyer': '0x1111111111111111111111111111111111111111',
-      });
-      const { res } = createMockRes();
-      const next = jest.fn();
-
-      await middleware.use(req as Request, res as Response, next);
-
-      expect(next).not.toHaveBeenCalled();
-      expect(res.status).toHaveBeenCalledWith(409);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          error: 'Unsupported listing payment asset',
-        }),
-      );
-    });
-
-    it('uses the active listing price for contract-settled x402 challenges', async () => {
-      const { prisma } = jest.requireMock('../db/prisma') as {
-        prisma: {
-          stemListing: { findFirst: jest.Mock };
-        };
-      };
-      prisma.stemListing.findFirst.mockResolvedValue({
-        paymentToken: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-        chainId: 84532,
-        pricePerUnit: '125000',
-      });
-      const config = createMockConfig({ contractSettlementEnabled: true });
-      const middleware = createMiddleware(config);
-      const req = createMockReq('/api/stems/test-stem-id/x402', {
-        'x-resonate-buyer': '0x1111111111111111111111111111111111111111',
-      });
-      const { res } = createMockRes();
-      const next = jest.fn();
-
-      await middleware.use(req as Request, res as Response, next);
-
-      expect(res.status).toHaveBeenCalledWith(402);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          accepts: expect.arrayContaining([
-            expect.objectContaining({
-              amount: '125000',
-              extra: expect.objectContaining({
-                displayPrice: '0.125 USDC',
-              }),
-            }),
-          ]),
-        }),
-      );
-    });
-
-    it('rejects listed contract-settled x402 stems on a different chain before challenging', async () => {
-      const { prisma } = jest.requireMock('../db/prisma') as {
-        prisma: {
-          stemListing: { findFirst: jest.Mock };
-        };
-      };
-      prisma.stemListing.findFirst.mockResolvedValue({
-        paymentToken: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-        chainId: 8453,
-        pricePerUnit: '125000',
-      });
-      const config = createMockConfig({ contractSettlementEnabled: true });
-      const middleware = createMiddleware(config);
-      const req = createMockReq('/api/stems/test-stem-id/x402', {
-        'x-resonate-buyer': '0x1111111111111111111111111111111111111111',
-      });
-      const { res } = createMockRes();
-      const next = jest.fn();
-
-      await middleware.use(req as Request, res as Response, next);
-
-      expect(next).not.toHaveBeenCalled();
-      expect(res.status).toHaveBeenCalledWith(409);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ error: 'Unsupported listing chain' }),
       );
     });
 
