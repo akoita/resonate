@@ -4,7 +4,10 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import type { Translator } from "../../i18n/translator";
 
-/** License type enum matching RFC #310 License NFT Schema */
+/**
+ * License type enum matching RFC #310 License NFT Schema. `commercial` stays in
+ * the type for people who already hold it; it is no longer sold (#3133).
+ */
 export type LicenseType = "personal" | "remix" | "commercial";
 
 interface LicenseTypeSelectorProps {
@@ -12,13 +15,13 @@ interface LicenseTypeSelectorProps {
   onSelect: (type: LicenseType) => void;
   personalPriceUsd: number;
   remixPriceUsd: number;
-  commercialPriceUsd: number;
   availability?: Partial<Record<LicenseType, {
     enabled: boolean;
     reason?: string;
   }>>;
 }
 
+/** Tiers sold at a fixed price. Business use is by request to the artist (#3133). */
 export const LICENSE_OPTIONS: {
   type: LicenseType;
   labelKey: Parameters<Translator<"Marketplace">>[0];
@@ -36,12 +39,6 @@ export const LICENSE_OPTIONS: {
     desc: "licenseType.remix.desc",
     includes: "licenseType.remix.includes",
   },
-  {
-    type: "commercial",
-    labelKey: "licenseType.commercial.label",
-    desc: "licenseType.commercial.desc",
-    includes: "licenseType.commercial.includes",
-  },
 ];
 
 function formatUsd(n: number, t: Translator<"Marketplace">): string {
@@ -52,7 +49,7 @@ function formatUsd(n: number, t: Translator<"Marketplace">): string {
 
 /**
  * Radio card group for the buy flow.
- * Maps to RFC #310 §1 rights matrix: Personal ⊂ Remix ⊂ Commercial.
+ * Maps to RFC #310 §1 rights matrix: Personal ⊂ Remix.
  * Selected value stored as licenseType for future LicenseRegistry.mintLicense() (Phase 2).
  */
 export function LicenseTypeSelector({
@@ -60,14 +57,12 @@ export function LicenseTypeSelector({
   onSelect,
   personalPriceUsd,
   remixPriceUsd,
-  commercialPriceUsd,
   availability,
 }: LicenseTypeSelectorProps) {
   const t = useTranslations("Marketplace");
-  const priceMap: Record<LicenseType, number> = {
+  const priceMap: Partial<Record<LicenseType, number>> = {
     personal: personalPriceUsd,
     remix: remixPriceUsd,
-    commercial: commercialPriceUsd,
   };
 
   return (
@@ -106,7 +101,7 @@ export function LicenseTypeSelector({
             )}
           </div>
           <div className="license-option__price">
-            {formatUsd(priceMap[opt.type], t)}
+            {formatUsd(priceMap[opt.type] ?? 0, t)}
             <small>{t("licenseType.usd")}</small>
           </div>
         </label>

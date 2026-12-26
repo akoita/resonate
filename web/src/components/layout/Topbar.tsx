@@ -57,6 +57,7 @@ const ROUTE_TITLES: Array<[string, RouteTitleKey]> = [
   ["/artist/catalog", "myCatalog"],
   ["/artist/listings", "listings"],
   ["/artist/remix-approvals", "remixApprovals"],
+  ["/license-requests", "licenseRequests"],
   ["/artist/upload", "upload"],
   ["/wallet", "wallet"],
   ["/disputes", "disputes"],

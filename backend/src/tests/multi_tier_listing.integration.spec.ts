@@ -544,6 +544,20 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     expect(listing.licenseType).toBe('commercial');
     expect(listing.status).toBe('refused');
     expect(listing.cancelledAt).not.toBeNull();
+
+    // The seller still sees it, flagged as open on the chain so the listings
+    // page can offer the cancel action; it can never be listed again.
+    const owned = await controller.getOwnerListings(
+      asUser(SELLER), SELLER, String(CHAIN_ID), 'all', undefined, undefined, '100',
+    );
+    const row = owned.listings.find((item: any) => item.listingId === '800') as any;
+    expect(row).toMatchObject({ openOnChain: true, relistable: false });
+    // The public marketplace never returns it.
+    const publicListings = await controller.getListings(
+      undefined, SELLER, String(CHAIN_ID), undefined, undefined, undefined, undefined, undefined,
+      undefined, undefined, undefined, '100',
+    );
+    expect(publicListings.listings.some((item: any) => item.listingId === '800')).toBe(false);
   });
 
   it('refuses a new listing of a fully AI-generated track at indexing (ADR-BM-5 amendment)', async () => {

@@ -132,8 +132,9 @@ artist keeps at least 85% (ADR-BM-4). No fee change.
    bought stay owned. A crate cannot be deleted while a purchase from it is
    still settling.
 8. **Rights before any quote.** Each line lists the license tiers it offers.
-   Personal, remix and commercial show what they grant; sync, sample and
-   broadcast have no standard Resonate terms yet and say so. Prices are
+   Personal and remix show what they grant; commercial is by request to the
+   artist and is never listed (#3133); sync, sample and broadcast have no
+   standard Resonate terms yet and say so. Prices are
    indicative; the quote (#1964) sets the binding price.
 9. **Quote (backend).** `POST /crates/:id/quote` takes optional
    `lines: [{ trackId, licenseType?, stemTypes? }]` (max 25 lines, 6 stem types

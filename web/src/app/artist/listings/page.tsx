@@ -85,6 +85,8 @@ type OwnerListing = {
   relistable?: boolean;
   /** False for a buyer's older resale listing: it can be cancelled only. */
   sellerIsCreator?: boolean;
+  /** #3133: a by-request tier, hidden on Resonate but still open on the chain. */
+  openOnChain?: boolean;
   stem: {
     id: string;
     title: string;
@@ -876,6 +878,9 @@ function MarketplaceListingManagerPageContent() {
                   </div>
                   {proceedsLine && (
                     <div className="marketplace-manager-row__meta">{proceedsLine}</div>
+                  )}
+                  {listing.openOnChain && (
+                    <div className="marketplace-manager-row__meta" role="note">{t("byRequestOpen")}</div>
                   )}
                 </div>
                 <div className="marketplace-manager-row__actions">

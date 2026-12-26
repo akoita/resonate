@@ -2,18 +2,19 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { LICENSE_OPTIONS, type LicenseType } from "./LicenseTypeSelector";
+import { LICENSE_OPTIONS } from "./LicenseTypeSelector";
 import {
   TIER_ORDER,
+  type ListableTier,
   type TierDraftErrors,
   type TierDrafts,
 } from "../../lib/multiTierListing";
 
 type TierDraftState = {
-  selected: Record<LicenseType, boolean>;
-  amount: Record<LicenseType, string>;
+  selected: Record<ListableTier, boolean>;
+  amount: Record<ListableTier, string>;
   /** Prices the seller typed; untouched tiers follow the current defaults. */
-  price: Partial<Record<LicenseType, string>>;
+  price: Partial<Record<ListableTier, string>>;
 };
 
 /**
@@ -26,18 +27,16 @@ export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDra
     selected: {
       personal: defaults.personal.selected,
       remix: defaults.remix.selected,
-      commercial: defaults.commercial.selected,
     },
     amount: {
       personal: defaults.personal.amount,
       remix: defaults.remix.amount,
-      commercial: defaults.commercial.amount,
     },
     price: {},
   }));
 
   const drafts = useMemo<TierDrafts>(() => {
-    const draftFor = (tier: LicenseType) => ({
+    const draftFor = (tier: ListableTier) => ({
       selected: state.selected[tier],
       amount: state.amount[tier],
       price: state.price[tier] ?? defaults[tier].price,
@@ -45,7 +44,6 @@ export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDra
     return {
       personal: draftFor("personal"),
       remix: draftFor("remix"),
-      commercial: draftFor("commercial"),
     };
   }, [defaults, state]);
 
@@ -61,12 +59,10 @@ export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDra
           selected: {
             personal: next.personal.selected,
             remix: next.remix.selected,
-            commercial: next.commercial.selected,
           },
           amount: {
             personal: next.personal.amount,
             remix: next.remix.amount,
-            commercial: next.commercial.amount,
           },
           price,
         };
@@ -95,8 +91,9 @@ interface TierPickerProps {
 }
 
 /**
- * License tier picker (#2041): choose one or more of Personal, Remix and
- * Commercial, each with its own price per edition and edition count. Used by
+ * License tier picker (#2041): choose Personal, Remix or both, each with its
+ * own price per edition and edition count. Business use is by request to the
+ * artist (#3133), so it is not a tier here. Used by
  * the List for Sale modal, Mint & List, and Batch Mint & List.
  */
 export function TierPicker({
@@ -111,7 +108,7 @@ export function TierPicker({
   summary,
 }: TierPickerProps) {
   const t = useTranslations("Marketplace");
-  const update = (tier: LicenseType, patch: Partial<TierDrafts[LicenseType]>) => {
+  const update = (tier: ListableTier, patch: Partial<TierDrafts[ListableTier]>) => {
     onChange({ ...value, [tier]: { ...value[tier], ...patch } });
   };
 

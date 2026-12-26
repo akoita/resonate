@@ -163,7 +163,7 @@ export function stemsExportReasonText(
   skipped?: "pro_required" | "export_not_allowed" | null,
 ): string | null {
   if (reason === "no_stems" && skipped === "export_not_allowed") {
-    return "The stems weren't rendered: they need a commercial license on the source stems.";
+    return "The stems weren't rendered: exporting them takes the artist's agreement to release outside Resonate.";
   }
   if (reason === "no_stems" && skipped === "pro_required") {
     return "The stems weren't rendered: Pro wasn't available for this account.";

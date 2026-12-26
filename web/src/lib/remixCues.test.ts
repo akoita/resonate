@@ -96,7 +96,7 @@ describe("cue helpers (#2540)", () => {
 
   it("says why there are no stems to export (#2550)", () => {
     expect(stemsExportReasonText("no_stems")).toContain("Turn on Also render stems");
-    expect(stemsExportReasonText("no_stems", "export_not_allowed")).toContain("commercial license");
+    expect(stemsExportReasonText("no_stems", "export_not_allowed")).toContain("the artist's agreement");
     expect(stemsExportReasonText("no_stems", "pro_required")).toContain("Pro");
     expect(stemsExportReasonText("no_draft")).toContain("Render the mix first");
     expect(stemsExportReasonText(null)).toBeNull();

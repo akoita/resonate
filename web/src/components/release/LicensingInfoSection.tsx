@@ -7,8 +7,9 @@ import "../../styles/license-terms.css";
 
 /**
  * Public-facing licensing info — release-level, not per-track.
- * Shows the 3 license tiers (Personal / Remix / Commercial) with
- * descriptions, rights hierarchy, and expandable legal terms.
+ * Shows the two licences sold at a fixed price (Personal, Remix) with
+ * descriptions, rights hierarchy and expandable legal terms, and says that
+ * business use is by request to the artist (#3133).
  */
 export function LicensingInfoSection() {
   const t = useTranslations("Licensing");
@@ -41,16 +42,15 @@ export function LicensingInfoSection() {
           <LicenseTermsPreview licenseType="remix" />
         </div>
 
-        {/* Commercial */}
+        {/* Business use: no fixed price, asked of the artist */}
         <div className="licensing-tier licensing-tier--commercial">
-          <div className="licensing-tier__name">{t("commercial")}</div>
+          <div className="licensing-tier__name">{t("business")}</div>
           <div className="licensing-tier__desc">
-            {t("commercialBody")}
+            {t("businessBody")}
           </div>
           <div className="licensing-tier__includes">
-            {t("includesAll")}
+            {t("businessHow")}
           </div>
-          <LicenseTermsPreview licenseType="commercial" />
         </div>
       </div>
     </div>

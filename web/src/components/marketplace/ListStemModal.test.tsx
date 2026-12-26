@@ -58,7 +58,7 @@ describe("ListStemModal", () => {
     expect(html).toContain("License tiers");
     expect(html).toContain("Personal (NFT)");
     expect(html).toContain("Remix License");
-    expect(html).toContain("Commercial License");
+    expect(html).not.toContain("Commercial License");
     expect(html).toContain("Use in derivative works, publish remixes");
     expect(html).toContain("A remix license is what unlocks Remix Studio for this stem.");
     // Personal is selected by default with a price and edition input.

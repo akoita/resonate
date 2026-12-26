@@ -5,6 +5,7 @@ import { StemSourceBadge } from "./StemSourceBadge";
 import type { StemSource } from "../../lib/stemSource";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { BusinessUseByRequest } from "../licensing/BusinessUseByRequest";
 import {
   formatListingCountdown,
   orderArtworkSources,
@@ -225,7 +226,8 @@ export function StemHero({
 }
 
 export type TierAvailability = {
-  tier: "personal" | "remix" | "commercial";
+  /** Tiers sold at a fixed price. Business use is by request (#3133). */
+  tier: "personal" | "remix";
   label: string;
   description: string;
   /** Catalog seller-default price (shown only while a tier is unlisted). */
@@ -258,12 +260,6 @@ export function buildTierRows(input: {
       description: "Derivative works · unlocks Remix Studio",
       priceUsd: input.pricing?.remixLicenseUsd ?? null,
     },
-    {
-      tier: "commercial" as const,
-      label: "Commercial",
-      description: "Ads, films, products, monetized content",
-      priceUsd: input.pricing?.commercialLicenseUsd ?? null,
-    },
   ].map((row) => ({
     ...row,
     listed: !!input.listedTiers[row.tier],
@@ -276,15 +272,23 @@ export function LicenseTiersPanel({
   stemType,
   onBuyTier,
   notForSaleReason,
+  trackId,
+  trackTitle,
+  ownListing = false,
 }: {
   rows: TierAvailability[];
   stemType?: string | null;
   /** When provided, listed tiers render a Buy button. Omit for sellers viewing
    *  their own listing (they manage instead of buying). */
-  onBuyTier?: (tier: "personal" | "remix" | "commercial") => void;
+  onBuyTier?: (tier: "personal" | "remix") => void;
   /** Set when no right can ever be bought (fully AI-generated music): the
    *  panel shows this reason instead of tiers and prices. */
   notForSaleReason?: string | null;
+  /** The stem's song: lets a visitor ask the artist about business use. */
+  trackId?: string | null;
+  trackTitle?: string | null;
+  /** The viewer's own listing: there is nobody to ask. */
+  ownListing?: boolean;
 }) {
   const t = useTranslations("StemPage");
   const theme = stemTypeTheme(stemType);
@@ -353,6 +357,11 @@ export function LicenseTiersPanel({
           </li>
         ))}
       </ul>
+      <BusinessUseByRequest
+        trackId={ownListing ? null : trackId}
+        trackTitle={trackTitle}
+        className="mt-2"
+      />
     </section>
   );
 }

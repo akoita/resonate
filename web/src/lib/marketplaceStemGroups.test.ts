@@ -26,10 +26,11 @@ describe("groupListingsByStem", () => {
     ]);
     expect(groups.map((g) => g.key)).toEqual(["stem-b", "stem-a"]);
     const stemA = groups[1];
-    expect(groupTierOrder(stemA)).toEqual(["personal", "remix", "commercial"]);
+    // A by-request tier (business use, #3133) is never offered on a card.
+    expect(groupTierOrder(stemA)).toEqual(["personal", "remix"]);
     // Personal represents the card even when a paid tier was seen first.
     expect(stemA.primary.listingId).toBe("2");
-    expect(stemA.tierListingIds).toEqual({ personal: "2", remix: "1", commercial: "4" });
+    expect(stemA.tierListingIds).toEqual({ personal: "2", remix: "1" });
   });
 
   it("treats a missing license type as personal", () => {

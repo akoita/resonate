@@ -51,7 +51,6 @@ describe("release upload (#3032)", () => {
       moods: ["Chill"],
       releaseDate: "2026-12-22",
       remixPrice: "5",
-      commercialPrice: "25",
       tracks: [
         { title: "Track a", artist: "Aya Lune", isrc: "USRC17607839", explicit: true, featuredArtists: ["Bo", "Cy"], aiDisclosure: { level: "none", facets: [] } },
         { title: "Track b", artist: "Other", explicit: false, featuredArtists: [], aiDisclosure: { level: "none", facets: [] } },

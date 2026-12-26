@@ -868,7 +868,7 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                     <div className="stem-card__metarow">
                                         {(() => {
                                             const pageTiers = groupTierOrder({ tiers: groupTiers });
-                                            const siblingTiers = (["remix", "commercial"] as const).filter(
+                                            const siblingTiers = (["remix"] as const).filter(
                                                 (tier) => !groupTiers[tier] && tierListingIds[tier],
                                             );
                                             if (pageTiers.length + siblingTiers.length <= 1) {
@@ -911,8 +911,8 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                                                             onClick={() => openBuyModal(listing, { licenseType: tier, listingId: tierListingIds[tier]! })}
                                                         >
                                                             {t(LICENSE_LABELS[tier])}
-                                                            {listing.stem?.id && pricingMap[listing.stem.id]?.[tier === "remix" ? "remixLicenseUsd" : "commercialLicenseUsd"] != null
-                                                                ? ` $${pricingMap[listing.stem.id][tier === "remix" ? "remixLicenseUsd" : "commercialLicenseUsd"]}`
+                                                            {listing.stem?.id && pricingMap[listing.stem.id]?.remixLicenseUsd != null
+                                                                ? ` $${pricingMap[listing.stem.id].remixLicenseUsd}`
                                                                 : ""}
                                                         </button>
                                                     ))}
@@ -990,7 +990,6 @@ export function MarketplaceBrowse({ headingLevel = 1 }: MarketplaceBrowseProps =
                     tierPricesUsd={buyModalListing.stemId && pricingMap[buyModalListing.stemId] ? {
                         personal: pricingMap[buyModalListing.stemId].basePlayPriceUsd,
                         remix: pricingMap[buyModalListing.stemId].remixLicenseUsd,
-                        commercial: pricingMap[buyModalListing.stemId].commercialLicenseUsd,
                     } : undefined}
                     isOpen={true}
                     onClose={() => setBuyModalListing(null)}

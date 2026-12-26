@@ -14,12 +14,11 @@ function formatUsd(n: number): string {
 }
 
 /**
- * Inline pill badges showing remix/commercial license prices.
- * Rendered on marketplace listing cards.
- * RFC #310 §1 — surfaces Personal ⊂ Remix ⊂ Commercial hierarchy.
+ * Inline pill badge showing the remix license price.
+ * Rendered on marketplace listing cards. Business use has no fixed price (#3133).
  */
-export function LicenseBadges({ remixLicenseUsd, commercialLicenseUsd }: LicenseBadgesProps) {
-  if (remixLicenseUsd == null && commercialLicenseUsd == null) return null;
+export function LicenseBadges({ remixLicenseUsd }: LicenseBadgesProps) {
+  if (remixLicenseUsd == null) return null;
 
   return (
     <div className="license-badges">
@@ -27,12 +26,6 @@ export function LicenseBadges({ remixLicenseUsd, commercialLicenseUsd }: License
         <span className="license-badge license-badge--remix">
           <span className="license-badge__icon">🔄</span>
           <span className="license-badge__price">{formatUsd(remixLicenseUsd)}</span>
-        </span>
-      )}
-      {commercialLicenseUsd != null && (
-        <span className="license-badge license-badge--commercial">
-          <span className="license-badge__icon">💼</span>
-          <span className="license-badge__price">{formatUsd(commercialLicenseUsd)}</span>
         </span>
       )}
     </div>

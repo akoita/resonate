@@ -105,7 +105,13 @@ buyer and machine-commerce surfaces strict about availability.
 - Marketplace card stem titles and release-page minted-stem chips link to the
   stem detail page (`/stem/:tokenId`), the asset page showing identity,
   active license tiers, preview, and Buy/Remix/List actions (#1145).
-- Sellers choose the listing's license tier (personal / remix / commercial)
+- Business use is by request to the artist (#3133,
+  [Licence requests](license_requests.md)): the Commercial tier is no longer
+  listed, quoted or sold. A listing intent that names it is refused, the
+  indexer stores such a listing as `refused`, it is never relistable, and the
+  owner view offers **Cancel listing** on one that is still open on the chain
+  (`openOnChain`).
+- Sellers choose the listing's license tier (personal / remix)
   when listing (#1141): the stem page "List for Sale" modal has a tier picker
   with per-tier price prefill from the stem's catalog pricing
   (`GET /api/stem-pricing/:stemId`), shared with Mint & List and the batch
@@ -116,7 +122,7 @@ buyer and machine-commerce surfaces strict about availability.
   is a deferred follow-up).
 - The stem pricing panel shows the artist what they keep per licence tier
   (#2599): `GET /api/stem-pricing/split` returns the platform fee and the
-  artist share for personal, remix and commercial sales from the configured
+  artist share for personal and remix sales from the configured
   take-rates (`X402_*_FEE_BPS`, ADR-BM-2), and refuses a take-rate that would
   leave the artist under 85% (ADR-BM-4). The panel shows no numbers when the
   split can't be loaded. A source stem sale has no remixer share; the source
@@ -203,7 +209,7 @@ buyer and machine-commerce surfaces strict about availability.
 1. From a stem chip on your release page choose **Mint & List** (or **List
    for Sale** for a minted stem), select stems for **Batch Mint & List**, or
    open **List for Sale** on the stem page.
-2. Tick Personal, Remix and/or Commercial. Each ticked tier takes a price per
+2. Tick Personal, Remix or both. Each ticked tier takes a price per
    edition (prefilled from the stem's catalog pricing for stablecoin listings)
    and an edition count (default 1). Prices above the release's current price
    limit are flagged inline.
@@ -239,7 +245,8 @@ buyer and machine-commerce surfaces strict about availability.
 - Relisting uses `StemMarketplaceV2.list` through `useRelistMany` and the pure
   planner in `web/src/lib/batchRelist.ts` (#2030); it does not mutate the
   expired listing. The planner groups listings by token with tiers ordered
-  personal → remix → commercial, never splits one token's tiers across chunks,
+  personal → remix (a by-request tier is left out, #3133), never splits one
+  token's tiers across chunks,
   and moves a repeat relist of the same token and tier to a later chunk. Each
   chunk sends one notify per token with the shared transaction hash: a single
   tier uses the single-tier body, several tiers of one token use `tiers[]` with

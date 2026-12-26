@@ -27,7 +27,7 @@ import { foundry, sepolia, baseSepolia } from "viem/chains";
 import { NATIVE_STAKE_TOKEN, type StakeAssetTotal, sumStakesByAsset } from "./stake-totals";
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
-import { isPubliclyPurchasableListing, isSellerStemCreator, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
+import { isListableLicenseTier, isPubliclyPurchasableListing, isSellerStemCreator, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
 import {
   LICENSE_BY_REQUEST_CODE,
   LICENSE_BY_REQUEST_MESSAGE,
@@ -1018,7 +1018,17 @@ export class MetadataController {
       ["expired", "cancelled"].includes(lifecycleStatus) &&
       // A refused listing (fully AI-generated track) cannot be relisted.
       listing.status !== REFUSED_LISTING_STATUS &&
+      // Nor can a tier that is by request only (#3133).
+      isListableLicenseTier(listing.licenseType) &&
       listing.amount > 0n;
+    // A by-request tier listed before #3133 is hidden here but may still be
+    // open on the chain: the seller is offered the cancel action to close it.
+    const openOnChain =
+      includeOwnerFields &&
+      listing.status === REFUSED_LISTING_STATUS &&
+      !isListableLicenseTier(listing.licenseType) &&
+      listing.amount > 0n &&
+      listing.expiresAt.getTime() > Date.now();
 
     return {
       id: listing.id,
@@ -1040,7 +1050,7 @@ export class MetadataController {
       cancelledAt: listing.cancelledAt?.toISOString(),
       durationDays,
       relistable,
-      ...(includeOwnerFields ? { sellerIsCreator } : {}),
+      ...(includeOwnerFields ? { sellerIsCreator, openOnChain } : {}),
       stem: stem
         ? {
           id: stem.id,

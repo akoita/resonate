@@ -44,6 +44,17 @@ describe("asCancelledListing", () => {
     });
   });
 
+  it("lets the owner close a hidden by-request listing that is still open on the chain (#3133)", () => {
+    const hidden = listing({ status: "refused", lifecycleStatus: "cancelled", openOnChain: true });
+    expect(isListingCancellable(hidden)).toBe(true);
+    // Once cancelled it is closed for good: business use is never listed again.
+    expect(asCancelledListing(hidden)).toMatchObject({
+      status: "cancelled",
+      relistable: false,
+      openOnChain: false,
+    });
+  });
+
   it("is not relistable with no editions left or an unreadable amount", () => {
     expect(asCancelledListing(listing({ amount: "0" })).relistable).toBe(false);
     expect(asCancelledListing(listing({ amount: "n/a" })).relistable).toBe(false);
