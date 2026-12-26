@@ -64,7 +64,7 @@ describe("flowOverlap", () => {
 describe("planFlow", () => {
   it("blends gently by default and keeps the facts it used", () => {
     expect(planFlow(input())).toEqual({
-      kind: "blend", style: "gentle", seconds: 4, beats: 8, tempo: "close", key: "same", bpmDelta: 2,
+      kind: "blend", style: "gentle", seconds: 4, beats: 8, tempo: "close", key: "same", byParts: false, bpmDelta: 2,
     });
   });
 
@@ -118,5 +118,28 @@ describe("flowGains", () => {
     }
     expect(flowGains(0)).toEqual({ out: 1, in: 0 });
     expect(flowGains(2).in).toBe(1);
+  });
+});
+
+describe("handover by parts", () => {
+  const withParts = (over: Partial<FlowPlanInput> = {}) => {
+    const base = input(over);
+    return { ...base, from: { ...base.from, hasParts: true } };
+  };
+
+  it("is chosen only in the parts mode, for a track that has parts", () => {
+    expect(planFlow(withParts({ mode: "parts" }))).toMatchObject({ style: "long", byParts: true });
+    expect(planFlow(input({ mode: "parts" }))).toMatchObject({ style: "long", byParts: false });
+    expect(planFlow(withParts({ mode: "long" }))).toMatchObject({ byParts: false });
+    expect(planFlow(withParts({ mode: "gentle" }))).toMatchObject({ byParts: false });
+  });
+
+  it("falls back to a plain blend when the blend is too short for it", () => {
+    const apart = withParts({ mode: "parts" });
+    apart.to = { id: "b", durationSeconds: 180, releaseId: "r2", hasArtistIntro: false, facts: facts(170, "8A") };
+    expect(planFlow(apart)).toMatchObject({ style: "quick", byParts: false });
+    const short = withParts({ mode: "parts" });
+    short.from = { ...short.from, durationSeconds: 46 };
+    expect(planFlow(short)).toMatchObject({ byParts: false });
   });
 });

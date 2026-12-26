@@ -7,7 +7,7 @@ import { FLOW_MODES } from "../../lib/flow/flowMode";
 
 /**
  * The seam under the playing track in a queue: one quiet line saying how it
- * hands over to the next track and why. Opening it shows the three choices
+ * hands over to the next track and why. Opening it shows the choices
  * for what happens between tracks. Renders nothing when no track follows.
  */
 export function FlowSeam() {
@@ -20,9 +20,17 @@ export function FlowSeam() {
   let headline: string;
   const facts: string[] = [];
   if (plan.kind === "blend") {
-    headline = plan.beats !== null
-      ? t("blendBeats", { beats: plan.beats })
-      : t("blendSeconds", { seconds: Math.round(plan.seconds) });
+    if (plan.byParts) {
+      headline = plan.beats !== null
+        ? t("partsBeats", { beats: plan.beats })
+        : t("partsSeconds", { seconds: Math.round(plan.seconds) });
+      facts.push(t("partsFact"));
+    } else {
+      headline = plan.beats !== null
+        ? t("blendBeats", { beats: plan.beats })
+        : t("blendSeconds", { seconds: Math.round(plan.seconds) });
+      if (flowMode === "parts") facts.push(t("partsMissing"));
+    }
     if (plan.tempo === "same") facts.push(t("tempo.same"));
     else if (plan.tempo === "close" && plan.bpmDelta !== null) {
       facts.push(t("tempo.close", { bpm: Math.abs(plan.bpmDelta), direction: plan.bpmDelta > 0 ? "faster" : "slower" }));

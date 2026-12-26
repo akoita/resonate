@@ -1870,7 +1870,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "Play something with at least one track after it.",
               "In the Session dock or the full player, look under the playing track in the queue. One line says what happens next, such as \"Blends into the next track over 8 beats\", and why.",
-              "Select that line and choose Off, Gentle or Long.",
+              "Select that line and choose Off, Gentle, Long or By parts.",
             ],
           },
           {
@@ -1879,6 +1879,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               { term: "Off", description: "The next track starts when this one ends." },
               { term: "Gentle", description: "A short blend of about 4 to 7 seconds. This is the default." },
               { term: "Long", description: "About 8 to 13 seconds when the two tempos and keys suit each other, and a short blend when they don't." },
+              { term: "By parts", description: "Like Long. When the track that is ending has separated parts, its beat and bass leave first and its voice and melody carry over the next track. Other tracks blend as in Long." },
             ],
           },
           {

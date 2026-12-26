@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FlowTail, type FlowAudio } from "./flowTail";
+import { flowPartGain, flowParts, FlowPartsTail, FlowTail, type FlowAudio } from "./flowTail";
 
 /** A stand-in audio element whose clock the test moves by hand. */
 function fakeAudio(over: Partial<FlowAudio> = {}) {
@@ -142,5 +142,87 @@ describe("FlowTail", () => {
     flow.stop();
     expect(tail.el.pause).toHaveBeenCalledTimes(1);
     expect([...tail.listeners.values()].every((set) => set.size === 0)).toBe(true);
+  });
+});
+
+describe("handover by parts", () => {
+  const stems = [
+    { type: "ORIGINAL", uri: "https://audio.test/mix.mp3" },
+    { type: "vocals", uri: "https://audio.test/vocals.mp3" },
+    { type: "drums", uri: "https://audio.test/drums.mp3" },
+    { type: "bass", uri: "https://audio.test/bass.mp3" },
+    { type: "other", uri: "https://audio.test/other.mp3" },
+  ];
+
+  it("uses the separated parts and leaves the full mix out", () => {
+    expect(flowParts(stems)?.map((part) => part.type)).toEqual(["vocals", "drums", "bass", "other"]);
+  });
+
+  it("is a plain blend without parts, with a locked part, or with only one side of the music", () => {
+    expect(flowParts(undefined)).toBeNull();
+    expect(flowParts([stems[0]])).toBeNull();
+    expect(flowParts([...stems.slice(0, 4), { type: "other", uri: "x", isEncrypted: true }])).toBeNull();
+    expect(flowParts([stems[2], stems[3]])).toBeNull(); // beat and bass only
+    expect(flowParts([stems[1], stems[4]])).toBeNull(); // nothing that carries the beat
+  });
+
+  it("takes the beat and bass out first and lets the voice carry to the end", () => {
+    expect(flowPartGain("drums", 0)).toBe(1);
+    expect(flowPartGain("bass", 0.4)).toBeCloseTo(0);
+    expect(flowPartGain("drums", 0.7)).toBeCloseTo(0);
+    expect(flowPartGain("vocals", 0.4)).toBeGreaterThan(0.8);
+    expect(flowPartGain("vocals", 1)).toBeCloseTo(0);
+  });
+
+  async function armedParts() {
+    const main = { currentTime: 90 };
+    const made: ReturnType<typeof fakeAudio>[] = [];
+    const tail = new FlowPartsTail(
+      flowParts(stems)!,
+      main,
+      () => {
+        const audio = fakeAudio();
+        made.push(audio);
+        return audio.el;
+      },
+      () => {},
+    );
+    for (const audio of made) audio.emit("loadedmetadata");
+    await Promise.resolve();
+    return { main, made, tail };
+  }
+
+  it("lines every part up on the player and is ready only when all are", async () => {
+    const { main, made, tail } = await armedParts();
+    expect(made.map((audio) => audio.el.src)).toEqual(stems.slice(1).map((stem) => stem.uri));
+    expect(made.every((audio) => audio.el.currentTime === 90 && audio.el.muted)).toBe(true);
+    expect(tail.ready(main)).toBe(true);
+    made[2].el.currentTime = 90.5;
+    expect(tail.ready(main)).toBe(false);
+  });
+
+  it("fades each part on its own curve and ends when the last part has", async () => {
+    const { made, tail } = await armedParts();
+    for (const audio of made) audio.el.currentTime = 92; // 8 seconds left
+    expect(tail.unmute()).toBe(true);
+    tail.takeOver(1);
+    expect(tail.phase).toBe("fading");
+    for (const audio of made) audio.el.currentTime = 96; // half way
+    expect(tail.fade(1)).toBe(true);
+    const [vocals, drums, bass, other] = made.map((audio) => audio.el.volume);
+    expect(drums).toBeCloseTo(0);
+    expect(bass).toBeCloseTo(0);
+    expect(vocals).toBeCloseTo(Math.SQRT1_2);
+    expect(other).toBeCloseTo(Math.SQRT1_2);
+    for (const audio of made) audio.el.currentTime = 100;
+    expect(tail.fade(1)).toBe(false);
+    expect(tail.phase).toBe("done");
+  });
+
+  it("stops every part", async () => {
+    const { made, tail } = await armedParts();
+    tail.stop();
+    for (const audio of made) expect(audio.el.pause).toHaveBeenCalledTimes(1);
+    expect(tail.phase).toBe("done");
   });
 });
