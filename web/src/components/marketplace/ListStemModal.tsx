@@ -19,6 +19,7 @@ import {
   buildTierNotifyPayload,
   describeTierPlan,
   initialTierDrafts,
+  listableTiersForSource,
   planTierListings,
   TIER_LABELS,
   validateTierDrafts,
@@ -28,11 +29,18 @@ import { TierPicker, useTierDrafts } from "./TierPicker";
 import { sellerNetProceedsLine } from "../../lib/marketplaceProceeds";
 import { NOTIFY_LISTING_DELAYED_MESSAGE, postNotifyListing } from "../../lib/listingTiers";
 import { activeLocale } from "../../i18n/format";
+import type { StemSource } from "../../shared/stemSource";
 
 interface ListStemModalProps {
   tokenId: bigint;
   /** Catalog stem id; enables per-tier price prefill and intent linking. */
   stemId?: string | null;
+  /**
+   * The stem's resolved source when the page knows it. A part separated from
+   * the mix is listed for remix only (#3134); the pricing lookup fills it in
+   * when the page does not.
+   */
+  stemSource?: StemSource | null;
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (txHash: string) => void;
@@ -92,7 +100,7 @@ function useCommittedEditions(input: {
   return result?.key === key ? result.state : { status: "loading" };
 }
 
-export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: ListStemModalProps) {
+export function ListStemModal({ tokenId, stemId, stemSource, isOpen, onClose, onSuccess }: ListStemModalProps) {
   const t = useTranslations("Listing");
   const { balance } = useStemBalance(tokenId);
   const { data: stemData } = useStemData(tokenId);
@@ -122,11 +130,12 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
 
   // Per-tier price defaults from the stem's catalog pricing; they keep
   // following the listing asset and pricing until the seller edits a price.
+  const tiers = listableTiersForSource(stemSource ?? tierPricing?.source);
   const tierDefaults = useMemo(
-    () => initialTierDrafts({ personalPrice: "0.01", asset: listingAsset, pricing: tierPricing }),
-    [listingAsset, tierPricing],
+    () => initialTierDrafts({ personalPrice: "0.01", asset: listingAsset, pricing: tierPricing, tiers }),
+    [listingAsset, tierPricing, tiers],
   );
-  const [drafts, setDrafts] = useTierDrafts(tierDefaults);
+  const [drafts, setDrafts] = useTierDrafts(tierDefaults, tiers);
 
   const seller = smartAccountAddress || address;
   const committed = useCommittedEditions({ stemId, tokenId, seller, enabled: isOpen });
@@ -137,7 +146,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
 
   if (!isOpen) return null;
 
-  const validated = validateTierDrafts(drafts, { asset: listingAsset });
+  const validated = validateTierDrafts(drafts, { asset: listingAsset, tiers });
   const committedAmount = committedEditionsForPlan({
     status: committed.status,
     amount: committed.status === "ok" ? committed.amount : undefined,
@@ -277,6 +286,7 @@ export function ListStemModal({ tokenId, stemId, isOpen, onClose, onSuccess }: L
             priceStep={listingStep}
             idPrefix={`list-${tokenId.toString()}`}
             disabled={pending}
+            tiers={tiers}
             summary={planSummary}
           />
           {committedNote && (

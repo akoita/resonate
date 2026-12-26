@@ -54,6 +54,12 @@ export type CollectionStemLicenseFields = {
   activeListingId?: string | null;
   /** Released, or held until the withdrawal period ends (#1776). Null for a stem that is only listed. */
   delivery?: { state: "released" } | { state: "held"; availableAt: string } | null;
+  /**
+   * False when no purchase of the stem carries its file: a part separated
+   * from the mix, licensed for Remix Studio (#3134). Absent on a stem that is
+   * only listed, and on answers from before the field existed.
+   */
+  deliversFile?: boolean;
 };
 
 /** Merging two views of one stem: delivered if either is, else the earlier release date. */
@@ -65,6 +71,13 @@ export function mergeStemDelivery(
   if (!b) return a;
   if (a.state === "released" || b.state === "released") return { state: "released" };
   return a.availableAt <= b.availableAt ? a : b;
+}
+
+/** Unknown on both sides stays unknown; a file on either side wins. */
+export function mergeDeliversFile(a: boolean | undefined, b: boolean | undefined): boolean | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return a || b;
 }
 
 /**
@@ -89,6 +102,8 @@ export function mergeCollectionStem<T extends CollectionStemLicenseFields>(
     licenseType: higherLicenseTier(existingTier, incomingTier),
     holding,
     delivery: mergeStemDelivery(existing.delivery, incoming.delivery),
+    // The file comes with the stem when either address bought it with one.
+    deliversFile: mergeDeliversFile(existing.deliversFile, incoming.deliversFile),
     activeListingId: incoming.activeListingId ?? existing.activeListingId,
   };
 }

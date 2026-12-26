@@ -22,6 +22,29 @@ describe("TierPicker", () => {
     expect(html).toContain("A remix license is what unlocks Remix Studio for this stem.");
   });
 
+  it("offers a part separated from the mix for remix only, and says why (#3134)", () => {
+    const tiers = ["remix"] as const;
+    const drafts = initialTierDrafts({ personalPrice: "1", asset: null, tiers });
+    const html = renderToStaticMarkup(
+      <TierPicker
+        value={drafts}
+        onChange={() => {}}
+        assetSymbol="USDC"
+        priceStep="0.000001"
+        idPrefix="t"
+        tiers={tiers}
+      />,
+    );
+    expect(html).toContain("Remix License");
+    expect(html).not.toContain("Personal (NFT)");
+    expect(html).not.toContain('id="t-personal-price"');
+    expect(html).toContain('id="t-remix-price"');
+    expect(html).toContain("separated from the mix, so it is listed for remix only");
+    expect(html).toContain("upload the official stem");
+    // One possible tier is not a choice: its box is ticked and locked.
+    expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""[^>]*checked=""|<input[^>]*type="checkbox"[^>]*checked=""[^>]*disabled=""/);
+  });
+
   it("renders inline validation errors and the plan summary", () => {
     const drafts = initialTierDrafts({ personalPrice: "0", asset: null });
     drafts.personal = { ...drafts.personal, amount: "0" };

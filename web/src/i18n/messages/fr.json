@@ -2593,7 +2593,7 @@
       "replaced": "{count, plural, one {Elle remplace l’ancienne partie officielle} other {Elles remplacent les anciennes parties officielles}} du même type.",
       "kept": "{count, plural, one {Votre partie officielle {list} reste} other {Vos parties officielles {list} restent}} en vente."
     },
-    "withdrawBody": "Votre partie officielle {type} de « {trackTitle} » n’est plus en vente. Les acheteurs qui ont déjà une licence gardent leurs fichiers. Le stem {type} séparé (IA), si le titre en a un, reste en vente. Vous pouvez importer une nouvelle partie officielle à tout moment. Une partie déjà créée en NFT ne peut pas être retirée."
+    "withdrawBody": "Votre partie officielle {type} de « {trackTitle} » n’est plus en vente. Les acheteurs qui ont déjà une licence gardent leurs fichiers. Le stem {type} séparé (IA), si le titre en a un, reste proposé en licence remix. Vous pouvez importer une nouvelle partie officielle à tout moment. Une partie déjà créée en NFT ne peut pas être retirée."
   },
   "PayoutSplit": {
     "personal": "Personnelle (par écoute)",
@@ -2629,7 +2629,8 @@
     "businessLink": "Voir les demandes",
     "duration": "Durée de l’annonce",
     "saving": "Enregistrement…",
-    "save": "Enregistrer les prix"
+    "save": "Enregistrer les prix",
+    "separatedNoFile": "Non vendu comme fichier. Licence remix uniquement."
   },
   "TrackAbout": {
     "title": "À propos de ce titre",
@@ -2958,7 +2959,9 @@
       "requestedBody": "Nous avons enregistré votre demande et vous avons envoyé une confirmation. Vous pouvez télécharger maintenant."
     },
     "redirecting": "Ouverture de la bibliothèque…",
-    "stemsNotOnSale": "Un stem est une partie d’un morceau, comme la batterie ou la voix. Les stems ne sont pas encore en vente, mais vous pouvez déjà écouter les parties de la plupart des morceaux dans le lecteur."
+    "stemsNotOnSale": "Un stem est une partie d’un morceau, comme la batterie ou la voix. Les stems ne sont pas encore en vente, mais vous pouvez déjà écouter les parties de la plupart des morceaux dans le lecteur.",
+    "noFile": "Sans fichier",
+    "noFileHint": "Cette licence permet d’utiliser la partie dans Remix Studio. Les parties séparées ne sont pas livrées en téléchargement."
   },
   "AddToPlaylist": {
     "already": "Déjà dans la playlist",
@@ -4948,7 +4951,8 @@
       "sold": "vendue",
       "cancelled": "annulée",
       "stale": "obsolète"
-    }
+    },
+    "separatedPersonalOpen": "Une partie séparée n’est plus vendue en usage personnel : cette annonce est masquée sur Resonate. Elle reste ouverte sur la blockchain : annulez-la pour la fermer."
   },
   "Settings": {
     "section": {
@@ -7184,7 +7188,8 @@
     },
     "price": "Prix",
     "feeIncluded": "Frais de plateforme (inclus)",
-    "quoteUnavailable": "Détails du devis indisponibles"
+    "quoteUnavailable": "Détails du devis indisponibles",
+    "separatedNoFile": "Cette partie a été séparée du mix. La licence permet de l’utiliser dans Remix Studio ; elle n’inclut pas de fichier à télécharger."
   },
   "Marketplace": {
     "license": {
@@ -7288,7 +7293,8 @@
       "lead": "Proposez un ou plusieurs niveaux. Chaque niveau est une annonce à part, avec son prix et son nombre d’exemplaires ; les acheteurs obtiennent les droits du niveau qu’ils achètent.",
       "perEdition": "{assetSymbol} par exemplaire",
       "editions": "Exemplaires",
-      "remixNote": "C’est la licence remix qui donne accès à Remix Studio pour ce stem."
+      "remixNote": "C’est la licence remix qui donne accès à Remix Studio pour ce stem.",
+      "separatedNote": "Cette partie a été séparée du mix : elle est proposée uniquement en licence remix. Les acheteurs l’utilisent dans Remix Studio et ne reçoivent pas de fichier. Pour vendre un stem en usage personnel, importez le stem officiel."
     },
     "stemTypeName": "{type, select, vocals {voix} drums {batterie} bass {basse} melody {mélodie} guitar {guitare} piano {piano} other {autre}}"
   },
@@ -7591,7 +7597,8 @@
       "lead": "Les droits que l’on peut acheter pour ce stem en ce moment.",
       "default": "par défaut",
       "listed": "En vente",
-      "notListed": "Pas en vente"
+      "notListed": "Pas en vente",
+      "separatedNoFile": "Cette partie a été séparée du mix. Elle est proposée en licence pour Remix Studio et n’est pas vendue comme fichier. Les stems officiels, quand l’artiste les importe, peuvent être achetés comme fichiers."
     },
     "hero": {
       "typeStem": "Stem {key, select, vocals {voix} drums {batterie} bass {basse} piano {piano} guitar {guitare} melody {mélodie} other {{type}}}",
@@ -8320,7 +8327,10 @@
       "unknown": "Inconnu",
       "failedLabel": "Échec",
       "retry": "Réessayer les échecs ({failedCount})",
-      "close": "Fermer"
+      "close": "Fermer",
+      "separatedOnly": "Ces parties ont été séparées du mix : elles sont proposées uniquement en licence remix. Les acheteurs les utilisent dans Remix Studio et ne reçoivent pas de fichier.",
+      "separatedMixed": "Les parties séparées du mix sont proposées uniquement en licence remix. Les stems officiels prennent chaque niveau choisi.",
+      "separatedNeedsRemix": "Les parties séparées du mix sont proposées uniquement en licence remix. Ajoutez le niveau Remix ou retirez ces parties."
     },
     "plan": {
       "mint": "Crée {editions, plural, one {# exemplaire} other {# exemplaires}} et met en vente {tiers, plural, one {# niveau de licence} other {# niveaux de licence}} en une seule confirmation.",

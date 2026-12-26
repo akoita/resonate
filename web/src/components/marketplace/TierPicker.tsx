@@ -22,7 +22,11 @@ type TierDraftState = {
  * pricing, listing asset) until the seller edits a price. Pass memoized
  * defaults; their selection and edition counts seed the initial state.
  */
-export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDrafts) => void] {
+export function useTierDrafts(
+  defaults: TierDrafts,
+  /** Tiers this stem can be listed under; both when omitted. */
+  tiers: readonly ListableTier[] = TIER_ORDER,
+): [TierDrafts, (next: TierDrafts) => void] {
   const [state, setState] = useState<TierDraftState>(() => ({
     selected: {
       personal: defaults.personal.selected,
@@ -36,8 +40,12 @@ export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDra
   }));
 
   const drafts = useMemo<TierDrafts>(() => {
+    // A tier the stem cannot be listed under is never selected, and a single
+    // possible tier is always selected: there is nothing to choose.
+    const selected = (tier: ListableTier) =>
+      tiers.includes(tier) && (tiers.length === 1 || state.selected[tier]);
     const draftFor = (tier: ListableTier) => ({
-      selected: state.selected[tier],
+      selected: selected(tier),
       amount: state.amount[tier],
       price: state.price[tier] ?? defaults[tier].price,
     });
@@ -45,7 +53,7 @@ export function useTierDrafts(defaults: TierDrafts): [TierDrafts, (next: TierDra
       personal: draftFor("personal"),
       remix: draftFor("remix"),
     };
-  }, [defaults, state]);
+  }, [defaults, state, tiers]);
 
   const setDrafts = useCallback(
     (next: TierDrafts) => {
@@ -88,6 +96,13 @@ interface TierPickerProps {
   disabled?: boolean;
   /** Plan summary rendered under the tiers (e.g. editions to mint). */
   summary?: ReactNode;
+  /**
+   * Tiers this stem can be listed under; both when omitted. A part separated
+   * from the mix is listed for remix only (#3134).
+   */
+  tiers?: readonly ListableTier[];
+  /** Shown when Personal is not offered; defaults to the single-stem wording. */
+  personalUnavailableNote?: ReactNode;
 }
 
 /**
@@ -106,6 +121,8 @@ export function TierPicker({
   idPrefix = "tier",
   disabled = false,
   summary,
+  tiers = TIER_ORDER,
+  personalUnavailableNote,
 }: TierPickerProps) {
   const t = useTranslations("Marketplace");
   const update = (tier: ListableTier, patch: Partial<TierDrafts[ListableTier]>) => {
@@ -118,7 +135,12 @@ export function TierPicker({
       <p className="text-xs text-zinc-500">
         {t("tiers.lead")}
       </p>
-      {TIER_ORDER.map((tier) => {
+      {!tiers.includes("personal") && (
+        <p className="tier-picker__note text-xs text-zinc-300 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3">
+          {personalUnavailableNote ?? t("tiers.separatedNote")}
+        </p>
+      )}
+      {tiers.map((tier) => {
         const option = LICENSE_OPTIONS.find((o) => o.type === tier);
         const draft = value[tier];
         const tierErrors = errors?.[tier];
@@ -138,6 +160,8 @@ export function TierPicker({
                 type="checkbox"
                 className="mt-1"
                 checked={draft.selected}
+                // A single possible tier is not a choice.
+                disabled={tiers.length === 1}
                 onChange={(e) => update(tier, { selected: e.target.checked })}
               />
               <span className="flex-1">

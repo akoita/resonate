@@ -294,13 +294,16 @@ export function BuyModal({
     () => Boolean(
       x402Config?.enabled &&
       stemId &&
+      // A part separated from the mix is not sold as a file (#3134): its
+      // licence is bought from its listing, never as an x402 download.
+      stemSource !== "separated" &&
       listing &&
       x402Config.contractSettlementEnabled &&
       x402Asset?.address &&
       listing.paymentToken.toLowerCase() === x402Asset.address.toLowerCase() &&
       chainId === x402Config.chainId,
     ),
-    [chainId, listing, stemId, x402Asset?.address, x402Config],
+    [chainId, listing, stemId, stemSource, x402Asset?.address, x402Config],
   );
   const x402AvailableForSelectedLicense = x402Available && selectedLicense === "personal";
   const activePaymentMethod = x402AvailableForSelectedLicense ? paymentMethod : "onchain";
@@ -761,6 +764,9 @@ export function BuyModal({
                 <strong>{t("licenseLine", { license: selectedLicense })}</strong>{" "}
                 {LICENSE_PLAIN_TERMS[selectedLicense]}
               </p>
+              {stemSource === "separated" && (
+                <p data-testid="buy-modal-no-file">{t("separatedNoFile")}</p>
+              )}
             </div>
 
             {/* License Terms Preview */}

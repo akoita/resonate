@@ -3702,7 +3702,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           {
             kind: "definitions",
             items: [
-              { term: "Personal", description: "Listen and enjoy the stem for your own private use." },
+              { term: "Personal", description: "Listen and enjoy the stem for your own private use. Offered for Official stems only." },
               { term: "Remix", description: "Use the stem to create a remix — this is the tier that unlocks Remix Studio for that stem." },
               { term: "Business use", description: "Adverts, films, brands and other business uses have no fixed price. Choose Ask the artist at checkout or on the stem's page. See Business use: ask the artist." },
             ],
@@ -3746,13 +3746,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Every stem shows where its audio comes from: on its card, its page, the checkout and your receipt, next to the license and what it lets you do. You pay for the license; the file is how it's delivered.",
+            text: "Every stem shows where its audio comes from: on its card, its page, the checkout and your receipt. The source decides what you can buy.",
           },
           {
             kind: "definitions",
             items: [
-              { term: "Official", description: "The artist's own parts, uploaded as lossless WAV or FLAC and aligned with the published track. You receive the lossless file." },
-              { term: "Separated (AI)", description: "Resonate separated the stem from the published track with an AI model, named in the badge's tooltip, and delivers it as an MP3 (320 kbps)." },
+              { term: "Official", description: "The artist's own parts, uploaded as lossless WAV or FLAC and aligned with the published track. Buy it for personal use or for remix: you receive the lossless file." },
+              { term: "Separated (AI)", description: "Resonate separated the stem from the published track with an AI model, named in the badge's tooltip. It is licensed for remix only: you use it in Remix Studio, and there is no file to download." },
             ],
           },
           {
@@ -3761,16 +3761,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Use the source filter in Browse stems, or ask for official stems in a crate request, to see one kind only.",
               "Artists price the two kinds separately, so the same part can cost different amounts.",
               "An artist may offer official parts for only some stems, so a track can have an Official bass next to Separated (AI) drums.",
+              "Bought a Separated (AI) stem as a download before? You keep it: the file stays in Library › Stems.",
             ],
           },
           {
             kind: "figure",
             figure: {
               src: `${SHOT}/stem-source-badges.png`,
-              alt: "Browse stems with the source menu set to All sources. Three stem cards: Golden Road Vocals marked Official at 6 USDC, the same vocals marked Separated (AI) at 3 USDC, and Golden Road Bass marked Official at 4 USDC.",
-              caption: "The same vocals part sold twice: as Official from the artist's own lossless file, and as Separated (AI). The source menu shows only one kind. Sample listings.",
-              width: 1103,
-              height: 622,
+              alt: "Browse stems with the source menu set to All sources. Three stem cards: Golden Road Vocals marked Official with a Personal license at 6 USDC, the same vocals marked Separated (AI) with a Remix license at 5 USDC, and Golden Road Bass marked Official at 4 USDC.",
+              caption: "The same vocals part offered twice: as Official, the artist's own lossless file, and as Separated (AI), licensed for remix only. The source menu shows only one kind. Sample listings.",
+              width: 1107,
+              height: 625,
               source: LOCAL,
             },
           },
@@ -3796,7 +3797,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "table",
             columns: ["Checkout", "Licenses", "You get"],
             rows: [
-              ["Quick checkout", "Personal only", "The file right away."],
+              ["Quick checkout", "Personal only, so Official stems", "The file right away."],
               ["Standard checkout", "Every license", "The stem in your library."],
             ],
           },
@@ -3815,6 +3816,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             items: [
               "The confirmation offers View in your library, plus Open in Remix Studio for a Remix license. Done closes it.",
               "A Quick checkout purchase shows there once recorded through the marketplace; otherwise you get the file and a receipt to keep.",
+              "A Separated (AI) stem shows a No file badge: its license is for Remix Studio, and it has nothing to download.",
             ],
           },
           {
@@ -3980,7 +3982,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "steps",
             items: [
               "From a stem on one of your releases, choose Mint & list (or List for sale on a stem you already minted). To list several stems of a release at once, select them and use batch Mint & list.",
-              "Tick each license tier you want to offer: personal, remix, or both.",
+              "Tick each license tier you want to offer: personal, remix, or both. A Separated (AI) stem offers remix only.",
               "For each tier, set the price per edition (prefilled from your catalog price when available) and how many editions to offer.",
               "Check the summary line, then confirm once. One confirmation creates every tier's listing.",
             ],
@@ -3993,6 +3995,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "list",
             items: [
               "Editions already offered in your other active listings of that stem don't count as free.",
+              "In a batch, Official stems take every tier you tick and Separated (AI) stems take Remix only.",
+              "A Personal listing of a Separated (AI) stem made earlier is hidden. If it is still open on the chain, Manage listings shows a note with Cancel listing to close it.",
             ],
           },
           {
@@ -4087,7 +4091,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           {
             kind: "paragraph",
-            text: "Resonate separates every stem from your published track with an AI model, and shows those as Separated (AI). If you have the real parts, upload them as official stems on your release page: buyers see them as Official and receive your lossless files.",
+            text: "Resonate separates every stem from your published track with an AI model, and shows those as Separated (AI). If you have the real parts, upload them as official stems on your release page.",
+          },
+          {
+            kind: "table",
+            columns: ["Stem", "You can sell", "The buyer gets"],
+            rows: [
+              ["Official", "Personal and Remix", "Your lossless file."],
+              ["Separated (AI)", "Remix only", "Use in Remix Studio. No file."],
+            ],
           },
           {
             kind: "steps",
@@ -4098,7 +4110,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Resonate checks each part: its length against the track, that it isn't silent or louder than the whole track, and that its loudness over time follows the track's.",
               "Uploading every part the track is sold with? They must also add up to the published track.",
               "It names the part to fix in plain words, such as the wrong length or a fraction of a second late. Nothing is saved until every part passes.",
-              "Price your Official and Separated (AI) stems separately in the stem prices below. Resonate sets no minimum price.",
+              "Price your Official and Separated (AI) stems separately in the stem prices below. A Separated (AI) stem has a remix price only. Resonate sets no minimum price.",
               "Under the prices, What you keep from each sale shows your share and the platform fee for each licence (per play, Remix) at the prices you set. You always keep at least 85% of a sale of your own stem.",
             ],
           },
@@ -4129,7 +4141,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Withdrawing a part",
-            text: "To take an official part off sale without uploading a new one, press the × on its chip in Official stems and confirm. Buyers who already licensed it keep their files, and a Separated (AI) stem of the same part stays on sale. A part that has been minted cannot be withdrawn.",
+            text: "To take an official part off sale without uploading a new one, press the × on its chip in Official stems and confirm. Buyers who already licensed it keep their files, and a Separated (AI) stem of the same part stays licensed for remix. A part that has been minted cannot be withdrawn.",
           },
           {
             kind: "callout",

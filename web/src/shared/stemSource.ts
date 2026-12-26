@@ -14,7 +14,8 @@ export const STEM_SOURCE_LABELS: Record<StemSource, string> = {
 
 export const STEM_SOURCE_DESCRIPTIONS: Record<StemSource, string> = {
   official: "Lossless audio uploaded by the artist, aligned with the published mix.",
-  separated: "Separated from the published mix by an AI model and delivered as MP3 320 kbps or FLAC.",
+  // Not sold as a file (#3134): the part serves the mixer and Remix Studio.
+  separated: "Separated from the published mix by an AI model. Used in the mixer and Remix Studio, not sold as a file.",
 };
 
 /** The file extension of a downloaded stem, from the type the server sent; MP3 when unknown. */

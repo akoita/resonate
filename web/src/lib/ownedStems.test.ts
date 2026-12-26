@@ -7,6 +7,7 @@ import {
   isStemLicenseTier,
   matchesStemLicenseFilter,
   mergeCollectionStem,
+  mergeDeliversFile,
   PURCHASED_STEMS_HREF,
 } from "./ownedStems";
 
@@ -59,6 +60,20 @@ describe("mergeCollectionStem (#2042)", () => {
     expect(merged.licenseType).toBe("commercial");
     expect(merged.activeListingId).toBe("42");
     expect(mergeCollectionStem(listed, bought).activeListingId).toBe("42");
+  });
+
+  it("keeps the file when either address bought the stem with one (#3134)", () => {
+    type Row = { id: string; licenseType: string; holding: "purchased"; deliversFile?: boolean };
+    const noFile: Row = { id: "s1", licenseType: "remix", holding: "purchased", deliversFile: false };
+    const withFile: Row = { id: "s1", licenseType: "personal", holding: "purchased", deliversFile: true };
+    expect(mergeCollectionStem(noFile, withFile).deliversFile).toBe(true);
+    expect(mergeCollectionStem(withFile, noFile).deliversFile).toBe(true);
+    expect(mergeCollectionStem(noFile, { ...noFile }).deliversFile).toBe(false);
+    // An answer without the field says nothing: the other side decides.
+    const unknown: Row = { id: "s1", licenseType: "remix", holding: "purchased" };
+    expect(mergeCollectionStem(unknown, noFile).deliversFile).toBe(false);
+    expect(mergeCollectionStem(unknown, { ...unknown }).deliversFile).toBeUndefined();
+    expect(mergeDeliversFile(undefined, true)).toBe(true);
   });
 
   it("keeps a listed-only stem without a license", () => {

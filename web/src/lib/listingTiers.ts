@@ -11,6 +11,8 @@ import type { LicenseType } from "../components/marketplace/LicenseTypeSelector"
 export type StemTierPricing = {
   remixLicenseUsd?: number | null;
   commercialLicenseUsd?: number | null;
+  /** The stem's resolved source, when the pricing lookup returned it (#3134). */
+  source?: "official" | "separated" | null;
 };
 
 /**

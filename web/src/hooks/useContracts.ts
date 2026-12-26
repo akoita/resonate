@@ -51,6 +51,8 @@ import {
   buildListTiersCalls,
   buildTierNotifyPayload,
   listingIdsFromReceipt,
+  SEPARATED_NEEDS_REMIX_MESSAGE,
+  tiersForStemSource,
   type ListTiersPlan,
   type PlannedTierListing,
 } from "../lib/multiTierListing";
@@ -1918,6 +1920,11 @@ export function useMintAndListStem() {
 export interface BatchStemItem {
   stemId: string;
   stemType: string;
+  /**
+   * The stem's resolved source. A part separated from the mix is listed for
+   * remix only, so it skips the Personal tier of the batch (#3134).
+   */
+  source?: "official" | "separated" | null;
   trackTitle: string;
   metadataUri?: string;
 }
@@ -1984,7 +1991,14 @@ export function useBatchMintAndList() {
             amount: BigInt(1),
             ordinal: 0,
           }];
-      const editionsPerStem = tiers.reduce((sum, tier) => sum + tier.amount, BigInt(0));
+      // Each stem lists the chosen tiers it can carry (#3134).
+      const tiersByStem = stems.map((stem) => tiersForStemSource(tiers, stem.source));
+      if (tiersByStem.some((stemTiers) => stemTiers.length === 0)) {
+        throw new Error(SEPARATED_NEEDS_REMIX_MESSAGE);
+      }
+      const editionsByStem = tiersByStem.map((stemTiers) =>
+        stemTiers.reduce((sum, tier) => sum + tier.amount, BigInt(0)),
+      );
 
       // Initialize all stems as pending
       const initialResults: BatchStemResult[] = stems.map(s => ({
@@ -2007,12 +2021,12 @@ export function useBatchMintAndList() {
         // 1. Build approval + N×2 calls array
         const calls: { to: Address; data: Hex | ((addr: Address) => Hex); value?: bigint }[] = [];
         const { authorizations } = await createBatchStemMintAuthorizations(token, {
-          authorizations: stems.map((stem) => ({
+          authorizations: stems.map((stem, index) => ({
             stemId: stem.stemId,
             chainId,
             minterAddress: callerAddress,
             to: callerAddress,
-            amount: editionsPerStem.toString(),
+            amount: editionsByStem[index].toString(),
             royaltyReceiver: callerAddress,
             royaltyBps: 500,
             remixable: true,
@@ -2062,7 +2076,7 @@ export function useBatchMintAndList() {
 
           // List call(s): one listLastMint per license tier
           calls.push(
-            ...buildListLastMintTierCalls(tiers, {
+            ...buildListLastMintTierCalls(tiersByStem[i], {
               paymentToken,
               durationSeconds,
               releaseProtectionId: authorization.protectionId,
@@ -2139,7 +2153,7 @@ export function useBatchMintAndList() {
               durationSeconds,
               transactionHash: hash,
               stemId: stems[i].stemId,
-              tiers,
+              tiers: tiersByStem[i],
               listingIds: listingIdsFromReceipt(
                 receiptLogs,
                 tokenId,

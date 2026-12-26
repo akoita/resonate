@@ -365,6 +365,7 @@ const CAMPAIGNS = [
 
 // ── Sample marketplace listings ──────────────────────────────────────────
 
+// A part separated from the mix is listed for remix only (#3134).
 const STEMS = [
   {
     id: "guide-stem-golden-road-vocals", title: "Vocals Stem", type: "vocals", track: "Golden Road", artist: "Nadia Okoro",
@@ -376,7 +377,7 @@ const STEMS = [
   },
   {
     id: "guide-stem-signal-fire-bass", title: "Bass Stem", type: "bass", track: "Signal Fire", artist: "Night Courier",
-    genre: "Electronic", hue: 318, source: "separated", separationModel: "demucs-htdemucs", tiers: { personal: 1.5 }, left: 100,
+    genre: "Electronic", hue: 318, source: "separated", separationModel: "demucs-htdemucs", tiers: { remix: 6 }, left: 100,
   },
   {
     id: "guide-stem-kora-sunrise-melody", title: "Melody Stem", type: "melody", track: "Kora Sunrise", artist: "Amara Sol",
@@ -384,7 +385,7 @@ const STEMS = [
   },
   {
     id: "guide-stem-dune-radio-guitar", title: "Guitar Stem", type: "guitar", track: "Dune Radio", artist: "Nadia Okoro",
-    genre: "World Music", hue: 340, source: "separated", separationModel: "demucs-htdemucs", tiers: { personal: 2, remix: 9 }, left: 60,
+    genre: "World Music", hue: 340, source: "separated", separationModel: "demucs-htdemucs", tiers: { remix: 9 }, left: 60,
   },
   {
     id: "guide-stem-quiet-harbour-piano", title: "Piano Stem", type: "piano", track: "Quiet Harbour", artist: "Hana Mori",
