@@ -97,10 +97,10 @@ rules.
 - **Workers start from `__filename`.** Start worker threads with
   `new Worker(__filename, ...)`. The ts-node bootstrap (`eval: true`) is only
   for Node running `.ts` sources (Jest, ts-node), never under Bun.
-- **Dependencies that hide a `require`.** `@lighthouse-web3/kavach` calls
-  `eval("require")("bls-eth-wasm")`. `build:aot` passes
-  `node_modules/bls-eth-wasm/src/index.js` as an extra entry point so the
-  executable contains it. Add any similar package the same way.
+- **Dependencies that hide a `require`.** A package that calls
+  `eval("require")("some-package")` hides that module from the compiler. Pass
+  the hidden module's entry file to `bun compile` as an extra entry point in
+  `build:aot` so the executable contains it. No current dependency needs this.
 - **Files read at run time** (assets, fixtures) are not embedded. The runtime
   image copies them to `/app`, where the code already looks for them.
 - **Same platform.** AOT does not cross-compile. Build on linux x64 for the

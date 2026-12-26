@@ -77,8 +77,6 @@ function createMockConfig(overrides: Partial<X402Config> = {}): X402Config {
     network: 'eip155:84532',
     chainId: 84532,
     rpcUrl: 'https://sepolia.base.org',
-    contractSettlementEnabled: false,
-    settlementPrivateKey: null,
     licensePricing,
     resolveLicenseAmountUsd: (pricing: any, licenseType: string) => {
       if (licenseType === 'remix') return pricing?.remixLicenseUsd ?? licensePricing.remix.amountUsd;
@@ -288,154 +286,6 @@ describe('X402Controller', () => {
       }),
     });
     expect(global.fetch).not.toHaveBeenCalled();
-  });
-
-  it('marks listed x402 receipts contract-backed after marketplace settlement succeeds', async () => {
-    prisma.stem.findUnique.mockResolvedValue({
-      isCurrent: true,
-      id: 'stem_backed',
-      type: 'bass',
-      title: 'Backed Bass',
-      uri: 'https://example.com/backed.mp3',
-      encryptionMetadata: null,
-      nftMint: { tokenId: BigInt(77) },
-      track: {
-        id: 'track_1',
-        title: 'Backed Track',
-        release: {
-          id: 'release_1',
-          title: 'Backed Release',
-          primaryArtist: 'Koita',
-        },
-      },
-    });
-    prisma.stemListing.findFirst.mockResolvedValue({
-      id: 'listing_row_backed',
-      listingId: BigInt(841),
-      tokenId: BigInt(77),
-      chainId: 84532,
-      contractAddress: '0x3333333333333333333333333333333333333333',
-      pricePerUnit: '125000',
-      paymentToken: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-    });
-    prisma.stemPricing.findUnique.mockResolvedValue({
-      basePlayPriceUsd: 0.05,
-    });
-
-    const controller = new X402Controller(
-      createMockConfig({ contractSettlementEnabled: true }),
-      encryptionService as any,
-    );
-    jest.spyOn(controller as any, 'executeMarketplaceSettlement').mockResolvedValue({
-      transactionHash: `0x${'c'.repeat(64)}`,
-      eventName: 'Sold',
-    });
-    const req: any = {
-      headers: {
-        'payment-signature': 'proof-backed',
-        'x-resonate-buyer': '0x1111111111111111111111111111111111111111',
-      },
-      query: {},
-    };
-    const res = createMockRes();
-
-    await controller.downloadWithPayment('stem_backed', req, res);
-
-    const decodedReceipt = JSON.parse(
-      Buffer.from(res.headers['X-Resonate-Receipt'], 'base64url').toString(
-        'utf8',
-      ),
-    );
-
-    expect(decodedReceipt.payment.amount).toBe('0.125');
-    expect(decodedReceipt.settlement).toEqual(expect.objectContaining({
-      status: 'contract_backed',
-      entitlement: 'marketplace_purchase',
-      listingId: '841',
-      transactionHash: `0x${'c'.repeat(64)}`,
-      eventName: 'Sold',
-    }));
-    expect(res.headers['X-Resonate-Settlement-Status']).toBe('contract_backed');
-    expect(res.body).toBeInstanceOf(Buffer);
-    expect(prisma.x402Settlement.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        stemId: 'stem_backed',
-        listingId: 'listing_row_backed',
-        payerAddress: '0x1111111111111111111111111111111111111111',
-        contractSettlementStatus: 'contract_backed',
-        contractSettlementTxHash: `0x${'c'.repeat(64)}`,
-        contractSettlementEventName: 'Sold',
-        settlementAmountUnits: '125000',
-      }),
-    });
-  });
-
-  it('records failed contract settlement and does not serve audio', async () => {
-    prisma.stem.findUnique.mockResolvedValue({
-      isCurrent: true,
-      id: 'stem_failed',
-      type: 'drums',
-      title: 'Failed Drums',
-      uri: 'https://example.com/failed.mp3',
-      encryptionMetadata: null,
-      nftMint: { tokenId: BigInt(77) },
-      track: {
-        id: 'track_1',
-        title: 'Failed Track',
-        release: {
-          id: 'release_1',
-          title: 'Failed Release',
-          primaryArtist: 'Koita',
-        },
-      },
-    });
-    prisma.stemListing.findFirst.mockResolvedValue({
-      id: 'listing_row_failed',
-      listingId: BigInt(842),
-      tokenId: BigInt(77),
-      chainId: 84532,
-      contractAddress: '0x3333333333333333333333333333333333333333',
-      pricePerUnit: '50000',
-      paymentToken: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-    });
-    prisma.stemPricing.findUnique.mockResolvedValue({
-      basePlayPriceUsd: 0.05,
-    });
-
-    const controller = new X402Controller(
-      createMockConfig({ contractSettlementEnabled: true }),
-      encryptionService as any,
-    );
-    jest.spyOn(controller as any, 'executeMarketplaceSettlement').mockRejectedValue(
-      new Error('buyFor reverted'),
-    );
-    const req: any = {
-      headers: {
-        'payment-signature': 'proof-failed',
-        'x-resonate-buyer': '0x1111111111111111111111111111111111111111',
-      },
-      query: {},
-    };
-    const res = createMockRes();
-
-    await controller.downloadWithPayment('stem_failed', req, res);
-
-    expect(res.statusCode).toBe(502);
-    expect(res.body.error).toBe('Contract settlement failed');
-    expect(res.body.settlement).toEqual(expect.objectContaining({
-      status: 'contract_failed',
-      reason: 'buyFor reverted',
-    }));
-    expect(global.fetch).not.toHaveBeenCalled();
-    expect(prisma.contractEvent.create).not.toHaveBeenCalled();
-    expect(prisma.x402Settlement.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        stemId: 'stem_failed',
-        status: 'contract_settlement_failed',
-        contractSettlementStatus: 'contract_failed',
-        contractSettlementReason: 'buyFor reverted',
-      }),
-    });
   });
 
   it('reuses an existing x402 settlement for same-stem payment retries', async () => {
@@ -996,32 +846,19 @@ describe('X402Controller', () => {
     });
   });
 
-  it('uses the active listing total for exact verification and ignores forged quote fields', async () => {
+  it('uses the server-authored price for exact verification and ignores forged quote fields', async () => {
     const payer = '0x1111111111111111111111111111111111111111';
     const payTo = '0x2222222222222222222222222222222222222222';
     const asset = '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
-    const marketplace = '0x3333333333333333333333333333333333333333';
     const txHash = `0x${'c'.repeat(64)}`;
-    prisma.stemPricing.findUnique.mockResolvedValue({ basePlayPriceUsd: 0.05 });
-    prisma.stemListing.findFirst.mockResolvedValue({
-      id: 'listing_1',
-      listingId: BigInt(11),
-      tokenId: BigInt(12),
-      chainId: 84532,
-      contractAddress: marketplace,
-      pricePerUnit: '2000000',
-      paymentToken: asset,
-    });
+    prisma.stemPricing.findUnique.mockResolvedValue({ basePlayPriceUsd: 2 });
     const topics = encodeEventTopics({
       abi: [ERC20_TRANSFER_EVENT],
       eventName: 'Transfer',
       args: { from: payer, to: payTo },
     });
     const controller = new X402Controller(
-      createMockConfig({
-        payoutAddress: payTo,
-        contractSettlementEnabled: true,
-      }),
+      createMockConfig({ payoutAddress: payTo }),
       encryptionService as any,
     );
     const waitForTransactionReceipt = jest.fn().mockResolvedValue({
@@ -1291,83 +1128,5 @@ describe('X402Controller', () => {
         paymentToken: '0x0000000000000000000000000000000000000000',
       },
     });
-  });
-
-  it('quotes a listed stem from its exact stablecoin total and on-chain fee', async () => {
-    const asset = '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
-    prisma.stem.findUnique.mockResolvedValue({
-      isCurrent: true,
-      id: 'stem_listed',
-      type: 'bass',
-      title: 'Bass',
-      ipnftId: 'ipnft_listed',
-      mimeType: 'audio/wav',
-      durationSeconds: 8,
-      track: {
-        id: 'track_listed',
-        title: 'Track',
-        artist: 'Artist',
-        stems: [{ id: 'stem_listed', type: 'bass' }],
-        release: {
-          id: 'release_listed',
-          title: 'Release',
-          primaryArtist: 'Artist',
-        },
-      },
-      nftMint: { tokenId: BigInt(12) },
-    });
-    prisma.stemPricing.findUnique.mockResolvedValue({
-      basePlayPriceUsd: 0.05,
-      remixLicenseUsd: 5,
-      commercialLicenseUsd: 25,
-    });
-    prisma.stemListing.findFirst.mockResolvedValue({
-      id: 'listing_1',
-      listingId: BigInt(11),
-      tokenId: BigInt(12),
-      chainId: 84532,
-      contractAddress: '0x3333333333333333333333333333333333333333',
-      pricePerUnit: '2000000',
-      paymentToken: asset,
-    });
-    const controller = new X402Controller(
-      createMockConfig({ contractSettlementEnabled: true }),
-      encryptionService as any,
-    );
-    const readContract = jest.fn().mockResolvedValue(BigInt(1000));
-    jest.spyOn(controller as any, 'getX402PublicClient').mockReturnValue({ readContract });
-
-    const result = await controller.getStemInfo('stem_listed');
-    if ('error' in result) {
-      throw new Error(`Expected a quote, received: ${result.error}`);
-    }
-
-    expect(readContract).toHaveBeenCalledWith(expect.objectContaining({
-      address: '0x3333333333333333333333333333333333333333',
-      functionName: 'protocolFeeBps',
-    }));
-    expect(result).toEqual(expect.objectContaining({
-      price: {
-        currency: 'USDC',
-        amount: '2',
-        display: '2 USDC',
-        usd: 2,
-      },
-      marketplaceSettlement: expect.objectContaining({
-        required: true,
-        available: true,
-      }),
-    }));
-    expect(result.licenseOptions[0]).toEqual(expect.objectContaining({
-      key: 'personal',
-      terms: expect.any(String),
-      price: { currency: 'USDC', amount: '2' },
-      breakdown: expect.objectContaining({
-        feeBps: 1000,
-        platformFee: { currency: 'USDC', amount: '0.2', usd: 0.2 },
-        netToSeller: { currency: 'USDC', amount: '1.8', usd: 1.8 },
-      }),
-    }));
-    expect(result.pricing.licenses[0]).toEqual(result.licenseOptions[0]);
   });
 });

@@ -11,7 +11,8 @@ export type X402PublicConfig =
       chainId: number;
       facilitatorUrl: string;
       payoutAddress: string;
-      contractSettlementEnabled: boolean;
+      /** Always false: listed stems are bought on the marketplace, not over x402. Kept for existing clients. */
+      contractSettlementEnabled: false;
       asset: X402AssetInfo;
     };
 
@@ -34,7 +35,7 @@ export class X402PublicController {
       chainId: this.x402Config.chainId,
       facilitatorUrl: this.x402Config.facilitatorUrl,
       payoutAddress: this.x402Config.payoutAddress,
-      contractSettlementEnabled: this.x402Config.contractSettlementEnabled,
+      contractSettlementEnabled: false,
       asset: resolveX402AssetInfo(
         this.x402Config.network,
         this.paymentsService?.getPaymentAssets(this.x402Config.chainId).assets,

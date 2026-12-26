@@ -9,6 +9,8 @@ import styles from "./upload.module.css";
 
 export type UploadStage = { step: "confirm"; gettingFeeMoney?: boolean } | { step: "send"; sent: number } | { step: "receive" };
 const ORDER = ["confirm", "send", "receive"] as const;
+/** With no deposit nothing comes before the files: the record is written while they are sent. */
+const ORDER_AT_ONCE = ["send", "receive"] as const;
 
 /** The title of a step that replaced the form: focused, so everyone notices the change. */
 function StepTitle({ children }: { children: string }) {
@@ -30,13 +32,14 @@ export function UploadProgress({ title, stage, totalBytes, deposit, byEmail = fa
   byEmail?: boolean;
 }) {
   const t = useTranslations("Upload");
-  const current = ORDER.indexOf(stage.step);
+  const order: readonly UploadStage["step"][] = deposit ? ORDER : ORDER_AT_ONCE;
+  const current = order.indexOf(stage.step);
   const sent = stage.step === "send" ? stage.sent : 0;
   return (
     <section className={styles.panel}>
       <StepTitle>{t("progressTitle", { title })}</StepTitle>
       <ol className={styles.steps}>
-        {ORDER.map((step, index) => {
+        {order.map((step, index) => {
           const state = index < current ? "done" : index === current ? "current" : "next";
           return (
             <li key={step} data-state={state} aria-current={state === "current" ? "step" : undefined}>
@@ -53,6 +56,7 @@ export function UploadProgress({ title, stage, totalBytes, deposit, byEmail = fa
         })}
       </ol>
       <p className={styles.hint}>{t("keepOpen")}</p>
+      {deposit || byEmail ? null : <p className={styles.hint}>{t("recordNote")}</p>}
     </section>
   );
 }

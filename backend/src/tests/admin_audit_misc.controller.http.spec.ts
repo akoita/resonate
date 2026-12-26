@@ -1,7 +1,7 @@
 /**
  * Audit records for the admin routes without a spec of their own (#2362):
- * metadata review queues, catalog credit identity, artist claims, agents and
- * curation. Services are stubbed; the real guards and interceptor run.
+ * metadata review queues, catalog credit identity, artist claims and agents.
+ * Services are stubbed; the real guards and interceptor run.
  */
 import request from "supertest";
 import { type INestApplication } from "@nestjs/common";
@@ -20,8 +20,6 @@ import { DiscoveryPopularityService } from "../modules/catalog/discovery-popular
 import { ContractsService } from "../modules/contracts/contracts.service";
 import { IndexerService } from "../modules/contracts/indexer.service";
 import { MetadataController } from "../modules/contracts/metadata.controller";
-import { CurationController } from "../modules/curation/curation.controller";
-import { CurationService } from "../modules/curation/curation.service";
 import { NotificationService } from "../modules/notifications/notification.service";
 import { RightsRouteReassessmentService } from "../modules/rights/rights-route-reassessment.service";
 import { TrustedSourceService } from "../modules/rights/trusted-source.service";
@@ -172,7 +170,7 @@ describe("catalog and artist admin actions (http)", () => {
   });
 });
 
-describe("agents and curation admin actions (http)", () => {
+describe("agents admin actions (http)", () => {
   let app: INestApplication;
   const ok = () => jest.fn().mockResolvedValue({ ok: true });
   const runner = { run: ok() };
@@ -180,18 +178,16 @@ describe("agents and curation admin actions (http)", () => {
   const evaluator = { evaluate: ok() };
   const golden = { run: ok() };
   const runtime = { run: ok() };
-  const curation = { stake: jest.fn(), getStake: jest.fn(), report: jest.fn(), listReports: jest.fn().mockReturnValue([]) };
 
   beforeAll(async () => {
     app = await createControllerTestApp(
-      [AgentsController, CurationController],
+      [AgentsController],
       [
         { provide: AgentRunnerService, useValue: runner },
         { provide: AgentOrchestratorService, useValue: orchestrator },
         { provide: AgentEvaluationService, useValue: evaluator },
         { provide: AgentGoldenEvalService, useValue: golden },
         { provide: AgentRuntimeService, useValue: runtime },
-        { provide: CurationService, useValue: curation },
       ],
     );
   });
@@ -200,18 +196,12 @@ describe("agents and curation admin actions (http)", () => {
   });
   beforeEach(() => jest.clearAllMocks());
 
-  it("records the golden evaluation run and the curation report listing", async () => {
+  it("records the golden evaluation run", async () => {
     await request(app.getHttpServer()).post("/agents/evaluate/golden").set(admin).expect(201);
-    await request(app.getHttpServer()).get("/curation/reports").set(admin).expect(200);
     expect(mockAudit).toHaveBeenNthCalledWith(1, event("agents.golden_eval_run"));
-    expect(mockAudit).toHaveBeenNthCalledWith(2, event("curation.reports_viewed"));
   });
 
-  it("does not record a curator's own stake lookup, and refuses an operator on the agents routes", async () => {
-    await request(app.getHttpServer())
-      .get("/curation/stake/c-1")
-      .set({ Authorization: `Bearer ${authToken("curator-1", "curator")}` })
-      .expect(200);
+  it("refuses an operator on the agents routes", async () => {
     await request(app.getHttpServer()).post("/agents/evaluate/golden").set(operator).expect(403);
     expect(mockAudit).not.toHaveBeenCalled();
   });

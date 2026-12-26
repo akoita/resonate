@@ -5527,7 +5527,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
               "Open Upload and drop your song, or several for an EP or album. Resonate reads the title, artist, genre and cover saved in the file.",
               "Check them, and tap the cover to change it. Artist on this release is the name listeners will see.",
               "Say whether AI helped make each track.",
-              "Choose Publish. A passkey account confirms with its passkey; an email account may be asked for a new code. Keep the tab open until your files are sent.",
+              "Choose Publish. Your files are sent at once: keep the tab open until they are. If your device asks you to confirm with your passkey, that records that the upload is yours, and your release is published either way.",
             ],
           },
           {
@@ -5749,7 +5749,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
             kind: "callout",
             tone: "note",
             title: "Deposits and upload limits",
-            text: "When publishing takes no Content Protection deposit, the Upload page shows no deposit step, and your release is still attested. When it takes one, confirm the amount in the Refundable deposit box before you press Publish. You claim it back from the Wallet.",
+            text: "When publishing takes no Content Protection deposit, the Upload page shows no deposit step. The record that the upload is yours is written while your files are sent, and never holds your release back. When a deposit is taken, confirm the amount in the Refundable deposit box before you press Publish. You claim it back from the Wallet.",
           },
           {
             kind: "list",

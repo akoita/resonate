@@ -78,6 +78,8 @@ import {
 } from "../../../lib/uploadRightsEvidence";
 
 const subscribeNothing = () => () => {};
+/** How long a finished upload waits for an on-chain record that is nearly written. */
+const RECORD_GRACE_MS = 8_000;
 const RELEASE_TYPES = ["single", "ep", "album", "mixtape", "compilation", "remix", "live"] as const;
 
 /** The field that answers a gap. */
@@ -139,6 +141,8 @@ function UploadStudio() {
   const [coverProblem, setCoverProblem] = useState<CoverProblem | null>(null);
   const [checked, setChecked] = useState(false);
   const [stage, setStage] = useState<UploadStage | null>(null);
+  /** The on-chain record being written in the background, if one is. */
+  const recording = useRef<Promise<void> | null>(null);
   const [failure, setFailure] = useState<{ text: string; funding?: string; feeMoney?: FeeMoneyGap } | null>(null);
   const [done, setDone] = useState<{ releaseId: string; title: string } | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -483,8 +487,10 @@ function UploadStudio() {
     const { stakeRequired, trustTier, stableStakeRequirement } = deposit;
     const leaving = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", leaving);
-    setStage({ step: "confirm" });
+    setStage(stakeRequired ? { step: "confirm" } : { step: "send", sent: 0 });
     let letGo: (() => void) | undefined;
+    // Set when the files could not be sent: a record still on its way stops.
+    const sending = { failed: false };
 
     try {
       const held = await holdDraftForPublishing(saved.id);
@@ -516,42 +522,77 @@ function UploadStudio() {
         totalBytes: tracks.reduce((sum, track) => sum + track.file.size, 0),
       });
 
-      // Recording the release costs a small network fee. An account with nothing
-      // gets its free test money now, before it is asked to confirm anything.
-      await ensureFeeMoney({
-        client: publicClient,
-        chainId,
-        address: (smartAccountAddress ?? address) as Address,
-        token,
-        onGetting: () => setStage({ step: "confirm", gettingFeeMoney: true }),
-      });
-      setStage({ step: "confirm" });
+      /**
+       * The on-chain record that this upload is this account's, with the deposit
+       * when the trust tier asks for one. `quiet` never puts anything on the page.
+       */
+      const recordRelease = async (quiet: boolean) => {
+        const stopped = () => quiet && sending.failed;
+        // The record costs a small network fee. An account with nothing gets its
+        // free test money now, before it is asked to confirm anything.
+        await ensureFeeMoney({
+          client: publicClient,
+          chainId,
+          address: (smartAccountAddress ?? address) as Address,
+          token,
+          onGetting: quiet ? undefined : () => setStage({ step: "confirm", gettingFeeMoney: true }),
+        });
+        if (!quiet) setStage({ step: "confirm" });
+        const contentHash = await hashTrackFiles(tracks.map((track) => track.file));
+        // Nothing is asked of the person, or written, for files that were not sent.
+        if (stopped()) return;
+        const accountOverride = (await openAccount({ quiet }))?.account;
+        if (!accountOverride) {
+          if (quiet) return;
+          throw new Error(t("failed.signIn"));
+        }
+        if (stopped()) return;
+        await attestAndStake({
+          contentHash,
+          // The real fingerprint is computed by the server.
+          fingerprintHash: contentHash,
+          metadataURI: releaseMetadataUri(release.releaseTitle),
+          includeStake: stakeRequired,
+          stakeAmountWei: stakeRequired && trustTier
+            ? BigInt(trustTier.stakeAmountWei) * BigInt(deposit.stakeTrackCount)
+            : 0n,
+          stakeAsset: stakeRequired && stableStakeRequirement
+            ? {
+                tokenAddress: stableStakeRequirement.asset.tokenAddress as Address,
+                amountUnits: stableStakeRequirement.amountUnits,
+                symbol: stableStakeRequirement.asset.symbol,
+                decimals: stableStakeRequirement.asset.decimals,
+              }
+            : undefined,
+          accountOverride,
+        });
+      };
 
-      // 1. Always attest on-chain; add a deposit only when the current trust tier requires it.
-      const contentHash = await hashTrackFiles(tracks.map((track) => track.file));
-      const accountOverride = (await openAccount())?.account;
-      if (!accountOverride) throw new Error(t("failed.signIn"));
-      await attestAndStake({
-        contentHash,
-        // The real fingerprint is computed by the server.
-        fingerprintHash: contentHash,
-        metadataURI: releaseMetadataUri(release.releaseTitle),
-        includeStake: stakeRequired,
-        stakeAmountWei: stakeRequired && trustTier
-          ? BigInt(trustTier.stakeAmountWei) * BigInt(deposit.stakeTrackCount)
-          : 0n,
-        stakeAsset: stakeRequired && stableStakeRequirement
-          ? {
-              tokenAddress: stableStakeRequirement.asset.tokenAddress as Address,
-              amountUnits: stableStakeRequirement.amountUnits,
-              symbol: stableStakeRequirement.asset.symbol,
-              decimals: stableStakeRequirement.asset.decimals,
-            }
-          : undefined,
-        accountOverride,
-      });
+      let record: Promise<void> | undefined;
+      if (stakeRequired) {
+        // A deposit is a condition of publishing: it is placed, with the record,
+        // before any file is sent.
+        await recordRelease(false);
+      } else {
+        // With no deposit the record never holds the release back: it is written
+        // while the files are on their way, and whatever happens to it the
+        // release is published. The release page can add it later.
+        const earlier = recording.current;
+        const started = (async () => {
+          // One at a time: publishing again never starts a second beside the first.
+          await earlier;
+          if (!sending.failed) await recordRelease(true);
+        })().catch((error) => {
+          console.warn("The release was published without its on-chain record", error);
+        });
+        record = started;
+        recording.current = started;
+        void started.finally(() => {
+          if (recording.current === started) recording.current = null;
+        });
+      }
 
-      // 2. Send the files.
+      // Send the files.
       setStage({ step: "send", sent: 0 });
       const artist = await getArtistMe(token);
       if (!artist) throw new Error("Artist profile not found");
@@ -560,6 +601,9 @@ function UploadStudio() {
         buildReleaseUpload(artist.id, release, tracks, selectedPrimaryArtist),
         (sent) => setStage(sent < 1 ? { step: "send", sent } : { step: "receive" }),
       );
+      // The files are in. A record that is nearly written gets a moment to
+      // finish before the page says it can be left; it is never waited for longer.
+      if (record) await Promise.race([record, new Promise((resolve) => setTimeout(resolve, RECORD_GRACE_MS))]);
       step(
         { step: "publish", trackCount: tracks.length, hasRightsEvidence: hasEvidence, stakeRequired },
         { subjectType: "release", subjectId: result.releaseId },
@@ -580,6 +624,7 @@ function UploadStudio() {
         });
       }
     } catch (error) {
+      sending.failed = true;
       const message = error instanceof Error ? error.message : "";
       const problem = publishProblem(message);
       const feeMoney = error instanceof FeeMoneyMissingError ? error.gap : undefined;
@@ -916,7 +961,11 @@ function UploadStudio() {
           >
             {t("publish")}
           </Button>
-          <p className={styles.hint}>{t(!deposit.ready ? "depositFirst" : byEmail ? "publishNoteEmail" : "publishNote")}</p>
+          <p className={styles.hint}>
+            {t(!deposit.ready ? "depositFirst"
+              : deposit.stakeRequired ? (byEmail ? "publishNoteEmail" : "publishNote")
+              : byEmail ? "publishNoteAtOnceEmail" : "publishNoteAtOnce")}
+          </p>
         </footer>
       </section>
     </div>

@@ -28,7 +28,7 @@ and registers the resulting assets in the catalog.
    - Provide retry for recoverable failures.
 4. **Catalog linkage**
    - Create track + stem records.
-   - Link IPFS/GCS URIs to catalog entries.
+   - Link stored file URIs to catalog entries.
 
 ## MVP Acceptance Criteria
 
@@ -38,7 +38,7 @@ and registers the resulting assets in the catalog.
 
 ## Dependencies
 
-- Storage provider configuration (Local/IPFS/GCS).
+- Storage provider configuration (local disk or GCS).
 - Demucs worker running from the local infrastructure stack in `resonate-iac`.
 - Redis for BullMQ job queue.
 - Catalog service CRUD endpoints.
@@ -87,9 +87,11 @@ See [`workers/demucs/README.md`](../../workers/demucs/README.md) for full setup 
    details", "Track details" and, only while a selling surface is on, "Selling"
    are folded behind one line that says what they hold. A deposit and the upload
    limits appear only when they apply.
-3. **Progress.** Passkey confirmation (an email or Google account signs with its
-   own session, see [email sign-in](email_sign_in.md)), files sent (the real share, from
-   `lib/uploadWithProgress.ts`), files received. The browser warns before the
+3. **Progress.** Files sent (the real share, from `lib/uploadWithProgress.ts`),
+   files received. The on-chain record is written in the background and never
+   holds the release back; a step before the files appears only when a deposit
+   is due (see [Publishing Without a Deposit, With Upload
+   Limits](publish_deposit_and_upload_limits.md#the-record-never-holds-a-release-back)). The browser warns before the
    tab is closed while files are on their way. Then the page says what happens
    next.
 
@@ -125,7 +127,7 @@ Tests: `lib/uploadDrafts.test.ts`, `tests/upload.authenticated.spec.ts`.
 
 ## Deposit mode and upload limits (#2659)
 
-Publishing can run with no Content Protection deposit (`PUBLISH_DEPOSIT_MODE=none`); the release is still attested. Accounts that are not yet verified have daily and total upload limits, checked before any file is stored, which an admin can lift per account. Upload limits do not change a release's rights route. See [Publishing Without a Deposit, With Upload Limits](publish_deposit_and_upload_limits.md).
+Publishing can run with no Content Protection deposit (`PUBLISH_DEPOSIT_MODE=none`); the release is then attested in the background, without holding Publish back. Accounts that are not yet verified have daily and total upload limits, checked before any file is stored, which an admin can lift per account. Upload limits do not change a release's rights route. See [Publishing Without a Deposit, With Upload Limits](publish_deposit_and_upload_limits.md).
 
 ## Official stems (#1976)
 

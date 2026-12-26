@@ -2298,7 +2298,7 @@ export class FfmpegStemAudioMixer implements StemAudioMixer {
    *
    * Stored bytes in fetch order: DB bytes, then the configured storage
    * provider. Local path containment belongs to LocalStorageProvider so local
-   * and GCS/IPFS reads share one boundary instead of duplicating URI parsing.
+   * and GCS reads share one boundary instead of duplicating URI parsing.
    *
    * For `isEncrypted` rows the loaded bytes are ciphertext: they are decrypted
    * in memory through the strict render boundary only after the stem is

@@ -26,18 +26,6 @@ export type X402QuoteInput = {
   network: string;
   payTo: string;
   licensePricing: X402LicensePricing;
-  personalQuote?: X402PersonalQuoteOverride;
-};
-
-export type X402PersonalQuoteOverride = {
-  currency: string;
-  amount: string;
-  amountUsd: number;
-  feeBps: number;
-  platformFeeAmount: string;
-  platformFeeUsd: number;
-  netToSellerAmount: string;
-  netToSellerUsd: number;
 };
 
 export function formatUsdcAmount(value: number): string {
@@ -111,33 +99,6 @@ function makeLicenseOption(key: QuoteLicenseKey, amount: number, feeBps: number)
   };
 }
 
-function makePersonalLicenseOption(quote: X402PersonalQuoteOverride) {
-  return {
-    key: "personal" as const,
-    terms: plainLicenseTerms("personal"),
-    price: {
-      currency: quote.currency,
-      amount: quote.amount,
-    },
-    displayPrice: `${quote.amount} ${quote.currency}`,
-    breakdown: {
-      feeBps: quote.feeBps,
-      royaltyBps: null,
-      platformFee: {
-        currency: quote.currency,
-        amount: quote.platformFeeAmount,
-        usd: quote.platformFeeUsd,
-      },
-      royalty: null,
-      netToSeller: {
-        currency: quote.currency,
-        amount: quote.netToSellerAmount,
-        usd: quote.netToSellerUsd,
-      },
-    },
-  };
-}
-
 function resolveQuoteSource(input: X402QuoteInput): StemSourceFacts | null {
   if (!input.source) return null;
   return stemSourceFacts({
@@ -157,16 +118,13 @@ export function buildStemX402Quote(input: X402QuoteInput) {
   const purchaseUrl = `/api/stems/${input.stemId}/x402`;
   const quoteUrl = `/api/stems/${input.stemId}/x402/info`;
 
-  const personalOption = input.personalQuote
-    ? makePersonalLicenseOption(input.personalQuote)
-    : makeLicenseOption("personal", personalPrice, input.licensePricing.personal.feeBps);
   const licenseOptions = [
-    personalOption,
+    makeLicenseOption("personal", personalPrice, input.licensePricing.personal.feeBps),
     makeLicenseOption("remix", remixPrice, input.licensePricing.remix.feeBps),
     makeLicenseOption("commercial", commercialPrice, input.licensePricing.commercial.feeBps),
   ];
 
-  const fromAmount = input.personalQuote?.amount ?? formatUsdcAmount(personalPrice);
+  const fromAmount = formatUsdcAmount(personalPrice);
   const toAmount = formatUsdcAmount(commercialPrice);
 
   return {
@@ -182,10 +140,10 @@ export function buildStemX402Quote(input: X402QuoteInput) {
     // plain description and the separation model (#1976).
     source: resolveQuoteSource(input),
     price: {
-      currency: input.personalQuote?.currency ?? "USDC",
+      currency: "USDC",
       amount: fromAmount,
-      display: `${fromAmount} ${input.personalQuote?.currency ?? "USDC"}`,
-      usd: input.personalQuote?.amountUsd ?? personalPrice,
+      display: `${fromAmount} USDC`,
+      usd: personalPrice,
     },
     priceSummary: {
       currency: "USDC",

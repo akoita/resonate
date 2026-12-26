@@ -102,7 +102,7 @@ The payment asset registry should cover all protocol-level economic actions.
 | Revenue escrow | `RevenueEscrow.deposit()` accepts and releases ETH only | Store escrow balances by token and asset; release/redirect in deposited asset |
 | Backend wallet budget | `WalletService` tracks `balanceUsd`, `spentUsd`, and caps off-chain | Keep canonical USD for policy, but attach settlement asset receipts for real payments |
 | Backend `PaymentsService` | In-memory USD-only payment records | Replace or wrap with asset-aware payment intent/settlement records |
-| Curator off-chain stake prototype | `CurationService.stake()` stores `amountUsd` in memory | Treat as prototype data; align with on-chain counter-stake policy before production |
+| Curator off-chain stake prototype | Removed in December 2026 (it kept `amountUsd` in process memory) | Curator stakes follow the on-chain counter-stake policy |
 | Smart account gas/funding | Kernel/paymaster flow needs native gas unless sponsored | Keep native ETH gas funding separate from app payment asset support |
 | Account deployment value | `KernelFactory.createAccount()` is payable to forward native ETH to proxy creation | Keep native-only; not an app payment surface |
 | User on-ramp/funding UX | Wallet page has local Anvil funding and test ETH faucet links; signup faucet can send native test ETH | Provide environment-aware funding actions for gas and each enabled payment asset |

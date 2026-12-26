@@ -17,10 +17,6 @@ const WALLET = '0x' + 'a'.repeat(40);
 
 const mockPaymentsService = {
   fundLocalDevWallet: jest.fn().mockResolvedValue({ status: 'funded' }),
-  initiatePayment: jest.fn(),
-  setSplitConfig: jest.fn(),
-  splitPayment: jest.fn(),
-  confirmOnChain: jest.fn(),
 };
 
 describe('PaymentsController (http)', () => {
@@ -50,11 +46,6 @@ describe('PaymentsController (http)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send(body)
       .expect(404);
-
-    expect(mockPaymentsService.initiatePayment).not.toHaveBeenCalled();
-    expect(mockPaymentsService.setSplitConfig).not.toHaveBeenCalled();
-    expect(mockPaymentsService.splitPayment).not.toHaveBeenCalled();
-    expect(mockPaymentsService.confirmOnChain).not.toHaveBeenCalled();
   });
 
   it('POST /payments/dev/fund → 401 without JWT', async () => {

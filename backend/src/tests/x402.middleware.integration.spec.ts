@@ -32,7 +32,6 @@ function createConfig(overrides: Partial<X402Config> = {}): X402Config {
     facilitatorUrl: "https://x402.org/facilitator",
     network: "eip155:84532",
     chainId: 84532,
-    contractSettlementEnabled: false,
     licensePricing,
     resolveLicenseAmountUsd: (pricing: any, licenseType: string) => {
       if (licenseType === "remix") {
@@ -296,26 +295,32 @@ describe("X402Middleware current stem purchase gate (integration)", () => {
     paymentService.buildPaymentChallenge.mockResolvedValue({
       paymentRequirements: { scheme: "exact" },
     });
+    // A listed stem is turned away before payment, so the listing is off
+    // when the request arrives. It comes back while the payment settles, at
+    // the moment the stem stops being current: that listing must not hold
+    // the paid download back.
+    await prisma.stemListing.update({
+      where: { id: listingRowId },
+      data: { status: "cancelled" },
+    });
     paymentService.verifyAndSettle.mockImplementation(async () => {
       await prisma.stem.update({
         where: { id: CURRENT_STEM_ID },
         data: { isCurrent: false },
       });
+      await prisma.stemListing.update({
+        where: { id: listingRowId },
+        data: { status: "active" },
+      });
       return { ok: true };
     });
 
     const controller = new X402Controller(
-      createConfig({ contractSettlementEnabled: true }),
+      createConfig(),
       {
         loadSourceBuffer: jest.fn().mockResolvedValue(Buffer.from([1, 2, 3, 4])),
       } as never,
     );
-    const marketplaceSettlement = jest
-      .spyOn(controller as any, "executeMarketplaceSettlement")
-      .mockResolvedValue({
-        transactionHash: `0x${"e".repeat(64)}`,
-        eventName: "Sold",
-      });
     const req = createRequest(
       {
         "payment-signature": proof,
@@ -328,7 +333,7 @@ describe("X402Middleware current stem purchase gate (integration)", () => {
       controller.downloadWithPayment(CURRENT_STEM_ID, req, res),
     ) as unknown as NextFunction;
     const listedMiddleware = new X402Middleware(
-      createConfig({ contractSettlementEnabled: true }),
+      createConfig(),
       paymentService as unknown as X402PaymentService,
     );
 
@@ -336,8 +341,6 @@ describe("X402Middleware current stem purchase gate (integration)", () => {
 
     expect(paymentService.verifyAndSettle).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledTimes(1);
-    expect(paymentService.resolveAssetInfo).toHaveBeenCalledTimes(1);
-    expect(marketplaceSettlement).not.toHaveBeenCalled();
     expect(state.statusCode).toBe(200);
     expect(state.body).toBeInstanceOf(Buffer);
     const settlement = await prisma.x402Settlement.findUnique({

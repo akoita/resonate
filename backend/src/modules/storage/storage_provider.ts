@@ -3,7 +3,7 @@ import { readFile } from 'fs/promises';
 
 export interface StorageResult {
     uri: string;
-    provider: 'local' | 'ipfs' | 'filecoin' | 'gcs';
+    provider: 'local' | 'gcs';
     cid?: string;
     metadata?: any;
 }
