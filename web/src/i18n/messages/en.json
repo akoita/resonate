@@ -7733,7 +7733,13 @@
       "signIn": "Sign in to collect",
       "free": "Collect free",
       "opensRoom": "Your moment opens this artist's holder room.",
-      "openRoom": "Open community"
+      "openRoom": "Open community",
+      "earned": "You earned this moment.",
+      "earn": {
+        "track_listeners": "For fans who listened to this track. Play it to earn it.",
+        "release_listeners": "For fans who listened to every track on this release.",
+        "show_supporters": "For fans who backed one of this artist's Shows."
+      }
     },
     "setCompleteShort": "Set complete 🎉",
     "youOwn": "You own {owned} of {total}",
@@ -7841,7 +7847,10 @@
       "noSuggestions": "No suggestions for this source. Pick the range by ear.",
       "suggestedAria": "Suggested ranges",
       "suggested": "Suggested:",
-      "lifts": "Lifts {liftDb} dB out of the part before"
+      "lifts": "Lifts {liftDb} dB out of the part before",
+      "claimRule": "Who can claim it",
+      "priceHint": "Free, or $3.00 to $9.99.",
+      "priceReservedHint": "A reserved moment is always free."
     },
     "bonus": {
       "saved": "Set bonus saved",
@@ -7871,6 +7880,12 @@
     },
     "rights": {
       "nonCommercial": "Non-commercial collectible"
+    },
+    "claimRule": {
+      "open": "Everyone",
+      "track_listeners": "Fans who listened to this track",
+      "release_listeners": "Fans who listened to the whole release",
+      "show_supporters": "Fans who backed one of your Shows"
     }
   },
   "AssistantConsent": {

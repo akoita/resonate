@@ -133,6 +133,12 @@ export function describeCollectError(error: unknown): {
       becameState: "sold_out",
     };
   }
+  if (has("not_earned")) {
+    return {
+      message: "This moment is reserved for fans who earned it. See how under the moment.",
+      becameState: null,
+    };
+  }
   if (has("already_collected")) {
     return {
       message: "You already own an edition of this moment.",

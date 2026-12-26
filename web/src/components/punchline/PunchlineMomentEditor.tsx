@@ -18,6 +18,9 @@ import {
   MOMENT_TITLE_MAX,
   momentTextCopy,
   parsePriceDollarsToCents,
+  readClaimRule,
+  CLAIM_RULES,
+  type ClaimRule,
   validateMomentInput,
   type MomentFieldKey,
 } from "./punchlineDropHelpers";
@@ -28,6 +31,7 @@ export interface PunchlineMomentEditorInitial {
   artworkUrl?: string | null;
   editionSize?: number;
   priceCents?: number;
+  claimRule?: string;
   startMs?: number;
   endMs?: number;
 }
@@ -107,8 +111,11 @@ export function PunchlineMomentEditor({
     initial?.editionSize != null ? String(initial.editionSize) : "100",
   );
   const [priceDollars, setPriceDollars] = useState(
-    initial?.priceCents != null ? centsToPriceDollars(initial.priceCents) : "",
+    // #3144: a moment is free unless the artist prices it.
+    initial?.priceCents != null ? centsToPriceDollars(initial.priceCents) : "0",
   );
+  const [claimRule, setClaimRule] = useState<ClaimRule>(readClaimRule(initial?.claimRule));
+  const reserved = claimRule !== "open";
   const [range, setRange] = useState<ClipRange>(() =>
     seedRange(initial, durationMs, minMs, maxMs),
   );
@@ -118,9 +125,10 @@ export function PunchlineMomentEditor({
 
   // Live price for the preview card (fallback to 0 while the field is empty).
   const previewPriceCents = useMemo(() => {
+    if (reserved) return 0;
     const parsed = parsePriceDollarsToCents(priceDollars);
     return parsed.ok ? parsed.cents : 0;
-  }, [priceDollars]);
+  }, [priceDollars, reserved]);
 
   const handleSave = () => {
     const result = validateMomentInput(
@@ -129,7 +137,8 @@ export function PunchlineMomentEditor({
         lyricText,
         artworkUrl,
         editionSize,
-        priceDollars,
+        priceDollars: reserved ? "0" : priceDollars,
+        claimRule,
         startMs: range.startMs,
         endMs: range.endMs,
       },
@@ -234,15 +243,35 @@ export function PunchlineMomentEditor({
             </div>
 
             <div className="punchline-field">
+              <label htmlFor="punchline-moment-claim-rule">{t("editor.claimRule")}</label>
+              <select
+                id="punchline-moment-claim-rule"
+                value={claimRule}
+                onChange={(e) => setClaimRule(readClaimRule(e.target.value))}
+              >
+                {CLAIM_RULES.map((rule) => (
+                  <option key={rule} value={rule}>
+                    {t(`claimRule.${rule}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="punchline-field">
               <label htmlFor="punchline-moment-price">{t("editor.price")}</label>
               <input
                 id="punchline-moment-price"
                 type="text"
                 inputMode="decimal"
-                value={priceDollars}
+                value={reserved ? "0" : priceDollars}
+                disabled={reserved}
+                aria-describedby="punchline-moment-price-hint"
                 placeholder={t("editor.pricePlaceholder")}
                 onChange={(e) => setPriceDollars(e.target.value)}
               />
+              <span id="punchline-moment-price-hint" className="punchline-field-hint">
+                {reserved ? t("editor.priceReservedHint") : t("editor.priceHint")}
+              </span>
               {errors.price && (
                 <span className="punchline-field-error" role="alert">
                   {say(errors.price)}

@@ -349,9 +349,13 @@ default / 5% cap / pending upgrade" framing is superseded.
 
 **Moment collects — Drops pricing (canonical — operator decision 2026-07-12,
 [#1462](https://github.com/akoita/resonate/issues/1462)):** paid moment
-collects are **artist-set within a platform band of $0.50–$9.99** per edition
-(free remains allowed; the drop builder's existing price field maps to this
-band), settled on the **x402 personal rail at the 15% personal take** above —
+collects are **artist-set within a platform band of $3.00–$9.99** per edition
+(the floor was $0.50 until the operator decision of 2026-12-26,
+[#3144](https://github.com/akoita/resonate/issues/3144); moments published
+under the earlier band keep their price). **Free is the default**: a moment is
+free unless the artist prices it, and a moment reserved for fans who earned it
+(listeners, Show backers) is always free and pays nothing out. The drop
+builder's price field maps to this band. Paid collects are settled on the **x402 personal rail at the 15% personal take** above —
 one rate for all x402 personal micro-purchases, no new fee class. Artist
 receives ≥85% per ADR-BM-4; collectibles stay utility-not-yield. Band changes
 are operator decisions recorded here first. Decision record:

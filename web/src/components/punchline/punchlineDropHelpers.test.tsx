@@ -9,6 +9,7 @@ import {
   newestDraft,
   parsePriceDollarsToCents,
   publishedDrops,
+  readClaimRule,
   rightsLabelText,
   selectPunchlineView,
   totalEditions,
@@ -31,7 +32,7 @@ function fields(overrides: Partial<MomentInputFields> = {}): MomentInputFields {
     lyricText: "The punchline",
     artworkUrl: "",
     editionSize: "100",
-    priceDollars: "1.50",
+    priceDollars: "3.50",
     startMs: 1000,
     endMs: 6000,
     ...overrides,
@@ -77,10 +78,10 @@ function drop(overrides: Partial<PunchlineDrop> = {}): PunchlineDrop {
 
 describe("parsePriceDollarsToCents", () => {
   it("parses dollars and cents inside the band", () => {
-    expect(parsePriceDollarsToCents("1.50")).toEqual({ ok: true, cents: 150 });
+    expect(parsePriceDollarsToCents("3.50")).toEqual({ ok: true, cents: 350 });
     expect(parsePriceDollarsToCents(" 0 ")).toEqual({ ok: true, cents: 0 });
-    // Band endpoints: $0.50 and $9.99.
-    expect(parsePriceDollarsToCents("0.50")).toEqual({ ok: true, cents: 50 });
+    // Band endpoints: $3.00 and $9.99.
+    expect(parsePriceDollarsToCents("3.00")).toEqual({ ok: true, cents: 300 });
     expect(parsePriceDollarsToCents("9.99")).toEqual({ ok: true, cents: 999 });
   });
 
@@ -91,16 +92,43 @@ describe("parsePriceDollarsToCents", () => {
     }
   });
 
-  it("enforces the canonical $0.50–$9.99 price band (#1462), free excepted", () => {
+  it("enforces the canonical $3.00–$9.99 price band (#1462, #3144), free excepted", () => {
     // Below the band (but non-zero) and above it are both rejected.
     expect(parsePriceDollarsToCents("0.05").ok).toBe(false);
-    expect(parsePriceDollarsToCents("0.49").ok).toBe(false);
+    expect(parsePriceDollarsToCents("1.50").ok).toBe(false);
+    expect(parsePriceDollarsToCents("2.99").ok).toBe(false);
     expect(parsePriceDollarsToCents("10.00").ok).toBe(false);
     expect(parsePriceDollarsToCents("12").ok).toBe(false);
     // Free and the band endpoints are allowed.
     expect(parsePriceDollarsToCents("0").ok).toBe(true);
-    expect(parsePriceDollarsToCents("0.50").ok).toBe(true);
+    expect(parsePriceDollarsToCents("3.00").ok).toBe(true);
     expect(parsePriceDollarsToCents("9.99").ok).toBe(true);
+  });
+});
+
+describe("reserved moments (#3144)", () => {
+  it("sends the claim rule and keeps a reserved moment free", () => {
+    const reserved = validateMomentInput(
+      fields({ priceDollars: "0", claimRule: "track_listeners" }),
+      BOUNDS,
+    );
+    expect(reserved.ok && reserved.value.claimRule).toBe("track_listeners");
+    expect(reserved.ok && reserved.value.priceCents).toBe(0);
+
+    const priced = validateMomentInput(
+      fields({ priceDollars: "3.50", claimRule: "show_supporters" }),
+      BOUNDS,
+    );
+    expect(priced.ok).toBe(false);
+    expect(!priced.ok && priced.errors.price).toContain("must be free");
+  });
+
+  it("reads a missing or unknown rule as open", () => {
+    expect(readClaimRule(undefined)).toBe("open");
+    expect(readClaimRule("something_newer")).toBe("open");
+    expect(readClaimRule("release_listeners")).toBe("release_listeners");
+    const open = validateMomentInput(fields(), BOUNDS);
+    expect(open.ok && open.value.claimRule).toBe("open");
   });
 });
 
@@ -128,7 +156,8 @@ describe("validateMomentInput", () => {
         startMs: 1000,
         endMs: 6000,
         editionSize: 100,
-        priceCents: 150,
+        priceCents: 350,
+        claimRule: "open",
       },
     });
   });

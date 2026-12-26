@@ -7733,7 +7733,13 @@
       "signIn": "Se connecter pour collectionner",
       "free": "Collectionner gratuitement",
       "opensRoom": "Votre moment ouvre le salon des détenteurs de cet artiste.",
-      "openRoom": "Voir la communauté"
+      "openRoom": "Voir la communauté",
+      "earned": "Vous avez mérité ce moment.",
+      "earn": {
+        "track_listeners": "Pour les fans qui ont écouté ce titre. Écoutez-le pour l’obtenir.",
+        "release_listeners": "Pour les fans qui ont écouté tous les titres de cette sortie.",
+        "show_supporters": "Pour les fans qui ont soutenu l’un des Shows de cet artiste."
+      }
     },
     "setCompleteShort": "Série complète 🎉",
     "youOwn": "Vous en possédez {owned} sur {total}",
@@ -7841,7 +7847,10 @@
       "noSuggestions": "Pas de suggestion pour cette source. Choisissez la plage à l’oreille.",
       "suggestedAria": "Plages suggérées",
       "suggested": "Suggestions :",
-      "lifts": "Ressort de {liftDb} dB par rapport au passage précédent"
+      "lifts": "Ressort de {liftDb} dB par rapport au passage précédent",
+      "claimRule": "Qui peut l’obtenir",
+      "priceHint": "Gratuit, ou de 3,00 $ à 9,99 $.",
+      "priceReservedHint": "Un moment réservé est toujours gratuit."
     },
     "bonus": {
       "saved": "Bonus de série enregistré",
@@ -7871,6 +7880,12 @@
     },
     "rights": {
       "nonCommercial": "Objet de collection non commercial"
+    },
+    "claimRule": {
+      "open": "Tout le monde",
+      "track_listeners": "Les fans qui ont écouté ce titre",
+      "release_listeners": "Les fans qui ont écouté toute la sortie",
+      "show_supporters": "Les fans qui ont soutenu l’un de vos Shows"
     }
   },
   "AssistantConsent": {

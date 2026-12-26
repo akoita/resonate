@@ -4355,6 +4355,9 @@ model PunchlineMoment {
   editionSize     Int
   priceCents      Int
   rightsLabel     String                 @default("NON_COMMERCIAL_COLLECTIBLE")
+  /// #3144: who may claim a FREE moment: open, track_listeners,
+  /// release_listeners or show_supporters. A priced moment is always open.
+  claimRule       String                 @default("open") @db.VarChar(32)
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
   drop            PunchlineDrop          @relation(fields: [dropId], references: [id], onDelete: Cascade)
