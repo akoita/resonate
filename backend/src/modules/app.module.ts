@@ -42,6 +42,7 @@ import { X402Module } from "./x402/x402.module";
 import { FingerprintModule } from "./fingerprint/fingerprint.module";
 import { DmcaModule } from "./dmca/dmca.module";
 import { SupportModule } from "./support/support.module";
+import { LicenseRequestModule } from "./license_requests/license-request.module";
 import { PreviewMeasuresModule } from "./preview_measures/preview_measures.module";
 import { SearchModule } from "./search/search.module";
 import { CompositionModule } from "./composition/composition.module";
@@ -125,6 +126,7 @@ import { AdminStepUpModule } from "./admin_step_up/admin_step_up.module";
     FingerprintModule,
     DmcaModule,
     SupportModule,
+    LicenseRequestModule,
     PreviewMeasuresModule,
     SearchModule,
     CompositionModule,

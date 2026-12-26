@@ -37,12 +37,13 @@ import { NotificationService } from "../notifications/notification.service";
 import {
   deriveListingLifecycleStatus,
   indexedListingStatus,
+  isListableLicenseTier,
   LISTING_EXPIRING_SOON_WINDOW_MS,
   REFUSED_LISTING_STATUS,
   type ListingLifecycleStatus,
 } from "./listing-lifecycle";
 import { FULLY_AI_NOT_PAID_REFUSAL } from "../catalog/ai-disclosure.policy";
-import { bestStandardLicenseTier } from "./stem_license_tier";
+import { bestStandardLicenseTier, LICENSE_BY_REQUEST_CODE } from "./stem_license_tier";
 import { toStakeClaimView, UNKNOWN_STAKE_CLAIM_STATE, type StakeClaimView } from "./stake-claim-state";
 import {
   intentsForSeller,
@@ -873,6 +874,18 @@ export class ContractsService implements OnModuleInit {
           listedAt: new Date(event.occurredAt),
         };
 
+        // Business use is a request to the artist, never a listing (ADR-LD-12
+        // §5, #3133). The chain cannot know the tier, so the indexer refuses
+        // the row: kept for audit, never offered in Resonate.
+        if (!isListableLicenseTier(licenseType)) {
+          listingData.status = REFUSED_LISTING_STATUS;
+          listingData.cancelledAt = new Date(event.occurredAt);
+          this.logger.warn(
+            `Refused listingId=${event.listingId} tokenId=${event.tokenId}: ` +
+            `${LICENSE_BY_REQUEST_CODE} (${licenseType} tier is by request)`,
+          );
+        }
+
         let listedStemId: string | null = null;
         if (nftMint?.stemId) {
           listedStemId = nftMint.stemId;
@@ -899,7 +912,7 @@ export class ContractsService implements OnModuleInit {
             select: { track: { select: { aiDisclosureLevel: true } } },
           });
           const status = indexedListingStatus(listedStem?.track?.aiDisclosureLevel);
-          if (status === REFUSED_LISTING_STATUS) {
+          if (status === REFUSED_LISTING_STATUS && listingData.status !== REFUSED_LISTING_STATUS) {
             listingData.status = status;
             listingData.cancelledAt = new Date(event.occurredAt);
             this.logger.warn(

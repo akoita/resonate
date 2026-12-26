@@ -3,6 +3,11 @@ import { Injectable, Optional } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../../db/prisma";
 import { calculatePrice, type PricingInput } from "../../../pricing/pricing";
+import {
+  isSelfServeLicenseTier,
+  LICENSE_BY_REQUEST_CODE,
+  LICENSE_BY_REQUEST_MESSAGE,
+} from "../../contracts/stem_license_tier";
 import { EmbeddingService } from "../../embeddings/embedding.service";
 import { EmbeddingStore } from "../../embeddings/embedding.store";
 import { TrackEmbeddingService, TRACK_EMBEDDABLE_WHERE } from "../../embeddings/track_embedding.service";
@@ -734,6 +739,11 @@ export class ToolRegistry {
       name: "pricing.quote",
       run: async (input) => {
         const licenseType = (input.licenseType as any) ?? "personal";
+        // Business use has no fixed price: it is a request to the artist
+        // (ADR-LD-12 §5, #3133).
+        if (!isSelfServeLicenseTier(licenseType)) {
+          return { error: LICENSE_BY_REQUEST_CODE, message: LICENSE_BY_REQUEST_MESSAGE };
+        }
         const base: PricingInput = {
           basePlayPriceUsd: 0.02,
           remixSurchargeMultiplier: 3,

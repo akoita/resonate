@@ -139,8 +139,8 @@ describe('StemPricingService (integration)', () => {
       };
       const result = await service.upsertPricing(ownedStemId, `${TEST_PREFIX}owner`, dto);
       expect(result.basePlayPriceUsd).toBe(0.10);
-      expect(result.computed.remix).toBe(10.0);
-      expect(result.computed.commercial).toBe(50.0);
+      // Business use is by request and has no computed price (#3133).
+      expect(result.computed).toEqual({ personal: 0.10, remix: 10.0 });
     });
 
     it('rejects when non-owner tries to update', async () => {

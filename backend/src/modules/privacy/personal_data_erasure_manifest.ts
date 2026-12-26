@@ -711,6 +711,14 @@ export const ERASURE_RULES: readonly ErasureRule[] = [
     matchOn: "requesterUserId",
   },
   {
+    model: "LicenseUseRequest",
+    disposition: "delete",
+    reason:
+      "Requests the person sent to artists for a use with no fixed price (#3133). A request is a message that "
+      + "grants nothing, so it has no retention basis once the account is erased; it holds the name, project and "
+      + "contact the person wrote.",
+  },
+  {
     model: "RemixPartTake",
     disposition: "anonymize",
     reason:

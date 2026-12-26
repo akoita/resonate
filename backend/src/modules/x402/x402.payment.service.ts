@@ -4,6 +4,7 @@ import { X402Config } from "./x402.config";
 import { formatUsdcAmount, type QuoteLicenseKey } from "./x402.quote";
 import { resolveX402AssetInfo } from "./x402.public";
 import { prisma } from "../../db/prisma";
+import { assertSelfServeLicenseTier } from "../contracts/stem_license_tier";
 
 // A constant specifier, so an ahead-of-time compiled build (#3015) includes it.
 // `require` rather than `import`: the backend's `moduleResolution` predates
@@ -38,6 +39,8 @@ export class X402PaymentService {
 
   async buildPaymentRequired(resource: X402ProtectedResource) {
     const licenseType = resource.licenseType ?? "personal";
+    // Business use is a request to the artist, never an x402 sale (#3133).
+    assertSelfServeLicenseTier(licenseType);
     const pricing = await prisma.stemPricing.findUnique({
       where: { stemId: resource.stemId },
     });

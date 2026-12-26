@@ -172,8 +172,8 @@ describe("PaymentRouterService x402 rail (integration)", () => {
       userId: `${TEST_PREFIX}user`,
       rail: "x402",
       stemId,
-      licenseType: "commercial",
-      budgetRemainingUsd: 10,
+      licenseType: "remix",
+      budgetRemainingUsd: 2,
       paymentProof: "proof",
     });
 
@@ -183,9 +183,36 @@ describe("PaymentRouterService x402 rail (integration)", () => {
         rail: "x402",
         status: "rejected",
         reason: "budget_exceeded",
-        priceUsd: 25,
+        priceUsd: 5,
       }),
     );
+    expect(x402Rail.verifyAndSettle).not.toHaveBeenCalled();
+  });
+
+  it("never buys business use: no challenge is built and nothing is charged (#3133)", async () => {
+    const { service, x402Rail } = makeService();
+
+    const result = await service.purchase({
+      sessionId: `${TEST_PREFIX}session`,
+      userId: `${TEST_PREFIX}user`,
+      rail: "x402",
+      stemId,
+      licenseType: "commercial",
+      budgetRemainingUsd: 1000,
+      allowedLicenseTypes: ["personal", "remix", "commercial"],
+      paymentProof: "proof",
+    });
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: false,
+        rail: "x402",
+        status: "rejected",
+        reason: "license_not_allowed",
+        message: expect.stringContaining("Ask the artist"),
+      }),
+    );
+    expect(x402Rail.buildPaymentChallenge).not.toHaveBeenCalled();
     expect(x402Rail.verifyAndSettle).not.toHaveBeenCalled();
   });
 

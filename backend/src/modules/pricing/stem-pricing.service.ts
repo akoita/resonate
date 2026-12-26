@@ -18,6 +18,11 @@ import {
 export interface StemPricingDto {
   basePlayPriceUsd: number;
   remixLicenseUsd: number;
+  /**
+   * Legacy column. The Commercial tier is no longer sold: business use is a
+   * request to the artist (ADR-LD-12 §5, #3133). The value is stored as sent
+   * and is never quoted or shown as a price.
+   */
   commercialLicenseUsd: number;
   floorUsd: number;
   ceilingUsd: number;
@@ -31,10 +36,10 @@ export interface PricingTemplate {
   pricing: Omit<StemPricingDto, "listingDurationDays">;
 }
 
+/** The prices a buyer can pay at checkout. Business use has none (#3133). */
 export interface ComputedPrices {
   personal: number;
   remix: number;
-  commercial: number;
 }
 
 const PRICING_TEMPLATES: PricingTemplate[] = [
@@ -146,7 +151,6 @@ export class StemPricingService {
         computed: this.computePrices({
           basePlayPriceUsd: 0.05,
           remixLicenseUsd: 5.0,
-          commercialLicenseUsd: 25.0,
         }),
       };
     }
@@ -157,7 +161,6 @@ export class StemPricingService {
       computed: this.computePrices({
         basePlayPriceUsd: pricing.basePlayPriceUsd,
         remixLicenseUsd: pricing.remixLicenseUsd,
-        commercialLicenseUsd: pricing.commercialLicenseUsd,
       }),
     };
   }
@@ -197,7 +200,6 @@ export class StemPricingService {
           computed: this.computePrices({
             basePlayPriceUsd: 0.05,
             remixLicenseUsd: 5.0,
-            commercialLicenseUsd: 25.0,
           }),
         };
       } else {
@@ -207,7 +209,6 @@ export class StemPricingService {
           computed: this.computePrices({
             basePlayPriceUsd: pricing.basePlayPriceUsd,
             remixLicenseUsd: pricing.remixLicenseUsd,
-            commercialLicenseUsd: pricing.commercialLicenseUsd,
           }),
         };
       }
@@ -239,7 +240,6 @@ export class StemPricingService {
       computed: this.computePrices({
         basePlayPriceUsd: pricing.basePlayPriceUsd,
         remixLicenseUsd: pricing.remixLicenseUsd,
-        commercialLicenseUsd: pricing.commercialLicenseUsd,
       }),
     };
   }
@@ -414,18 +414,16 @@ export class StemPricingService {
   }
 
   /**
-   * Compute final prices — personal uses floor/ceiling from calculatePrice,
-   * remix and commercial are flat independent amounts.
+   * The prices offered at checkout: personal and remix are flat independent
+   * amounts. Business use is by request and has no price here (#3133).
    */
   private computePrices(input: {
     basePlayPriceUsd: number;
     remixLicenseUsd: number;
-    commercialLicenseUsd: number;
   }): ComputedPrices {
     return {
       personal: input.basePlayPriceUsd,
       remix: input.remixLicenseUsd,
-      commercial: input.commercialLicenseUsd,
     };
   }
 }

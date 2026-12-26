@@ -161,7 +161,9 @@ describe('Choreography Flow 2: Contract Indexing → Marketplace Lifecycle', () 
       where: { transactionHash: `0x${P}list_commercial_tx` },
     });
     expect(remixListingAfterCommercial!.status).toBe('active');
-    expect(commercialListing!.status).toBe('active');
+    // Business use is a request to the artist (#3133): a listing under the
+    // Commercial tier is kept for audit and never offered.
+    expect(commercialListing!.status).toBe('refused');
     expect(commercialListing!.licenseType).toBe('commercial');
 
     // Step 3: Sell (full amount to trigger "sold" status)

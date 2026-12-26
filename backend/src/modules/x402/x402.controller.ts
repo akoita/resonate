@@ -1220,6 +1220,7 @@ export class X402Controller {
     const assetInfo = this.resolveAssetInfo();
     const quote = buildStemX402Quote({
       stemId: stem.id,
+      trackId: stem.track?.id ?? null,
       type: stem.type,
       title: stem.title,
       trackTitle: stem.track?.title ?? null,
@@ -1230,7 +1231,6 @@ export class X402Controller {
       source: stem,
       basePlayPriceUsd: pricing?.basePlayPriceUsd,
       remixLicenseUsd: pricing?.remixLicenseUsd,
-      commercialLicenseUsd: pricing?.commercialLicenseUsd,
       listingWei: listing?.pricePerUnit ?? null,
       network: this.x402Config.network,
       payTo: this.x402Config.payoutAddress,
@@ -1275,6 +1275,7 @@ export class X402Controller {
       price: quote.price,
       priceSummary: quote.priceSummary,
       licenseOptions: quote.licenseOptions,
+      byRequest: quote.byRequest,
       pricing: {
         currency: quote.price.currency,
         licenses: quote.licenseOptions,

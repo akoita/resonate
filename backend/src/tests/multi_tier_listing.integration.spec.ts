@@ -160,7 +160,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
   function notifyTiers(
     transactionHash: string,
     tokenId: number,
-    tiers: Array<{ licenseType: 'personal' | 'remix' | 'commercial'; pricePerUnit: string; ordinal: number; listingId?: string }>,
+    tiers: Array<{ licenseType: 'personal' | 'remix'; pricePerUnit: string; ordinal: number; listingId?: string }>,
     seller = SELLER,
   ) {
     return controller.notifyListingCreated(asUser(seller), {
@@ -210,7 +210,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     const hash = tx('by_ordinal');
     // Tier array order deliberately differs from the on-chain call order.
     await notifyTiers(hash, token, [
-      { licenseType: 'commercial', pricePerUnit: '9000', ordinal: 1 },
+      { licenseType: 'personal', pricePerUnit: '9000', ordinal: 1 },
       { licenseType: 'remix', pricePerUnit: '5000', ordinal: 0 },
     ]);
 
@@ -222,7 +222,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     const second = await publishListed(hash, 43n, token, { logIndex: 4 });
     const first = await publishListed(hash, 41n, token, { logIndex: 2 });
     expect(first.licenseType).toBe('remix');
-    expect(second.licenseType).toBe('commercial');
+    expect(second.licenseType).toBe('personal');
     expect(first.status).toBe('active');
     expect(second.status).toBe('active');
   });
@@ -262,7 +262,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     await publishListed(hash, 82n, token);
 
     await notifyTiers(hash, token, [
-      { licenseType: 'commercial', pricePerUnit: '9000', ordinal: 0, listingId: '82' },
+      { licenseType: 'personal', pricePerUnit: '9000', ordinal: 0, listingId: '82' },
       { licenseType: 'remix', pricePerUnit: '5000', ordinal: 1, listingId: '81' },
     ]);
 
@@ -272,7 +272,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     });
     expect(after.map((l) => [l.listingId, l.licenseType])).toEqual([
       [81n, 'remix'],
-      [82n, 'commercial'],
+      [82n, 'personal'],
     ]);
   });
 
@@ -433,9 +433,9 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
   it('ignores an intent from a different seller than the on-chain listing', async () => {
     const token = TOKEN_BASE + 9;
     const hash = tx('foreign_seller');
-    // Another account records a commercial intent for the same tx/token.
+    // Another account records a remix intent for the same tx/token.
     await notifyTiers(hash, token, [
-      { licenseType: 'commercial', pricePerUnit: '9', ordinal: 0, listingId: '201' },
+      { licenseType: 'remix', pricePerUnit: '9', ordinal: 0, listingId: '201' },
     ], OTHER_SELLER);
 
     const listing = await publishListed(hash, 201n, token);
@@ -489,7 +489,7 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
     const hash = tx('tiers_replace');
     await notifyTiers(hash, token, [
       { licenseType: 'personal', pricePerUnit: '1', ordinal: 0 },
-      { licenseType: 'commercial', pricePerUnit: '2', ordinal: 1 },
+      { licenseType: 'remix', pricePerUnit: '2', ordinal: 1 },
     ]);
     await notifyTiers(hash, token, [
       { licenseType: 'remix', pricePerUnit: '3', ordinal: 0 },
@@ -503,6 +503,47 @@ describe('Multi-tier listing in one transaction (#2041)', () => {
       ['remix', 0, SELLER],
       ['personal', 1, SELLER],
     ]);
+  });
+
+  it('refuses the Commercial tier: no listing intent, and an older intent is indexed as refused (#3133)', async () => {
+    const token = TOKEN_BASE + 80;
+    const hash = tx('commercial_refused');
+    // Business use is a request to the artist, so the intent is a 400.
+    await expect(
+      controller.notifyListingCreated(asUser(SELLER), {
+        tokenId: String(token),
+        chainId: CHAIN_ID,
+        sellerAddress: SELLER,
+        paymentToken: STABLECOIN,
+        durationSeconds: '86400',
+        transactionHash: hash,
+        stemId,
+        tiers: [{ licenseType: 'commercial', pricePerUnit: '9000', amount: '1', ordinal: 0 }] as any,
+      }),
+    ).rejects.toMatchObject({ response: { code: 'license_by_request' } });
+    expect(await prisma.stemListingIntent.count({ where: { transactionHash: hash } })).toBe(0);
+
+    // An intent stored before the rule still names the tier: the indexer
+    // keeps the row for audit and never offers it.
+    await prisma.stemListingIntent.create({
+      data: {
+        transactionHash: hash,
+        tokenId: BigInt(token),
+        stemId,
+        chainId: CHAIN_ID,
+        sellerAddress: SELLER,
+        pricePerUnit: '9000',
+        amount: 1n,
+        paymentToken: STABLECOIN,
+        licenseType: 'commercial',
+        logOrdinal: 0,
+        listingId: 800n,
+      },
+    });
+    const listing = await publishListed(hash, 800n, token);
+    expect(listing.licenseType).toBe('commercial');
+    expect(listing.status).toBe('refused');
+    expect(listing.cancelledAt).not.toBeNull();
   });
 
   it('refuses a new listing of a fully AI-generated track at indexing (ADR-BM-5 amendment)', async () => {

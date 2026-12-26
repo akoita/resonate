@@ -69,7 +69,7 @@ export function getToolDeclarations(): FunctionDeclaration[] {
         properties: {
           licenseType: {
             type: SchemaType.STRING,
-            description: "License type: 'personal', 'remix', or 'commercial'",
+            description: "License type: 'personal' or 'remix'. Business use is by request to the artist and has no price.",
           },
           volume: {
             type: SchemaType.BOOLEAN,

@@ -289,7 +289,7 @@ export class OpenApiService {
             responses: {
               '200': {
                 description:
-                  'Platform fee and artist share in basis points for personal, remix and commercial sales.',
+                  'Platform fee and artist share in basis points for personal and remix sales. Business use is by request and is not sold.',
                 content: {
                   'application/json': {
                     schema: {
@@ -619,7 +619,6 @@ export class OpenApiService {
                 properties: {
                   personal: { type: 'number' },
                   remix: { type: 'number' },
-                  commercial: { type: 'number' },
                 },
                 additionalProperties: false,
                 nullable: true,
@@ -772,7 +771,7 @@ export class OpenApiService {
           LicenseOption: {
             type: 'object',
             properties: {
-              key: { type: 'string', enum: ['personal', 'remix', 'commercial'] },
+              key: { type: 'string', enum: ['personal', 'remix'] },
               price: {
                 type: 'object',
                 properties: {

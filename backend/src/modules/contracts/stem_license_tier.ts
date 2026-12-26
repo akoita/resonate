@@ -11,6 +11,46 @@
 export const STANDARD_LICENSE_TIERS = ["personal", "remix", "commercial"] as const;
 export type StandardLicenseTier = (typeof STANDARD_LICENSE_TIERS)[number];
 
+/**
+ * Tiers a person or an agent can buy at checkout (ADR-LD-12 §5, #3133).
+ *
+ * `commercial` is not among them: use in adverts, films or branded content is
+ * priced by who uses it, so it is a request to the artist and never a fixed
+ * price. A Commercial licence bought before this rule stays valid under its
+ * terms, which is why `STANDARD_LICENSE_TIERS` still ranks it.
+ */
+export const SELF_SERVE_LICENSE_TIERS = ["personal", "remix"] as const;
+export type SelfServeLicenseTier = (typeof SELF_SERVE_LICENSE_TIERS)[number];
+
+export function isSelfServeLicenseTier(
+  licenseType: string | null | undefined,
+): licenseType is SelfServeLicenseTier {
+  return (SELF_SERVE_LICENSE_TIERS as readonly string[]).includes(
+    String(licenseType ?? "").trim().toLowerCase(),
+  );
+}
+
+/** Stable refusal code for a tier that is by request only. */
+export const LICENSE_BY_REQUEST_CODE = "license_by_request";
+export const LICENSE_BY_REQUEST_MESSAGE =
+  "Business use is by request. Ask the artist: say who you are, what the project is and where it will be shown. Nothing is sold for business use at a fixed price.";
+
+/** Thrown by a selling path asked for a tier that is by request only. */
+export class LicenseByRequestError extends Error {
+  readonly code = LICENSE_BY_REQUEST_CODE;
+  constructor(readonly licenseType: string) {
+    super(LICENSE_BY_REQUEST_MESSAGE);
+    this.name = "LicenseByRequestError";
+  }
+}
+
+/** Refuse to quote or sell a tier that is by request only. */
+export function assertSelfServeLicenseTier(licenseType: string | null | undefined): void {
+  if (!isSelfServeLicenseTier(licenseType)) {
+    throw new LicenseByRequestError(String(licenseType ?? ""));
+  }
+}
+
 /** The highest standard tier among `licenseTypes`, or null when none is standard. */
 export function bestStandardLicenseTier(
   licenseTypes: Iterable<string>,
@@ -33,6 +73,8 @@ export const STEM_LICENSE_PLAIN_TERMS: Readonly<Record<StandardLicenseTier, stri
     "For your own listening and private use. You may not publish, share or monetize anything made with the stem.",
   remix:
     "Use the stem in a remix, mashup or new composition and publish it. Credit the original artist; the original is not re-released unmodified, and an ongoing royalty goes to the artist.",
+  // Shown to people who hold a Commercial licence bought before 2026-12
+  // (#3133). It is no longer sold: business use is a request to the artist.
   commercial:
     "Use the stem in monetized content such as ads, films, podcasts, live shows and branded content, with credit as agreed.",
 };

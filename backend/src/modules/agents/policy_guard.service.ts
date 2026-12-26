@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { AgentLicenseType } from "./agent_runtime.types";
+import { isSelfServeLicenseTier } from "../contracts/stem_license_tier";
 
 export type AgentPaymentRail = "x402";
 
@@ -32,8 +33,11 @@ export class PolicyGuardService {
       };
     }
 
-    const allowedLicenseTypes =
-      input.allowedLicenseTypes ?? ["personal", "remix", "commercial"];
+    // An agent never buys business use: that is a request to the artist
+    // (ADR-LD-12 §4 and §5, #3133), whatever the session's own list allows.
+    const allowedLicenseTypes: AgentLicenseType[] = (
+      input.allowedLicenseTypes ?? ["personal", "remix"]
+    ).filter((tier) => isSelfServeLicenseTier(tier));
     if (!allowedLicenseTypes.includes(input.licenseType)) {
       return {
         allowed: false,

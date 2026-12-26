@@ -28,6 +28,11 @@ import { NATIVE_STAKE_TOKEN, type StakeAssetTotal, sumStakesByAsset } from "./st
 import { CuratorReputationService } from "./curator-reputation.service";
 import { HumanVerificationService } from "./human-verification.service";
 import { isPubliclyPurchasableListing, isSellerStemCreator, REFUSED_LISTING_STATUS } from "./listing-lifecycle";
+import {
+  LICENSE_BY_REQUEST_CODE,
+  LICENSE_BY_REQUEST_MESSAGE,
+  SELF_SERVE_LICENSE_TIERS,
+} from "./stem_license_tier";
 import { reconcileIndexedListingsWithIntents } from "./listing-intent-matching";
 import type {
   RightsEvidenceBundleInput,
@@ -2407,7 +2412,7 @@ export class MetadataController {
     durationSeconds?: string;
     transactionHash?: string;
     stemId?: string;
-    licenseType?: "personal" | "remix" | "commercial";
+    licenseType?: "personal" | "remix";
     tiers?: NotifyListingTierInput[];
   }) {
     this.logger.log(`Notify listing: tokenId=${body?.tokenId}, stemId=${body?.stemId}`);
@@ -2418,6 +2423,7 @@ export class MetadataController {
     }
     const seller = body.sellerAddress.toLowerCase();
     const tiers = parseNotifyListingTiers(body.tiers);
+    if (!tiers) assertListableLicenseTier(body.licenseType, "licenseType");
     const sellerAccess = await this.assertCallerOwnsSellerAddress(req?.user, seller);
     // #2380: an admin/operator recording a listing intent for someone else's address (or
     // linking someone else's stem) is recorded once; an owner's own call is not.
@@ -2600,7 +2606,7 @@ export class MetadataController {
 
 /** One license tier of a multi-tier notify-listing body (#2041). */
 export interface NotifyListingTierInput {
-  licenseType: "personal" | "remix" | "commercial";
+  licenseType: "personal" | "remix";
   pricePerUnit: string;
   amount: string;
   /** 0-based order of this token's list() calls inside the transaction. */
@@ -2609,8 +2615,23 @@ export interface NotifyListingTierInput {
   listingId?: string;
 }
 
-const NOTIFY_LISTING_TIER_LICENSES = new Set(["personal", "remix", "commercial"]);
-const NOTIFY_LISTING_MAX_TIERS = 3;
+const NOTIFY_LISTING_TIER_LICENSES = new Set<string>(SELF_SERVE_LICENSE_TIERS);
+// One above the tiers on offer, so a body that still names the Commercial
+// tier gets the by-request refusal and not a length error.
+const NOTIFY_LISTING_MAX_TIERS = SELF_SERVE_LICENSE_TIERS.length + 1;
+
+/**
+ * Business use is a request to the artist, never a listing (ADR-LD-12 §5,
+ * #3133). A listing intent that names the Commercial tier is refused.
+ */
+export function assertListableLicenseTier(licenseType: unknown, field: string): void {
+  if (licenseType === "commercial") {
+    throw new BadRequestException({
+      code: LICENSE_BY_REQUEST_CODE,
+      message: `${field}: ${LICENSE_BY_REQUEST_MESSAGE}`,
+    });
+  }
+}
 const NUMERIC_STRING = /^\d+$/;
 
 /**
@@ -2636,9 +2657,10 @@ export function parseNotifyListingTiers(
       throw new BadRequestException(`tiers[${index}] must be an object`);
     }
     const tier = entry as Record<string, unknown>;
+    assertListableLicenseTier(tier.licenseType, `tiers[${index}].licenseType`);
     if (typeof tier.licenseType !== "string" || !NOTIFY_LISTING_TIER_LICENSES.has(tier.licenseType)) {
       throw new BadRequestException(
-        `tiers[${index}].licenseType must be one of personal, remix, commercial`,
+        `tiers[${index}].licenseType must be one of personal, remix`,
       );
     }
     if (seenLicenses.has(tier.licenseType)) {

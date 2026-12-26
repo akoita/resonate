@@ -34,8 +34,9 @@ export class AgentRunPreferencesDto {
   allowExplicit?: boolean;
 
   @IsOptional()
-  @IsIn(["personal", "remix", "commercial"])
-  licenseType?: "personal" | "remix" | "commercial";
+  // Business use is a request to the artist, never an agent purchase (#3133).
+  @IsIn(["personal", "remix"])
+  licenseType?: "personal" | "remix";
 }
 
 export class OrchestrateAgentDto {

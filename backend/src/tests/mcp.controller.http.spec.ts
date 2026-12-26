@@ -157,7 +157,7 @@ describe("McpController (HTTP)", () => {
           payment: "free",
         }),
       ]),
-      licenseTiers: ["personal", "remix", "commercial"],
+      licenseTiers: ["personal", "remix"],
       payment: { enabled: false, producerEndpoint: "/mcp/pro" },
       endpoints: expect.objectContaining({
         mcp: "/mcp",
