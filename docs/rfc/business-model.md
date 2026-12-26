@@ -130,11 +130,11 @@ Implications for Resonate:
 │  thresholds, refund logic, and artist booking signals       │
 │  Revenue: Campaign fees + ticket/drop conversion            │
 ├────────────────────────────────────────────────────────────┤
-│  LAYER 3: STEM LICENSING MARKETPLACE                       │
-│  Per-license purchases (Personal / Remix / Commercial /    │
-│  Sync / Sample / Broadcast)                                │
-│  ─── This is where the real money is ───                   │
-│  Revenue: Transaction fees (10%) + royalty enforcement      │
+│  LAYER 3: LICENCES BY USE, PER SONG                        │
+│  Official stem pack / remix licence in levels / use        │
+│  licence by buyer size, adverts by quote (see §5e)         │
+│  ─── Upside when a remix travels or a business buys ───    │
+│  Revenue: Transaction fees (10%, 15% on personal)          │
 ├────────────────────────────────────────────────────────────┤
 │  LAYER 2: LISTENER SUBSCRIPTION ("Resonate Pro")           │
 │  $9.99-14.99/mo — Session DJ, capped pay-per-play budget,  │
@@ -209,6 +209,8 @@ Resonate separates discovery playback from licensed stem access. Previewing stem
 | Marketplace listing | No | No | N/A | Only when the rights route allows marketplace access |
 
 Implementation rule: mixer playback should use the platform preview path, while full-quality stem decrypt/download stays gated by owner, explicit allowlist, or verified purchase/license flow.
+
+Since 2026-12-26 (ADR-LD-9 and ADR-LD-11, decided, not built): rights are sold per song and by use (§5e). Only official stems are sold as downloads. Machine-separated parts serve the mixer, play-along and the studio and are not sold as files.
 
 **Revenue split on micro-payments:**
 
@@ -310,18 +312,25 @@ transaction (at least 85%, ADR-BM-4).
 - deferred-revenue treatment;
 - the Stripe account.
 
-### Layer 3 — Stem Licensing Marketplace (the Revenue Core)
+### Layer 3 — Licences by Use, per Song
 
-This is Resonate's primary revenue engine and its deepest moat.
+*Revised 2026-12-26 (ADR-LD-9…12). This layer was first written as a "stem
+licensing marketplace" with three prices per stem and was called the revenue
+core. That framing is withdrawn: nobody buys music rights per stem, and
+licensing is a small part of recorded-music income. The realistic reading is a
+modest superfan and remix income, a real upside when a remix travels, and
+business licences as occasional larger sales.*
 
-| License Type   | Buyer Persona                    | Typical Price                | Platform Fee |
-| -------------- | -------------------------------- | ---------------------------- | ------------ |
-| **Personal**   | Listener / music lover           | Included in Pro (micro-pay)  | 15%          |
-| **Remix**      | DJ / Producer                    | $5 – $50 per stem            | 10%          |
-| **Commercial** | Brand / Agency / Content creator | $50 – $5,000+ per stem       | 10%          |
-| **Sync**       | Film / TV / Game studio          | $500 – $50,000+ (negotiated) | 10%          |
-| **Sample**     | Producer (excerpt < 30s)         | $2 – $20 per sample          | 10%          |
-| **Broadcast**  | Radio / Podcast                  | Annual fee (negotiated)      | 10%          |
+A listener never buys a file. They buy the right to do something with a song,
+and the parts come with the right. The artist opens and prices each right per
+song. The canonical levels, bands and suggested defaults are in §5e.
+
+| Product | Buyer | Sold as | Platform Fee |
+| ------- | ----- | ------- | ------------ |
+| **Official stem pack** | Fans, learners, musicians, DJs at home | Per song or per release, personal use | 15% |
+| **Remix licence** | Anyone who wants their own version | Per song, in levels: For me and my friends, Public on Resonate, Release anywhere | 15% on the personal level, 10% above |
+| **Use licence** | Creators and small organisations | Per project, by audience or head count | 10% |
+| **Use licence by quote** | Advertising, broadcast, film, games, larger organisations | A quote the artist accepts or refuses | 10% |
 
 **Marketplace take-rate (canonical — ADR-BM-2, accepted 2026-07-04):** the
 platform take is **10% on marketplace sales** (stems, downloads, collectibles,
@@ -357,6 +366,7 @@ are operator decisions recorded here first. Decision record:
    *Status (2026-11-08): designed, not shipped. Today the source artist earns on the stem licence sale only; later sales of the remix pay the remixer. The source share on every derivative sale (ADR-LD-1, accepted 2026-11-08) is canonical in §5d and not yet built.*
 3. **AI-assisted negotiation** — The agent can negotiate license terms within the buyer's budget. No more back-and-forth emails with labels.
 4. **Stem-level granularity** — License just the vocals, just the drums, or any combination. Not possible on BeatStars (whole beat or nothing).
+   *Revised 2026-12-26: licences are sold per song (ADR-LD-9). The parts stay usable one by one in the studio. A single-part sample licence may return later, priced as a share by amount used.*
 
 ### Layer 4 — Escrow-Backed Fan Campaigns (the Demand Signal)
 
@@ -494,6 +504,45 @@ artist $1.80 and the remixer $1.80 at the default share.
 **Status: decided, not built.** Decision record:
 `docs/strategy/licensed-derivatives-decisions.md` §ADR-LD-1.
 
+## 5e. Rights of Use per Song (canonical — ADR-LD-9…12, direction accepted 2026-12-26)
+
+Rights are sold by use, per song. The artist opens each right and sets its
+price. The amounts below are **suggested defaults** for the artist's own
+settings. They are not live numbers, and the owner confirms them again before
+any code ships. The fees are the existing ones (ADR-BM-2): 15% on
+personal-level purchases, 10% on everything else, so creators keep at least
+85% of every sale (§5b).
+
+| Product | Level or band | What it allows | Suggested default | Fee |
+| --- | --- | --- | --- | --- |
+| Official stem pack | Per song / per release | Download the official parts for personal use: listen, study, practise | $5 / $15 | 15% |
+| Remix licence | Play | A private preview of up to 60 seconds, nothing kept | Free | none |
+| Remix licence | For me and my friends | Keep versions; unlisted link for a small circle, played on Resonate | $3 | 15% |
+| Remix licence | Public on Resonate | Publish under the original; sales carry the source share (§5d) | $5 | 10% |
+| Remix licence | Release anywhere, flat with a cap | Export and distribute outside Resonate | $30 up to 100,000 plays, $100 up to 1,000,000, then by agreement | 10% |
+| Remix licence | Release anywhere, official remix | Same, with a revenue split agreed with the artist and carried by the remixer's distributor | Artist-set fee, may be $0 | 10% of the fee |
+| Use licence | Creator | One project on an individual's own channels, no sponsor or paid promotion | $29 up to 50,000 average views, $79 up to 500,000, then a quote | 10% |
+| Use licence | Small organisation | One project on unpaid web and social, internal use, events | $199 for 1–20 people, $499 for 21–100; non-profits half | 10% |
+| Use licence | Advertising, broadcast, distributed film, games and apps, larger organisations | As quoted | Quote only; suggested floor $1,000 | 10% |
+
+Rules:
+
+1. A higher level includes the lower ones, and an upgrade costs the difference.
+2. Release anywhere and the use licence are off unless the artist turns them
+   on (ADR-LD-2).
+3. There is no flat self-serve price for advertising or broadcast. Until the
+   grid exists, business use is a request to the artist, not a checkout, for
+   people and for agents (ADR-LD-12 §5).
+4. Machine-separated parts are not sold as files (ADR-LD-11).
+5. The per-play price on a stem and the three prices per stem are retired
+   (ADR-LD-9). Licences already sold stay honoured.
+6. A licence is a receipt tied to its buyer and is not resold.
+
+**Status: direction decided, not built.** The per-stem panel, its templates and
+the Personal / Remix / Commercial tiers in code remain until the work in
+epic [#3132](https://github.com/akoita/resonate/issues/3132) replaces them. Decision record:
+`docs/strategy/licensed-derivatives-decisions.md` §ADR-LD-9…12.
+
 ## 6. Why This Model Works (Strategic Analysis)
 
 ### For Artists
@@ -501,7 +550,7 @@ artist $1.80 and the remixer $1.80 at the default share.
 | Traditional Streaming            | Resonate                                             |
 | -------------------------------- | ---------------------------------------------------- |
 | $0.003/stream from a shared pool | Per-play micro-payment from the listener's wallet    |
-| No control over licensing        | Set your own stem prices per license type            |
+| No control over licensing        | Open each right per song and set one price for it    |
 | No remix revenue                 | Earn recursive royalties from all downstream remixes |
 | Opaque payouts                   | On-chain, real-time revenue visibility               |
 
@@ -513,7 +562,7 @@ artist $1.80 and the remixer $1.80 at the default share.
 | -------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Discover on Spotify → License on BeatStars → 2 platforms, days of friction | Discover → Preview stems → License in one click           |
 | "I think I have a license somewhere in my email"                           | On-chain License NFT = permanent proof                    |
-| License the whole beat or nothing                                          | License individual stems (just the vocals, just the bass) |
+| License the whole beat or nothing                                          | One licence per song covers all its parts in the studio   |
 
 ### For Music Lovers
 

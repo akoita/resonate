@@ -1,5 +1,5 @@
 ---
-title: "Licensed Derivatives Decisions (ADR-LD-1…8)"
+title: "Licensed Derivatives Decisions (ADR-LD-1…12)"
 status: accepted
 owner: "@akoita"
 created: "2026-11-08"
@@ -12,7 +12,7 @@ related:
   - docs/strategy/taste-engine-decisions.md
 ---
 
-# Licensed Derivatives Decisions (ADR-LD-1…8)
+# Licensed Derivatives Decisions (ADR-LD-1…12)
 
 Eight ADR-style decisions that turn the
 [Licensed Derivatives Review](licensed-derivatives-2026-11.md) into binding
@@ -28,13 +28,22 @@ price: its pricing must be reconciled into the RFC before code ships. An accepte
 [`docs/rfc/business-model.md`](../rfc/business-model.md), the canonical source,
 before any code ships. Until then, nothing in this file changes a live number.
 
+On 2026-12-26 the owner adopted a further direction in the project thread:
+**rights are sold by use, per song, and the parts come with the right.** It is
+recorded as ADR-LD-9 to ADR-LD-12 below, with amendments to ADR-LD-1, ADR-LD-2
+and ADR-LD-3. The prices given there are suggested defaults for the artist's
+own settings. They are reconciled in
+[`docs/rfc/business-model.md`](../rfc/business-model.md) §5e, and the owner
+confirms them again before any code ships. No fee changes.
+
 Every decision here complies with ADR-BM-4: creators receive ≥85% of each
 transaction, there is no pool, there are no thresholds, fan-side money is
 pre-funded and user-centric, and there are no royalty-yield products.
 
 ADR-BM-6 revenue lines: Line 3 (marketplace remix and commercial licences) for
-ADR-LD-1, 3 and 8. Line 4 (Listener Pro) for the allowance part of ADR-LD-8.
-The others are vision-neutral trust and quality infrastructure.
+ADR-LD-1, 3, 8, 9, 10 and 11. Line 4 (Listener Pro) for the allowance part of
+ADR-LD-8 and ADR-LD-10. Line 5 (business licensing) for ADR-LD-12. The others
+are vision-neutral trust and quality infrastructure.
 
 ---
 
@@ -68,6 +77,11 @@ The others are vision-neutral trust and quality infrastructure.
      stems are *AI-assisted* at most and earn as above, with the source share.
      The licence fee an artist charges for remix or AI use of their own work
      stays theirs to sell.
+  6. **Amended 2026-12-26 (who owns a remix):** the remixer owns what they
+     added. The licence to the source is non-exclusive and tied to its buyer
+     (it cannot be resold or passed on). It does not transfer any right in the
+     original. On a breach of the licence the source artist can have the remix
+     taken down (ADR-LD-5).
 - **Why:** "the original artist gets paid" is the headline expectation of the
   category. Today Resonate pays the source artist only on the first stem sale.
   Anything after that pays the remixer only.
@@ -99,6 +113,9 @@ The others are vision-neutral trust and quality infrastructure.
   4. The artist-wide switch remains a global revocation override.
   5. Vocal transformation is **off unless chosen**, even when "Open to licensed
      remixes" is picked. Stem consent is not vocal consent.
+  6. **Amended 2026-12-26:** "Export" is named **Release outside Resonate**, and
+     a new capability, **Use in projects** (ADR-LD-12), joins the list. Both
+     are **off unless chosen**, whatever preset is picked.
 - **Why:** artists are asking to choose which songs, and how. One switch that
   defaults to on reads as pressure. The AI derivative rights policy already
   specifies this matrix, but it is not implemented.
@@ -122,6 +139,11 @@ The others are vision-neutral trust and quality infrastructure.
   4. One checkout for card or wallet, with an immediate licence receipt. No
      indexer wait blocks the studio for a licence issued by the platform.
   5. The per-stem licence stays for producers who want single stems.
+  6. **Amended 2026-12-26 (ADR-LD-10):** the track-level licence becomes the
+     **only** remix licence. Point 5 is withdrawn: per-stem remix licences
+     leave the listener path. The tiers are renamed by what they allow (For me
+     and my friends, Public on Resonate, Release anywhere), and the default
+     price is no longer a sum of stem prices.
 - **Why:** the per-stem funnel turns "restyle this song" into several purchases.
   It also makes most of the catalogue unremixable unless stems were minted.
 - **Consequences:** a new licence type in eligibility and receipts. Pricing
@@ -252,3 +274,146 @@ The others are vision-neutral trust and quality infrastructure.
   deep, but fans reach it only through a rights funnel.
 - **Consequences:** a Restyle entry point (#283), a preview-only mode in the
   audio engine, and a licence gate at save, share, publish and export.
+
+---
+
+## ADR-LD-9 — Rights are sold by use, per song
+
+> **Status: ACCEPTED (direction) — 2026-12-26, confirmed by @akoita** (project
+> thread). Revenue line 3. Not yet built. The suggested prices are in
+> `docs/rfc/business-model.md` §5e and are confirmed again before code.
+
+- **Decision (accepted):**
+  1. **A listener never buys a file. They buy the right to do something with a
+     song, and the parts come with the right.**
+  2. Rights are set and priced **per song** (per release, with a per-track
+     override), not per stem. The artist answers three questions per song:
+     - May people get the official parts? (ADR-LD-11)
+     - May people make their own version, and how far may it go? (ADR-LD-10)
+     - May people use the song in their own projects? (ADR-LD-12)
+  3. Every right is the artist's choice (ADR-LD-2), and the artist sets one
+     price per right. Platform defaults only make the choice easy.
+  4. **Nobody pays twice for the same right.** A higher level includes the
+     lower ones, and an upgrade costs the difference.
+  5. The per-play price on a stem and the three prices per stem (Personal,
+     Remix, Commercial) are retired. Licences already sold stay honoured under
+     their terms.
+  6. A licence is a receipt tied to its buyer. It is not resold.
+- **Why:** three prices per stem ask an artist for eighteen numbers on a
+  six-stem song and turn one intention ("remix this song") into several
+  purchases. Music rights are bought per song and by use. A machine-separated
+  part has no scarcity of its own: the permission is what has value.
+- **Consequences:** a pricing screen per song in place of the per-stem panel. A
+  licence model keyed on the track and the right. A migration for existing
+  per-stem prices and listings. New wording on listings, quotes and receipts,
+  for people and for agents.
+
+The rights, side by side:
+
+| Right | Play | For me and my friends | Public on Resonate | Release anywhere | Use licence |
+| --- | --- | --- | --- | --- | --- |
+| Hear a restyle | Yes | Yes | Yes | Yes | n/a |
+| Keep it | No | Yes | Yes | Yes | n/a |
+| Share with a small circle | No | Yes | Yes | Yes | n/a |
+| Publish and earn on Resonate | No | No | Yes | Yes | n/a |
+| Export, other services, DJ sets | No | No | No | Yes | n/a |
+| Use in your own video or podcast | No | No | No | No | Creator band |
+| Use by an organisation | No | No | No | No | By size |
+| Advertising and broadcast | No | No | No | No | By quote |
+
+## ADR-LD-10 — The remix licence has four levels
+
+> **Status: ACCEPTED (direction) — 2026-12-26, confirmed by @akoita** (project
+> thread). Revenue lines 3 and 4. Amends ADR-LD-3. Not yet built.
+
+- **Decision (accepted):**
+  1. One remix licence per song covers every part the artist opened, in the
+     studio. It has four levels:
+     - **Play.** Restyle and hear a private preview of up to 60 seconds.
+       Nothing is kept. Free (ADR-LD-8, unchanged).
+     - **For me and my friends.** Keep versions in the library. Share an
+       unlisted link with a small circle (suggested cap: 25 listeners). The
+       link plays on Resonate only. No download.
+     - **Public on Resonate.** Publish the remix under its original
+       (ADR-LD-4). It can earn, with the source share of ADR-LD-1. The artist
+       may ask to approve it first (ADR-LD-5).
+     - **Release anywhere.** Export the remix and distribute it outside
+       Resonate. **Off unless the artist turns it on.**
+  2. For Release anywhere the artist picks one of two formulas:
+     - **Flat fee with a cap** on plays or sales, renewed or renegotiated
+       above the cap.
+     - **Official remix:** a fee the artist sets, which can be zero, plus a
+       revenue split agreed with the remixer and carried by the remixer's
+       distributor, after the artist approves the remix.
+  3. Export is no longer tied to the licence meant for advertising. Every
+     exported file carries the mark (ADR-LD-7).
+  4. When Listener Pro launches, its allowance may include "For me and my
+     friends" licences. Each is paid to the artist concerned from that
+     listener's own pre-fund. There is no pool (ADR-LD-8 §4, ADR-BM-4).
+  5. A fully AI-generated remix still cannot be sold (ADR-LD-1 §5).
+- **Why:** keeping a version, showing it to friends, publishing it and
+  releasing it as a track are different acts, with a different value to the
+  artist. The previous tiers put export behind the tier written for adverts.
+  A flat fee with a cap needs no revenue tracking outside Resonate, which
+  Resonate could not enforce anyway.
+- **Consequences:** licence levels in eligibility (`private_draft`,
+  `publish_resonate` and `export` map onto them). An unlisted share link with
+  a listener cap. Release settings per song. Upgrade pricing that charges the
+  difference.
+
+## ADR-LD-11 — Official parts are a product, separated parts are a feature
+
+> **Status: ACCEPTED (direction) — 2026-12-26, confirmed by @akoita** (project
+> thread). Revenue line 3. Not yet built.
+
+- **Decision (accepted):**
+  1. An **official stem pack** (the parts the artist uploaded) can be sold per
+     song or per release for personal use: listen, study, practise, play at
+     home. Nothing made with it may be published without a remix licence.
+  2. **Machine-separated parts are not sold as files.** They serve the mixer
+     preview, play-along and the studio, under whatever licence the person
+     holds.
+  3. From the Release anywhere level, the official parts come with the
+     licence.
+- **Why:** official parts are made by the artist and cannot be reproduced.
+  Separated parts can be produced by anyone, vary in quality, and are not
+  worth a price on their own.
+- **Consequences:** only official stems can be listed as paid downloads.
+  Existing listings of separated stems need a migration decision. The stem
+  page and the listing wording change.
+
+## ADR-LD-12 — Use in a project is priced by who uses it
+
+> **Status: ACCEPTED (direction) — 2026-12-26, confirmed by @akoita** (project
+> thread). Revenue lines 3 and 5. Not yet built, except point 5, which is the
+> first change to make.
+
+- **Decision (accepted):**
+  1. A **use licence** covers one project by one named buyer (a video, a
+     podcast, a product, an advert), using the original or a licensed remix
+     of it.
+  2. It has three bands:
+     - **Creator:** an individual's own channels, with no sponsor and no paid
+       promotion. Priced by audience.
+     - **Small organisation:** unpaid web and social, internal use, events.
+       Priced by head count. Non-profits pay half.
+     - **Advertising, broadcast, distributed film, games and apps, and larger
+       organisations:** always a quote that the artist accepts or refuses.
+  3. Per song the artist chooses: off (the default), the standard grid with a
+     multiplier, or quote only.
+  4. There is **no flat self-serve price** for advertising or broadcast. No
+     agent buys a use licence above the Creator band without a quote that the
+     artist and a person on the buyer's side have both approved.
+  5. **Until the grid exists, business use is "ask the artist"**: a request,
+     not a checkout. The former Commercial tier stops being sold self-serve,
+     to people and to agents.
+  6. The buyer declares who they are. A false declaration voids the licence.
+  7. A use licence requires the song clearance of the track (composition as
+     well as recording).
+- **Why:** the value of a use depends on who uses it and where. One flat price
+  either shuts out a student or hands an advertiser a song for the price of a
+  coffee. Protecting that price is in the artist's interest before anything
+  else.
+- **Consequences:** a request flow now, then a grid, quotes and invoices. The
+  licence text carries the project, the buyer, the media and the term. The
+  agent tools stop quoting the Commercial tier.

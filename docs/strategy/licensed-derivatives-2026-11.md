@@ -170,6 +170,12 @@ visibly, and plays below the original, never over it.
 - Proposed decisions: [Licensed Derivatives Decisions (ADR-LD-1…8)](licensed-derivatives-decisions.md).
 - Phased plan: [Licensed remix readiness roadmap](../roadmap/2026-11-licensed-remix-readiness.md).
 - Backlog: Workstream G in the [Remix Studio backlog](../features/remix_studio_backlog.md).
+- Added 2026-12-26: rights are sold by use, per song (ADR-LD-9…12 in the
+  decisions file, canonical levels and suggested prices in
+  [`business-model.md` §5e](../rfc/business-model.md), epic
+  [#3132](https://github.com/akoita/resonate/issues/3132)). The "Personal ⊂
+  Remix ⊂ Commercial" tiers named in this review are replaced by the remix
+  licence levels and the use licence.
 
 Target: phases P0–P2 (fix what is wrong, artists in control, originals first
 with money flowing back) land before the expected early-2027 mainstream
