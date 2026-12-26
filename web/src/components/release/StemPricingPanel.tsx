@@ -330,16 +330,18 @@ export function StemPricingPanel({ releaseId, tracks }: StemPricingPanelProps) {
                             <span className="stem-emoji">
                               {STEM_EMOJI[stem.type] || "🎵"}
                             </span>
-                            <span>
-                              {stem.type.charAt(0).toUpperCase() + stem.type.slice(1)}
+                            <span className="stem-label-text">
+                              <span className="stem-label-name">
+                                {stem.type.charAt(0).toUpperCase() + stem.type.slice(1)}
+                              </span>
+                              <StemSourceBadge
+                                source={resolveStemSource(stem)}
+                                separationModel={stem.separationModel}
+                              />
                             </span>
-                            <StemSourceBadge
-                              source={resolveStemSource(stem)}
-                              separationModel={stem.separationModel}
-                            />
                           </div>
 
-                          <div className="pricing-control">
+                          <div className="pricing-control pricing-control--slider">
                             <label>{tStemPricing("perPlay")}</label>
                             <input
                               type="number"
