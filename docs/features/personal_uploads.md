@@ -75,8 +75,9 @@ Uploads that receive nothing for 24 hours are dropped the same way.
 *Clear all* for a device's files keeps music that is online.
 
 **Storage.** Only a provider that keeps files private and can delete them is
-accepted (`StorageProvider.keepsFilesPrivate`); on public storage such as IPFS
-uploads are refused.
+accepted (`StorageProvider.keepsFilesPrivate`). Both current providers, local
+disk and GCS, qualify; a provider that published what it stores would have
+uploads refused.
 
 ## In the web app
 

@@ -120,7 +120,7 @@ export function productionConfigViolations(env: Env = process.env): ConfigViolat
   if (storage === "ipfs" || storage === "filecoin") {
     violations.push({
       variable: "STORAGE_PROVIDER",
-      message: `is "${storage}", which cannot delete audio (takedowns, withdrawals, erasure); use gcs.`,
+      message: `is "${storage}", which is no longer supported (it could not delete audio); use gcs.`,
     });
   } else if (storage !== "gcs") {
     violations.push({

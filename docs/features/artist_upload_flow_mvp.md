@@ -28,7 +28,7 @@ and registers the resulting assets in the catalog.
    - Provide retry for recoverable failures.
 4. **Catalog linkage**
    - Create track + stem records.
-   - Link IPFS/GCS URIs to catalog entries.
+   - Link stored file URIs to catalog entries.
 
 ## MVP Acceptance Criteria
 
@@ -38,7 +38,7 @@ and registers the resulting assets in the catalog.
 
 ## Dependencies
 
-- Storage provider configuration (Local/IPFS/GCS).
+- Storage provider configuration (local disk or GCS).
 - Demucs worker running from the local infrastructure stack in `resonate-iac`.
 - Redis for BullMQ job queue.
 - Catalog service CRUD endpoints.

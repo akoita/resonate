@@ -156,7 +156,7 @@ When adding a new environment variable:
 | `ANALYTICS_DATAFLOW_TEMPLATE_BUCKET` | Analytics Dataflow publication | Optional GCS bucket for analytics Dataflow template, staging, and temp artifacts. Defaults to `<GCP_PROJECT_ID>-analytics-dataflow` |
 | `ANALYTICS_DATAFLOW_TEMPLATE_PREFIX` | Analytics Dataflow publication | Optional GCS prefix for analytics Dataflow `template.json`. Defaults to `templates/<environment>/analytics-dataflow` |
 | `ANALYTICS_DATAFLOW_TEMPLATE_GCS_PATH` | Analytics Dataflow publication | Optional full `gs://.../template.json` override for the analytics Dataflow Flex Template publish workflow |
-| `STORAGE_PROVIDER`, `LIGHTHOUSE_API_KEY` | Backend storage | `STORAGE_PROVIDER` selects where uploads go: `local` (default), `gcs`, or `ipfs` / `filecoin` (Lighthouse). The Lighthouse provider requires `LIGHTHOUSE_API_KEY` (a secret): without it every upload fails with an error instead of recording a file that was never stored. Its delete is a no-op by design, because public IPFS content cannot be recalled. |
+| `STORAGE_PROVIDER` | Backend storage | Selects where uploads go: `local` (default) or `gcs`. The former `ipfs` and `filecoin` values were removed in December 2026, because audio stored there could not be deleted; the backend refuses to start on them rather than fall back to local disk. |
 | `AA_BUNDLER` | Backend / frontend server runtime | Server-side bundler URL used by account-abstraction flows and the `/api/bundler` proxy |
 | `AA_ENTRY_POINT` | Backend | EntryPoint v0.7 address used by AA services and exposed runtime configuration. |
 | `AA_FACTORY` | Backend | Kernel v3.1 factory address paired with `AA_ENTRY_POINT`. |
@@ -511,7 +511,7 @@ It exits `1` and lists the problems, or exits `0`.
 | `ENCRYPTION_SECRET` | Set, and different from `JWT_SECRET`, while content encryption is on with the AES provider (the default). Unset, the content key is derived from `JWT_SECRET`. |
 | `MINT_AUTHORIZER_PRIVATE_KEY` | Set, and different from the deployer key `PRIVATE_KEY`. Unset, mint and attestation vouchers fall back to the deployer key. |
 | `KMS_PROVIDER`, `GCP_KMS_KEY_NAME` | `gcp-kms` with a key name. `local` (the default) wraps agent keys with a key held in the environment. |
-| `STORAGE_PROVIDER` | `gcs`. `local` (the default) keeps audio on the instance disk; `ipfs` and `filecoin` cannot delete audio after a takedown, a withdrawal or an erasure. |
+| `STORAGE_PROVIDER` | `gcs`. `local` (the default) keeps audio on the instance disk; the removed `ipfs` and `filecoin` values are refused. |
 | `AUTH_DEV_LOGIN_ENABLED`, `ENABLE_DEV_WIPE`, `SIGNUP_FAUCET_ENABLED`, `SIGNUP_SEPOLIA_FAUCET_ENABLED`, `NEXT_PUBLIC_MOCK_AUTH`, `ALLOW_PLAINTEXT_AGENT_KEYS` | Unset or `false`. |
 
 The web build refuses `NEXT_PUBLIC_MOCK_AUTH=true` when `NEXT_PUBLIC_ENV` is

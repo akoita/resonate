@@ -55,7 +55,7 @@ flowchart TB
   EventBus --> Realtime["Realtime UI updates"]
   EventBus --> Indexer["Contract/indexer handlers"]
 
-  Ports --> Storage["Storage providers<br>local, GCS, IPFS"]
+  Ports --> Storage["Storage providers<br>local, GCS"]
   Ports --> Chain["viem + ERC-4337<br>contracts/bundler"]
   Ports --> X402["x402 facilitator"]
   Ports --> AI["AI generation / Stable Audio / Demucs"]

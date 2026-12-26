@@ -5,7 +5,6 @@ import {
 } from '../modules/storage/bounded_remote_fetch';
 import {
     resolveGcsStorageUri,
-    resolveLighthouseStorageUri,
     resolveLocalStorageUri,
     StorageUriPolicyError,
 } from '../modules/storage/storage_uri_policy';
@@ -44,32 +43,6 @@ describe('storage URI policy', () => {
         `gs://${bucket}`,
     ])('rejects unsafe GCS URI %s', (uri) => {
         expect(() => resolveGcsStorageUri(uri, bucket)).toThrow(StorageUriPolicyError);
-    });
-
-    it('resolves IPFS and exact Lighthouse gateway forms', () => {
-        const cid = 'bafybeigdyrmockcid123';
-        const target = `https://gateway.lighthouse.storage/ipfs/${cid}`;
-
-        expect(resolveLighthouseStorageUri(`ipfs://${cid}`)).toMatchObject({ cid, target });
-        expect(resolveLighthouseStorageUri(target)).toMatchObject({ cid, target });
-        expect(resolveLighthouseStorageUri('ipfs://mock-cid-development')).toMatchObject({
-            cid: 'mock-cid-development',
-            target: 'https://gateway.lighthouse.storage/ipfs/mock-cid-development',
-        });
-    });
-
-    it.each([
-        'http://gateway.lighthouse.storage/ipfs/bafybeigdyrmockcid123',
-        'https://evil.example/ipfs/bafybeigdyrmockcid123',
-        'https://user:pass@gateway.lighthouse.storage/ipfs/bafybeigdyrmockcid123',
-        'https://gateway.lighthouse.storage:443/ipfs/bafybeigdyrmockcid123',
-        'ipfs://',
-        'ipfs://bafybeigdyrmockcid123/extra',
-        'ipfs://bafybeigdyr%2Fmockcid',
-        'https://gateway.lighthouse.storage/ipfs/../secret',
-        'https://gateway.lighthouse.storage/ipfs/bafybeigdyrmockcid123?x=1',
-    ])('rejects unsafe IPFS URI %s', (uri) => {
-        expect(() => resolveLighthouseStorageUri(uri)).toThrow(StorageUriPolicyError);
     });
 
     it('accepts only the canonical local catalog form and exact loopback origin', () => {
