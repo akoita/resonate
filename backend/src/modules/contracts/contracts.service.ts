@@ -1553,7 +1553,9 @@ export class ContractsService implements OnModuleInit {
         // Safety: always exclude sold-out and expired listings regardless of status field
         amount: { gt: 0 },
         expiresAt: { gt: new Date() },
-        ...(status && { status }),
+        // Public listings are what can be bought: active ones unless a status
+        // is asked for.
+        status: status || "active",
         ...(sellerAddress && { sellerAddress }),
         ...(excludeSellerAddress && { NOT: { sellerAddress: excludeSellerAddress } }),
         ...(chainId && { chainId }),
@@ -1569,7 +1571,10 @@ export class ContractsService implements OnModuleInit {
             { stemId: null },
             { stem: { track: { aiDisclosureLevel: { not: "ALL" } } } },
           ],
-        }],
+        },
+        // A refused listing (a by-request tier, #3133, or a track Resonate
+        // never offers) is not returned, whatever status is asked for.
+        { status: { not: REFUSED_LISTING_STATUS } }],
       },
       select: {
         id: true,
