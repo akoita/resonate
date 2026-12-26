@@ -900,7 +900,6 @@ function UploadStudio() {
             title={t("selling")}
             state={t("sellingState", {
               remix: draft.remixPrice || "–",
-              commercial: draft.commercialPrice || "–",
               evidence: t(hasUploadRightsEvidence(evidence) ? "evidenceSome" : "evidenceNone"),
             })}
           >
@@ -915,16 +914,7 @@ function UploadStudio() {
                   onChange={(event) => setDraft((prev) => ({ ...prev, remixPrice: event.target.value }))}
                 />
               </div>
-              <div className={styles.field}>
-                <label htmlFor="release-commercial-price">{t("commercialPrice")}</label>
-                <Input
-                  id="release-commercial-price"
-                  name="commercialPrice"
-                  inputMode="decimal"
-                  value={draft.commercialPrice}
-                  onChange={(event) => setDraft((prev) => ({ ...prev, commercialPrice: event.target.value }))}
-                />
-              </div>
+              <p className={styles.field}>{t("businessByRequest")}</p>
             </div>
             <RightsEvidenceFields
               value={evidence}

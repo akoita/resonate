@@ -97,7 +97,6 @@ export async function mockOfficialStemsRelease(page) {
         tiers: {
           personal: { platformFeeBps: 1500, artistBps: 8500 },
           remix: { platformFeeBps: 1000, artistBps: 9000 },
-          commercial: { platformFeeBps: 1000, artistBps: 9000 },
         },
       },
     }),

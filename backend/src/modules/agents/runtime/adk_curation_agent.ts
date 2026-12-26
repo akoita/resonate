@@ -122,7 +122,7 @@ function buildTools(tools: ToolRegistry, options: CurationAgentOptions = {}): Fu
     parameters: z.object({
       licenseType: z
         .string()
-        .describe("License type: 'personal', 'remix', or 'commercial'"),
+        .describe("License type: 'personal' or 'remix'. Business use is by request to the artist and has no price."),
       volume: z
         .boolean()
         .optional()
@@ -210,7 +210,7 @@ function buildSystemPrompt(scope?: AgentRequestScope): string {
     "After using tools, respond with a concise ranked shortlist of matching catalog tracks.",
     "List each track on its own line using this exact format:",
     "",
-    "TRACK: <trackId> | LICENSE: <personal|remix|commercial> | PRICE: <price in USD>",
+    "TRACK: <trackId> | LICENSE: <personal|remix> | PRICE: <price in USD>",
     "...",
     "",
     "Then on a new line:",

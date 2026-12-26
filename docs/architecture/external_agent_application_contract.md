@@ -65,7 +65,8 @@ Agent clients should expect discovery metadata to include:
 - `capabilitySchemaVersion`;
 - `serverInfo`;
 - tool details and versions;
-- supported license tiers: `personal`, `remix`, `commercial`;
+- supported license tiers: `personal`, `remix`. Business use is by request
+  to the artist and is not a tier an agent can quote or buy (#3133);
 - x402 payment metadata: enabled flag, network, chain ID, facilitator URL,
   retry headers, settlement mode, and asset;
 - public endpoints;
@@ -106,7 +107,7 @@ recreate a proof, or stop and explain the failure to the human user.
 | `X402_DISABLED` | Do not attempt paid download on this origin. |
 | `RESOURCE_NOT_FOUND` | Re-run discovery or use a fresh storefront/stem ID. |
 | `RESOURCE_UNAVAILABLE` | Choose another public storefront item or supported rail. |
-| `LICENSE_UNAVAILABLE` | Choose one of the advertised license tiers. |
+| `LICENSE_UNAVAILABLE` | Choose one of the advertised license tiers. With `reason: "license_by_request"`, the use has no fixed price: tell the person to ask the artist. |
 | `CHALLENGE_EXPIRED` | Request a fresh quote before paying. |
 | `PAYMENT_PROOF_INVALID` | Recreate the proof against the current payment requirements. |
 | `FACILITATOR_FAILED` | Retry later or surface network/facilitator failure to the human user. |

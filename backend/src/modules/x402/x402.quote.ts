@@ -1,11 +1,17 @@
 import type { X402LicenseKey, X402LicensePricing } from "./x402.config";
-import { plainLicenseTerms } from "../contracts/stem_license_tier";
+import {
+  LICENSE_BY_REQUEST_CODE,
+  LICENSE_BY_REQUEST_MESSAGE,
+  plainLicenseTerms,
+} from "../contracts/stem_license_tier";
 import { stemSourceFacts, type StemSourceFacts } from "../shared/stem-source";
 
 export type QuoteLicenseKey = X402LicenseKey;
 
 export type X402QuoteInput = {
   stemId: string;
+  /** The stem's track, so a by-request entry can name what to ask about. */
+  trackId?: string | null;
   type: string;
   title: string | null;
   trackTitle: string | null;
@@ -21,7 +27,6 @@ export type X402QuoteInput = {
   source?: { source?: string | null; separationModel?: string | null; mimeType?: string | null } | null;
   basePlayPriceUsd?: number | null;
   remixLicenseUsd?: number | null;
-  commercialLicenseUsd?: number | null;
   listingWei?: string | null;
   network: string;
   payTo: string;
@@ -112,8 +117,6 @@ function resolveQuoteSource(input: X402QuoteInput): StemSourceFacts | null {
 export function buildStemX402Quote(input: X402QuoteInput) {
   const personalPrice = input.basePlayPriceUsd ?? input.licensePricing.personal.amountUsd;
   const remixPrice = input.remixLicenseUsd ?? input.licensePricing.remix.amountUsd;
-  const commercialPrice =
-    input.commercialLicenseUsd ?? input.licensePricing.commercial.amountUsd;
 
   const purchaseUrl = `/api/stems/${input.stemId}/x402`;
   const quoteUrl = `/api/stems/${input.stemId}/x402/info`;
@@ -121,11 +124,10 @@ export function buildStemX402Quote(input: X402QuoteInput) {
   const licenseOptions = [
     makeLicenseOption("personal", personalPrice, input.licensePricing.personal.feeBps),
     makeLicenseOption("remix", remixPrice, input.licensePricing.remix.feeBps),
-    makeLicenseOption("commercial", commercialPrice, input.licensePricing.commercial.feeBps),
   ];
 
-  const fromAmount = formatUsdcAmount(personalPrice);
-  const toAmount = formatUsdcAmount(commercialPrice);
+  const fromAmount = formatUsdcAmount(Math.min(personalPrice, remixPrice));
+  const toAmount = formatUsdcAmount(Math.max(personalPrice, remixPrice));
 
   return {
     stemId: input.stemId,
@@ -155,6 +157,17 @@ export function buildStemX402Quote(input: X402QuoteInput) {
           : `${fromAmount}-${toAmount} USDC`,
     },
     licenseOptions,
+    // Use in adverts, films or branded content is not sold at a fixed price
+    // (ADR-LD-12 §5, #3133): the buyer asks the artist.
+    byRequest: [
+      {
+        key: "business_use",
+        code: LICENSE_BY_REQUEST_CODE,
+        terms: LICENSE_BY_REQUEST_MESSAGE,
+        requestUrl: `/api/license-requests`,
+        trackId: input.trackId ?? null,
+      },
+    ],
     purchase: {
       protocol: "x402",
       scheme: "exact",

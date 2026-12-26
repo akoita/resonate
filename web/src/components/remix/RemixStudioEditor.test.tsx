@@ -976,7 +976,7 @@ describe("mashups in the studio (#2560)", () => {
       exporting: false,
       eligibility,
     });
-    expect(result.reason).toBe("Track B needs a commercial license to export.");
+    expect(result.reason).toBe("Track B needs the artist's agreement to export.");
     expect(result.reasonCode).toBe("export_rights_required");
   });
 

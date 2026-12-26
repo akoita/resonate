@@ -63,6 +63,7 @@ import "../../styles/license-terms.css";
 import { signedInWithAddedPasskey } from "../../lib/addedPasskey";
 import { EMAIL_QUICK_CHECKOUT_MESSAGE, signedInWithEmail } from "../../lib/hostedKernelAccount";
 import type { Translator } from "../../i18n/translator";
+import { BusinessUseByRequest } from "../licensing/BusinessUseByRequest";
 
 type X402StatusPhase = "challenging" | "signing" | "settling" | "downloading";
 
@@ -124,7 +125,8 @@ export type BuyModalPurchase = {
   listingId: bigint;
 };
 
-const LICENSE_TYPES: LicenseType[] = ["personal", "remix", "commercial"];
+/** Tiers this modal sells. Business use is asked of the artist instead (#3133). */
+const LICENSE_TYPES: LicenseType[] = ["personal", "remix"];
 
 /**
  * A purchase that finished inside the modal (#2042). Captured at the moment
@@ -707,10 +709,11 @@ export function BuyModal({
                 onSelect={setSelectedLicense}
                 personalPriceUsd={tierPricesUsd?.personal ?? 0.05}
                 remixPriceUsd={tierPricesUsd?.remix ?? 5}
-                commercialPriceUsd={tierPricesUsd?.commercial ?? 25}
                 availability={licenseAvailability}
               />
             )}
+
+            <BusinessUseByRequest trackId={trackId} trackTitle={trackTitle} className="mb-5" />
 
             {/* Quantity */}
             <div className="buy-modal__quantity">

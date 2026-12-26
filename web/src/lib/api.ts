@@ -3592,6 +3592,110 @@ export function decideRemixApproval(
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* "Ask the artist" (#3133): uses with no fixed price                   */
+/* ------------------------------------------------------------------ */
+
+export const LICENSE_REQUEST_NAME_MAX = 120;
+export const LICENSE_REQUEST_PROJECT_MAX = 1000;
+export const LICENSE_REQUEST_MEDIA_MAX = 300;
+export const LICENSE_REQUEST_CONTACT_MAX = 200;
+export const LICENSE_REQUEST_REPLY_MAX = 1000;
+
+/** What is asked for: business use of a song, or releasing a remix outside Resonate. */
+export type LicenseRequestKind = "business_use" | "release_outside";
+export type LicenseRequestStatus = "pending" | "open" | "declined";
+
+export interface LicenseUseRequest {
+  id: string;
+  kind: LicenseRequestKind;
+  status: LicenseRequestStatus;
+  requesterName: string;
+  project: string;
+  media: string | null;
+  reply: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  track: { id: string; title: string; releaseId: string | null };
+  artist: { id: string; displayName: string };
+}
+
+/** A request as the artist sees it: with how to reach the person who asked. */
+export interface IncomingLicenseUseRequest extends LicenseUseRequest {
+  contact: string | null;
+}
+
+export interface LicenseRequestInput {
+  trackId: string;
+  kind: LicenseRequestKind;
+  requesterName: string;
+  project: string;
+  media?: string;
+  contact?: string;
+}
+
+/** Send a request to the artist of a track. It is a message: nothing is bought or granted. */
+export function createLicenseRequest(token: string, input: LicenseRequestInput) {
+  const media = input.media?.trim();
+  const contact = input.contact?.trim();
+  return apiRequest<LicenseUseRequest>(
+    "/license-requests",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        trackId: input.trackId,
+        kind: input.kind,
+        requesterName: input.requesterName.trim(),
+        project: input.project.trim(),
+        ...(media ? { media } : {}),
+        ...(contact ? { contact } : {}),
+      }),
+      // Expected refusals (own track, already asked, daily limit) are shown in the form.
+      silentErrorCodes: [403, 409, 429],
+    },
+    token,
+  );
+}
+
+export function listSentLicenseRequests(token: string) {
+  return apiRequest<LicenseUseRequest[]>("/license-requests/sent", {}, token);
+}
+
+export function listIncomingLicenseRequests(token: string) {
+  return apiRequest<IncomingLicenseUseRequest[]>("/license-requests/incoming", {}, token);
+}
+
+export function countIncomingLicenseRequests(token: string) {
+  return apiRequest<{ pending: number }>("/license-requests/incoming/count", {}, token);
+}
+
+export function answerLicenseRequest(
+  token: string,
+  requestId: string,
+  answer: "open" | "decline",
+  reply?: string,
+) {
+  return apiRequest<IncomingLicenseUseRequest>(
+    `/license-requests/${encodeURIComponent(requestId)}/answer`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answer, ...(reply?.trim() ? { reply: reply.trim() } : {}) }),
+    },
+    token,
+  );
+}
+
+/** The server's reason code for a refused request, when it sent one. */
+export function licenseRequestErrorCode(error: unknown): string | null {
+  if (!(error instanceof ApiRequestError)) return null;
+  const details = error.details as { code?: unknown; message?: { code?: unknown } } | undefined;
+  const code = details?.code ?? details?.message?.code;
+  if (typeof code === "string") return code;
+  return error.status === 429 ? "daily_limit" : null;
+}
+
 export async function getRemixApprovalAudioBlob(token: string, requestId: string) {
   const response = await fetch(
     `${API_BASE}/remix/approvals/${encodeURIComponent(requestId)}/audio`,

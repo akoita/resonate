@@ -989,7 +989,7 @@ test.describe("Remix Studio session view (#1879)", () => {
     await panel.getByRole("searchbox", { name: "Search tracks you can remix" }).fill("low");
     await expect(panel).toContainText("Low Tide · Mara Vale");
     await expect(panel).toContainText("100 BPM · G minor");
-    await expect(panel).toContainText("export needs a commercial license");
+    await expect(panel).toContainText("export is by request to the artist");
     await panel.getByRole("button", { name: "Use this track" }).click();
 
     // B is attached with the suggested tempo ratio and key shift
@@ -1004,7 +1004,7 @@ test.describe("Remix Studio session view (#1879)", () => {
         },
       });
     await expect(panel).toContainText("Track B “Low Tide” by Mara Vale");
-    await expect(panel).toContainText("Track B needs a commercial license to export.");
+    await expect(panel).toContainText("Track B needs the artist's agreement to export.");
     // B's stem joins the session, tagged with its source.
     await expect(page.getByRole("button", { name: "Mute Piano · B" })).toBeVisible();
 

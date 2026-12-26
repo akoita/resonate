@@ -14,7 +14,8 @@ export const BPS_DENOMINATOR = 10_000;
 /** ADR-BM-4: the artist receives at least 85% of every transaction. */
 export const MIN_ARTIST_SHARE_BPS = 8_500;
 
-export const STEM_SALE_TIERS = ["personal", "remix", "commercial"] as const;
+/** Tiers sold at checkout. Business use is by request and has no sale here (#3133). */
+export const STEM_SALE_TIERS = ["personal", "remix"] as const;
 export type StemSaleTier = (typeof STEM_SALE_TIERS)[number];
 
 export interface StemSaleTierSplit {

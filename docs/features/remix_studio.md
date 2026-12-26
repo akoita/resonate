@@ -48,7 +48,11 @@ draft via `POST /remix/projects/:id/export` only when they hold a **commercial**
 license on the selected source stems (the tier that grants off-platform/
 monetized use; Personal ⊂ Remix ⊂ Commercial). Export re-checks eligibility
 server-side and enforces the policy's `allowedActions.export` on top of
-`allowed`, mirroring publish. License-NFT/ancestry minting (E3) remains planned;
+`allowed`, mirroring publish. Since #3133 the Commercial tier is no longer
+sold (business use and release outside Resonate are by request to the artist,
+see [Licence requests](license_requests.md)): people who hold it keep export,
+and for everyone else the locked Export audio button opens the "ask the
+artist" form. Export stays locked until the "Release anywhere" level (#3136). License-NFT/ancestry minting (E3) remains planned;
 the MVP epic is [#891](https://github.com/akoita/resonate/issues/891).
 
 The **creation→commerce bridge** ([#1413](https://github.com/akoita/resonate/issues/1413))
